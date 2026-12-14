@@ -641,6 +641,233 @@ fn add_stair_flight(
     );
 }
 
+/// Straight stair flight with tubular guardrails on both sides (ground <-> elevated skywalk access).
+#[allow(clippy::too_many_arguments)]
+fn add_stair_with_rails(
+    physics: &mut HybridPhysicsWorld,
+    batcher: &mut StaticBatcher,
+    cyl_cpu: &CpuMesh,
+    step_cpu: &CpuMesh,
+    steel_mat: usize,
+    start: Vec3,
+    end: Vec3,
+    width: f32,
+    steps: usize,
+) {
+    add_stair_flight(physics, batcher, step_cpu, MaterialKind::Metal, steel_mat, start, end, width, steps);
+    let horiz = Vec3::new(end.x - start.x, 0.0, end.z - start.z);
+    let side = Vec3::new(horiz.z, 0.0, -horiz.x).normalize_or_zero() * (width * 0.5 + 0.06);
+    if side.length_squared() < 1e-6 {
+        return;
+    }
+    add_steel_guardrail(batcher, cyl_cpu, steel_mat, start + side, end + side);
+    add_steel_guardrail(batcher, cyl_cpu, steel_mat, start - side, end - side);
+}
+
+/// Smooth walkable ramp: a single static trimesh collider with an exactly matching textured slab mesh.
+/// Used for the expressway on-ramp (a real inclined surface instead of stair steps).
+#[allow(clippy::too_many_arguments)]
+fn add_ramp(
+    renderer: &mut Renderer,
+    physics: &mut HybridPhysicsWorld,
+    static_aabbs: &mut Vec<Aabb>,
+    prop_visuals: &mut Vec<PropMeshInstance>,
+    start: Vec3,
+    end: Vec3,
+    width: f32,
+    thickness: f32,
+    mat_id: usize,
+    tint: Vec3,
+) {
+    let delta = end - start;
+    let len = delta.length();
+    if len < 0.5 {
+        return;
+    }
+    let dir = delta / len;
+    // Right-handed basis with local +Y pointing up: keeps the slab thickness *below* the walking
+    // surface (otherwise a steep ramp rotated from +Z flips the slab above the walk line).
+    let right = Vec3::Y.cross(dir).normalize_or_zero();
+    let up = dir.cross(right).normalize_or_zero();
+    let rot = glam::Quat::from_mat3(&Mat3::from_cols(right, up, dir));
+    let center = (start + end) * 0.5 - up * (thickness * 0.5);
+    let model = Mat4::from_translation(center)
+        * Mat4::from_quat(rot)
+        * Mat4::from_scale(Vec3::new(width, thickness, len));
+    let src = GpuMesh::unit_box_cpu(Vec2::new(width * 0.5, len * 0.22));
+    let norm_mat = Mat3::from_mat4(model).inverse().transpose();
+    let mut verts = Vec::with_capacity(src.verts.len());
+    let mut phys_verts = Vec::with_capacity(src.verts.len());
+    let mut bmin = Vec3::splat(f32::MAX);
+    let mut bmax = Vec3::splat(f32::MIN);
+    for v in &src.verts {
+        let p = model.transform_point3(Vec3::from(v.pos));
+        let n = (norm_mat * Vec3::from(v.normal)).normalize_or_zero();
+        let t = model
+            .transform_vector3(Vec3::new(v.tangent[0], v.tangent[1], v.tangent[2]))
+            .normalize_or_zero();
+        verts.push(Vertex {
+            pos: p.to_array(),
+            normal: n.to_array(),
+            uv: v.uv,
+            tangent: [t.x, t.y, t.z, v.tangent[3]],
+        });
+        phys_verts.push(p);
+        bmin = bmin.min(p);
+        bmax = bmax.max(p);
+    }
+    let indices = src.indices;
+    let tris: Vec<[u32; 3]> = indices.chunks_exact(3).map(|c| [c[0], c[1], c[2]]).collect();
+    physics.add_static_trimesh(
+        phys_verts,
+        tris,
+        ColliderTag { kind: ColliderKind::StaticWorld, id: 0, material: MaterialKind::Concrete },
+    );
+    static_aabbs.push(Aabb { min: bmin, max: bmax });
+    let mesh_id = renderer.add_mesh(GpuMesh::from_cpu(
+        &renderer.ctx.device,
+        "hk_ramp",
+        &CpuMesh { verts, indices },
+    ));
+    prop_visuals.push(PropMeshInstance {
+        mesh_id,
+        material_id: mat_id,
+        model: Mat4::IDENTITY,
+        tint,
+        snow_weight: 0.0,
+    });
+}
+
+/// Compact 3-flight switchback stair tower (ground <-> elevated expressway) with concrete landings,
+/// steel guardrails and exposed support columns.  Flight direction is along -Z; the top landing faces
+/// the expressway to the south, where a short connector platform joins the deck.
+#[allow(clippy::too_many_arguments)]
+fn add_switchback_stair_tower(
+    physics: &mut HybridPhysicsWorld,
+    static_boxes: &mut Vec<StaticBox>,
+    static_aabbs: &mut Vec<Aabb>,
+    roof_aabbs: &mut Vec<Aabb>,
+    prop_visuals: &mut Vec<PropMeshInstance>,
+    batcher: &mut StaticBatcher,
+    cyl_cpu: &CpuMesh,
+    step_cpu: &CpuMesh,
+    steel_mat: usize,
+    concrete_mat: usize,
+    center_x: f32,
+    base_y: f32,
+    top_y: f32,
+    z_north: f32,
+    z_south: f32,
+    lane_dx: f32,
+    width: f32,
+) {
+    let rise = (top_y - base_y) / 3.0;
+    let y1 = base_y + rise;
+    let y2 = base_y + rise * 2.0;
+    let rail_dx = width * 0.5 + 0.06;
+    let flights = [
+        (center_x - lane_dx, base_y, z_north, y1, z_south),
+        (center_x + lane_dx, y1, z_south, y2, z_north),
+        (center_x - lane_dx, y2, z_north, top_y, z_south),
+    ];
+    for &(fx, fy0, fz0, fy1, fz1) in &flights {
+        add_stair_flight(
+            physics,
+            batcher,
+            step_cpu,
+            MaterialKind::Metal,
+            steel_mat,
+            Vec3::new(fx, fy0, fz0),
+            Vec3::new(fx, fy1, fz1),
+            width,
+            14,
+        );
+        for side in [-1.0f32, 1.0] {
+            add_steel_guardrail(
+                batcher,
+                cyl_cpu,
+                steel_mat,
+                Vec3::new(fx + side * rail_dx, fy0, fz0),
+                Vec3::new(fx + side * rail_dx, fy1, fz1),
+            );
+        }
+    }
+
+    let lhx = lane_dx + width * 0.5;
+    let lhz = 1.1;
+    // Lower & middle landings get a far-end rail; the top landing stays open towards the connector.
+    let landings = [
+        (y1, z_south - lhz, true),
+        (y2, z_north + lhz, false),
+        (top_y, z_south - lhz, false),
+    ];
+    for &(ly, lz, far_rail) in &landings {
+        push_box(
+            physics,
+            static_boxes,
+            static_aabbs,
+            roof_aabbs,
+            prop_visuals,
+            Vec3::new(center_x, ly - 0.18, lz),
+            Vec3::new(lhx, 0.18, lhz),
+            MaterialKind::Concrete,
+            concrete_mat,
+            Vec3::splat(0.70),
+            None,
+            false,
+        );
+        for side in [-1.0f32, 1.0] {
+            add_steel_guardrail(
+                batcher,
+                cyl_cpu,
+                steel_mat,
+                Vec3::new(center_x + side * (lhx - 0.08), ly, lz - lhz + 0.1),
+                Vec3::new(center_x + side * (lhx - 0.08), ly, lz + lhz - 0.1),
+            );
+        }
+        if far_rail {
+            add_steel_guardrail(
+                batcher,
+                cyl_cpu,
+                steel_mat,
+                Vec3::new(center_x - lhx + 0.1, ly, lz - lhz + 0.08),
+                Vec3::new(center_x + lhx - 0.1, ly, lz - lhz + 0.08),
+            );
+        }
+    }
+    // North edge rail of the middle landing (the upper flight passes over it, so keep a centre gap).
+    add_steel_guardrail(
+        batcher,
+        cyl_cpu,
+        steel_mat,
+        Vec3::new(center_x - lhx + 0.1, y2, z_north + 2.0 * lhz - 0.08),
+        Vec3::new(center_x - lane_dx, y2, z_north + 2.0 * lhz - 0.08),
+    );
+    add_steel_guardrail(
+        batcher,
+        cyl_cpu,
+        steel_mat,
+        Vec3::new(center_x + lane_dx, y2, z_north + 2.0 * lhz - 0.08),
+        Vec3::new(center_x + lhx - 0.1, y2, z_north + 2.0 * lhz - 0.08),
+    );
+
+    for (px, pz) in [
+        (center_x - lhx - 0.2, z_south - lhz),
+        (center_x + lhx + 0.2, z_south - lhz),
+        (center_x - lhx - 0.2, z_north + lhz),
+        (center_x + lhx + 0.2, z_north + lhz),
+    ] {
+        batcher.push_destructible(
+            cyl_cpu,
+            MaterialKind::Metal,
+            steel_mat,
+            Mat4::from_translation(Vec3::new(px, top_y * 0.5, pz))
+                * Mat4::from_scale(Vec3::new(0.34, top_y, 0.34)),
+            Vec3::splat(0.45),
+        );
+    }
+}
+
 /// Smooth rounded tubular steel pedestrian guardrail with base flanges & vertical picket bars.
 fn add_steel_guardrail(
     batcher: &mut StaticBatcher,
@@ -742,10 +969,12 @@ fn add_brutalist_megablock(
         Vec3::ONE,
     );
 
-    // Stacked chamfered/rounded cantilevered balcony pods + exterior AC units + shatterable window bays
+    // Stacked chamfered/rounded cantilevered balcony pods + exterior AC units + shatterable window bays.
+    // The first-floor row is omitted on purpose: the L1 skywalk promenade runs through that arcade band,
+    // so the shopfronts below stay clear while the pods start above the promenade handrail.
     let bays = ((half_xz.y * 2.0) / 5.2).floor().max(2.0) as usize;
     let bay_span = (half_xz.y * 1.92) / bays as f32;
-    for f in 0..floors {
+    for f in 1..floors {
         let fy = 5.2 + f as f32 * floor_h;
         for b in 0..bays {
             let bz = (center_xz.y - half_xz.y * 0.96) + (b as f32 + 0.5) * bay_span;
@@ -1562,24 +1791,280 @@ pub fn build_hk_cyberpunk_map(
         );
     }
 
-    // 4. HIGH CANYON SKYBRIDGES, SUSPENDED BILLBOARDS & LEVEL 2 MEZZANINES
+    // 4. VERTICAL INTERCHANGE — L1 SKYWALK RING (4.72 m), L2 ELEVATED EXPRESSWAY (10.80 m),
+    //    L3 ROOFTOP OVERWATCH (16.10 m).  All ground streets stay traversable underneath.
+    let l1_top = 4.72f32;
+    let l1_center = 4.50f32;
+    let l2_top = 10.80f32;
+    let l2_center = 10.35f32;
+
+    // Suspended canyon billboards & the old high scenic span (kept as skyline dressing).
     add_destruct_box!(Vec3::new(0.0, 21.0, 14.0), Vec3::new(16.0, 0.9, 1.8), MaterialKind::Metal, mats.dark_steel, Vec3::splat(0.45), Vec2::splat(2.0), [4, 1, 2], true);
     batcher.push_destructible(&bevel_cpu, MaterialKind::Metal, mats.dark_steel, Mat4::from_translation(Vec3::new(0.0, 35.0, 52.0)) * Mat4::from_rotation_z(-0.24) * Mat4::from_scale(Vec3::new(38.0, 2.2, 2.6)), Vec3::splat(0.42));
     batcher.push_destructible(&sign_cpu, MaterialKind::Glass, mats.neon_kowloon, Mat4::from_translation(Vec3::new(-1.5, 22.8, 52.0)) * Mat4::from_scale(Vec3::new(11.0, 4.2, 0.5)), Vec3::new(1.2, 2.8, 3.4));
     batcher.push_destructible(&sign_cpu, MaterialKind::Glass, mats.sign_billboard_1, Mat4::from_translation(Vec3::new(2.0, 32.0, 62.0)) * Mat4::from_scale(Vec3::new(12.0, 15.5, 0.6)), Vec3::splat(2.6));
-
     batcher.push_destructible(&cyl_cpu, MaterialKind::Metal, mats.dark_steel, Mat4::from_translation(Vec3::new(0.0, 12.2, 2.0)) * Mat4::from_rotation_z(FRAC_PI_2) * Mat4::from_scale(Vec3::new(0.24, 18.0, 0.24)), Vec3::splat(0.45));
     batcher.push_destructible(&sign_cpu, MaterialKind::Glass, mats.sign_kiroshi, Mat4::from_translation(Vec3::new(3.6, 10.6, 2.0)) * Mat4::from_scale(Vec3::new(6.8, 3.3, 0.24)), Vec3::splat(2.6));
     batcher.push_destructible(&sign_cpu, MaterialKind::Glass, mats.sign_billboard_2, Mat4::from_translation(Vec3::new(-4.8, 13.8, 18.0)) * Mat4::from_scale(Vec3::new(5.8, 6.8, 0.24)), Vec3::splat(2.5));
 
-    // Level 2 balconies along Central Blvd + accessible stairs
-    for &(mx, mz, hlen) in &[(-9.6f32, -26.0, 6.0), (-9.6, 6.0, 8.0), (9.6, -28.0, 6.0), (9.6, 8.0, 8.0)] {
-        add_destruct_box!(Vec3::new(mx, 4.5, mz), Vec3::new(1.8, 0.22, hlen), MaterialKind::Concrete, mats.concrete, Vec3::splat(0.7), Vec2::splat(2.0), [2, 1, 3], true);
-        let gx = if mx < 0.0 { mx + 1.65 } else { mx - 1.65 };
-        add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(gx, 4.72, mz - hlen + 0.4), Vec3::new(gx, 4.72, mz + hlen - 0.4));
+    // ---------------------------------------------------------------------------------------------
+    // 4A. L1 SKYWALK RING — continuous promenades, cross-boulevard skybridges & market catwalks
+    // ---------------------------------------------------------------------------------------------
+    for &sx in &[-9.5f32, 9.5] {
+        add_box!(Vec3::new(sx, l1_center, -7.0), Vec3::new(1.6, 0.22, 26.0), MaterialKind::Concrete, mats.concrete, Vec3::splat(0.72), None, true);
+        let outward = if sx < 0.0 { -1.0f32 } else { 1.0 };
+        let outer_x = sx + outward * 1.10;
+        let inner_x = sx - outward * 1.54;
+        // Outer rail: gaps at the market bridges and the L1->L2 stair head.
+        for &(z0, z1) in &[(-32.9f32, -19.55f32), (-17.25, 8.35), (11.65, 18.9)] {
+            add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(outer_x, l1_top, z0), Vec3::new(outer_x, l1_top, z1));
+        }
+        // Inner rail: gaps where both skybridges and the market catwalks join the promenade.
+        for &(z0, z1) in &[(-32.9f32, -13.85f32), (-10.15, 6.35), (9.65, 15.15), (18.85, 18.9)] {
+            add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(inner_x, l1_top, z0), Vec3::new(inner_x, l1_top, z1));
+        }
+        // End rails leave exactly the stair mouth open at each promenade end.
+        add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(sx - 1.5, l1_top, -32.95), Vec3::new(sx - 0.92, l1_top, -32.95));
+        add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(sx + 0.92, l1_top, -32.95), Vec3::new(sx + 1.5, l1_top, -32.95));
+        add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(sx - 1.5, l1_top, 18.95), Vec3::new(sx - 0.92, l1_top, 18.95));
+        add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(sx + 0.92, l1_top, 18.95), Vec3::new(sx + 1.5, l1_top, 18.95));
+        for &cz in &[-32.0f32, -23.0, -14.0, -5.0, 4.0, 13.0] {
+            batcher.push_destructible(&cyl_cpu, MaterialKind::Metal, mats.dark_steel, Mat4::from_translation(Vec3::new(sx, 2.16, cz)) * Mat4::from_scale(Vec3::new(0.42, 4.32, 0.42)), Vec3::splat(0.45));
+            batcher.push_destructible(&bevel_cpu, MaterialKind::Metal, mats.dark_steel, Mat4::from_translation(Vec3::new(sx, 4.14, cz)) * Mat4::from_scale(Vec3::new(1.5, 0.32, 1.5)), Vec3::splat(0.5));
+        }
+        // Warm lantern string above the promenade (night-market glow, purely decorative).
+        for k in 0..13 {
+            let z = -31.0 + k as f32 * 3.7;
+            if (8.2..11.8).contains(&z) {
+                continue;
+            }
+            batcher.push_static(&sign_cpu, mats.warm_glow, Mat4::from_translation(Vec3::new(sx, 6.25, z)) * Mat4::from_scale(Vec3::splat(0.16)), Vec3::new(3.6, 2.3, 1.0));
+        }
     }
-    add_stair_flight(physics, &mut batcher, &bevel_cpu, MaterialKind::Metal, mats.dark_steel, Vec3::new(-9.2, 0.2, -37.0), Vec3::new(-9.6, 4.68, -32.2), 1.8, 14);
-    add_stair_flight(physics, &mut batcher, &bevel_cpu, MaterialKind::Metal, mats.dark_steel, Vec3::new(9.2, 0.2, -39.0), Vec3::new(9.6, 4.68, -34.2), 1.8, 14);
+
+    // Ground -> L1 access stairs (south pair reuses the old balcony approach, north pair is new).
+    add_stair_with_rails(physics, &mut batcher, &cyl_cpu, &bevel_cpu, mats.dark_steel, Vec3::new(-9.2, 0.2, -37.8), Vec3::new(-9.5, l1_top, -33.0), 1.8, 14);
+    add_stair_with_rails(physics, &mut batcher, &cyl_cpu, &bevel_cpu, mats.dark_steel, Vec3::new(9.2, 0.2, -39.0), Vec3::new(9.5, l1_top, -33.0), 1.8, 16);
+    add_stair_with_rails(physics, &mut batcher, &cyl_cpu, &bevel_cpu, mats.dark_steel, Vec3::new(-9.2, 0.2, 24.8), Vec3::new(-9.5, l1_top, 19.0), 1.8, 14);
+    add_stair_with_rails(physics, &mut batcher, &cyl_cpu, &bevel_cpu, mats.dark_steel, Vec3::new(9.2, 0.2, 24.8), Vec3::new(9.5, l1_top, 19.0), 1.8, 14);
+
+    // L1 cross-boulevard skybridges (south one runs beneath the expressway for layered sightlines).
+    for &(bz, bmat, btint) in &[
+        (-12.0f32, mats.neon_cyber, Vec3::new(1.0, 0.22, 0.78)),
+        (17.0, mats.neon_market, Vec3::new(1.0, 0.52, 0.20)),
+    ] {
+        add_box!(Vec3::new(0.0, l1_center, bz), Vec3::new(11.0, 0.22, 1.8), MaterialKind::Concrete, mats.concrete, Vec3::splat(0.70), None, true);
+        for side in [-1.0f32, 1.0] {
+            add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(-7.8, l1_top, bz + side * 1.74), Vec3::new(7.8, l1_top, bz + side * 1.74));
+        }
+        batcher.push_static(&sign_cpu, bmat, Mat4::from_translation(Vec3::new(0.0, 4.29, bz)) * Mat4::from_scale(Vec3::new(20.0, 0.05, 3.2)), btint * 1.9);
+        batcher.push_destructible(&sign_cpu, MaterialKind::Glass, bmat, Mat4::from_translation(Vec3::new(0.0, 6.45, bz)) * Mat4::from_scale(Vec3::new(7.5, 1.15, 0.22)), btint * 3.0);
+        for &px in &[-10.65f32, 10.65] {
+            batcher.push_destructible(&cyl_cpu, MaterialKind::Metal, mats.dark_steel, Mat4::from_translation(Vec3::new(px, 2.14, bz)) * Mat4::from_scale(Vec3::new(0.38, 4.28, 0.38)), Vec3::splat(0.42));
+        }
+    }
+
+    // East-market & West-neon elevated catwalks overlooking both bomb sites, linked to the promenades.
+    for &mx in &[-28.0f32, 28.0] {
+        add_box!(Vec3::new(mx, l1_center, 5.9), Vec3::new(1.6, 0.22, 8.9), MaterialKind::Concrete, mats.pavement, Vec3::splat(0.78), None, true);
+        for side in [-1.0f32, 1.0] {
+            let ex = mx + side * 1.54;
+            for &(z0, z1) in &[(-2.95f32, 8.35f32), (11.65, 14.75)] {
+                add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(ex, l1_top, z0), Vec3::new(ex, l1_top, z1));
+            }
+        }
+        add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(mx - 1.54, l1_top, -2.95), Vec3::new(mx + 1.54, l1_top, -2.95));
+        add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(mx - 1.5, l1_top, 14.75), Vec3::new(mx - 0.92, l1_top, 14.75));
+        add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(mx + 0.92, l1_top, 14.75), Vec3::new(mx + 1.5, l1_top, 14.75));
+        for &cz in &[-2.0f32, 2.5, 13.2] {
+            batcher.push_destructible(&cyl_cpu, MaterialKind::Metal, mats.dark_steel, Mat4::from_translation(Vec3::new(mx, 2.14, cz)) * Mat4::from_scale(Vec3::new(0.38, 4.28, 0.38)), Vec3::splat(0.42));
+        }
+    }
+    add_stair_with_rails(physics, &mut batcher, &cyl_cpu, &bevel_cpu, mats.dark_steel, Vec3::new(-28.0, 0.05, 20.2), Vec3::new(-28.0, l1_top, 14.8), 1.8, 14);
+    add_stair_with_rails(physics, &mut batcher, &cyl_cpu, &bevel_cpu, mats.dark_steel, Vec3::new(28.0, 0.05, 20.2), Vec3::new(28.0, l1_top, 14.8), 1.8, 14);
+
+    for &sx in &[-1.0f32, 1.0] {
+        let cx = sx * 18.0;
+        add_box!(Vec3::new(cx, l1_center, 10.0), Vec3::new(8.4, 0.22, 1.6), MaterialKind::Concrete, mats.pavement, Vec3::splat(0.76), None, true);
+        let (rx0, rx1) = if cx > 0.0 { (11.15f32, 26.35f32) } else { (-26.35f32, -11.15f32) };
+        for side in [-1.0f32, 1.0] {
+            add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(rx0, l1_top, 10.0 + side * 1.54), Vec3::new(rx1, l1_top, 10.0 + side * 1.54));
+        }
+        for &px in &[sx * 10.6, sx * 25.4] {
+            batcher.push_destructible(&cyl_cpu, MaterialKind::Metal, mats.dark_steel, Mat4::from_translation(Vec3::new(px, 2.14, 10.0)) * Mat4::from_scale(Vec3::new(0.36, 4.28, 0.36)), Vec3::splat(0.42));
+        }
+    }
+
+    // Skywalk dressing: vending clutter, a market cart and benches give the elevated ring cover & life.
+    place_destruct!(pf_bin, Vec3::new(10.0, l1_top, -2.5), 0.4, Vec3::ONE, Vec3::ONE, false);
+    place_destruct!(pf_chalkboard, Vec3::new(10.05, l1_top, -6.0), -0.35, Vec3::ONE, Vec3::ONE, false);
+    place_destruct!(pf_barrel, Vec3::new(-10.0, l1_top, -6.0), 0.0, Vec3::ONE, Vec3::ONE, false);
+    place_destruct!(pf_crate, Vec3::new(-10.0, l1_top, 2.0), 0.3, Vec3::ONE, Vec3::ONE, false);
+    place_destruct!(pf_bench, Vec3::new(10.05, l1_top, 3.0), 1.5708, Vec3::ONE, Vec3::ONE, false);
+    place_destruct!(pf_cart, Vec3::new(28.3, l1_top, 2.0), -0.35, Vec3::ONE, Vec3::ONE, false);
+    place_destruct!(pf_table_set, Vec3::new(-28.4, l1_top, 1.0), 0.5, Vec3::ONE, Vec3::ONE, false);
+
+    // ---------------------------------------------------------------------------------------------
+    // 4B. L2 ELEVATED EXPRESSWAY — deck, piers, guardrails, neon median, on-ramp & access towers
+    // ---------------------------------------------------------------------------------------------
+    add_box!(Vec3::new(0.0, l2_center, -12.0), Vec3::new(48.0, 0.45, 5.0), MaterialKind::Concrete, mats.road, Vec3::ONE, None, true);
+    for side in [-1.0f32, 1.0] {
+        batcher.push_static(&bevel_cpu, mats.dark_steel, Mat4::from_translation(Vec3::new(0.0, 9.72, -12.0 + side * 4.92)) * Mat4::from_scale(Vec3::new(96.0, 0.86, 0.34)), Vec3::splat(0.44));
+        batcher.push_static(&sign_cpu, if side < 0.0 { mats.cyan_glow } else { mats.red_led }, Mat4::from_translation(Vec3::new(0.0, 9.90, -12.0 + side * 4.55)) * Mat4::from_scale(Vec3::new(94.0, 0.07, 0.12)), Vec3::new(2.8, 2.4, 2.6));
+    }
+    // Piers (outboard of both promenades so the central span stays 26 m clear over the boulevard).
+    for &px in &[-43.0f32, -28.0, -13.0, 13.0, 28.0, 43.0] {
+        add_box!(Vec3::new(px, 4.95, -12.0), Vec3::new(0.9, 4.95, 0.9), MaterialKind::Concrete, mats.concrete, Vec3::splat(0.62), None, false);
+        add_box!(Vec3::new(px, 0.70, -12.0), Vec3::new(1.35, 0.70, 1.35), MaterialKind::Concrete, mats.concrete, Vec3::splat(0.54), None, false);
+        add_box!(Vec3::new(px, 9.55, -12.0), Vec3::new(1.5, 0.35, 4.8), MaterialKind::Concrete, mats.concrete, Vec3::splat(0.60), None, false);
+    }
+    // Deck guardrails with deliberate openings at the ramp merge, access towers, L1 stair & roof catwalk.
+    for &(x0, x1) in &[(-47.0f32, -25.3f32), (-20.5, 1.9), (7.1, 20.5), (25.3, 47.0)] {
+        add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(x0, l2_top, -7.15), Vec3::new(x1, l2_top, -7.15));
+    }
+    for &(x0, x1) in &[(-47.0f32, 9.1f32), (14.2, 32.9)] {
+        add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(x0, l2_top, -16.85), Vec3::new(x1, l2_top, -16.85));
+    }
+    // End caps so the deck reads as a continuing viaduct rather than an open drop.
+    for &ex in &[-47.6f32, 47.6] {
+        add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(ex, l2_top, -16.8), Vec3::new(ex, l2_top, -7.2));
+        batcher.push_static(&bevel_cpu, mats.dark_steel, Mat4::from_translation(Vec3::new(ex * 1.006, 12.4, -12.0)) * Mat4::from_scale(Vec3::new(0.7, 3.4, 11.4)), Vec3::splat(0.35));
+    }
+    // Dashed cyan median + expressway lamp masts.
+    for k in 0..11 {
+        let dx = -45.0 + k as f32 * 9.0;
+        batcher.push_static(&sign_cpu, mats.cyan_glow, Mat4::from_translation(Vec3::new(dx, l2_top + 0.03, -12.0)) * Mat4::from_scale(Vec3::new(4.2, 0.04, 0.28)), Vec3::new(2.6, 2.8, 3.0));
+    }
+    for &(lx, dir) in &[(-36.0f32, 1.0f32), (-12.0, -1.0), (12.0, 1.0), (36.0, -1.0)] {
+        add_cyber_streetlamp(&mut batcher, &cyl_cpu, &bevel_cpu, mats.dark_steel, mats.cyan_glow, Vec3::new(lx, l2_top, -8.0), dir);
+        add_cyber_streetlamp(&mut batcher, &cyl_cpu, &bevel_cpu, mats.dark_steel, mats.warm_glow, Vec3::new(lx + 4.5, l2_top, -15.9), -dir);
+    }
+
+    // Abandoned vehicles & roadworks on the deck itself (cover along the 96 m sightline).
+    place_destruct!(pf_car, Vec3::new(-34.0, l2_top, -13.4), 0.04, Vec3::ONE, Vec3::new(0.30, 0.34, 0.40), false);
+    place_destruct!(pf_barrier, Vec3::new(10.0, l2_top, -14.5), 0.15, Vec3::ONE, Vec3::ONE, false);
+    place_destruct!(pf_barrel, Vec3::new(-4.0, l2_top, -9.8), 0.0, Vec3::ONE, Vec3::ONE, false);
+    place_destruct!(pf_barrel, Vec3::new(30.0, l2_top, -14.2), 0.0, Vec3::ONE, Vec3::ONE, false);
+
+    // On-ramp: 5.1 m wide, ~22 deg, rising from the Central Blvd north segment onto the deck.
+    add_ramp(
+        renderer,
+        physics,
+        &mut static_aabbs,
+        &mut prop_visuals,
+        Vec3::new(4.55, 0.22, 19.5),
+        Vec3::new(4.55, l2_top, -7.0),
+        5.1,
+        0.55,
+        mats.asphalt,
+        Vec3::ONE,
+    );
+    add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(2.03, 0.22, 19.5), Vec3::new(2.03, l2_top, -7.0));
+    add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(7.07, 0.22, 19.5), Vec3::new(7.07, l2_top, -7.0));
+    // Cyan edge dashes mark the on-ramp surface at night (visual only, one per guardrail bay).
+    for k in 0..7 {
+        let z = 18.5 - k as f32 * 4.0;
+        let y = 0.22 + (l2_top - 0.22) * ((19.5 - z) / 26.5).clamp(0.0, 1.0) + 0.09;
+        for &ex in &[2.10f32, 7.00] {
+            batcher.push_static(&sign_cpu, mats.cyan_glow, Mat4::from_translation(Vec3::new(ex, y, z)) * Mat4::from_scale(Vec3::new(0.16, 0.05, 2.0)), Vec3::new(1.0, 1.7, 2.4));
+        }
+    }
+    for &rz in &[14.0f32, 8.0, 2.0] {
+        let t = ((19.5 - rz) / 26.5).clamp(0.0, 1.0);
+        let surface = 0.22 + (l2_top - 0.22) * t;
+        let h = (surface - 0.34).max(0.4);
+        add_box!(Vec3::new(4.55, h * 0.5, rz), Vec3::new(0.44, h * 0.5, 0.44), MaterialKind::Concrete, mats.concrete, Vec3::splat(0.5), None, false);
+    }
+    // Merge gantry above the ramp head.
+    for &px in &[1.8f32, 7.3] {
+        batcher.push_destructible(&cyl_cpu, MaterialKind::Metal, mats.dark_steel, Mat4::from_translation(Vec3::new(px, 11.9, -7.7)) * Mat4::from_scale(Vec3::new(0.16, 2.2, 0.16)), Vec3::splat(0.5));
+    }
+    batcher.push_destructible(&sign_cpu, MaterialKind::Glass, mats.neon_cyber, Mat4::from_translation(Vec3::new(4.55, 13.15, -7.7)) * Mat4::from_scale(Vec3::new(6.4, 1.1, 0.2)), Vec3::new(1.0, 0.4, 1.0) * 3.2);
+
+    // Two ground <-> expressway switchback stair towers at the north edge of the deck.
+    for &sx in &[-22.9f32, 22.9] {
+        add_switchback_stair_tower(
+            physics,
+            &mut static_boxes,
+            &mut static_aabbs,
+            &mut roof_aabbs,
+            &mut prop_visuals,
+            &mut batcher,
+            &cyl_cpu,
+            &bevel_cpu,
+            mats.dark_steel,
+            mats.concrete,
+            sx,
+            0.2,
+            l2_top,
+            1.8,
+            -4.4,
+            1.25,
+            2.2,
+        );
+        add_box!(Vec3::new(sx, 10.58, -6.4), Vec3::new(2.35, 0.22, 0.6), MaterialKind::Concrete, mats.concrete, Vec3::splat(0.70), None, false);
+        add_box!(Vec3::new(sx, 0.10, -1.3), Vec3::new(2.6, 0.10, 5.5), MaterialKind::Concrete, mats.concrete, Vec3::splat(0.52), None, false);
+        for side in [-1.0f32, 1.0] {
+            add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(sx + side * 2.35, l2_top, -7.0), Vec3::new(sx + side * 2.35, l2_top, -5.8));
+        }
+    }
+
+    // L1 promenade -> L2 deck compact double-deck switchback (south edge, east side).
+    // Lower flight runs east, upper flight returns west directly above it, leaving the top exit
+    // clear of both the warehouse facade and the expressway deck.
+    add_stair_flight(physics, &mut batcher, &bevel_cpu, MaterialKind::Metal, mats.dark_steel, Vec3::new(10.1, l1_top, -18.4), Vec3::new(14.6, 7.80, -18.4), 2.0, 10);
+    add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(10.1, l1_top, -19.46), Vec3::new(14.6, 7.80, -19.46));
+    add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(10.1, l1_top, -17.34), Vec3::new(14.6, 7.80, -17.34));
+    add_stair_flight(physics, &mut batcher, &bevel_cpu, MaterialKind::Metal, mats.dark_steel, Vec3::new(14.6, 7.80, -18.4), Vec3::new(10.1, l2_top, -18.4), 2.0, 10);
+    add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(14.6, 7.80, -19.46), Vec3::new(10.1, l2_top, -19.46));
+    add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(14.6, 7.80, -17.34), Vec3::new(12.4, 9.36, -17.34));
+    add_box!(Vec3::new(15.0, 7.62, -18.4), Vec3::new(1.0, 0.18, 1.0), MaterialKind::Concrete, mats.concrete, Vec3::splat(0.68), None, false);
+    add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(15.9, 7.80, -19.3), Vec3::new(15.9, 7.80, -17.5));
+    add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(14.1, 7.80, -19.42), Vec3::new(15.9, 7.80, -19.42));
+    add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(14.1, 7.80, -17.38), Vec3::new(15.9, 7.80, -17.38));
+    add_box!(Vec3::new(10.1, 10.62, -17.7), Vec3::new(0.95, 0.18, 0.75), MaterialKind::Concrete, mats.concrete, Vec3::splat(0.68), None, false);
+    add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(9.2, l2_top, -18.4), Vec3::new(9.2, l2_top, -17.1));
+    add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(11.0, l2_top, -18.4), Vec3::new(11.0, l2_top, -17.1));
+
+    // ---------------------------------------------------------------------------------------------
+    // 4C. L3 ROOFTOP OVERWATCH — catwalk + external stair onto the East Market warehouse roof
+    // ---------------------------------------------------------------------------------------------
+    add_box!(Vec3::new(41.2, 16.02, -26.5), Vec3::new(5.5, 0.07, 6.5), MaterialKind::Concrete, mats.concrete, Vec3::splat(0.72), None, true);
+    add_box!(Vec3::new(40.0, 10.58, -18.0), Vec3::new(7.0, 0.22, 1.0), MaterialKind::Metal, mats.dark_steel, Vec3::splat(0.60), None, false);
+    add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(33.2, l2_top, -19.0), Vec3::new(46.8, l2_top, -19.0));
+    add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(33.2, l2_top, -19.0), Vec3::new(33.2, l2_top, -17.0));
+    add_box!(Vec3::new(47.9, 10.58, -18.2), Vec3::new(1.1, 0.22, 1.2), MaterialKind::Concrete, mats.concrete, Vec3::splat(0.62), None, false);
+    add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(49.0, l2_top, -19.4), Vec3::new(49.0, l2_top, -17.0));
+    add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(46.9, l2_top, -17.05), Vec3::new(49.0, l2_top, -17.05));
+    add_stair_with_rails(physics, &mut batcher, &cyl_cpu, &bevel_cpu, mats.dark_steel, Vec3::new(48.2, l2_top, -19.4), Vec3::new(48.2, 16.10, -26.2), 1.8, 18);
+    add_box!(Vec3::new(48.2, 15.92, -26.7), Vec3::new(1.1, 0.18, 1.0), MaterialKind::Concrete, mats.concrete, Vec3::splat(0.62), None, false);
+    add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(49.3, 16.10, -27.7), Vec3::new(49.3, 16.10, -26.25));
+    add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(47.15, 16.10, -27.7), Vec3::new(49.3, 16.10, -27.7));
+    add_box!(Vec3::new(47.45, 16.02, -26.9), Vec3::new(0.8, 0.07, 0.9), MaterialKind::Concrete, mats.concrete, Vec3::splat(0.62), None, false);
+    for &px in &[35.0f32, 44.0] {
+        add_box!(Vec3::new(px, 5.18, -18.75), Vec3::new(0.28, 5.18, 0.28), MaterialKind::Concrete, mats.concrete, Vec3::splat(0.48), None, false);
+    }
+    for &(pz, ph) in &[(-21.0f32, 5.80f32), (-24.5, 7.15)] {
+        add_box!(Vec3::new(49.25, ph, pz), Vec3::new(0.26, ph, 0.26), MaterialKind::Concrete, mats.concrete, Vec3::splat(0.48), None, false);
+    }
+    // Roof perimeter guardrails with an opening where the external stair arrives.
+    add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(35.9, 16.10, -20.1), Vec3::new(46.6, 16.10, -20.1));
+    add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(35.9, 16.10, -32.9), Vec3::new(46.6, 16.10, -32.9));
+    add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(35.9, 16.10, -32.9), Vec3::new(35.9, 16.10, -20.1));
+    add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(46.6, 16.10, -32.9), Vec3::new(46.6, 16.10, -27.9));
+    add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(46.6, 16.10, -26.0), Vec3::new(46.6, 16.10, -20.1));
+    // Rooftop dressing: neon billboard facing the expressway, HVAC skids, bar table & crates.
+    add_destruct_box!(Vec3::new(38.6, 18.05, -20.4), Vec3::new(3.6, 1.9, 0.22), MaterialKind::Glass, mats.neon_cyber, Vec3::new(1.0, 0.35, 1.1) * 2.9, Vec2::splat(2.0), [2, 1, 1], false);
+    for &px in &[35.6f32, 41.6] {
+        batcher.push_destructible(&cyl_cpu, MaterialKind::Metal, mats.dark_steel, Mat4::from_translation(Vec3::new(px, 17.1, -20.5)) * Mat4::from_scale(Vec3::new(0.2, 2.0, 0.2)), Vec3::splat(0.5));
+    }
+    add_destruct_box!(Vec3::new(37.2, 16.75, -30.6), Vec3::new(1.5, 0.65, 1.0), MaterialKind::Metal, mats.corrugated, Vec3::splat(0.6), Vec2::splat(2.0), [1, 1, 1], false);
+    add_destruct_box!(Vec3::new(43.4, 16.75, -30.6), Vec3::new(1.4, 0.65, 1.0), MaterialKind::Metal, mats.corrugated, Vec3::splat(0.6), Vec2::splat(2.0), [1, 1, 1], false);
+    add_cafe_umbrella(&mut batcher, &mut map_lamps, &cyl_cpu, &canopy_cpu, mats.dark_steel, mats.red_led, Vec3::new(43.5, 16.10, -24.0));
+    place_destruct!(pf_table_set, Vec3::new(42.4, 16.10, -23.1), 0.3, Vec3::ONE, Vec3::ONE, false);
+    place_destruct!(pf_barrel, Vec3::new(36.6, 16.10, -23.0), 0.4, Vec3::ONE, Vec3::ONE, false);
+    place_destruct!(pf_crate, Vec3::new(39.8, 16.10, -23.4), 0.2, Vec3::ONE, Vec3::ONE, false);
+
 
     // 5. NEON SIGNS ACROSS CORNERS, STEAMING MANHOLES, FOOD STANDS, TRASHBINS & VEHICLES
     let canyon_neons: &[(f32, f32, f32, f32, f32, f32, usize, Vec3, Vec3)] = &[
@@ -1633,7 +2118,7 @@ pub fn build_hk_cyberpunk_map(
     }
 
     // Refined Cafe Umbrellas paired with Outdoor Table/Chair Sets on East Central sidewalk & East Plaza
-    for &uz in &[-30.0f32, -23.5, 3.0] {
+    for &uz in &[-30.0f32, -21.0, 0.0] {
         let upos = Vec3::new(8.5, 0.20, uz);
         add_cafe_umbrella(&mut batcher, &mut map_lamps, &cyl_cpu, &canopy_cpu, mats.dark_steel, mats.red_led, upos);
         place_destruct!(pf_table_set, upos + Vec3::new(0.0, 0.0, 0.9), 0.3, Vec3::ONE, Vec3::ONE, false);
@@ -1675,12 +2160,16 @@ pub fn build_hk_cyberpunk_map(
         place_destruct!(pf_utility_box, upos, uyaw, Vec3::ONE, Vec3::ONE, false);
     }
 
-    // Round cast-iron manhole covers + GPU translucent rising steam plumes
+    // Round cast-iron manhole covers + GPU translucent rising steam plumes (street level & beneath deck)
     let steam_vents = [
         Vec3::new(2.0, 0.04, -27.5),
         Vec3::new(-2.4, 0.04, -6.0),
         Vec3::new(-27.5, 0.04, 6.0),
         Vec3::new(27.8, 0.04, 8.0),
+        Vec3::new(4.6, 0.04, -12.0),
+        Vec3::new(-19.0, 0.04, -12.6),
+        Vec3::new(19.5, 0.04, -11.4),
+        Vec3::new(41.0, 0.04, -24.0),
     ];
     for &sv in &steam_vents {
         batcher.push_static(&cyl_cpu, mats.manhole, Mat4::from_translation(Vec3::new(sv.x, 0.032, sv.z)) * Mat4::from_scale(Vec3::new(1.1, 0.024, 1.1)), Vec3::splat(0.95));
@@ -1691,10 +2180,14 @@ pub fn build_hk_cyberpunk_map(
         add_cyber_streetlamp(&mut batcher, &cyl_cpu, &bevel_cpu, mats.dark_steel, mats.cyan_glow, Vec3::new(-7.6, 0.2, z), 1.0);
         add_cyber_streetlamp(&mut batcher, &cyl_cpu, &bevel_cpu, mats.dark_steel, mats.warm_glow, Vec3::new(7.6, 0.2, z), -1.0);
         if (z as i32).abs() % 16 < 10 {
-            place_static!(pf_tree, Vec3::new(-8.5, 0.2, z + 2.5), z, Vec3::ONE, Vec3::new(0.55, 0.65, 0.55), Some(MaterialKind::Wood), false);
-            place_static!(pf_tree, Vec3::new(8.5, 0.2, z - 2.5), -z, Vec3::ONE, Vec3::new(0.55, 0.65, 0.55), Some(MaterialKind::Wood), false);
+            // Compact street trees kept below the L1 promenade soffit (4.28 m).
+            place_static!(pf_tree, Vec3::new(-8.5, 0.2, z + 2.5), z, Vec3::splat(0.52), Vec3::new(0.55, 0.65, 0.55), Some(MaterialKind::Wood), false);
+            place_static!(pf_tree, Vec3::new(8.5, 0.2, z - 2.5), -z, Vec3::splat(0.52), Vec3::new(0.55, 0.65, 0.55), Some(MaterialKind::Wood), false);
         }
-        place_destruct!(pf_lantern, Vec3::new(-9.0, 4.1, z), 0.0, Vec3::ONE, Vec3::new(2.6, 1.2, 1.0), false);
+        if z.abs() < 20.0 {
+            place_destruct!(pf_lantern, Vec3::new(-10.15, l1_top, z), 0.0, Vec3::splat(0.60), Vec3::new(2.6, 1.2, 1.0), false);
+            place_destruct!(pf_lantern, Vec3::new(10.15, l1_top, z), 0.0, Vec3::splat(0.60), Vec3::new(1.0, 1.4, 2.6), false);
+        }
     }
     // Side-street lamps in West Neon Alley & East Market Ave
     for &(lx, lz, dir) in &[(-33.0, 0.0, 1.0), (-22.8, 12.0, -1.0), (22.6, -24.0, 1.0), (22.6, 4.0, 1.0)] {
@@ -1709,8 +2202,8 @@ pub fn build_hk_cyberpunk_map(
     map_lamps.push(LocalLightGpu { pos_radius: [hero_car.x, 0.65, hero_car.z + 3.2, 11.0], color_int: [1.0, 0.92, 0.78, 4.0] });
 
     place_destruct!(pf_moto, Vec3::new(8.2, 0.03, -10.5), -0.9, Vec3::ONE, Vec3::ONE, false);
-    place_destruct!(pf_car, Vec3::new(2.8, 0.03, 14.0), PI, Vec3::ONE, Vec3::new(0.32, 0.36, 0.42), false);
-    map_lamps.push(LocalLightGpu { pos_radius: [2.8, 0.65, 10.8, 10.0], color_int: [1.0, 0.92, 0.78, 3.6] });
+    place_destruct!(pf_car, Vec3::new(-3.6, 0.03, 14.0), PI, Vec3::ONE, Vec3::new(0.32, 0.36, 0.42), false);
+    map_lamps.push(LocalLightGpu { pos_radius: [-3.6, 0.65, 10.8, 10.0], color_int: [1.0, 0.92, 0.78, 3.6] });
     place_destruct!(pf_truck_red, Vec3::new(-18.0, 0.03, -12.0), FRAC_PI_2, Vec3::ONE, Vec3::ONE, false);
     place_destruct!(pf_moto, Vec3::new(-28.0, 0.03, 13.0), 0.4, Vec3::ONE, Vec3::ONE, false);
     place_destruct!(pf_car, Vec3::new(28.0, 0.03, -2.0), 0.15, Vec3::ONE, Vec3::new(0.45, 0.24, 0.22), false);
@@ -1804,13 +2297,35 @@ pub fn build_hk_cyberpunk_map(
         ));
     }
 
+    // Layered neon pools: cyan expressway underglow, warm market catwalks & a magenta rooftop bar.
+    for &lx in &[-36.0f32, -12.0, 12.0, 36.0] {
+        map_lamps.push(LocalLightGpu { pos_radius: [lx, 9.35, -12.0, 15.0], color_int: [0.24, 0.76, 1.0, 5.0] });
+    }
+    // Walkable-surface fills: warm lantern pools along the promenades and cool lamps on the deck itself.
+    for &pz in &[-25.0f32, -10.0, 3.0, 16.0] {
+        for &px in &[-9.5f32, 9.5] {
+            map_lamps.push(LocalLightGpu { pos_radius: [px, 5.75, pz, 7.5], color_int: [1.0, 0.62, 0.32, 2.4] });
+        }
+    }
+    for &lx in &[-36.0f32, -12.0, 12.0, 36.0] {
+        map_lamps.push(LocalLightGpu { pos_radius: [lx, 12.0, -12.0, 12.0], color_int: [0.30, 0.82, 1.0, 3.0] });
+    }
+    for &lx in &[-28.0f32, 28.0] {
+        map_lamps.push(LocalLightGpu { pos_radius: [lx, 5.55, 6.0, 8.0], color_int: [1.0, 0.60, 0.28, 2.2] });
+    }
+    for &lx in &[-28.0f32, 28.0] {
+        map_lamps.push(LocalLightGpu { pos_radius: [lx, 4.0, 7.0, 11.0], color_int: [1.0, 0.56, 0.20, 4.2] });
+    }
+    map_lamps.push(LocalLightGpu { pos_radius: [0.0, 6.0, -12.0, 12.0], color_int: [0.20, 0.90, 1.0, 3.4] });
+    map_lamps.push(LocalLightGpu { pos_radius: [41.2, 17.4, -24.0, 13.5], color_int: [1.0, 0.22, 0.76, 6.0] });
+
     // Merge spatial buckets into static visual batches + live destructible batches!
     batcher.flush(physics, destruction, renderer, &mut prop_visuals);
 
     indoor_zones.push(Aabb { min: Vec3::new(-16.0, 0.0, -45.0), max: Vec3::new(-10.0, 4.5, 45.0) });
     indoor_zones.push(Aabb { min: Vec3::new(10.0, 0.0, -45.0), max: Vec3::new(16.0, 4.5, 45.0) });
 
-    renderer.weather.time_of_day = 19.05;
+    renderer.weather.time_of_day = 21.35;
     renderer.weather.snow_intensity = 0.0;
     renderer.weather.update_roof_map(&renderer.ctx.queue, &roof_aabbs);
     sync_dirty_voxel_meshes(renderer, destruction);
@@ -1828,12 +2343,19 @@ pub fn build_hk_cyberpunk_map(
         spawn_t: Vec3::new(0.4, 0.25, 42.0),
         bot_waypoints: vec![
             Vec3::new(-2.0, 0.2, -12.0),
-            Vec3::new(-28.0, 0.2, -12.0),
+            Vec3::new(-34.0, 0.2, -12.0),
             Vec3::new(-28.0, 0.2, 26.0),
             Vec3::new(0.0, 0.2, 26.0),
             Vec3::new(28.0, 0.2, 26.0),
             Vec3::new(28.0, 0.2, 8.5),
-            Vec3::new(28.0, 0.2, -12.0),
+            Vec3::new(34.0, 0.2, -12.0),
+            Vec3::new(-27.0, 0.2, -2.0),
+            Vec3::new(27.0, 0.2, -2.0),
+            Vec3::new(-18.0, 0.2, -12.0),
+            Vec3::new(18.0, 0.2, -12.0),
+            Vec3::new(-28.0, 0.2, 6.0),
+            Vec3::new(0.0, 0.2, 8.0),
+            Vec3::new(0.0, 0.2, -30.0),
         ],
     }
 }
