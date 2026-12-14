@@ -47,9 +47,10 @@ use crate::menu::{
     MenuAction, MenuNav, PauseAction, PauseMenu, SettingsValues, SplashMenu, SplashScreen,
 };
 use crate::modes::{
-    FixerId, GtaEvent, GtaResponse, GtaStashStore, GtaState, HUNT_STAGE_BREAK_SECS,
-    HUNT_STARTING_BOUNTY, HuntEvent, HuntPhase, HuntState, HuntTargetKind, MemoryStash, MissionId,
-    ModeState, RaidPhase, RaidState, ResponseUnit, StashStore, escape_zone_at,
+    AlarmKind, FixerId, GTA_BRIBE_HOLD_SECS, GTA_REGISTER_HOLD_SECS, GTA_SAFE_HOLD_SECS, GtaEvent,
+    GtaResponse, GtaStashStore, GtaState, HUNT_STAGE_BREAK_SECS, HUNT_STARTING_BOUNTY, HuntEvent,
+    HuntPhase, HuntState, HuntTargetKind, MemoryStash, MissionId, ModeState, RaidPhase, RaidState,
+    ResponseUnit, RobberyPropKind, StashStore, escape_zone_at,
 };
 use crate::net_client::{CharacterChoice, DEFAULT_SFU_URL, NetClient, NetInbound, PlayerNetState};
 use crate::player::{CameraMode, LocalPlayer};
@@ -170,6 +171,18 @@ struct GameApp {
     gta_heat_debug: Option<u8>,
     /// `--gta-journal` opens the journal on boot (screenshot runs).
     gta_journal_debug: bool,
+    /// Phase 3b robbery props registered from the anchor catalogue.
+    gta_prop_sites: Vec<GtaPropSite>,
+    /// Active hold-to-crack/bribe progress.
+    gta_hold: Option<GtaHold>,
+    /// `--gta-prop <anchor_id>` teleports the player to a prop (QA/screenshots).
+    gta_prop_debug: Option<String>,
+    /// `--gta-hold-demo` keeps a 70% hold bar visible for screenshots.
+    gta_hold_demo: bool,
+    /// `--gta-alarm-demo` trips a loud alarm at the focused register on boot.
+    gta_alarm_demo: bool,
+    /// `--gta-disable-demo` disables the focused CCTV/breaker on boot.
+    gta_disable_demo: bool,
     /// `--lobby` opens the multiplayer lobby on boot (screenshot runs).
     lobby_debug_open: bool,
 }
@@ -232,6 +245,10 @@ impl GameApp {
         let mut squad_size = 2usize;
         let mut gta_heat_debug: Option<u8> = None;
         let mut gta_journal_debug = false;
+        let mut gta_prop_debug: Option<String> = None;
+        let mut gta_hold_demo = false;
+        let mut gta_alarm_demo = false;
+        let mut gta_disable_demo = false;
         let mut lobby_debug_open = false;
         let mut ai = 1;
         while ai < args.len() {
@@ -254,6 +271,26 @@ impl GameApp {
                 }
                 "--gta-journal" => {
                     gta_journal_debug = true;
+                    mode = GameMode::Gta;
+                    ai += 1;
+                }
+                "--gta-prop" if ai + 1 < args.len() => {
+                    gta_prop_debug = Some(args[ai + 1].clone());
+                    mode = GameMode::Gta;
+                    ai += 2;
+                }
+                "--gta-hold-demo" => {
+                    gta_hold_demo = true;
+                    mode = GameMode::Gta;
+                    ai += 1;
+                }
+                "--gta-alarm-demo" => {
+                    gta_alarm_demo = true;
+                    mode = GameMode::Gta;
+                    ai += 1;
+                }
+                "--gta-disable-demo" => {
+                    gta_disable_demo = true;
                     mode = GameMode::Gta;
                     ai += 1;
                 }
@@ -541,6 +578,12 @@ impl GameApp {
             gta_prompt: None,
             gta_heat_debug,
             gta_journal_debug,
+            gta_prop_sites: Vec::new(),
+            gta_hold: None,
+            gta_prop_debug,
+            gta_hold_demo,
+            gta_alarm_demo,
+            gta_disable_demo,
             lobby_debug_open,
         }
     }
@@ -727,6 +770,7 @@ impl GameApp {
         self.gta_journal_open = self.gta_journal_debug;
         self.gta_journal_index = 0;
         self.gta_prompt = None;
+        self.gta_hold = None;
         self.gta_save_accum = 0.0;
         self.match_state.phase = RoundPhase::Live;
         self.match_state.timer = 0.0;
@@ -734,8 +778,152 @@ impl GameApp {
         self.match_state.status_banner =
             String::from("GTA: OPEN CITY - [J] FIXER JOURNAL  [E] INTERACT  [F8] GTA");
         println!("[gta] profile store {}", self.gta_stash.path().display());
+        self.register_gta_robbery_props();
         self.spawn_gta_fixers();
         self.sync_gta_response();
+        self.apply_gta_demo_setup();
+    }
+
+    /// Registers the Phase 3b register/safe/CCTV/box/breaker/bribe props from the
+    /// merged Phase 3a catalogue and keeps their world anchors for prompts,
+    /// holding and shot interaction.
+    fn register_gta_robbery_props(&mut self) {
+        let specs = crate::modes::robbery_specs();
+        let Some(gta) = self.mode_state.gta_mut() else {
+            return;
+        };
+        gta.clear_props();
+        let ids = gta.register_specs(&specs);
+        self.gta_prop_sites = specs
+            .iter()
+            .zip(ids)
+            .map(|(spec, id)| GtaPropSite {
+                id,
+                kind: spec.kind,
+                anchor_id: spec.anchor_id.clone(),
+                label: spec.label.clone(),
+                pos: Vec3::from(spec.pos),
+                mount_height: spec.mount_height,
+                cash: spec.cash,
+            })
+            .collect();
+        println!(
+            "[gta] robbery props {} (registers={} safes={} cctv={} boxes={} breakers={} terminals={})",
+            self.gta_prop_sites.len(),
+            specs
+                .iter()
+                .filter(|s| s.kind == RobberyPropKind::Register)
+                .count(),
+            specs.iter().filter(|s| s.kind == RobberyPropKind::Safe).count(),
+            specs
+                .iter()
+                .filter(|s| s.kind == RobberyPropKind::Camera)
+                .count(),
+            specs
+                .iter()
+                .filter(|s| s.kind == RobberyPropKind::SecurityBox)
+                .count(),
+            specs
+                .iter()
+                .filter(|s| s.kind == RobberyPropKind::Breaker)
+                .count(),
+            specs
+                .iter()
+                .filter(|s| s.kind == RobberyPropKind::BribeTerminal)
+                .count(),
+        );
+    }
+
+    /// Applies the Phase 3b screenshot/QA hooks after registration.
+    fn apply_gta_demo_setup(&mut self) {
+        if let Some(anchor_id) = self.gta_prop_debug.clone() {
+            if let Some(site) = self
+                .gta_prop_sites
+                .iter()
+                .find(|site| site.anchor_id == anchor_id)
+                .cloned()
+            {
+                let stand = site.pos + Vec3::new(1.1, 0.05, 1.1);
+                self.player.respawn(stand);
+                let to = site.pos - stand;
+                self.player.yaw = (-to.x).atan2(-to.z);
+                self.player.body_yaw = to.x.atan2(to.z);
+            }
+        }
+        if self.gta_disable_demo {
+            let target = self
+                .gta_prop_sites
+                .iter()
+                .find(|site| {
+                    site.anchor_id == self.gta_prop_debug.clone().unwrap_or_default()
+                })
+                .or_else(|| {
+                    self.gta_prop_sites
+                        .iter()
+                        .find(|site| site.kind.is_security_device())
+                })
+                .cloned();
+            if let Some(site) = target {
+                let disabled = self
+                    .mode_state
+                    .gta_mut()
+                    .map(|gta| gta.disable_prop(site.id))
+                    .unwrap_or(false);
+                if disabled {
+                    self.match_state.killfeed.push((
+                        format!("{} DISABLED - ALARM LINK CUT", site.label),
+                        6.0,
+                    ));
+                }
+            }
+        }
+        if self.gta_alarm_demo {
+            let target = self
+                .gta_prop_sites
+                .iter()
+                .find(|site| {
+                    site.anchor_id == self.gta_prop_debug.clone().unwrap_or_default()
+                })
+                .or_else(|| {
+                    self.gta_prop_sites
+                        .iter()
+                        .find(|site| site.kind == RobberyPropKind::Register)
+                })
+                .cloned();
+            if let Some(site) = target {
+                let outcome = self
+                    .mode_state
+                    .gta_mut()
+                    .and_then(|gta| gta.breach_prop(site.id));
+                if let Some(outcome) = outcome {
+                    // The lock shot itself is a gunshot: +1 wanted star.
+                    let events = self
+                        .mode_state
+                        .gta_mut()
+                        .map(|gta| gta.on_gunshot())
+                        .unwrap_or_default();
+                    self.apply_gta_events(events);
+                    self.match_state.killfeed.push((
+                        format!(
+                            "LOUD ALARM - {} CRACKED +${} - WANTED +1",
+                            site.label, outcome.cash
+                        ),
+                        7.0,
+                    ));
+                    self.alert_gta_guards(site.pos, 26.0);
+                    self.flush_gta_profile();
+                }
+            }
+        }
+    }
+
+    /// Silent-alarm response: nearby guards go to combat on the robbery site.
+    fn alert_gta_guards(&mut self, pos: Vec3, radius: f32) {
+        for bot in &mut self.bots {
+            if bot.alive && bot.pos.distance(pos) <= radius {
+                bot.alert_from_report(pos);
+            }
+        }
     }
 
     /// Central spawn: the first Des Voeux storefront on the HK map, otherwise the
@@ -991,6 +1179,7 @@ impl GameApp {
         // every step; `sync` is a no-op while the tier is unchanged.
         self.sync_gta_response();
         self.update_gta_prompt();
+        self.step_gta_prop_hold(dt);
         if self.player.hp <= 0.0 {
             self.on_gta_player_death();
         }
@@ -1029,7 +1218,252 @@ impl GameApp {
                 }
             }
         }
+        if prompt.is_none() {
+            if let Some(site) = self.nearest_gta_site(pos) {
+                prompt = Some(self.gta_site_prompt(&site));
+            }
+        }
         self.gta_prompt = prompt;
+    }
+
+    /// Nearest Phase 3b prop the player can act on with `[E]` or a shot.
+    fn nearest_gta_site(&self, pos: Vec3) -> Option<GtaPropSite> {
+        let gta = self.mode_state.gta()?;
+        self.gta_prop_sites
+            .iter()
+            .filter(|site| pos.distance(site.pos) <= site.interact_radius())
+            .filter(|site| match site.kind {
+                RobberyPropKind::Register | RobberyPropKind::Safe => {
+                    gta.prop(site.id).is_some_and(|prop| prop.can_rob())
+                }
+                RobberyPropKind::BribeTerminal => true,
+                _ => gta.prop(site.id).is_some_and(|prop| !prop.disabled),
+            })
+            .min_by(|a, b| {
+                a.pos
+                    .distance(pos)
+                    .total_cmp(&b.pos.distance(pos))
+            })
+            .cloned()
+    }
+
+    fn gta_site_prompt(&self, site: &GtaPropSite) -> String {
+        let Some(gta) = self.mode_state.gta() else {
+            return site.label.clone();
+        };
+        match site.kind {
+            RobberyPropKind::Register => {
+                format!("[E] HOLD TO CRACK {}  ${}", site.label, site.cash)
+            }
+            RobberyPropKind::Safe => {
+                format!("[E] HOLD TO CRACK {}  ${}", site.label, site.cash)
+            }
+            RobberyPropKind::BribeTerminal => {
+                let cooldown = gta.bribe_cooldown(site.id);
+                if cooldown > 0.0 {
+                    format!("BRIBE TERMINAL COOLING {:.0}s", cooldown)
+                } else {
+                    format!("[E] HOLD TO BRIBE ${}  (CASH ${})", gta.bribe_cost(), gta.cash)
+                }
+            }
+            RobberyPropKind::Camera | RobberyPropKind::SecurityBox | RobberyPropKind::Breaker => {
+                let state = gta
+                    .prop(site.id)
+                    .is_some_and(|prop| prop.disabled)
+                    .then_some("DISABLED")
+                    .unwrap_or("SHOOT TO DISABLE");
+                format!("{}  [{}]", site.label, state)
+            }
+        }
+    }
+
+    /// Hold `E` progress for registers (4 s), safes (8 s) and bribe terminals
+    /// (1.5 s). Releasing cancels; the host applies the result locally.
+    fn step_gta_prop_hold(&mut self, dt: f32) {
+        let pos = self.player.controller.pos;
+        let holding = self.input.is_key_down(KeyCode::KeyE) || self.gta_hold_demo;
+        if !holding {
+            self.gta_hold = None;
+            return;
+        }
+        let Some(site) = self.nearest_gta_site(pos) else {
+            self.gta_hold = None;
+            return;
+        };
+        let required = match site.kind {
+            RobberyPropKind::Register => GTA_REGISTER_HOLD_SECS,
+            RobberyPropKind::Safe => GTA_SAFE_HOLD_SECS,
+            RobberyPropKind::BribeTerminal => GTA_BRIBE_HOLD_SECS,
+            _ => {
+                self.gta_hold = None;
+                return;
+            }
+        };
+        let mut hold = match self.gta_hold.take() {
+            Some(hold) if hold.prop_id == site.id => hold,
+            _ => GtaHold {
+                prop_id: site.id,
+                elapsed: 0.0,
+                required,
+            },
+        };
+        if self.gta_hold_demo && hold.elapsed <= 0.0 {
+            // QA hook: start at 70% so the HUD bar is visible in a screenshot.
+            hold.elapsed = required * 0.7;
+        }
+        hold.elapsed += dt;
+        if self.gta_hold_demo {
+            hold.elapsed = hold.elapsed.min(required * 0.7);
+        }
+        if hold.elapsed >= required {
+            self.complete_gta_hold(&site);
+        } else {
+            self.gta_hold = Some(hold);
+        }
+    }
+
+    fn complete_gta_hold(&mut self, site: &GtaPropSite) {
+        self.gta_hold = None;
+        if matches!(
+            site.kind,
+            RobberyPropKind::Register | RobberyPropKind::Safe
+        ) {
+            let outcome = self
+                .mode_state
+                .gta_mut()
+                .and_then(|gta| gta.crack_prop(site.id));
+            let Some(outcome) = outcome else {
+                return;
+            };
+            self.player.money = self.mode_state.gta().map_or(0, |gta| gta.cash);
+            self.match_state.killfeed.push((
+                format!("{} CRACKED +${}", site.label, outcome.cash),
+                5.0,
+            ));
+            if outcome.alarm == Some(AlarmKind::Silent) {
+                self.match_state
+                    .killfeed
+                    .push((String::from("SILENT ALARM - GUARDS ALERTED"), 6.0));
+                self.match_state.status_banner =
+                    String::from("SILENT ALARM - CCTV LINK STILL LIVE");
+                self.alert_gta_guards(site.pos, 24.0);
+                self.audio.play_2d(SoundId::Tinnitus, -12.0);
+            } else {
+                self.match_state.status_banner =
+                    format!("QUIET JOB - {} CRACKED", site.label);
+            }
+            self.flush_gta_profile();
+            return;
+        }
+        if site.kind == RobberyPropKind::BribeTerminal {
+            let result = self
+                .mode_state
+                .gta_mut()
+                .map(|gta| gta.use_bribe_terminal(site.id))
+                .unwrap_or(Err(crate::modes::BribeError::UnknownProp));
+            match result {
+                Ok(receipt) => {
+                    self.player.money = self.mode_state.gta().map_or(0, |gta| gta.cash);
+                    self.match_state.killfeed.push((
+                        format!(
+                            "BRIBE PAID ${} - {} STARS CLEARED",
+                            receipt.cost, receipt.stars_cleared
+                        ),
+                        7.0,
+                    ));
+                    self.match_state.status_banner =
+                        String::from("BRIBE PAID - WANTED HEAT CLEARED");
+                    self.sync_gta_response();
+                    self.flush_gta_profile();
+                }
+                Err(err) => {
+                    let cash = self.mode_state.gta().map_or(0, |gta| gta.cash);
+                    self.match_state.killfeed.push((
+                        format!("BRIBE FAILED - {err} (CASH ${cash})"),
+                        7.0,
+                    ));
+                    self.match_state.status_banner =
+                        format!("BRIBE FAILED - {err} (CASH ${cash})");
+                }
+            }
+        }
+    }
+
+    /// Shot interaction: a hit on a register/safe lock cracks it loudly; a hit
+    /// on CCTV / a security box / a breaker cuts that store's alarm link.
+    fn try_gta_prop_shot(&mut self, origin: Vec3, dir: Vec3) -> bool {
+        let mut best: Option<(f32, GtaPropSite)> = None;
+        for site in &self.gta_prop_sites {
+            let radius = match site.kind {
+                RobberyPropKind::Register | RobberyPropKind::Safe => 0.55,
+                RobberyPropKind::Camera => 0.7,
+                RobberyPropKind::SecurityBox => 0.55,
+                RobberyPropKind::Breaker => 0.6,
+                RobberyPropKind::BribeTerminal => 0.0,
+            };
+            if radius <= 0.0 {
+                continue;
+            }
+            let hit = crate::modes::ray_sphere_hit(
+                origin.to_array(),
+                dir.to_array(),
+                site.shot_center().to_array(),
+                radius,
+            );
+            if let Some(t) = hit {
+                if t <= 45.0 && best.as_ref().is_none_or(|(best_t, _)| t < *best_t) {
+                    best = Some((t, site.clone()));
+                }
+            }
+        }
+        let Some((_, site)) = best else {
+            return false;
+        };
+        if matches!(
+            site.kind,
+            RobberyPropKind::Register | RobberyPropKind::Safe
+        ) {
+            let outcome = self
+                .mode_state
+                .gta_mut()
+                .and_then(|gta| gta.breach_prop(site.id));
+            let Some(outcome) = outcome else {
+                return false;
+            };
+            self.player.money = self.mode_state.gta().map_or(0, |gta| gta.cash);
+            self.match_state.killfeed.push((
+                format!(
+                    "LOUD ALARM - {} CRACKED +${} - WANTED +1",
+                    site.label, outcome.cash
+                ),
+                6.0,
+            ));
+            self.match_state.status_banner =
+                format!("LOUD ALARM - {} LOCK SHOT", site.label);
+            self.alert_gta_guards(site.pos, 30.0);
+            self.flush_gta_profile();
+            return true;
+        }
+        if !site.kind.is_security_device() {
+            return false;
+        }
+        let disabled = self
+            .mode_state
+            .gta_mut()
+            .map(|gta| gta.disable_prop(site.id))
+            .unwrap_or(false);
+        if disabled {
+            let detail = if site.kind == RobberyPropKind::Breaker {
+                "POWER CUT - CCTV LINK CUT"
+            } else {
+                "ALARM LINK CUT"
+            };
+            self.match_state
+                .killfeed
+                .push((format!("{} - {}", site.label, detail), 6.0));
+            self.match_state.status_banner = format!("{} DISABLED - {detail}", site.label);
+        }
+        disabled
     }
 
     /// `[E]` on a fixer opens (and accepts) their contract, at an objective
@@ -2549,6 +2983,7 @@ impl GameApp {
                 // full rules tick (and response spawn) runs at the end of the
                 // step, after the map/renderer borrows are released.
                 if self.mode_state.mode() == GameMode::Gta {
+                    self.try_gta_prop_shot(muzzle, dir);
                     let events = self
                         .mode_state
                         .gta_mut()
@@ -3236,11 +3671,44 @@ impl GameApp {
             },
         };
 
+        let prop_markers: Vec<(Vec3, String, bool)> = self
+            .mode_state
+            .gta()
+            .map(|gta| {
+                self.gta_prop_sites
+                    .iter()
+                    .filter(|site| {
+                        self.player.controller.pos.distance(site.pos) <= 22.0
+                    })
+                    .map(|site| {
+                        let prop = gta.prop(site.id);
+                        let status = match prop {
+                            Some(prop) if prop.disabled => "DISABLED",
+                            Some(prop) if prop.robbed => "EMPTY",
+                            _ if site.kind.is_lootable() => "LOOT",
+                            _ if site.kind == RobberyPropKind::BribeTerminal => "BRIBE",
+                            _ => "LIVE",
+                        };
+                        (
+                            site.pos + Vec3::Y * (site.mount_height + 0.6),
+                            format!("{} {}", site.kind.label(), status),
+                            prop.is_some_and(|prop| prop.disabled),
+                        )
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let hold_progress = self
+            .gta_hold
+            .as_ref()
+            .map(|hold| (hold.elapsed / hold.required).clamp(0.0, 1.0));
         let gta_hud = self.mode_state.gta().map(|gta| hud_view::GtaHudState {
             state: gta,
             journal_open: self.gta_journal_open,
             journal_index: self.gta_journal_index,
             prompt: self.gta_prompt.clone(),
+            hold_progress,
+            prop_markers: &prop_markers,
             view_proj: proj * cam_view,
             player_pos: self.player.controller.pos,
         });
@@ -3906,6 +4374,39 @@ fn weapon_mesh_and_mat(assets: &crate::map_de_snow::MapAssets, kind: WeaponKind)
 /// Resolves a street-event anchor id to its catalogue area. The rule state uses
 /// a monotonic spawn counter, so the two catalogue volumes are reused modulo
 /// their count after the first two events.
+/// Phase 3b runtime prop: catalogue spec plus the runtime id GtaState assigned.
+#[derive(Clone, Debug)]
+struct GtaPropSite {
+    id: u32,
+    kind: RobberyPropKind,
+    anchor_id: String,
+    label: String,
+    pos: Vec3,
+    mount_height: f32,
+    cash: i32,
+}
+
+impl GtaPropSite {
+    /// Shot target: floor anchor raised to the physical mount.
+    fn shot_center(&self) -> Vec3 {
+        self.pos + Vec3::Y * self.mount_height.max(0.9)
+    }
+
+    fn interact_radius(&self) -> f32 {
+        match self.kind {
+            RobberyPropKind::Register | RobberyPropKind::Safe => 2.4,
+            _ => 2.2,
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+struct GtaHold {
+    prop_id: u32,
+    elapsed: f32,
+    required: f32,
+}
+
 fn gta_event_area(
     anchor: usize,
 ) -> Option<&'static crate::map_hk_cyberpunk::v022_gta_anchors::EventArea> {

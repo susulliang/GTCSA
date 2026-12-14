@@ -9,6 +9,7 @@
 //! [`GtaState::net_state`] produces and [`GtaState::apply_remote`] folds back.
 #![allow(dead_code)]
 
+use glam::Vec3;
 use serde::{Deserialize, Serialize};
 
 // ---------------------------------------------------------------------------
@@ -31,6 +32,20 @@ pub const GTA_HEAT_DECAY_PER_SEC: f32 = 2.0;
 pub const GTA_BRIBE_COST_PER_STAR: i32 = 1_500;
 /// Window after a bribe where new crimes cannot raise heat.
 pub const GTA_BRIBE_SUPPRESS_SECS: f32 = 60.0;
+/// Per-terminal cooldown after a successful bribe.
+pub const GTA_BRIBE_TERMINAL_COOLDOWN_SECS: f32 = 60.0;
+/// Cash inside a store register.
+pub const GTA_REGISTER_CASH: i32 = 850;
+/// Cash inside a store back-room safe.
+pub const GTA_SAFE_CASH: i32 = 2_400;
+/// Hold `E` seconds to crack a register.
+pub const GTA_REGISTER_HOLD_SECS: f32 = 4.0;
+/// Hold `E` seconds to crack a safe.
+pub const GTA_SAFE_HOLD_SECS: f32 = 8.0;
+/// Hold `E` seconds to pay a bribe terminal.
+pub const GTA_BRIBE_HOLD_SECS: f32 = 1.5;
+/// How long the alarm banner stays on the HUD.
+pub const GTA_ALARM_BANNER_SECS: f32 = 8.0;
 /// Street events fire roughly every three minutes.
 pub const GTA_STREET_EVENT_INTERVAL_SECS: f32 = 180.0;
 /// A street event stays on the map for 90 seconds.
@@ -927,22 +942,24 @@ impl StreetEventSchedule {
 // Phase 3 / Phase 4 seams
 // ---------------------------------------------------------------------------
 
-/// Robbery props the Phase 3 heist pass will place in the city. Phase 2 only
-/// registers them and exposes the interaction hooks.
+/// Robbery props the Phase 3b heist pass places in the city.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum RobberyPropKind {
     Register,
     Safe,
     Camera,
+    /// Neon alarm box wired to a store's silent alarm.
+    SecurityBox,
     Breaker,
     BribeTerminal,
 }
 
 impl RobberyPropKind {
-    pub const ALL: [RobberyPropKind; 5] = [
+    pub const ALL: [RobberyPropKind; 6] = [
         RobberyPropKind::Register,
         RobberyPropKind::Safe,
         RobberyPropKind::Camera,
+        RobberyPropKind::SecurityBox,
         RobberyPropKind::Breaker,
         RobberyPropKind::BribeTerminal,
     ];
@@ -952,6 +969,7 @@ impl RobberyPropKind {
             Self::Register => "register",
             Self::Safe => "safe",
             Self::Camera => "camera",
+            Self::SecurityBox => "security_box",
             Self::Breaker => "breaker",
             Self::BribeTerminal => "bribe_terminal",
         }
@@ -962,6 +980,7 @@ impl RobberyPropKind {
             "register" | "till" => Some(Self::Register),
             "safe" => Some(Self::Safe),
             "camera" | "cctv" => Some(Self::Camera),
+            "security_box" | "alarm_box" | "neon_box" => Some(Self::SecurityBox),
             "breaker" | "fuse" => Some(Self::Breaker),
             "bribe_terminal" | "bribe" => Some(Self::BribeTerminal),
             _ => None,
@@ -972,7 +991,8 @@ impl RobberyPropKind {
         match self {
             Self::Register => "REGISTER",
             Self::Safe => "SAFE",
-            Self::Camera => "CAMERA",
+            Self::Camera => "CCTV",
+            Self::SecurityBox => "SECURITY BOX",
             Self::Breaker => "BREAKER",
             Self::BribeTerminal => "BRIBE TERMINAL",
         }
@@ -983,9 +1003,17 @@ impl RobberyPropKind {
         matches!(self, Self::Register | Self::Safe)
     }
 
-    /// Support props the player disables instead of robbing.
+    /// Support props the player shoots to disable.
     pub const fn is_support(self) -> bool {
-        matches!(self, Self::Camera | Self::Breaker | Self::BribeTerminal)
+        matches!(
+            self,
+            Self::Camera | Self::SecurityBox | Self::Breaker | Self::BribeTerminal
+        )
+    }
+
+    /// Support props that can be shot to cut an alarm link.
+    pub const fn is_security_device(self) -> bool {
+        matches!(self, Self::Camera | Self::SecurityBox | Self::Breaker)
     }
 }
 
@@ -996,12 +1024,19 @@ pub struct RobberyProp {
     pub kind: RobberyPropKind,
     /// Index into the host map's prop anchor list.
     pub anchor: usize,
+    /// Stable catalogue anchor id (`store_*_register`, `cctv_*`, ...).
+    pub anchor_id: String,
+    /// Store this prop belongs to / guards, for alarm-link grouping.
+    pub store: Option<String>,
     /// Cash inside registers/safes (0 for support props).
     pub cash: i32,
-    /// Camera cut or breaker thrown.
+    /// Camera cut, alarm box killed or breaker thrown.
     pub disabled: bool,
     /// Register/safe already emptied.
     pub robbed: bool,
+    /// At least one CCTV / security box on this store is still live, so
+    /// cracking it trips the silent alarm.
+    pub alarm_linked: bool,
 }
 
 impl RobberyProp {
@@ -1010,10 +1045,152 @@ impl RobberyProp {
     }
 
     pub const fn can_disable(&self) -> bool {
-        matches!(
-            self.kind,
-            RobberyPropKind::Camera | RobberyPropKind::Breaker
-        ) && !self.disabled
+        self.kind.is_security_device() && !self.disabled
+    }
+}
+
+/// One prop definition derived from the Phase 3a anchor catalogue.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RobberySpec {
+    pub kind: RobberyPropKind,
+    pub anchor: usize,
+    pub anchor_id: String,
+    pub store: Option<String>,
+    pub cash: i32,
+    pub label: String,
+    pub pos: [f32; 3],
+    pub mount_height: f32,
+}
+
+/// Builds the Phase 3b prop list from the merged Phase 3a anchors: five
+/// registers, five safes, six CCTV cameras, five neon security boxes, four
+/// breaker boxes and three bribe terminals.
+pub fn robbery_specs() -> Vec<RobberySpec> {
+    use crate::map_hk_cyberpunk::v022_gta_anchors as anchors;
+
+    let stores = anchors::stores();
+    let mut specs = Vec::with_capacity(stores.len() * 2 + anchors::security_devices().len());
+    for (index, store) in stores.iter().enumerate() {
+        specs.push(RobberySpec {
+            kind: RobberyPropKind::Register,
+            anchor: index,
+            anchor_id: store.register.id.to_string(),
+            store: Some(store.anchor.id.to_string()),
+            cash: GTA_REGISTER_CASH,
+            label: format!("{} TILL", store.label().to_ascii_uppercase()),
+            pos: store.register.pos.to_array(),
+            mount_height: 1.0,
+        });
+    }
+    for (index, store) in stores.iter().enumerate() {
+        specs.push(RobberySpec {
+            kind: RobberyPropKind::Safe,
+            anchor: stores.len() + index,
+            anchor_id: store.safe.id.to_string(),
+            store: Some(store.anchor.id.to_string()),
+            cash: GTA_SAFE_CASH,
+            label: format!("{} SAFE", store.label().to_ascii_uppercase()),
+            pos: store.safe.pos.to_array(),
+            mount_height: 1.0,
+        });
+    }
+    for (index, device) in anchors::security_devices().iter().enumerate() {
+        let kind = match device.device {
+            anchors::SecurityDeviceKind::Cctv => RobberyPropKind::Camera,
+            anchors::SecurityDeviceKind::NeonSecurityBox => RobberyPropKind::SecurityBox,
+            anchors::SecurityDeviceKind::BreakerBox => RobberyPropKind::Breaker,
+            anchors::SecurityDeviceKind::BribeTerminal => RobberyPropKind::BribeTerminal,
+        };
+        // Cameras and breakers are wired to the nearest storefront circuit so
+        // shooting them cuts that store's silent alarm.
+        let store = device.guards_store.map(str::to_string).or_else(|| {
+            (kind.is_security_device())
+                .then(|| {
+                    stores
+                        .iter()
+                        .min_by(|a, b| {
+                            a.anchor
+                                .pos
+                                .distance_squared(device.anchor.pos)
+                                .total_cmp(&b.anchor.pos.distance_squared(device.anchor.pos))
+                        })
+                        .map(|store| store.anchor.id.to_string())
+                })
+                .flatten()
+        });
+        specs.push(RobberySpec {
+            kind,
+            anchor: stores.len() * 2 + index,
+            anchor_id: device.anchor.id.to_string(),
+            store,
+            cash: 0,
+            label: device.anchor.name.to_ascii_uppercase(),
+            pos: device.anchor.pos.to_array(),
+            mount_height: device.mount_height,
+        });
+    }
+    specs
+}
+
+/// Silent/loud alarm banner state shown by the HUD.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AlarmKind {
+    Silent,
+    Loud,
+}
+
+impl AlarmKind {
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Silent => "SILENT ALARM - GUARDS ALERTED",
+            Self::Loud => "LOUD ALARM - WANTED +1",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AlarmBanner {
+    pub kind: AlarmKind,
+    pub secs_left: f32,
+}
+
+/// Result of emptying a register or safe.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RobberyOutcome {
+    pub prop_id: u32,
+    pub cash: i32,
+    pub alarm: Option<AlarmKind>,
+}
+
+/// Segment/sphere ray test used by the shooting interaction (locks, CCTV,
+/// boxes and breakers). Returns the distance along `dir` on a hit.
+pub fn ray_sphere_hit(
+    origin: [f32; 3],
+    dir: [f32; 3],
+    center: [f32; 3],
+    radius: f32,
+) -> Option<f32> {
+    let o = Vec3::from(origin);
+    let d = Vec3::from(dir).normalize_or_zero();
+    if d.length_squared() < 1e-8 {
+        return None;
+    }
+    let oc = o - Vec3::from(center);
+    let b = oc.dot(d);
+    let c = oc.length_squared() - radius * radius;
+    let disc = b * b - c;
+    if disc < 0.0 {
+        return None;
+    }
+    let sqrt = disc.sqrt();
+    let t0 = -b - sqrt;
+    let t1 = -b + sqrt;
+    if t0 >= 0.0 {
+        Some(t0)
+    } else if t1 >= 0.0 {
+        Some(t1)
+    } else {
+        None
     }
 }
 
@@ -1216,6 +1393,7 @@ pub enum BribeError {
     UnknownProp,
     WrongKind,
     InsufficientFunds { cost: i32 },
+    Cooldown { secs: f32 },
 }
 
 impl std::fmt::Display for BribeError {
@@ -1224,6 +1402,7 @@ impl std::fmt::Display for BribeError {
             Self::UnknownProp => write!(f, "no such bribe terminal"),
             Self::WrongKind => write!(f, "that prop is not a bribe terminal"),
             Self::InsufficientFunds { cost } => write!(f, "bribe costs ${cost}"),
+            Self::Cooldown { secs } => write!(f, "bribe terminal cooling for {secs:.0}s"),
         }
     }
 }
@@ -1313,6 +1492,10 @@ pub struct GtaState {
     pub schedule: StreetEventSchedule,
     pub props: Vec<RobberyProp>,
     pub cohorts: Vec<GangCohort>,
+    /// Latest silent/loud alarm banner (Phase 3b).
+    pub alarm: Option<AlarmBanner>,
+    /// Per-terminal cooldown seconds (Phase 3b).
+    pub bribe_cooldowns: Vec<(u32, f32)>,
     pub missions_completed: u32,
     pub events_claimed: u32,
     pub bribes_paid: u32,
@@ -1338,6 +1521,8 @@ impl GtaState {
             schedule: StreetEventSchedule::default(),
             props: Vec::new(),
             cohorts: Vec::new(),
+            alarm: None,
+            bribe_cooldowns: Vec::new(),
             missions_completed: 0,
             events_claimed: 0,
             bribes_paid: 0,
@@ -1489,21 +1674,85 @@ impl GtaState {
     // -- Phase 3 robbable props -------------------------------------------
 
     pub fn register_prop(&mut self, kind: RobberyPropKind, anchor: usize, cash: i32) -> u32 {
+        self.register_prop_linked(kind, anchor, format!("anchor_{anchor}"), None, cash)
+    }
+
+    /// Registers one prop with its stable catalogue anchor id and alarm-link
+    /// store. Returns the runtime prop id.
+    pub fn register_prop_linked(
+        &mut self,
+        kind: RobberyPropKind,
+        anchor: usize,
+        anchor_id: String,
+        store: Option<String>,
+        cash: i32,
+    ) -> u32 {
         let id = self.next_prop_id;
         self.next_prop_id = self.next_prop_id.saturating_add(1);
         self.props.push(RobberyProp {
             id,
             kind,
             anchor,
+            anchor_id,
+            store,
             cash: if kind.is_lootable() { cash.max(0) } else { 0 },
             disabled: false,
             robbed: false,
+            alarm_linked: false,
         });
         id
     }
 
+    /// Registers the whole Phase 3b catalogue. Returns ids aligned with `specs`.
+    pub fn register_specs(&mut self, specs: &[RobberySpec]) -> Vec<u32> {
+        let ids = specs
+            .iter()
+            .map(|spec| {
+                self.register_prop_linked(
+                    spec.kind,
+                    spec.anchor,
+                    spec.anchor_id.clone(),
+                    spec.store.clone(),
+                    spec.cash,
+                )
+            })
+            .collect();
+        self.refresh_alarm_links();
+        ids
+    }
+
+    /// Drops every registered prop (sandbox restart) so ids restart at 1.
+    pub fn clear_props(&mut self) {
+        self.props.clear();
+        self.bribe_cooldowns.clear();
+        self.alarm = None;
+        self.next_prop_id = 1;
+    }
+
     pub fn prop(&self, id: u32) -> Option<&RobberyProp> {
         self.props.iter().find(|prop| prop.id == id)
+    }
+
+    /// Recomputes `alarm_linked` for every lootable prop from the still-enabled
+    /// CCTV / security boxes on the same store circuit.
+    pub fn refresh_alarm_links(&mut self) {
+        for index in 0..self.props.len() {
+            if !self.props[index].kind.is_lootable() {
+                continue;
+            }
+            let store = self.props[index].store.clone();
+            let linked = store.as_ref().is_some_and(|store| {
+                self.props.iter().any(|prop| {
+                    prop.store.as_deref() == Some(store.as_str())
+                        && matches!(
+                            prop.kind,
+                            RobberyPropKind::Camera | RobberyPropKind::SecurityBox
+                        )
+                        && !prop.disabled
+                })
+            });
+            self.props[index].alarm_linked = linked;
+        }
     }
 
     /// Empties a register/safe. The host is responsible for calling
@@ -1519,16 +1768,78 @@ impl GtaState {
         Some(cash)
     }
 
-    /// Cuts a camera or throws a breaker. Returns false for lootable props.
+    /// Quiet route: the hold-to-crack completion. Trips the silent alarm when
+    /// CCTV / security coverage for the store is still live; otherwise clean.
+    pub fn crack_prop(&mut self, id: u32) -> Option<RobberyOutcome> {
+        let linked = self.prop(id)?.alarm_linked;
+        let cash = self.rob_prop(id)?;
+        let alarm = linked.then_some(AlarmKind::Silent);
+        if let Some(kind) = alarm {
+            self.raise_alarm(kind);
+        }
+        Some(RobberyOutcome {
+            prop_id: id,
+            cash,
+            alarm,
+        })
+    }
+
+    /// Loud route: shooting the lock empties the prop and trips the loud alarm.
+    pub fn breach_prop(&mut self, id: u32) -> Option<RobberyOutcome> {
+        let cash = self.rob_prop(id)?;
+        self.raise_alarm(AlarmKind::Loud);
+        Some(RobberyOutcome {
+            prop_id: id,
+            cash,
+            alarm: Some(AlarmKind::Loud),
+        })
+    }
+
+    fn raise_alarm(&mut self, kind: AlarmKind) {
+        self.alarm = Some(AlarmBanner {
+            kind,
+            secs_left: GTA_ALARM_BANNER_SECS,
+        });
+    }
+
+    /// Cuts a camera / alarm box or throws a breaker. A breaker also kills the
+    /// CCTV and alarm boxes on its store circuit, which clears the silent-alarm
+    /// link for that store.
     pub fn disable_prop(&mut self, id: u32) -> bool {
-        let Some(prop) = self.props.iter_mut().find(|prop| prop.id == id) else {
+        let Some(index) = self.props.iter().position(|prop| prop.id == id) else {
             return false;
         };
-        if !prop.can_disable() {
+        if !self.props[index].can_disable() {
             return false;
         }
-        prop.disabled = true;
+        self.props[index].disabled = true;
+        let kind = self.props[index].kind;
+        let store = self.props[index].store.clone();
+        if kind == RobberyPropKind::Breaker {
+            if let Some(store) = store.as_deref() {
+                for prop in &mut self.props {
+                    if prop.store.as_deref() == Some(store)
+                        && matches!(
+                            prop.kind,
+                            RobberyPropKind::Camera | RobberyPropKind::SecurityBox
+                        )
+                    {
+                        prop.disabled = true;
+                    }
+                }
+            }
+        }
+        self.refresh_alarm_links();
         true
+    }
+
+    /// Remaining cooldown on a bribe terminal, in seconds.
+    pub fn bribe_cooldown(&self, prop_id: u32) -> f32 {
+        self.bribe_cooldowns
+            .iter()
+            .find(|(id, _)| *id == prop_id)
+            .map(|(_, secs)| *secs)
+            .unwrap_or(0.0)
     }
 
     /// Pays the bribe terminal: clears wanted heat and opens the suppression
@@ -1540,12 +1851,18 @@ impl GtaState {
         if prop.kind != RobberyPropKind::BribeTerminal {
             return Err(BribeError::WrongKind);
         }
+        let cooldown = self.bribe_cooldown(prop_id);
+        if cooldown > 0.0 {
+            return Err(BribeError::Cooldown { secs: cooldown });
+        }
         let cost = self.bribe_cost();
         if self.cash < cost {
             return Err(BribeError::InsufficientFunds { cost });
         }
         self.cash -= cost;
         self.bribes_paid = self.bribes_paid.saturating_add(1);
+        self.bribe_cooldowns
+            .push((prop_id, GTA_BRIBE_TERMINAL_COOLDOWN_SECS));
         let change = self.wanted.bribe();
         Ok(BribeReceipt {
             stars_cleared: change.stars_before,
@@ -1606,6 +1923,20 @@ impl GtaState {
         if heat.escaped {
             events.push(GtaEvent::HeatCleared);
         }
+        // Phase 3b timers: alarm banner and per-terminal bribe cooldowns.
+        let alarm_expired = if let Some(alarm) = &mut self.alarm {
+            alarm.secs_left -= dt;
+            alarm.secs_left <= 0.0
+        } else {
+            false
+        };
+        if alarm_expired {
+            self.alarm = None;
+        }
+        for (_, secs) in &mut self.bribe_cooldowns {
+            *secs = (*secs - dt).max(0.0);
+        }
+        self.bribe_cooldowns.retain(|(_, secs)| *secs > 0.0);
         // Age the live events before spawning, so an event created on this tick
         // starts with its full 90 second window.
         for event in &mut self.events {
