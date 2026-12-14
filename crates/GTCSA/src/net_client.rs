@@ -1,3 +1,6 @@
+use engine_core::{
+    GameMode, ModeConfig, ModeStateData, ModeStateSnapshot, PROTOCOL_VERSION,
+};
 use serde::{Deserialize, Serialize};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Duration;
@@ -68,6 +71,9 @@ pub enum NetInbound {
         my_id: u32,
         lobby: String,
         peers: Vec<RemotePeerInit>,
+        protocol: u16,
+        mode: Option<ModeConfig>,
+        mode_state: Option<ModeStateSnapshot>,
     },
     PeerJoin {
         id: u32,
@@ -104,6 +110,15 @@ pub enum NetInbound {
     Respawn {
         id: u32,
     },
+    /// Latest `mode_state` snapshot from the room (protocol >= 2).
+    ModeState {
+        snapshot: ModeStateSnapshot,
+    },
+    /// Non-fatal server notice (e.g. rejected `mode_state` payload).
+    Rejected {
+        code: String,
+        message: String,
+    },
     Error(String),
     Disconnected(String),
 }
@@ -123,6 +138,7 @@ enum NetOutbound {
         killed: bool,
     },
     Respawn,
+    ModeState(serde_json::Value),
     Disconnect,
 }
 
@@ -135,6 +151,10 @@ pub struct NetClient {
     #[allow(dead_code)]
     pub username: String,
     pub character: CharacterChoice,
+    /// Mode requested for the room (and returned by the Worker on join).
+    pub mode: GameMode,
+    /// Room mode descriptor negotiated on join, if the Worker speaks v2.
+    pub mode_config: Option<ModeConfig>,
 }
 
 impl NetClient {
@@ -143,6 +163,7 @@ impl NetClient {
         lobby: &str,
         username: &str,
         character: CharacterChoice,
+        mode: GameMode,
     ) -> Self {
         let (tx_out, rx_out) = mpsc::channel::<NetOutbound>();
         let (tx_in, rx_in) = mpsc::channel::<NetInbound>();
@@ -160,8 +181,9 @@ impl NetClient {
             encoded_name
         };
         let url = format!(
-            "{base}/ws?lobby={lobby}&name={clean_name}&char={}",
-            character.as_str()
+            "{base}/ws?lobby={lobby}&name={clean_name}&char={}&v={PROTOCOL_VERSION}&mode={}",
+            character.as_str(),
+            mode.as_wire()
         );
 
         std::thread::spawn(move || {
@@ -176,6 +198,8 @@ impl NetClient {
             lobby: lobby.to_string(),
             username: clean_name,
             character,
+            mode,
+            mode_config: None,
         }
     }
 
@@ -183,13 +207,25 @@ impl NetClient {
         let mut out = Vec::new();
         while let Ok(msg) = self.rx_in.try_recv() {
             match &msg {
-                NetInbound::Connected { my_id, lobby, .. } => {
+                NetInbound::Connected {
+                    my_id,
+                    lobby,
+                    mode,
+                    ..
+                } => {
                     self.connected = true;
                     self.my_id = *my_id;
                     self.lobby = lobby.clone();
+                    if let Some(cfg) = mode {
+                        self.mode_config = Some(cfg.clone());
+                        if let Some(negotiated) = cfg.game_mode() {
+                            self.mode = negotiated;
+                        }
+                    }
                 }
                 NetInbound::Disconnected(_) | NetInbound::Error(_) => {
                     self.connected = false;
+                    self.mode_config = None;
                 }
                 _ => {}
             }
@@ -226,6 +262,23 @@ impl NetClient {
 
     pub fn send_respawn(&self) {
         let _ = self.tx_out.send(NetOutbound::Respawn);
+    }
+
+    /// Broadcast a full mode snapshot (GUNRACE tiers/kills, COOP_SIEGE core/waves).
+    /// The Worker only sequences and relays the opaque payload; gameplay rules
+    /// decide what goes in it.
+    #[allow(dead_code)]
+    pub fn send_mode_state(&self, data: &ModeStateData) {
+        let mode = self
+            .mode_config
+            .as_ref()
+            .map(|cfg| cfg.id.clone())
+            .unwrap_or_else(|| self.mode.as_wire().to_string());
+        let _ = self.tx_out.send(NetOutbound::ModeState(serde_json::json!({
+            "type": "mode_state",
+            "mode": mode,
+            "data": data.to_wire(),
+        })));
     }
 
     pub fn disconnect(&mut self) {
@@ -267,7 +320,17 @@ fn run_ws_loop(url: &str, rx_out: Receiver<NetOutbound>, tx_in: Sender<NetInboun
     let (mut ws, _) = match tungstenite::connect(url) {
         Ok(ok) => ok,
         Err(err) => {
-            let _ = tx_in.send(NetInbound::Error(format!("Connect failed: {err}")));
+            let text = match &err {
+                // The Worker rejects join conflicts (mode mismatch / full lobby)
+                // with 4xx before the WebSocket upgrade.
+                tungstenite::Error::Http(resp) => match resp.status().as_u16() {
+                    400 => "JOIN REJECTED: INVALID LOBBY OR MODE REQUEST".to_string(),
+                    409 => "JOIN REJECTED: ROOM MODE CONFLICT OR LOBBY FULL".to_string(),
+                    code => format!("Connect failed: HTTP {code}"),
+                },
+                _ => format!("Connect failed: {err}"),
+            };
+            let _ = tx_in.send(NetInbound::Error(text));
             return;
         }
     };
@@ -320,6 +383,7 @@ fn run_ws_loop(url: &str, rx_out: Receiver<NetOutbound>, tx_in: Sender<NetInboun
                     "type": "respawn",
                 })
                 .to_string(),
+                NetOutbound::ModeState(value) => value.to_string(),
             };
             if ws.send(Message::Text(json_str.into())).is_err() {
                 let _ = tx_in.send(NetInbound::Disconnected("Send failed".into()));
@@ -363,7 +427,19 @@ fn parse_inbound(txt: &str) -> Option<NetInbound> {
                 .get("peers")
                 .and_then(|p| serde_json::from_value(p.clone()).ok())
                 .unwrap_or_default();
-            Some(NetInbound::Connected { my_id, lobby, peers })
+            let protocol = v.get("protocol").and_then(|p| p.as_u64()).unwrap_or(1) as u16;
+            let mode = v
+                .get("mode")
+                .and_then(|m| serde_json::from_value::<ModeConfig>(m.clone()).ok());
+            let mode_state = v.get("mode_state").and_then(parse_mode_state);
+            Some(NetInbound::Connected {
+                my_id,
+                lobby,
+                peers,
+                protocol,
+                mode,
+                mode_state,
+            })
         }
         "peer_join" => Some(NetInbound::PeerJoin {
             id: v.get("id")?.as_u64()? as u32,
@@ -402,6 +478,39 @@ fn parse_inbound(txt: &str) -> Option<NetInbound> {
         "respawn" => Some(NetInbound::Respawn {
             id: v.get("id")?.as_u64()? as u32,
         }),
+        "mode_state" => Some(NetInbound::ModeState {
+            snapshot: parse_mode_state(&v)?,
+        }),
+        "error" => Some(NetInbound::Rejected {
+            code: v
+                .get("code")
+                .and_then(|c| c.as_str())
+                .unwrap_or("server_error")
+                .to_string(),
+            message: v
+                .get("message")
+                .and_then(|m| m.as_str())
+                .unwrap_or("Server rejected the message")
+                .to_string(),
+        }),
         _ => None,
     }
+}
+
+fn parse_mode_state(v: &serde_json::Value) -> Option<ModeStateSnapshot> {
+    Some(ModeStateSnapshot {
+        seq: v.get("seq")?.as_u64()?,
+        mode: v
+            .get("mode")
+            .and_then(|m| m.as_str())
+            .unwrap_or_default()
+            .to_string(),
+        source_id: v.get("source")?.as_u64()? as u32,
+        source_name: v
+            .get("source_name")
+            .and_then(|n| n.as_str())
+            .unwrap_or("Player")
+            .to_string(),
+        data: ModeStateData::from_wire(v.get("data")?),
+    })
 }

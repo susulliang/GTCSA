@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 use glam::{Mat4, Vec3, Vec4};
+use engine_core::{GameMode, ModeConfig, ModeStateSnapshot};
 use engine_render::Hud2d;
 use crate::bots::Bot;
 use crate::explosives::ExplosivesSystem;
@@ -18,6 +19,10 @@ pub struct LobbyHudState<'a> {
     pub status: &'a str,
     pub remotes: &'a HashMap<u32, RemotePlayer>,
     pub view_proj: Mat4,
+    pub lobby_mode: GameMode,
+    pub mode: Option<&'a ModeConfig>,
+    pub mode_state: Option<&'a ModeStateSnapshot>,
+    pub my_id: u32,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -96,9 +101,11 @@ pub fn build_hud(
     // 4. Top Match Bar (Deathmatch 10:00 in MP vs CT/T Rounds in Solo)
     let secs = match_state.timer.max(0.0) as u32;
     if lobby.connected {
-        hud.push_rect(cx - 135.0, 12.0, 270.0, 38.0, [0.05, 0.07, 0.10, 0.78]);
-        hud.push_text(cx - 122.0, 22.0, 2.3, &format!("DM {:02}:{:02}", secs / 60, secs % 60), [0.45, 0.95, 0.72, 1.0]);
-        hud.push_text(cx + 12.0, 22.0, 2.2, &format!("K:{} D:{}", player.kills, player.deaths), [1.0, 1.0, 1.0, 1.0]);
+        let mode_label = lobby.mode.map(|m| m.label.as_str()).unwrap_or("DEATHMATCH");
+        hud.push_rect(cx - 150.0, 12.0, 300.0, 38.0, [0.05, 0.07, 0.10, 0.78]);
+        hud.push_text(cx - 136.0, 22.0, 1.8, mode_label, [0.45, 0.95, 0.72, 1.0]);
+        hud.push_text(cx - 18.0, 22.0, 2.2, &format!("{:02}:{:02}", secs / 60, secs % 60), [1.0, 1.0, 1.0, 1.0]);
+        hud.push_text(cx + 48.0, 23.0, 1.8, &format!("K:{} D:{}", player.kills, player.deaths), [1.0, 1.0, 1.0, 1.0]);
     } else {
         hud.push_rect(cx - 110.0, 12.0, 220.0, 38.0, [0.05, 0.07, 0.10, 0.72]);
         hud.push_text(cx - 96.0, 22.0, 2.5, &format!("CT {}", match_state.ct_score), [0.4, 0.75, 1.0, 1.0]);
@@ -106,9 +113,57 @@ pub fn build_hud(
         hud.push_text(cx + 46.0, 22.0, 2.5, &format!("T {}", match_state.t_score), [1.0, 0.45, 0.3, 1.0]);
     }
 
+    // Mode state relay panel (GUNRACE progress / COOP_SIEGE core + waves)
+    if lobby.connected {
+        if let Some(mode) = lobby.mode.and_then(|m| m.game_mode()) {
+            if mode != GameMode::Deathmatch {
+                let (line, col) = match (mode, lobby.mode_state) {
+                    (GameMode::GunRace, Some(snapshot)) => match snapshot.data.gunrace() {
+                        Some(gunrace) => match gunrace.players.get(&lobby.my_id) {
+                            Some(me) => (
+                                format!(
+                                    "TIER {}  KILLS {}{}",
+                                    me.tier,
+                                    me.kills,
+                                    if me.finished { "  FINISHED" } else { "" }
+                                ),
+                                [1.0, 0.85, 0.35, 1.0],
+                            ),
+                            None => (
+                                "GUN RACE  AWAITING TIER PROGRESS".to_string(),
+                                [0.75, 0.92, 1.0, 1.0],
+                            ),
+                        },
+                        None => ("GUN RACE".to_string(), [0.75, 0.92, 1.0, 1.0]),
+                    },
+                    (GameMode::CoopSiege, Some(snapshot)) => match snapshot.data.coop_siege() {
+                        Some(siege) => (
+                            format!(
+                                "CORE {:.0}/{:.0}  WAVE {}/{}  DOWN {}",
+                                siege.core_hp.max(0.0),
+                                siege.core_hp_max,
+                                siege.wave,
+                                siege.wave_total,
+                                siege.downed.len()
+                            ),
+                            [1.0, 0.55, 0.45, 1.0],
+                        ),
+                        None => ("COOP SIEGE".to_string(), [0.75, 0.92, 1.0, 1.0]),
+                    },
+                    _ => (
+                        "MODE STATE SYNCING...".to_string(),
+                        [0.72, 0.78, 0.88, 1.0],
+                    ),
+                };
+                hud.push_rect(cx - 168.0, 54.0, 336.0, 24.0, [0.05, 0.07, 0.11, 0.80]);
+                hud.push_text(cx - 158.0, 60.0, 1.7, &line, col);
+            }
+        }
+    }
+
     if let Some(c4) = &explosives.planted_c4 {
-        hud.push_rect(cx - 88.0, 56.0, 176.0, 26.0, [0.55, 0.08, 0.08, 0.85]);
-        hud.push_text(cx - 72.0, 62.0, 2.2, &format!("C4 ARMED {:.1}", c4.timer), [1.0, 0.9, 0.2, 1.0]);
+        hud.push_rect(cx - 88.0, 86.0, 176.0, 26.0, [0.55, 0.08, 0.08, 0.85]);
+        hud.push_text(cx - 72.0, 92.0, 2.2, &format!("C4 ARMED {:.1}", c4.timer), [1.0, 0.9, 0.2, 1.0]);
     }
 
     if match_state.phase == RoundPhase::RoundEnd || (lobby.connected && player.hp <= 0.0 && !match_state.status_banner.is_empty()) {
@@ -212,9 +267,11 @@ pub fn build_hud(
     // 10. Multiplayer HUD Badge & Remote Player Nametags
     if lobby.connected {
         let char_lbl = lobby.selected_char.map(|c| c.display_name()).unwrap_or("Sul");
+        let mode_lbl = lobby.mode.map(|m| m.label.as_str()).unwrap_or("DEATHMATCH");
         let badge = format!(
-            "LOBBY #{} | {} ({}) | {} ONLINE [M]",
+            "LOBBY #{} | {} | {} ({}) | {} ONLINE [M]",
             lobby.lobby_code,
+            mode_lbl,
             lobby.username,
             char_lbl,
             lobby.remotes.len() + 1
@@ -292,12 +349,38 @@ pub fn build_hud(
         let action_line = if lobby.connected {
             format!("CONNECTED TO LOBBY #{}   [ENTER] REJOIN   [D] DISCONNECT", lobby.lobby_code)
         } else if ready {
-            format!("PRESS [ENTER] TO JOIN LOBBY #{}", lobby.lobby_code)
+            format!(
+                "PRESS [ENTER] TO JOIN LOBBY #{} ({})",
+                lobby.lobby_code,
+                lobby.lobby_mode.label()
+            )
         } else {
             "ENTER USERNAME, 4-DIGIT ID, AND PICK [1/2/3] CHARACTER".to_string()
         };
         let act_col = if ready || lobby.connected { [0.45, 0.95, 0.65, 1.0] } else { [1.0, 0.65, 0.35, 1.0] };
         hud.push_text(bx + 24.0, by + 266.0, 1.8, &action_line, act_col);
+
+        // Mode selection (room mode is fixed on first join)
+        hud.push_text(bx + 24.0, by + 330.0, 1.5, "MODE:", [0.80, 0.88, 0.96, 1.0]);
+        let room_mode = lobby.mode.and_then(|m| m.game_mode());
+        for (idx, (key, mode)) in [
+            ("F4", GameMode::GunRace),
+            ("F5", GameMode::CoopSiege),
+            ("F6", GameMode::Deathmatch),
+        ]
+        .iter()
+        .enumerate()
+        {
+            let selected = room_mode.map_or(lobby.lobby_mode == *mode, |rm| rm == *mode);
+            let col = if selected { [0.45, 1.0, 0.70, 1.0] } else { [0.70, 0.76, 0.86, 1.0] };
+            hud.push_text(
+                bx + 82.0 + idx as f32 * 142.0,
+                by + 330.0,
+                1.5,
+                &format!("[{key}] {}", mode.label()),
+                col,
+            );
+        }
         if !lobby.status.is_empty() {
             hud.push_text(bx + 24.0, by + 300.0, 1.6, lobby.status, [0.85, 0.90, 0.98, 1.0]);
         }

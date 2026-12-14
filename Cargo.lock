@@ -639,6 +639,8 @@ name = "engine_core"
 version = "0.1.0"
 dependencies = [
  "glam 0.34.3",
+ "serde",
+ "serde_json",
  "winit",
 ]
 
