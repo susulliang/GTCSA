@@ -14,6 +14,21 @@ use engine_render::{
 use crate::cs2_map_import::{collect_node_tree, compute_scene_bounds, decode_gltf_image, extract_primitive_cpu};
 use crate::map_de_snow::{DeSnowMap, PropMeshInstance, StaticBox, load_map_assets_pub, sync_dirty_voxel_meshes};
 
+#[path = "map_hk_v021_anchors.rs"]
+#[allow(dead_code)]
+pub(crate) mod v021_anchors;
+#[path = "map_hk_v021_wedges.rs"]
+pub(crate) mod v021_wedges;
+#[path = "map_hk_v021.rs"]
+mod v021;
+
+/// Named extraction anchors (Mid-Levels Helipad / Star Ferry Pier Tunnel / MTR Emergency Exit).
+#[allow(unused_imports)]
+pub use v021_anchors::{
+    AnchorKind, EXTRACTION_ANCHORS, HIGH_VALUE_LOOT_ANCHORS, MapAnchor, PLAYABLE_BOUNDS_MAX,
+    PLAYABLE_BOUNDS_MIN, extraction_anchor, extraction_anchors, high_value_loot_anchors, loot_anchor,
+};
+
 struct PrefabPart {
     mesh_id: Option<usize>,
     material_id: usize,
@@ -601,7 +616,6 @@ fn add_stair_flight(
     let horiz = Vec3::new(delta.x, 0.0, delta.z);
     let len = horiz.length().max(0.5);
     let fwd = horiz / len;
-    let right = fwd.cross(Vec3::Y).normalize_or_zero();
     let yaw = fwd.x.atan2(fwd.z);
 
     for i in 0..steps {
@@ -615,30 +629,7 @@ fn add_stair_flight(
     }
 
     // Offset smooth invisible walk ramp slightly below visible step tops so shots hit the destructible steps
-    let hw = right * (width * 0.5);
-    let s0 = start - Vec3::Y * 0.06;
-    let e0 = end - Vec3::Y * 0.06;
-    let verts = vec![
-        s0 - hw,
-        s0 + hw,
-        e0 + hw,
-        e0 - hw,
-        s0 - hw - Vec3::Y * 0.35,
-        s0 + hw - Vec3::Y * 0.35,
-        e0 + hw - Vec3::Y * 0.35,
-        e0 - hw - Vec3::Y * 0.35,
-    ];
-    let tris = vec![
-        [0, 1, 2], [0, 2, 3],
-        [4, 6, 5], [4, 7, 6],
-        [0, 3, 7], [0, 7, 4],
-        [1, 5, 6], [1, 6, 2],
-    ];
-    physics.add_static_trimesh(
-        verts,
-        tris,
-        ColliderTag { kind: ColliderKind::StaticWorld, id: 0, material: step_mat_kind },
-    );
+    v021_wedges::add_climb_wedge(physics, start, end, width, step_mat_kind, 0.05);
 }
 
 /// Straight stair flight with tubular guardrails on both sides (ground <-> elevated skywalk access).
@@ -1664,7 +1655,7 @@ pub fn build_hk_cyberpunk_map(
 
     // 1. H + Z MULTI-CORNER STREET NETWORK, SIDEWALKS, PLAZA & GUARDRAILS
     // Safety asphalt foundation covering [-60..60]^2 beneath destructible road slabs
-    add_box!(Vec3::new(0.0, -0.5, 0.0), Vec3::new(62.0, 0.5, 62.0), MaterialKind::Concrete, mats.asphalt, Vec3::ONE, None, false);
+    add_box!(Vec3::new(-11.0, -0.5, -26.0), Vec3::new(83.0, 0.5, 86.0), MaterialKind::Concrete, mats.asphalt, Vec3::ONE, None, false);
 
     // Central North-South Boulevard (X = [-7.2, +7.2], Z = [-44, +44])
     for si in 0..6 {
@@ -1764,15 +1755,15 @@ pub fn build_hk_cyberpunk_map(
         (-9.5,  78.0, 8.5, 8.0, 108.0, false, mats.tower),
         (11.0,  76.0, 9.0, 8.5, 98.0, true,  mats.megablock_glass),
         (34.0,  72.0, 9.5, 9.0, 86.0, false, mats.megablock_rust),
-        (-60.0, 62.0, 10.0, 10.0, 78.0, false, mats.tower),
-        (60.0,  62.0, 10.0, 10.0, 82.0, true,  mats.tower),
-        (-60.0, -28.0, 10.0, 12.0, 84.0, true,  mats.megablock_glass),
-        (-60.0, 8.0,   10.0, 12.0, 96.0, false, mats.tower),
-        (-60.0, 38.0,  10.0, 11.0, 76.0, false, mats.megablock_rust),
-        (62.0,  -28.0, 10.0, 12.0, 88.0, false, mats.megablock_glass),
-        (62.0,  22.0,  10.0, 12.0, 94.0, true,  mats.tower),
-        (-16.0, -72.0, 10.0, 8.0, 78.0, false, mats.tower),
-        (14.0,  -72.0, 10.0, 8.0, 84.0, true,  mats.megablock_glass),
+        (-112.0, 62.0, 10.0, 10.0, 78.0, false, mats.tower),
+        (96.0,  62.0, 10.0, 10.0, 82.0, true,  mats.tower),
+        (-112.0, -28.0, 10.0, 12.0, 84.0, true,  mats.megablock_glass),
+        (-112.0, 8.0,   10.0, 12.0, 96.0, false, mats.tower),
+        (-112.0, 38.0,  10.0, 11.0, 76.0, false, mats.megablock_rust),
+        (96.0,  -28.0, 10.0, 12.0, 88.0, false, mats.megablock_glass),
+        (96.0,  22.0,  10.0, 12.0, 94.0, true,  mats.tower),
+        (-42.0, -118.0, 10.0, 8.0, 78.0, false, mats.tower),
+        (22.0,  -118.0, 10.0, 8.0, 84.0, true,  mats.megablock_glass),
     ];
     for &(tx, tz, hx, hz, h, has_spine, fmat) in skyline {
         add_skyline_megatower(
@@ -1843,7 +1834,7 @@ pub fn build_hk_cyberpunk_map(
     }
 
     // Ground -> L1 access stairs (south pair reuses the old balcony approach, north pair is new).
-    add_stair_with_rails(physics, &mut batcher, &cyl_cpu, &bevel_cpu, mats.dark_steel, Vec3::new(-9.2, 0.2, -37.8), Vec3::new(-9.5, l1_top, -33.0), 1.8, 14);
+    add_stair_with_rails(physics, &mut batcher, &cyl_cpu, &bevel_cpu, mats.dark_steel, Vec3::new(-9.2, 0.2, -38.85), Vec3::new(-9.5, l1_top, -33.0), 1.8, 14);
     add_stair_with_rails(physics, &mut batcher, &cyl_cpu, &bevel_cpu, mats.dark_steel, Vec3::new(9.2, 0.2, -39.0), Vec3::new(9.5, l1_top, -33.0), 1.8, 16);
     add_stair_with_rails(physics, &mut batcher, &cyl_cpu, &bevel_cpu, mats.dark_steel, Vec3::new(-9.2, 0.2, 24.8), Vec3::new(-9.5, l1_top, 19.0), 1.8, 14);
     add_stair_with_rails(physics, &mut batcher, &cyl_cpu, &bevel_cpu, mats.dark_steel, Vec3::new(9.2, 0.2, 24.8), Vec3::new(9.5, l1_top, 19.0), 1.8, 14);
@@ -1880,8 +1871,8 @@ pub fn build_hk_cyberpunk_map(
             batcher.push_destructible(&cyl_cpu, MaterialKind::Metal, mats.dark_steel, Mat4::from_translation(Vec3::new(mx, 2.14, cz)) * Mat4::from_scale(Vec3::new(0.38, 4.28, 0.38)), Vec3::splat(0.42));
         }
     }
-    add_stair_with_rails(physics, &mut batcher, &cyl_cpu, &bevel_cpu, mats.dark_steel, Vec3::new(-28.0, 0.05, 20.2), Vec3::new(-28.0, l1_top, 14.8), 1.8, 14);
-    add_stair_with_rails(physics, &mut batcher, &cyl_cpu, &bevel_cpu, mats.dark_steel, Vec3::new(28.0, 0.05, 20.2), Vec3::new(28.0, l1_top, 14.8), 1.8, 14);
+    add_stair_with_rails(physics, &mut batcher, &cyl_cpu, &bevel_cpu, mats.dark_steel, Vec3::new(-28.0, 0.05, 20.8), Vec3::new(-28.0, l1_top, 14.8), 1.8, 14);
+    add_stair_with_rails(physics, &mut batcher, &cyl_cpu, &bevel_cpu, mats.dark_steel, Vec3::new(28.0, 0.05, 20.8), Vec3::new(28.0, l1_top, 14.8), 1.8, 14);
 
     for &sx in &[-1.0f32, 1.0] {
         let cx = sx * 18.0;
@@ -1926,10 +1917,13 @@ pub fn build_hk_cyberpunk_map(
         add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(x0, l2_top, -16.85), Vec3::new(x1, l2_top, -16.85));
     }
     // End caps so the deck reads as a continuing viaduct rather than an open drop.
-    for &ex in &[-47.6f32, 47.6] {
+    for &ex in &[-47.6f32] {
         add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(ex, l2_top, -16.8), Vec3::new(ex, l2_top, -7.2));
         batcher.push_static(&bevel_cpu, mats.dark_steel, Mat4::from_translation(Vec3::new(ex * 1.006, 12.4, -12.0)) * Mat4::from_scale(Vec3::new(0.7, 3.4, 11.4)), Vec3::splat(0.35));
     }
+    // East deck end stays open for the v0.2.1 Mid-Levels L2 skybridge.
+    add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(47.6, l2_top, -16.8), Vec3::new(47.6, l2_top, -13.8));
+    add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(47.6, l2_top, -10.2), Vec3::new(47.6, l2_top, -7.2));
     // Dashed cyan median + expressway lamp masts.
     for k in 0..11 {
         let dx = -45.0 + k as f32 * 9.0;
@@ -2051,8 +2045,8 @@ pub fn build_hk_cyberpunk_map(
     add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(35.9, 16.10, -20.1), Vec3::new(46.6, 16.10, -20.1));
     add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(35.9, 16.10, -32.9), Vec3::new(46.6, 16.10, -32.9));
     add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(35.9, 16.10, -32.9), Vec3::new(35.9, 16.10, -20.1));
-    add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(46.6, 16.10, -32.9), Vec3::new(46.6, 16.10, -27.9));
-    add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(46.6, 16.10, -26.0), Vec3::new(46.6, 16.10, -20.1));
+    add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(46.6, 16.10, -32.9), Vec3::new(46.6, 16.10, -28.8));
+    add_steel_guardrail(&mut batcher, &cyl_cpu, mats.dark_steel, Vec3::new(46.6, 16.10, -24.2), Vec3::new(46.6, 16.10, -20.1));
     // Rooftop dressing: neon billboard facing the expressway, HVAC skids, bar table & crates.
     add_destruct_box!(Vec3::new(38.6, 18.05, -20.4), Vec3::new(3.6, 1.9, 0.22), MaterialKind::Glass, mats.neon_cyber, Vec3::new(1.0, 0.35, 1.1) * 2.9, Vec2::splat(2.0), [2, 1, 1], false);
     for &px in &[35.6f32, 41.6] {
@@ -2217,9 +2211,7 @@ pub fn build_hk_cyberpunk_map(
 
     // 6. ALLEYWAY & ROAD-END PROP BARRICADES (Block every road-to-nowhere!)
     let dead_ends: &[(Vec3, f32, f32)] = &[
-        (Vec3::new(0.0, 0.02, -45.2), 0.0,        14.0), // Central South end
         (Vec3::new(0.0, 0.02, 45.2),  PI,         14.0), // Central North end
-        (Vec3::new(-38.5, 0.02, -12.0), FRAC_PI_2, 10.0), // South Cross West end
         (Vec3::new(38.5, 0.02, -12.0), -FRAC_PI_2, 10.0), // South Cross East end
         (Vec3::new(-38.5, 0.02, 26.0), FRAC_PI_2, 10.0), // North Cross West end
         (Vec3::new(38.5, 0.02, 26.0), -FRAC_PI_2, 10.0), // North Cross East end
@@ -2296,6 +2288,74 @@ pub fn build_hk_cyberpunk_map(
             physics, id, Vec3::new(fx, fy, fz), MaterialKind::Wood, mats.wood, Vec3::ONE, 0.0, piece_defs,
         ));
     }
+
+    // =====================================================================================
+    // v0.2.1 CENTRAL EXPANSION — Des Voeux / Mid-Levels / Queen's Road -> Lan Kwai Fong.
+    // Geometry lives in the map-only `v021` module; anchors are exposed from
+    // `v021_anchors` for the raid/extraction systems.
+    // =====================================================================================
+    {
+        let mut ctx = v021::DistrictCtx {
+            renderer: &mut *renderer,
+            physics: &mut *physics,
+            destruction: &mut *destruction,
+            static_boxes: &mut static_boxes,
+            static_aabbs: &mut static_aabbs,
+            roof_aabbs: &mut roof_aabbs,
+            indoor_zones: &mut indoor_zones,
+            prop_visuals: &mut prop_visuals,
+            map_lamps: &mut map_lamps,
+            batcher: &mut batcher,
+            mats: &mats,
+            box_cpu: &box_cpu,
+            sign_cpu: &sign_cpu,
+            bevel_cpu: &bevel_cpu,
+            cyl_cpu: &cyl_cpu,
+            canopy_cpu: &canopy_cpu,
+        };
+        v021::build_des_voeux(&mut ctx);
+        v021::build_midlevels(&mut ctx);
+        v021::build_queens_road_lkf(&mut ctx);
+        v021::log_anchor_catalogue();
+    }
+
+    // Invisible 15°–38° curb-cut wedges at every designated crossing (visible kerbs stay square).
+    let curb_cuts: &[(f32, f32, f32, f32, f32)] = &[
+        (-7.2, -12.0, -1.0, 0.0, 4.0),
+        (7.2, -12.0, 1.0, 0.0, 4.0),
+        (-7.2, 26.0, -1.0, 0.0, 4.0),
+        (7.2, 26.0, 1.0, 0.0, 4.0),
+        (23.6, -12.0, -1.0, 0.0, 3.0),
+        (32.4, -12.0, 1.0, 0.0, 3.0),
+        (23.6, 26.0, -1.0, 0.0, 3.0),
+        (32.4, 26.0, 1.0, 0.0, 3.0),
+        (-7.2, -50.0, -1.0, 0.0, 3.6),
+        (7.2, -50.0, 1.0, 0.0, 3.6),
+        (-46.0, -7.0, 0.0, 1.0, 3.6),
+        (-46.0, -17.0, 0.0, -1.0, 3.6),
+        (48.0, -40.0, -1.0, 0.0, 3.0),
+        (54.0, -40.0, 1.0, 0.0, 3.0),
+    ];
+    for &(bx, bz, dx, dz, w) in curb_cuts {
+        v021_wedges::add_curb_wedge(
+            physics,
+            Vec3::new(bx, 0.02, bz),
+            Vec3::new(dx, 0.0, dz),
+            w,
+            0.20,
+            0.44,
+            MaterialKind::Concrete,
+        );
+    }
+    let old_area = 96.0f32 * 96.0;
+    let new_area = (PLAYABLE_BOUNDS_MAX.x - PLAYABLE_BOUNDS_MIN.x)
+        * (PLAYABLE_BOUNDS_MAX.z - PLAYABLE_BOUNDS_MIN.z);
+    eprintln!(
+        "[HK v0.2.1] Central playable envelope {:.0} m² -> {:.0} m² (+{:.0}%)",
+        old_area,
+        new_area,
+        (new_area / old_area - 1.0) * 100.0
+    );
 
     // Layered neon pools: cyan expressway underglow, warm market catwalks & a magenta rooftop bar.
     for &lx in &[-36.0f32, -12.0, 12.0, 36.0] {
