@@ -1,0 +1,391 @@
+use glam::Vec3;
+use engine_core::Aabb;
+use crate::context::RenderContext;
+
+pub const SMOKE_DIMS: [u32; 3] = [32, 16, 32];
+pub const SMOKE_WORLD_SIZE: Vec3 = Vec3::new(16.0, 8.0, 16.0);
+
+/// Froxel-integrated volumetric lighting + flood-filled 3D voxel smoke with bullet/explosion carving.
+pub struct VolumetricSystem {
+    pub smoke_tex: wgpu::Texture,
+    pub smoke_view: wgpu::TextureView,
+    pub smoke_voxels: Vec<f32>,
+    pub solid_mask: Vec<bool>,
+    pub active_center: Option<Vec3>,
+    pub active_timer: f32,
+    pub bounds_min: Vec3,
+    pub pipeline: wgpu::RenderPipeline,
+    pub bind_group_layout: wgpu::BindGroupLayout,
+    pub bind_group: Option<wgpu::BindGroup>,
+    pub target_tex: wgpu::Texture,
+    pub target_view: wgpu::TextureView,
+}
+
+impl VolumetricSystem {
+    pub fn new(
+        ctx: &RenderContext,
+        frame_buf: &wgpu::Buffer,
+        lights_buf: &wgpu::Buffer,
+        depth_view: &wgpu::TextureView,
+        csm_view: &wgpu::TextureView,
+        csm_sampler: &wgpu::Sampler,
+        linear_sampler: &wgpu::Sampler,
+    ) -> Self {
+        let n = (SMOKE_DIMS[0] * SMOKE_DIMS[1] * SMOKE_DIMS[2]) as usize;
+        let smoke_tex = ctx.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("smoke_3d_vol"),
+            size: wgpu::Extent3d {
+                width: SMOKE_DIMS[0],
+                height: SMOKE_DIMS[1],
+                depth_or_array_layers: SMOKE_DIMS[2],
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D3,
+            format: wgpu::TextureFormat::R16Float,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        });
+        let smoke_view = smoke_tex.create_view(&wgpu::TextureViewDescriptor::default());
+
+        let (target_tex, target_view) = create_vol_target(&ctx.device, ctx.size.0, ctx.size.1);
+
+        let bind_group_layout = ctx.device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("vol_bgl"),
+            entries: &[
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Storage { read_only: true },
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 2,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Depth,
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 3,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Depth,
+                        view_dimension: wgpu::TextureViewDimension::D2Array,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 4,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Comparison),
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 5,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: wgpu::TextureViewDimension::D3,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 6,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                    count: None,
+                },
+            ],
+        });
+
+        let shader = ctx.load_shader_with_common(
+            "froxel_vol",
+            include_str!("../../../assets/shaders/froxel_volumetrics.wgsl"),
+        );
+        let pl = ctx.device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("vol_pl"),
+            bind_group_layouts: &[Some(&bind_group_layout)],
+            immediate_size: 0,
+        });
+        let pipeline = ctx.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("vol_pipeline"),
+            layout: Some(&pl),
+            vertex: wgpu::VertexState {
+                module: &shader,
+                entry_point: Some("vs_main"),
+                buffers: &[],
+                compilation_options: Default::default(),
+            },
+            primitive: Default::default(),
+            depth_stencil: None,
+            multisample: Default::default(),
+            fragment: Some(wgpu::FragmentState {
+                module: &shader,
+                entry_point: Some("fs_main"),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format: wgpu::TextureFormat::Rgba16Float,
+                    blend: None,
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+                compilation_options: Default::default(),
+            }),
+            multiview_mask: None,
+            cache: None,
+        });
+
+        let mut sys = Self {
+            smoke_tex,
+            smoke_view,
+            smoke_voxels: vec![0.0; n],
+            solid_mask: vec![false; n],
+            active_center: None,
+            active_timer: 0.0,
+            bounds_min: Vec3::ZERO,
+            pipeline,
+            bind_group_layout,
+            bind_group: None,
+            target_tex,
+            target_view,
+        };
+        sys.rebuild_bind_group(&ctx.device, frame_buf, lights_buf, depth_view, csm_view, csm_sampler, linear_sampler);
+        sys
+    }
+
+    pub fn resize(
+        &mut self,
+        device: &wgpu::Device,
+        w: u32,
+        h: u32,
+        frame_buf: &wgpu::Buffer,
+        lights_buf: &wgpu::Buffer,
+        depth_view: &wgpu::TextureView,
+        csm_view: &wgpu::TextureView,
+        csm_sampler: &wgpu::Sampler,
+        linear_sampler: &wgpu::Sampler,
+    ) {
+        let (tex, view) = create_vol_target(device, w, h);
+        self.target_tex = tex;
+        self.target_view = view;
+        self.rebuild_bind_group(device, frame_buf, lights_buf, depth_view, csm_view, csm_sampler, linear_sampler);
+    }
+
+    fn rebuild_bind_group(
+        &mut self,
+        device: &wgpu::Device,
+        frame_buf: &wgpu::Buffer,
+        lights_buf: &wgpu::Buffer,
+        depth_view: &wgpu::TextureView,
+        csm_view: &wgpu::TextureView,
+        csm_sampler: &wgpu::Sampler,
+        linear_sampler: &wgpu::Sampler,
+    ) {
+        self.bind_group = Some(device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("vol_bg"),
+            layout: &self.bind_group_layout,
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: frame_buf.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 1, resource: lights_buf.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::TextureView(depth_view) },
+                wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::TextureView(csm_view) },
+                wgpu::BindGroupEntry { binding: 4, resource: wgpu::BindingResource::Sampler(csm_sampler) },
+                wgpu::BindGroupEntry { binding: 5, resource: wgpu::BindingResource::TextureView(&self.smoke_view) },
+                wgpu::BindGroupEntry { binding: 6, resource: wgpu::BindingResource::Sampler(linear_sampler) },
+            ],
+        }));
+    }
+
+    pub fn deploy_smoke(&mut self, center: Vec3, duration: f32, occluders: &[Aabb]) {
+        self.active_center = Some(center);
+        self.active_timer = duration;
+        self.bounds_min = center - Vec3::new(SMOKE_WORLD_SIZE.x * 0.5, 1.0, SMOKE_WORLD_SIZE.z * 0.5);
+        self.smoke_voxels.fill(0.0);
+        self.refresh_solid_mask(occluders);
+        let seed_idx = self.voxel_index(SMOKE_DIMS[0] / 2, 2, SMOKE_DIMS[2] / 2);
+        if !self.solid_mask[seed_idx] {
+            self.smoke_voxels[seed_idx] = 1.0;
+        }
+    }
+
+    pub fn refresh_solid_mask(&mut self, occluders: &[Aabb]) {
+        if self.active_center.is_none() {
+            return;
+        }
+        let cell = SMOKE_WORLD_SIZE / Vec3::new(SMOKE_DIMS[0] as f32, SMOKE_DIMS[1] as f32, SMOKE_DIMS[2] as f32);
+        for z in 0..SMOKE_DIMS[2] {
+            for y in 0..SMOKE_DIMS[1] {
+                for x in 0..SMOKE_DIMS[0] {
+                    let wp = self.bounds_min + (Vec3::new(x as f32, y as f32, z as f32) + 0.5) * cell;
+                    let idx = self.voxel_index(x, y, z);
+                    self.solid_mask[idx] = occluders.iter().any(|b| b.contains_point(wp));
+                    if self.solid_mask[idx] {
+                        self.smoke_voxels[idx] = 0.0;
+                    }
+                }
+            }
+        }
+    }
+
+    /// Carves a cylindrical tunnel or spherical blast cavity out of active volumetric smoke.
+    pub fn carve_segment(&mut self, a: Vec3, b: Vec3, radius: f32) {
+        if self.active_center.is_none() {
+            return;
+        }
+        let cell = SMOKE_WORLD_SIZE / Vec3::new(SMOKE_DIMS[0] as f32, SMOKE_DIMS[1] as f32, SMOKE_DIMS[2] as f32);
+        let ab = b - a;
+        let len2 = ab.length_squared().max(1e-5);
+        let r2 = radius * radius;
+        for z in 0..SMOKE_DIMS[2] {
+            for y in 0..SMOKE_DIMS[1] {
+                for x in 0..SMOKE_DIMS[0] {
+                    let idx = self.voxel_index(x, y, z);
+                    if self.smoke_voxels[idx] <= 0.01 {
+                        continue;
+                    }
+                    let wp = self.bounds_min + (Vec3::new(x as f32, y as f32, z as f32) + 0.5) * cell;
+                    let t = ((wp - a).dot(ab) / len2).clamp(0.0, 1.0);
+                    let closest = a + ab * t;
+                    if wp.distance_squared(closest) <= r2 {
+                        self.smoke_voxels[idx] *= 0.08;
+                    }
+                }
+            }
+        }
+    }
+
+    pub fn step_and_upload(&mut self, queue: &wgpu::Queue, dt: f32) {
+        let Some(center) = self.active_center else { return };
+        self.active_timer -= dt;
+        if self.active_timer <= 0.0 {
+            self.active_center = None;
+            self.smoke_voxels.fill(0.0);
+            return;
+        }
+
+        // Flood-fill diffusion from center respecting solid walls
+        let [dx, dy, dz] = SMOKE_DIMS;
+        let cell = SMOKE_WORLD_SIZE / Vec3::new(dx as f32, dy as f32, dz as f32);
+        let mut next = self.smoke_voxels.clone();
+        let fade = (self.active_timer / 3.0).clamp(0.0, 1.0);
+
+        for z in 1..dz - 1 {
+            for y in 1..dy - 1 {
+                for x in 1..dx - 1 {
+                    let idx = self.voxel_index(x, y, z);
+                    if self.solid_mask[idx] {
+                        next[idx] = 0.0;
+                        continue;
+                    }
+                    let wp = self.bounds_min + (Vec3::new(x as f32, y as f32, z as f32) + 0.5) * cell;
+                    let dist = wp.distance(center + Vec3::Y * 1.1);
+                    let max_r = 4.6;
+                    if dist > max_r {
+                        next[idx] *= 0.85;
+                        continue;
+                    }
+                    let mut sum = self.smoke_voxels[idx] * 2.0;
+                    let neighbors = [
+                        self.voxel_index(x - 1, y, z),
+                        self.voxel_index(x + 1, y, z),
+                        self.voxel_index(x, y - 1, z),
+                        self.voxel_index(x, y + 1, z),
+                        self.voxel_index(x, y, z - 1),
+                        self.voxel_index(x, y, z + 1),
+                    ];
+                    let mut open_n = 2.0f32;
+                    for nidx in neighbors {
+                        if !self.solid_mask[nidx] {
+                            sum += self.smoke_voxels[nidx];
+                            open_n += 1.0;
+                        }
+                    }
+                    let avg = sum / open_n;
+                    let source = if dist < 1.3 { 0.95 } else { 0.0 };
+                    let target = (avg * 1.06 + source * 0.25).min(1.0) * fade;
+                    next[idx] = self.smoke_voxels[idx] + (target - self.smoke_voxels[idx]) * (dt * 5.0).min(1.0);
+                }
+            }
+        }
+        self.smoke_voxels = next;
+
+        // Pack f32 -> f16 bits (u16) for R16Float upload
+        let f16_bytes: Vec<u16> = self.smoke_voxels.iter().map(|&v| f32_to_f16_bits(v)).collect();
+        queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &self.smoke_tex,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            bytemuck::cast_slice(&f16_bytes),
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(SMOKE_DIMS[0] * 2),
+                rows_per_image: Some(SMOKE_DIMS[1]),
+            },
+            wgpu::Extent3d {
+                width: SMOKE_DIMS[0],
+                height: SMOKE_DIMS[1],
+                depth_or_array_layers: SMOKE_DIMS[2],
+            },
+        );
+    }
+
+    fn voxel_index(&self, x: u32, y: u32, z: u32) -> usize {
+        ((z * SMOKE_DIMS[1] + y) * SMOKE_DIMS[0] + x) as usize
+    }
+}
+
+fn create_vol_target(device: &wgpu::Device, w: u32, h: u32) -> (wgpu::Texture, wgpu::TextureView) {
+    let tex = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("vol_target"),
+        size: wgpu::Extent3d {
+            width: (w / 2).max(1),
+            height: (h / 2).max(1),
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba16Float,
+        usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    });
+    let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
+    (tex, view)
+}
+
+fn f32_to_f16_bits(val: f32) -> u16 {
+    let bits = val.to_bits();
+    let sign = ((bits >> 16) & 0x8000) as u16;
+    let exp = ((bits >> 23) & 0xFF) as i32 - 127 + 15;
+    let mant = (bits >> 13) & 0x03FF;
+    if exp <= 0 {
+        sign
+    } else if exp >= 31 {
+        sign | 0x7C00
+    } else {
+        sign | ((exp as u16) << 10) | (mant as u16)
+    }
+}

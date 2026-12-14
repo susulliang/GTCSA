@@ -1,0 +1,90 @@
+@group(0) @binding(0) var t_src: texture_2d<f32>;
+@group(0) @binding(1) var s_linear: sampler;
+
+struct VsOut {
+    @builtin(position) clip_pos: vec4<f32>,
+    @location(0) uv: vec2<f32>,
+};
+
+@vertex
+fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
+    let pos = array<vec2<f32>, 3>(
+        vec2<f32>(-1.0, -1.0),
+        vec2<f32>( 3.0, -1.0),
+        vec2<f32>(-1.0,  3.0),
+    );
+    var out: VsOut;
+    out.clip_pos = vec4<f32>(pos[vid], 0.0, 1.0);
+    out.uv = vec2<f32>(pos[vid].x * 0.5 + 0.5, 0.5 - pos[vid].y * 0.5);
+    return out;
+}
+
+fn karis_weight(c: vec3<f32>) -> f32 {
+    let l = dot(c, vec3<f32>(0.2126, 0.7152, 0.0722));
+    return 1.0 / (1.0 + l);
+}
+
+fn soft_threshold(c: vec3<f32>) -> vec3<f32> {
+    let threshold = 0.92;
+    let knee = 0.55;
+    let br = max(c.r, max(c.g, c.b));
+    var soft = br - threshold + knee;
+    soft = clamp(soft, 0.0, 2.0 * knee);
+    soft = soft * soft / (4.0 * knee + 0.0001);
+    let contrib = max(soft, br - threshold) / max(br, 0.0001);
+    return c * max(contrib, 0.0);
+}
+
+fn tap(uv: vec2<f32>, off: vec2<f32>, texel: vec2<f32>) -> vec3<f32> {
+    let suv = clamp(uv + off * texel, vec2<f32>(0.001), vec2<f32>(0.999));
+    return textureSampleLevel(t_src, s_linear, suv, 0.0).rgb;
+}
+
+@fragment
+fn fs_downsample_karis(in: VsOut) -> @location(0) vec4<f32> {
+    let texel = 1.0 / vec2<f32>(textureDimensions(t_src));
+    let a = soft_threshold(tap(in.uv, vec2<f32>(-1.0, -1.0), texel));
+    let b = soft_threshold(tap(in.uv, vec2<f32>( 1.0, -1.0), texel));
+    let c = soft_threshold(tap(in.uv, vec2<f32>(-1.0,  1.0), texel));
+    let d = soft_threshold(tap(in.uv, vec2<f32>( 1.0,  1.0), texel));
+    let e = soft_threshold(tap(in.uv, vec2<f32>( 0.0,  0.0), texel));
+
+    let wa = karis_weight(a);
+    let wb = karis_weight(b);
+    let wc = karis_weight(c);
+    let wd = karis_weight(d);
+    let we = karis_weight(e) * 2.0;
+    let sum = (a * wa + b * wb + c * wc + d * wd + e * we) / (wa + wb + wc + wd + we);
+    return vec4<f32>(min(sum, vec3<f32>(12.0)), 1.0);
+}
+
+@fragment
+fn fs_downsample(in: VsOut) -> @location(0) vec4<f32> {
+    let texel = 1.0 / vec2<f32>(textureDimensions(t_src));
+    let e = tap(in.uv, vec2<f32>( 0.0,  0.0), texel) * 0.25;
+    let a = tap(in.uv, vec2<f32>(-1.0, -1.0), texel) * 0.125;
+    let b = tap(in.uv, vec2<f32>( 1.0, -1.0), texel) * 0.125;
+    let c = tap(in.uv, vec2<f32>(-1.0,  1.0), texel) * 0.125;
+    let d = tap(in.uv, vec2<f32>( 1.0,  1.0), texel) * 0.125;
+    let f = tap(in.uv, vec2<f32>(-2.0,  0.0), texel) * 0.0625;
+    let g = tap(in.uv, vec2<f32>( 2.0,  0.0), texel) * 0.0625;
+    let h = tap(in.uv, vec2<f32>( 0.0, -2.0), texel) * 0.0625;
+    let i = tap(in.uv, vec2<f32>( 0.0,  2.0), texel) * 0.0625;
+    return vec4<f32>(e + a + b + c + d + f + g + h + i, 1.0);
+}
+
+@fragment
+fn fs_upsample(in: VsOut) -> @location(0) vec4<f32> {
+    let texel = 1.0 / vec2<f32>(textureDimensions(t_src)) * 1.15;
+    var acc = vec3<f32>(0.0);
+    acc += tap(in.uv, vec2<f32>(-1.0, -1.0), texel) * 1.0;
+    acc += tap(in.uv, vec2<f32>( 0.0, -1.0), texel) * 2.0;
+    acc += tap(in.uv, vec2<f32>( 1.0, -1.0), texel) * 1.0;
+    acc += tap(in.uv, vec2<f32>(-1.0,  0.0), texel) * 2.0;
+    acc += tap(in.uv, vec2<f32>( 0.0,  0.0), texel) * 4.0;
+    acc += tap(in.uv, vec2<f32>( 1.0,  0.0), texel) * 2.0;
+    acc += tap(in.uv, vec2<f32>(-1.0,  1.0), texel) * 1.0;
+    acc += tap(in.uv, vec2<f32>( 0.0,  1.0), texel) * 2.0;
+    acc += tap(in.uv, vec2<f32>( 1.0,  1.0), texel) * 1.0;
+    return vec4<f32>((acc / 16.0) * 0.72, 1.0);
+}

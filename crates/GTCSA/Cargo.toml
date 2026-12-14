@@ -1,0 +1,18 @@
+[package]
+name = "GTCSA"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+glam.workspace = true
+gltf.workspace = true
+rand.workspace = true
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde.workspace = true
+serde_json.workspace = true
+tungstenite.workspace = true
+winit.workspace = true
+engine_core = { path = "../engine_core" }
+engine_audio = { path = "../engine_audio" }
+engine_physics = { path = "../engine_physics" }
+engine_render = { path = "../engine_render" }

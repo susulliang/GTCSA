@@ -1,0 +1,8 @@
+[package]
+name = "engine_core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+glam.workspace = true
+winit.workspace = true
