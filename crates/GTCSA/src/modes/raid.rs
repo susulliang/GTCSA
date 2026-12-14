@@ -608,6 +608,78 @@ impl RaidState {
     pub fn seed(&self) -> u64 {
         self.seed
     }
+
+    /// Wire snapshot published through the `raid_state` channel.
+    ///
+    /// The gameplay rules stay the single source of truth: the wire only carries
+    /// the shared clock, the phase label and the rotating extraction window so
+    /// late joiners line up with the host.
+    pub fn net_state(&self) -> engine_core::RaidNetState {
+        use engine_core::ExtractionState;
+        use engine_core::net_protocol::{canonical_extractions, raid_phase};
+
+        let mut extractions = canonical_extractions();
+        let open = self.phase == RaidPhase::Infil && self.extraction.is_open();
+        let active_idx = self.extraction.active % extractions.len().max(1);
+        if let Some(point) = extractions.get_mut(active_idx) {
+            point.set_state(if open {
+                ExtractionState::Open
+            } else {
+                ExtractionState::Locked
+            });
+            point.countdown = if open {
+                0.0
+            } else {
+                self.extraction.opens_in()
+            };
+            point.signal_smoke = open;
+            point.smoke_color = if open {
+                "green".to_string()
+            } else {
+                String::new()
+            };
+        }
+        let phase = match self.phase {
+            RaidPhase::Infil => raid_phase::LIVE,
+            RaidPhase::Extracted => raid_phase::EXTRACTED,
+            RaidPhase::Lost => raid_phase::FAILED,
+        };
+        engine_core::RaidNetState {
+            time_left: self.time_left.max(0.0),
+            phase: phase.to_string(),
+            extractions,
+            drops: Vec::new(),
+        }
+    }
+
+    /// Fold an inbound `raid_state` snapshot into the local rules.
+    ///
+    /// Returns `true` when the local raid changed. The shared clock only snaps
+    /// when it drifts more than a second, so local ticking is not fought by every
+    /// 10 Hz frame, and terminal raids are never resurrected by a stale frame.
+    pub fn apply_remote(&mut self, net: &engine_core::RaidNetState) -> bool {
+        if self.phase != RaidPhase::Infil {
+            return false;
+        }
+        let mut changed = false;
+        let left = net.time_left.max(0.0);
+        if (self.time_left - left).abs() > 1.0 {
+            self.time_left = left;
+            changed = true;
+        }
+        if let Some(idx) = net
+            .extractions
+            .iter()
+            .position(|point| point.state_kind() == engine_core::ExtractionState::Open)
+        {
+            if idx < self.extraction.point_count && self.extraction.active != idx {
+                self.extraction.active = idx;
+                self.extraction.time_left = RAID_EXTRACT_WINDOW_SECS;
+                changed = true;
+            }
+        }
+        changed
+    }
 }
 
 #[cfg(test)]
@@ -759,5 +831,69 @@ mod tests {
             .push(LootItem::WeaponMod(WeaponModKind::ExtendedMag));
         assert_eq!(raid.carried_mods(), vec![WeaponModKind::ExtendedMag]);
         assert!(raid.carried[0].is_weapon_mod());
+    }
+
+    #[test]
+    fn net_state_publishes_clock_phase_and_open_extraction() {
+        let mut raid = RaidState::new(2, 9, 3);
+        raid.time_left = 1234.5;
+        // Drop inside the open window so the active point is published as open.
+        raid.extraction.time_left = 30.0;
+        let open = raid.net_state();
+        assert_eq!(open.phase, engine_core::net_protocol::raid_phase::LIVE);
+        assert!((open.time_left - 1234.5).abs() < 0.01);
+        assert_eq!(open.extractions.len(), engine_core::RAID_EXTRACTIONS.len());
+        // Only the active point is open; the rest stay locked.
+        let active = raid.extraction.active;
+        assert_eq!(
+            open.extractions[active].state_kind(),
+            engine_core::ExtractionState::Open
+        );
+        assert!(open.extractions[active].signal_smoke);
+        assert_eq!(
+            open.extractions
+                .iter()
+                .filter(|p| p.state_kind() == engine_core::ExtractionState::Open)
+                .count(),
+            1
+        );
+
+        raid.phase = RaidPhase::Extracted;
+        let done = raid.net_state();
+        assert_eq!(done.phase, engine_core::net_protocol::raid_phase::EXTRACTED);
+        assert!(
+            done.extractions
+                .iter()
+                .all(|p| p.state_kind() != engine_core::ExtractionState::Open)
+        );
+    }
+
+    #[test]
+    fn apply_remote_snaps_clock_and_rotates_extraction() {
+        let mut raid = RaidState::new(1, 11, 3);
+        let before = raid.extraction.active;
+        let mut net = raid.net_state();
+        net.time_left = raid.time_left - 30.0;
+        net.extractions[before].set_state(engine_core::ExtractionState::Locked);
+        net.extractions[before].signal_smoke = false;
+        let next = (before + 1) % net.extractions.len();
+        net.extractions[next].set_state(engine_core::ExtractionState::Open);
+
+        assert!(raid.apply_remote(&net));
+        assert!((raid.time_left - net.time_left).abs() < 0.01);
+        assert_eq!(raid.extraction.active, next);
+
+        // Small drift is ignored so local ticking is not fought every frame.
+        let mut net = raid.net_state();
+        net.time_left = raid.time_left - 0.2;
+        assert!(!raid.apply_remote(&net));
+
+        // Terminal raids are never resurrected by a stale frame.
+        raid.phase = RaidPhase::Lost;
+        let frozen = raid.time_left;
+        let mut net = raid.net_state();
+        net.time_left = 900.0;
+        assert!(!raid.apply_remote(&net));
+        assert_eq!(raid.time_left, frozen);
     }
 }

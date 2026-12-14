@@ -522,8 +522,7 @@ impl GameApp {
         self.menu.close();
         self.lobby_open = true;
         self.lobby_focus_code = true;
-        self.lobby_status =
-            "SELECT A CHARACTER AND PRESS ENTER TO JOIN  [F4]-[F7] MODE".into();
+        self.lobby_status = "SELECT A CHARACTER AND PRESS ENTER TO JOIN  [F4]-[F7] MODE".into();
         self.toggle_cursor_lock(false);
     }
 
@@ -633,11 +632,29 @@ impl GameApp {
     fn start_raid(&mut self) {
         let Some(map) = self.map.as_ref() else { return };
         let spawn = map.spawn_ct;
-        let mut anchors = map.bot_waypoints.clone();
-        anchors.push(map.bomb_sites[0]);
-        anchors.push(map.bomb_sites[1]);
-        anchors.push(map.spawn_t);
-        let extract_positions = [map.spawn_t, map.bomb_sites[0], map.bomb_sites[1]];
+        // On the HK map the level owns the loot/extraction placement; imported
+        // maps fall back to generic waypoints.
+        let lo = crate::map_hk_cyberpunk::PLAYABLE_BOUNDS_MIN;
+        let hi = crate::map_hk_cyberpunk::PLAYABLE_BOUNDS_MAX;
+        let in_bounds = |p: Vec3| {
+            p.x >= lo.x && p.x <= hi.x && p.y >= lo.y && p.y <= hi.y && p.z >= lo.z && p.z <= hi.z
+        };
+        let (anchors, extract_positions) = if in_bounds(spawn) {
+            let ex = crate::map_hk_cyberpunk::extraction_anchors();
+            (
+                crate::map_hk_cyberpunk::high_value_loot_anchors()
+                    .iter()
+                    .map(|a| a.pos)
+                    .collect::<Vec<_>>(),
+                [ex[0].pos, ex[1].pos, ex[2].pos],
+            )
+        } else {
+            let mut a = map.bot_waypoints.clone();
+            a.push(map.bomb_sites[0]);
+            a.push(map.bomb_sites[1]);
+            a.push(map.spawn_t);
+            (a, [map.spawn_t, map.bomb_sites[0], map.bomb_sites[1]])
+        };
 
         self.raid_container_anchors = anchors.clone();
         self.raid_extract_positions = extract_positions;
@@ -1363,10 +1380,13 @@ impl GameApp {
                         }
                     }
                     NetInbound::RaidState { snapshot } => {
-                        // Bridge the synced raid clock into the existing round
-                        // timer HUD. Extraction point / drop rules stay in the
-                        // gameplay crate.
+                        // Bridge the synced raid clock into the round timer HUD
+                        // and fold it into the local raid rules so extraction
+                        // windows stay aligned across the room.
                         self.match_state.timer = snapshot.state.time_left.max(0.0);
+                        if let Some(raid) = self.raid.as_mut() {
+                            raid.apply_remote(&snapshot.state);
+                        }
                     }
                     NetInbound::Stash { stash } => {
                         self.lobby_status = format!(
@@ -1388,10 +1408,9 @@ impl GameApp {
                     } => {
                         let label = extraction.replace('_', " ");
                         let suffix = if duplicate { " (DUPLICATE)" } else { "" };
-                        self.match_state.killfeed.push((
-                            format!("{name} EXTRACTED AT {label}{suffix}"),
-                            5.0,
-                        ));
+                        self.match_state
+                            .killfeed
+                            .push((format!("{name} EXTRACTED AT {label}{suffix}"), 5.0));
                     }
                     NetInbound::Rejected { code, message } => {
                         self.lobby_status = format!("SERVER {code}: {message}");
@@ -1927,6 +1946,13 @@ impl GameApp {
                     self.mode_state_send_accum = 0.0;
                     if let Some(data) = self.mode_state.wire_state() {
                         nc.send_mode_state(&data);
+                    }
+                    // RAID rooms publish the extraction clock and window through
+                    // `raid_state`; the gameplay raid state owns the values.
+                    if let Some(raid) = &self.raid {
+                        if raid.phase == RaidPhase::Infil {
+                            nc.send_raid_state(&raid.net_state());
+                        }
                     }
                 }
             }
@@ -2497,6 +2523,7 @@ impl GameApp {
                     remotes: &self.remotes,
                     view_proj: proj * cam_view,
                     lobby_mode: self.lobby_mode,
+                    lobby_raid: self.lobby_raid,
                     mode: self.net_mode.as_ref(),
                     mode_state: self.net_mode_state.as_ref(),
                     my_id: self.net.as_ref().map_or(0, |n| n.my_id),

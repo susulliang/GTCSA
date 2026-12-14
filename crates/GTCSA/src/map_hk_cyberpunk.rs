@@ -2390,6 +2390,10 @@ pub fn build_hk_cyberpunk_map(
     renderer.weather.update_roof_map(&renderer.ctx.queue, &roof_aabbs);
     sync_dirty_voxel_meshes(renderer, destruction);
 
+    // v0.2.1 raid loot: manifest-driven GLB props on the high-value anchors so
+    // raid containers have diegetic geometry.
+    add_loot_anchor_props(renderer, &mut prop_visuals);
+
     DeSnowMap {
         assets,
         static_boxes,
@@ -2417,5 +2421,63 @@ pub fn build_hk_cyberpunk_map(
             Vec3::new(0.0, 0.2, 8.0),
             Vec3::new(0.0, 0.2, -30.0),
         ],
+    }
+}
+
+/// Places the CC0 v0.2.1 loot props on [`HIGH_VALUE_LOOT_ANCHORS`].
+///
+/// The manifest (`assets/models/loot/loot_manifest.json`) stays the asset-side
+/// source of truth: geometry, material directory and normalised extent all come
+/// from it, so regenerating the props only changes the JSON. A missing manifest
+/// or mesh degrades to "no props" instead of failing the map build.
+fn add_loot_anchor_props(renderer: &mut Renderer, prop_visuals: &mut Vec<PropMeshInstance>) {
+    #[derive(serde::Deserialize)]
+    struct LootManifest {
+        items: Vec<LootManifestItem>,
+    }
+    #[derive(serde::Deserialize)]
+    struct LootManifestItem {
+        glb: String,
+        material_dir: String,
+        target_extent_m: f32,
+    }
+
+    let Ok(raw) = std::fs::read_to_string("assets/models/loot/loot_manifest.json") else {
+        return;
+    };
+    let Ok(manifest) = serde_json::from_str::<LootManifest>(&raw) else {
+        return;
+    };
+    if manifest.items.is_empty() {
+        return;
+    }
+
+    for (i, anchor) in HIGH_VALUE_LOOT_ANCHORS.iter().enumerate() {
+        let item = &manifest.items[i % manifest.items.len()];
+        let Some(cpu) = GpuMesh::load_gltf_cpu(Path::new(&item.glb), item.target_extent_m) else {
+            continue;
+        };
+        let mesh_id = renderer.add_mesh(GpuMesh::from_cpu(
+            &renderer.ctx.device,
+            "loot_anchor_prop",
+            &cpu,
+        ));
+        let gpu_mat = PbrMaterial::from_dir_or_solid(
+            &renderer.ctx.device,
+            &renderer.ctx.queue,
+            &renderer.mat_layout,
+            Some(Path::new(&item.material_dir)),
+            Vec3::splat(0.6),
+            0.55,
+            0.1,
+        );
+        let material_id = renderer.add_material(gpu_mat);
+        prop_visuals.push(PropMeshInstance {
+            mesh_id,
+            material_id,
+            model: Mat4::from_translation(anchor.pos) * Mat4::from_rotation_y(i as f32 * 0.7),
+            tint: Vec3::splat(1.0),
+            snow_weight: 0.0,
+        });
     }
 }

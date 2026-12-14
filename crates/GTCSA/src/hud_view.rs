@@ -396,6 +396,8 @@ pub struct LobbyHudState<'a> {
     pub remotes: &'a HashMap<u32, RemotePlayer>,
     pub view_proj: Mat4,
     pub lobby_mode: GameMode,
+    /// v0.2.1 protocol-3 RAID room selected in the lobby ([F7]).
+    pub lobby_raid: bool,
     pub mode: Option<&'a ModeConfig>,
     pub mode_state: Option<&'a ModeStateSnapshot>,
     pub my_id: u32,
@@ -868,7 +870,7 @@ pub fn build_hud(
 
     // 6. Engine Telemetry & Controls (Top-Right)
     let env_txt = format!(
-        "TOD {:02.0}:00  SNOW {:.0}%  FXAA {}",
+        "TOD {:02.0}:00  PRECIP {:.0}%  FXAA {}",
         time_of_day,
         snow_intensity * 100.0,
         if fxaa_on { "ON" } else { "OFF" }
@@ -878,7 +880,7 @@ pub fn build_hud(
     let controls = if mode.hunt.is_some() {
         "[V]CAM [B]BUY [ALT+T]MAG [5][6]MED [F5]RETRY"
     } else if mode.gunrace.is_some() || mode.siege.is_some() {
-        "[V]CAM [F1]SKY [F2]SNOW [M]LOBBY"
+        "[V]CAM [F1]SKY [F2]PRECIP [M]LOBBY"
     } else {
         "[V]CAM [ALT+T]MAG [5][6]MED [B]MODE/BUY"
     };
@@ -1347,6 +1349,25 @@ fn push_lobby_overlay(hud: &mut Hud2d, size: (u32, u32), lobby: &LobbyHudState<'
             col,
         );
     }
+
+    // v0.2.1 protocol-3 extraction raid room (F7) shares the row below the
+    // classic GUNRACE / COOP_SIEGE / DEATHMATCH selectors.
+    let raid_col = if lobby.lobby_raid {
+        [0.45, 1.0, 0.70, 1.0]
+    } else {
+        [0.70, 0.76, 0.86, 1.0]
+    };
+    hud.push_text(
+        bx + 24.0,
+        by + 318.0,
+        1.35,
+        if lobby.lobby_raid {
+            "[F7] RAID SELECTED (1-4 CO-OP, 25 MIN, EXTRACT)"
+        } else {
+            "[F7] RAID (1-4 CO-OP, 25 MIN, EXTRACT)"
+        },
+        raid_col,
+    );
 
     // Action prompt & status
     let ready = !lobby.username.trim().is_empty()
