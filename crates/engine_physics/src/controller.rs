@@ -1,7 +1,7 @@
+use crate::world::{ColliderKind, ColliderTag, HybridPhysicsWorld, from_rapier, to_rapier};
 use glam::Vec3;
 use rapier3d::control::{CharacterAutostep, CharacterLength, KinematicCharacterController};
 use rapier3d::prelude::*;
-use crate::world::{ColliderKind, ColliderTag, HybridPhysicsWorld, from_rapier, to_rapier};
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct CsMovementInput {
@@ -22,7 +22,28 @@ pub struct CsPlayerController {
     pre_jump_timer: f32,
     pub radius: f32,
     pub step_dist_accum: f32,
+    /// 1.0 = healthy, lower values model a fractured leg or heavy painkiller
+    /// suppression. Applied to every locomotion tier in [`Self::step`].
+    pub injury_scale: f32,
     kcc: KinematicCharacterController,
+}
+
+/// Deterministic movement speed for the requested stance, including the
+/// injury multiplier. Kept free of physics state so the rule is unit-testable.
+pub fn movement_speed(crouch: bool, walk: bool, sprint: bool, injury_scale: f32) -> f32 {
+    let base = if crouch {
+        2.0
+    } else if walk {
+        1.95
+    } else if sprint {
+        7.6
+    } else {
+        4.8
+    };
+    // A broken leg never fully pins the player: sprint collapses first, but a
+    // limp still keeps a slow crawl available.
+    let scale = injury_scale.clamp(0.35, 1.0);
+    (base * scale).max(1.05)
 }
 
 impl CsPlayerController {
@@ -49,8 +70,15 @@ impl CsPlayerController {
             pre_jump_timer: 0.0,
             radius: 0.36,
             step_dist_accum: 0.0,
+            injury_scale: 1.0,
             kcc,
         }
+    }
+
+    /// Sets the locomotion multiplier (1.0 healthy, ~0.55 fractured leg,
+    /// ~0.8 while painkillers are masking a fracture).
+    pub fn set_injury_scale(&mut self, scale: f32) {
+        self.injury_scale = scale.clamp(0.35, 1.0);
     }
 
     pub fn eye_pos(&self) -> Vec3 {
@@ -63,15 +91,7 @@ impl CsPlayerController {
         let target_crouch = if input.crouch { 1.0 } else { 0.0 };
         self.crouch_t += (target_crouch - self.crouch_t) * (dt * 12.0).min(1.0);
 
-        let max_speed = if input.crouch {
-            2.0
-        } else if input.walk {
-            1.95
-        } else if input.sprint {
-            7.6
-        } else {
-            4.8
-        };
+        let max_speed = movement_speed(input.crouch, input.walk, input.sprint, self.injury_scale);
 
         let wish_dir = Vec3::new(input.wish_dir.x, 0.0, input.wish_dir.z).normalize_or_zero();
 
@@ -122,15 +142,17 @@ impl CsPlayerController {
 
         let desired = self.vel * dt;
         let mut hit_floor_or_wall = false;
-        let eff = self.kcc.move_shape(dt, &qp, &shape, &shape_pose, to_rapier(desired), |col| {
-            let n = from_rapier(col.hit.normal1);
-            if n.y < -0.7 && self.vel.y > 0.0 {
-                self.vel.y = 0.0;
-            }
-            if n.y.abs() < 0.3 {
-                hit_floor_or_wall = true;
-            }
-        });
+        let eff = self
+            .kcc
+            .move_shape(dt, &qp, &shape, &shape_pose, to_rapier(desired), |col| {
+                let n = from_rapier(col.hit.normal1);
+                if n.y < -0.7 && self.vel.y > 0.0 {
+                    self.vel.y = 0.0;
+                }
+                if n.y.abs() < 0.3 {
+                    hit_floor_or_wall = true;
+                }
+            });
 
         let actual = from_rapier(eff.translation);
         self.pos += actual;
@@ -196,5 +218,27 @@ impl CsPlayerController {
         let accel_speed = (accel * wish_speed * dt * 6.0).min(add_speed);
         self.vel.x += accel_speed * wish_dir.x;
         self.vel.z += accel_speed * wish_dir.z;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::movement_speed;
+
+    #[test]
+    fn injury_scales_every_movement_tier() {
+        assert_eq!(movement_speed(false, false, false, 1.0), 4.8);
+        assert!((movement_speed(false, false, false, 0.55) - 2.64).abs() < 1e-4);
+        assert!(movement_speed(false, false, true, 0.55) < movement_speed(false, false, true, 1.0));
+        assert!(
+            movement_speed(true, false, false, 1.0) < movement_speed(false, true, false, 1.0) + 0.1
+        );
+    }
+
+    #[test]
+    fn injury_is_clamped_to_a_playable_limp() {
+        assert!((movement_speed(false, false, true, 0.0) - (7.6 * 0.35)).abs() < 1e-4);
+        assert!(movement_speed(true, false, false, 0.0) >= 1.05);
+        assert!((movement_speed(false, false, false, 9.0) - 4.8).abs() < 1e-4);
     }
 }

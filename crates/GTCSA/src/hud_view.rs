@@ -1,20 +1,20 @@
-use std::collections::HashMap;
-use glam::{Mat4, Vec3, Vec4};
-use engine_core::{GameMode, ModeConfig, ModeStateSnapshot};
-use engine_render::Hud2d;
 use crate::bots::Bot;
 use crate::explosives::ExplosivesSystem;
 use crate::menu::{
-    SettingsItem, SettingsValues, SplashItem, SplashMenu, SplashScreen, SINGLE_PLAYER_MODES,
+    SINGLE_PLAYER_MODES, SettingsItem, SettingsValues, SplashItem, SplashMenu, SplashScreen,
 };
 use crate::modes::{
-    CoopSiegeState, GunRaceState, HUNT_TARGET_COUNT, HuntPhase, HuntState,
-    SIEGE_CORE_MAX_HP, SIEGE_WAVES, SiegePhase,
+    CoopSiegeState, GunRaceState, HUNT_TARGET_COUNT, HuntPhase, HuntState, RAID_EXTRACT_SECS,
+    RaidPhase, RaidState, SIEGE_CORE_MAX_HP, SIEGE_WAVES, SiegePhase,
 };
 use crate::net_client::CharacterChoice;
 use crate::player::LocalPlayer;
 use crate::remote_players::RemotePlayer;
 use crate::state::{MatchState, RoundPhase};
+use engine_core::{GameMode, ModeConfig, ModeStateSnapshot};
+use engine_render::Hud2d;
+use glam::{Mat4, Vec3, Vec4};
+use std::collections::HashMap;
 
 const NEON_TEAL: [f32; 4] = [0.25, 1.0, 0.65, 1.0];
 const NEON_AMBER: [f32; 4] = [1.0, 0.78, 0.28, 1.0];
@@ -42,8 +42,20 @@ pub fn build_splash_menu(
 
     let x = (w * 0.10).clamp(56.0, 180.0);
     hud.push_text(x, 64.0, 8.0, "GTCSA", [0.95, 0.98, 1.0, 1.0]);
-    hud.push_text(x + 6.0, 132.0, 2.2, "CYBERPUNK HONG KONG TACTICAL SHOOTER", NEON_TEAL);
-    hud.push_text(x + 6.0, 160.0, 1.6, "CS3 ENGINE - RUST + WGPU - 128 HZ FIXED STEP", MUTED_TEXT);
+    hud.push_text(
+        x + 6.0,
+        132.0,
+        2.2,
+        "CYBERPUNK HONG KONG TACTICAL SHOOTER",
+        NEON_TEAL,
+    );
+    hud.push_text(
+        x + 6.0,
+        160.0,
+        1.6,
+        "CS3 ENGINE - RUST + WGPU - 128 HZ FIXED STEP",
+        MUTED_TEXT,
+    );
 
     match menu.screen() {
         SplashScreen::Main => draw_splash_main(hud, size, menu, x),
@@ -59,7 +71,13 @@ pub fn build_splash_menu(
     };
     hud.push_text(x, h - 27.0, 1.6, footer, [0.55, 0.66, 0.78, 1.0]);
     let ver = "GTCSA 0.2.1 - CS3";
-    hud.push_text(w - x - text_width(ver, 1.4), h - 25.0, 1.4, ver, [0.45, 0.55, 0.66, 1.0]);
+    hud.push_text(
+        w - x - text_width(ver, 1.4),
+        h - 25.0,
+        1.4,
+        ver,
+        [0.45, 0.55, 0.66, 1.0],
+    );
 }
 
 fn draw_splash_main(hud: &mut Hud2d, size: (u32, u32), menu: &SplashMenu, x: f32) {
@@ -73,13 +91,31 @@ fn draw_splash_main(hud: &mut Hud2d, size: (u32, u32), menu: &SplashMenu, x: f32
     for (idx, item) in SplashItem::ALL.iter().enumerate() {
         let y = list_y + idx as f32 * (row_h + gap);
         let selected = idx == menu.splash_index();
-        let bg = if selected { [0.06, 0.20, 0.17, 0.96] } else { [0.035, 0.055, 0.085, 0.86] };
+        let bg = if selected {
+            [0.06, 0.20, 0.17, 0.96]
+        } else {
+            [0.035, 0.055, 0.085, 0.86]
+        };
         hud.push_rect(x, y, row_w, row_h, bg);
-        hud.push_rect(x, y, row_w, 2.0, if selected { NEON_TEAL } else { [0.10, 0.16, 0.22, 0.9] });
+        hud.push_rect(
+            x,
+            y,
+            row_w,
+            2.0,
+            if selected {
+                NEON_TEAL
+            } else {
+                [0.10, 0.16, 0.22, 0.9]
+            },
+        );
         if selected {
             hud.push_rect(x, y, 6.0, row_h, NEON_TEAL);
         }
-        let label_col = if selected { [0.85, 1.0, 0.92, 1.0] } else { [0.80, 0.86, 0.94, 1.0] };
+        let label_col = if selected {
+            [0.85, 1.0, 0.92, 1.0]
+        } else {
+            [0.80, 0.86, 0.94, 1.0]
+        };
         hud.push_text(x + 26.0, y + 16.0, 3.0, item.label(), label_col);
         let num = format!("[{}]", idx + 1);
         hud.push_text(
@@ -102,7 +138,13 @@ fn draw_splash_main(hud: &mut Hud2d, size: (u32, u32), menu: &SplashMenu, x: f32
     // Right-hand info column: engine/session summary.
     let panel_x = x + row_w + 48.0;
     if panel_x + 220.0 < w {
-        hud.push_rect(panel_x, list_y, 300.0, 3.0 * (row_h + gap) - gap, [0.03, 0.05, 0.08, 0.80]);
+        hud.push_rect(
+            panel_x,
+            list_y,
+            300.0,
+            3.0 * (row_h + gap) - gap,
+            [0.03, 0.05, 0.08, 0.80],
+        );
         hud.push_text(panel_x + 20.0, list_y + 18.0, 2.0, "SESSION", NEON_MAGENTA);
         let lines = [
             "MODE  OFFLINE OR ONLINE",
@@ -111,10 +153,28 @@ fn draw_splash_main(hud: &mut Hud2d, size: (u32, u32), menu: &SplashMenu, x: f32
             "INPUT 3RD PERSON TACTICAL",
         ];
         for (i, line) in lines.iter().enumerate() {
-            hud.push_text(panel_x + 20.0, list_y + 54.0 + i as f32 * 26.0, 1.5, line, MUTED_TEXT);
+            hud.push_text(
+                panel_x + 20.0,
+                list_y + 54.0 + i as f32 * 26.0,
+                1.5,
+                line,
+                MUTED_TEXT,
+            );
         }
-        hud.push_rect(panel_x + 20.0, list_y + 180.0, 260.0, 2.0, [0.10, 0.18, 0.24, 1.0]);
-        hud.push_text(panel_x + 20.0, list_y + 200.0, 1.5, "SELECT A MODE TO BEGIN", [0.55, 0.95, 0.72, 1.0]);
+        hud.push_rect(
+            panel_x + 20.0,
+            list_y + 180.0,
+            260.0,
+            2.0,
+            [0.10, 0.18, 0.24, 1.0],
+        );
+        hud.push_text(
+            panel_x + 20.0,
+            list_y + 200.0,
+            1.5,
+            "SELECT A MODE TO BEGIN",
+            [0.55, 0.95, 0.72, 1.0],
+        );
     }
 }
 
@@ -243,7 +303,13 @@ fn draw_mode_select_page(hud: &mut Hud2d, size: (u32, u32), menu: &SplashMenu, x
     }
 }
 
-fn draw_settings_page(hud: &mut Hud2d, size: (u32, u32), menu: &SplashMenu, settings: &SettingsValues, x: f32) {
+fn draw_settings_page(
+    hud: &mut Hud2d,
+    size: (u32, u32),
+    menu: &SplashMenu,
+    settings: &SettingsValues,
+    x: f32,
+) {
     let w = size.0 as f32;
     let h = size.1 as f32;
     let row_w = 760.0_f32.min(w - x * 2.0).max(420.0);
@@ -253,24 +319,52 @@ fn draw_settings_page(hud: &mut Hud2d, size: (u32, u32), menu: &SplashMenu, sett
 
     hud.push_text(x, list_y - 38.0, 2.3, "SETTINGS", NEON_AMBER);
     let sub_x = x + text_width("SETTINGS", 2.3) + 18.0;
-    hud.push_text(sub_x, list_y - 34.0, 1.5, "APPLIED LIVE TO THE RENDERER", MUTED_TEXT);
+    hud.push_text(
+        sub_x,
+        list_y - 34.0,
+        1.5,
+        "APPLIED LIVE TO THE RENDERER",
+        MUTED_TEXT,
+    );
 
     for (idx, item) in SettingsItem::ALL.iter().enumerate() {
         let y = list_y + idx as f32 * (row_h + gap);
         let selected = idx == menu.settings_index();
-        let bg = if selected { [0.06, 0.20, 0.17, 0.96] } else { [0.035, 0.055, 0.085, 0.86] };
+        let bg = if selected {
+            [0.06, 0.20, 0.17, 0.96]
+        } else {
+            [0.035, 0.055, 0.085, 0.86]
+        };
         hud.push_rect(x, y, row_w, row_h, bg);
-        hud.push_rect(x, y, row_w, 2.0, if selected { NEON_TEAL } else { [0.10, 0.16, 0.22, 0.9] });
+        hud.push_rect(
+            x,
+            y,
+            row_w,
+            2.0,
+            if selected {
+                NEON_TEAL
+            } else {
+                [0.10, 0.16, 0.22, 0.9]
+            },
+        );
         if selected {
             hud.push_rect(x, y, 6.0, row_h, NEON_TEAL);
         }
-        let label_col = if selected { [0.85, 1.0, 0.92, 1.0] } else { [0.80, 0.86, 0.94, 1.0] };
+        let label_col = if selected {
+            [0.85, 1.0, 0.92, 1.0]
+        } else {
+            [0.80, 0.86, 0.94, 1.0]
+        };
         hud.push_text(x + 26.0, y + 15.0, 2.2, item.label(), label_col);
 
         let value = settings.value_text(*item);
         let value_scale = 2.4;
         let value_x = x + row_w - 30.0 - text_width(&value, value_scale);
-        let value_col = if selected { NEON_AMBER } else { [0.70, 0.80, 0.90, 1.0] };
+        let value_col = if selected {
+            NEON_AMBER
+        } else {
+            [0.70, 0.80, 0.90, 1.0]
+        };
         hud.push_text(value_x, y + 13.0, value_scale, &value, value_col);
 
         if selected {
@@ -282,9 +376,14 @@ fn draw_settings_page(hud: &mut Hud2d, size: (u32, u32), menu: &SplashMenu, sett
     let hint_y = list_y + SettingsItem::ALL.len() as f32 * (row_h + gap) + 4.0;
     hud.push_rect(x, hint_y, row_w, 34.0, [0.03, 0.05, 0.08, 0.88]);
     hud.push_rect(x, hint_y, 3.0, 34.0, NEON_AMBER);
-    hud.push_text(x + 16.0, hint_y + 11.0, 1.7, menu.selected_setting().hint(), [0.90, 0.94, 1.0, 1.0]);
+    hud.push_text(
+        x + 16.0,
+        hint_y + 11.0,
+        1.7,
+        menu.selected_setting().hint(),
+        [0.90, 0.94, 1.0, 1.0],
+    );
 }
-
 
 pub struct LobbyHudState<'a> {
     pub open: bool,
@@ -323,6 +422,9 @@ pub fn build_hud(
     cursor_locked: bool,
     mode: &ModeHudState<'_>,
     lobby: &LobbyHudState<'_>,
+    raid: Option<&RaidState>,
+    stash_credits: i32,
+    acoustic_label: &str,
 ) {
     hud.clear();
     let w = size.0 as f32;
@@ -399,7 +501,24 @@ pub fn build_hud(
 
     // 4. Top Match Bar (mode-specific clock vs Deathmatch vs CT/T rounds)
     let secs = match_state.timer.max(0.0) as u32;
-    if let Some(hunt) = mode.hunt {
+    if let Some(raid) = raid {
+        let secs = raid.time_left.max(0.0) as u32;
+        hud.push_rect(cx - 170.0, 12.0, 340.0, 38.0, [0.05, 0.07, 0.10, 0.80]);
+        hud.push_text(
+            cx - 156.0,
+            22.0,
+            2.2,
+            &format!("RAID {:02}:{:02}", secs / 60, secs % 60),
+            [1.0, 0.82, 0.30, 1.0],
+        );
+        hud.push_text(
+            cx + 18.0,
+            22.0,
+            1.9,
+            &format!("LOOT ${}", raid.carried_value()),
+            [0.45, 1.0, 0.70, 1.0],
+        );
+    } else if let Some(hunt) = mode.hunt {
         let secs = hunt.time_left.max(0.0) as u32;
         hud.push_rect(cx - 150.0, 12.0, 300.0, 38.0, [0.05, 0.07, 0.10, 0.78]);
         hud.push_text(
@@ -450,8 +569,20 @@ pub fn build_hud(
         let mode_label = lobby.mode.map(|m| m.label.as_str()).unwrap_or("DEATHMATCH");
         hud.push_rect(cx - 150.0, 12.0, 300.0, 38.0, [0.05, 0.07, 0.10, 0.78]);
         hud.push_text(cx - 136.0, 22.0, 1.8, mode_label, [0.45, 0.95, 0.72, 1.0]);
-        hud.push_text(cx - 18.0, 22.0, 2.2, &format!("{:02}:{:02}", secs / 60, secs % 60), [1.0, 1.0, 1.0, 1.0]);
-        hud.push_text(cx + 48.0, 23.0, 1.8, &format!("K:{} D:{}", player.kills, player.deaths), [1.0, 1.0, 1.0, 1.0]);
+        hud.push_text(
+            cx - 18.0,
+            22.0,
+            2.2,
+            &format!("{:02}:{:02}", secs / 60, secs % 60),
+            [1.0, 1.0, 1.0, 1.0],
+        );
+        hud.push_text(
+            cx + 48.0,
+            23.0,
+            1.8,
+            &format!("K:{} D:{}", player.kills, player.deaths),
+            [1.0, 1.0, 1.0, 1.0],
+        );
     } else {
         hud.push_rect(cx - 110.0, 12.0, 220.0, 38.0, [0.05, 0.07, 0.10, 0.72]);
         hud.push_text(
@@ -514,10 +645,7 @@ pub fn build_hud(
                         ),
                         None => ("COOP SIEGE".to_string(), [0.75, 0.92, 1.0, 1.0]),
                     },
-                    _ => (
-                        "MODE STATE SYNCING...".to_string(),
-                        [0.72, 0.78, 0.88, 1.0],
-                    ),
+                    _ => ("MODE STATE SYNCING...".to_string(), [0.72, 0.78, 0.88, 1.0]),
                 };
                 hud.push_rect(cx - 168.0, 54.0, 336.0, 24.0, [0.05, 0.07, 0.11, 0.80]);
                 hud.push_text(cx - 158.0, 60.0, 1.7, &line, col);
@@ -527,7 +655,13 @@ pub fn build_hud(
 
     if let Some(c4) = &explosives.planted_c4 {
         hud.push_rect(cx - 88.0, 86.0, 176.0, 26.0, [0.55, 0.08, 0.08, 0.85]);
-        hud.push_text(cx - 72.0, 92.0, 2.2, &format!("C4 ARMED {:.1}", c4.timer), [1.0, 0.9, 0.2, 1.0]);
+        hud.push_text(
+            cx - 72.0,
+            92.0,
+            2.2,
+            &format!("C4 ARMED {:.1}", c4.timer),
+            [1.0, 0.9, 0.2, 1.0],
+        );
     }
 
     // HUNT target health / intermission bar, or COOP SIEGE shared core bar.
@@ -621,13 +755,13 @@ pub fn build_hud(
         }
     } else {
         for bot in bots {
-        if !bot.alive {
-            continue;
-        }
-        let rel = (bot.pos - player.controller.pos) * 2.1;
-        let bx = (rx + r_size * 0.5 + rel.x).clamp(rx + 4.0, rx + r_size - 6.0);
-        let by = (ry + r_size * 0.5 + rel.z).clamp(ry + 4.0, ry + r_size - 6.0);
-        hud.push_rect(bx - 2.5, by - 2.5, 5.0, 5.0, [1.0, 0.25, 0.2, 0.95]);
+            if !bot.alive {
+                continue;
+            }
+            let rel = (bot.pos - player.controller.pos) * 2.1;
+            let bx = (rx + r_size * 0.5 + rel.x).clamp(rx + 4.0, rx + r_size - 6.0);
+            let by = (ry + r_size * 0.5 + rel.z).clamp(ry + 4.0, ry + r_size - 6.0);
+            hud.push_rect(bx - 2.5, by - 2.5, 5.0, 5.0, [1.0, 0.25, 0.2, 0.95]);
         }
     }
     hud.push_text(
@@ -637,6 +771,100 @@ pub fn build_hud(
         &match_state.map_name,
         [0.8, 0.9, 1.0, 0.9],
     );
+
+    // v0.2.1 raid: clock, carried loot, stash and rotating extraction state.
+    if let Some(raid) = raid {
+        let px = 14.0;
+        let py = 186.0;
+        hud.push_rect(px, py, 304.0, 108.0, [0.05, 0.06, 0.09, 0.80]);
+        hud.push_text(px + 10.0, py + 7.0, 1.6, "RAID", NEON_AMBER);
+        hud.push_text(
+            px + 10.0,
+            py + 26.0,
+            1.4,
+            &raid.status_line(),
+            [1.0, 0.88, 0.55, 1.0],
+        );
+        hud.push_text(
+            px + 10.0,
+            py + 44.0,
+            1.3,
+            &format!(
+                "LOOT ${}   STASH ${}   KILLS {}",
+                raid.carried_value(),
+                stash_credits,
+                raid.kills
+            ),
+            [0.55, 1.0, 0.72, 1.0],
+        );
+        let ex = &raid.extraction;
+        let ex_line = if ex.is_open() {
+            format!(
+                "EXTRACT {} OPEN - SIGNAL SMOKE - HOLD {:.1}s",
+                ex.active + 1,
+                (1.0 - ex.progress) * RAID_EXTRACT_SECS
+            )
+        } else {
+            format!("EXTRACT {} OPENS IN {:.0}s", ex.active + 1, ex.opens_in())
+        };
+        hud.push_text(
+            px + 10.0,
+            py + 62.0,
+            1.3,
+            &ex_line,
+            if ex.is_open() {
+                [0.35, 1.0, 0.65, 1.0]
+            } else {
+                MUTED_TEXT
+            },
+        );
+        let searched = raid.containers.iter().filter(|c| c.searched).count();
+        hud.push_text(
+            px + 10.0,
+            py + 80.0,
+            1.2,
+            &format!(
+                "SQUAD {}/{}  LOOTED {}/{}  [E]SEARCH [F6]NEW RAID",
+                raid.alive_teammates() + 1,
+                raid.squad_size(),
+                searched,
+                raid.containers.len()
+            ),
+            [0.72, 0.82, 0.95, 1.0],
+        );
+        hud.push_text(
+            px + 10.0,
+            py + 94.0,
+            1.2,
+            &format!("ACOUSTICS: {acoustic_label}"),
+            [0.55, 0.85, 1.0, 1.0],
+        );
+    } else {
+        hud.push_text(
+            20.0,
+            156.0,
+            1.3,
+            &format!("ACOUSTICS: {acoustic_label}"),
+            [0.55, 0.85, 1.0, 0.9],
+        );
+    }
+
+    // Extraction hold progress.
+    if let Some(raid) = raid {
+        if raid.phase == RaidPhase::Infil && raid.extraction.progress > 0.01 {
+            let frac = raid.extraction.progress.clamp(0.0, 1.0);
+            hud.push_rect(cx - 130.0, h - 148.0, 260.0, 26.0, [0.04, 0.08, 0.06, 0.85]);
+            hud.push_rect(cx - 120.0, h - 136.0, 240.0, 6.0, [0.10, 0.16, 0.12, 1.0]);
+            hud.push_rect(cx - 120.0, h - 136.0, 240.0 * frac, 6.0, NEON_TEAL);
+            hud.push_text(
+                cx - 118.0,
+                h - 128.0,
+                1.4,
+                "EXTRACTING",
+                [0.55, 1.0, 0.72, 1.0],
+            );
+        }
+    }
 
     // 6. Engine Telemetry & Controls (Top-Right)
     let env_txt = format!(
@@ -648,11 +876,11 @@ pub fn build_hud(
     hud.push_rect(w - 310.0, 16.0, 294.0, 44.0, [0.04, 0.06, 0.09, 0.65]);
     hud.push_text(w - 300.0, 22.0, 1.7, &env_txt, [0.75, 0.92, 1.0, 0.95]);
     let controls = if mode.hunt.is_some() {
-        "[V]CAM [B]BUY [F5]RETRY HUNT"
+        "[V]CAM [B]BUY [ALT+T]MAG [5][6]MED [F5]RETRY"
     } else if mode.gunrace.is_some() || mode.siege.is_some() {
         "[V]CAM [F1]SKY [F2]SNOW [M]LOBBY"
     } else {
-        "[V]CAM [F1]SKY [F2]SNOW [B]BUY"
+        "[V]CAM [ALT+T]MAG [5][6]MED [B]MODE/BUY"
     };
     hud.push_text(w - 300.0, 40.0, 1.45, controls, [0.7, 0.75, 0.82, 0.9]);
 
@@ -703,26 +931,157 @@ pub fn build_hud(
         [0.45, 0.95, 0.4, 1.0],
     );
 
-    // 8. Bottom-Right Weapon & Ammo
-    hud.push_rect(w - 250.0, h - 72.0, 232.0, 54.0, [0.04, 0.06, 0.09, 0.78]);
+    // v0.2.1 localized body health + medical status panel.
+    let bp_x = 300.0;
+    let bp_y = h - 158.0;
+    hud.push_rect(bp_x, bp_y, 250.0, 140.0, [0.04, 0.06, 0.09, 0.78]);
+    hud.push_text(bp_x + 10.0, bp_y + 7.0, 1.5, "BODY", MUTED_TEXT);
+    let rows = player.body.hud_rows();
+    let row_labels = ["HEAD", "THORAX", "STOMACH", "ARMS", "LEGS"];
+    for (i, label) in row_labels.iter().enumerate() {
+        let y = bp_y + 25.0 + i as f32 * 16.0;
+        let frac = rows[i].clamp(0.0, 1.0);
+        let col = if frac > 0.6 {
+            [0.30, 1.0, 0.52, 1.0]
+        } else if frac > 0.3 {
+            NEON_AMBER
+        } else {
+            [1.0, 0.25, 0.20, 1.0]
+        };
+        hud.push_text(bp_x + 10.0, y, 1.25, label, MUTED_TEXT);
+        hud.push_rect(bp_x + 72.0, y + 2.0, 118.0, 8.0, [0.11, 0.13, 0.17, 1.0]);
+        hud.push_rect(bp_x + 72.0, y + 2.0, 118.0 * frac, 8.0, col);
+        hud.push_text(bp_x + 196.0, y, 1.15, &format!("{:.0}", frac * 100.0), col);
+    }
+    let mut status: Vec<String> = Vec::new();
+    if player.is_bleeding() {
+        status.push(format!("BLEED x{}", player.bleed_stacks));
+    }
+    if player.leg_fractured {
+        status.push(String::from("FRACTURE"));
+    }
+    if player.painkiller_timer > 0.0 {
+        status.push(String::from("PAINKILLER"));
+    }
+    if player.tinnitus_timer > 0.0 {
+        status.push(String::from("TINNITUS"));
+    }
+    if let Some(part) = player.last_hit_part {
+        status.push(format!("HIT {}", part.label()));
+    }
+    let status_line = if status.is_empty() {
+        String::from("STABLE")
+    } else {
+        status.join("  ")
+    };
+    hud.push_text(
+        bp_x + 10.0,
+        bp_y + 112.0,
+        1.2,
+        &status_line,
+        if status.is_empty() {
+            [0.55, 0.95, 0.72, 1.0]
+        } else {
+            [1.0, 0.42, 0.32, 1.0]
+        },
+    );
+    hud.push_text(
+        bp_x + 10.0,
+        bp_y + 126.0,
+        1.2,
+        &format!(
+            "[5] BANDAGE {}   [6] SPLINT {}   ARMOR {:.0}%",
+            player.bandages,
+            player.splints,
+            player.armor_durability * 100.0
+        ),
+        [0.80, 0.86, 0.95, 1.0],
+    );
+
+    // 8. Bottom-Right Weapon, ammo, fire mode, heat, jam and reload stages
+    hud.push_rect(w - 262.0, h - 118.0, 244.0, 100.0, [0.04, 0.06, 0.09, 0.78]);
     if let Some(weap) = player.active_weapon() {
         let spec = weap.kind.spec();
-        hud.push_text(w - 236.0, h - 62.0, 2.0, spec.name, [0.95, 0.9, 0.65, 1.0]);
-        if weap.reload_timer > 0.0 {
+        hud.push_text(w - 248.0, h - 108.0, 2.0, spec.name, [0.95, 0.9, 0.65, 1.0]);
+        hud.push_text(
+            w - 120.0,
+            h - 106.0,
+            1.6,
+            weap.fire_mode.label(),
+            [0.55, 0.9, 1.0, 1.0],
+        );
+        if weap.jammed {
             hud.push_text(
-                w - 236.0,
-                h - 38.0,
+                w - 248.0,
+                h - 84.0,
                 2.2,
-                "RELOADING...",
-                [1.0, 0.5, 0.25, 1.0],
+                if weap.jam_timer > 0.0 {
+                    "CLEARING JAM..."
+                } else {
+                    "JAMMED - PRESS [R]"
+                },
+                [1.0, 0.35, 0.25, 1.0],
+            );
+        } else if weap.is_reloading() {
+            hud.push_text(
+                w - 248.0,
+                h - 84.0,
+                1.9,
+                &format!("RELOAD {}", weap.reload_stage_label()),
+                [1.0, 0.6, 0.25, 1.0],
+            );
+            hud.push_rect(w - 248.0, h - 68.0, 200.0, 5.0, [0.14, 0.11, 0.08, 1.0]);
+            hud.push_rect(
+                w - 248.0,
+                h - 68.0,
+                200.0 * weap.reload_progress(),
+                5.0,
+                [1.0, 0.6, 0.25, 1.0],
             );
         } else if spec.mag_size > 0 {
             hud.push_text(
-                w - 236.0,
-                h - 38.0,
+                w - 248.0,
+                h - 86.0,
                 2.5,
                 &format!("{}/{}", weap.ammo_in_mag, weap.reserve),
                 [1.0, 1.0, 1.0, 1.0],
+            );
+        }
+        let heat = weap.heat_ratio();
+        hud.push_rect(w - 248.0, h - 58.0, 200.0, 5.0, [0.12, 0.13, 0.17, 1.0]);
+        hud.push_rect(
+            w - 248.0,
+            h - 58.0,
+            200.0 * heat,
+            5.0,
+            if heat > 0.75 {
+                [1.0, 0.25, 0.2, 1.0]
+            } else if heat > 0.4 {
+                NEON_AMBER
+            } else {
+                [0.45, 0.85, 1.0, 1.0]
+            },
+        );
+        let mods = if weap.mods.suppressor { "SUP " } else { "" };
+        let ap = if weap.mods.ap_rounds { "AP " } else { "" };
+        hud.push_text(
+            w - 248.0,
+            h - 46.0,
+            1.2,
+            &format!("HEAT {:.0}%  {mods}{ap}[B]MODE", heat * 100.0),
+            [0.78, 0.84, 0.94, 1.0],
+        );
+        if weap.mag_inspect > 0.0 {
+            hud.push_text(
+                w - 248.0,
+                h - 30.0,
+                1.5,
+                &format!(
+                    "MAG CHECK: {} ROUNDS ({} MAG)",
+                    weap.ammo_in_mag,
+                    weap.effective_mag_size()
+                ),
+                [0.55, 1.0, 0.72, 1.0],
             );
         }
     }
@@ -787,7 +1146,10 @@ pub fn build_hud(
 
     // 10. Multiplayer HUD Badge & Remote Player Nametags
     if lobby.connected {
-        let char_lbl = lobby.selected_char.map(|c| c.display_name()).unwrap_or("Sul");
+        let char_lbl = lobby
+            .selected_char
+            .map(|c| c.display_name())
+            .unwrap_or("Sul");
         let mode_lbl = lobby.mode.map(|m| m.label.as_str()).unwrap_or("DEATHMATCH");
         let badge = format!(
             "LOBBY #{} | {} | {} ({}) | {} ONLINE [M]",
@@ -857,7 +1219,6 @@ pub fn build_hud(
             [0.75, 0.85, 0.98, 0.95],
         );
     }
-
 }
 
 fn push_lobby_overlay(hud: &mut Hud2d, size: (u32, u32), lobby: &LobbyHudState<'_>) {
@@ -870,25 +1231,71 @@ fn push_lobby_overlay(hud: &mut Hud2d, size: (u32, u32), lobby: &LobbyHudState<'
     let bx = cx - bw * 0.5;
     let by = cy - bh * 0.5;
     hud.push_rect(bx, by, bw, bh, [0.04, 0.06, 0.10, 0.94]);
-    hud.push_text(bx + 24.0, by + 20.0, 2.3, "GTCSA MULTIPLAYER LOBBY [M TO CLOSE]", [1.0, 0.85, 0.3, 1.0]);
+    hud.push_text(
+        bx + 24.0,
+        by + 20.0,
+        2.3,
+        "GTCSA MULTIPLAYER LOBBY [M TO CLOSE]",
+        [1.0, 0.85, 0.3, 1.0],
+    );
 
     // Username field
-    let u_bg = if !lobby.focus_code { [0.12, 0.20, 0.30, 0.95] } else { [0.08, 0.11, 0.16, 0.90] };
-    hud.push_text(bx + 24.0, by + 64.0, 1.8, "USERNAME (REQUIRED):", [0.80, 0.88, 0.96, 1.0]);
+    let u_bg = if !lobby.focus_code {
+        [0.12, 0.20, 0.30, 0.95]
+    } else {
+        [0.08, 0.11, 0.16, 0.90]
+    };
+    hud.push_text(
+        bx + 24.0,
+        by + 64.0,
+        1.8,
+        "USERNAME (REQUIRED):",
+        [0.80, 0.88, 0.96, 1.0],
+    );
     hud.push_rect(bx + 24.0, by + 88.0, 240.0, 32.0, u_bg);
-    let u_disp = if !lobby.focus_code { format!("{}_", lobby.username) } else { lobby.username.to_string() };
+    let u_disp = if !lobby.focus_code {
+        format!("{}_", lobby.username)
+    } else {
+        lobby.username.to_string()
+    };
     hud.push_text(bx + 34.0, by + 96.0, 2.0, &u_disp, [1.0, 1.0, 1.0, 1.0]);
 
     // 4-Digit Lobby ID field
-    let c_bg = if lobby.focus_code { [0.12, 0.20, 0.30, 0.95] } else { [0.08, 0.11, 0.16, 0.90] };
-    hud.push_text(bx + 290.0, by + 64.0, 1.8, "4-DIGIT LOBBY ID:", [0.80, 0.88, 0.96, 1.0]);
+    let c_bg = if lobby.focus_code {
+        [0.12, 0.20, 0.30, 0.95]
+    } else {
+        [0.08, 0.11, 0.16, 0.90]
+    };
+    hud.push_text(
+        bx + 290.0,
+        by + 64.0,
+        1.8,
+        "4-DIGIT LOBBY ID:",
+        [0.80, 0.88, 0.96, 1.0],
+    );
     hud.push_rect(bx + 290.0, by + 88.0, 190.0, 32.0, c_bg);
-    let c_disp = if lobby.focus_code { format!("{}_", lobby.lobby_code) } else { lobby.lobby_code.to_string() };
+    let c_disp = if lobby.focus_code {
+        format!("{}_", lobby.lobby_code)
+    } else {
+        lobby.lobby_code.to_string()
+    };
     hud.push_text(bx + 300.0, by + 96.0, 2.0, &c_disp, [0.45, 0.95, 0.72, 1.0]);
-    hud.push_text(bx + 24.0, by + 130.0, 1.5, "[TAB] SWITCH FIELD   [BACKSPACE] DELETE", [0.60, 0.70, 0.82, 1.0]);
+    hud.push_text(
+        bx + 24.0,
+        by + 130.0,
+        1.5,
+        "[TAB] SWITCH FIELD   [BACKSPACE] DELETE",
+        [0.60, 0.70, 0.82, 1.0],
+    );
 
     // Character Select (Required)
-    hud.push_text(bx + 24.0, by + 168.0, 1.9, "CHOOSE CHARACTER (REQUIRED):", [1.0, 0.85, 0.3, 1.0]);
+    hud.push_text(
+        bx + 24.0,
+        by + 168.0,
+        1.9,
+        "CHOOSE CHARACTER (REQUIRED):",
+        [1.0, 0.85, 0.3, 1.0],
+    );
     let chars = [
         ("[1] SUL", CharacterChoice::Sul),
         ("[2] BOTTY", CharacterChoice::Botty),
@@ -901,8 +1308,16 @@ fn push_lobby_overlay(hud: &mut Hud2d, size: (u32, u32), lobby: &LobbyHudState<'
         let selected = lobby.selected_char == Some(*ch);
         let card_x = bx + 24.0 + (idx % 3) as f32 * 160.0;
         let card_y = by + 194.0 + (idx / 3) as f32 * 46.0;
-        let card_col = if selected { [0.16, 0.42, 0.28, 0.96] } else { [0.09, 0.12, 0.18, 0.90] };
-        let txt_col = if selected { [0.55, 1.0, 0.72, 1.0] } else { [0.88, 0.92, 0.98, 1.0] };
+        let card_col = if selected {
+            [0.16, 0.42, 0.28, 0.96]
+        } else {
+            [0.09, 0.12, 0.18, 0.90]
+        };
+        let txt_col = if selected {
+            [0.55, 1.0, 0.72, 1.0]
+        } else {
+            [0.88, 0.92, 0.98, 1.0]
+        };
         hud.push_rect(card_x, card_y, 148.0, 40.0, card_col);
         hud.push_text(card_x + 14.0, card_y + 13.0, 2.0, label, txt_col);
     }
@@ -919,7 +1334,11 @@ fn push_lobby_overlay(hud: &mut Hud2d, size: (u32, u32), lobby: &LobbyHudState<'
     .enumerate()
     {
         let selected = room_mode.map_or(lobby.lobby_mode == *mode, |rm| rm == *mode);
-        let col = if selected { [0.45, 1.0, 0.70, 1.0] } else { [0.70, 0.76, 0.86, 1.0] };
+        let col = if selected {
+            [0.45, 1.0, 0.70, 1.0]
+        } else {
+            [0.70, 0.76, 0.86, 1.0]
+        };
         hud.push_text(
             bx + 82.0 + idx as f32 * 142.0,
             by + 300.0,
@@ -935,7 +1354,10 @@ fn push_lobby_overlay(hud: &mut Hud2d, size: (u32, u32), lobby: &LobbyHudState<'
         && lobby.lobby_code.chars().all(|c| c.is_ascii_digit())
         && lobby.selected_char.is_some();
     let action_line = if lobby.connected {
-        format!("CONNECTED TO LOBBY #{}   [ENTER] REJOIN   [D] DISCONNECT", lobby.lobby_code)
+        format!(
+            "CONNECTED TO LOBBY #{}   [ENTER] REJOIN   [D] DISCONNECT",
+            lobby.lobby_code
+        )
     } else if ready {
         format!(
             "PRESS [ENTER] TO JOIN LOBBY #{} ({})",
@@ -945,9 +1367,19 @@ fn push_lobby_overlay(hud: &mut Hud2d, size: (u32, u32), lobby: &LobbyHudState<'
     } else {
         "ENTER USERNAME, 4-DIGIT ID, AND PICK [1]-[6] CHARACTER".to_string()
     };
-    let act_col = if ready || lobby.connected { [0.45, 0.95, 0.65, 1.0] } else { [1.0, 0.65, 0.35, 1.0] };
+    let act_col = if ready || lobby.connected {
+        [0.45, 0.95, 0.65, 1.0]
+    } else {
+        [1.0, 0.65, 0.35, 1.0]
+    };
     hud.push_text(bx + 24.0, by + 334.0, 1.8, &action_line, act_col);
     if !lobby.status.is_empty() {
-        hud.push_text(bx + 24.0, by + 362.0, 1.6, lobby.status, [0.85, 0.90, 0.98, 1.0]);
+        hud.push_text(
+            bx + 24.0,
+            by + 362.0,
+            1.6,
+            lobby.status,
+            [0.85, 0.90, 0.98, 1.0],
+        );
     }
 }

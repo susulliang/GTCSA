@@ -1,18 +1,18 @@
-use std::collections::HashMap;
-use glam::{Mat4, Quat, Vec3};
-use engine_audio::{AudioSystem, SoundId};
-use engine_core::MaterialKind;
-use engine_physics::{DestructionSystem, HybridPhysicsWorld, cast_ray};
-use engine_physics::world::ColliderKind;
-use engine_render::{DrawCmd, LocalLightGpu};
-use engine_render::gi::DynamicGiSystem;
-use engine_render::volumetrics::VolumetricSystem;
 use crate::bots::Bot;
 use crate::map_de_snow::MapAssets;
 use crate::net_client::NetClient;
-use crate::player::{HitmarkerState, LocalPlayer};
+use crate::player::{HitmarkerState, LocalPlayer, local_hit_part};
 use crate::remote_players::{REMOTE_COLLIDER_ID_OFFSET, RemotePlayer};
-use crate::weapons::WeaponKind;
+use crate::weapons::{WeaponKind, WeaponMods};
+use engine_audio::{AudioSystem, SoundId};
+use engine_core::MaterialKind;
+use engine_physics::world::ColliderKind;
+use engine_physics::{DestructionSystem, HybridPhysicsWorld, cast_ray};
+use engine_render::gi::DynamicGiSystem;
+use engine_render::volumetrics::VolumetricSystem;
+use engine_render::{DrawCmd, LocalLightGpu};
+use glam::{Mat4, Quat, Vec3};
+use std::collections::HashMap;
 
 pub struct ActiveBullet {
     pub pos: Vec3,
@@ -68,15 +68,28 @@ impl BallisticsSystem {
         }
     }
 
-    pub fn spawn_bullet_hole(&mut self, pos: Vec3, normal: Vec3, material: MaterialKind, size: f32) {
-        if matches!(material, MaterialKind::Flesh | MaterialKind::Glass | MaterialKind::Snow) {
+    pub fn spawn_bullet_hole(
+        &mut self,
+        pos: Vec3,
+        normal: Vec3,
+        material: MaterialKind,
+        size: f32,
+    ) {
+        if matches!(
+            material,
+            MaterialKind::Flesh | MaterialKind::Glass | MaterialKind::Snow
+        ) {
             return;
         }
         let n = normal.normalize_or_zero();
         if n.length_squared() < 0.1 {
             return;
         }
-        if self.decals.iter().any(|d| d.pos.distance_squared(pos) < 0.025 * 0.025) {
+        if self
+            .decals
+            .iter()
+            .any(|d| d.pos.distance_squared(pos) < 0.025 * 0.025)
+        {
             return;
         }
         if self.decals.len() >= MAX_BULLET_DECALS {
@@ -102,20 +115,83 @@ impl BallisticsSystem {
         weapon: WeaponKind,
         shooter_is_player: bool,
     ) {
+        self.spawn_bullet_mods(
+            origin,
+            dir,
+            weapon,
+            WeaponMods::default(),
+            shooter_is_player,
+        );
+    }
+
+    /// Boss variants hit harder than rank-and-file grunts.
+    pub fn spawn_bullet_scaled(
+        &mut self,
+        origin: Vec3,
+        dir: Vec3,
+        weapon: WeaponKind,
+        damage_scale: f32,
+        shooter_is_player: bool,
+    ) {
+        self.spawn_bullet_core(
+            origin,
+            dir,
+            weapon,
+            WeaponMods::default(),
+            damage_scale,
+            shooter_is_player,
+        );
+    }
+
+    /// Spawns a round with the firing weapon's attachments baked in: AP rounds
+    /// trade raw damage for penetration, a suppressor slightly softens impact.
+    pub fn spawn_bullet_mods(
+        &mut self,
+        origin: Vec3,
+        dir: Vec3,
+        weapon: WeaponKind,
+        mods: WeaponMods,
+        shooter_is_player: bool,
+    ) {
+        self.spawn_bullet_core(origin, dir, weapon, mods, 1.0, shooter_is_player);
+    }
+
+    fn spawn_bullet_core(
+        &mut self,
+        origin: Vec3,
+        dir: Vec3,
+        weapon: WeaponKind,
+        mods: WeaponMods,
+        damage_scale: f32,
+        shooter_is_player: bool,
+    ) {
         let spec = weapon.spec();
         if spec.muzzle_speed <= 0.0 {
             return;
+        }
+        let mut damage = spec.damage * damage_scale;
+        let mut struct_damage = spec.struct_damage;
+        let mut armor_pen = spec.armor_pen;
+        let mut pen_energy = spec.penetration_power;
+        if mods.suppressor {
+            damage *= 0.94;
+        }
+        if mods.ap_rounds {
+            armor_pen = 1.0;
+            pen_energy += 0.6;
+            damage *= 0.90;
+            struct_damage *= 1.05;
         }
         self.bullets.push(ActiveBullet {
             pos: origin,
             prev_pos: origin,
             trail: vec![origin],
             vel: dir.normalize() * spec.muzzle_speed,
-            damage: spec.damage,
-            struct_damage: spec.struct_damage,
+            damage,
+            struct_damage,
             carve_radius: spec.carve_radius,
-            armor_pen: spec.armor_pen,
-            pen_energy: spec.penetration_power,
+            armor_pen,
+            pen_energy,
             shooter_is_player,
             weapon_name: spec.name,
             ttl: 2.2,
@@ -181,15 +257,30 @@ impl BallisticsSystem {
                 }
             }
 
-            // Check direct hit on local player from bot bullets (headshot vs bodyshot for armor reduction)
+            // Check direct hit on local player from bot bullets using the
+            // localized body-part model (head/thorax/stomach/arms/legs).
             if !b.shooter_is_player && player.hp > 0.0 {
-                let head_center = player.controller.pos + Vec3::Y * (1.56 - player.controller.crouch_t * 0.40);
-                let body_center = player.controller.pos + Vec3::Y * (0.85 - player.controller.crouch_t * 0.22);
-                let head_hit = segment_sphere_hit(b.prev_pos, next_pos, head_center, 0.20);
-                let body_hit = !head_hit && segment_sphere_hit(b.prev_pos, next_pos, body_center, 0.40);
-                if head_hit || body_hit {
-                    player.take_damage_hit(b.damage * 0.45, b.prev_pos, head_hit);
-                    let spark_pos = if head_hit { head_center } else { body_center };
+                let crouch = player.controller.crouch_t;
+                if let Some(part) =
+                    local_hit_part(b.prev_pos, next_pos, player.controller.pos, crouch)
+                {
+                    let head_center = player.controller.pos + Vec3::Y * (1.56 - crouch * 0.40);
+                    let body_center = player.controller.pos + Vec3::Y * (1.05 - crouch * 0.25);
+                    let is_head = part == crate::player::BodyPart::Head;
+                    if is_head && player.try_helmet_ricochet(b.armor_pen) {
+                        push_sparks(
+                            &mut self.particles,
+                            head_center,
+                            Vec3::new(1.6, 1.35, 0.55),
+                            10,
+                        );
+                        audio.play_2d(SoundId::HelmetDink, -3.0);
+                        audio.trigger_tinnitus(3.0);
+                        self.bullets.swap_remove(i);
+                        continue;
+                    }
+                    let _ = player.apply_hit(b.damage * 0.45, b.prev_pos, part, b.armor_pen);
+                    let spark_pos = if is_head { head_center } else { body_center };
                     push_sparks(&mut self.particles, spark_pos, Vec3::new(0.8, 0.1, 0.1), 6);
                     self.bullets.swap_remove(i);
                     continue;
@@ -207,14 +298,21 @@ impl BallisticsSystem {
                                 if rp.hp > 0.0 {
                                     let mult = if headshot { 3.8 } else { 1.0 };
                                     let armor_red = if headshot { 0.30 } else { 0.50 };
-                                    let dmg = b.damage * mult * (1.0 - armor_red * (1.0 - b.armor_pen * 0.5));
+                                    let dmg = b.damage
+                                        * mult
+                                        * (1.0 - armor_red * (1.0 - b.armor_pen * 0.5));
                                     rp.hp = (rp.hp - dmg).max(0.0);
                                     let killed = rp.hp <= 0.0;
                                     if killed {
                                         player.kills += 1;
                                         player.money = (player.money + 300).min(16000);
                                         killfeed.push((
-                                            format!("YOU [{}] {}{}", b.weapon_name, rp.name, if headshot { " HS!" } else { "" }),
+                                            format!(
+                                                "YOU [{}] {}{}",
+                                                b.weapon_name,
+                                                rp.name,
+                                                if headshot { " HS!" } else { "" }
+                                            ),
                                             5.0,
                                         ));
                                     }
@@ -227,8 +325,19 @@ impl BallisticsSystem {
                                         armored: true,
                                         killed,
                                     });
-                                    audio.play_2d(if headshot { SoundId::HitmarkerHead } else { SoundId::HitmarkerBody }, -3.0);
-                                    self.spawn_sparks_hit(&hit.pos, Vec3::new(0.95, 0.12, 0.12), 10);
+                                    audio.play_2d(
+                                        if headshot {
+                                            SoundId::HitmarkerHead
+                                        } else {
+                                            SoundId::HitmarkerBody
+                                        },
+                                        -3.0,
+                                    );
+                                    self.spawn_sparks_hit(
+                                        &hit.pos,
+                                        Vec3::new(0.95, 0.12, 0.12),
+                                        10,
+                                    );
                                 }
                             }
                             self.bullets.swap_remove(i);
@@ -236,21 +345,37 @@ impl BallisticsSystem {
                         }
                         if let Some(bot) = bots.get_mut(hit.tag.id as usize) {
                             if bot.alive {
-                                let armored = if headshot { bot.has_helmet } else { bot.armor > 0.0 };
+                                let armored = if headshot {
+                                    bot.has_helmet
+                                } else {
+                                    bot.armor > 0.0
+                                };
                                 let mult = if headshot { 3.8 } else { 1.0 };
                                 let pen = if armored { b.armor_pen } else { 1.0 };
                                 let dmg = b.damage * mult * pen;
                                 bot.hp -= dmg;
                                 bot.flinch_timer = 0.18;
                                 let killed = bot.hp <= 0.0;
-                                bot.apply_hit_dismemberment(physics, destruction, hit.pos, dir, headshot, killed);
+                                bot.apply_hit_dismemberment(
+                                    physics,
+                                    destruction,
+                                    hit.pos,
+                                    dir,
+                                    headshot,
+                                    killed,
+                                );
                                 if killed {
                                     bot.alive = false;
                                     bot.sync_colliders(physics);
                                     player.kills += 1;
                                     player.money = (player.money + 300).min(16000);
                                     killfeed.push((
-                                        format!("YOU [{}] {}{}", b.weapon_name, bot.name, if headshot { " HS!" } else { "" }),
+                                        format!(
+                                            "YOU [{}] {}{}",
+                                            b.weapon_name,
+                                            bot.name,
+                                            if headshot { " HS!" } else { "" }
+                                        ),
                                         5.0,
                                     ));
                                 }
@@ -287,12 +412,22 @@ impl BallisticsSystem {
                         ) {
                             gi.invalidate_sphere(hit.pos, 4.5);
                             audio.play_3d(SoundId::WoodBreak, hit.pos, -4.0);
-                            push_sparks(&mut self.particles, hit.pos, material_particle_color(hit_mat), 9);
+                            push_sparks(
+                                &mut self.particles,
+                                hit.pos,
+                                material_particle_color(hit_mat),
+                                9,
+                            );
                         } else {
                             let h_pos = hit.pos;
                             let h_nrm = hit.normal;
                             let h_mat = hit.tag.material;
-                            push_sparks(&mut self.particles, h_pos, material_particle_color(h_mat), 6);
+                            push_sparks(
+                                &mut self.particles,
+                                h_pos,
+                                material_particle_color(h_mat),
+                                6,
+                            );
                             let h_sz = (b.carve_radius * 0.32).clamp(0.08, 0.14);
                             b_hole_queue.push((h_pos, h_nrm, h_mat, h_sz));
                         }
@@ -321,7 +456,11 @@ impl BallisticsSystem {
                         if broke {
                             gi.invalidate_sphere(hit.pos, 3.5);
                             audio.play_3d(
-                                if hit.tag.material == MaterialKind::Glass { SoundId::GlassBreak } else { SoundId::WoodBreak },
+                                if hit.tag.material == MaterialKind::Glass {
+                                    SoundId::GlassBreak
+                                } else {
+                                    SoundId::WoodBreak
+                                },
                                 hit.pos,
                                 -2.0,
                             );
@@ -329,7 +468,12 @@ impl BallisticsSystem {
                             let h_sz = (b.carve_radius * 0.30).clamp(0.08, 0.13);
                             b_hole_queue.push((hit.pos, hit.normal, hit.tag.material, h_sz));
                         }
-                        push_sparks(&mut self.particles, hit.pos, material_particle_color(hit.tag.material), 8);
+                        push_sparks(
+                            &mut self.particles,
+                            hit.pos,
+                            material_particle_color(hit.tag.material),
+                            8,
+                        );
                         // Only strong rounds pierce broken/thin prop pieces
                         let cost = hit.tag.material.props().penetration_cost_per_m * 0.75;
                         if b.pen_energy > cost {
@@ -345,10 +489,16 @@ impl BallisticsSystem {
                     }
                     ColliderKind::DestructibleCell | ColliderKind::DestructibleProp => {
                         let mat = hit.tag.material;
-                        if let Some((pos, broke_mat)) = destruction.damage_collider(physics, hit.tag, b.damage * 0.9, dir) {
+                        if let Some((pos, broke_mat)) =
+                            destruction.damage_collider(physics, hit.tag, b.damage * 0.9, dir)
+                        {
                             gi.invalidate_sphere(pos, 5.0);
                             audio.play_3d(
-                                if broke_mat == MaterialKind::Glass { SoundId::GlassBreak } else { SoundId::WoodBreak },
+                                if broke_mat == MaterialKind::Glass {
+                                    SoundId::GlassBreak
+                                } else {
+                                    SoundId::WoodBreak
+                                },
                                 pos,
                                 -2.0,
                             );
@@ -394,11 +544,22 @@ impl BallisticsSystem {
                             }
                             let p_count = match res.material {
                                 MaterialKind::Sand => 10,
-                                MaterialKind::Metal => if res.breached { 14 } else { 11 },
+                                MaterialKind::Metal => {
+                                    if res.breached {
+                                        14
+                                    } else {
+                                        11
+                                    }
+                                }
                                 MaterialKind::Glass => 12,
                                 _ => 8,
                             };
-                            push_sparks(&mut self.particles, hit.pos, material_particle_color(res.material), p_count);
+                            push_sparks(
+                                &mut self.particles,
+                                hit.pos,
+                                material_particle_color(res.material),
+                                p_count,
+                            );
                             if !res.breached && res.material != MaterialKind::Glass {
                                 let h_sz = (b.carve_radius * 0.34).clamp(0.08, 0.14);
                                 b_hole_queue.push((hit.pos, hit.normal, res.material, h_sz));
@@ -417,7 +578,8 @@ impl BallisticsSystem {
                             } else {
                                 let grazing = dir.dot(hit.normal).abs();
                                 if grazing < props.ricochet_cos && b.pen_energy > 0.6 {
-                                    b.vel = (dir - 2.0 * dir.dot(hit.normal) * hit.normal) * (b.vel.length() * 0.72);
+                                    b.vel = (dir - 2.0 * dir.dot(hit.normal) * hit.normal)
+                                        * (b.vel.length() * 0.72);
                                     b.pos = hit.pos + hit.normal * 0.04;
                                     b.pen_energy *= 0.4;
                                     audio.play_3d(SoundId::BulletWhiz, hit.pos, -10.0);
@@ -432,10 +594,18 @@ impl BallisticsSystem {
                     _ => {
                         let mat = hit.tag.material;
                         let props = mat.props();
-                        push_sparks(&mut self.particles, hit.pos, material_particle_color(mat), 6);
+                        push_sparks(
+                            &mut self.particles,
+                            hit.pos,
+                            material_particle_color(mat),
+                            6,
+                        );
                         let h_sz = (b.carve_radius * 0.32).clamp(0.08, 0.14);
                         b_hole_queue.push((hit.pos, hit.normal, mat, h_sz));
-                        if matches!(mat, MaterialKind::Wood | MaterialKind::Concrete | MaterialKind::Stone) {
+                        if matches!(
+                            mat,
+                            MaterialKind::Wood | MaterialKind::Concrete | MaterialKind::Stone
+                        ) {
                             destruction.spawn_surface_chips(
                                 physics,
                                 hit.pos,
@@ -451,7 +621,8 @@ impl BallisticsSystem {
                         // Ricochet at shallow grazing angle on metal/stone
                         let grazing = dir.dot(hit.normal).abs();
                         if grazing < props.ricochet_cos && b.pen_energy > 0.6 {
-                            b.vel = (dir - 2.0 * dir.dot(hit.normal) * hit.normal) * (b.vel.length() * 0.72);
+                            b.vel = (dir - 2.0 * dir.dot(hit.normal) * hit.normal)
+                                * (b.vel.length() * 0.72);
                             b.pos = hit.pos + hit.normal * 0.04;
                             b.pen_energy *= 0.4;
                             audio.play_3d(SoundId::BulletWhiz, hit.pos, -10.0);
@@ -515,7 +686,9 @@ impl BallisticsSystem {
             out.push(DrawCmd {
                 mesh_id: assets.box_mesh,
                 material_id: assets.mat_tracer,
-                model: Mat4::from_translation(mid) * Mat4::from_quat(rot) * Mat4::from_scale(Vec3::new(0.022, 0.022, len)),
+                model: Mat4::from_translation(mid)
+                    * Mat4::from_quat(rot)
+                    * Mat4::from_scale(Vec3::new(0.022, 0.022, len)),
                 tint: Vec3::new(4.8, 2.8, 0.85),
                 snow_weight: -2.0,
                 cast_shadow: false,
@@ -524,7 +697,9 @@ impl BallisticsSystem {
             out.push(DrawCmd {
                 mesh_id: assets.spark_quad_mesh,
                 material_id: assets.mat_spark_dot,
-                model: Mat4::from_translation(b.pos) * Mat4::from_quat(face_normal_quat(to_cam)) * Mat4::from_scale(Vec3::splat(0.085)),
+                model: Mat4::from_translation(b.pos)
+                    * Mat4::from_quat(face_normal_quat(to_cam))
+                    * Mat4::from_scale(Vec3::splat(0.085)),
                 tint: Vec3::new(6.0, 4.0, 1.4),
                 snow_weight: -2.0,
                 cast_shadow: false,
@@ -538,7 +713,9 @@ impl BallisticsSystem {
             out.push(DrawCmd {
                 mesh_id: assets.spark_quad_mesh,
                 material_id: assets.mat_spark_dot,
-                model: Mat4::from_translation(p.pos) * Mat4::from_quat(rot) * Mat4::from_scale(Vec3::splat(sz)),
+                model: Mat4::from_translation(p.pos)
+                    * Mat4::from_quat(rot)
+                    * Mat4::from_scale(Vec3::splat(sz)),
                 tint: p.color * (4.8 * life),
                 snow_weight: 0.0,
                 cast_shadow: false,
@@ -555,7 +732,9 @@ impl BallisticsSystem {
             out.push(DrawCmd {
                 mesh_id: assets.decal_quad_mesh,
                 material_id: mat_id,
-                model: Mat4::from_translation(d.pos) * Mat4::from_quat(rot) * Mat4::from_scale(Vec3::splat(d.size * fade)),
+                model: Mat4::from_translation(d.pos)
+                    * Mat4::from_quat(rot)
+                    * Mat4::from_scale(Vec3::splat(d.size * fade)),
                 tint: Vec3::ONE,
                 snow_weight: -1.0,
                 cast_shadow: false,
@@ -581,7 +760,11 @@ fn push_sparks(particles: &mut Vec<ImpactParticle>, pos: Vec3, color: Vec3, coun
     for k in 0..count {
         let a = (k + seed) as f32 * 2.39996;
         let spd = 2.0 + ((k * 7 + seed) % 5) as f32 * 0.72;
-        let vel = Vec3::new(a.cos() * spd, 1.4 + ((k + seed) % 4) as f32 * 0.85, a.sin() * spd);
+        let vel = Vec3::new(
+            a.cos() * spd,
+            1.4 + ((k + seed) % 4) as f32 * 0.85,
+            a.sin() * spd,
+        );
         particles.push(ImpactParticle {
             pos,
             vel,
@@ -590,13 +773,6 @@ fn push_sparks(particles: &mut Vec<ImpactParticle>, pos: Vec3, color: Vec3, coun
             ttl: 0.24 + ((k * 3 + seed) % 4) as f32 * 0.04,
         });
     }
-}
-
-fn segment_sphere_hit(a: Vec3, b: Vec3, center: Vec3, radius: f32) -> bool {
-    let ab = b - a;
-    let len2 = ab.length_squared().max(1e-6);
-    let t = ((center - a).dot(ab) / len2).clamp(0.0, 1.0);
-    (a + ab * t).distance_squared(center) <= radius * radius
 }
 
 fn material_particle_color(m: MaterialKind) -> Vec3 {

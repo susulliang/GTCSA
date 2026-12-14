@@ -1,15 +1,15 @@
-use glam::{Mat4, Vec3};
-use engine_audio::{AudioSystem, SoundId};
-use engine_core::{Aabb, MaterialKind};
-use engine_physics::{DestructionSystem, HybridPhysicsWorld, RigidBodyHandle, cast_ray};
-use engine_physics::world::{ColliderKind, ColliderTag};
-use engine_render::{DrawCmd, LocalLightGpu};
-use engine_render::gi::DynamicGiSystem;
-use engine_render::volumetrics::VolumetricSystem;
 use crate::ballistics::BallisticsSystem;
 use crate::bots::Bot;
 use crate::map_de_snow::MapAssets;
 use crate::player::{HitmarkerState, LocalPlayer};
+use engine_audio::{AudioSystem, SoundId};
+use engine_core::{Aabb, MaterialKind};
+use engine_physics::world::{ColliderKind, ColliderTag};
+use engine_physics::{DestructionSystem, HybridPhysicsWorld, RigidBodyHandle, cast_ray};
+use engine_render::gi::DynamicGiSystem;
+use engine_render::volumetrics::VolumetricSystem;
+use engine_render::{DrawCmd, LocalLightGpu};
+use glam::{Mat4, Vec3};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GrenadeKind {
@@ -45,7 +45,13 @@ impl ExplosivesSystem {
         }
     }
 
-    pub fn throw(&mut self, world: &mut HybridPhysicsWorld, kind: GrenadeKind, origin: Vec3, dir: Vec3) {
+    pub fn throw(
+        &mut self,
+        world: &mut HybridPhysicsWorld,
+        kind: GrenadeKind,
+        origin: Vec3,
+        dir: Vec3,
+    ) {
         let vel = dir.normalize() * 17.5 + Vec3::Y * 3.8;
         let (body, _) = world.add_dynamic_sphere(
             origin,
@@ -180,7 +186,11 @@ impl ExplosivesSystem {
             });
         }
         if let Some(c4) = &self.planted_c4 {
-            let blink = if (c4.timer * 6.0).sin() > 0.0 { 2.5 } else { 0.2 };
+            let blink = if (c4.timer * 6.0).sin() > 0.0 {
+                2.5
+            } else {
+                0.2
+            };
             out.push(LocalLightGpu {
                 pos_radius: [c4.pos.x, c4.pos.y + 0.2, c4.pos.z, 4.0],
                 color_int: [1.0, 0.12, 0.08, blink],
@@ -188,7 +198,12 @@ impl ExplosivesSystem {
         }
     }
 
-    pub fn append_draws(&self, assets: &MapAssets, world: &HybridPhysicsWorld, out: &mut Vec<DrawCmd>) {
+    pub fn append_draws(
+        &self,
+        assets: &MapAssets,
+        world: &HybridPhysicsWorld,
+        out: &mut Vec<DrawCmd>,
+    ) {
         for g in &self.grenades {
             if let Some((_, mat)) = world.body_transform(g.body) {
                 let (mesh_id, material_id) = match g.kind {
@@ -235,10 +250,20 @@ fn detonate_blast(
     killfeed: &mut Vec<(String, f32)>,
 ) {
     audio.play_3d(SoundId::Explosion, center, 4.0);
+    {
+        let ear_dist = (player.controller.eye_pos() - center).length();
+        if ear_dist < 28.0 {
+            audio.trigger_tinnitus((1.0 - ear_dist / 28.0) * 4.0 + 0.5);
+        }
+    }
     ballistics.spawn_sparks(center + Vec3::Y * 0.2, Vec3::new(2.2, 1.1, 0.3), 24);
     destruction.apply_explosion(world, center, radius * 0.75, max_dmg * 1.1);
     gi.invalidate_sphere(center, radius);
-    volumetrics.carve_segment(center - Vec3::Y * 1.5, center + Vec3::Y * 2.5, radius * 0.55);
+    volumetrics.carve_segment(
+        center - Vec3::Y * 1.5,
+        center + Vec3::Y * 2.5,
+        radius * 0.55,
+    );
 
     // Damage bots with line-of-sight shrapnel occlusion
     for bot in bots.iter_mut() {
@@ -249,16 +274,29 @@ fn detonate_blast(
         let to_b = target - center;
         let dist = to_b.length();
         if dist < radius {
-            let blocked = cast_ray(world, center + Vec3::Y * 0.2, to_b.normalize_or_zero(), dist - 0.35, true)
-                .map(|h| h.tag.kind == ColliderKind::StaticWorld)
-                .unwrap_or(false);
+            let blocked = cast_ray(
+                world,
+                center + Vec3::Y * 0.2,
+                to_b.normalize_or_zero(),
+                dist - 0.35,
+                true,
+            )
+            .map(|h| h.tag.kind == ColliderKind::StaticWorld)
+            .unwrap_or(false);
             if !blocked {
                 let dmg = max_dmg * (1.0 - dist / radius);
                 bot.hp -= dmg;
                 bot.flinch_timer = 0.25;
                 let killed = bot.hp <= 0.0;
                 let blast_dir = (bot.pos + Vec3::Y * 0.9 - center).normalize_or_zero();
-                bot.apply_hit_dismemberment(world, destruction, bot.pos + Vec3::Y * 0.9, blast_dir, false, killed);
+                bot.apply_hit_dismemberment(
+                    world,
+                    destruction,
+                    bot.pos + Vec3::Y * 0.9,
+                    blast_dir,
+                    false,
+                    killed,
+                );
                 if killed {
                     bot.alive = false;
                     bot.sync_colliders(world);
@@ -280,7 +318,8 @@ fn detonate_blast(
     // Player camera shake & falloff blast damage
     let p_dist = (player.controller.eye_pos() - center).length();
     if p_dist < radius * 1.5 {
-        player.screen_shake = (player.screen_shake + (1.0 - p_dist / (radius * 1.5)) * 0.9).min(1.0);
+        player.screen_shake =
+            (player.screen_shake + (1.0 - p_dist / (radius * 1.5)) * 0.9).min(1.0);
     }
     if p_dist < radius {
         let to_p = (player.controller.eye_pos() - center).normalize_or_zero();
@@ -293,18 +332,28 @@ fn detonate_blast(
     }
 }
 
-fn detonate_flash(center: Vec3, world: &HybridPhysicsWorld, audio: &mut AudioSystem, player: &mut LocalPlayer) {
+fn detonate_flash(
+    center: Vec3,
+    world: &HybridPhysicsWorld,
+    audio: &mut AudioSystem,
+    player: &mut LocalPlayer,
+) {
     let eye = player.controller.eye_pos();
     let to_flash = center - eye;
     let dist = to_flash.length();
     if dist < 24.0 {
-        let blocked = cast_ray(world, eye, to_flash.normalize_or_zero(), dist - 0.25, true).is_some();
+        let blocked =
+            cast_ray(world, eye, to_flash.normalize_or_zero(), dist - 0.25, true).is_some();
         if !blocked {
-            let look_dot = player.forward().dot(to_flash.normalize_or_zero()).clamp(0.0, 1.0);
+            let look_dot = player
+                .forward()
+                .dot(to_flash.normalize_or_zero())
+                .clamp(0.0, 1.0);
             let intensity = ((1.0 - dist / 24.0) * (0.25 + 0.75 * look_dot)).clamp(0.0, 1.0);
             player.flash_alpha = (player.flash_alpha + intensity).min(1.0);
             if intensity > 0.3 {
                 audio.play_2d(SoundId::FlashRing, -3.0);
+                audio.trigger_tinnitus(2.5 + intensity * 2.0);
             }
         }
     }

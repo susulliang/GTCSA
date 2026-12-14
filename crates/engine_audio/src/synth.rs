@@ -1,6 +1,6 @@
-use std::sync::Arc;
 use kira::Frame;
 use kira::sound::static_sound::{StaticSoundData, StaticSoundSettings};
+use std::sync::Arc;
 
 const SAMPLE_RATE: u32 = 44_100;
 
@@ -27,7 +27,12 @@ pub fn gunshot(heavy: bool) -> StaticSoundData {
     let mut lp = 0.0f32;
     for i in 0..n {
         let t = i as f32 / SAMPLE_RATE as f32;
-        let punch = (2.0 * std::f32::consts::PI * (if heavy { 110.0 } else { 170.0 }) * t * (-t * 14.0).exp()).sin();
+        let punch = (2.0
+            * std::f32::consts::PI
+            * (if heavy { 110.0 } else { 170.0 })
+            * t
+            * (-t * 14.0).exp())
+        .sin();
         let noise = lcg_noise(&mut seed);
         lp += 0.35 * (noise - lp);
         let env = (-t * (if heavy { 11.0 } else { 18.0 })).exp();
@@ -90,9 +95,164 @@ pub fn footstep(snow: bool) -> StaticSoundData {
         let t = i as f32 / SAMPLE_RATE as f32;
         let noise = lcg_noise(&mut seed);
         lp += (if snow { 0.45 } else { 0.18 }) * (noise - lp);
-        let crunch = if snow { (t * 140.0).sin().abs() * 0.5 + 0.5 } else { 1.0 };
+        let crunch = if snow {
+            (t * 140.0).sin().abs() * 0.5 + 0.5
+        } else {
+            1.0
+        };
         let env = (t * 65.0).min(1.0) * (-t * 28.0).exp();
         out.push(lp * crunch * env * 0.42);
+    }
+    make_sound(out)
+}
+
+/// Builds a pre-filtered "through a wall" variant of any synthesized sample so
+/// gameplay code can swap in a muffled bank without real-time DSP.
+pub fn muffle(data: &StaticSoundData) -> StaticSoundData {
+    let mut lp = 0.0f32;
+    let mut out = Vec::with_capacity(data.frames.len());
+    for frame in data.frames.iter() {
+        lp += 0.085 * (frame.left - lp);
+        out.push(lp * 0.82);
+    }
+    make_sound(out)
+}
+
+pub fn suppressed_shot() -> StaticSoundData {
+    let n = (SAMPLE_RATE as f32 * 0.14) as usize;
+    let mut seed = 0x5EEDBEEFu32;
+    let mut out = Vec::with_capacity(n);
+    let mut lp = 0.0f32;
+    for i in 0..n {
+        let t = i as f32 / SAMPLE_RATE as f32;
+        let thump = (2.0 * std::f32::consts::PI * 150.0 * t * (-t * 22.0).exp()).sin();
+        lp += 0.16 * (lcg_noise(&mut seed) - lp);
+        let env = (-t * 30.0).exp();
+        out.push(((thump * 0.55 + lp * 0.45) * env * 0.7).clamp(-0.9, 0.9));
+    }
+    make_sound(out)
+}
+
+pub fn casing_bounce() -> StaticSoundData {
+    let n = (SAMPLE_RATE as f32 * 0.18) as usize;
+    let mut out = Vec::with_capacity(n);
+    for i in 0..n {
+        let t = i as f32 / SAMPLE_RATE as f32;
+        let ping = (2.0 * std::f32::consts::PI * 3400.0 * t).sin()
+            + (2.0 * std::f32::consts::PI * 5200.0 * t).sin() * 0.5;
+        let env = (t * 240.0).min(1.0) * (-t * 26.0).exp();
+        out.push(ping * env * 0.28);
+    }
+    make_sound(out)
+}
+
+pub fn dry_fire() -> StaticSoundData {
+    let n = (SAMPLE_RATE as f32 * 0.06) as usize;
+    let mut seed = 0x0BADF00Du32;
+    let mut out = Vec::with_capacity(n);
+    for i in 0..n {
+        let t = i as f32 / SAMPLE_RATE as f32;
+        let click = (2.0 * std::f32::consts::PI * 2600.0 * t).sin();
+        let env = (t * 500.0).min(1.0) * (-t * 65.0).exp();
+        out.push((click * 0.5 + lcg_noise(&mut seed) * 0.5) * env * 0.5);
+    }
+    make_sound(out)
+}
+
+/// Magazine release / draw / insert / bolt stages share one click generator
+/// tuned by frequency and duration.
+pub fn reload_click(stage: u8) -> StaticSoundData {
+    let (dur, freq, noise_mix) = match stage {
+        0 => (0.09, 900.0, 0.55),  // release
+        1 => (0.12, 1500.0, 0.35), // draw magazine
+        2 => (0.14, 620.0, 0.25),  // insert magazine
+        _ => (0.2, 1100.0, 0.4),   // pull bolt
+    };
+    let n = (SAMPLE_RATE as f32 * dur) as usize;
+    let mut seed = 0xC0FFEE00u32 ^ (stage as u32 * 7919);
+    let mut out = Vec::with_capacity(n);
+    let mut lp = 0.0f32;
+    for i in 0..n {
+        let t = i as f32 / SAMPLE_RATE as f32;
+        let tone = (2.0 * std::f32::consts::PI * freq * t).sin();
+        lp += 0.3 * (lcg_noise(&mut seed) - lp);
+        let env = (t * 420.0).min(1.0) * (-t * (34.0 - stage as f32 * 4.0)).exp();
+        out.push(((tone * (1.0 - noise_mix) + lp * noise_mix) * env * 0.55).clamp(-0.9, 0.9));
+    }
+    make_sound(out)
+}
+
+pub fn med_wrap() -> StaticSoundData {
+    let n = (SAMPLE_RATE as f32 * 0.5) as usize;
+    let mut seed = 0xFEEDFACEu32;
+    let mut out = Vec::with_capacity(n);
+    let mut lp = 0.0f32;
+    for i in 0..n {
+        let t = i as f32 / SAMPLE_RATE as f32;
+        lp += 0.2 * (lcg_noise(&mut seed) - lp);
+        let rustle = 0.6 + 0.4 * (t * 42.0).sin().abs();
+        let env = (t * 12.0).min(1.0) * (-t * 3.2).exp();
+        out.push(lp * rustle * env * 0.35);
+    }
+    make_sound(out)
+}
+
+pub fn splint_crack() -> StaticSoundData {
+    let n = (SAMPLE_RATE as f32 * 0.3) as usize;
+    let mut out = Vec::with_capacity(n);
+    for i in 0..n {
+        let t = i as f32 / SAMPLE_RATE as f32;
+        let creak = (2.0 * std::f32::consts::PI * (380.0 + t * 900.0) * t).sin();
+        let snap = (2.0 * std::f32::consts::PI * 1700.0 * t).sin() * (-t * 55.0).exp();
+        let env = (-t * 9.0).exp();
+        out.push((creak * 0.35 + snap * 0.5) * env * 0.45);
+    }
+    make_sound(out)
+}
+
+/// High-pitched ringing left behind by a helmet ricochet or a flashbang.
+pub fn tinnitus() -> StaticSoundData {
+    let dur = 3.0;
+    let n = (SAMPLE_RATE as f32 * dur) as usize;
+    let mut out = Vec::with_capacity(n);
+    for i in 0..n {
+        let t = i as f32 / SAMPLE_RATE as f32;
+        let ring = (2.0 * std::f32::consts::PI * 3950.0 * t).sin() * 0.6
+            + (2.0 * std::f32::consts::PI * 6100.0 * t).sin() * 0.4;
+        let env = (t * 5.0).min(1.0) * (-t * 0.8).exp();
+        out.push(ring * env * 0.22);
+    }
+    make_sound(out)
+}
+
+/// Compact, higher-pitched SMG report so an MP9 never sounds like an AK.
+pub fn smg_shot() -> StaticSoundData {
+    let n = (SAMPLE_RATE as f32 * 0.22) as usize;
+    let mut seed = 0x51B0B0B5u32;
+    let mut out = Vec::with_capacity(n);
+    let mut lp = 0.0f32;
+    for i in 0..n {
+        let t = i as f32 / SAMPLE_RATE as f32;
+        let crack = (2.0 * std::f32::consts::PI * 190.0 * t * (-t * 38.0).exp()).sin();
+        lp += 0.55 * (lcg_noise(&mut seed) - lp);
+        let env = (-t * 24.0).exp();
+        out.push(((crack * 0.5 + lp * 0.7) * env * 0.75).clamp(-0.95, 0.95));
+    }
+    make_sound(out)
+}
+
+/// Wide, low shotgun boom with a short tail.
+pub fn shotgun_shot() -> StaticSoundData {
+    let n = (SAMPLE_RATE as f32 * 0.5) as usize;
+    let mut seed = 0x5407_8F5Bu32;
+    let mut out = Vec::with_capacity(n);
+    let mut lp = 0.0f32;
+    for i in 0..n {
+        let t = i as f32 / SAMPLE_RATE as f32;
+        let boom = (2.0 * std::f32::consts::PI * 80.0 * t * (-t * 12.0).exp()).sin();
+        lp += 0.10 * (lcg_noise(&mut seed) - lp);
+        let env = (-t * 7.0).exp();
+        out.push(((boom * 0.9 + lp * 0.8) * env * 0.85).clamp(-0.98, 0.98));
     }
     make_sound(out)
 }

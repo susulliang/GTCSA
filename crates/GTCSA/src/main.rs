@@ -1,3 +1,4 @@
+mod acoustics;
 mod ballistics;
 mod bots;
 mod character_rig;
@@ -35,14 +36,14 @@ use engine_render::{
 };
 
 use crate::ballistics::BallisticsSystem;
-use crate::bots::{Bot, BotProfile, Team};
+use crate::bots::{Bot, BotProfile, SquadRole, Team};
 use crate::character_rig::{CharacterAnimState, RiggedCharacter};
 use crate::explosives::{ExplosivesSystem, GrenadeKind};
 use crate::map_de_snow::DeSnowMap;
 use crate::menu::{MenuAction, MenuNav, SettingsValues, SplashMenu, SplashScreen};
 use crate::modes::{
     HUNT_STAGE_BREAK_SECS, HUNT_STARTING_BOUNTY, HuntEvent, HuntPhase, HuntState, HuntTargetKind,
-    ModeState,
+    MemoryStash, ModeState, RaidPhase, RaidState, StashStore,
 };
 use crate::net_client::{CharacterChoice, DEFAULT_SFU_URL, NetClient, NetInbound, PlayerNetState};
 use crate::player::{CameraMode, LocalPlayer};
@@ -50,7 +51,9 @@ use crate::remote_players::{
     CharacterTemplates, RemotePlayer, remove_remote_player, weapon_from_idx, weapon_to_idx,
 };
 use crate::state::{MatchState, RoundPhase};
-use crate::weapons::{WeaponInstance, WeaponKind, viewmodel_matrix};
+use crate::weapons::{
+    FireResult, WeaponEvent, WeaponInstance, WeaponKind, WeaponMods, viewmodel_matrix,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ScreenshotPose {
@@ -103,6 +106,7 @@ struct GameApp {
     screenshot_path: Option<String>,
     cam_override: Option<(Vec3, f32, f32)>,
     no_hud: bool,
+    screenshot_hud: bool,
     show_player_in_screenshot: bool,
     screenshot_pose: Option<ScreenshotPose>,
     test_shatter: bool,
@@ -125,6 +129,17 @@ struct GameApp {
     last_draw_counts: (usize, usize),
     menu: SplashMenu,
     settings: SettingsValues,
+    raid: Option<RaidState>,
+    raid_seed: u64,
+    raid_squad_size: usize,
+    raid_auto_start: bool,
+    raid_debug_open: bool,
+    raid_stash: MemoryStash,
+    raid_stash_credits: i32,
+    raid_settled: bool,
+    raid_smoke_accum: f32,
+    raid_container_anchors: Vec<Vec3>,
+    raid_extract_positions: [Vec3; 3],
 }
 
 impl GameApp {
@@ -163,6 +178,7 @@ impl GameApp {
         let mut cam_pitch_ovr: f32 = 0.0;
         let mut has_cam_ovr = false;
         let mut no_hud = false;
+        let mut screenshot_hud = false;
         let mut show_player_in_screenshot = false;
         let mut screenshot_pose = None;
         let mut test_shatter = false;
@@ -178,9 +194,28 @@ impl GameApp {
         let mut view_mode = ViewMode::Normal;
         let mut start_character = None;
         let mut mode = GameMode::BombDefusal;
+        let mut start_raid = false;
+        let mut raid_debug_open = false;
+        let mut squad_size = 2usize;
         let mut ai = 1;
         while ai < args.len() {
             match args[ai].as_str() {
+                "--raid" => {
+                    start_raid = true;
+                    ai += 1;
+                }
+                "--squad" if ai + 1 < args.len() => {
+                    squad_size = args[ai + 1]
+                        .parse::<usize>()
+                        .unwrap_or(2)
+                        .clamp(1, crate::modes::RAID_MAX_SQUAD);
+                    ai += 2;
+                }
+                "--raid-extract-open" => {
+                    raid_debug_open = true;
+                    start_raid = true;
+                    ai += 1;
+                }
                 "--mode" if ai + 1 < args.len() => {
                     match GameMode::from_id(&args[ai + 1]) {
                         Some(GameMode::FreeForAll) => eprintln!(
@@ -221,6 +256,10 @@ impl GameApp {
                 }
                 "--no-hud" => {
                     no_hud = true;
+                    ai += 1;
+                }
+                "--hud" => {
+                    screenshot_hud = true;
                     ai += 1;
                 }
                 "--show-player" => {
@@ -388,6 +427,7 @@ impl GameApp {
             screenshot_path,
             cam_override,
             no_hud,
+            screenshot_hud,
             show_player_in_screenshot,
             screenshot_pose,
             test_shatter,
@@ -409,6 +449,17 @@ impl GameApp {
             last_draw_counts: (0, 0),
             menu,
             settings: SettingsValues::default(),
+            raid: None,
+            raid_seed: 0x9E37_79B9_7F4A_7C15,
+            raid_squad_size: squad_size,
+            raid_auto_start: start_raid,
+            raid_debug_open,
+            raid_stash: MemoryStash::default(),
+            raid_stash_credits: 0,
+            raid_settled: false,
+            raid_smoke_accum: 0.0,
+            raid_container_anchors: Vec::new(),
+            raid_extract_positions: [Vec3::ZERO; 3],
         }
     }
 
@@ -455,6 +506,7 @@ impl GameApp {
         self.menu.close();
         self.lobby_open = false;
         self.match_state.buy_menu_open = false;
+        self.raid = None;
         if self.mode() != mode {
             self.mode_state = ModeState::new(mode, &[0]);
             self.setup_mode_world();
@@ -571,6 +623,162 @@ impl GameApp {
         }
     }
 
+    /// v0.2.1 local raid: 25-minute clock, 1-4 operator squad, loot containers,
+    /// rotating extraction with signal smoke and keep-or-lose gear.
+    fn start_raid(&mut self) {
+        let Some(map) = self.map.as_ref() else { return };
+        let spawn = map.spawn_ct;
+        let mut anchors = map.bot_waypoints.clone();
+        anchors.push(map.bomb_sites[0]);
+        anchors.push(map.bomb_sites[1]);
+        anchors.push(map.spawn_t);
+        let extract_positions = [map.spawn_t, map.bomb_sites[0], map.bomb_sites[1]];
+
+        self.raid_container_anchors = anchors.clone();
+        self.raid_extract_positions = extract_positions;
+        let mut raid = RaidState::new(self.raid_squad_size, self.raid_seed, anchors.len());
+        raid.place_squad(spawn);
+        if self.raid_debug_open {
+            raid.extraction.time_left = crate::modes::RAID_EXTRACT_OPEN_SECS - 10.0;
+        }
+
+        self.player.respawn(spawn);
+        self.player.money = 0;
+        self.player.slots = [
+            Some(WeaponInstance::new(WeaponKind::Ak47)),
+            Some(WeaponInstance::new(WeaponKind::Deagle)),
+            Some(WeaponInstance::new(WeaponKind::Knife)),
+            Some(WeaponInstance::new(WeaponKind::HeGrenade)),
+        ];
+        self.player.active_slot = 0;
+        self.player.scoped = false;
+        self.player.kills = 0;
+        self.player.deaths = 0;
+        raid.gear_value = self
+            .player
+            .slots
+            .iter()
+            .flatten()
+            .map(|w| w.kind.spec().cost)
+            .sum::<i32>()
+            + 1650;
+        self.match_state.buy_menu_open = false;
+        self.match_state.phase = RoundPhase::Live;
+        self.match_state.killfeed.clear();
+        self.match_state.timer = raid.time_left;
+        self.match_state.status_banner = String::from("RAID LIVE - LOOT AND REACH EXTRACTION");
+        self.raid = Some(raid);
+        self.raid_settled = false;
+        self.raid_smoke_accum = 0.0;
+        self.raid_stash_credits = self.raid_stash.load().credits;
+        self.ballistics.bullets.clear();
+        self.explosives.planted_c4 = None;
+        self.spawn_raid_bots();
+    }
+
+    /// Places the four raid hostiles: two grunts plus a Cyber-SWAT and a Triad
+    /// Enforcer boss squad, each with a distinct tactical role.
+    fn spawn_raid_bots(&mut self) {
+        let Some(map) = self.map.as_ref() else { return };
+        let player_pos = self.player.controller.pos;
+        let mut spots: Vec<Vec3> = map.bot_waypoints.clone();
+        spots.sort_by(|a, b| {
+            b.distance_squared(player_pos)
+                .total_cmp(&a.distance_squared(player_pos))
+        });
+        let squad = [
+            (
+                "CYBER GRUNT",
+                BotProfile::Assault,
+                Team::T,
+                SquadRole::Leader,
+                Vec3::new(0.85, 0.95, 1.1),
+                1.0,
+            ),
+            (
+                "TRIAD RUNNER",
+                BotProfile::Runner,
+                Team::T,
+                SquadRole::Flanker,
+                Vec3::new(0.55, 1.0, 0.65),
+                0.93,
+            ),
+            (
+                "CYBER-SWAT",
+                BotProfile::CyberSwat,
+                Team::T,
+                SquadRole::Leader,
+                Vec3::new(0.35, 0.75, 1.35),
+                1.1,
+            ),
+            (
+                "TRIAD ENFORCER",
+                BotProfile::TriadEnforcer,
+                Team::T,
+                SquadRole::Suppressor,
+                Vec3::new(1.25, 0.55, 0.35),
+                1.15,
+            ),
+        ];
+        for (i, (name, profile, team, role, tint, scale)) in squad.iter().enumerate() {
+            let pos = spots
+                .get(i % spots.len().max(1))
+                .copied()
+                .unwrap_or(player_pos + Vec3::new(12.0, 0.0, 12.0));
+            if let Some(bot) = self.bots.get_mut(i) {
+                bot.respawn(&mut self.physics, pos);
+                bot.name = (*name).to_string();
+                bot.team = *team;
+                bot.profile = *profile;
+                bot.weapon = profile.default_weapon();
+                bot.role = *role;
+                bot.hp = profile.max_hp();
+                bot.max_hp = profile.max_hp();
+                bot.armor = profile.armor();
+                bot.has_helmet = true;
+                bot.body_scale = *scale;
+                bot.tint = *tint;
+                bot.fire_cooldown = 1.2 + i as f32 * 0.35;
+                bot.alert = crate::bots::AlertState::Patrol;
+                bot.sync_colliders(&mut self.physics);
+            }
+        }
+    }
+
+    fn restart_raid(&mut self) {
+        let seed = self.raid_seed.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        self.raid_seed = seed;
+        self.start_raid();
+    }
+
+    /// [E] searches the closest unsearched raid container within 3 m.
+    fn search_raid_container(&mut self) {
+        let pos = self.player.controller.pos;
+        let Some(raid) = self.raid.as_mut() else {
+            return;
+        };
+        let Some(id) = raid.nearest_unsearched(pos, &self.raid_container_anchors) else {
+            return;
+        };
+        let found = raid.search_container(id);
+        if found.is_empty() {
+            return;
+        }
+        let names: Vec<&str> = found.iter().map(|i| i.label()).collect();
+        for item in &found {
+            if let Some(mod_kind) = item.mod_kind() {
+                if let Some(w) = self.player.slots[0].as_mut() {
+                    w.install_mod(mod_kind);
+                }
+            }
+        }
+        self.match_state
+            .killfeed
+            .push((format!("LOOT: {}", names.join(", ")), 4.0));
+        self.match_state.status_banner = format!("SEARCHED - {} ITEMS", found.len());
+        self.audio.play_2d(SoundId::CasingBounce, -8.0);
+    }
+
     fn spawn_hunt_target(&mut self, index: usize, kind: HuntTargetKind, waypoints: &[Vec3]) {
         let player_pos = self.player.controller.pos;
         let pos = waypoints
@@ -633,7 +841,7 @@ impl GameApp {
                 ..
             } => {
                 self.player.money = (self.player.money + bounty).min(16000);
-                self.player.hp = (self.player.hp + heal).min(100.0);
+                self.player.heal(heal);
                 self.match_state
                     .killfeed
                     .push((format!("{} DOWN  +${bounty}", kind.display_name()), 5.0));
@@ -771,12 +979,43 @@ impl GameApp {
             self.restart_hunt();
             return;
         }
+        if self.input.was_key_pressed(KeyCode::F6) {
+            self.match_state.buy_menu_open = false;
+            self.restart_raid();
+            return;
+        }
         if self.input.was_key_pressed(KeyCode::Escape) {
             self.toggle_cursor_lock(!self.input.cursor_locked);
         }
         if self.input.was_key_pressed(KeyCode::KeyB) {
-            self.match_state.buy_menu_open = !self.match_state.buy_menu_open;
-            self.toggle_cursor_lock(!self.match_state.buy_menu_open);
+            if self.raid.is_some() {
+                if let Some(w) = self.player.active_weapon_mut() {
+                    w.cycle_fire_mode();
+                }
+            } else {
+                self.match_state.buy_menu_open = !self.match_state.buy_menu_open;
+                self.toggle_cursor_lock(!self.match_state.buy_menu_open);
+            }
+        }
+        if self.input.is_key_down(KeyCode::AltLeft) && self.input.was_key_pressed(KeyCode::KeyT) {
+            if let Some(w) = self.player.active_weapon_mut() {
+                w.inspect_mag();
+            }
+        }
+        if self.input.was_key_pressed(KeyCode::Digit5) {
+            if self.player.use_bandage() == crate::player::MedResult::Bandaged {
+                self.player.combat_timer = 1.0;
+                self.audio.play_2d(SoundId::MedWrap, -5.0);
+            }
+        }
+        if self.input.was_key_pressed(KeyCode::Digit6) {
+            if self.player.use_splint() == crate::player::MedResult::Splinted {
+                self.player.combat_timer = 1.0;
+                self.audio.play_2d(SoundId::Splint, -4.0);
+            }
+        }
+        if self.input.was_key_pressed(KeyCode::KeyE) && self.raid.is_some() {
+            self.search_raid_container();
         }
         if let Some(r) = &mut self.renderer {
             if self.input.was_key_pressed(KeyCode::F1) {
@@ -869,13 +1108,13 @@ impl GameApp {
         }
         if self.input.was_key_pressed(KeyCode::KeyR) {
             if let Some(w) = self.player.active_weapon_mut() {
-                let s = w.kind.spec();
-                if s.mag_size > 0
-                    && w.ammo_in_mag < s.mag_size
-                    && w.reserve > 0
-                    && w.reload_timer <= 0.0
-                {
-                    w.reload_timer = s.reload_time;
+                if w.jammed {
+                    w.start_jam_clear();
+                    self.audio.play_2d(SoundId::DryFire, -4.0);
+                } else {
+                    if w.start_reload() {
+                        self.audio.play_2d(SoundId::MagRelease, -6.0);
+                    }
                 }
             }
         }
@@ -1038,7 +1277,17 @@ impl GameApp {
                         let d = Vec3::from(dir).normalize_or_zero();
                         let wk = weapon_from_idx(weapon_idx);
                         self.ballistics.spawn_bullet(o, d, wk, false);
-                        self.audio.play_3d(SoundId::RifleShot, o, -4.0);
+                        let listener = self.player.controller.eye_pos();
+                        let distance = (o - listener).length();
+                        let occlusion = acoustics::source_occlusion(&self.physics, listener, o);
+                        self.audio.play_gunshot(
+                            wk.shot_sound(),
+                            o,
+                            -4.0,
+                            false,
+                            distance,
+                            occlusion,
+                        );
                         if let Some(rp) = self.remotes.get_mut(&id) {
                             rp.recoil_kick = 1.0;
                         }
@@ -1228,6 +1477,13 @@ impl GameApp {
             self.player.right(),
             indoor,
         );
+        self.audio
+            .set_acoustic_zone(acoustics::classify(self.player.controller.pos, indoor));
+        self.audio.update(sim_dt);
+        self.player.tick_medical(sim_dt);
+        self.player
+            .controller
+            .set_injury_scale(self.player.injury_scale());
         if stepped {
             self.audio.play_2d(
                 if indoor > 0.5 {
@@ -1237,6 +1493,9 @@ impl GameApp {
                 },
                 -9.0,
             );
+            for bot in &mut self.bots {
+                bot.hear_noise(self.player.controller.pos, 7.5);
+            }
         }
         let horiz_speed = Vec3::new(
             self.player.controller.vel.x,
@@ -1308,38 +1567,49 @@ impl GameApp {
         self.prev_fire_down = fire_down;
 
         let mut fired_kind: Option<WeaponKind> = None;
+        let mut fired_mods = WeaponMods::default();
+        let mut fired_suppressed = false;
+        let mut dry_fire = false;
+        let mut jammed_now = false;
+        let mut weapon_sounds: Vec<SoundId> = Vec::new();
         if let Some(w) = self.player.active_weapon_mut() {
-            w.cooldown = (w.cooldown - weap_dt).max(0.0);
-            let s = w.kind.spec();
-            if s.mag_size > 0
-                && w.ammo_in_mag == 0
-                && w.reserve > 0
-                && w.cooldown <= 0.0
-                && w.reload_timer <= 0.0
-            {
-                w.reload_timer = s.reload_time;
-            }
-            if w.reload_timer > 0.0 {
-                w.reload_timer -= weap_dt;
-                if w.reload_timer <= 0.0 {
-                    let need = s.mag_size.saturating_sub(w.ammo_in_mag).min(w.reserve);
-                    w.ammo_in_mag += need;
-                    w.reserve -= need;
+            for event in w.tick(weap_dt) {
+                match event {
+                    WeaponEvent::ReloadStage(0) => weapon_sounds.push(SoundId::MagRelease),
+                    WeaponEvent::ReloadStage(1) => weapon_sounds.push(SoundId::MagDraw),
+                    WeaponEvent::ReloadStage(2) => weapon_sounds.push(SoundId::MagInsert),
+                    WeaponEvent::ReloadStage(_) => weapon_sounds.push(SoundId::BoltRack),
+                    WeaponEvent::ReloadComplete => weapon_sounds.push(SoundId::BoltRack),
+                    WeaponEvent::JamCleared => {}
                 }
-            } else {
-                let trigger = if s.automatic {
-                    fire_down || click_now
-                } else {
-                    fire_just_pressed
-                };
-                if trigger && w.cooldown <= 0.0 && (s.mag_size == 0 || w.ammo_in_mag > 0) {
-                    if s.mag_size > 0 {
-                        w.ammo_in_mag -= 1;
-                    }
-                    w.cooldown = s.fire_interval;
+            }
+            match w.try_fire(fire_down || click_now, fire_just_pressed) {
+                FireResult::Fired => {
                     fired_kind = Some(w.kind);
+                    fired_mods = w.mods;
+                    fired_suppressed = w.mods.suppressor;
                 }
+                FireResult::Empty => {
+                    dry_fire = true;
+                    if w.start_reload() {
+                        weapon_sounds.push(SoundId::MagRelease);
+                    }
+                }
+                FireResult::Jammed => jammed_now = true,
+                FireResult::Cooling | FireResult::Blocked => {}
             }
+            if fired_kind.is_some() && w.ammo_in_mag == 0 && w.start_reload() {
+                weapon_sounds.push(SoundId::MagRelease);
+            }
+        }
+        for sfx in weapon_sounds {
+            self.audio.play_2d(sfx, -6.0);
+        }
+        if dry_fire {
+            self.audio.play_2d(SoundId::DryFire, -3.0);
+        }
+        if jammed_now {
+            self.match_state.status_banner = String::from("WEAPON JAMMED - PRESS [R] TO CLEAR");
         }
 
         if let Some(kind) = fired_kind {
@@ -1437,7 +1707,7 @@ impl GameApp {
                 } else {
                     horiz_speed * 0.004
                 };
-                let mut spread = s.base_spread + move_spread;
+                let mut spread = (s.base_spread + move_spread) * self.player.arm_spread_scale();
                 if precise_aim {
                     spread *= 0.20;
                 } else if self.player.aiming {
@@ -1452,24 +1722,41 @@ impl GameApp {
                         rng.random_range(-spread..spread),
                     );
                     let shot_dir = (dir + jitter).normalize();
-                    self.ballistics.spawn_bullet(muzzle, shot_dir, kind, true);
+                    self.ballistics
+                        .spawn_bullet_mods(muzzle, shot_dir, kind, fired_mods, true);
                     if let Some(nc) = &self.net {
                         if nc.connected {
                             nc.send_fire(muzzle.to_array(), shot_dir.to_array(), w_idx);
                         }
                     }
                 }
-                self.player.recoil_pitch = (self.player.recoil_pitch + s.recoil_pitch).min(0.24);
-                self.player.recoil_yaw += rng.random_range(-s.recoil_yaw..s.recoil_yaw);
+                let recoil_scale = if self.player.aiming {
+                    s.ads_recoil_scale
+                } else {
+                    1.0
+                } * self.player.arm_recoil_scale();
+                self.player.recoil_pitch =
+                    (self.player.recoil_pitch + s.recoil_pitch * recoil_scale).min(0.30);
+                self.player.recoil_yaw +=
+                    rng.random_range(-s.recoil_yaw..s.recoil_yaw) * recoil_scale;
                 self.player.viewmodel_kick = 1.0;
-                self.audio.play_2d(
-                    match kind {
-                        WeaponKind::Awp => SoundId::SniperShot,
-                        WeaponKind::Deagle => SoundId::PistolShot,
-                        _ => SoundId::RifleShot,
-                    },
-                    -3.0,
+                // Suppressed weapons report much quieter and do not carry.
+                let report_db = if fired_suppressed { -12.0 } else { -3.0 };
+                self.audio
+                    .play_3d_occluded(kind.shot_sound(), muzzle, report_db, 0.0);
+                self.audio.play_3d(
+                    SoundId::CasingBounce,
+                    self.player.controller.eye_pos(),
+                    -14.0,
                 );
+                let noise = if fired_suppressed {
+                    SoundId::SuppressedShot.noise_radius()
+                } else {
+                    kind.shot_sound().noise_radius()
+                };
+                for bot in &mut self.bots {
+                    bot.hear_noise(muzzle, noise);
+                }
             }
         }
 
@@ -1499,6 +1786,9 @@ impl GameApp {
             let p_pos = self.player.controller.pos;
             let p_vel = self.player.controller.vel;
             let p_alive = self.player.hp > 0.0;
+            let listener = self.player.controller.eye_pos();
+            let mut reports: Vec<(String, Vec3)> = Vec::new();
+            let mut flashes: Vec<(Vec3, Vec3)> = Vec::new();
             for bot in &mut self.bots {
                 if let Some((origin, dir)) = bot.update(
                     &mut self.physics,
@@ -1508,10 +1798,46 @@ impl GameApp {
                     p_alive,
                     sim_dt,
                 ) {
-                    self.ballistics.spawn_bullet(origin, dir, bot.weapon, false);
-                    self.audio.play_3d(SoundId::RifleShot, origin, -4.0);
+                    self.ballistics.spawn_bullet_scaled(
+                        origin,
+                        dir,
+                        bot.weapon,
+                        bot.profile.damage_scale(),
+                        false,
+                    );
+
+                    let distance = (origin - listener).length();
+                    let occlusion = acoustics::source_occlusion(&self.physics, listener, origin);
+                    self.audio.play_gunshot(
+                        bot.weapon.shot_sound(),
+                        origin,
+                        -4.0,
+                        bot.suppressed,
+                        distance,
+                        occlusion,
+                    );
+                }
+                if let Some(report) = bot.take_report() {
+                    reports.push((report, bot.last_seen.unwrap_or(bot.pos)));
+                }
+                if bot.take_flash() {
+                    let origin = bot.pos + Vec3::Y * 1.5;
+                    let dir = (p_pos + Vec3::Y * 1.2 - origin).normalize_or_zero();
+                    flashes.push((origin, dir));
                 }
                 bot.step_animation(renderer, self.timestep.total_sim_time, sim_dt);
+            }
+            for (report, alert_pos) in reports {
+                self.match_state.killfeed.push((report, 4.0));
+                for ally in &mut self.bots {
+                    if ally.alive {
+                        ally.alert_from_report(alert_pos);
+                    }
+                }
+            }
+            for (origin, dir) in flashes {
+                self.explosives
+                    .throw(&mut self.physics, GrenadeKind::Flash, origin, dir);
             }
         }
 
@@ -1600,6 +1926,89 @@ impl GameApp {
             map_de_snow::sync_dirty_voxel_meshes(renderer, &mut self.destruction);
         } else if self.destruction.mesh_batches.iter().any(|b| b.dirty_mesh) {
             map_de_snow::sync_dirty_voxel_meshes(renderer, &mut self.destruction);
+        }
+
+        // v0.2.1 local raid rules replace the round loop entirely.
+        if self.raid.is_some() {
+            let player_pos = self.player.controller.pos;
+            let player_dead = self.player.hp <= 0.0;
+            let mut smoke_pos: Option<Vec3> = None;
+            let extracted_now;
+            {
+                let raid = self.raid.as_mut().expect("raid present");
+                if player_dead && raid.phase == RaidPhase::Infil {
+                    raid.on_player_death(player_pos);
+                }
+                let extract_pos = self.raid_extract_positions[raid.extraction.active];
+                let in_zone = player_pos.distance(extract_pos) < 4.0;
+                extracted_now = raid.tick(sim_dt, player_pos, in_zone && !player_dead);
+                if raid.phase == RaidPhase::Infil && raid.extraction.signal_smoke() {
+                    smoke_pos = Some(extract_pos);
+                }
+                self.match_state.timer = raid.time_left;
+            }
+            if let Some(pos) = smoke_pos {
+                self.raid_smoke_accum -= sim_dt;
+                if self.raid_smoke_accum <= 0.0 {
+                    self.raid_smoke_accum = 1.8;
+                    renderer
+                        .volumetrics
+                        .deploy_smoke(pos + Vec3::Y * 1.4, 12.0, &occluders);
+                    self.audio.play_3d(SoundId::SmokeHiss, pos, -8.0);
+                }
+            }
+            if extracted_now {
+                self.audio.play_2d(SoundId::HitmarkerHead, -2.0);
+            }
+            let terminal = self.raid.as_ref().is_some_and(|r| r.phase.is_terminal());
+            if terminal {
+                for bot in &mut self.bots {
+                    bot.alive = false;
+                    bot.sync_colliders(&mut self.physics);
+                }
+            }
+            if terminal && !self.raid_settled {
+                self.raid_settled = true;
+                let mut profile = self.raid_stash.load();
+                let reward = self.raid.as_ref().unwrap().settle(&mut profile);
+                let _ = self.raid_stash.save(&profile);
+                self.raid_stash_credits = profile.credits;
+                let mut installed: Vec<&'static str> = Vec::new();
+                for item in &reward.items {
+                    if let Some(mod_kind) = item.mod_kind() {
+                        if let Some(w) = self.player.slots[0].as_mut() {
+                            w.install_mod(mod_kind);
+                            installed.push(mod_kind.label());
+                        }
+                    }
+                }
+                self.match_state.killfeed.push((
+                    format!("STASH ${}  +{} ITEMS", profile.credits, reward.items.len()),
+                    6.0,
+                ));
+                if !installed.is_empty() {
+                    self.match_state
+                        .killfeed
+                        .push((format!("INSTALLED {}", installed.join(", ")), 6.0));
+                }
+                self.match_state.status_banner = if reward.survived {
+                    format!("EXTRACTED +${} - [F6] NEW RAID", reward.credits)
+                } else if reward.recovered {
+                    format!(
+                        "KIA - LOOT RECOVERED, GEAR LOST ${} [F6]",
+                        reward.lost_gear_value
+                    )
+                } else {
+                    format!("RAID FAILED - GEAR LOST ${} [F6]", reward.lost_gear_value)
+                };
+            }
+            self.match_state.phase = if terminal {
+                RoundPhase::RoundEnd
+            } else {
+                RoundPhase::Live
+            };
+            self.match_state.step_timers(dt);
+            return;
         }
 
         // Non-HUNT modes advance their own timers here so the SFU integration can
@@ -1754,9 +2163,67 @@ impl GameApp {
 
         let mut world_draws = Vec::with_capacity(512);
         map.append_world_draws(&self.destruction, &self.physics, &mut world_draws);
+        let mut raid_lights: Vec<LocalLightGpu> = Vec::new();
+        if let Some(raid) = &self.raid {
+            for container in &raid.containers {
+                let Some(anchor) = self.raid_container_anchors.get(container.anchor) else {
+                    continue;
+                };
+                let (mat, tint) = match container.kind {
+                    crate::modes::ContainerKind::TechCrate => {
+                        (map.assets.mat_c4, Vec3::new(0.4, 0.95, 1.35))
+                    }
+                    crate::modes::ContainerKind::IntelBox => {
+                        (map.assets.mat_flash, Vec3::new(1.3, 0.95, 0.45))
+                    }
+                    crate::modes::ContainerKind::FieldCache => {
+                        (map.assets.mat_metal, Vec3::new(0.8, 0.85, 0.9))
+                    }
+                };
+                let tint = if container.searched {
+                    tint * 0.35
+                } else {
+                    tint
+                };
+                world_draws.push(DrawCmd {
+                    mesh_id: map.assets.box_mesh,
+                    material_id: mat,
+                    model: Mat4::from_translation(*anchor + Vec3::Y * 0.28)
+                        * Mat4::from_scale(Vec3::new(0.52, 0.52, 0.52)),
+                    tint,
+                    snow_weight: 0.0,
+                    cast_shadow: true,
+                });
+            }
+            let ex = &raid.extraction;
+            let beacon = self.raid_extract_positions[ex.active];
+            let open = ex.is_open();
+            let beacon_tint = if open {
+                Vec3::new(0.35, 1.7, 0.75)
+            } else {
+                Vec3::new(1.5, 0.85, 0.25)
+            };
+            world_draws.push(DrawCmd {
+                mesh_id: map.assets.box_mesh,
+                material_id: map.assets.mat_spark_dot,
+                model: Mat4::from_translation(beacon + Vec3::Y * 1.5)
+                    * Mat4::from_scale(Vec3::new(0.20, 3.0, 0.20)),
+                tint: beacon_tint,
+                snow_weight: -2.0,
+                cast_shadow: false,
+            });
+            raid_lights.push(LocalLightGpu {
+                pos_radius: [beacon.x, beacon.y + 1.4, beacon.z, 9.0],
+                color_int: if open {
+                    [0.25, 1.4, 0.55, 5.0]
+                } else {
+                    [1.2, 0.6, 0.15, 2.0]
+                },
+            });
+        }
         if !self.net.as_ref().is_some_and(|n| n.connected) {
             for bot in &self.bots {
-                if self.screenshot_path.is_none() || self.test_bullet_time {
+                if self.screenshot_path.is_none() || self.test_bullet_time || self.raid.is_some() {
                     bot.append_draws(&map.assets, self.player.bullet_time_blend, &mut world_draws);
                 }
             }
@@ -1870,6 +2337,7 @@ impl GameApp {
         }
 
         let mut lights: Vec<LocalLightGpu> = map.map_lamps.clone();
+        lights.extend(raid_lights);
         self.ballistics.append_lights(&mut lights);
         self.explosives.append_lights(&mut lights);
 
@@ -1942,7 +2410,7 @@ impl GameApp {
             siege: self.mode_state.siege(),
         };
 
-        if self.no_hud || self.screenshot_path.is_some() {
+        if self.no_hud || (self.screenshot_path.is_some() && !self.screenshot_hud) {
             renderer.hud.clear();
         } else if self.menu.is_open() {
             hud_view::build_splash_menu(
@@ -1979,6 +2447,9 @@ impl GameApp {
                     mode_state: self.net_mode_state.as_ref(),
                     my_id: self.net.as_ref().map_or(0, |n| n.my_id),
                 },
+                self.raid.as_ref(),
+                self.raid_stash_credits,
+                self.audio.acoustic_zone().label(),
             );
         }
 
@@ -2232,6 +2703,10 @@ impl ApplicationHandler for GameApp {
         self.renderer = Some(renderer);
         self.map = Some(map);
         self.setup_mode_world();
+        if self.raid_auto_start {
+            self.raid_auto_start = false;
+            self.start_raid();
+        }
         self.sync_settings_from_scene();
         self.toggle_cursor_lock(!self.menu.is_open());
     }

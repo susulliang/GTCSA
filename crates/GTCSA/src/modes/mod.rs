@@ -15,6 +15,7 @@
 
 mod gunrace;
 mod hunt;
+mod raid;
 mod siege;
 
 pub use gunrace::{
@@ -26,6 +27,12 @@ pub use hunt::{
     HUNT_DURATION_SECS, HUNT_KILL_HEAL, HUNT_STAGE_BREAK_SECS, HUNT_STARTING_BOUNTY,
     HUNT_TARGET_COUNT, HuntDefeatReason, HuntEvent, HuntPhase, HuntState, HuntTargetKind,
     HuntTargetSpec,
+};
+pub use raid::{
+    ALL_LOOT, ContainerKind, LootContainer, LootItem, MemoryStash, RAID_DURATION_SECS,
+    RAID_EXTRACT_OPEN_SECS, RAID_EXTRACT_SECS, RAID_EXTRACT_WINDOW_SECS, RAID_MAX_SQUAD,
+    RAID_RECOVERY_SECS, RAID_SURVIVAL_BONUS, RaidExtraction, RaidFailure, RaidPhase, RaidProfile,
+    RaidReward, RaidSquadMember, RaidState, StashStore,
 };
 pub use siege::{
     CoopSiegeState, SIEGE_BASE_BOTS, SIEGE_BLEEDOUT_SECS, SIEGE_BOTS_PER_WAVE, SIEGE_CORE_MAX_HP,
