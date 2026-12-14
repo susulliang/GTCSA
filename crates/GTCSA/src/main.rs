@@ -6,17 +6,18 @@ mod explosives;
 mod hud_view;
 mod map_de_snow;
 mod map_hk_cyberpunk;
+mod modes;
 mod net_client;
 mod player;
 mod remote_players;
 mod state;
 mod weapons;
 
+use glam::{Mat4, Vec3};
+use rand::RngExt;
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
-use glam::{Mat4, Vec3};
-use rand::RngExt;
 use winit::application::ApplicationHandler;
 use winit::event::{DeviceEvent, ElementState, MouseButton, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
@@ -29,13 +30,19 @@ use engine_physics::{CsMovementInput, DestructionSystem, HybridPhysicsWorld};
 use engine_render::{CameraParams, DrawCmd, FrameParams, LocalLightGpu, RenderContext, Renderer};
 
 use crate::ballistics::BallisticsSystem;
-use crate::bots::{Bot, Team};
+use crate::bots::{Bot, BotProfile, Team};
 use crate::character_rig::{CharacterAnimState, RiggedCharacter};
 use crate::explosives::{ExplosivesSystem, GrenadeKind};
 use crate::map_de_snow::DeSnowMap;
+use crate::modes::{
+    GameMode, HUNT_STAGE_BREAK_SECS, HUNT_STARTING_BOUNTY, HuntEvent, HuntPhase, HuntState,
+    HuntTargetKind,
+};
 use crate::net_client::{CharacterChoice, DEFAULT_SFU_URL, NetClient, NetInbound, PlayerNetState};
 use crate::player::{CameraMode, LocalPlayer};
-use crate::remote_players::{CharacterTemplates, RemotePlayer, remove_remote_player, weapon_from_idx, weapon_to_idx};
+use crate::remote_players::{
+    CharacterTemplates, RemotePlayer, remove_remote_player, weapon_from_idx, weapon_to_idx,
+};
 use crate::state::{MatchState, RoundPhase};
 use crate::weapons::{WeaponInstance, WeaponKind, viewmodel_matrix};
 
@@ -77,6 +84,7 @@ struct GameApp {
     ballistics: BallisticsSystem,
     explosives: ExplosivesSystem,
     match_state: MatchState,
+    mode_state: crate::modes::ModeState,
     prev_fire_down: bool,
     queued_fire_click: bool,
     window_focused: bool,
@@ -109,7 +117,16 @@ impl GameApp {
         let bots = bot_spawns
             .iter()
             .enumerate()
-            .map(|(i, (name, pos, wp))| Bot::spawn(&mut physics, i as u32, (*name).to_string(), Team::T, *pos, *wp))
+            .map(|(i, (name, pos, wp))| {
+                Bot::spawn(
+                    &mut physics,
+                    i as u32,
+                    (*name).to_string(),
+                    Team::T,
+                    *pos,
+                    *wp,
+                )
+            })
             .collect();
 
         let args: Vec<String> = std::env::args().collect();
@@ -123,15 +140,32 @@ impl GameApp {
         let mut screenshot_pose = None;
         let mut test_shatter = false;
         let mut test_bullet_time = false;
+        let mut mode = GameMode::BombDefusal;
         let mut ai = 1;
         while ai < args.len() {
             match args[ai].as_str() {
+                "--mode" if ai + 1 < args.len() => {
+                    match GameMode::from_id(&args[ai + 1]) {
+                        Some(GameMode::FreeForAll) => eprintln!(
+                            "--mode ffa is a lobby mode; press [M] and join an SFU room instead"
+                        ),
+                        Some(parsed) => mode = parsed,
+                        None => eprintln!(
+                            "Unknown --mode '{}'; expected bomb | hunt | gunrace | siege",
+                            args[ai + 1]
+                        ),
+                    }
+                    ai += 2;
+                }
                 "--screenshot" if ai + 1 < args.len() => {
                     screenshot_path = Some(args[ai + 1].clone());
                     ai += 2;
                 }
                 "--cam-pos" if ai + 1 < args.len() => {
-                    let parts: Vec<f32> = args[ai + 1].split(',').filter_map(|s| s.trim().parse().ok()).collect();
+                    let parts: Vec<f32> = args[ai + 1]
+                        .split(',')
+                        .filter_map(|s| s.trim().parse().ok())
+                        .collect();
                     if parts.len() == 3 {
                         cam_pos_ovr = Some(Vec3::new(parts[0], parts[1], parts[2]));
                         has_cam_ovr = true;
@@ -179,18 +213,25 @@ impl GameApp {
             }
         }
         let cam_override = if has_cam_ovr {
-            Some((cam_pos_ovr.unwrap_or(Vec3::new(0.0, 1.7, -36.0)), cam_yaw_ovr, cam_pitch_ovr))
+            Some((
+                cam_pos_ovr.unwrap_or(Vec3::new(0.0, 1.7, -36.0)),
+                cam_yaw_ovr,
+                cam_pitch_ovr,
+            ))
         } else {
             None
         };
 
-        let sfu_url = std::env::var("GTCSA_SFU_URL").unwrap_or_else(|_| DEFAULT_SFU_URL.to_string());
+        let sfu_url =
+            std::env::var("GTCSA_SFU_URL").unwrap_or_else(|_| DEFAULT_SFU_URL.to_string());
         let default_user = std::env::var("USER")
             .unwrap_or_else(|_| "Player".to_string())
             .chars()
             .filter(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '-')
             .take(16)
             .collect::<String>();
+
+        let mode_state = crate::modes::ModeState::new(mode, &[0]);
 
         Self {
             window: None,
@@ -214,13 +255,18 @@ impl GameApp {
             sfu_url,
             lobby_open: false,
             lobby_focus_code: true,
-            lobby_username: if default_user.is_empty() { "Player".into() } else { default_user },
+            lobby_username: if default_user.is_empty() {
+                "Player".into()
+            } else {
+                default_user
+            },
             lobby_code: "1234".into(),
             lobby_status: String::new(),
             bots,
             ballistics: BallisticsSystem::new(),
             explosives: ExplosivesSystem::new(),
             match_state: MatchState::new(),
+            mode_state,
             prev_fire_down: false,
             queued_fire_click: false,
             window_focused: true,
@@ -264,6 +310,210 @@ impl GameApp {
         }
     }
 
+    fn mode(&self) -> GameMode {
+        self.mode_state.mode()
+    }
+
+    fn setup_mode_world(&mut self) {
+        match self.mode() {
+            GameMode::Hunt => self.start_hunt_run(),
+            GameMode::GunRace | GameMode::CoopSiege => {
+                for bot in &mut self.bots {
+                    bot.alive = false;
+                    bot.sync_colliders(&mut self.physics);
+                }
+                self.match_state.phase = RoundPhase::RoundEnd;
+                self.match_state.status_banner = format!(
+                    "{} - MULTIPLAYER ROOM REQUIRED [M]",
+                    self.mode().display_name()
+                );
+            }
+            _ => {}
+        }
+    }
+
+    /// Single-player HUNT entry: one life, three sequential high-value targets,
+    /// eight-minute contract clock.
+    fn start_hunt_run(&mut self) {
+        let Some(map) = self.map.as_ref() else { return };
+        let spawn = map.spawn_ct;
+        let waypoints = map.bot_waypoints.clone();
+        self.mode_state = crate::modes::ModeState::Hunt(HuntState::new());
+        self.player.respawn(spawn);
+        self.player.money = HUNT_STARTING_BOUNTY;
+        self.player.slots = [
+            None,
+            Some(WeaponInstance::new(WeaponKind::Deagle)),
+            Some(WeaponInstance::new(WeaponKind::Knife)),
+            None,
+        ];
+        self.player.active_slot = 1;
+        self.player.scoped = false;
+        self.player.kills = 0;
+        self.player.deaths = 0;
+        self.match_state.buy_menu_open = false;
+        for bot in &mut self.bots {
+            bot.alive = false;
+            bot.sync_colliders(&mut self.physics);
+        }
+        self.match_state.phase = RoundPhase::Live;
+        self.match_state.timer = crate::modes::HUNT_DURATION_SECS;
+        self.match_state.killfeed.clear();
+        self.match_state.status_banner = String::from("HUNT: ELIMINATE THE RUNNER");
+        self.spawn_hunt_target(0, HuntTargetKind::ORDER[0], &waypoints);
+    }
+
+    fn restart_hunt(&mut self) {
+        if self.mode() == GameMode::Hunt {
+            self.ballistics.bullets.clear();
+            self.explosives.planted_c4 = None;
+            self.start_hunt_run();
+        }
+    }
+
+    fn spawn_hunt_target(&mut self, index: usize, kind: HuntTargetKind, waypoints: &[Vec3]) {
+        let player_pos = self.player.controller.pos;
+        let pos = waypoints
+            .iter()
+            .copied()
+            .max_by(|a, b| {
+                a.distance_squared(player_pos)
+                    .total_cmp(&b.distance_squared(player_pos))
+            })
+            .unwrap_or(player_pos + Vec3::new(14.0, 0.0, 14.0));
+        let spec = kind.spec();
+        let (profile, scale, tint) = match kind {
+            HuntTargetKind::Runner => (BotProfile::Runner, 0.92, Vec3::new(0.55, 1.0, 0.65)),
+            HuntTargetKind::Juggernaut => {
+                (BotProfile::Juggernaut, 1.18, Vec3::new(1.0, 0.62, 0.35))
+            }
+            HuntTargetKind::Sniper => (BotProfile::Sniper, 1.0, Vec3::new(0.78, 0.58, 1.0)),
+        };
+        if let Some(bot) = self.bots.get_mut(index) {
+            bot.respawn(&mut self.physics, pos);
+            bot.name = kind.display_name().to_string();
+            bot.profile = profile;
+            bot.weapon = spec.weapon;
+            bot.hp = spec.hp;
+            bot.max_hp = spec.hp;
+            bot.armor = spec.armor;
+            bot.has_helmet = spec.helmet;
+            bot.body_scale = scale;
+            bot.tint = tint;
+            bot.fire_cooldown = 0.9;
+            bot.aim_blend = 0.0;
+            if !waypoints.is_empty() {
+                bot.waypoint_idx = (index * 3) % waypoints.len();
+            }
+            bot.sync_colliders(&mut self.physics);
+        }
+    }
+
+    fn apply_hunt_event(&mut self, event: HuntEvent) {
+        match event {
+            HuntEvent::TargetSpawned { stage, kind } => {
+                let waypoints = self
+                    .map
+                    .as_ref()
+                    .map(|m| m.bot_waypoints.clone())
+                    .unwrap_or_default();
+                self.spawn_hunt_target(stage, kind, &waypoints);
+                self.match_state.killfeed.push((
+                    format!("TARGET {}: {}", stage + 1, kind.display_name()),
+                    4.0,
+                ));
+                self.match_state.status_banner =
+                    format!("TARGET {}/3: {}", stage + 1, kind.display_name());
+            }
+            HuntEvent::TargetKilled {
+                kind,
+                bounty,
+                heal,
+                next,
+                ..
+            } => {
+                self.player.money = (self.player.money + bounty).min(16000);
+                self.player.hp = (self.player.hp + heal).min(100.0);
+                self.match_state
+                    .killfeed
+                    .push((format!("{} DOWN  +${bounty}", kind.display_name()), 5.0));
+                if next.is_some() {
+                    self.match_state.status_banner = format!(
+                        "{} DOWN - NEXT TARGET IN {:.0}s",
+                        kind.display_name(),
+                        HUNT_STAGE_BREAK_SECS
+                    );
+                } else {
+                    self.match_state.phase = RoundPhase::RoundEnd;
+                    self.match_state.status_banner =
+                        String::from("HUNT COMPLETE - ALL TARGETS ELIMINATED [F5] RETRY");
+                }
+            }
+            HuntEvent::Defeat { reason } => {
+                self.match_state.phase = RoundPhase::RoundEnd;
+                if reason == crate::modes::HuntDefeatReason::PlayerDied {
+                    self.player.deaths = self.player.deaths.saturating_add(1);
+                }
+                self.match_state.status_banner = match reason {
+                    crate::modes::HuntDefeatReason::PlayerDied => {
+                        String::from("HUNT FAILED - YOU DIED [F5] RETRY")
+                    }
+                    crate::modes::HuntDefeatReason::TimeExpired => {
+                        String::from("HUNT FAILED - CONTRACT CLOCK EXPIRED [F5] RETRY")
+                    }
+                };
+            }
+        }
+    }
+
+    /// Advances HUNT kill attribution, one-life rules, intermissions, and the clock.
+    fn step_hunt_rules(&mut self, dt: f32, bots_alive_before: &[bool]) {
+        let mut target_killed = false;
+        if let Some(hunt) = self.mode_state.hunt() {
+            if hunt.phase == HuntPhase::Hunting {
+                let idx = hunt.stage;
+                let was_alive = bots_alive_before.get(idx).copied().unwrap_or(false);
+                let now_alive = self.bots.get(idx).is_some_and(|b| b.alive);
+                target_killed = was_alive && !now_alive;
+            }
+        }
+        if target_killed {
+            if let Some(event) = self
+                .mode_state
+                .hunt_mut()
+                .and_then(|h| h.on_target_killed())
+            {
+                self.apply_hunt_event(event);
+            }
+        }
+        if self.player.hp <= 0.0 {
+            if let Some(event) = self
+                .mode_state
+                .hunt_mut()
+                .and_then(|h| h.on_player_killed())
+            {
+                self.apply_hunt_event(event);
+            }
+        }
+        let mode_events = self.mode_state.tick(dt);
+        for event in mode_events {
+            if let crate::modes::ModeEvent::Hunt(event) = event {
+                self.apply_hunt_event(event);
+            }
+        }
+        if let Some(hunt) = self.mode_state.hunt_mut() {
+            if hunt.phase == HuntPhase::Hunting {
+                if let Some(bot) = self.bots.get(hunt.stage) {
+                    hunt.record_target_hp(bot.hp);
+                }
+            }
+            self.match_state.timer = hunt.time_left;
+            if hunt.phase.is_terminal() {
+                self.match_state.phase = RoundPhase::RoundEnd;
+            }
+        }
+    }
+
     fn connect_to_lobby(&mut self) {
         let name = self.lobby_username.trim().to_string();
         if self.lobby_code.trim().is_empty() {
@@ -295,7 +545,7 @@ impl GameApp {
     }
 
     fn handle_hotkeys(&mut self) {
-        if self.input.was_key_pressed(KeyCode::KeyM) {
+        if self.input.was_key_pressed(KeyCode::KeyM) && self.mode() != GameMode::Hunt {
             self.lobby_open = !self.lobby_open;
             if self.lobby_open {
                 self.match_state.buy_menu_open = false;
@@ -303,6 +553,11 @@ impl GameApp {
             self.toggle_cursor_lock(!self.lobby_open);
         }
         if self.lobby_open {
+            return;
+        }
+        if self.input.was_key_pressed(KeyCode::F5) && self.mode() == GameMode::Hunt {
+            self.match_state.buy_menu_open = false;
+            self.restart_hunt();
             return;
         }
         if self.input.was_key_pressed(KeyCode::Escape) {
@@ -374,7 +629,9 @@ impl GameApp {
             self.player.active_slot = 3;
             self.player.scoped = false;
         }
-        if self.input.was_key_pressed(KeyCode::KeyG) {
+        if self.input.was_key_pressed(KeyCode::KeyG)
+            && (self.mode_state.mode() != GameMode::Hunt || self.player.slots[3].is_some())
+        {
             let next = match self.player.slots[3].as_ref().map(|w| w.kind) {
                 Some(WeaponKind::HeGrenade) => WeaponKind::SmokeGrenade,
                 Some(WeaponKind::SmokeGrenade) => WeaponKind::Flashbang,
@@ -383,7 +640,9 @@ impl GameApp {
             self.player.slots[3] = Some(WeaponInstance::new(next));
             self.player.active_slot = 3;
         }
-        if self.input.was_key_pressed(KeyCode::KeyE) {
+        if self.input.was_key_pressed(KeyCode::KeyE)
+            && self.mode_state.mode() == GameMode::BombDefusal
+        {
             if let Some(map) = &self.map {
                 let p = self.player.controller.pos;
                 if map.bomb_sites.iter().any(|s| s.distance(p) < 5.5) {
@@ -394,7 +653,11 @@ impl GameApp {
         if self.input.was_key_pressed(KeyCode::KeyR) {
             if let Some(w) = self.player.active_weapon_mut() {
                 let s = w.kind.spec();
-                if s.mag_size > 0 && w.ammo_in_mag < s.mag_size && w.reserve > 0 && w.reload_timer <= 0.0 {
+                if s.mag_size > 0
+                    && w.ammo_in_mag < s.mag_size
+                    && w.reserve > 0
+                    && w.reload_timer <= 0.0
+                {
                     w.reload_timer = s.reload_time;
                 }
             }
@@ -405,7 +668,9 @@ impl GameApp {
                 self.player.scoped = false;
             }
         }
-        if self.input.was_mouse_pressed(MouseButton::Right) && self.player.camera_mode == CameraMode::FirstPerson {
+        if self.input.was_mouse_pressed(MouseButton::Right)
+            && self.player.camera_mode == CameraMode::FirstPerson
+        {
             if let Some(w) = self.player.active_weapon() {
                 if w.kind.spec().scoped_fov.is_some() {
                     self.player.scoped = !self.player.scoped;
@@ -415,7 +680,9 @@ impl GameApp {
     }
 
     fn step_simulation(&mut self, dt: f32) {
-        let (Some(_map), Some(renderer)) = (&self.map, &mut self.renderer) else { return };
+        let (Some(_map), Some(renderer)) = (&self.map, &mut self.renderer) else {
+            return;
+        };
 
         // Always poll SFU network even while M menu is open so Enter -> Connected closes the menu immediately
         let mut lock_cursor_on_join = false;
@@ -423,7 +690,11 @@ impl GameApp {
             let events = nc.poll();
             for ev in events {
                 match ev {
-                    NetInbound::Connected { my_id, lobby, peers } => {
+                    NetInbound::Connected {
+                        my_id,
+                        lobby,
+                        peers,
+                    } => {
                         self.lobby_status = format!("JOINED LOBBY #{lobby} (ID {my_id})");
                         self.lobby_open = false;
                         lock_cursor_on_join = true;
@@ -452,36 +723,73 @@ impl GameApp {
                             }
                         }
                     }
-                    NetInbound::PeerJoin { id, name, character } => {
-                        self.match_state.killfeed.push((format!("{} JOINED ({})", name, character.display_name()), 4.0));
+                    NetInbound::PeerJoin {
+                        id,
+                        name,
+                        character,
+                    } => {
+                        self.match_state.killfeed.push((
+                            format!("{} JOINED ({})", name, character.display_name()),
+                            4.0,
+                        ));
                         if let Some(tpls) = &self.char_templates {
-                            let rp = RemotePlayer::spawn(&mut self.physics, renderer, tpls, id, name, character, None);
+                            let rp = RemotePlayer::spawn(
+                                &mut self.physics,
+                                renderer,
+                                tpls,
+                                id,
+                                name,
+                                character,
+                                None,
+                            );
                             self.remotes.insert(id, rp);
                         }
                     }
                     NetInbound::PeerLeave { id } => {
                         if let Some(rp) = self.remotes.get(&id) {
-                            self.match_state.killfeed.push((format!("{} LEFT", rp.name), 4.0));
+                            self.match_state
+                                .killfeed
+                                .push((format!("{} LEFT", rp.name), 4.0));
                         }
                         remove_remote_player(&mut self.physics, &mut self.remotes, id);
                     }
                     NetInbound::CharSelect { id, character } => {
-                        if let (Some(rp), Some(tpls)) = (self.remotes.get_mut(&id), &self.char_templates) {
+                        if let (Some(rp), Some(tpls)) =
+                            (self.remotes.get_mut(&id), &self.char_templates)
+                        {
                             rp.set_character(renderer, tpls, character);
                         }
                     }
-                    NetInbound::State { id, name, character, state } => {
+                    NetInbound::State {
+                        id,
+                        name,
+                        character,
+                        state,
+                    } => {
                         if let Some(rp) = self.remotes.get_mut(&id) {
                             rp.apply_state(&state);
                             if let Some(tpls) = &self.char_templates {
                                 rp.set_character(renderer, tpls, character);
                             }
                         } else if let Some(tpls) = &self.char_templates {
-                            let rp = RemotePlayer::spawn(&mut self.physics, renderer, tpls, id, name, character, Some(state));
+                            let rp = RemotePlayer::spawn(
+                                &mut self.physics,
+                                renderer,
+                                tpls,
+                                id,
+                                name,
+                                character,
+                                Some(state),
+                            );
                             self.remotes.insert(id, rp);
                         }
                     }
-                    NetInbound::Fire { id, origin, dir, weapon_idx } => {
+                    NetInbound::Fire {
+                        id,
+                        origin,
+                        dir,
+                        weapon_idx,
+                    } => {
                         let o = Vec3::from(origin);
                         let d = Vec3::from(dir).normalize_or_zero();
                         let wk = weapon_from_idx(weapon_idx);
@@ -491,18 +799,33 @@ impl GameApp {
                             rp.recoil_kick = 1.0;
                         }
                     }
-                    NetInbound::Hit { from_id, from_name, target_id, damage, headshot, killed } => {
+                    NetInbound::Hit {
+                        from_id,
+                        from_name,
+                        target_id,
+                        damage,
+                        headshot,
+                        killed,
+                    } => {
                         if target_id == nc.my_id && self.player.hp > 0.0 {
-                            let src = self.remotes.get(&from_id).map(|r| r.pos).unwrap_or(self.player.controller.pos);
+                            let src = self
+                                .remotes
+                                .get(&from_id)
+                                .map(|r| r.pos)
+                                .unwrap_or(self.player.controller.pos);
                             self.player.take_damage_hit(damage, src, headshot);
                             if self.player.hp <= 0.0 || killed {
                                 self.player.deaths += 1;
-                                self.match_state.killfeed.push((format!("{from_name} KILLED YOU"), 5.0));
+                                self.match_state
+                                    .killfeed
+                                    .push((format!("{from_name} KILLED YOU"), 5.0));
                             }
                         } else if let Some(rp) = self.remotes.get_mut(&target_id) {
                             rp.hp = (rp.hp - damage).max(0.0);
                             if killed {
-                                self.match_state.killfeed.push((format!("{from_name} KILLED {}", rp.name), 5.0));
+                                self.match_state
+                                    .killfeed
+                                    .push((format!("{from_name} KILLED {}", rp.name), 5.0));
                             }
                         }
                     }
@@ -528,10 +851,13 @@ impl GameApp {
             return;
         }
 
-        let (Some(map), Some(renderer)) = (&self.map, &mut self.renderer) else { return };
+        let (Some(map), Some(renderer)) = (&self.map, &mut self.renderer) else {
+            return;
+        };
 
         if self.match_state.auto_daylight {
-            renderer.weather.time_of_day = (renderer.weather.time_of_day + dt * 0.004).rem_euclid(24.0);
+            renderer.weather.time_of_day =
+                (renderer.weather.time_of_day + dt * 0.004).rem_euclid(24.0);
         }
 
         // Bullet Time (Hold Tab -> 10x time slowdown, extra zoom, target glow & 50% env desaturation)
@@ -543,7 +869,8 @@ impl GameApp {
                     && self.player.hp > 0.0
                     && self.input.is_key_down(KeyCode::Tab)));
         let bt_target = if bullet_time_now { 1.0 } else { 0.0 };
-        self.player.bullet_time_blend += (bt_target - self.player.bullet_time_blend) * (1.0 - (-dt * 12.0).exp());
+        self.player.bullet_time_blend +=
+            (bt_target - self.player.bullet_time_blend) * (1.0 - (-dt * 12.0).exp());
         let time_scale = 1.0 - 0.90 * self.player.bullet_time_blend;
         let sim_dt = dt * time_scale;
         self.sim_anim_time += sim_dt;
@@ -558,7 +885,8 @@ impl GameApp {
             0.0024
         };
         self.player.yaw -= self.input.mouse_delta.0 * sens;
-        self.player.pitch = (self.player.pitch - self.input.mouse_delta.1 * sens).clamp(-1.45, 1.45);
+        self.player.pitch =
+            (self.player.pitch - self.input.mouse_delta.1 * sens).clamp(-1.45, 1.45);
         self.input.mouse_delta = (0.0, 0.0);
 
         // Recoil recovery & feedback decay
@@ -594,24 +922,39 @@ impl GameApp {
         } else {
             0.0
         };
-        let aim_rate = if target_aim > self.player.aim_blend { 14.0 } else { 8.5 };
-        self.player.aim_blend += (target_aim - self.player.aim_blend) * (1.0 - (-dt * aim_rate).exp());
+        let aim_rate = if target_aim > self.player.aim_blend {
+            14.0
+        } else {
+            8.5
+        };
+        self.player.aim_blend +=
+            (target_aim - self.player.aim_blend) * (1.0 - (-dt * aim_rate).exp());
 
         let fwd_flat = Vec3::new(-self.player.yaw.sin(), 0.0, -self.player.yaw.cos());
         let right_flat = Vec3::new(self.player.yaw.cos(), 0.0, -self.player.yaw.sin());
         let mut wish = Vec3::ZERO;
         if self.input.cursor_locked && self.player.hp > 0.0 {
-            if self.input.is_key_down(KeyCode::KeyW) { wish += fwd_flat; }
-            if self.input.is_key_down(KeyCode::KeyS) { wish -= fwd_flat; }
-            if self.input.is_key_down(KeyCode::KeyD) { wish += right_flat; }
-            if self.input.is_key_down(KeyCode::KeyA) { wish -= right_flat; }
+            if self.input.is_key_down(KeyCode::KeyW) {
+                wish += fwd_flat;
+            }
+            if self.input.is_key_down(KeyCode::KeyS) {
+                wish -= fwd_flat;
+            }
+            if self.input.is_key_down(KeyCode::KeyD) {
+                wish += right_flat;
+            }
+            if self.input.is_key_down(KeyCode::KeyA) {
+                wish -= right_flat;
+            }
         }
         let move_in = CsMovementInput {
             wish_dir: wish,
             jump: self.input.cursor_locked && self.input.is_key_down(KeyCode::Space),
             crouch: self.input.cursor_locked && self.input.is_key_down(KeyCode::ControlLeft),
             walk: self.input.cursor_locked && self.input.is_key_down(KeyCode::AltLeft),
-            sprint: self.input.cursor_locked && self.input.is_key_down(KeyCode::ShiftLeft) && !aiming_now,
+            sprint: self.input.cursor_locked
+                && self.input.is_key_down(KeyCode::ShiftLeft)
+                && !aiming_now,
         };
         let stepped = self.player.controller.step(&self.physics, move_in, sim_dt);
         if self.player.controller.pos.y < -15.0 {
@@ -619,14 +962,27 @@ impl GameApp {
             self.player.controller.vel = Vec3::ZERO;
         }
         let indoor = map.is_indoor(self.player.controller.eye_pos());
-        self.audio.update_listener(self.player.controller.eye_pos(), self.player.right(), indoor);
+        self.audio.update_listener(
+            self.player.controller.eye_pos(),
+            self.player.right(),
+            indoor,
+        );
         if stepped {
             self.audio.play_2d(
-                if indoor > 0.5 { SoundId::FootstepConcrete } else { SoundId::FootstepSnow },
+                if indoor > 0.5 {
+                    SoundId::FootstepConcrete
+                } else {
+                    SoundId::FootstepSnow
+                },
                 -9.0,
             );
         }
-        let horiz_speed = Vec3::new(self.player.controller.vel.x, 0.0, self.player.controller.vel.z).length();
+        let horiz_speed = Vec3::new(
+            self.player.controller.vel.x,
+            0.0,
+            self.player.controller.vel.z,
+        )
+        .length();
         if self.player.controller.grounded && horiz_speed > 0.4 {
             self.player.walk_phase += horiz_speed * sim_dt * 1.9;
         }
@@ -676,7 +1032,8 @@ impl GameApp {
         } else {
             self.player.camera_mode.base_distance()
         };
-        self.player.cam_dist_smooth += (target_cam_dist - self.player.cam_dist_smooth) * (dt * 10.0).min(1.0);
+        self.player.cam_dist_smooth +=
+            (target_cam_dist - self.player.cam_dist_smooth) * (dt * 10.0).min(1.0);
 
         // Weapon timers & firing (player shoots responsively in bullet time while bullets fly 10x slower)
         let weap_dt = dt * (0.45 + 0.55 * time_scale);
@@ -693,7 +1050,12 @@ impl GameApp {
         if let Some(w) = self.player.active_weapon_mut() {
             w.cooldown = (w.cooldown - weap_dt).max(0.0);
             let s = w.kind.spec();
-            if s.mag_size > 0 && w.ammo_in_mag == 0 && w.reserve > 0 && w.cooldown <= 0.0 && w.reload_timer <= 0.0 {
+            if s.mag_size > 0
+                && w.ammo_in_mag == 0
+                && w.reserve > 0
+                && w.cooldown <= 0.0
+                && w.reload_timer <= 0.0
+            {
                 w.reload_timer = s.reload_time;
             }
             if w.reload_timer > 0.0 {
@@ -704,7 +1066,11 @@ impl GameApp {
                     w.reserve -= need;
                 }
             } else {
-                let trigger = if s.automatic { fire_down || click_now } else { fire_just_pressed };
+                let trigger = if s.automatic {
+                    fire_down || click_now
+                } else {
+                    fire_just_pressed
+                };
                 if trigger && w.cooldown <= 0.0 && (s.mag_size == 0 || w.ammo_in_mag > 0) {
                     if s.mag_size > 0 {
                         w.ammo_in_mag -= 1;
@@ -729,12 +1095,17 @@ impl GameApp {
                 cam_dir
             } else {
                 let min_dist = (eye - cam_pos).length() + 0.5;
-                let hit_dist = engine_physics::cast_ray(&self.physics, cam_pos, cam_dir, 140.0, true)
+                let hit_dist =
+                    engine_physics::cast_ray(&self.physics, cam_pos, cam_dir, 140.0, true)
                     .map(|h| h.distance.max(min_dist))
                     .unwrap_or(140.0);
                 let aim_point = cam_pos + cam_dir * hit_dist;
                 let to_aim = (aim_point - self.player.last_hand_pos).normalize_or_zero();
-                if to_aim.length_squared() > 0.1 { to_aim } else { cam_dir }
+                if to_aim.length_squared() > 0.1 {
+                    to_aim
+                } else {
+                    cam_dir
+                }
             };
             let muzzle = if self.player.camera_mode == CameraMode::FirstPerson {
                 eye + dir * 0.08
@@ -749,26 +1120,62 @@ impl GameApp {
                 };
                 self.explosives.throw(&mut self.physics, gkind, muzzle, dir);
             } else if kind == WeaponKind::Knife {
-                if let Some(hit) = engine_physics::cast_ray(&self.physics, eye, cam_dir, 2.2, true) {
+                if let Some(hit) = engine_physics::cast_ray(&self.physics, eye, cam_dir, 2.2, true)
+                {
                     match hit.tag.kind {
                         engine_physics::world::ColliderKind::VoxelWall => {
-                            self.destruction.damage_voxel_wall(&mut self.physics, hit.tag.id, hit.pos, hit.normal, 0.24, s.struct_damage, false, dir);
+                            self.destruction.damage_voxel_wall(
+                                &mut self.physics,
+                                hit.tag.id,
+                                hit.pos,
+                                hit.normal,
+                                0.24,
+                                s.struct_damage,
+                                false,
+                                dir,
+                            );
                         }
                         engine_physics::world::ColliderKind::FracturePiece => {
-                            self.destruction.damage_fracture_piece(&mut self.physics, hit.tag.id, hit.pos, hit.normal, s.struct_damage, dir);
+                            self.destruction.damage_fracture_piece(
+                                &mut self.physics,
+                                hit.tag.id,
+                                hit.pos,
+                                hit.normal,
+                                s.struct_damage,
+                                dir,
+                            );
                         }
                         engine_physics::world::ColliderKind::DestructibleWorldBatch => {
-                            self.destruction.damage_mesh_batch(&mut self.physics, hit.tag.id, hit.pos, hit.normal, s.carve_radius, s.struct_damage, 0.8, dir);
+                            self.destruction.damage_mesh_batch(
+                                &mut self.physics,
+                                hit.tag.id,
+                                hit.pos,
+                                hit.normal,
+                                s.carve_radius,
+                                s.struct_damage,
+                                0.8,
+                                dir,
+                            );
                         }
                         _ => {
-                            self.destruction.damage_collider(&mut self.physics, hit.tag, s.damage, dir);
+                            self.destruction.damage_collider(
+                                &mut self.physics,
+                                hit.tag,
+                                s.damage,
+                                dir,
+                            );
                         }
                     }
                 }
             } else {
                 let mut rng = rand::rng();
-                let precise_aim = self.player.bullet_time_blend > 0.2 || self.player.controller.crouch_t > 0.5;
-                let move_spread = if precise_aim { 0.0 } else { horiz_speed * 0.004 };
+                let precise_aim =
+                    self.player.bullet_time_blend > 0.2 || self.player.controller.crouch_t > 0.5;
+                let move_spread = if precise_aim {
+                    0.0
+                } else {
+                    horiz_speed * 0.004
+                };
                 let mut spread = s.base_spread + move_spread;
                 if precise_aim {
                     spread *= 0.20;
@@ -810,14 +1217,19 @@ impl GameApp {
             self.ambient_neon_timer -= dt;
             if self.ambient_neon_timer <= 0.0 {
                 self.ambient_neon_timer = 16.0;
-                let sign_x = if self.player.controller.pos.x < 0.0 { -13.6 } else { 13.6 };
+                let sign_x = if self.player.controller.pos.x < 0.0 {
+                    -13.6
+                } else {
+                    13.6
+                };
                 let sign_pos = Vec3::new(sign_x, 6.2, self.player.controller.pos.z);
                 self.audio.play_3d(SoundId::NeonBuzz, sign_pos, -26.0);
             }
             self.ambient_skytrain_timer -= dt;
             if self.ambient_skytrain_timer <= 0.0 {
                 self.ambient_skytrain_timer = 28.0;
-                self.audio.play_3d(SoundId::SkytrainWhoosh, Vec3::new(0.0, 17.5, 14.0), -22.0);
+                self.audio
+                    .play_3d(SoundId::SkytrainWhoosh, Vec3::new(0.0, 17.5, 14.0), -22.0);
             }
         }
 
@@ -827,8 +1239,15 @@ impl GameApp {
             let p_vel = self.player.controller.vel;
             let p_alive = self.player.hp > 0.0;
             for bot in &mut self.bots {
-                if let Some((origin, dir)) = bot.update(&mut self.physics, &map.bot_waypoints, p_pos, p_vel, p_alive, sim_dt) {
-                    self.ballistics.spawn_bullet(origin, dir, WeaponKind::Ak47, false);
+                if let Some((origin, dir)) = bot.update(
+                    &mut self.physics,
+                    &map.bot_waypoints,
+                    p_pos,
+                    p_vel,
+                    p_alive,
+                    sim_dt,
+                ) {
+                    self.ballistics.spawn_bullet(origin, dir, bot.weapon, false);
                     self.audio.play_3d(SoundId::RifleShot, origin, -4.0);
                 }
                 bot.step_animation(renderer, self.timestep.total_sim_time, sim_dt);
@@ -841,7 +1260,11 @@ impl GameApp {
                 self.net_send_accum += dt;
                 if self.net_send_accum >= (1.0 / 30.0) {
                     self.net_send_accum = 0.0;
-                    let w_idx = self.player.active_weapon().map(|w| weapon_to_idx(w.kind)).unwrap_or(0);
+                    let w_idx = self
+                        .player
+                        .active_weapon()
+                        .map(|w| weapon_to_idx(w.kind))
+                        .unwrap_or(0);
                     nc.send_state(PlayerNetState {
                         pos: self.player.controller.pos.to_array(),
                         vel: self.player.controller.vel.to_array(),
@@ -868,6 +1291,8 @@ impl GameApp {
 
         let mut occluders = map.static_aabbs.clone();
         self.destruction.append_active_aabbs(&mut occluders);
+
+        let bots_alive_before: Vec<bool> = self.bots.iter().map(|b| b.alive).collect();
 
         self.ballistics.step(
             &mut self.physics,
@@ -907,10 +1332,18 @@ impl GameApp {
             map_de_snow::sync_dirty_voxel_meshes(renderer, &mut self.destruction);
         }
 
+        // Non-HUNT modes advance their own timers here so the SFU integration can
+        // publish ModeSnapshot. HUNT advances after round progression below.
+        if self.mode_state.mode() != GameMode::Hunt {
+            let _ = self.mode_state.tick(dt);
+        }
+
         // Round Progression
         self.match_state.step_timers(dt);
         // Match / Deathmatch Rules
-        if is_multiplayer {
+        if self.mode_state.mode() == GameMode::Hunt {
+            // HUNT rules advance at the end of this function.
+        } else if is_multiplayer {
             self.match_state.phase = RoundPhase::Live;
             if self.player.hp <= 0.0 {
                 if self.mp_respawn_timer <= 0.0 {
@@ -918,7 +1351,8 @@ impl GameApp {
                 } else {
                     self.mp_respawn_timer -= dt;
                 }
-                self.match_state.status_banner = format!("RESPAWNING IN {:.1}s...", self.mp_respawn_timer.max(0.0));
+                self.match_state.status_banner =
+                    format!("RESPAWNING IN {:.1}s...", self.mp_respawn_timer.max(0.0));
                 if self.mp_respawn_timer <= 0.0 {
                     self.mp_respawn_timer = 0.0;
                     self.match_state.status_banner.clear();
@@ -927,7 +1361,8 @@ impl GameApp {
                     let mut spawn = map.spawn_ct;
                     if !map.bot_waypoints.is_empty() {
                         for _ in 0..8 {
-                            let cand = map.bot_waypoints[rng.random_range(0..map.bot_waypoints.len())];
+                            let cand =
+                                map.bot_waypoints[rng.random_range(0..map.bot_waypoints.len())];
                             if cand.distance(cur) > 8.0 {
                                 spawn = cand;
                                 break;
@@ -959,7 +1394,9 @@ impl GameApp {
                     }
                 }
             }
-        } else if self.match_state.phase == RoundPhase::Live {
+        } else if self.mode_state.mode() == GameMode::BombDefusal
+            && self.match_state.phase == RoundPhase::Live
+        {
             let bots_alive = self.bots.iter().filter(|b| b.alive).count();
             if c4_boom {
                 self.match_state.t_score += 1;
@@ -979,7 +1416,7 @@ impl GameApp {
                 self.match_state.timer = 4.0;
                 self.match_state.status_banner = String::from("ROUND OVER - RESPAWNING...");
             }
-        } else if self.match_state.timer <= 0.0 {
+        } else if self.mode_state.mode() == GameMode::BombDefusal && self.match_state.timer <= 0.0 {
             self.match_state.round += 1;
             self.match_state.phase = RoundPhase::Live;
             self.match_state.timer = 115.0;
@@ -998,12 +1435,19 @@ impl GameApp {
                 bot.respawn(&mut self.physics, wp);
             }
         }
+
+        if self.mode_state.mode() == GameMode::Hunt {
+            self.step_hunt_rules(dt, &bots_alive_before);
+        }
     }
 
     fn draw_frame(&mut self) -> bool {
-        let (Some(map), Some(renderer)) = (&self.map, &mut self.renderer) else { return false };
+        let (Some(map), Some(renderer)) = (&self.map, &mut self.renderer) else {
+            return false;
+        };
 
-        let third_person = self.player.camera_mode != CameraMode::FirstPerson || self.show_player_in_screenshot;
+        let third_person =
+            self.player.camera_mode != CameraMode::FirstPerson || self.show_player_in_screenshot;
         let (w, h) = renderer.ctx.size;
         let fov = if self.player.scoped && !third_person {
             32.0f32
@@ -1014,10 +1458,23 @@ impl GameApp {
             76.0f32 + (54.0 - 76.0f32) * self.player.bullet_time_blend
         }
         .to_radians();
-        let proj = glam::camera::rh::proj::directx::perspective(fov, w as f32 / h.max(1) as f32, 0.08, 220.0);
+        let proj = glam::camera::rh::proj::directx::perspective(
+            fov,
+            w as f32 / h.max(1) as f32,
+            0.08,
+            220.0,
+        );
         let (cam_pos, cam_view) = if let Some((cpos, cyaw, cpitch)) = self.cam_override {
-            let fwd = Vec3::new(-cyaw.sin() * cpitch.cos(), cpitch.sin(), -cyaw.cos() * cpitch.cos()).normalize();
-            (cpos, glam::camera::rh::view::look_at_mat4(cpos, cpos + fwd, Vec3::Y))
+            let fwd = Vec3::new(
+                -cyaw.sin() * cpitch.cos(),
+                cpitch.sin(),
+                -cyaw.cos() * cpitch.cos(),
+            )
+            .normalize();
+            (
+                cpos,
+                glam::camera::rh::view::look_at_mat4(cpos, cpos + fwd, Vec3::Y),
+            )
         } else if self.player.camera_mode == CameraMode::FirstPerson {
             (self.player.controller.eye_pos(), self.player.view_matrix())
         } else {
@@ -1037,8 +1494,10 @@ impl GameApp {
         for rp in self.remotes.values() {
             rp.append_draws(&map.assets, self.player.bullet_time_blend, &mut world_draws);
         }
-        self.ballistics.append_draws(&map.assets, cam_pos, &mut world_draws);
-        self.explosives.append_draws(&map.assets, &self.physics, &mut world_draws);
+        self.ballistics
+            .append_draws(&map.assets, cam_pos, &mut world_draws);
+        self.explosives
+            .append_draws(&map.assets, &self.physics, &mut world_draws);
 
         let mut player_shadow = None;
         if third_person && self.player.hp > 0.0 {
@@ -1053,7 +1512,8 @@ impl GameApp {
                 } else {
                     self.player.controller.crouch_t
                 };
-                let body_fwd = Vec3::new(self.player.body_yaw.sin(), 0.0, self.player.body_yaw.cos());
+                let body_fwd =
+                    Vec3::new(self.player.body_yaw.sin(), 0.0, self.player.body_yaw.cos());
                 let (pose_vel, pose_aim) = match self.screenshot_pose {
                     Some(ScreenshotPose::Idle) | Some(ScreenshotPose::Crouch) => (Vec3::ZERO, 0.0),
                     Some(ScreenshotPose::Aim) => (Vec3::ZERO, 1.0),
@@ -1100,7 +1560,8 @@ impl GameApp {
                         kind == WeaponKind::Knife,
                         kind == WeaponKind::Deagle,
                     );
-                    self.player.last_hand_pos = (w_mat * glam::Vec4::new(0.42, 0.0, 0.0, 1.0)).truncate();
+                    self.player.last_hand_pos =
+                        (w_mat * glam::Vec4::new(0.42, 0.0, 0.0, 1.0)).truncate();
                     world_draws.push(DrawCmd {
                         mesh_id,
                         material_id,
@@ -1145,7 +1606,11 @@ impl GameApp {
         let mut occluders = map.static_aabbs.clone();
         self.destruction.append_active_aabbs(&mut occluders);
 
-        let cam = CameraParams { pos: cam_pos, view: cam_view, proj };
+        let cam = CameraParams {
+            pos: cam_pos,
+            view: cam_view,
+            proj,
+        };
         let indoor = map.is_indoor(cam.pos);
         let frame = FrameParams {
             time: self.timestep.total_sim_time,
@@ -1155,6 +1620,13 @@ impl GameApp {
             indoor_factor: indoor,
             bullet_time: self.player.bullet_time_blend,
             player_shadow,
+        };
+
+        let mode_hud = hud_view::ModeHudState {
+            mode: self.mode_state.mode(),
+            hunt: self.mode_state.hunt(),
+            gunrace: self.mode_state.gunrace(),
+            siege: self.mode_state.siege(),
         };
 
         if self.no_hud || self.screenshot_path.is_some() {
@@ -1171,6 +1643,7 @@ impl GameApp {
                 renderer.weather.snow_intensity,
                 renderer.post.fxaa_enabled,
                 self.input.cursor_locked,
+                &mode_hud,
                 &hud_view::LobbyHudState {
                     open: self.lobby_open,
                     focus_code: self.lobby_focus_code,
@@ -1191,21 +1664,63 @@ impl GameApp {
                 // Fire direct bursts + an HE blast against hero car rear/window/roof, asphalt & road barrier
                 self.physics.step();
                 let shots = [
-                    (Vec3::new(-1.0, 1.4, -12.0), Vec3::new(0.45, -0.10, 0.88), 95.0, 0.45),
-                    (Vec3::new(0.8, 1.3, -12.0),  Vec3::new(0.08, -0.14, 0.98), 80.0, 0.45),
-                    (Vec3::new(3.8, 1.2, -10.5),  Vec3::new(-0.85, -0.10, 0.52), 110.0, 0.50),
-                    (Vec3::new(0.0, 2.0, -2.0),   Vec3::new(0.18, -0.35, 0.92), 120.0, 0.55),
-                    (Vec3::new(-4.0, 1.4, -13.0), Vec3::new(-0.98, 0.05, 0.15), 110.0, 0.55),
+                    (
+                        Vec3::new(-1.0, 1.4, -12.0),
+                        Vec3::new(0.45, -0.10, 0.88),
+                        95.0,
+                        0.45,
+                    ),
+                    (
+                        Vec3::new(0.8, 1.3, -12.0),
+                        Vec3::new(0.08, -0.14, 0.98),
+                        80.0,
+                        0.45,
+                    ),
+                    (
+                        Vec3::new(3.8, 1.2, -10.5),
+                        Vec3::new(-0.85, -0.10, 0.52),
+                        110.0,
+                        0.50,
+                    ),
+                    (
+                        Vec3::new(0.0, 2.0, -2.0),
+                        Vec3::new(0.18, -0.35, 0.92),
+                        120.0,
+                        0.55,
+                    ),
+                    (
+                        Vec3::new(-4.0, 1.4, -13.0),
+                        Vec3::new(-0.98, 0.05, 0.15),
+                        110.0,
+                        0.55,
+                    ),
                 ];
                 for (orig, dir, dmg, rad) in shots {
                     let d = dir.normalize();
-                    if let Some(hit) = engine_physics::cast_ray(&self.physics, orig, d, 25.0, true) {
-                        if hit.tag.kind == engine_physics::world::ColliderKind::DestructibleWorldBatch {
-                            self.destruction.damage_mesh_batch(&mut self.physics, hit.tag.id, hit.pos, hit.normal, rad, dmg, 4.0, d);
+                    if let Some(hit) = engine_physics::cast_ray(&self.physics, orig, d, 25.0, true)
+                    {
+                        if hit.tag.kind
+                            == engine_physics::world::ColliderKind::DestructibleWorldBatch
+                        {
+                            self.destruction.damage_mesh_batch(
+                                &mut self.physics,
+                                hit.tag.id,
+                                hit.pos,
+                                hit.normal,
+                                rad,
+                                dmg,
+                                4.0,
+                                d,
+                            );
                         }
                     }
                 }
-                self.destruction.apply_explosion(&mut self.physics, Vec3::new(1.2, 0.55, -8.2), 3.6, 135.0);
+                self.destruction.apply_explosion(
+                    &mut self.physics,
+                    Vec3::new(1.2, 0.55, -8.2),
+                    3.6,
+                    135.0,
+                );
                 while self.destruction.mesh_batches.iter().any(|b| b.dirty_mesh) {
                     map_de_snow::sync_dirty_voxel_meshes(renderer, &mut self.destruction);
                 }
@@ -1213,13 +1728,30 @@ impl GameApp {
             if self.test_shatter && self.warmup_frames == 14 {
                 // Spawn light pistol/rifle hits for fake-3D parallax bullet holes + active glow-dot sparks
                 for &(pos, nrm, mat) in &[
-                    (Vec3::new(-0.2, 0.04, -10.4), Vec3::Y, engine_core::MaterialKind::Concrete),
-                    (Vec3::new(0.15, 0.04, -10.1), Vec3::Y, engine_core::MaterialKind::Concrete),
-                    (Vec3::new(-0.45, 0.04, -10.7), Vec3::Y, engine_core::MaterialKind::Concrete),
-                    (Vec3::new(0.60, 0.62, -9.9), Vec3::new(0.0, 0.25, -0.97), engine_core::MaterialKind::Metal),
+                    (
+                        Vec3::new(-0.2, 0.04, -10.4),
+                        Vec3::Y,
+                        engine_core::MaterialKind::Concrete,
+                    ),
+                    (
+                        Vec3::new(0.15, 0.04, -10.1),
+                        Vec3::Y,
+                        engine_core::MaterialKind::Concrete,
+                    ),
+                    (
+                        Vec3::new(-0.45, 0.04, -10.7),
+                        Vec3::Y,
+                        engine_core::MaterialKind::Concrete,
+                    ),
+                    (
+                        Vec3::new(0.60, 0.62, -9.9),
+                        Vec3::new(0.0, 0.25, -0.97),
+                        engine_core::MaterialKind::Metal,
+                    ),
                 ] {
                     self.ballistics.spawn_bullet_hole(pos, nrm, mat, 0.14);
-                    self.ballistics.spawn_sparks(pos + nrm * 0.04, Vec3::new(2.0, 1.5, 0.55), 10);
+                    self.ballistics
+                        .spawn_sparks(pos + nrm * 0.04, Vec3::new(2.0, 1.5, 0.55), 10);
                 }
             }
             if self.test_bullet_time && self.warmup_frames == 2 {
@@ -1235,10 +1767,25 @@ impl GameApp {
                 }
             }
             if self.test_bullet_time && self.warmup_frames == 6 {
-                self.ballistics.spawn_bullet(Vec3::new(-0.3, 1.48, -40.5), Vec3::new(-0.15, -0.01, 1.0).normalize(), WeaponKind::Ak47, true);
-                self.ballistics.spawn_bullet(Vec3::new(0.4, 1.42, -39.5), Vec3::new(0.18, 0.0, 1.0).normalize(), WeaponKind::Ak47, true);
+                self.ballistics.spawn_bullet(
+                    Vec3::new(-0.3, 1.48, -40.5),
+                    Vec3::new(-0.15, -0.01, 1.0).normalize(),
+                    WeaponKind::Ak47,
+                    true,
+                );
+                self.ballistics.spawn_bullet(
+                    Vec3::new(0.4, 1.42, -39.5),
+                    Vec3::new(0.18, 0.0, 1.0).normalize(),
+                    WeaponKind::Ak47,
+                    true,
+                );
             }
-            let needed = if self.screenshot_pose.is_some() || self.test_shatter || self.test_bullet_time { 18 } else { 4 };
+            let needed =
+                if self.screenshot_pose.is_some() || self.test_shatter || self.test_bullet_time {
+                    18
+                } else {
+                    4
+                };
             if self.warmup_frames >= needed {
                 renderer.capture_frame_png(
                     &cam,
@@ -1268,16 +1815,34 @@ impl ApplicationHandler for GameApp {
         let win = Arc::new(event_loop.create_window(attrs).expect("create window"));
         let ctx = RenderContext::new(win.clone());
         let mut renderer = Renderer::new(ctx);
-        let map = load_initial_map(&mut renderer, &mut self.physics, &mut self.destruction, &mut self.match_state);
-        let sul_tpl = RiggedCharacter::load(&mut renderer, Path::new("assets/characters/sul_rigged.glb"));
-        let bot_robot = RiggedCharacter::load(&mut renderer, Path::new("assets/characters/ai_robot_rigged.glb"));
-        let bot_ninja = RiggedCharacter::load(&mut renderer, Path::new("assets/characters/cyber_ninja_rigged.glb"));
+        let map = load_initial_map(
+            &mut renderer,
+            &mut self.physics,
+            &mut self.destruction,
+            &mut self.match_state,
+        );
+        let sul_tpl =
+            RiggedCharacter::load(&mut renderer, Path::new("assets/characters/sul_rigged.glb"));
+        let bot_robot = RiggedCharacter::load(
+            &mut renderer,
+            Path::new("assets/characters/ai_robot_rigged.glb"),
+        );
+        let bot_ninja = RiggedCharacter::load(
+            &mut renderer,
+            Path::new("assets/characters/cyber_ninja_rigged.glb"),
+        );
         self.character_rig = sul_tpl.as_ref().map(|r| r.instantiate(&mut renderer));
         let mut rng = rand::rng();
         let flip = rng.random_range(0..2usize);
         for (i, bot) in self.bots.iter_mut().enumerate() {
             let pick = match (&bot_robot, &bot_ninja) {
-                (Some(r), Some(n)) => if (i + flip) % 2 == 0 { Some(r) } else { Some(n) },
+                (Some(r), Some(n)) => {
+                    if (i + flip) % 2 == 0 {
+                        Some(r)
+                    } else {
+                        Some(n)
+                    }
+                }
                 (Some(r), None) => Some(r),
                 (None, Some(n)) => Some(n),
                 (None, None) => None,
@@ -1294,7 +1859,10 @@ impl ApplicationHandler for GameApp {
         if self.match_state.map_name == "HK CYBERPUNK" {
             self.audio.play_2d(SoundId::CityAmbience, -26.0);
         }
-        win.set_title(&format!("GTCSA — Cyberpunk Third-Person Tactical Shooter (Rust + wgpu | {})", self.match_state.map_name));
+        win.set_title(&format!(
+            "GTCSA — Cyberpunk Third-Person Tactical Shooter (Rust + wgpu | {})",
+            self.match_state.map_name
+        ));
         self.player.respawn(map.spawn_ct);
         let dir_to_t = map.spawn_t - map.spawn_ct;
         self.player.yaw = (-dir_to_t.x).atan2(-dir_to_t.z);
@@ -1307,6 +1875,7 @@ impl ApplicationHandler for GameApp {
         self.window = Some(win);
         self.renderer = Some(renderer);
         self.map = Some(map);
+        self.setup_mode_world();
         self.toggle_cursor_lock(true);
     }
 
@@ -1331,15 +1900,21 @@ impl ApplicationHandler for GameApp {
                                 self.lobby_focus_code = !self.lobby_focus_code;
                                 return;
                             }
-                            KeyCode::Digit1 if !self.lobby_focus_code || self.lobby_code.len() == 4 => {
+                            KeyCode::Digit1
+                                if !self.lobby_focus_code || self.lobby_code.len() == 4 =>
+                            {
                                 self.select_local_character(CharacterChoice::Sul);
                                 return;
                             }
-                            KeyCode::Digit2 if !self.lobby_focus_code || self.lobby_code.len() == 4 => {
+                            KeyCode::Digit2
+                                if !self.lobby_focus_code || self.lobby_code.len() == 4 =>
+                            {
                                 self.select_local_character(CharacterChoice::Botty);
                                 return;
                             }
-                            KeyCode::Digit3 if !self.lobby_focus_code || self.lobby_code.len() == 4 => {
+                            KeyCode::Digit3
+                                if !self.lobby_focus_code || self.lobby_code.len() == 4 =>
+                            {
                                 self.select_local_character(CharacterChoice::Ninja);
                                 return;
                             }
@@ -1373,7 +1948,11 @@ impl ApplicationHandler for GameApp {
                                             if ch.is_ascii_digit() && self.lobby_code.len() < 4 {
                                                 self.lobby_code.push(ch);
                                             }
-                                        } else if (ch.is_ascii_alphanumeric() || ch == '_' || ch == '-') && self.lobby_username.len() < 16 {
+                                        } else if (ch.is_ascii_alphanumeric()
+                                            || ch == '_'
+                                            || ch == '-')
+                                            && self.lobby_username.len() < 16
+                                        {
                                             self.lobby_username.push(ch);
                                         }
                                     }
@@ -1392,7 +1971,10 @@ impl ApplicationHandler for GameApp {
                 }
             }
             WindowEvent::MouseInput { state, button, .. } => {
-                if state == ElementState::Pressed && !self.match_state.buy_menu_open && !self.lobby_open {
+                if state == ElementState::Pressed
+                    && !self.match_state.buy_menu_open
+                    && !self.lobby_open
+                {
                     if !self.input.cursor_locked {
                         self.toggle_cursor_lock(true);
                     }
@@ -1422,7 +2004,12 @@ impl ApplicationHandler for GameApp {
         }
     }
 
-    fn device_event(&mut self, _event_loop: &ActiveEventLoop, _device_id: winit::event::DeviceId, event: DeviceEvent) {
+    fn device_event(
+        &mut self,
+        _event_loop: &ActiveEventLoop,
+        _device_id: winit::event::DeviceId,
+        event: DeviceEvent,
+    ) {
         if let DeviceEvent::MouseMotion { delta } = event {
             self.input.on_mouse_motion(delta.0, delta.1);
         }
@@ -1446,7 +2033,9 @@ fn load_initial_map(
         } else if args[i] == "--map-scale" && i + 1 < args.len() {
             explicit_scale = args[i + 1].parse::<f32>().ok();
             i += 2;
-        } else if !args[i].starts_with('-') && (args[i].ends_with(".gltf") || args[i].ends_with(".glb")) {
+        } else if !args[i].starts_with('-')
+            && (args[i].ends_with(".gltf") || args[i].ends_with(".glb"))
+        {
             map_path = Some(args[i].clone());
             i += 1;
         } else {
@@ -1477,7 +2066,10 @@ fn load_initial_map(
                 if p.to_lowercase().contains("night") {
                     match_state.auto_daylight = false;
                 }
-                if let Some(stem) = std::path::Path::new(&p).file_stem().and_then(|s| s.to_str()) {
+                if let Some(stem) = std::path::Path::new(&p)
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                {
                     match_state.map_name = stem.replace('_', " ").to_ascii_uppercase();
                 }
                 println!("Loaded CS2 map from {p}");

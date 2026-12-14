@@ -1,6 +1,7 @@
 use glam::{Mat4, Vec3};
+use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum WeaponKind {
     Ak47,
     M4A4,
@@ -239,7 +240,10 @@ pub fn viewmodel_matrix(
     let bob_x = walk_phase.sin() * 0.012;
     let bob_y = (walk_phase * 2.0).cos() * 0.008;
     let (local_offset, vm_scale) = match kind {
-        WeaponKind::Knife | WeaponKind::HeGrenade | WeaponKind::SmokeGrenade | WeaponKind::Flashbang => (
+        WeaponKind::Knife
+        | WeaponKind::HeGrenade
+        | WeaponKind::SmokeGrenade
+        | WeaponKind::Flashbang => (
             Vec3::new(0.17 + bob_x, -0.17 + bob_y, -0.27 + recoil_kick * 0.06),
             1.28,
         ),
