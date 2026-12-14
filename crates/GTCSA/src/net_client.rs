@@ -6,11 +6,36 @@ use tungstenite::{Message, WebSocket};
 
 pub const DEFAULT_SFU_URL: &str = "wss://gtcsa-sfu.econote.workers.dev";
 
+#[cfg(test)]
+mod character_choice_tests {
+    use super::CharacterChoice;
+
+    #[test]
+    fn character_choices_round_trip_through_wire_strings() {
+        for ch in [
+            CharacterChoice::Sul,
+            CharacterChoice::Botty,
+            CharacterChoice::Ninja,
+            CharacterChoice::Swat,
+            CharacterChoice::SciFi,
+            CharacterChoice::Punk,
+        ] {
+            assert_eq!(CharacterChoice::from_str(ch.as_str()), ch);
+            assert!(!ch.display_name().is_empty());
+        }
+        assert_eq!(CharacterChoice::from_str("sci-fi"), CharacterChoice::SciFi);
+        assert_eq!(CharacterChoice::from_str("unknown"), CharacterChoice::Sul);
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CharacterChoice {
     Sul,
     Botty,
     Ninja,
+    Swat,
+    SciFi,
+    Punk,
 }
 
 impl CharacterChoice {
@@ -19,6 +44,9 @@ impl CharacterChoice {
             Self::Sul => "sul",
             Self::Botty => "botty",
             Self::Ninja => "ninja",
+            Self::Swat => "swat",
+            Self::SciFi => "scifi",
+            Self::Punk => "punk",
         }
     }
 
@@ -27,6 +55,9 @@ impl CharacterChoice {
             Self::Sul => "Sul",
             Self::Botty => "Botty",
             Self::Ninja => "Ninja",
+            Self::Swat => "Swat",
+            Self::SciFi => "Sci-Fi",
+            Self::Punk => "Punk",
         }
     }
 
@@ -34,6 +65,9 @@ impl CharacterChoice {
         match s.trim().to_ascii_lowercase().as_str() {
             "botty" => Self::Botty,
             "ninja" => Self::Ninja,
+            "swat" => Self::Swat,
+            "scifi" | "sci-fi" => Self::SciFi,
+            "punk" => Self::Punk,
             _ => Self::Sul,
         }
     }

@@ -12,7 +12,8 @@
 
 - **Third-Person Character & Tactical AI Bots**
   - 1.8m rigged GLB player character (`sul_rigged.glb`) with procedural 17-bone AnimGraph2-inspired locomotion: 3-tier gait (`Alt` Walk / Run / `Shift` Sprint), pre-jump anticipation & velocity-driven aerial poses, crouch IK, upper-body aim/eye-line gun alignment, and live contact/directional shadows.
-  - Randomly spawned rigged enemy bots (`ai_robot_rigged.glb`, `cyber_ninja_rigged.glb`) with tactical pathing, cover/combat behavior, armor/headshot hitboxes, **limb dismemberment on hit**, and **full-body physics shattering on death** (debris fades after 10s).
+  - Six selectable rigged characters (`Sul`, `Botty`, `Ninja`, `Swat`, `Sci-Fi`, `Punk`) chosen with `[1]`–`[6]` in the multiplayer lobby; the same templates are distributed across enemy bots.
+  - Randomly spawned rigged enemy bots (`ai_robot_rigged.glb`, `cyber_ninja_rigged.glb`, `swat_rigged.glb`, `scifi_rigged.glb`, `punk_rigged.glb`) with tactical pathing, cover/combat behavior, armor/headshot hitboxes, **limb dismemberment on hit**, and **full-body physics shattering on death** (debris fades after 10s).
 
 - **Bullet Time (`Tab`)**
   - Hold `Tab` to slow simulation time by **10×** (`0.1×` speed), tighten third-person camera zoom, desaturate non-target scenery while highlighting enemy silhouettes, boost aim accuracy to crouch precision, and track physical bullet tracers in flight.

@@ -4,7 +4,7 @@ export interface Env {
   LOBBY_ROOM: DurableObjectNamespace<LobbyRoom>;
 }
 
-const VALID_CHARS = new Set(["sul", "botty", "ninja"]);
+const VALID_CHARS = new Set(["sul", "botty", "ninja", "swat", "scifi", "punk"]);
 
 interface PeerMeta {
   id: number;
@@ -40,7 +40,7 @@ export class LobbyRoom extends DurableObject<Env> {
       return new Response("Username is required", { status: 400 });
     }
     if (!VALID_CHARS.has(charRaw)) {
-      return new Response("Character must be sul, botty, or ninja", { status: 400 });
+      return new Response("Character must be sul, botty, ninja, swat, scifi, or punk", { status: 400 });
     }
 
     const pair = new WebSocketPair();

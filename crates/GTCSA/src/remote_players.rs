@@ -15,6 +15,9 @@ pub struct CharacterTemplates {
     pub sul: Option<RiggedCharacter>,
     pub botty: Option<RiggedCharacter>,
     pub ninja: Option<RiggedCharacter>,
+    pub swat: Option<RiggedCharacter>,
+    pub scifi: Option<RiggedCharacter>,
+    pub punk: Option<RiggedCharacter>,
 }
 
 impl CharacterTemplates {
@@ -23,6 +26,9 @@ impl CharacterTemplates {
             CharacterChoice::Sul => self.sul.as_ref(),
             CharacterChoice::Botty => self.botty.as_ref(),
             CharacterChoice::Ninja => self.ninja.as_ref(),
+            CharacterChoice::Swat => self.swat.as_ref(),
+            CharacterChoice::SciFi => self.scifi.as_ref(),
+            CharacterChoice::Punk => self.punk.as_ref(),
         };
         src.map(|r| r.instantiate(renderer))
     }

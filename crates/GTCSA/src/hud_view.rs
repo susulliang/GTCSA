@@ -40,6 +40,14 @@ pub fn build_hud(
     let cx = w * 0.5;
     let cy = h * 0.5;
 
+    // The lobby is a modal overlay: skip the busy in-game HUD so its many text
+    // quads do not exhaust the fixed HUD vertex buffer before the 6th card.
+    if lobby.open {
+        hud.push_rect(0.0, 0.0, w, h, [0.02, 0.03, 0.05, 0.45]);
+        push_lobby_overlay(hud, size, lobby);
+        return;
+    }
+
     // 1. Dynamic CS Crosshair (or AWP Scope overlay)
     if player.scoped {
         hud.push_rect(0.0, cy - 1.0, w, 2.0, [0.05, 0.05, 0.05, 0.9]);
@@ -244,62 +252,70 @@ pub fn build_hud(
         hud.push_text(22.0, 171.0, 1.6, "[M] MULTIPLAYER LOBBY", [0.75, 0.85, 0.98, 0.95]);
     }
 
-    // 11. Multiplayer Lobby & Character Select Overlay [M]
-    if lobby.open {
-        let bw = 520.0;
-        let bh = 370.0;
-        let bx = cx - bw * 0.5;
-        let by = cy - bh * 0.5;
-        hud.push_rect(bx, by, bw, bh, [0.04, 0.06, 0.10, 0.94]);
-        hud.push_text(bx + 24.0, by + 20.0, 2.3, "GTCSA MULTIPLAYER LOBBY [M TO CLOSE]", [1.0, 0.85, 0.3, 1.0]);
+}
 
-        // Username field
-        let u_bg = if !lobby.focus_code { [0.12, 0.20, 0.30, 0.95] } else { [0.08, 0.11, 0.16, 0.90] };
-        hud.push_text(bx + 24.0, by + 64.0, 1.8, "USERNAME (REQUIRED):", [0.80, 0.88, 0.96, 1.0]);
-        hud.push_rect(bx + 24.0, by + 88.0, 240.0, 32.0, u_bg);
-        let u_disp = if !lobby.focus_code { format!("{}_", lobby.username) } else { lobby.username.to_string() };
-        hud.push_text(bx + 34.0, by + 96.0, 2.0, &u_disp, [1.0, 1.0, 1.0, 1.0]);
+fn push_lobby_overlay(hud: &mut Hud2d, size: (u32, u32), lobby: &LobbyHudState<'_>) {
+    let w = size.0 as f32;
+    let h = size.1 as f32;
+    let cx = w * 0.5;
+    let cy = h * 0.5;
+    let bw = 520.0;
+    let bh = 380.0;
+    let bx = cx - bw * 0.5;
+    let by = cy - bh * 0.5;
+    hud.push_rect(bx, by, bw, bh, [0.04, 0.06, 0.10, 0.94]);
+    hud.push_text(bx + 24.0, by + 20.0, 2.3, "GTCSA MULTIPLAYER LOBBY [M TO CLOSE]", [1.0, 0.85, 0.3, 1.0]);
 
-        // 4-Digit Lobby ID field
-        let c_bg = if lobby.focus_code { [0.12, 0.20, 0.30, 0.95] } else { [0.08, 0.11, 0.16, 0.90] };
-        hud.push_text(bx + 290.0, by + 64.0, 1.8, "4-DIGIT LOBBY ID:", [0.80, 0.88, 0.96, 1.0]);
-        hud.push_rect(bx + 290.0, by + 88.0, 190.0, 32.0, c_bg);
-        let c_disp = if lobby.focus_code { format!("{}_", lobby.lobby_code) } else { lobby.lobby_code.to_string() };
-        hud.push_text(bx + 300.0, by + 96.0, 2.0, &c_disp, [0.45, 0.95, 0.72, 1.0]);
-        hud.push_text(bx + 24.0, by + 130.0, 1.5, "[TAB] SWITCH FIELD   [BACKSPACE] DELETE", [0.60, 0.70, 0.82, 1.0]);
+    // Username field
+    let u_bg = if !lobby.focus_code { [0.12, 0.20, 0.30, 0.95] } else { [0.08, 0.11, 0.16, 0.90] };
+    hud.push_text(bx + 24.0, by + 64.0, 1.8, "USERNAME (REQUIRED):", [0.80, 0.88, 0.96, 1.0]);
+    hud.push_rect(bx + 24.0, by + 88.0, 240.0, 32.0, u_bg);
+    let u_disp = if !lobby.focus_code { format!("{}_", lobby.username) } else { lobby.username.to_string() };
+    hud.push_text(bx + 34.0, by + 96.0, 2.0, &u_disp, [1.0, 1.0, 1.0, 1.0]);
 
-        // Character Select (Required)
-        hud.push_text(bx + 24.0, by + 168.0, 1.9, "CHOOSE CHARACTER (REQUIRED):", [1.0, 0.85, 0.3, 1.0]);
-        let chars = [
-            ("[1] SUL", CharacterChoice::Sul),
-            ("[2] BOTTY", CharacterChoice::Botty),
-            ("[3] NINJA", CharacterChoice::Ninja),
-        ];
-        for (idx, (label, ch)) in chars.iter().enumerate() {
-            let selected = lobby.selected_char == Some(*ch);
-            let card_x = bx + 24.0 + idx as f32 * 160.0;
-            let card_col = if selected { [0.16, 0.42, 0.28, 0.96] } else { [0.09, 0.12, 0.18, 0.90] };
-            let txt_col = if selected { [0.55, 1.0, 0.72, 1.0] } else { [0.88, 0.92, 0.98, 1.0] };
-            hud.push_rect(card_x, by + 198.0, 148.0, 44.0, card_col);
-            hud.push_text(card_x + 14.0, by + 212.0, 2.0, label, txt_col);
-        }
+    // 4-Digit Lobby ID field
+    let c_bg = if lobby.focus_code { [0.12, 0.20, 0.30, 0.95] } else { [0.08, 0.11, 0.16, 0.90] };
+    hud.push_text(bx + 290.0, by + 64.0, 1.8, "4-DIGIT LOBBY ID:", [0.80, 0.88, 0.96, 1.0]);
+    hud.push_rect(bx + 290.0, by + 88.0, 190.0, 32.0, c_bg);
+    let c_disp = if lobby.focus_code { format!("{}_", lobby.lobby_code) } else { lobby.lobby_code.to_string() };
+    hud.push_text(bx + 300.0, by + 96.0, 2.0, &c_disp, [0.45, 0.95, 0.72, 1.0]);
+    hud.push_text(bx + 24.0, by + 130.0, 1.5, "[TAB] SWITCH FIELD   [BACKSPACE] DELETE", [0.60, 0.70, 0.82, 1.0]);
 
-        // Action prompt & status
-        let ready = !lobby.username.trim().is_empty()
-            && lobby.lobby_code.len() == 4
-            && lobby.lobby_code.chars().all(|c| c.is_ascii_digit())
-            && lobby.selected_char.is_some();
-        let action_line = if lobby.connected {
-            format!("CONNECTED TO LOBBY #{}   [ENTER] REJOIN   [D] DISCONNECT", lobby.lobby_code)
-        } else if ready {
-            format!("PRESS [ENTER] TO JOIN LOBBY #{}", lobby.lobby_code)
-        } else {
-            "ENTER USERNAME, 4-DIGIT ID, AND PICK [1/2/3] CHARACTER".to_string()
-        };
-        let act_col = if ready || lobby.connected { [0.45, 0.95, 0.65, 1.0] } else { [1.0, 0.65, 0.35, 1.0] };
-        hud.push_text(bx + 24.0, by + 266.0, 1.8, &action_line, act_col);
-        if !lobby.status.is_empty() {
-            hud.push_text(bx + 24.0, by + 300.0, 1.6, lobby.status, [0.85, 0.90, 0.98, 1.0]);
-        }
+    // Character Select (Required)
+    hud.push_text(bx + 24.0, by + 168.0, 1.9, "CHOOSE CHARACTER (REQUIRED):", [1.0, 0.85, 0.3, 1.0]);
+    let chars = [
+        ("[1] SUL", CharacterChoice::Sul),
+        ("[2] BOTTY", CharacterChoice::Botty),
+        ("[3] NINJA", CharacterChoice::Ninja),
+        ("[4] SWAT", CharacterChoice::Swat),
+        ("[5] SCI-FI", CharacterChoice::SciFi),
+        ("[6] PUNK", CharacterChoice::Punk),
+    ];
+    for (idx, (label, ch)) in chars.iter().enumerate() {
+        let selected = lobby.selected_char == Some(*ch);
+        let card_x = bx + 24.0 + (idx % 3) as f32 * 160.0;
+        let card_y = by + 194.0 + (idx / 3) as f32 * 46.0;
+        let card_col = if selected { [0.16, 0.42, 0.28, 0.96] } else { [0.09, 0.12, 0.18, 0.90] };
+        let txt_col = if selected { [0.55, 1.0, 0.72, 1.0] } else { [0.88, 0.92, 0.98, 1.0] };
+        hud.push_rect(card_x, card_y, 148.0, 40.0, card_col);
+        hud.push_text(card_x + 14.0, card_y + 13.0, 2.0, label, txt_col);
+    }
+
+    // Action prompt & status
+    let ready = !lobby.username.trim().is_empty()
+        && lobby.lobby_code.len() == 4
+        && lobby.lobby_code.chars().all(|c| c.is_ascii_digit())
+        && lobby.selected_char.is_some();
+    let action_line = if lobby.connected {
+        format!("CONNECTED TO LOBBY #{}   [ENTER] REJOIN   [D] DISCONNECT", lobby.lobby_code)
+    } else if ready {
+        format!("PRESS [ENTER] TO JOIN LOBBY #{}", lobby.lobby_code)
+    } else {
+        "ENTER USERNAME, 4-DIGIT ID, AND PICK [1]-[6] CHARACTER".to_string()
+    };
+    let act_col = if ready || lobby.connected { [0.45, 0.95, 0.65, 1.0] } else { [1.0, 0.65, 0.35, 1.0] };
+    hud.push_text(bx + 24.0, by + 292.0, 1.8, &action_line, act_col);
+    if !lobby.status.is_empty() {
+        hud.push_text(bx + 24.0, by + 326.0, 1.6, lobby.status, [0.85, 0.90, 0.98, 1.0]);
     }
 }

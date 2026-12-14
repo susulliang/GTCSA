@@ -21,5 +21,23 @@ All external assets downloaded for **CS3** are licensed under Creative Commons Z
 - `assets/models/ammo_box/` — Poly Haven (`ammo_box`, CC0)
 - `assets/models/caged_hanging_light/` — Poly Haven (`caged_hanging_light`, CC0)
 
+## Rigged Characters (glTF 2.0) — Quaternius (CC0 1.0)
+Converted to the CS3 17-bone AnimGraph skeleton with `tools/retarget_character.py`
+(source joints collapsed onto the canonical bones, source flat material colors baked
+into small palette PNGs). Only the converted `*_rigged.glb` files are committed.
+
+- `assets/characters/swat_rigged.glb` — Quaternius **Ultimate Modular Men Pack**, `Swat` (CC0 1.0)
+  - Upstream: https://quaternius.com/packs/ultimatemodularcharacters.html
+  - Direct download used: https://github.com/trebeljahr/quaternius-showcase (`public/glb/modular_men/Swat.glb`; the mirror keeps the upstream CC0 license, see its `LICENSES.md`)
+- `assets/characters/scifi_rigged.glb` — Quaternius **Ultimate Modular Women Pack**, `SciFi` (CC0 1.0)
+  - Upstream: https://quaternius.com/packs/ultimatemodularwomen.html
+  - Direct download used: https://github.com/trebeljahr/quaternius-showcase (`public/glb/modular_women/SciFi.glb`; CC0 per mirror `LICENSES.md`)
+- `assets/characters/punk_rigged.glb` — Quaternius **Ultimate Modular Men Pack**, `Punk` (CC0 1.0)
+  - Upstream: https://quaternius.com/packs/ultimatemodularcharacters.html
+  - Direct download used: https://github.com/trebeljahr/quaternius-showcase (`public/glb/modular_men/Punk.glb`; CC0 per mirror `LICENSES.md`)
+
+The pre-existing `sul_rigged.glb`, `ai_robot_rigged.glb`, and `cyber_ninja_rigged.glb`
+are unchanged by this addition.
+
 ## Audio
 - Procedural PCM sound effects synthesized in `engine_audio::synth` (engine-native, CC0/MIT).

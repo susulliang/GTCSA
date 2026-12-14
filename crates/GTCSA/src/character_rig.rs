@@ -845,4 +845,43 @@ mod tests {
             assert!((sum - 1.0).abs() < 1e-3, "weights must sum to 1.0, got {sum}");
         }
     }
+
+    #[test]
+    fn converted_cc0_characters_match_cs3_17_bone_contract() {
+        let expected = [
+            "Hips", "Spine", "Chest", "Neck", "Head",
+            "UpperArmL", "ForeArmL", "HandL", "UpperArmR", "ForeArmR", "HandR",
+            "ThighL", "ShinL", "ThighR", "ShinR", "FootL", "FootR",
+        ];
+        for name in ["swat", "scifi", "punk"] {
+            let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join(format!("../../assets/characters/{name}_rigged.glb"));
+            let (doc, buffers, imgs) = gltf::import(&path)
+                .unwrap_or_else(|e| panic!("load {name}_rigged.glb: {e}"));
+            assert_eq!(doc.skins().count(), 1, "{name}: one skin");
+            let skin = doc.skins().next().unwrap();
+            let joints: Vec<&str> = skin.joints().map(|j| j.name().unwrap_or("")).collect();
+            assert_eq!(joints, expected, "{name}: canonical joint order");
+            assert_eq!(doc.meshes().count(), 1, "{name}: one mesh");
+            assert_eq!(imgs.len(), 2, "{name}: palette albedo + metal/rough images");
+
+            let prim = doc.meshes().next().unwrap().primitives().next().unwrap();
+            let reader = prim.reader(|b| Some(&buffers[b.index()]));
+            let mut min_y = f32::MAX;
+            let mut max_y = f32::MIN;
+            for p in reader.read_positions().unwrap() {
+                min_y = min_y.min(p[1]);
+                max_y = max_y.max(p[1]);
+            }
+            assert!(min_y.abs() < 0.01, "{name}: feet near y=0, got {min_y}");
+            assert!((max_y - 1.80).abs() < 0.02, "{name}: 1.80m tall, got {max_y}");
+            for w in reader.read_weights(0).unwrap().into_f32() {
+                let sum = w[0] + w[1] + w[2] + w[3];
+                assert!((sum - 1.0).abs() < 1e-3, "{name}: weights sum to 1, got {sum}");
+            }
+            for j in reader.read_joints(0).unwrap().into_u16() {
+                assert!(j.iter().all(|&b| (b as usize) < BONE_COUNT), "{name}: joint index in range");
+            }
+        }
+    }
 }
