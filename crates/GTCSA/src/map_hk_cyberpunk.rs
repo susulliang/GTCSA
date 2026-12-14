@@ -24,6 +24,8 @@ mod v021;
 #[path = "map_hk_v022_gta_anchors.rs"]
 #[allow(dead_code)]
 pub(crate) mod v022_gta_anchors;
+#[path = "map_hk_v022_gta_interiors.rs"]
+mod v022_interiors;
 
 /// Named extraction anchors (Mid-Levels Helipad / Star Ferry Pier Tunnel / MTR Emergency Exit).
 #[allow(unused_imports)]
@@ -2333,6 +2335,8 @@ pub fn build_hk_cyberpunk_map(
         v021::build_midlevels(&mut ctx);
         v021::build_queens_road_lkf(&mut ctx);
         v021::build_gta_venue_dressing(&mut ctx);
+        // Phase 3b: walkable interiors + route furniture on the Phase 3a anchors.
+        v022_interiors::build_gta_interiors(&mut ctx);
         v021::log_anchor_catalogue();
         v021::log_gta_anchor_catalogue();
     }
@@ -2412,6 +2416,30 @@ pub fn build_hk_cyberpunk_map(
     // raid containers have diegetic geometry.
     add_loot_anchor_props(renderer, &mut prop_visuals);
 
+    // Bot patrol graph: the v0.2.1 street waypoints plus the Phase 3b interior
+    // and route points, so bots can walk the new venues.
+    let mut bot_waypoints: Vec<Vec3> = vec![
+        Vec3::new(-2.0, 0.2, -12.0),
+        Vec3::new(-34.0, 0.2, -12.0),
+        Vec3::new(-28.0, 0.2, 26.0),
+        Vec3::new(0.0, 0.2, 26.0),
+        Vec3::new(28.0, 0.2, 26.0),
+        Vec3::new(28.0, 0.2, 8.5),
+        Vec3::new(34.0, 0.2, -12.0),
+        Vec3::new(-27.0, 0.2, -2.0),
+        Vec3::new(27.0, 0.2, -2.0),
+        Vec3::new(-18.0, 0.2, -12.0),
+        Vec3::new(18.0, 0.2, -12.0),
+        Vec3::new(-28.0, 0.2, 6.0),
+        Vec3::new(0.0, 0.2, 8.0),
+        Vec3::new(0.0, 0.2, -30.0),
+    ];
+    bot_waypoints.extend(v022_interiors::bot_waypoints());
+    eprintln!(
+        "[HK v0.2.2 GTA] bot waypoints {} street + new interiors",
+        bot_waypoints.len()
+    );
+
     DeSnowMap {
         assets,
         static_boxes,
@@ -2423,22 +2451,7 @@ pub fn build_hk_cyberpunk_map(
         bomb_sites: [Vec3::new(-28.0, 0.2, 6.0), Vec3::new(28.0, 0.2, 8.5)],
         spawn_ct: Vec3::new(-0.8, 0.25, -42.0),
         spawn_t: Vec3::new(0.4, 0.25, 42.0),
-        bot_waypoints: vec![
-            Vec3::new(-2.0, 0.2, -12.0),
-            Vec3::new(-34.0, 0.2, -12.0),
-            Vec3::new(-28.0, 0.2, 26.0),
-            Vec3::new(0.0, 0.2, 26.0),
-            Vec3::new(28.0, 0.2, 26.0),
-            Vec3::new(28.0, 0.2, 8.5),
-            Vec3::new(34.0, 0.2, -12.0),
-            Vec3::new(-27.0, 0.2, -2.0),
-            Vec3::new(27.0, 0.2, -2.0),
-            Vec3::new(-18.0, 0.2, -12.0),
-            Vec3::new(18.0, 0.2, -12.0),
-            Vec3::new(-28.0, 0.2, 6.0),
-            Vec3::new(0.0, 0.2, 8.0),
-            Vec3::new(0.0, 0.2, -30.0),
-        ],
+        bot_waypoints,
     }
 }
 

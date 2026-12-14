@@ -40,7 +40,7 @@ pub(super) struct DistrictCtx<'a> {
 }
 
 impl<'a> DistrictCtx<'a> {
-    fn solid(
+    pub(super) fn solid(
         &mut self,
         center: Vec3,
         half: Vec3,
@@ -66,7 +66,7 @@ impl<'a> DistrictCtx<'a> {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn destruct(
+    pub(super) fn destruct(
         &mut self,
         center: Vec3,
         half: Vec3,
@@ -94,15 +94,15 @@ impl<'a> DistrictCtx<'a> {
         );
     }
 
-    fn prim_d(&mut self, cpu: &CpuMesh, mat: MaterialKind, mat_id: usize, model: Mat4, tint: Vec3) {
+    pub(super) fn prim_d(&mut self, cpu: &CpuMesh, mat: MaterialKind, mat_id: usize, model: Mat4, tint: Vec3) {
         self.batcher.push_destructible(cpu, mat, mat_id, model, tint);
     }
 
-    fn prim_s(&mut self, cpu: &CpuMesh, mat_id: usize, model: Mat4, tint: Vec3) {
+    pub(super) fn prim_s(&mut self, cpu: &CpuMesh, mat_id: usize, model: Mat4, tint: Vec3) {
         self.batcher.push_static(cpu, mat_id, model, tint);
     }
 
-    fn lamp(&mut self, pos: Vec3, radius: f32, color: Vec3, intensity: f32) {
+    pub(super) fn lamp(&mut self, pos: Vec3, radius: f32, color: Vec3, intensity: f32) {
         if self.map_lamps.len() < 64 {
             self.map_lamps.push(LocalLightGpu {
                 pos_radius: [pos.x, pos.y, pos.z, radius],
@@ -111,7 +111,7 @@ impl<'a> DistrictCtx<'a> {
         }
     }
 
-    fn stair(&mut self, start: Vec3, end: Vec3, width: f32, steps: usize) {
+    pub(super) fn stair(&mut self, start: Vec3, end: Vec3, width: f32, steps: usize) {
         add_stair_flight(
             self.physics,
             self.batcher,
@@ -125,10 +125,9 @@ impl<'a> DistrictCtx<'a> {
         );
     }
 
-    fn rail(&mut self, a: Vec3, b: Vec3) {
+    pub(super) fn rail(&mut self, a: Vec3, b: Vec3) {
         add_steel_guardrail(self.batcher, self.cyl_cpu, self.mats.dark_steel, a, b);
     }
-
     fn streetlamp(&mut self, pos: Vec3, dir_x: f32, cyan: bool) {
         add_cyber_streetlamp(
             self.batcher,
@@ -141,7 +140,7 @@ impl<'a> DistrictCtx<'a> {
         );
     }
 
-    fn indoor(&mut self, aabb: Aabb) {
+    pub(super) fn indoor(&mut self, aabb: Aabb) {
         self.indoor_zones.push(aabb);
     }
 }
@@ -162,7 +161,7 @@ fn facade_metrics(half: Vec2, fdir: Vec2) -> (f32, f32) {
 
 /// Horizontal wall on either the X or Z axis, split around door/bridge openings.
 #[allow(clippy::too_many_arguments)]
-fn wall_with_gaps(
+pub(super) fn wall_with_gaps(
     ctx: &mut DistrictCtx,
     along_x: bool,
     fixed: f32,
@@ -575,21 +574,46 @@ pub(super) fn colonial_stone_arch_bank(
     );
     let base = Mat4::from_translation(front) * rot_y(yaw);
 
+    // v0.2.2: the mass starts at 4.50 m so the ground floor is a real banking
+    // hall (Phase 3b furnishes it through the plinth-ring door on the north).
     ctx.solid(
-        Vec3::new(center_xz.x, height * 0.5, center_xz.y),
-        Vec3::new(half_xz.x, height * 0.5, half_xz.y),
+        Vec3::new(center_xz.x, (4.5 + height) * 0.5, center_xz.y),
+        Vec3::new(half_xz.x, (height - 4.5) * 0.5, half_xz.y),
         MaterialKind::Concrete,
         ctx.mats.concrete,
         stone,
         true,
     );
-    // Rusticated plinth.
+    // Rusticated plinth as a ring: north face keeps the entrance bay open and
+    // the south face carries the vault-annex doorway.
+    let (px0, px1, pz0, pz1) = (
+        center_xz.x - half_xz.x - 0.55,
+        center_xz.x + half_xz.x + 0.55,
+        center_xz.y - half_xz.y - 0.55,
+        center_xz.y + half_xz.y + 0.55,
+    );
+    wall_with_gaps(ctx, true, pz1 - 0.30, px0, px1, 0.0, 4.5, &[(center_xz.x - 3.0, center_xz.x + 3.0)], 0.60, ctx.mats.pavement, stone * 0.92);
+    wall_with_gaps(ctx, true, pz0 + 0.275, px0, px1, 0.0, 4.5, &[(center_xz.x - 1.8, center_xz.x + 0.4)], 0.55, ctx.mats.pavement, stone * 0.92);
+    for &(wx, w0, w1) in &[
+        (px0 + 0.275, pz0, pz1),
+        (px1 - 0.275, pz0, pz1),
+    ] {
+        ctx.solid(
+            Vec3::new(wx, 2.25, (w0 + w1) * 0.5),
+            Vec3::new(0.275, 2.25, (w1 - w0) * 0.5),
+            MaterialKind::Concrete,
+            ctx.mats.pavement,
+            stone * 0.92,
+            false,
+        );
+    }
+    // Hall floor slab (the plinth ring stays open at ground level).
     ctx.solid(
-        Vec3::new(center_xz.x, 2.25, center_xz.y),
-        Vec3::new(half_xz.x + 0.55, 2.25, half_xz.y + 0.55),
+        Vec3::new(center_xz.x, 0.10, center_xz.y),
+        Vec3::new(half_xz.x, 0.10, half_xz.y),
         MaterialKind::Concrete,
         ctx.mats.pavement,
-        stone * 0.92,
+        stone,
         false,
     );
 
@@ -932,6 +956,10 @@ pub(super) fn neon_wet_market_mall(
     face: Vec2,
     height: f32,
     sign_mat: usize,
+    // Bay indices left open (no roller shutter / counter) so a playable
+    // interior behind the arcade can be entered.  Phase 3b leaves the Des
+    // Voeux warehouse loading bay open through this list.
+    open_bays: &[usize],
 ) {
     let fdir = face.normalize_or_zero();
     let (edge, span) = facade_metrics(half_xz, fdir);
@@ -958,12 +986,15 @@ pub(super) fn neon_wet_market_mall(
     }
     for b in 0..bays {
         let lx = -span * 0.9 + (b as f32 + 0.5) * bay_w;
-        let shutter = base * Mat4::from_translation(Vec3::new(lx, 2.0, -0.35)) * Mat4::from_scale(Vec3::new(bay_w * 0.82, 3.8, 0.20));
-        ctx.prim_d(ctx.box_cpu, MaterialKind::Metal, ctx.mats.corrugated, shutter, Vec3::new(0.36, 0.38, 0.41));
         let sign = base
             * Mat4::from_translation(Vec3::new(lx, 4.35, 0.32))
             * Mat4::from_scale(Vec3::new(bay_w * 0.70, 0.72, 0.14));
         ctx.prim_d(ctx.sign_cpu, MaterialKind::Glass, sign_mat, sign, Vec3::new(2.6, 2.1, 1.5));
+        if open_bays.contains(&b) {
+            continue;
+        }
+        let shutter = base * Mat4::from_translation(Vec3::new(lx, 2.0, -0.35)) * Mat4::from_scale(Vec3::new(bay_w * 0.82, 3.8, 0.20));
+        ctx.prim_d(ctx.box_cpu, MaterialKind::Metal, ctx.mats.corrugated, shutter, Vec3::new(0.36, 0.38, 0.41));
         // Steel market counter + crates under the arcade.
         let counter = base * Mat4::from_translation(Vec3::new(lx, 0.72, 0.90)) * Mat4::from_scale(Vec3::new(bay_w * 0.62, 0.92, 1.0));
         ctx.prim_d(ctx.bevel_cpu, MaterialKind::Metal, ctx.mats.dark_steel, counter, Vec3::splat(0.62));
@@ -1188,10 +1219,10 @@ pub(super) fn build_des_voeux(ctx: &mut DistrictCtx) {
     // South-side civic blocks: colonial bank + glass tower + shophouse row.
     colonial_stone_arch_bank(ctx, Vec2::new(-62.0, -27.0), Vec2::new(13.0, 7.0), Vec2::Y, 20.0);
     glass_curtain_tower(ctx, Vec2::new(-86.0, -27.0), Vec2::new(4.5, 6.0), Vec2::Y, 46.0, ctx.mats.neon_cyber);
-    neon_wet_market_mall(ctx, Vec2::new(-44.0, -27.0), Vec2::new(5.0, 7.0), Vec2::Y, 16.0, ctx.mats.neon_market);
+    neon_wet_market_mall(ctx, Vec2::new(-44.0, -27.0), Vec2::new(5.0, 7.0), Vec2::Y, 16.0, ctx.mats.neon_market, &[1]);
     // North-side towers & tenements framing the tram canyon.
     brutalist_financial_tower(ctx, Vec2::new(-63.0, 12.0), Vec2::new(8.0, 8.0), -Vec2::Y, 44.0, ctx.mats.sign_billboard_1);
-    neon_wet_market_mall(ctx, Vec2::new(-83.0, 13.0), Vec2::new(6.5, 8.0), -Vec2::Y, 17.0, ctx.mats.neon_tea);
+    neon_wet_market_mall(ctx, Vec2::new(-83.0, 13.0), Vec2::new(6.5, 8.0), -Vec2::Y, 17.0, ctx.mats.neon_tea, &[]);
     post_war_tong_lau(ctx, Vec2::new(-51.0, 10.0), Vec2::new(3.4, 8.0), -Vec2::Y, 5, ctx.mats.neon_pawn, Vec3::new(0.3, 1.0, 0.6) * 2.8);
     post_war_tong_lau(ctx, Vec2::new(-51.0, 25.5), Vec2::new(4.0, 6.5), -Vec2::Y, 4, ctx.mats.neon_clinic, Vec3::new(1.0, 0.3, 0.7) * 2.6);
 
@@ -1370,12 +1401,14 @@ pub(super) fn build_midlevels(ctx: &mut DistrictCtx) {
         }
     }
 
-    // Roof with a stair hatch on the east strip.
+    // Roof with a stair hatch on the east strip, and a plant-room opening at
+    // z = -38.6..-32.4 that Phase 3b turns into the sunken relay shack.
     let hatch = (66.5f32, 69.5f32, -11.0f32, -6.0f32);
     for &(bx, bz, bhx, bhz) in &[
         (60.25f32, cz, 6.25f32, hz),
         (69.75, cz, 0.25, hz),
-        (68.0, -26.5, 1.5, 15.5),
+        (68.0, -40.3, 1.5, 1.7),
+        (68.0, -21.7, 1.5, 10.7),
     ] {
         ctx.solid(
             Vec3::new(bx, roof_y - 0.14, bz),
@@ -1638,7 +1671,7 @@ pub(super) fn build_queens_road_lkf(ctx: &mut DistrictCtx) {
     // Queen's Road blocks (west side / east side).
     brutalist_financial_tower(ctx, Vec2::new(-17.0, -51.0), Vec2::new(7.0, 4.5), Vec2::X, 38.0, ctx.mats.sign_billboard_2);
     glass_curtain_tower(ctx, Vec2::new(-17.0, -61.5), Vec2::new(7.0, 4.0), Vec2::X, 42.0, ctx.mats.neon_cyber);
-    neon_wet_market_mall(ctx, Vec2::new(-18.0, -84.0), Vec2::new(8.0, 6.0), Vec2::X, 16.0, ctx.mats.neon_market);
+    neon_wet_market_mall(ctx, Vec2::new(-18.0, -84.0), Vec2::new(8.0, 6.0), Vec2::X, 16.0, ctx.mats.neon_market, &[]);
     post_war_tong_lau(ctx, Vec2::new(16.5, -50.5), Vec2::new(6.0, 4.5), -Vec2::X, 5, ctx.mats.neon_tea, Vec3::new(1.0, 0.72, 0.22) * 2.8);
     post_war_tong_lau(ctx, Vec2::new(16.5, -61.0), Vec2::new(6.0, 4.0), -Vec2::X, 4, ctx.mats.neon_pawn, Vec3::new(0.25, 1.0, 0.55) * 2.7);
 
@@ -1654,8 +1687,9 @@ pub(super) fn build_queens_road_lkf(ctx: &mut DistrictCtx) {
         false,
     );
     // North retaining wall of the lane with neon shopfronts.  The Neon Dragon
-    // frontage occupies x = 9..15, so its two backing signs are skipped.
-    wall_with_gaps(ctx, true, -78.0, 8.0, 34.0, 0.0, 3.4, &[], 0.8, ctx.mats.concrete, Vec3::new(0.52, 0.52, 0.50));
+    // frontage occupies x = 9.2..16, so the wall opens there for the den door
+    // (Phase 3b) and its two backing signs are skipped.
+    wall_with_gaps(ctx, true, -78.0, 8.0, 34.0, 0.0, 3.4, &[(9.2, 16.0)], 0.8, ctx.mats.concrete, Vec3::new(0.52, 0.52, 0.50));
     for i in 0..6 {
         let x = 10.0 + i as f32 * 4.0;
         if (9.0..15.0).contains(&x) {
@@ -1903,89 +1937,12 @@ pub(super) fn build_queens_road_lkf(ctx: &mut DistrictCtx) {
     ctx.lamp(Vec3::new(24.0, 8.2, -102.0), 15.0, Vec3::new(1.0, 0.30, 0.52), 4.2);
 }
 
-/// Lightweight Phase 3a GTA venue dressing: marker / placeholder props only.
+/// Des Voeux warehouse contraband crates on the arcade pavement.
 ///
-/// The interaction rules stay in gameplay code; this function just makes the
-/// anchor-backed venues readable in the world (relay shack, garage bay, Neon
-/// Dragon frontage and warehouse contraband crates).
+/// Phase 3b (`map_hk_v022_gta_interiors`) now owns the relay shack, garage,
+/// Neon Dragon frontage and warehouse interiors, so this function only keeps
+/// the street-side crate props that the mission anchors point at.
 pub(super) fn build_gta_venue_dressing(ctx: &mut DistrictCtx) {
-    // Rooftop relay shack on the east mall roof strip (Zero-Nine's venue).
-    let relay = Vec3::new(68.0, 18.10, -34.0);
-    ctx.solid(
-        Vec3::new(relay.x, relay.y + 0.85, relay.z),
-        Vec3::new(1.1, 0.85, 1.1),
-        MaterialKind::Metal,
-        ctx.mats.dark_steel,
-        Vec3::splat(0.40),
-        false,
-    );
-    let relay_door = Mat4::from_translation(Vec3::new(relay.x, relay.y + 0.75, -32.88))
-        * Mat4::from_scale(Vec3::new(1.25, 1.45, 0.06));
-    ctx.prim_d(ctx.sign_cpu, MaterialKind::Glass, ctx.mats.warm_glow, relay_door, Vec3::new(2.4, 1.7, 0.8));
-    let mast = Mat4::from_translation(Vec3::new(relay.x, relay.y + 2.50, relay.z))
-        * Mat4::from_scale(Vec3::new(0.07, 1.70, 0.07));
-    ctx.prim_d(ctx.cyl_cpu, MaterialKind::Metal, ctx.mats.dark_steel, mast, Vec3::splat(0.45));
-    let dish = Mat4::from_translation(Vec3::new(relay.x + 0.95, relay.y + 2.05, relay.z))
-        * Mat4::from_rotation_z(FRAC_PI_2)
-        * Mat4::from_scale(Vec3::new(0.55, 0.14, 0.55));
-    ctx.prim_d(ctx.cyl_cpu, MaterialKind::Metal, ctx.mats.corrugated, dish, Vec3::new(0.62, 0.64, 0.68));
-    let beacon = Mat4::from_translation(Vec3::new(relay.x, relay.y + 1.78, -32.92))
-        * Mat4::from_scale(Vec3::new(0.20, 0.20, 0.10));
-    ctx.prim_d(ctx.sign_cpu, MaterialKind::Glass, ctx.mats.red_led, beacon, Vec3::new(4.2, 0.6, 0.4));
-    ctx.lamp(Vec3::new(relay.x, relay.y + 1.4, relay.z + 1.0), 8.0, Vec3::new(0.35, 0.80, 1.0), 2.4);
-
-    // Black-market garage bay under the East Market warehouse south wall.
-    let garage = Vec3::new(41.0, 0.0, -35.90);
-    let shutter = Mat4::from_translation(Vec3::new(garage.x, 1.95, -33.22))
-        * Mat4::from_scale(Vec3::new(6.4, 3.80, 0.18));
-    ctx.prim_d(ctx.box_cpu, MaterialKind::Metal, ctx.mats.corrugated, shutter, Vec3::new(0.34, 0.36, 0.39));
-    let canopy = Mat4::from_translation(Vec3::new(garage.x, 4.15, -35.10))
-        * Mat4::from_scale(Vec3::new(7.2, 0.20, 3.70));
-    ctx.prim_d(ctx.bevel_cpu, MaterialKind::Metal, ctx.mats.dark_steel, canopy, Vec3::splat(0.45));
-    for &px in &[37.6f32, 44.4] {
-        let post = Mat4::from_translation(Vec3::new(px, 2.0, -36.80))
-            * Mat4::from_scale(Vec3::new(0.16, 4.0, 0.16));
-        ctx.prim_d(ctx.cyl_cpu, MaterialKind::Metal, ctx.mats.dark_steel, post, Vec3::splat(0.42));
-    }
-    let garage_sign = Mat4::from_translation(Vec3::new(garage.x, 4.45, -33.12))
-        * Mat4::from_scale(Vec3::new(5.2, 0.80, 0.14));
-    ctx.prim_d(ctx.sign_cpu, MaterialKind::Glass, ctx.mats.neon_pawn, garage_sign, Vec3::new(2.6, 1.9, 1.5));
-    for &(cx, cy, s) in &[(38.2f32, 0.75f32, 0.55f32), (43.8, 0.75, 0.55), (43.3, 1.45, 0.35)] {
-        let crate_box = Mat4::from_translation(Vec3::new(cx, cy, -36.10))
-            * Mat4::from_rotation_y(cx * 0.3)
-            * Mat4::from_scale(Vec3::splat(s));
-        ctx.prim_d(ctx.bevel_cpu, MaterialKind::Wood, ctx.mats.planks, crate_box, Vec3::new(0.64, 0.52, 0.36));
-    }
-    ctx.lamp(Vec3::new(garage.x, 3.9, -35.0), 9.0, Vec3::new(1.0, 0.35, 0.72), 3.0);
-
-    // Neon Dragon two-storey frontage on the LKF lane's north wall.
-    let den = Vec3::new(12.0, 0.20, -78.62);
-    let den_front = Mat4::from_translation(Vec3::new(den.x, 3.55, den.z))
-        * Mat4::from_scale(Vec3::new(6.0, 6.70, 0.18));
-    ctx.prim_d(ctx.box_cpu, MaterialKind::Concrete, ctx.mats.brick, den_front, Vec3::new(0.42, 0.24, 0.30));
-    for &(y, mat_id, tint) in &[
-        (2.10f32, ctx.mats.neon_tea, Vec3::new(2.6, 1.8, 1.1)),
-        (5.15, ctx.mats.neon_cyber, Vec3::new(2.2, 2.4, 2.8)),
-    ] {
-        let band = Mat4::from_translation(Vec3::new(den.x, y, den.z - 0.10))
-            * Mat4::from_scale(Vec3::new(5.2, 0.55, 0.06));
-        ctx.prim_d(ctx.sign_cpu, MaterialKind::Glass, mat_id, band, tint);
-    }
-    let door = Mat4::from_translation(Vec3::new(den.x, 1.45, den.z - 0.12))
-        * Mat4::from_scale(Vec3::new(1.5, 2.50, 0.06));
-    ctx.prim_d(ctx.box_cpu, MaterialKind::Glass, ctx.mats.warm_glow, door, Vec3::new(1.8, 1.3, 0.7));
-    let den_sign = Mat4::from_translation(Vec3::new(den.x, 3.75, den.z - 0.14))
-        * Mat4::from_scale(Vec3::new(5.2, 0.90, 0.08));
-    ctx.prim_d(ctx.sign_cpu, MaterialKind::Glass, ctx.mats.neon_market, den_sign, Vec3::new(2.8, 2.1, 1.5));
-    let blade = Mat4::from_translation(Vec3::new(15.25, 4.60, den.z - 0.05))
-        * Mat4::from_scale(Vec3::new(0.12, 3.20, 0.55));
-    ctx.prim_d(ctx.sign_cpu, MaterialKind::Glass, ctx.mats.neon_cyber, blade, Vec3::new(2.2, 2.8, 3.0));
-    let awning = Mat4::from_translation(Vec3::new(den.x, 2.85, -79.10))
-        * Mat4::from_scale(Vec3::new(2.4, 0.12, 1.0));
-    ctx.prim_d(ctx.bevel_cpu, MaterialKind::Metal, ctx.mats.dark_steel, awning, Vec3::splat(0.48));
-    ctx.lamp(Vec3::new(den.x, 3.0, -79.6), 10.0, Vec3::new(1.0, 0.30, 0.45), 3.2);
-
-    // Des Voeux warehouse contraband crates at the market arcade.
     for &(cx, cy, s, yaw) in &[
         (-45.6f32, 0.75f32, 0.55f32, 0.20f32),
         (-42.6, 0.75, 0.55, -0.15),
