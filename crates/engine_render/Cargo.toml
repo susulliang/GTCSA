@@ -1,0 +1,14 @@
+[package]
+name = "engine_render"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+bytemuck.workspace = true
+glam.workspace = true
+gltf.workspace = true
+image.workspace = true
+pollster.workspace = true
+wgpu.workspace = true
+winit.workspace = true
+engine_core = { path = "../engine_core" }

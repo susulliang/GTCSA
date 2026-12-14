@@ -1,0 +1,9 @@
+[package]
+name = "engine_audio"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+glam.workspace = true
+kira.workspace = true
+engine_core = { path = "../engine_core" }

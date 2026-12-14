@@ -1,0 +1,2679 @@
+====0====
+compile_source_id              0
+novis_max_triangles_per_cluster 0
+novis_min_draw_volume_size     0.0
+steamaudio_customdata_occlusion_reflection_bounces 8
+steamaudio_customdata_occlusion_reflection_rays 8192
+steamaudio_customdata_occlusion_reflection false
+steamaudio_customdata_occlusion_pathing "1"
+steamaudio_customdata_bake_materials false
+steamaudio_customdata_bake_dimensions false
+steamaudio_customdata_bake_occlusion false
+steamaudio_customdata_height_above_floor 1.5
+steamaudio_customdata_grid_spacing 6.0
+steamaudio_customdata_filter_navmesh false
+steamaudio_customdata_filter_volumes true
+steamaudio_customdata_generation_type "0"
+steamaudio_customdata_rebake_option "0"
+steamaudio_pathing_visibility_pathrange 100.0
+steamaudio_pathing_visibility_threshold 0.1
+steamaudio_pathing_visibility_radius 0.0
+steamaudio_pathing_visibility_samples 1
+steamaudio_pathing_height_above_floor 1.5
+steamaudio_pathing_grid_spacing 6.0
+steamaudio_pathing_filter_navmesh false
+steamaudio_pathing_filter_volumes true
+steamaudio_pathing_generation_type "0"
+steamaudio_pathing_rebake_option "0"
+steamaudio_reverb_clustering_depth_threshold 10.0
+steamaudio_reverb_clustering_cubemap_resolution 16
+steamaudio_reverb_clustering_enable false
+steamaudio_reverb_ambisonic_order 1
+steamaudio_reverb_ir_duration  1.0
+steamaudio_reverb_bounces      32
+steamaudio_reverb_rays         32768
+steamaudio_reverb_height_above_floor 1.5
+steamaudio_reverb_grid_spacing 6.0
+steamaudio_reverb_filter_navmesh false
+steamaudio_reverb_filter_volumes true
+steamaudio_reverb_generation_type "0"
+steamaudio_reverb_rebake_option "0"
+lightmap_queries               true
+max_lightmap_resolution        "0"
+minpropscreenwidth             0.0
+maxpropscreenwidth             -1.0
+newunit                        0
+pvstype                        10
+startcolor                     [ 0, 0, 0 ]
+startdark                      false
+skyname                        "sky_day01_01"
+targetname                     ""
+classname                      "worldspawn"
+origin                         [ 0.0, 0.0, 0.0 ]
+angles                         [ 0.0, 0.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1"
+worldname                      "cenote"
+mapUsageType                   "standard"
+
+====1====
+bakedshadowindex               "0"
+light_map_uniqueid             "96019238"
+light_path_uniqueid            "1415680538"
+brightness_legacy              "-nan(ind)"
+brightness_lumens              "0"
+fademaxdist                    ""
+fademindist                    ""
+ambient_occlusion_proxy_ambient_strength 1.0
+ambient_occlusion_proxy_strength_3 0.5
+ambient_occlusion_proxy_strength_2 0.5
+ambient_occlusion_proxy_strength_1 0.5
+ambient_occlusion_proxy_strength_0 0.5
+ambient_occlusion_proxy_cone_angle_3 0.3
+ambient_occlusion_proxy_cone_angle_2 0.3
+ambient_occlusion_proxy_cone_angle_1 0.3
+ambient_occlusion_proxy_cone_angle_0 0.3
+ambient_occlusion_proxy_position_3 ""
+ambient_occlusion_proxy_position_2 ""
+ambient_occlusion_proxy_position_1 ""
+ambient_occlusion_proxy_position_0 ""
+ambient_occlusion_proxy_override false
+minroughness                   0.0
+allow_sst_generation           false
+baked_light_indexing           true
+clientSideEntity               "1"
+pattern                        ""
+style                          0
+brightnessscale                1.0
+skyambientbounce               [ 0, 0, 0 ]
+skybouncescale                 1.0
+skytexturescale                1.0
+skytexture                     ""
+skyintensity                   1.0
+skycolor                       [ 255, 255, 255 ]
+nearclipplane                  1.0
+shadowpriority                 -1
+angulardiameter                1.0
+castshadows                    1
+bouncescale                    1.0
+rendertocubemaps               true
+directlight                    "3"
+brightness                     1.0
+color                          [ 255, 255, 255 ]
+enabled                        true
+classname                      "light_environment"
+compile_source_id              1
+origin                         [ -1088.0, 1088.0, 3.402828 ]
+angles                         [ 45.0, 45.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "3"
+
+====2====
+bomb_damage_power              3000.0
+bomb_site_designation          "0"
+bomb_mount_target              ""
+heistbomb                      false
+local.scales                   [ 0.0, 0.0, 0.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+targetname                     ""
+vscripts                       ""
+classname                      "func_bomb_target"
+compile_source_id              2
+origin                         [ 832.0, -384.0, 256.0 ]
+angles                         [ 0.0, 0.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "67"
+model                          resource_name:"maps/cenote/entities/unnamed_67.vmdl"
+
+====3====
+targetname                     ""
+vscripts                       ""
+classname                      "team_select"
+isPointPrefab                  "true"
+targetMapName                  "prefabs/misc/team_select"
+compile_source_id              3
+origin                         [ 1480.807251, -491.465057, 86.040665 ]
+angles                         [ 0.0, 285.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "95"
+
+====4====
+targetname                     ""
+vscripts                       ""
+classname                      "counterterrorist_team_intro_variant2"
+isPointPrefab                  "true"
+targetMapName                  "prefabs/misc/counterterrorist_team_intro_variant2"
+compile_source_id              8
+origin                         [ -520.204041, -1432.058228, 64.0 ]
+angles                         [ 0.0, 255.000015, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "142"
+
+====5====
+brightnessscale                1.0
+tint_color                     [ 255, 255, 255 ]
+skyname                        resource_name:"materials/skybox/sky_hr_aztec_02_v1.vmat"
+StartDisabled                  false
+local.scales                   [ 0.0, 0.0, 0.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+targetname                     ""
+vscripts                       ""
+classname                      "env_sky"
+compile_source_id              11
+origin                         [ -1024.0, 1152.0, 0.0 ]
+angles                         [ 0.0, 0.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "160"
+
+====6====
+TeamNum                        0
+vscripts                       ""
+targetname                     ""
+classname                      "func_buyzone"
+compile_source_id              27
+origin                         [ -437.164795, -701.496094, 231.111145 ]
+angles                         [ 0.0, 0.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "280"
+model                          resource_name:"maps/cenote/entities/unnamed_280.vmdl"
+
+====7====
+precomputedsubfrusta           "5"
+precomputedobbextent4          "77.778656 127.563416 91.907196"
+precomputedobbangles4          "-0.000000 3.999999 0.000000"
+precomputedobborigin4          "-849.320740 1371.766113 347.838409"
+precomputedobbextent3          "127.707733 33.834045 87.388580"
+precomputedobbangles3          "-0.000000 45.000004 0.000000"
+precomputedobborigin3          "-865.351807 1609.419678 343.320648"
+precomputedobbextent2          "57.356903 95.632874 89.156250"
+precomputedobbangles2          "0.000000 0.000000 -45.000004"
+precomputedobborigin2          "-874.936035 1490.201172 434.771118"
+precomputedobbextent1          "24.157806 48.251404 23.660904"
+precomputedobbangles1          "-0.000000 0.000000 0.000000"
+precomputedobborigin1          "-908.135132 1494.785400 279.595337"
+precomputedobbextent0          "122.338562 128.061768 81.457352"
+precomputedobbangles0          "0.000000 -45.000004 0.000000"
+precomputedobborigin0          "-755.259033 1498.827881 337.389526"
+precomputedboundsmaxs          "-682.081543 1710.362915 441.331909"
+precomputedboundsmins          "-932.293030 1239.176514 255.932053"
+precomputedobbextent           "125.105743 235.593201 92.699928"
+precomputedobbangles           "-0.000000 0.000000 0.000000"
+precomputedobborigin           "-807.187256 1474.769775 348.631989"
+precomputedfieldsvalid         "1"
+light_style_target3            ""
+light_style_target2            ""
+light_style_target1            ""
+light_style_target0            ""
+light_style_output_event3      "event_3"
+light_style_output_event2      "event_2"
+light_style_output_event1      "event_1"
+light_style_output_event0      "event_0"
+light_style                    ""
+transmit_always                false
+fade_size_end                  0.025
+fade_size_start                0.05
+brightnessscale                1.0
+rendertocubemaps               true
+showlight                      false
+shadowfade_size_end            0.05
+shadowfade_size_start          0.1
+pvs_modify_entity              false
+shadowpriority                 -1
+shadowmapsize                  -1
+castshadows                    "2"
+minroughness                   0.0
+bakespeculartocubemaps_scale   1.0
+bakespeculartocubemaps         false
+size_params                    [ 7.527222, 7.871399, 0.15 ]
+shape                          0
+bouncescale                    1.0
+bouncelight                    -1
+skirt                          0.1
+range                          256.0
+brightness_lumens              807.0
+colortemperature               6600.0
+color                          [ 255, 255, 255 ]
+colormode                      "1"
+directlight                    "1"
+enabled                        true
+brightness_legacy              3.22656
+brightness                     1.69
+brightness_nits                1679.0
+brightness_candelas            257.0
+brightness_units               0
+clientSideEntity               "1"
+local.scales                   [ 0.0, 0.0, 0.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+targetname                     ""
+vscripts                       ""
+classname                      "light_rect"
+compile_source_id              51
+origin                         [ -932.23053, 1494.780762, 304.193756 ]
+angles                         [ 0.0, 0.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "349"
+
+====8====
+targetname                     ""
+vscripts                       ""
+classname                      "terrorist_team_intro_variant2"
+isPointPrefab                  "true"
+targetMapName                  "prefabs/misc/terrorist_team_intro_variant2"
+compile_source_id              57
+origin                         [ -893.683716, 1907.94458, 276.368591 ]
+angles                         [ 0.0, 252.20871, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "368"
+
+====9====
+buoyancyscale                  1.0
+massScale                      0.0
+lightingorigin                 ""
+angleOverride                  ""
+allowStretch                   false
+spawnflags                     65536
+skipPreSettle                  false
+StartDisabled                  false
+rendercolor                    [ 255, 255, 255 ]
+fademaxdist                    0.0
+fademindist                    -1.0
+add_modifier                   ""
+add_attribute                  ""
+disableshadows                 0
+expand_render_bounds_to_include_cloth false
+bodygroups                     ""
+skin                           "default"
+model                          resource_name:"models/props_junk/garbage_glassbottle003a.vmdl"
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+targetname                     ""
+vscripts                       ""
+classname                      "prop_ragdoll"
+compile_source_id              61
+origin                         [ -16248.887695, 556.188965, -16371.561523 ]
+angles                         [ 0.0, 0.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "386"
+
+====10====
+buoyancyscale                  1.0
+massScale                      0.0
+lightingorigin                 ""
+angleOverride                  ""
+allowStretch                   false
+spawnflags                     65536
+skipPreSettle                  false
+StartDisabled                  false
+rendercolor                    [ 255, 255, 255 ]
+fademaxdist                    0.0
+fademindist                    -1.0
+add_modifier                   ""
+add_attribute                  ""
+disableshadows                 0
+expand_render_bounds_to_include_cloth false
+bodygroups                     ""
+skin                           "default"
+model                          resource_name:"models/props_junk/garbage_glassbottle003a.vmdl"
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+targetname                     ""
+vscripts                       ""
+classname                      "prop_ragdoll"
+compile_source_id              62
+origin                         [ -943.308777, 1337.320679, 317.711578 ]
+angles                         [ 0.02017, 359.939514, -0.067527 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "387"
+
+====11====
+buoyancyscale                  1.0
+massScale                      0.0
+lightingorigin                 ""
+angleOverride                  ""
+allowStretch                   false
+spawnflags                     65536
+skipPreSettle                  false
+StartDisabled                  false
+rendercolor                    [ 255, 255, 255 ]
+fademaxdist                    0.0
+fademindist                    -1.0
+add_modifier                   ""
+add_attribute                  ""
+disableshadows                 0
+expand_render_bounds_to_include_cloth false
+bodygroups                     ""
+skin                           "default"
+model                          resource_name:"models/props_junk/garbage_glassbottle003a.vmdl"
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+targetname                     ""
+vscripts                       ""
+classname                      "prop_ragdoll"
+compile_source_id              63
+origin                         [ -930.483032, 1334.356323, 317.70816 ]
+angles                         [ -0.006267, 0.0, -0.01692 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "388"
+
+====12====
+buoyancyscale                  1.0
+massScale                      0.0
+lightingorigin                 ""
+angleOverride                  ""
+allowStretch                   false
+spawnflags                     65536
+skipPreSettle                  false
+StartDisabled                  false
+rendercolor                    [ 255, 255, 255 ]
+fademaxdist                    0.0
+fademindist                    -1.0
+add_modifier                   ""
+add_attribute                  ""
+disableshadows                 0
+expand_render_bounds_to_include_cloth false
+bodygroups                     ""
+skin                           "default"
+model                          resource_name:"models/props_junk/garbage_glassbottle003a.vmdl"
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+targetname                     ""
+vscripts                       ""
+classname                      "prop_ragdoll"
+compile_source_id              64
+origin                         [ -942.817932, 1343.614868, 313.136353 ]
+angles                         [ -30.432613, 33.052101, 89.55481 ]
+scales                         [ 1.0, 1.155119, 1.155119 ]
+hammerUniqueId                 "389"
+
+====13====
+enabled                        true
+priority                       0
+targetname                     ""
+vscripts                       ""
+classname                      "info_player_terrorist"
+compile_source_id              68
+origin                         [ -730.949707, 1631.500732, 300.168884 ]
+angles                         [ 0.0, 304.72113, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "405"
+
+====14====
+enabled                        true
+priority                       0
+targetname                     ""
+vscripts                       ""
+classname                      "info_player_terrorist"
+compile_source_id              69
+origin                         [ -766.69635, 1575.584229, 299.622314 ]
+angles                         [ 0.0, 221.286346, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "406"
+
+====15====
+enabled                        true
+priority                       0
+targetname                     ""
+vscripts                       ""
+classname                      "info_player_terrorist"
+compile_source_id              70
+origin                         [ -828.860107, 1557.846191, 298.304169 ]
+angles                         [ 0.0, 281.308044, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "407"
+
+====16====
+enabled                        true
+priority                       0
+targetname                     ""
+vscripts                       ""
+classname                      "info_player_terrorist"
+compile_source_id              71
+origin                         [ -789.018555, 1485.75061, 301.904907 ]
+angles                         [ 0.0, 286.38092, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "409"
+
+====17====
+enabled                        true
+priority                       0
+targetname                     ""
+vscripts                       ""
+classname                      "info_player_terrorist"
+compile_source_id              72
+origin                         [ -866.496155, 1506.30188, 305.106171 ]
+angles                         [ 0.0, 311.15567, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "410"
+
+====18====
+skipPreSettle                  false
+lightmapstatic                 0
+rendertocubemaps               false
+object_culling                 0
+fademaxdist                    0.0
+fademindist                    -1.0
+disablereceiveshadows          false
+rendercolor                    [ 255, 255, 255 ]
+renderamt                      255
+rendermode                     "kRenderNormal"
+renderfx                       "kRenderFxNone"
+ItemCount4                     1
+ItemClass4                     ""
+ItemCount3                     1
+ItemClass3                     ""
+ItemCount2                     1
+ItemClass2                     ""
+ItemCount1                     1
+ItemClass1                     ""
+ammobalancing_removable        0
+forcenavcut                    false
+updatenavwhenmoving            false
+auto_convert_back_from_debris  true
+nonavmeshblocker               false
+forcenpcexclude                false
+forcenavignore                 false
+interactAs                     ""
+addon                          ""
+puntsound                      ""
+enableuseoutput                false
+dynamiccontinuouscontactbehavior 0
+forcetoenablemotion            0.0
+damagetoenablemotion           0
+buoyancyScale                  1.0
+massScale                      0.0
+inertiaScale                   1.0
+acceptdamagefromheldobjects    false
+nodamageforces                 0
+Damagetype                     0
+physdamagescale                0.1
+shadowcastdist                 0
+minhealthdmg                   0
+steamaudio_geometry_mode       "0"
+glowteam                       -1
+glowcolor                      [ 0, 0, 0 ]
+glowrangemin                   0
+glowrange                      0
+glowstate                      0
+BreakableContentsParticleOverride resource_name:""
+BreakableContentsPropGroupOverride ""
+BreakableContentsType          "BC_DEFAULT"
+burstlocation                  ""
+burstscale                     100.0
+pressuredelay                  0.0
+spawnflags                     1
+NoInterpolate                  false
+PerformanceMode                "PM_NORMAL"
+ExplodeRadius                  0.0
+ExplodeDamage                  0.0
+damagefilter                   ""
+animgraph2_identifier          ""
+add_modifier                   ""
+add_attribute                  ""
+disableshadows                 0
+expand_render_bounds_to_include_cloth false
+bodygroups                     ""
+skin                           "default"
+model                          resource_name:"models/cs_italy/italy_ashtray/italy_ashtray_02.vmdl"
+clientSideEntity               0
+globalname                     ""
+targetname                     ""
+vscripts                       ""
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+classname                      "prop_physics"
+compile_source_id              81
+origin                         [ -957.850403, 1315.585083, 311.337799 ]
+angles                         [ 0.0, 0.0, 0.0 ]
+scales                         [ 2.014434, 2.349151, 1.699884 ]
+hammerUniqueId                 "422"
+
+====19====
+TeamNum                        0
+vscripts                       ""
+targetname                     ""
+classname                      "func_buyzone"
+compile_source_id              92
+origin                         [ -745.698914, 1491.993774, 364.728943 ]
+angles                         [ 0.0, 0.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "454"
+model                          resource_name:"maps/cenote/entities/unnamed_454.vmdl"
+
+====20====
+enabled                        true
+priority                       0
+targetname                     ""
+vscripts                       ""
+classname                      "info_player_counterterrorist"
+compile_source_id              93
+origin                         [ -620.930664, -865.913696, 130.018707 ]
+angles                         [ 0.0, 54.338543, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "456"
+
+====21====
+enabled                        true
+priority                       0
+vscripts                       ""
+targetname                     ""
+classname                      "info_player_counterterrorist"
+compile_source_id              94
+origin                         [ -478.989594, -897.432556, 126.856438 ]
+angles                         [ 0.0, 92.736237, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "457"
+
+====22====
+enabled                        true
+priority                       0
+vscripts                       ""
+targetname                     ""
+classname                      "info_player_counterterrorist"
+compile_source_id              95
+origin                         [ -415.186005, -874.980408, 139.969757 ]
+angles                         [ 0.0, 113.196915, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "458"
+
+====23====
+enabled                        true
+priority                       0
+vscripts                       ""
+targetname                     ""
+classname                      "info_player_counterterrorist"
+compile_source_id              96
+origin                         [ -467.339447, -800.512695, 138.668427 ]
+angles                         [ 0.0, 113.196907, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "459"
+
+====24====
+enabled                        true
+priority                       0
+vscripts                       ""
+targetname                     ""
+classname                      "info_player_counterterrorist"
+compile_source_id              97
+origin                         [ -539.821594, -893.298462, 147.943512 ]
+angles                         [ 0.0, 113.196907, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "460"
+
+====25====
+enabled                        true
+priority                       0
+vscripts                       ""
+targetname                     ""
+classname                      "info_player_counterterrorist"
+compile_source_id              98
+origin                         [ -567.90155, -808.555725, 128.936371 ]
+angles                         [ 0.0, 113.196907, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "461"
+
+====26====
+PawnSubclass                   ""
+IsMaster                       false
+StartDisabled                  false
+targetname                     ""
+vscripts                       ""
+classname                      "info_player_start"
+compile_source_id              99
+origin                         [ -355.317017, 517.922485, 175.713684 ]
+angles                         [ 0.0, 0.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "464"
+
+====27====
+cpoint7_parent                 0
+cpoint6_parent                 0
+cpoint5_parent                 0
+cpoint4_parent                 0
+cpoint3_parent                 0
+cpoint2_parent                 0
+cpoint1_parent                 0
+cpoint63                       ""
+cpoint62                       ""
+cpoint61                       ""
+cpoint60                       ""
+cpoint59                       ""
+cpoint58                       ""
+cpoint57                       ""
+cpoint56                       ""
+cpoint55                       ""
+cpoint54                       ""
+cpoint53                       ""
+cpoint52                       ""
+cpoint51                       ""
+cpoint50                       ""
+cpoint49                       ""
+cpoint48                       ""
+cpoint47                       ""
+cpoint46                       ""
+cpoint45                       ""
+cpoint44                       ""
+cpoint43                       ""
+cpoint42                       ""
+cpoint41                       ""
+cpoint40                       ""
+cpoint39                       ""
+cpoint38                       ""
+cpoint37                       ""
+cpoint36                       ""
+cpoint35                       ""
+cpoint34                       ""
+cpoint33                       ""
+cpoint32                       ""
+cpoint31                       ""
+cpoint30                       ""
+cpoint29                       ""
+cpoint28                       ""
+cpoint27                       ""
+cpoint26                       ""
+cpoint25                       ""
+cpoint24                       ""
+cpoint23                       ""
+cpoint22                       ""
+cpoint21                       ""
+cpoint20                       ""
+cpoint19                       ""
+cpoint18                       ""
+cpoint17                       ""
+cpoint16                       ""
+cpoint15                       ""
+cpoint14                       ""
+cpoint13                       ""
+cpoint12                       ""
+cpoint11                       ""
+cpoint10                       ""
+cpoint9                        ""
+cpoint8                        ""
+cpoint7                        ""
+cpoint6                        ""
+cpoint5                        ""
+cpoint4                        ""
+cpoint3                        ""
+cpoint2                        ""
+cpoint1                        ""
+cpoint0                        ""
+tint_cp_color                  [ 255, 255, 255 ]
+tint_cp                        -1
+data_cp_value                  [ 0.0, 0.0, 0.0 ]
+data_cp                        -1
+snapshot_mesh                  0
+snapshot_file                  resource_name:""
+no_save                        false
+start_active                   true
+clientSideEntity               0
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+targetname                     ""
+vscripts                       ""
+effect_name                    resource_name:"particles/water_fx/water_wake_fast.vpcf"
+classname                      "info_particle_system"
+compile_source_id              282
+origin                         [ -76.495895, -63.318954, 51.643166 ]
+angles                         [ 0.0, 0.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "777"
+
+====28====
+cpoint7_parent                 0
+cpoint6_parent                 0
+cpoint5_parent                 0
+cpoint4_parent                 0
+cpoint3_parent                 0
+cpoint2_parent                 0
+cpoint1_parent                 0
+cpoint63                       ""
+cpoint62                       ""
+cpoint61                       ""
+cpoint60                       ""
+cpoint59                       ""
+cpoint58                       ""
+cpoint57                       ""
+cpoint56                       ""
+cpoint55                       ""
+cpoint54                       ""
+cpoint53                       ""
+cpoint52                       ""
+cpoint51                       ""
+cpoint50                       ""
+cpoint49                       ""
+cpoint48                       ""
+cpoint47                       ""
+cpoint46                       ""
+cpoint45                       ""
+cpoint44                       ""
+cpoint43                       ""
+cpoint42                       ""
+cpoint41                       ""
+cpoint40                       ""
+cpoint39                       ""
+cpoint38                       ""
+cpoint37                       ""
+cpoint36                       ""
+cpoint35                       ""
+cpoint34                       ""
+cpoint33                       ""
+cpoint32                       ""
+cpoint31                       ""
+cpoint30                       ""
+cpoint29                       ""
+cpoint28                       ""
+cpoint27                       ""
+cpoint26                       ""
+cpoint25                       ""
+cpoint24                       ""
+cpoint23                       ""
+cpoint22                       ""
+cpoint21                       ""
+cpoint20                       ""
+cpoint19                       ""
+cpoint18                       ""
+cpoint17                       ""
+cpoint16                       ""
+cpoint15                       ""
+cpoint14                       ""
+cpoint13                       ""
+cpoint12                       ""
+cpoint11                       ""
+cpoint10                       ""
+cpoint9                        ""
+cpoint8                        ""
+cpoint7                        ""
+cpoint6                        ""
+cpoint5                        ""
+cpoint4                        ""
+cpoint3                        ""
+cpoint2                        ""
+cpoint1                        ""
+cpoint0                        ""
+tint_cp_color                  [ 255, 255, 255 ]
+tint_cp                        -1
+data_cp_value                  [ 0.0, 0.0, 0.0 ]
+data_cp                        -1
+snapshot_mesh                  0
+snapshot_file                  resource_name:""
+no_save                        false
+start_active                   true
+clientSideEntity               0
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+targetname                     ""
+vscripts                       ""
+effect_name                    resource_name:"particles/ambient/ambient_water_stream.vpcf"
+classname                      "info_particle_system"
+compile_source_id              283
+origin                         [ -68.955307, -50.214413, 51.643173 ]
+angles                         [ 0.0, 0.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "781"
+
+====29====
+cpoint7_parent                 0
+cpoint6_parent                 0
+cpoint5_parent                 0
+cpoint4_parent                 0
+cpoint3_parent                 0
+cpoint2_parent                 0
+cpoint1_parent                 0
+cpoint63                       ""
+cpoint62                       ""
+cpoint61                       ""
+cpoint60                       ""
+cpoint59                       ""
+cpoint58                       ""
+cpoint57                       ""
+cpoint56                       ""
+cpoint55                       ""
+cpoint54                       ""
+cpoint53                       ""
+cpoint52                       ""
+cpoint51                       ""
+cpoint50                       ""
+cpoint49                       ""
+cpoint48                       ""
+cpoint47                       ""
+cpoint46                       ""
+cpoint45                       ""
+cpoint44                       ""
+cpoint43                       ""
+cpoint42                       ""
+cpoint41                       ""
+cpoint40                       ""
+cpoint39                       ""
+cpoint38                       ""
+cpoint37                       ""
+cpoint36                       ""
+cpoint35                       ""
+cpoint34                       ""
+cpoint33                       ""
+cpoint32                       ""
+cpoint31                       ""
+cpoint30                       ""
+cpoint29                       ""
+cpoint28                       ""
+cpoint27                       ""
+cpoint26                       ""
+cpoint25                       ""
+cpoint24                       ""
+cpoint23                       ""
+cpoint22                       ""
+cpoint21                       ""
+cpoint20                       ""
+cpoint19                       ""
+cpoint18                       ""
+cpoint17                       ""
+cpoint16                       ""
+cpoint15                       ""
+cpoint14                       ""
+cpoint13                       ""
+cpoint12                       ""
+cpoint11                       ""
+cpoint10                       ""
+cpoint9                        ""
+cpoint8                        ""
+cpoint7                        ""
+cpoint6                        ""
+cpoint5                        ""
+cpoint4                        ""
+cpoint3                        ""
+cpoint2                        ""
+cpoint1                        ""
+cpoint0                        ""
+tint_cp_color                  [ 255, 255, 255 ]
+tint_cp                        -1
+data_cp_value                  [ 0.0, 0.0, 0.0 ]
+data_cp                        -1
+snapshot_mesh                  0
+snapshot_file                  resource_name:""
+no_save                        false
+start_active                   true
+clientSideEntity               0
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+targetname                     ""
+vscripts                       ""
+effect_name                    resource_name:"particles/ambient/ambient_water_stream_b.vpcf"
+classname                      "info_particle_system"
+compile_source_id              284
+origin                         [ -74.16423, -75.229736, 51.643173 ]
+angles                         [ 0.0, 0.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "782"
+
+====30====
+skipPreSettle                  false
+lightmapstatic                 0
+rendertocubemaps               false
+object_culling                 0
+fademaxdist                    0.0
+fademindist                    -1.0
+disablereceiveshadows          false
+rendercolor                    [ 255, 255, 255 ]
+renderamt                      255
+rendermode                     "kRenderNormal"
+renderfx                       "kRenderFxNone"
+ItemCount4                     1
+ItemClass4                     ""
+ItemCount3                     1
+ItemClass3                     ""
+ItemCount2                     1
+ItemClass2                     ""
+ItemCount1                     1
+ItemClass1                     ""
+ammobalancing_removable        0
+forcenavcut                    false
+updatenavwhenmoving            false
+auto_convert_back_from_debris  true
+nonavmeshblocker               false
+forcenpcexclude                false
+forcenavignore                 false
+interactAs                     ""
+addon                          ""
+puntsound                      ""
+enableuseoutput                false
+dynamiccontinuouscontactbehavior 0
+forcetoenablemotion            0.0
+damagetoenablemotion           0
+buoyancyScale                  1.0
+massScale                      0.0
+inertiaScale                   1.0
+acceptdamagefromheldobjects    false
+nodamageforces                 0
+Damagetype                     0
+physdamagescale                0.1
+shadowcastdist                 0
+minhealthdmg                   0
+steamaudio_geometry_mode       "0"
+glowteam                       -1
+glowcolor                      [ 0, 0, 0 ]
+glowrangemin                   0
+glowrange                      0
+glowstate                      0
+BreakableContentsParticleOverride resource_name:""
+BreakableContentsPropGroupOverride ""
+BreakableContentsType          "BC_DEFAULT"
+burstlocation                  ""
+burstscale                     100.0
+pressuredelay                  0.0
+spawnflags                     1
+NoInterpolate                  false
+PerformanceMode                "PM_NORMAL"
+ExplodeRadius                  0.0
+ExplodeDamage                  0.0
+damagefilter                   ""
+animgraph2_identifier          ""
+add_modifier                   ""
+add_attribute                  ""
+disableshadows                 0
+expand_render_bounds_to_include_cloth false
+bodygroups                     ""
+skin                           "default"
+model                          resource_name:"models/generic/mailbox_kit_01/mailboxkit01_letter_01_a.vmdl"
+clientSideEntity               0
+globalname                     ""
+targetname                     ""
+vscripts                       ""
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+classname                      "prop_physics"
+compile_source_id              334
+origin                         [ -328.269562, -935.164734, 109.743912 ]
+angles                         [ 88.941818, 271.383057, -88.616638 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "845"
+
+====31====
+skipPreSettle                  false
+lightmapstatic                 0
+rendertocubemaps               false
+object_culling                 0
+fademaxdist                    0.0
+fademindist                    -1.0
+disablereceiveshadows          false
+rendercolor                    [ 255, 255, 255 ]
+renderamt                      255
+rendermode                     "kRenderNormal"
+renderfx                       "kRenderFxNone"
+ItemCount4                     1
+ItemClass4                     ""
+ItemCount3                     1
+ItemClass3                     ""
+ItemCount2                     1
+ItemClass2                     ""
+ItemCount1                     1
+ItemClass1                     ""
+ammobalancing_removable        0
+forcenavcut                    false
+updatenavwhenmoving            false
+auto_convert_back_from_debris  true
+nonavmeshblocker               false
+forcenpcexclude                false
+forcenavignore                 false
+interactAs                     ""
+addon                          ""
+puntsound                      ""
+enableuseoutput                false
+dynamiccontinuouscontactbehavior 0
+forcetoenablemotion            0.0
+damagetoenablemotion           0
+buoyancyScale                  1.0
+massScale                      0.0
+inertiaScale                   1.0
+acceptdamagefromheldobjects    false
+nodamageforces                 0
+Damagetype                     0
+physdamagescale                0.1
+shadowcastdist                 0
+minhealthdmg                   0
+steamaudio_geometry_mode       "0"
+glowteam                       -1
+glowcolor                      [ 0, 0, 0 ]
+glowrangemin                   0
+glowrange                      0
+glowstate                      0
+BreakableContentsParticleOverride resource_name:""
+BreakableContentsPropGroupOverride ""
+BreakableContentsType          "BC_DEFAULT"
+burstlocation                  ""
+burstscale                     100.0
+pressuredelay                  0.0
+spawnflags                     1
+NoInterpolate                  false
+PerformanceMode                "PM_NORMAL"
+ExplodeRadius                  0.0
+ExplodeDamage                  0.0
+damagefilter                   ""
+animgraph2_identifier          ""
+add_modifier                   ""
+add_attribute                  ""
+disableshadows                 0
+expand_render_bounds_to_include_cloth false
+bodygroups                     ""
+skin                           "default"
+model                          resource_name:"models/props/cs_office/water_bottle.vmdl"
+clientSideEntity               0
+globalname                     ""
+targetname                     ""
+vscripts                       ""
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+classname                      "prop_physics"
+compile_source_id              430
+origin                         [ -334.422363, -886.545593, 114.50708 ]
+angles                         [ 0.069276, 0.001843, -0.175417 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1059"
+
+====32====
+skipPreSettle                  false
+lightmapstatic                 0
+rendertocubemaps               false
+object_culling                 0
+fademaxdist                    0.0
+fademindist                    -1.0
+disablereceiveshadows          false
+rendercolor                    [ 255, 255, 255 ]
+renderamt                      255
+rendermode                     "kRenderNormal"
+renderfx                       "kRenderFxNone"
+ItemCount4                     1
+ItemClass4                     ""
+ItemCount3                     1
+ItemClass3                     ""
+ItemCount2                     1
+ItemClass2                     ""
+ItemCount1                     1
+ItemClass1                     ""
+ammobalancing_removable        0
+forcenavcut                    false
+updatenavwhenmoving            false
+auto_convert_back_from_debris  true
+nonavmeshblocker               false
+forcenpcexclude                false
+forcenavignore                 false
+interactAs                     ""
+addon                          ""
+puntsound                      ""
+enableuseoutput                false
+dynamiccontinuouscontactbehavior 0
+forcetoenablemotion            0.0
+damagetoenablemotion           0
+buoyancyScale                  1.0
+massScale                      0.0
+inertiaScale                   1.0
+acceptdamagefromheldobjects    false
+nodamageforces                 0
+Damagetype                     0
+physdamagescale                0.1
+shadowcastdist                 0
+minhealthdmg                   0
+steamaudio_geometry_mode       "0"
+glowteam                       -1
+glowcolor                      [ 0, 0, 0 ]
+glowrangemin                   0
+glowrange                      0
+glowstate                      0
+BreakableContentsParticleOverride resource_name:""
+BreakableContentsPropGroupOverride ""
+BreakableContentsType          "BC_DEFAULT"
+burstlocation                  ""
+burstscale                     100.0
+pressuredelay                  0.0
+spawnflags                     1
+NoInterpolate                  false
+PerformanceMode                "PM_NORMAL"
+ExplodeRadius                  0.0
+ExplodeDamage                  0.0
+damagefilter                   ""
+animgraph2_identifier          ""
+add_modifier                   ""
+add_attribute                  ""
+disableshadows                 0
+expand_render_bounds_to_include_cloth false
+bodygroups                     ""
+skin                           "default"
+model                          resource_name:"models/props/cs_office/vending_machine.vmdl"
+clientSideEntity               0
+globalname                     ""
+targetname                     ""
+vscripts                       ""
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+classname                      "prop_physics"
+compile_source_id              431
+origin                         [ -315.862274, -821.567444, 65.140335 ]
+angles                         [ -0.030426, 359.995483, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1061"
+
+====33====
+buoyancyscale                  1.0
+massScale                      0.0
+lightingorigin                 ""
+angleOverride                  ""
+allowStretch                   false
+spawnflags                     65536
+skipPreSettle                  false
+StartDisabled                  false
+rendercolor                    [ 255, 255, 255 ]
+fademaxdist                    0.0
+fademindist                    -1.0
+add_modifier                   ""
+add_attribute                  ""
+disableshadows                 0
+expand_render_bounds_to_include_cloth false
+bodygroups                     ""
+skin                           "default"
+model                          resource_name:"models/props/cs_office/trash_can.vmdl"
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+targetname                     ""
+vscripts                       ""
+classname                      "prop_ragdoll"
+compile_source_id              432
+origin                         [ -335.102417, -869.762268, 65.124657 ]
+angles                         [ 0.0, 0.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1062"
+
+====34====
+skipPreSettle                  false
+lightmapstatic                 0
+rendertocubemaps               false
+object_culling                 0
+fademaxdist                    0.0
+fademindist                    -1.0
+disablereceiveshadows          false
+rendercolor                    [ 255, 255, 255 ]
+renderamt                      255
+rendermode                     "kRenderNormal"
+renderfx                       "kRenderFxNone"
+ItemCount4                     1
+ItemClass4                     ""
+ItemCount3                     1
+ItemClass3                     ""
+ItemCount2                     1
+ItemClass2                     ""
+ItemCount1                     1
+ItemClass1                     ""
+ammobalancing_removable        0
+forcenavcut                    false
+updatenavwhenmoving            false
+auto_convert_back_from_debris  true
+nonavmeshblocker               false
+forcenpcexclude                false
+forcenavignore                 false
+interactAs                     ""
+addon                          ""
+puntsound                      ""
+enableuseoutput                false
+dynamiccontinuouscontactbehavior 0
+forcetoenablemotion            0.0
+damagetoenablemotion           0
+buoyancyScale                  1.0
+massScale                      0.0
+inertiaScale                   1.0
+acceptdamagefromheldobjects    false
+nodamageforces                 0
+Damagetype                     0
+physdamagescale                0.1
+shadowcastdist                 0
+minhealthdmg                   0
+steamaudio_geometry_mode       "0"
+glowteam                       -1
+glowcolor                      [ 0, 0, 0 ]
+glowrangemin                   0
+glowrange                      0
+glowstate                      0
+BreakableContentsParticleOverride resource_name:""
+BreakableContentsPropGroupOverride ""
+BreakableContentsType          "BC_DEFAULT"
+burstlocation                  ""
+burstscale                     100.0
+pressuredelay                  0.0
+spawnflags                     1
+NoInterpolate                  false
+PerformanceMode                "PM_NORMAL"
+ExplodeRadius                  0.0
+ExplodeDamage                  0.0
+damagefilter                   ""
+animgraph2_identifier          ""
+add_modifier                   ""
+add_attribute                  ""
+disableshadows                 0
+expand_render_bounds_to_include_cloth false
+bodygroups                     ""
+skin                           "default"
+model                          resource_name:"models/de_overpass/trash/trash_09.vmdl"
+clientSideEntity               0
+globalname                     ""
+targetname                     ""
+vscripts                       ""
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+classname                      "prop_physics"
+compile_source_id              435
+origin                         [ -324.92511, -895.744324, 109.234421 ]
+angles                         [ 7.727817, 359.895905, -2.346401 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1068"
+
+====35====
+skipPreSettle                  false
+lightmapstatic                 0
+rendertocubemaps               false
+object_culling                 0
+fademaxdist                    0.0
+fademindist                    -1.0
+disablereceiveshadows          false
+rendercolor                    [ 255, 255, 255 ]
+renderamt                      255
+rendermode                     "kRenderNormal"
+renderfx                       "kRenderFxNone"
+ItemCount4                     1
+ItemClass4                     ""
+ItemCount3                     1
+ItemClass3                     ""
+ItemCount2                     1
+ItemClass2                     ""
+ItemCount1                     1
+ItemClass1                     ""
+ammobalancing_removable        0
+forcenavcut                    false
+updatenavwhenmoving            false
+auto_convert_back_from_debris  true
+nonavmeshblocker               false
+forcenpcexclude                false
+forcenavignore                 false
+interactAs                     ""
+addon                          ""
+puntsound                      ""
+enableuseoutput                false
+dynamiccontinuouscontactbehavior 0
+forcetoenablemotion            0.0
+damagetoenablemotion           0
+buoyancyScale                  1.0
+massScale                      0.0
+inertiaScale                   1.0
+acceptdamagefromheldobjects    false
+nodamageforces                 0
+Damagetype                     0
+physdamagescale                0.1
+shadowcastdist                 0
+minhealthdmg                   0
+steamaudio_geometry_mode       "0"
+glowteam                       -1
+glowcolor                      [ 0, 0, 0 ]
+glowrangemin                   0
+glowrange                      0
+glowstate                      0
+BreakableContentsParticleOverride resource_name:""
+BreakableContentsPropGroupOverride ""
+BreakableContentsType          "BC_DEFAULT"
+burstlocation                  ""
+burstscale                     100.0
+pressuredelay                  0.0
+spawnflags                     1
+NoInterpolate                  false
+PerformanceMode                "PM_NORMAL"
+ExplodeRadius                  0.0
+ExplodeDamage                  0.0
+damagefilter                   ""
+animgraph2_identifier          ""
+add_modifier                   ""
+add_attribute                  ""
+disableshadows                 0
+expand_render_bounds_to_include_cloth false
+bodygroups                     ""
+skin                           "default"
+model                          resource_name:"models/props/de_inferno/potted_plant3_simple.vmdl"
+clientSideEntity               0
+globalname                     ""
+targetname                     ""
+vscripts                       ""
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+classname                      "prop_physics"
+compile_source_id              450
+origin                         [ 353.62677, 741.687744, 64.093704 ]
+angles                         [ 0.0, 0.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1088"
+
+====36====
+precomputedboundsmaxs          "-97.508202 -770.869202 215.579987"
+precomputedboundsmins          "-516.247681 -960.068115 8.913635"
+precomputedobbextent           "206.115753 91.252899 98.237396"
+precomputedobbangles           "8.000000 8.000000 0.000000"
+precomputedobborigin           "-297.902710 -887.784302 132.027802"
+precomputedfieldsvalid         "1"
+forceshadowsenabled            false
+light_style_target3            ""
+light_style_target2            ""
+light_style_target1            ""
+light_style_target0            ""
+light_style_output_event3      "event_3"
+light_style_output_event2      "event_2"
+light_style_output_event1      "event_1"
+light_style_output_event0      "event_0"
+light_style                    ""
+transmit_always                false
+fade_size_end                  0.025
+fade_size_start                0.05
+brightnessscale                1.0
+rendertocubemaps               true
+shadowfade_size_end            0.05
+shadowfade_size_start          0.1
+pvs_modify_entity              false
+shadowpriority                 -1
+shadowmapsize                  -1
+castshadows                    "2"
+minroughness                   0.0
+bakespeculartocubemaps_scale   1.0
+bakespeculartocubemaps_size    [ 6.0, 6.0, 0.0 ]
+bakespeculartocubemaps         0
+lightcookie                    resource_name:""
+shear                          [ 0.0, 0.0 ]
+soft_y                         0.25
+soft_x                         0.25
+shape                          1.0
+size_params                    [ 16.0, 16.0, 0.0625 ]
+luminaire_anisotropy           0.0
+luminaire_size                 4.0
+luminaire_shape                "1"
+bouncescale                    1.0
+bouncelight                    -1
+skirt_near                     0.05
+skirt                          0.1
+range                          256.0
+brightness_lumens              224.0
+colortemperature               6600.0
+color                          [ 255, 255, 255 ]
+colormode                      "1"
+directlight                    "1"
+enabled                        true
+brightness_legacy              1.0
+brightness                     0.0
+brightness_units               1
+clientSideEntity               "1"
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+targetname                     ""
+vscripts                       ""
+classname                      "light_barn"
+compile_source_id              455
+origin                         [ -169.453568, -942.412109, 203.573914 ]
+angles                         [ 51.689537, 126.449211, 122.186447 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1101"
+
+====37====
+farz                           -1.0
+fadetime                       1.0
+fogverticalexponent            2.0
+fogendheight                   4000.0
+fogstartheight                 0.0
+heightfog                      true
+fogfalloffexponent             2.0
+fogend                         4000.0
+fogstart                       0.0
+fogmaxopacity                  1.0
+fogstrength                    1.0
+fogcolor                       [ 97, 111, 98 ]
+StartDisabled                  false
+targetname                     ""
+vscripts                       ""
+classname                      "env_gradient_fog"
+compile_source_id              461
+origin                         [ -1024.0, 1216.0, 0.0 ]
+angles                         [ 0.0, 0.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1112"
+
+====38====
+clothScale                     1.0
+steamaudio_geometry_mode       "0"
+StartDisabled                  false
+forcenpcexclude                false
+CreateNavObstacle              false
+lightingorigin                 ""
+interactExclude                ""
+interactWith                   ""
+interactAs                     ""
+AnimateOnServer                false
+LagCompensate                  false
+randomizecycle                 false
+IdleAnimationLoopMode          "ANIM_LOOP_MODE_NOT_LOOPING"
+IdleAnim                       ""
+StartingAnimationLoopMode      "ANIM_LOOP_MODE_NOT_LOOPING"
+StartingAnim                   ""
+use_animgraph                  true
+disablelowviolence             0
+solid                          6
+glowteam                       -1
+glowcolor                      [ 0, 0, 0 ]
+glowrangemin                   0
+glowrange                      0
+glowstate                      0
+lightmapstatic                 0
+rendertocubemaps               false
+object_culling                 0
+fademaxdist                    0.0
+fademindist                    -1.0
+disablereceiveshadows          false
+rendercolor                    [ 255, 255, 255 ]
+renderamt                      255
+rendermode                     "kRenderNormal"
+renderfx                       "kRenderFxNone"
+BreakableContentsParticleOverride resource_name:""
+BreakableContentsPropGroupOverride ""
+BreakableContentsType          "BC_DEFAULT"
+burstlocation                  ""
+burstscale                     100.0
+pressuredelay                  0.0
+spawnflags                     0
+NoInterpolate                  false
+PerformanceMode                "PM_NORMAL"
+ExplodeRadius                  0.0
+ExplodeDamage                  0.0
+damagefilter                   ""
+targetname                     ""
+vscripts                       ""
+animgraph2_identifier          ""
+add_modifier                   ""
+add_attribute                  ""
+disableshadows                 0
+expand_render_bounds_to_include_cloth false
+bodygroups                     ""
+skin                           "default"
+model                          resource_name:"models/inventory_items/skillgroups/skillgroup_dangerzone15.vmdl"
+globalname                     ""
+clientSideEntity               0
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+classname                      "prop_dynamic"
+compile_source_id              580
+origin                         [ -397.460602, -1044.256104, 331.182068 ]
+angles                         [ 4.007053, 179.638428, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1254"
+
+====39====
+skipPreSettle                  false
+lightmapstatic                 0
+rendertocubemaps               false
+object_culling                 0
+fademaxdist                    0.0
+fademindist                    -1.0
+disablereceiveshadows          false
+rendercolor                    [ 255, 255, 255 ]
+renderamt                      255
+rendermode                     "kRenderNormal"
+renderfx                       "kRenderFxNone"
+ItemCount4                     1
+ItemClass4                     ""
+ItemCount3                     1
+ItemClass3                     ""
+ItemCount2                     1
+ItemClass2                     ""
+ItemCount1                     1
+ItemClass1                     ""
+ammobalancing_removable        0
+forcenavcut                    false
+updatenavwhenmoving            false
+auto_convert_back_from_debris  true
+nonavmeshblocker               false
+forcenpcexclude                false
+forcenavignore                 false
+interactAs                     ""
+addon                          ""
+puntsound                      ""
+enableuseoutput                false
+dynamiccontinuouscontactbehavior 0
+forcetoenablemotion            0.0
+damagetoenablemotion           0
+buoyancyScale                  1.0
+massScale                      0.0
+inertiaScale                   1.0
+acceptdamagefromheldobjects    false
+nodamageforces                 0
+Damagetype                     0
+physdamagescale                0.1
+shadowcastdist                 0
+minhealthdmg                   0
+steamaudio_geometry_mode       "0"
+glowteam                       -1
+glowcolor                      [ 0, 0, 0 ]
+glowrangemin                   0
+glowrange                      0
+glowstate                      0
+BreakableContentsParticleOverride resource_name:""
+BreakableContentsPropGroupOverride ""
+BreakableContentsType          "BC_DEFAULT"
+burstlocation                  ""
+burstscale                     100.0
+pressuredelay                  0.0
+spawnflags                     0
+NoInterpolate                  false
+PerformanceMode                "PM_NORMAL"
+ExplodeRadius                  0.0
+ExplodeDamage                  0.0
+damagefilter                   ""
+animgraph2_identifier          ""
+add_modifier                   ""
+add_attribute                  ""
+disableshadows                 0
+expand_render_bounds_to_include_cloth false
+bodygroups                     ""
+skin                           "default"
+model                          resource_name:"models/generic/stone_statue_01/stone_statue_01_breakable.vmdl"
+clientSideEntity               0
+globalname                     ""
+targetname                     ""
+vscripts                       ""
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+classname                      "prop_physics"
+compile_source_id              592
+origin                         [ -128.367188, -130.492188, 278.273438 ]
+angles                         [ 0.0, 249.661255, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1277"
+
+====40====
+SourceEntityName               ""
+spawnflags                     48
+radius                         "5000"
+cspinup                        0
+lfomodvol                      0
+lfomodpitch                    0
+lforate                        0
+lfotype                        0
+spindown                       0
+spinup                         0
+pitchstart                     100
+pitch                          100
+fadeoutsecs                    0
+fadeinsecs                     0
+volstart                       0
+preset                         0
+health                         15
+message                        "aztec.ChooseTeam"
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+targetname                     ""
+vscripts                       ""
+classname                      "ambient_generic"
+compile_source_id              606
+origin                         [ 251.953949, -434.376953, 64.0 ]
+angles                         [ 0.0, 0.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1295"
+
+====41====
+skipPreSettle                  false
+lightmapstatic                 0
+rendertocubemaps               false
+object_culling                 0
+fademaxdist                    0.0
+fademindist                    -1.0
+disablereceiveshadows          false
+rendercolor                    [ 255, 255, 255 ]
+renderamt                      255
+rendermode                     "kRenderNormal"
+renderfx                       "kRenderFxNone"
+ItemCount4                     1
+ItemClass4                     ""
+ItemCount3                     1
+ItemClass3                     ""
+ItemCount2                     1
+ItemClass2                     ""
+ItemCount1                     1
+ItemClass1                     ""
+ammobalancing_removable        0
+forcenavcut                    false
+updatenavwhenmoving            false
+auto_convert_back_from_debris  true
+nonavmeshblocker               false
+forcenpcexclude                false
+forcenavignore                 false
+interactAs                     ""
+addon                          ""
+puntsound                      ""
+enableuseoutput                false
+dynamiccontinuouscontactbehavior 0
+forcetoenablemotion            0.0
+damagetoenablemotion           0
+buoyancyScale                  1.0
+massScale                      0.0
+inertiaScale                   1.0
+acceptdamagefromheldobjects    false
+nodamageforces                 0
+Damagetype                     0
+physdamagescale                0.1
+shadowcastdist                 0
+minhealthdmg                   0
+steamaudio_geometry_mode       "0"
+glowteam                       -1
+glowcolor                      [ 0, 0, 0 ]
+glowrangemin                   0
+glowrange                      0
+glowstate                      0
+BreakableContentsParticleOverride resource_name:""
+BreakableContentsPropGroupOverride ""
+BreakableContentsType          "BC_DEFAULT"
+burstlocation                  ""
+burstscale                     100.0
+pressuredelay                  0.0
+spawnflags                     1
+NoInterpolate                  false
+PerformanceMode                "PM_NORMAL"
+ExplodeRadius                  0.0
+ExplodeDamage                  0.0
+damagefilter                   ""
+animgraph2_identifier          ""
+add_modifier                   ""
+add_attribute                  ""
+disableshadows                 0
+expand_render_bounds_to_include_cloth false
+bodygroups                     ""
+skin                           "default"
+model                          resource_name:"models/de_overpass/construction/traffic_cone_1.vmdl"
+clientSideEntity               0
+globalname                     ""
+targetname                     ""
+vscripts                       ""
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+classname                      "prop_physics"
+compile_source_id              607
+origin                         [ -522.56604, 375.557831, 64.128159 ]
+angles                         [ -0.042514, 359.588837, 0.017348 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1297"
+
+====42====
+skipPreSettle                  false
+lightmapstatic                 0
+rendertocubemaps               false
+object_culling                 0
+fademaxdist                    0.0
+fademindist                    -1.0
+disablereceiveshadows          false
+rendercolor                    [ 255, 255, 255 ]
+renderamt                      255
+rendermode                     "kRenderNormal"
+renderfx                       "kRenderFxNone"
+ItemCount4                     1
+ItemClass4                     ""
+ItemCount3                     1
+ItemClass3                     ""
+ItemCount2                     1
+ItemClass2                     ""
+ItemCount1                     1
+ItemClass1                     ""
+ammobalancing_removable        0
+forcenavcut                    false
+updatenavwhenmoving            false
+auto_convert_back_from_debris  true
+nonavmeshblocker               false
+forcenpcexclude                false
+forcenavignore                 false
+interactAs                     ""
+addon                          ""
+puntsound                      ""
+enableuseoutput                false
+dynamiccontinuouscontactbehavior 0
+forcetoenablemotion            0.0
+damagetoenablemotion           0
+buoyancyScale                  1.0
+massScale                      0.0
+inertiaScale                   1.0
+acceptdamagefromheldobjects    false
+nodamageforces                 0
+Damagetype                     0
+physdamagescale                0.1
+shadowcastdist                 0
+minhealthdmg                   0
+steamaudio_geometry_mode       "0"
+glowteam                       -1
+glowcolor                      [ 0, 0, 0 ]
+glowrangemin                   0
+glowrange                      0
+glowstate                      0
+BreakableContentsParticleOverride resource_name:""
+BreakableContentsPropGroupOverride ""
+BreakableContentsType          "BC_DEFAULT"
+burstlocation                  ""
+burstscale                     100.0
+pressuredelay                  0.0
+spawnflags                     0
+NoInterpolate                  false
+PerformanceMode                "PM_NORMAL"
+ExplodeRadius                  0.0
+ExplodeDamage                  0.0
+damagefilter                   ""
+animgraph2_identifier          ""
+add_modifier                   ""
+add_attribute                  ""
+disableshadows                 0
+expand_render_bounds_to_include_cloth false
+bodygroups                     ""
+skin                           "default"
+model                          resource_name:"models/generic/stone_statue_01/stone_statue_01_breakable.vmdl"
+clientSideEntity               0
+globalname                     ""
+targetname                     ""
+vscripts                       ""
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+classname                      "prop_physics"
+compile_source_id              616
+origin                         [ -193.821594, -190.733047, 64.0 ]
+angles                         [ 0.0, 123.617371, 0.0 ]
+scales                         [ 2.21343, 2.21343, 2.211023 ]
+hammerUniqueId                 "1317"
+
+====43====
+skipPreSettle                  false
+lightmapstatic                 0
+rendertocubemaps               false
+object_culling                 0
+fademaxdist                    0.0
+fademindist                    -1.0
+disablereceiveshadows          false
+rendercolor                    [ 255, 255, 255 ]
+renderamt                      255
+rendermode                     "kRenderNormal"
+renderfx                       "kRenderFxNone"
+ItemCount4                     1
+ItemClass4                     ""
+ItemCount3                     1
+ItemClass3                     ""
+ItemCount2                     1
+ItemClass2                     ""
+ItemCount1                     1
+ItemClass1                     ""
+ammobalancing_removable        0
+forcenavcut                    false
+updatenavwhenmoving            false
+auto_convert_back_from_debris  true
+nonavmeshblocker               false
+forcenpcexclude                false
+forcenavignore                 false
+interactAs                     ""
+addon                          ""
+puntsound                      ""
+enableuseoutput                false
+dynamiccontinuouscontactbehavior 0
+forcetoenablemotion            0.0
+damagetoenablemotion           0
+buoyancyScale                  1.0
+massScale                      0.0
+inertiaScale                   1.0
+acceptdamagefromheldobjects    false
+nodamageforces                 0
+Damagetype                     0
+physdamagescale                0.1
+shadowcastdist                 0
+minhealthdmg                   0
+steamaudio_geometry_mode       "0"
+glowteam                       -1
+glowcolor                      [ 0, 0, 0 ]
+glowrangemin                   0
+glowrange                      0
+glowstate                      0
+BreakableContentsParticleOverride resource_name:""
+BreakableContentsPropGroupOverride ""
+BreakableContentsType          "BC_DEFAULT"
+burstlocation                  ""
+burstscale                     100.0
+pressuredelay                  0.0
+spawnflags                     0
+NoInterpolate                  false
+PerformanceMode                "PM_NORMAL"
+ExplodeRadius                  0.0
+ExplodeDamage                  0.0
+damagefilter                   ""
+animgraph2_identifier          ""
+add_modifier                   ""
+add_attribute                  ""
+disableshadows                 0
+expand_render_bounds_to_include_cloth false
+bodygroups                     ""
+skin                           "default"
+model                          resource_name:"models/generic/stone_statue_01/stone_statue_01_breakable.vmdl"
+clientSideEntity               0
+globalname                     ""
+vscripts                       ""
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+targetname                     ""
+classname                      "prop_physics"
+compile_source_id              617
+origin                         [ -199.943558, -16.413727, 65.088898 ]
+angles                         [ 0.0, 58.95224, 0.0 ]
+scales                         [ 2.21343, 2.21343, 2.211023 ]
+hammerUniqueId                 "1318"
+
+====44====
+precomputedsubfrusta           "6"
+precomputedobbextent5          "128.060516 180.950623 128.060883"
+precomputedobbangles5          "-45.000004 0.000000 0.000000"
+precomputedobborigin5          "742.637939 -1614.949707 538.143433"
+precomputedobbextent4          "180.820740 128.061768 128.061829"
+precomputedobbangles4          "0.000000 0.000000 -45.000004"
+precomputedobborigin4          "742.652344 -1795.947021 357.126526"
+precomputedobbextent3          "128.058777 128.060913 180.954773"
+precomputedobbangles3          "-0.000000 45.000004 0.000000"
+precomputedobborigin3          "742.636658 -1433.913086 357.145935"
+precomputedobbextent2          "128.060516 180.918884 128.060760"
+precomputedobbangles2          "-45.000004 0.000000 0.000000"
+precomputedobborigin2          "923.655090 -1614.932617 357.126282"
+precomputedobbextent1          "128.060959 180.947266 128.062408"
+precomputedobbangles1          "45.000004 0.000000 0.000000"
+precomputedobborigin1          "561.619934 -1614.911377 357.125488"
+precomputedobbextent0          "180.885529 128.061768 128.061432"
+precomputedobbangles0          "0.000000 0.000000 -45.000004"
+precomputedobborigin0          "742.587524 -1614.928467 176.108398"
+precomputedboundsmaxs          "56606.359375 55342.726562 57052.429688"
+precomputedboundsmins          "-56040.761719 -1870.991455 30.127502"
+precomputedobbextent           "56323.562500 28606.859375 28511.150391"
+precomputedobbangles           "-0.000000 0.000000 0.000000"
+precomputedobborigin           "282.798828 26735.867188 28541.279297"
+precomputedfieldsvalid         "1"
+light_style_target3            ""
+light_style_target2            ""
+light_style_target1            ""
+light_style_target0            ""
+light_style_output_event3      "event_3"
+light_style_output_event2      "event_2"
+light_style_output_event1      "event_1"
+light_style_output_event0      "event_0"
+light_style                    ""
+transmit_always                false
+fade_size_end                  0.025
+fade_size_start                0.05
+showlight                      false
+rendertocubemaps               true
+brightnessscale                10.0
+shadowfade_size_end            0.05
+shadowfade_size_start          0.1
+pvs_modify_entity              false
+shadowpriority                 10
+shadowmapsize                  2048
+castshadows                    "1"
+minroughness                   0.0
+bakespeculartocubemaps_scale   1.0
+bakespeculartocubemaps         false
+lightcookie                    resource_name:""
+inner_angle                    180.0
+outer_angle                    180.0
+size_params                    [ 451.220337, 24.0, 0.15 ]
+shape                          "0"
+bouncescale                    1.0
+bouncelight                    -1
+skirt                          0.1
+range                          256.0
+brightness_lumens              1000.0
+colortemperature               6600.0
+color                          [ 255, 255, 255 ]
+colormode                      "1"
+directlight                    "1"
+enabled                        true
+brightness_legacy              1.0
+brightness                     0.0
+brightness_nits                0.0
+brightness_candelas            80.0
+brightness_units               1
+clientSideEntity               "1"
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+targetname                     ""
+vscripts                       ""
+classname                      "light_omni2"
+compile_source_id              664
+origin                         [ 742.638306, -1614.928833, 357.126526 ]
+angles                         [ 90.0, 0.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1384"
+
+====45====
+skipPreSettle                  false
+lightmapstatic                 0
+rendertocubemaps               false
+object_culling                 0
+fademaxdist                    0.0
+fademindist                    -1.0
+disablereceiveshadows          false
+rendercolor                    [ 255, 255, 255 ]
+renderamt                      255
+rendermode                     "kRenderNormal"
+renderfx                       "kRenderFxNone"
+ItemCount4                     1
+ItemClass4                     ""
+ItemCount3                     1
+ItemClass3                     ""
+ItemCount2                     1
+ItemClass2                     ""
+ItemCount1                     1
+ItemClass1                     ""
+ammobalancing_removable        0
+forcenavcut                    false
+updatenavwhenmoving            false
+auto_convert_back_from_debris  true
+nonavmeshblocker               false
+forcenpcexclude                false
+forcenavignore                 false
+interactAs                     ""
+addon                          ""
+puntsound                      ""
+enableuseoutput                false
+dynamiccontinuouscontactbehavior 0
+forcetoenablemotion            0.0
+damagetoenablemotion           0
+buoyancyScale                  1.0
+massScale                      0.0
+inertiaScale                   1.0
+acceptdamagefromheldobjects    false
+nodamageforces                 0
+Damagetype                     0
+physdamagescale                0.1
+shadowcastdist                 0
+minhealthdmg                   0
+steamaudio_geometry_mode       "0"
+glowteam                       -1
+glowcolor                      [ 0, 0, 0 ]
+glowrangemin                   0
+glowrange                      0
+glowstate                      0
+BreakableContentsParticleOverride resource_name:""
+BreakableContentsPropGroupOverride ""
+BreakableContentsType          "BC_DEFAULT"
+burstlocation                  ""
+burstscale                     100.0
+pressuredelay                  0.0
+spawnflags                     1
+NoInterpolate                  false
+PerformanceMode                "PM_NORMAL"
+ExplodeRadius                  0.0
+ExplodeDamage                  0.0
+damagefilter                   ""
+animgraph2_identifier          ""
+add_modifier                   ""
+add_attribute                  ""
+disableshadows                 0
+expand_render_bounds_to_include_cloth false
+bodygroups                     ""
+skin                           "default"
+model                          resource_name:"models/cs_italy/props/radio/vintage_radio_1.vmdl"
+clientSideEntity               0
+globalname                     ""
+targetname                     ""
+vscripts                       ""
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+classname                      "prop_physics"
+compile_source_id              677
+origin                         [ -344.94751, -946.669922, 109.014641 ]
+angles                         [ 0.0, 19.782223, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1413"
+
+====46====
+entityIndexSelection           0
+sourceEntityAttachment         ""
+saveAndRestore                 false
+stopOnNew                      true
+toLocalPlayer                  false
+startOnSpawn                   true
+sourceEntityName               ""
+soundName                      "train.RadioMusic"
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+targetname                     "[PR#]radio ct"
+vscripts                       ""
+classname                      "snd_event_point"
+compile_source_id              678
+origin                         [ -342.424316, -944.878662, 119.943451 ]
+angles                         [ 0.0, 0.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1414"
+
+====47====
+clothScale                     1.0
+steamaudio_geometry_mode       "0"
+StartDisabled                  false
+forcenpcexclude                false
+CreateNavObstacle              false
+lightingorigin                 ""
+interactExclude                ""
+interactWith                   ""
+interactAs                     ""
+AnimateOnServer                false
+LagCompensate                  false
+randomizecycle                 false
+IdleAnimationLoopMode          "ANIM_LOOP_MODE_NOT_LOOPING"
+IdleAnim                       ""
+StartingAnimationLoopMode      "ANIM_LOOP_MODE_NOT_LOOPING"
+StartingAnim                   ""
+use_animgraph                  true
+disablelowviolence             0
+solid                          6
+glowteam                       -1
+glowcolor                      [ 0, 0, 0 ]
+glowrangemin                   0
+glowrange                      0
+glowstate                      0
+lightmapstatic                 0
+rendertocubemaps               false
+object_culling                 0
+fademaxdist                    0.0
+fademindist                    -1.0
+disablereceiveshadows          false
+rendercolor                    [ 255, 255, 255 ]
+renderamt                      255
+rendermode                     "kRenderNormal"
+renderfx                       "kRenderFxNone"
+BreakableContentsParticleOverride resource_name:""
+BreakableContentsPropGroupOverride ""
+BreakableContentsType          "BC_DEFAULT"
+burstlocation                  ""
+burstscale                     100.0
+pressuredelay                  0.0
+spawnflags                     0
+NoInterpolate                  false
+PerformanceMode                "PM_NORMAL"
+ExplodeRadius                  0.0
+ExplodeDamage                  0.0
+damagefilter                   ""
+targetname                     ""
+vscripts                       ""
+animgraph2_identifier          ""
+add_modifier                   ""
+add_attribute                  ""
+disableshadows                 0
+expand_render_bounds_to_include_cloth false
+bodygroups                     ""
+skin                           "default"
+model                          resource_name:"models/props/cs_italy/clothesline.vmdl"
+globalname                     ""
+clientSideEntity               0
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+classname                      "prop_dynamic"
+compile_source_id              689
+origin                         [ -1575.87085, -263.329956, 468.835815 ]
+angles                         [ 13.998808, 90.004105, 0.793728 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1426"
+
+====48====
+buoyancyscale                  1.0
+massScale                      0.0
+lightingorigin                 ""
+angleOverride                  ""
+allowStretch                   false
+spawnflags                     65536
+skipPreSettle                  false
+StartDisabled                  false
+rendercolor                    [ 255, 255, 255 ]
+fademaxdist                    0.0
+fademindist                    -1.0
+add_modifier                   ""
+add_attribute                  ""
+disableshadows                 0
+expand_render_bounds_to_include_cloth false
+bodygroups                     ""
+skin                           "default"
+model                          resource_name:"models/props/cs_office/offpaintingk.vmdl"
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+targetname                     ""
+vscripts                       ""
+classname                      "prop_ragdoll"
+compile_source_id              693
+origin                         [ -157.752838, -910.499695, 78.095833 ]
+angles                         [ 0.010925, 88.985588, -0.168259 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1432"
+
+====49====
+buoyancyscale                  1.0
+massScale                      0.0
+lightingorigin                 ""
+angleOverride                  ""
+allowStretch                   false
+spawnflags                     65536
+skipPreSettle                  false
+StartDisabled                  false
+rendercolor                    [ 255, 255, 255 ]
+fademaxdist                    0.0
+fademindist                    -1.0
+add_modifier                   ""
+add_attribute                  ""
+disableshadows                 0
+expand_render_bounds_to_include_cloth false
+bodygroups                     ""
+skin                           "default"
+model                          resource_name:"models/props/cs_office/offpaintingm.vmdl"
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+targetname                     ""
+vscripts                       ""
+classname                      "prop_ragdoll"
+compile_source_id              694
+origin                         [ -156.576416, -901.476868, 84.110123 ]
+angles                         [ 0.006723, 90.194893, -0.124633 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1433"
+
+====50====
+buoyancyscale                  1.0
+massScale                      0.0
+lightingorigin                 ""
+angleOverride                  ""
+allowStretch                   false
+spawnflags                     65536
+skipPreSettle                  false
+StartDisabled                  false
+rendercolor                    [ 255, 255, 255 ]
+fademaxdist                    0.0
+fademindist                    -1.0
+add_modifier                   ""
+add_attribute                  ""
+disableshadows                 0
+expand_render_bounds_to_include_cloth false
+bodygroups                     ""
+skin                           "default"
+model                          resource_name:"models/props/cs_office/paper_towels.vmdl"
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+targetname                     ""
+vscripts                       ""
+classname                      "prop_ragdoll"
+compile_source_id              695
+origin                         [ -329.307159, -874.412476, 109.260277 ]
+angles                         [ 0.0, 0.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1434"
+
+====51====
+buoyancyscale                  1.0
+massScale                      0.0
+lightingorigin                 ""
+angleOverride                  ""
+allowStretch                   false
+spawnflags                     65536
+skipPreSettle                  false
+StartDisabled                  false
+rendercolor                    [ 255, 255, 255 ]
+fademaxdist                    0.0
+fademindist                    -1.0
+add_modifier                   ""
+add_attribute                  ""
+disableshadows                 0
+expand_render_bounds_to_include_cloth false
+bodygroups                     ""
+skin                           "default"
+model                          resource_name:"models/props/cs_office/snowman_hat.vmdl"
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+targetname                     ""
+vscripts                       ""
+classname                      "prop_ragdoll"
+compile_source_id              696
+origin                         [ -342.840485, -919.549988, 111.112198 ]
+angles                         [ -3.550296, 0.114606, -15.302575 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1435"
+
+====52====
+buoyancyscale                  1.0
+massScale                      0.0
+lightingorigin                 ""
+angleOverride                  ""
+allowStretch                   false
+spawnflags                     65536
+skipPreSettle                  false
+StartDisabled                  false
+rendercolor                    [ 255, 255, 255 ]
+fademaxdist                    0.0
+fademindist                    -1.0
+add_modifier                   ""
+add_attribute                  ""
+disableshadows                 0
+expand_render_bounds_to_include_cloth false
+bodygroups                     ""
+skin                           "default"
+model                          resource_name:"models/props/cs_office/trash_can_p8.vmdl"
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+targetname                     ""
+vscripts                       ""
+classname                      "prop_ragdoll"
+compile_source_id              697
+origin                         [ -334.703888, -849.047363, 47.906437 ]
+angles                         [ 6.727036, 5.788748, 7.410114 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1436"
+
+====53====
+buoyancyscale                  1.0
+massScale                      0.0
+lightingorigin                 ""
+angleOverride                  ""
+allowStretch                   false
+spawnflags                     65536
+skipPreSettle                  false
+StartDisabled                  false
+rendercolor                    [ 255, 255, 255 ]
+fademaxdist                    0.0
+fademindist                    -1.0
+add_modifier                   ""
+add_attribute                  ""
+disableshadows                 0
+expand_render_bounds_to_include_cloth false
+bodygroups                     ""
+skin                           "default"
+model                          resource_name:"models/props/cs_office/trash_can_p7.vmdl"
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+targetname                     ""
+vscripts                       ""
+classname                      "prop_ragdoll"
+compile_source_id              698
+origin                         [ -323.143707, -843.727234, 50.310413 ]
+angles                         [ -18.039049, 343.170837, 0.688107 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1437"
+
+====54====
+entityIndexSelection           0
+sourceEntityAttachment         ""
+saveAndRestore                 false
+stopOnNew                      true
+toLocalPlayer                  false
+startOnSpawn                   true
+sourceEntityName               ""
+soundName                      "shacks.water"
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+vscripts                       ""
+targetname                     "[PR#]ambience waterfall"
+classname                      "snd_event_point"
+compile_source_id              777
+origin                         [ 606.61322, -1196.513306, 200.1772 ]
+angles                         [ 0.0, 0.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1532"
+
+====55====
+entityIndexSelection           0
+sourceEntityAttachment         ""
+saveAndRestore                 false
+stopOnNew                      true
+toLocalPlayer                  false
+startOnSpawn                   true
+sourceEntityName               ""
+soundName                      "shacks.water"
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+vscripts                       ""
+targetname                     "[PR#]ambience waterfall"
+classname                      "snd_event_point"
+compile_source_id              778
+origin                         [ 855.484497, -1851.405396, 197.278961 ]
+angles                         [ 0.0, 0.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1533"
+
+====56====
+entityIndexSelection           0
+sourceEntityAttachment         ""
+saveAndRestore                 false
+stopOnNew                      true
+toLocalPlayer                  false
+startOnSpawn                   true
+sourceEntityName               ""
+soundName                      "rush.sewer.waterfall.drain"
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+vscripts                       ""
+targetname                     "[PR#]ambience waterfall"
+classname                      "snd_event_point"
+compile_source_id              779
+origin                         [ -11.38916, -76.668793, 85.598183 ]
+angles                         [ 0.0, 0.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1534"
+
+====57====
+entityIndexSelection           0
+sourceEntityAttachment         ""
+saveAndRestore                 false
+stopOnNew                      true
+toLocalPlayer                  false
+startOnSpawn                   true
+sourceEntityName               ""
+soundName                      "overpass.Inside.TSide.Hall"
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+vscripts                       ""
+targetname                     "[PR#]ambience waterfall"
+classname                      "snd_event_point"
+compile_source_id              780
+origin                         [ -839.730713, 1456.785156, 256.0 ]
+angles                         [ 0.0, 0.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1535"
+
+====58====
+entityIndexSelection           0
+sourceEntityAttachment         ""
+saveAndRestore                 false
+stopOnNew                      true
+toLocalPlayer                  false
+startOnSpawn                   true
+sourceEntityName               ""
+soundName                      "anubis.CTSpawn"
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+vscripts                       ""
+targetname                     "[PR#]ambience waterfall"
+classname                      "snd_event_point"
+compile_source_id              781
+origin                         [ 11.805817, 1128.468018, 326.388916 ]
+angles                         [ 0.0, 0.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1536"
+
+====59====
+entityIndexSelection           0
+sourceEntityAttachment         ""
+saveAndRestore                 false
+stopOnNew                      true
+toLocalPlayer                  false
+startOnSpawn                   true
+sourceEntityName               ""
+soundName                      "anubis.CTSpawn"
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+vscripts                       ""
+targetname                     "[PR#]ambience waterfall"
+classname                      "snd_event_point"
+compile_source_id              782
+origin                         [ 287.42865, 1180.895996, 354.945862 ]
+angles                         [ 0.0, 0.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1537"
+
+====60====
+entityIndexSelection           0
+sourceEntityAttachment         ""
+saveAndRestore                 false
+stopOnNew                      true
+toLocalPlayer                  false
+startOnSpawn                   true
+sourceEntityName               ""
+soundName                      "anubis.CTSpawn"
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+vscripts                       ""
+targetname                     "[PR#]ambience waterfall"
+classname                      "snd_event_point"
+compile_source_id              783
+origin                         [ -216.777039, 1180.895996, 331.685242 ]
+angles                         [ 0.0, 0.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1538"
+
+====61====
+entityIndexSelection           0
+sourceEntityAttachment         ""
+saveAndRestore                 false
+stopOnNew                      true
+toLocalPlayer                  false
+startOnSpawn                   true
+sourceEntityName               ""
+soundName                      "inferno.TSpawn.Flamenco"
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+vscripts                       ""
+targetname                     "[PR#]ambience waterfall"
+classname                      "snd_event_point"
+compile_source_id              784
+origin                         [ -951.716797, 1286.703125, 311.471191 ]
+angles                         [ 0.0, 0.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1539"
+
+====62====
+buoyancyscale                  1.0
+massScale                      0.0
+lightingorigin                 ""
+angleOverride                  ""
+allowStretch                   false
+spawnflags                     65536
+skipPreSettle                  false
+StartDisabled                  false
+rendercolor                    [ 255, 255, 255 ]
+fademaxdist                    0.0
+fademindist                    -1.0
+add_modifier                   ""
+add_attribute                  ""
+disableshadows                 0
+expand_render_bounds_to_include_cloth false
+bodygroups                     ""
+skin                           "default"
+model                          resource_name:"models/props/de_inferno/hr_i/inferno_vintage_radio/inferno_vintage_radio.vmdl"
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+targetname                     ""
+vscripts                       ""
+classname                      "prop_ragdoll"
+compile_source_id              785
+origin                         [ -953.766724, 1288.324341, 268.726227 ]
+angles                         [ 0.156726, 90.478706, 90.007004 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1540"
+
+====63====
+entityIndexSelection           0
+sourceEntityAttachment         ""
+saveAndRestore                 false
+stopOnNew                      true
+toLocalPlayer                  false
+startOnSpawn                   true
+sourceEntityName               ""
+soundName                      "overpass.Park.Fountain"
+local.scales                   [ 1.0, 1.0, 1.0 ]
+local.angles                   [ 0.0, 0.0, 0.0 ]
+local.origin                   [ 0.0, 0.0, 0.0 ]
+useLocalOffset                 false
+parentAttachmentName           ""
+parentname                     ""
+vscripts                       ""
+targetname                     "[PR#]ambience waterfall"
+classname                      "snd_event_point"
+compile_source_id              786
+origin                         [ 361.092041, -775.096191, 205.431229 ]
+angles                         [ 0.0, 0.0, 0.0 ]
+scales                         [ 1.0, 1.0, 1.0 ]
+hammerUniqueId                 "1542"
+

@@ -1,0 +1,16 @@
+/target/
+.DS_Store
+/tmp/
+workers/gtcsa-sfu/node_modules/
+workers/gtcsa-sfu/.wrangler/
+
+# Ignore raw weapon archive & unpacked FBX sources (converted GLBs live in assets/models/weapons/)
+Guns&Explosives.rar
+Guns&Explosives/
+
+# Ignore non-rigged character GLBs while keeping rigged GLBs
+assets/characters/*.glb
+!assets/characters/*_rigged.glb
+
+# Exceeds GitHub 100 MB file size limit
+assets/maps/cenote/cenote.glb

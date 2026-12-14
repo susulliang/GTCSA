@@ -1,0 +1,29 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/engine_core",
+    "crates/engine_audio",
+    "crates/engine_physics",
+    "crates/engine_render",
+    "crates/GTCSA",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+bytemuck = { version = "1.25", features = ["derive"] }
+glam = { version = "0.34", features = ["bytemuck"] }
+gltf = { version = "1.4", features = ["extras"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "hdr"] }
+kira = "0.12"
+pollster = "1.0"
+rand = "0.10"
+rapier3d = "0.36"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tungstenite = { version = "0.26", features = ["rustls-tls-webpki-roots"] }
+wgpu = "31.0"
+winit = "0.30"

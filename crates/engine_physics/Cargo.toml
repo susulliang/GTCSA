@@ -1,0 +1,9 @@
+[package]
+name = "engine_physics"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+glam.workspace = true
+rapier3d.workspace = true
+engine_core = { path = "../engine_core" }
