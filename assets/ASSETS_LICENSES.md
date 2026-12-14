@@ -39,5 +39,23 @@ into small palette PNGs). Only the converted `*_rigged.glb` files are committed.
 The pre-existing `sul_rigged.glb`, `ai_robot_rigged.glb`, and `cyber_ninja_rigged.glb`
 are unchanged by this addition.
 
+## Loot Props (v0.2.1) — procedural, CC0 1.0
+All nine extraction-loot props under `assets/models/loot/` are authored in-repo by
+`tools/gen_loot_props.py` (pure Python, no third-party geometry, textures or fonts).
+No external asset was downloaded for them, so the whole set is released as
+**CC0 1.0 Universal** together with the rest of the project's art.
+Per-item geometry, texture and draw-call statistics live in
+`assets/models/loot/loot_manifest.json`; `assets/models/loot/loot_contact_sheet.png`
+is the CPU reference render used for review (not a runtime asset).
+
+- Containers: `tech_crate_01`, `tech_crate_02`, `intel_crate_01`, `dogtag_01`
+- Weapon mods: `weapon_mod_suppressor`, `weapon_mod_scope`, `weapon_mod_extmag`,
+  `weapon_mod_laser`, `weapon_mod_compensator`
+
+Each item is a single GLB with one mesh, one primitive and one material (one draw
+call) that samples a 256×256 albedo/ORM atlas. The same PNGs are written next to
+the GLB (`albedo.png`, `rough.png`) so `PbrMaterial::from_dir_or_solid` can load
+them exactly like the weapon folders.
+
 ## Audio
 - Procedural PCM sound effects synthesized in `engine_audio::synth` (engine-native, CC0/MIT).

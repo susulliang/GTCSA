@@ -1,0 +1,302 @@
+{
+  "version": "v0.2.1",
+  "generated_by": "tools/gen_loot_props.py",
+  "license": "CC0-1.0",
+  "author": "GTCSA team (procedural)",
+  "atlas": {
+    "size": [
+      256,
+      256
+    ],
+    "tiles": {
+      "0": "gunmetal_panel",
+      "1": "hk_jade_paint",
+      "2": "hazard_stripe",
+      "3": "oxidised_steel",
+      "4": "neon_cyan",
+      "5": "neon_magenta",
+      "6": "rubber",
+      "7": "stencil_label",
+      "8": "brass",
+      "9": "optic_glass",
+      "10": "stencil_white",
+      "11": "olive_drab",
+      "12": "chrome",
+      "13": "hex_vent",
+      "14": "warning_red",
+      "15": "safety_orange"
+    },
+    "albedo": "albedo.png (sRGB)",
+    "orm": "rough.png (linear, R=AO G=roughness B=metallic)"
+  },
+  "pipeline": {
+    "geometry": "assets/models/loot/<id>/<id>.glb (1 mesh / 1 primitive / 1 material)",
+    "material_dir": "assets/models/loot/<id>/ (albedo.png + rough.png for PbrMaterial::from_dir_or_solid)",
+    "engine_load": "gltf::import -> GpuMesh::load_gltf_cpu / load_gltf_prefab",
+    "units": "metres, +Y up, front +Z, pivot bottom-centre"
+  },
+  "preview": "loot_contact_sheet.png (CPU reference render, regenerate with --preview)",
+  "items": [
+    {
+      "id": "tech_crate_01",
+      "label": "Tech Crate Mk1 (server case)",
+      "category": "loot_container",
+      "glb": "assets/models/loot/tech_crate_01/tech_crate_01.glb",
+      "material_dir": "assets/models/loot/tech_crate_01",
+      "target_extent_m": 0.62,
+      "mesh_count": 1,
+      "primitive_count": 1,
+      "material_count": 1,
+      "draw_calls": 1,
+      "vertices": 984,
+      "triangles": 484,
+      "bbox_m": [
+        0.634,
+        0.512,
+        0.4525
+      ],
+      "glb_bytes": 77644,
+      "albedo_bytes": 29085,
+      "orm_bytes": 11990,
+      "texture_size": [
+        256,
+        256
+      ],
+      "license": "CC0-1.0",
+      "source": "procedural, tools/gen_loot_props.py (self-authored)",
+      "notes": "Rarity-tier tech loot box: hex-vent front, cyan status bar, hazard band."
+    },
+    {
+      "id": "tech_crate_02",
+      "label": "Tech Crate Mk2 (data shard case)",
+      "category": "loot_container",
+      "glb": "assets/models/loot/tech_crate_02/tech_crate_02.glb",
+      "material_dir": "assets/models/loot/tech_crate_02",
+      "target_extent_m": 0.42,
+      "mesh_count": 1,
+      "primitive_count": 1,
+      "material_count": 1,
+      "draw_calls": 1,
+      "vertices": 744,
+      "triangles": 364,
+      "bbox_m": [
+        0.442,
+        0.2885,
+        0.337
+      ],
+      "glb_bytes": 69504,
+      "albedo_bytes": 29370,
+      "orm_bytes": 11941,
+      "texture_size": [
+        256,
+        256
+      ],
+      "license": "CC0-1.0",
+      "source": "procedural, tools/gen_loot_props.py (self-authored)",
+      "notes": "Smaller jade-painted case with magenta charge strip and brass data ports."
+    },
+    {
+      "id": "intel_crate_01",
+      "label": "Intel Case (diplomatic briefcase)",
+      "category": "loot_container",
+      "glb": "assets/models/loot/intel_crate_01/intel_crate_01.glb",
+      "material_dir": "assets/models/loot/intel_crate_01",
+      "target_extent_m": 0.46,
+      "mesh_count": 1,
+      "primitive_count": 1,
+      "material_count": 1,
+      "draw_calls": 1,
+      "vertices": 768,
+      "triangles": 376,
+      "bbox_m": [
+        0.468,
+        0.195,
+        0.364
+      ],
+      "glb_bytes": 70188,
+      "albedo_bytes": 29105,
+      "orm_bytes": 12080,
+      "texture_size": [
+        256,
+        256
+      ],
+      "license": "CC0-1.0",
+      "source": "procedural, tools/gen_loot_props.py (self-authored)",
+      "notes": "Olive intel briefcase, chrome rim, cyan seal strip, stencil + barcode label."
+    },
+    {
+      "id": "dogtag_01",
+      "label": "Dogtags (pair on chain)",
+      "category": "loot_container",
+      "glb": "assets/models/loot/dogtag_01/dogtag_01.glb",
+      "material_dir": "assets/models/loot/dogtag_01",
+      "target_extent_m": 0.13,
+      "mesh_count": 1,
+      "primitive_count": 1,
+      "material_count": 1,
+      "draw_calls": 1,
+      "vertices": 2248,
+      "triangles": 1092,
+      "bbox_m": [
+        0.1311,
+        0.0185,
+        0.1815
+      ],
+      "glb_bytes": 122036,
+      "albedo_bytes": 29378,
+      "orm_bytes": 11938,
+      "texture_size": [
+        256,
+        256
+      ],
+      "license": "CC0-1.0",
+      "source": "procedural, tools/gen_loot_props.py (self-authored)",
+      "notes": "Two stamped brass tags on a 12-link chain lying flat, red stripe + label plate."
+    },
+    {
+      "id": "weapon_mod_suppressor",
+      "label": "Suppressor",
+      "category": "weapon_mod",
+      "glb": "assets/models/loot/weapon_mod_suppressor/weapon_mod_suppressor.glb",
+      "material_dir": "assets/models/loot/weapon_mod_suppressor",
+      "target_extent_m": 0.22,
+      "mesh_count": 1,
+      "primitive_count": 1,
+      "material_count": 1,
+      "draw_calls": 1,
+      "vertices": 1008,
+      "triangles": 408,
+      "bbox_m": [
+        0.219,
+        0.0462,
+        0.0515
+      ],
+      "glb_bytes": 78160,
+      "albedo_bytes": 29211,
+      "orm_bytes": 12000,
+      "texture_size": [
+        256,
+        256
+      ],
+      "license": "CC0-1.0",
+      "source": "procedural, tools/gen_loot_props.py (self-authored)",
+      "notes": "Cylindrical suppressor with chrome end rings and knurled collar."
+    },
+    {
+      "id": "weapon_mod_scope",
+      "label": "4x Optic",
+      "category": "weapon_mod",
+      "glb": "assets/models/loot/weapon_mod_scope/weapon_mod_scope.glb",
+      "material_dir": "assets/models/loot/weapon_mod_scope",
+      "target_extent_m": 0.21,
+      "mesh_count": 1,
+      "primitive_count": 1,
+      "material_count": 1,
+      "draw_calls": 1,
+      "vertices": 1084,
+      "triangles": 448,
+      "bbox_m": [
+        0.21,
+        0.066,
+        0.0575
+      ],
+      "glb_bytes": 80796,
+      "albedo_bytes": 29331,
+      "orm_bytes": 11852,
+      "texture_size": [
+        256,
+        256
+      ],
+      "license": "CC0-1.0",
+      "source": "procedural, tools/gen_loot_props.py (self-authored)",
+      "notes": "Tube scope with objective bell, turret, and two rail mounts."
+    },
+    {
+      "id": "weapon_mod_extmag",
+      "label": "Extended Magazine",
+      "category": "weapon_mod",
+      "glb": "assets/models/loot/weapon_mod_extmag/weapon_mod_extmag.glb",
+      "material_dir": "assets/models/loot/weapon_mod_extmag",
+      "target_extent_m": 0.21,
+      "mesh_count": 1,
+      "primitive_count": 1,
+      "material_count": 1,
+      "draw_calls": 1,
+      "vertices": 744,
+      "triangles": 360,
+      "bbox_m": [
+        0.084,
+        0.204,
+        0.044
+      ],
+      "glb_bytes": 69552,
+      "albedo_bytes": 29387,
+      "orm_bytes": 12017,
+      "texture_size": [
+        256,
+        256
+      ],
+      "license": "CC0-1.0",
+      "source": "procedural, tools/gen_loot_props.py (self-authored)",
+      "notes": "Tapered box magazine with witness holes and orange baseplate."
+    },
+    {
+      "id": "weapon_mod_laser",
+      "label": "Laser / Illuminator Module",
+      "category": "weapon_mod",
+      "glb": "assets/models/loot/weapon_mod_laser/weapon_mod_laser.glb",
+      "material_dir": "assets/models/loot/weapon_mod_laser",
+      "target_extent_m": 0.12,
+      "mesh_count": 1,
+      "primitive_count": 1,
+      "material_count": 1,
+      "draw_calls": 1,
+      "vertices": 912,
+      "triangles": 400,
+      "bbox_m": [
+        0.0875,
+        0.075,
+        0.038
+      ],
+      "glb_bytes": 75136,
+      "albedo_bytes": 29282,
+      "orm_bytes": 12044,
+      "texture_size": [
+        256,
+        256
+      ],
+      "license": "CC0-1.0",
+      "source": "procedural, tools/gen_loot_props.py (self-authored)",
+      "notes": "Rail-mounted laser box with glass emitter and toggle switch."
+    },
+    {
+      "id": "weapon_mod_compensator",
+      "label": "Muzzle Compensator",
+      "category": "weapon_mod",
+      "glb": "assets/models/loot/weapon_mod_compensator/weapon_mod_compensator.glb",
+      "material_dir": "assets/models/loot/weapon_mod_compensator",
+      "target_extent_m": 0.12,
+      "mesh_count": 1,
+      "primitive_count": 1,
+      "material_count": 1,
+      "draw_calls": 1,
+      "vertices": 720,
+      "triangles": 288,
+      "bbox_m": [
+        0.09,
+        0.045,
+        0.045
+      ],
+      "glb_bytes": 68224,
+      "albedo_bytes": 29212,
+      "orm_bytes": 12015,
+      "texture_size": [
+        256,
+        256
+      ],
+      "license": "CC0-1.0",
+      "source": "procedural, tools/gen_loot_props.py (self-authored)",
+      "notes": "Short compensator with three port bands and crown prongs."
+    }
+  ]
+}
