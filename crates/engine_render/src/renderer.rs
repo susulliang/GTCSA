@@ -27,6 +27,7 @@ pub struct FrameUniforms {
     pub sky_zenith: [f32; 4],
     pub sky_horizon: [f32; 4],
     pub flash_params: [f32; 4],
+    pub post_params: [f32; 4],
     pub cascade_splits: [f32; 4],
     pub cascade_mats: [[[f32; 4]; 4]; 4],
     pub probe_grid_min: [f32; 4],
@@ -71,6 +72,15 @@ pub struct FrameParams {
     pub player_shadow: Option<(Vec3, Vec3, Vec3, Vec3, f32)>,
 }
 
+/// Cheap CPU-side counters for `--stats` output and profiling.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct FrameStats {
+    pub world_draws: usize,
+    pub visible_draws: usize,
+    pub shadow_draws: usize,
+    pub viewmodel_draws: usize,
+}
+
 pub struct Renderer {
     pub ctx: RenderContext,
     pub meshes: Vec<GpuMesh>,
@@ -96,6 +106,7 @@ pub struct Renderer {
     pub weather: WeatherSystem,
     pub post: PostSystem,
     pub hud: Hud2d,
+    pub stats: FrameStats,
     visible_world_indices: Vec<usize>,
     cascade_draw_indices: [Vec<usize>; CSM_COUNT],
     model_scratch: Vec<u8>,
@@ -104,6 +115,9 @@ pub struct Renderer {
 
 impl Renderer {
     pub fn new(ctx: RenderContext) -> Self {
+        // Anisotropic filtering is left at 1x: lavapipe/llvmpipe (used by our software
+        // screenshot path) corrupts saturated materials with aniso > 1, and the CPU mip
+        // chain below already removes most grazing-angle aliasing.
         let linear_sampler = ctx.device.create_sampler(&wgpu::SamplerDescriptor {
             label: Some("linear_wrap"),
             address_mode_u: wgpu::AddressMode::Repeat,
@@ -112,6 +126,7 @@ impl Renderer {
             mag_filter: wgpu::FilterMode::Linear,
             min_filter: wgpu::FilterMode::Linear,
             mipmap_filter: wgpu::MipmapFilterMode::Linear,
+            anisotropy_clamp: 1,
             ..Default::default()
         });
 
@@ -442,6 +457,7 @@ impl Renderer {
             weather,
             post,
             hud,
+            stats: FrameStats::default(),
             visible_world_indices: Vec::with_capacity(512),
             cascade_draw_indices: std::array::from_fn(|_| Vec::with_capacity(512)),
             model_scratch: Vec::with_capacity(512 * model_align),
@@ -644,6 +660,12 @@ impl Renderer {
                 frame.indoor_factor,
                 if self.post.fxaa_enabled { 1.0 } else { 0.0 },
             ],
+            post_params: [
+                self.post.streak_strength,
+                self.post.grain_strength,
+                if self.post.grade_enabled { 1.0 } else { 0.0 },
+                0.0,
+            ],
             cascade_splits: csm_splits,
             cascade_mats: csm_mats.map(|m| m.to_cols_array_2d()),
             probe_grid_min: [PROBE_GRID_MIN.x, PROBE_GRID_MIN.y, PROBE_GRID_MIN.z, PROBE_CELL_SIZE],
@@ -663,6 +685,12 @@ impl Renderer {
         self.ctx.queue.write_buffer(&self.frame_buf, 0, bytemuck::bytes_of(&frame_u));
 
         let visible_world_count = self.visible_world_indices.len();
+        self.stats = FrameStats {
+            world_draws: world_draws.len(),
+            visible_draws: visible_world_count + viewmodel_draws.len(),
+            shadow_draws: total_shadow_draws,
+            viewmodel_draws: viewmodel_draws.len(),
+        };
         let total_draws = (visible_world_count + viewmodel_draws.len()).min(MAX_DRAWS);
         self.model_scratch.resize(total_draws * self.model_align, 0);
         for (slot, &di) in self.visible_world_indices.iter().enumerate() {
@@ -944,27 +972,12 @@ impl Renderer {
         self.post.render_pre_passes(&mut encoder);
 
         // 6. Post-Process (GTAO + Bloom + Volumetrics + ACES + FXAA + RCAS) + 2D HUD
-        {
-            let mut rpass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("post_hud_pass"),
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: &swap_view,
-                    depth_slice: None,
-                    resolve_target: None,
-                    ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
-                        store: wgpu::StoreOp::Store,
-                    },
-                })],
-                depth_stencil_attachment: None,
-                timestamp_writes: None,
-                occlusion_query_set: None,
-                multiview_mask: None,
-            });
-            rpass.set_pipeline(&self.post.pipeline);
-            rpass.set_bind_group(0, self.post.bind_group.as_ref().unwrap(), &[]);
-            rpass.draw(0..3, 0..1);
+        // 6a. HDR scene -> tonemapped display-referred LDR buffer
+        self.post.render_composite(&mut encoder);
 
+        // 6b. LDR grade (FXAA + RCAS + colour grade + grain) -> swapchain, HUD on top
+        {
+            let mut rpass = self.post.begin_grade_pass(&mut encoder, &swap_view);
             self.hud.render(&self.ctx.queue, &mut rpass, self.ctx.size);
         }
 

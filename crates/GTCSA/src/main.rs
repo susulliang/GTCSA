@@ -15,6 +15,7 @@ mod weapons;
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 use glam::{Mat4, Vec3};
 use rand::RngExt;
 use winit::application::ApplicationHandler;
@@ -26,7 +27,7 @@ use winit::window::{CursorGrabMode, Window, WindowId};
 use engine_audio::{AudioSystem, SoundId};
 use engine_core::{FixedTimestep, InputState};
 use engine_physics::{CsMovementInput, DestructionSystem, HybridPhysicsWorld};
-use engine_render::{CameraParams, DrawCmd, FrameParams, LocalLightGpu, RenderContext, Renderer};
+use engine_render::{CameraParams, ContextOptions, DrawCmd, FrameParams, LocalLightGpu, PresentModePreference, RenderContext, Renderer};
 
 use crate::ballistics::BallisticsSystem;
 use crate::bots::{Bot, Team};
@@ -90,6 +91,15 @@ struct GameApp {
     test_shatter: bool,
     test_bullet_time: bool,
     warmup_frames: u32,
+    render_options: ContextOptions,
+    fps_cap: Option<f32>,
+    no_postfx: bool,
+    print_stats: bool,
+    tod_override: Option<f32>,
+    last_frame_start: Instant,
+    stats_time: f32,
+    stats_frames: u32,
+    last_draw_counts: (usize, usize),
 }
 
 impl GameApp {
@@ -123,6 +133,11 @@ impl GameApp {
         let mut screenshot_pose = None;
         let mut test_shatter = false;
         let mut test_bullet_time = false;
+        let mut render_options = ContextOptions::default();
+        let mut fps_cap = None;
+        let mut no_postfx = false;
+        let mut print_stats = false;
+        let mut tod_override = None;
         let mut ai = 1;
         while ai < args.len() {
             match args[ai].as_str() {
@@ -173,6 +188,35 @@ impl GameApp {
                         "crouch" => Some(ScreenshotPose::Crouch),
                         _ => None,
                     };
+                    ai += 2;
+                }
+                "--present-mode" if ai + 1 < args.len() => {
+                    render_options.present_mode = match args[ai + 1].as_str() {
+                        "fifo" | "vsync" => PresentModePreference::Fifo,
+                        "mailbox" => PresentModePreference::Mailbox,
+                        "immediate" | "nosync" => PresentModePreference::Immediate,
+                        _ => PresentModePreference::Auto,
+                    };
+                    ai += 2;
+                }
+                "--max-frame-latency" if ai + 1 < args.len() => {
+                    render_options.max_frame_latency = args[ai + 1].parse::<u32>().ok();
+                    ai += 2;
+                }
+                "--fps-cap" if ai + 1 < args.len() => {
+                    fps_cap = args[ai + 1].parse::<f32>().ok().filter(|f| *f >= 5.0);
+                    ai += 2;
+                }
+                "--no-postfx" => {
+                    no_postfx = true;
+                    ai += 1;
+                }
+                "--stats" => {
+                    print_stats = true;
+                    ai += 1;
+                }
+                "--tod" if ai + 1 < args.len() => {
+                    tod_override = args[ai + 1].parse::<f32>().ok().map(|t| t.rem_euclid(24.0));
                     ai += 2;
                 }
                 _ => ai += 1,
@@ -234,6 +278,15 @@ impl GameApp {
             test_shatter,
             test_bullet_time,
             warmup_frames: 0,
+            render_options,
+            fps_cap,
+            no_postfx,
+            print_stats,
+            tod_override,
+            last_frame_start: Instant::now(),
+            stats_time: 0.0,
+            stats_frames: 0,
+            last_draw_counts: (0, 0),
         }
     }
 
@@ -1253,6 +1306,7 @@ impl GameApp {
             }
         }
         renderer.render_frame(&cam, &frame, &occluders, &lights, &world_draws, &vm_draws);
+        self.last_draw_counts = (renderer.stats.world_draws, renderer.stats.visible_draws);
         false
     }
 }
@@ -1266,9 +1320,18 @@ impl ApplicationHandler for GameApp {
             .with_title("GTCSA — Cyberpunk Third-Person Tactical Shooter (Rust + wgpu)")
             .with_inner_size(winit::dpi::LogicalSize::new(1280, 720));
         let win = Arc::new(event_loop.create_window(attrs).expect("create window"));
-        let ctx = RenderContext::new(win.clone());
+        let ctx = RenderContext::new(win.clone(), self.render_options);
         let mut renderer = Renderer::new(ctx);
+        if self.no_postfx {
+            renderer.post.grade_enabled = false;
+            renderer.post.streak_strength = 0.0;
+            renderer.post.grain_strength = 0.0;
+        }
         let map = load_initial_map(&mut renderer, &mut self.physics, &mut self.destruction, &mut self.match_state);
+        // Map load picks its own hour (19:05 blue hour); the debug override wins after it.
+        if let Some(tod) = self.tod_override {
+            renderer.weather.time_of_day = tod;
+        }
         let sul_tpl = RiggedCharacter::load(&mut renderer, Path::new("assets/characters/sul_rigged.glb"));
         let bot_robot = RiggedCharacter::load(&mut renderer, Path::new("assets/characters/ai_robot_rigged.glb"));
         let bot_ninja = RiggedCharacter::load(&mut renderer, Path::new("assets/characters/cyber_ninja_rigged.glb"));
@@ -1403,6 +1466,34 @@ impl ApplicationHandler for GameApp {
                 self.input.on_mouse_button(button, state);
             }
             WindowEvent::RedrawRequested => {
+                // Optional frame cap: keeps GPUs from running flat out on uncapped
+                // present modes (mailbox/immediate) and gives stable frame pacing.
+                if let Some(cap) = self.fps_cap {
+                    let target = Duration::from_secs_f32(1.0 / cap);
+                    let elapsed = self.last_frame_start.elapsed();
+                    if elapsed < target {
+                        std::thread::sleep(target - elapsed);
+                    }
+                }
+                let frame_start = Instant::now();
+                let frame_dt = frame_start.duration_since(self.last_frame_start).as_secs_f32();
+                self.last_frame_start = frame_start;
+                if self.print_stats && self.screenshot_path.is_none() {
+                    self.stats_time += frame_dt;
+                    self.stats_frames += 1;
+                    if self.stats_frames >= 120 {
+                        let ms = self.stats_time * 1000.0 / self.stats_frames as f32;
+                        println!(
+                            "[stats] {:.2} ms/frame ({:.1} fps) draws={} visible={}",
+                            ms,
+                            1000.0 / ms.max(0.001),
+                            self.last_draw_counts.0,
+                            self.last_draw_counts.1,
+                        );
+                        self.stats_time = 0.0;
+                        self.stats_frames = 0;
+                    }
+                }
                 self.handle_hotkeys();
                 let (steps, _) = self.timestep.begin_frame();
                 let dt = self.timestep.fixed_dt;

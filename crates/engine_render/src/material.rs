@@ -101,7 +101,7 @@ impl PbrMaterial {
                     nrm[i..i + 4].copy_from_slice(&[128, 128, 255, 255]);
                     arm[i..i + 4].copy_from_slice(&[140, 210, 0, 255]);
                 } else {
-                    let h = ((x * 374761393) ^ (y * 668265263)) as u32;
+                    let h = x.wrapping_mul(374761393) ^ y.wrapping_mul(668265263);
                     let grain = ((h ^ (h >> 13)).wrapping_mul(1274126177) & 0xFF) as f32 / 255.0;
                     let fx = x as f32 * 0.028;
                     let fy = y as f32 * 0.028;
@@ -607,11 +607,12 @@ fn upload_rgba(
     } else {
         wgpu::TextureFormat::Rgba8Unorm
     };
+    let levels = mip_level_count(w, h);
     let size = wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 };
     let tex = device.create_texture(&wgpu::TextureDescriptor {
         label: Some(label),
         size,
-        mip_level_count: 1,
+        mip_level_count: levels,
         sample_count: 1,
         dimension: wgpu::TextureDimension::D2,
         format,
@@ -634,5 +635,117 @@ fn upload_rgba(
         },
         size,
     );
+
+    // CPU mip chain. Without mips every minified surface (asphalt, distant neon
+    // signs, building facades) aliases into sparkle/moiré; the previous single-level
+    // textures made the whole city shimmer whenever the camera moved.
+    if levels > 1 {
+        let gamma = if srgb { Some(GammaTables::new()) } else { None };
+        let mut src_w = w;
+        let mut src_h = h;
+        let mut src: Vec<u8> = data.to_vec();
+        for level in 1..levels {
+            let dst_w = (src_w / 2).max(1);
+            let dst_h = (src_h / 2).max(1);
+            let mut dst = vec![0u8; (dst_w * dst_h * 4) as usize];
+            downsample_wrapped(&src, src_w, src_h, &mut dst, dst_w, dst_h, gamma.as_ref());
+            queue.write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    texture: &tex,
+                    mip_level: level,
+                    origin: wgpu::Origin3d::ZERO,
+                    aspect: wgpu::TextureAspect::All,
+                },
+                &dst,
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(4 * dst_w),
+                    rows_per_image: Some(dst_h),
+                },
+                wgpu::Extent3d { width: dst_w, height: dst_h, depth_or_array_layers: 1 },
+            );
+            src = dst;
+            src_w = dst_w;
+            src_h = dst_h;
+        }
+    }
     tex
+}
+
+fn mip_level_count(w: u32, h: u32) -> u32 {
+    let max_dim = w.max(h).max(1);
+    32 - max_dim.leading_zeros()
+}
+
+/// 8-bit sRGB transfer tables so gamma-correct box filtering stays cheap on the CPU.
+struct GammaTables {
+    to_linear: [f32; 256],
+    to_encoded: Vec<u8>,
+}
+
+impl GammaTables {
+    fn new() -> Self {
+        let mut to_linear = [0.0f32; 256];
+        for (i, slot) in to_linear.iter_mut().enumerate() {
+            *slot = (i as f32 / 255.0).powf(2.2);
+        }
+        let mut to_encoded = vec![0u8; 4096];
+        for (i, slot) in to_encoded.iter_mut().enumerate() {
+            let lin = i as f32 / 4095.0;
+            *slot = (lin.powf(1.0 / 2.2) * 255.0 + 0.5).clamp(0.0, 255.0) as u8;
+        }
+        Self { to_linear, to_encoded }
+    }
+
+    #[inline]
+    fn encode(&self, linear: f32) -> u8 {
+        let idx = (linear.clamp(0.0, 1.0) * 4095.0 + 0.5) as usize;
+        self.to_encoded[idx.min(4095)]
+    }
+}
+
+/// Box-filter 2x2 downsample with wrap-around addressing, matching the Repeat sampler
+/// so tileable procedural surfaces never seam at coarse mip levels.
+fn downsample_wrapped(
+    src: &[u8],
+    sw: u32,
+    sh: u32,
+    dst: &mut [u8],
+    dw: u32,
+    dh: u32,
+    gamma: Option<&GammaTables>,
+) {
+    let sw_i = sw as i32;
+    let sh_i = sh as i32;
+    for y in 0..dh {
+        for x in 0..dw {
+            let sx = (x * 2) as i32;
+            let sy = (y * 2) as i32;
+            let idx = |ix: i32, iy: i32| -> usize {
+                (((iy.rem_euclid(sh_i)) * sw_i + ix.rem_euclid(sw_i)) * 4) as usize
+            };
+            let p = [idx(sx, sy), idx(sx + 1, sy), idx(sx, sy + 1), idx(sx + 1, sy + 1)];
+            let out = ((y * dw + x) * 4) as usize;
+            match gamma {
+                Some(g) => {
+                    for c in 0..3 {
+                        let mut acc = 0.0f32;
+                        for &pi in &p {
+                            acc += g.to_linear[src[pi + c] as usize];
+                        }
+                        dst[out + c] = g.encode(acc * 0.25);
+                    }
+                }
+                None => {
+                    for c in 0..3 {
+                        let acc: u32 = p.iter().map(|&pi| src[pi + c] as u32).sum();
+                        dst[out + c] = (acc / 4) as u8;
+                    }
+                }
+            }
+            // Alpha stays linear (cutout masks / heights).
+            let acc: u32 = p.iter().map(|&pi| src[pi + 3] as u32).sum();
+            dst[out + 3] = (acc / 4) as u8;
+        }
+    }
 }

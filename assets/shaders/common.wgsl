@@ -8,6 +8,7 @@ struct FrameUniforms {
     sky_zenith: vec4<f32>,      // rgb = zenith color, w = snow_intensity
     sky_horizon: vec4<f32>,     // rgb = horizon color, w = exposure
     flash_params: vec4<f32>,    // x = flashbang alpha, y = damage vignette, z = indoor_factor, w = fxaa_enabled
+    post_params: vec4<f32>,     // x = streak strength, y = grain strength, z = grade enabled, w = spare
     cascade_splits: vec4<f32>,  // split distances for 4 CSM cascades
     cascade_mats: array<mat4x4<f32>, 4>,
     probe_grid_min: vec4<f32>,  // xyz = grid min, w = cell size

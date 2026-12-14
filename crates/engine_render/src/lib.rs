@@ -9,9 +9,9 @@ pub mod shadow;
 pub mod volumetrics;
 pub mod weather;
 
-pub use context::RenderContext;
+pub use context::{ContextOptions, PresentModePreference, RenderContext};
 pub use gi::LocalLightGpu;
 pub use hud::Hud2d;
 pub use material::{PbrMaterial, ProceduralSurface};
 pub use mesh::{CpuMesh, DebrisShapeKind, GpuMesh, Vertex, fracture_cpu_mesh, irregular_shard_cpu, procedural_debris_cpu};
-pub use renderer::{CameraParams, DrawCmd, FrameParams, Renderer};
+pub use renderer::{CameraParams, DrawCmd, FrameParams, FrameStats, Renderer};

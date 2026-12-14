@@ -81,6 +81,37 @@ fn fresnel_schlick(cos_theta: f32, f0: vec3<f32>) -> vec3<f32> {
     return f0 + (1.0 - f0) * pow(clamp(1.0 - cos_theta, 0.0, 1.0), 5.0);
 }
 
+fn hash21(p: vec2<f32>) -> f32 {
+    var p3 = fract(vec3<f32>(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+
+/// 9-tap rotated-PCF lookup for one cascade. The rotation is derived from the world
+/// position (not screen space) so the penumbra pattern is stable while the camera moves.
+fn sample_cascade(cascade: u32, world_pos: vec3<f32>, bias: f32, rot: f32) -> f32 {
+    let sc = u_frame.cascade_mats[cascade] * vec4<f32>(world_pos, 1.0);
+    let proj = sc.xyz / sc.w;
+    let uv = vec2<f32>(proj.x * 0.5 + 0.5, -proj.y * 0.5 + 0.5);
+    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0 || proj.z < 0.0 || proj.z > 1.0) {
+        return 1.0;
+    }
+    let texel = 1.0 / f32(textureDimensions(t_csm).x);
+    let cs = cos(rot);
+    let sn = sin(rot);
+    let r0 = vec2<f32>(cs, sn);
+    let r1 = vec2<f32>(-sn, cs);
+    var acc = textureSampleCompareLevel(t_csm, s_csm, uv, i32(cascade), proj.z - bias);
+    // 8 directions on a ring -> soft 2-texel penumbra without visible box stepping
+    for (var i = 0u; i < 8u; i++) {
+        let ang = f32(i) * 0.785398163;
+        let dir = vec2<f32>(cos(ang), sin(ang));
+        let off = vec2<f32>(dot(dir, r0), dot(dir, r1)) * texel * 1.55;
+        acc += textureSampleCompareLevel(t_csm, s_csm, uv + off, i32(cascade), proj.z - bias);
+    }
+    return acc / 9.0;
+}
+
 fn sample_csm(world_pos: vec3<f32>, view_z: f32, n_dot_l: f32) -> f32 {
     var cascade = 3u;
     if (view_z < u_frame.cascade_splits.x) {
@@ -90,27 +121,29 @@ fn sample_csm(world_pos: vec3<f32>, view_z: f32, n_dot_l: f32) -> f32 {
     } else if (view_z < u_frame.cascade_splits.z) {
         cascade = 2u;
     }
-    let sc = u_frame.cascade_mats[cascade] * vec4<f32>(world_pos, 1.0);
-    let proj = sc.xyz / sc.w;
-    let uv = vec2<f32>(proj.x * 0.5 + 0.5, -proj.y * 0.5 + 0.5);
-    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0 || proj.z < 0.0 || proj.z > 1.0) {
-        return 1.0;
+    let bias_base = max(0.0006 * (1.0 - n_dot_l), 0.0002);
+    let rot = hash21(floor(world_pos.xz * 24.0)) * 6.283185307;
+    let bias = bias_base * (1.0 + f32(cascade) * 0.6);
+    var vis = sample_cascade(cascade, world_pos, bias, rot);
+
+    // Cross-fade into the next cascade over the last 14% of its range: kills the hard
+    // shadow-resolution seam that a plain split-distance switch produces.
+    var split = 1.0e9;
+    if (cascade == 0u) {
+        split = u_frame.cascade_splits.x;
+    } else if (cascade == 1u) {
+        split = u_frame.cascade_splits.y;
+    } else if (cascade == 2u) {
+        split = u_frame.cascade_splits.z;
     }
-    let bias = max(0.0006 * (1.0 - n_dot_l), 0.0002) * (1.0 + f32(cascade) * 0.6);
-    let texel = 1.0 / 2048.0;
-    var vis = 0.0;
-    for (var x = -1; x <= 1; x++) {
-        for (var y = -1; y <= 1; y++) {
-            vis += textureSampleCompareLevel(
-                t_csm,
-                s_csm,
-                uv + vec2<f32>(f32(x), f32(y)) * texel,
-                i32(cascade),
-                proj.z - bias
-            );
-        }
+    let fade_start = split * 0.86;
+    if (cascade < 3u && view_z > fade_start) {
+        let t = clamp((view_z - fade_start) / max(split - fade_start, 0.001), 0.0, 1.0);
+        let next = cascade + 1u;
+        let vis_next = sample_cascade(next, world_pos, bias_base * (1.0 + f32(next) * 0.6), rot);
+        vis = mix(vis, vis_next, t);
     }
-    return vis / 9.0;
+    return vis;
 }
 
 fn eval_probe(idx: u32, n: vec3<f32>) -> vec3<f32> {

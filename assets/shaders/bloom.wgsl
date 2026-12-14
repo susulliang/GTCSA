@@ -88,3 +88,19 @@ fn fs_upsample(in: VsOut) -> @location(0) vec4<f32> {
     acc += tap(in.uv, vec2<f32>( 1.0,  1.0), texel) * 1.0;
     return vec4<f32>((acc / 16.0) * 0.72, 1.0);
 }
+
+/// Wide horizontal tap chain over the resolved bloom chain: cheap anamorphic
+/// streak that reads as wet neon smearing across the lens.
+@fragment
+fn fs_streak(in: VsOut) -> @location(0) vec4<f32> {
+    let texel = 1.0 / vec2<f32>(textureDimensions(t_src));
+    var acc = vec3<f32>(0.0);
+    var wsum = 0.0;
+    for (var i = -5; i <= 5; i++) {
+        let fi = f32(i);
+        let w = exp(-fi * fi * 0.06);
+        acc += tap(in.uv, vec2<f32>(fi * 6.0, 0.0), texel * vec2<f32>(1.0, 0.35)) * w;
+        wsum += w;
+    }
+    return vec4<f32>(acc / max(wsum, 0.0001), 1.0);
+}

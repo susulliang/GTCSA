@@ -1,6 +1,36 @@
 use std::sync::Arc;
 use winit::window::Window;
 
+/// How the swapchain should present frames. `Mailbox`/`Immediate` trade tearing or
+/// power for lower input-to-photon latency (useful for a tactical shooter).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PresentModePreference {
+    #[default]
+    Auto,
+    Fifo,
+    Mailbox,
+    Immediate,
+}
+
+impl PresentModePreference {
+    fn to_wgpu(self) -> wgpu::PresentMode {
+        match self {
+            Self::Auto => wgpu::PresentMode::AutoVsync,
+            Self::Fifo => wgpu::PresentMode::Fifo,
+            Self::Mailbox => wgpu::PresentMode::Mailbox,
+            Self::Immediate => wgpu::PresentMode::Immediate,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ContextOptions {
+    pub present_mode: PresentModePreference,
+    /// Frames the swapchain may queue. `None` keeps the driver default (usually 2).
+    /// Lower values reduce latency but can starve the GPU.
+    pub max_frame_latency: Option<u32>,
+}
+
 /// Owns the core wgpu device, queue, and window surface.
 pub struct RenderContext {
     pub surface: wgpu::Surface<'static>,
@@ -11,7 +41,7 @@ pub struct RenderContext {
 }
 
 impl RenderContext {
-    pub fn new(window: Arc<Window>) -> Self {
+    pub fn new(window: Arc<Window>, options: ContextOptions) -> Self {
         let size = window.inner_size();
         let width = size.width.max(1);
         let height = size.height.max(1);
@@ -26,6 +56,11 @@ impl RenderContext {
             apply_limit_buckets: false,
         }))
         .expect("request wgpu adapter");
+        let info = adapter.get_info();
+        println!(
+            "[render] adapter: {} | backend {:?} | {:?}",
+            info.name, info.backend, info.device_type
+        );
 
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             label: Some("cs3_device"),
@@ -50,7 +85,10 @@ impl RenderContext {
             .get_default_config(&adapter, width, height)
             .expect("surface default config");
         config.format = format;
-        config.present_mode = wgpu::PresentMode::AutoVsync;
+        config.present_mode = options.present_mode.to_wgpu();
+        if let Some(latency) = options.max_frame_latency {
+            config.desired_maximum_frame_latency = latency.clamp(1, 4);
+        }
         surface.configure(&device, &config);
 
         Self {
@@ -112,6 +150,7 @@ mod tests {
             ("bloom.wgsl", include_str!("../../../assets/shaders/bloom.wgsl")),
             ("gtao.wgsl", include_str!("../../../assets/shaders/gtao.wgsl")),
             ("post_tonemap_fxaa.wgsl", include_str!("../../../assets/shaders/post_tonemap_fxaa.wgsl")),
+            ("post_grade.wgsl", include_str!("../../../assets/shaders/post_grade.wgsl")),
         ];
         for (name, body) in with_common {
             assert_wgsl_valid(name, &format!("{common}\n{body}"));
