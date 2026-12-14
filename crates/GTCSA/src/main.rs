@@ -81,6 +81,9 @@ struct GameApp {
     selected_char: Option<CharacterChoice>,
     net: Option<NetClient>,
     lobby_mode: GameMode,
+    /// Lobby selection is the v0.2.1 extraction raid room (protocol 3) instead
+    /// of `lobby_mode`.
+    lobby_raid: bool,
     net_mode: Option<ModeConfig>,
     net_mode_state: Option<ModeStateSnapshot>,
     remotes: HashMap<u32, RemotePlayer>,
@@ -398,6 +401,7 @@ impl GameApp {
             selected_char: None,
             net: None,
             lobby_mode: GameMode::FreeForAll,
+            lobby_raid: false,
             net_mode: None,
             net_mode_state: None,
             remotes: HashMap::new(),
@@ -518,7 +522,8 @@ impl GameApp {
         self.menu.close();
         self.lobby_open = true;
         self.lobby_focus_code = true;
-        self.lobby_status = "SELECT A CHARACTER AND PRESS ENTER TO JOIN".into();
+        self.lobby_status =
+            "SELECT A CHARACTER AND PRESS ENTER TO JOIN  [F4]-[F7] MODE".into();
         self.toggle_cursor_lock(false);
     }
 
@@ -951,13 +956,11 @@ impl GameApp {
             remove_remote_player(&mut self.physics, &mut self.remotes, id);
         }
         self.lobby_status = format!("CONNECTING TO LOBBY #{code}...");
-        self.net = Some(NetClient::connect(
-            &self.sfu_url,
-            &code,
-            &name,
-            ch,
-            self.lobby_mode,
-        ));
+        self.net = Some(if self.lobby_raid {
+            NetClient::connect_raid(&self.sfu_url, &code, &name, ch)
+        } else {
+            NetClient::connect(&self.sfu_url, &code, &name, ch, self.lobby_mode)
+        });
     }
 
     fn handle_hotkeys(&mut self) {
@@ -1160,6 +1163,10 @@ impl GameApp {
                         protocol,
                         mode,
                         mode_state,
+                        raid_session,
+                        stash,
+                        server_time,
+                        ..
                     } => {
                         self.net_mode = mode;
                         self.net_mode_state = mode_state;
@@ -1183,6 +1190,22 @@ impl GameApp {
                         }
                         self.match_state.phase = RoundPhase::Live;
                         self.match_state.timer = 600.0;
+                        // RAID rooms: seed the shared 25 min clock from the
+                        // server-anchored session so late joiners line up.
+                        if let Some(session) = &raid_session {
+                            let now = server_time.max(session.server_time);
+                            let left = session.time_left_secs(now);
+                            self.match_state.timer = left;
+                            self.lobby_status = format!(
+                                "JOINED RAID #{lobby} (ID {my_id}) v{protocol} EXTRACT IN {:02}:{:02}",
+                                (left as u32) / 60,
+                                (left as u32) % 60
+                            );
+                        }
+                        if let Some(stash) = &stash {
+                            self.lobby_status =
+                                format!("{} | STASH {} CR", self.lobby_status, stash.credits);
+                        }
                         self.mp_respawn_timer = 0.0;
                         self.player.kills = 0;
                         self.player.deaths = 0;
@@ -1338,6 +1361,37 @@ impl GameApp {
                             self.mode_state.apply_remote(&snapshot);
                             self.net_mode_state = Some(snapshot);
                         }
+                    }
+                    NetInbound::RaidState { snapshot } => {
+                        // Bridge the synced raid clock into the existing round
+                        // timer HUD. Extraction point / drop rules stay in the
+                        // gameplay crate.
+                        self.match_state.timer = snapshot.state.time_left.max(0.0);
+                    }
+                    NetInbound::Stash { stash } => {
+                        self.lobby_status = format!(
+                            "STASH {} CR  {} ITEMS  REV {}",
+                            stash.credits,
+                            stash.items.len(),
+                            stash.revision
+                        );
+                    }
+                    NetInbound::StashConflict { stash } => {
+                        self.lobby_status =
+                            format!("STASH CONFLICT: SERVER REV {}", stash.revision);
+                    }
+                    NetInbound::PeerExtracted {
+                        name,
+                        extraction,
+                        duplicate,
+                        ..
+                    } => {
+                        let label = extraction.replace('_', " ");
+                        let suffix = if duplicate { " (DUPLICATE)" } else { "" };
+                        self.match_state.killfeed.push((
+                            format!("{name} EXTRACTED AT {label}{suffix}"),
+                            5.0,
+                        ));
                     }
                     NetInbound::Rejected { code, message } => {
                         self.lobby_status = format!("SERVER {code}: {message}");
@@ -2775,15 +2829,24 @@ impl ApplicationHandler for GameApp {
                                 return;
                             }
                             KeyCode::F4 => {
+                                self.lobby_raid = false;
                                 self.lobby_mode = GameMode::GunRace;
                                 return;
                             }
                             KeyCode::F5 => {
+                                self.lobby_raid = false;
                                 self.lobby_mode = GameMode::CoopSiege;
                                 return;
                             }
                             KeyCode::F6 => {
+                                self.lobby_raid = false;
                                 self.lobby_mode = GameMode::FreeForAll;
+                                return;
+                            }
+                            KeyCode::F7 => {
+                                self.lobby_raid = true;
+                                self.lobby_status =
+                                    "ROOM MODE: RAID (1-4 CO-OP, 25 MIN, EXTRACT)".into();
                                 return;
                             }
                             KeyCode::Enter | KeyCode::NumpadEnter => {

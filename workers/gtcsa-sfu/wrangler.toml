@@ -4,9 +4,15 @@ compatibility_date = "2025-04-01"
 
 [durable_objects]
 bindings = [
-  { name = "LOBBY_ROOM", class_name = "LobbyRoom" }
+  { name = "LOBBY_ROOM", class_name = "LobbyRoom" },
+  { name = "PLAYER_VAULT", class_name = "PlayerVault" }
 ]
 
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["LobbyRoom"]
+
+# v0.2.1: per-player stash / equipment vault backed by Durable Object SQLite.
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["PlayerVault"]

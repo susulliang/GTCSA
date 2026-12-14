@@ -1,7 +1,9 @@
 use engine_core::{
-    GameMode, ModeConfig, ModeStateData, ModeStateSnapshot, PROTOCOL_VERSION,
+    GameMode, ModeConfig, ModeStateData, ModeStateSnapshot, RaidNetState, RaidSessionNet,
+    RaidStateSnapshot, RoomMode, StashItemNet, StashNet, PROTOCOL_VERSION,
 };
 use serde::{Deserialize, Serialize};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Duration;
 use tungstenite::stream::MaybeTlsStream;
@@ -108,6 +110,14 @@ pub enum NetInbound {
         protocol: u16,
         mode: Option<ModeConfig>,
         mode_state: Option<ModeStateSnapshot>,
+        /// Server-anchored raid clock (protocol 3 RAID rooms only).
+        raid_session: Option<RaidSessionNet>,
+        /// Latest persisted raid snapshot at join time.
+        raid_state: Option<RaidStateSnapshot>,
+        /// Durable stash loaded from the Worker's SQLite vault.
+        stash: Option<StashNet>,
+        /// Server clock in unix ms (protocol 3+), for the shared raid countdown.
+        server_time: u64,
     },
     PeerJoin {
         id: u32,
@@ -148,6 +158,29 @@ pub enum NetInbound {
     ModeState {
         snapshot: ModeStateSnapshot,
     },
+    /// Latest `raid_state` snapshot: 25 min clock, extraction points, drops.
+    RaidState {
+        snapshot: RaidStateSnapshot,
+    },
+    /// Authoritative stash after a load, save or extraction payout.
+    Stash {
+        stash: StashNet,
+    },
+    /// Optimistic-concurrency failure: the Worker returned its newer copy.
+    StashConflict {
+        stash: StashNet,
+    },
+    /// A teammate extracted and banked loot into their stash.
+    #[allow(dead_code)]
+    PeerExtracted {
+        id: u32,
+        name: String,
+        extraction: String,
+        /// Teammate's stash total after the deposit.
+        credits: u64,
+        /// True when the Worker deduplicated a retried extraction.
+        duplicate: bool,
+    },
     /// Non-fatal server notice (e.g. rejected `mode_state` payload).
     Rejected {
         code: String,
@@ -173,6 +206,20 @@ enum NetOutbound {
     },
     Respawn,
     ModeState(serde_json::Value),
+    RaidState(serde_json::Value),
+    Extract {
+        extraction: String,
+        request_id: String,
+        credits: u64,
+        items: Vec<StashItemNet>,
+    },
+    StashSave {
+        revision: u64,
+        credits: u64,
+        items: Vec<StashItemNet>,
+        equipped: Vec<String>,
+    },
+    StashLoad,
     Disconnect,
 }
 
@@ -185,19 +232,54 @@ pub struct NetClient {
     #[allow(dead_code)]
     pub username: String,
     pub character: CharacterChoice,
-    /// Mode requested for the room (and returned by the Worker on join).
-    pub mode: GameMode,
-    /// Room mode descriptor negotiated on join, if the Worker speaks v2.
+    /// Room requested on join; v3 adds [`RoomMode::Raid`].
+    pub room_mode: RoomMode,
+    /// Room mode descriptor negotiated on join, if the Worker speaks v2+.
     pub mode_config: Option<ModeConfig>,
+    /// Server-anchored raid clock, present in protocol-3 RAID rooms.
+    pub raid_session: Option<RaidSessionNet>,
+    /// Latest raid snapshot (timer, extraction points, drops).
+    pub raid_state: Option<RaidStateSnapshot>,
+    /// Durable stash mirrored from the Worker's SQLite vault.
+    pub stash: Option<StashNet>,
+    /// Last server clock seen, unix ms.
+    pub server_time: u64,
 }
 
 impl NetClient {
+    /// Join a classic protocol-2 room (`GUNRACE` / `COOP_SIEGE` / `DEATHMATCH`).
     pub fn connect(
         sfu_url: &str,
         lobby: &str,
         username: &str,
         character: CharacterChoice,
         mode: GameMode,
+    ) -> Self {
+        Self::connect_room(
+            sfu_url,
+            lobby,
+            username,
+            character,
+            RoomMode::Game(mode),
+        )
+    }
+
+    /// Join a protocol-3 extraction raid room (1-4 players, 25 min clock).
+    pub fn connect_raid(
+        sfu_url: &str,
+        lobby: &str,
+        username: &str,
+        character: CharacterChoice,
+    ) -> Self {
+        Self::connect_room(sfu_url, lobby, username, character, RoomMode::Raid)
+    }
+
+    pub fn connect_room(
+        sfu_url: &str,
+        lobby: &str,
+        username: &str,
+        character: CharacterChoice,
+        room_mode: RoomMode,
     ) -> Self {
         let (tx_out, rx_out) = mpsc::channel::<NetOutbound>();
         let (tx_in, rx_in) = mpsc::channel::<NetInbound>();
@@ -214,10 +296,13 @@ impl NetClient {
         } else {
             encoded_name
         };
+        // `pid` is the durable stash key. The lobby username doubles as the
+        // profile id in this prototype, so rejoining with the same name loads
+        // the same credits / items / equipment.
         let url = format!(
-            "{base}/ws?lobby={lobby}&name={clean_name}&char={}&v={PROTOCOL_VERSION}&mode={}",
+            "{base}/ws?lobby={lobby}&name={clean_name}&char={}&v={PROTOCOL_VERSION}&mode={}&pid={clean_name}",
             character.as_str(),
-            mode.as_wire()
+            room_mode.as_wire()
         );
 
         std::thread::spawn(move || {
@@ -232,8 +317,12 @@ impl NetClient {
             lobby: lobby.to_string(),
             username: clean_name,
             character,
-            mode,
+            room_mode,
             mode_config: None,
+            raid_session: None,
+            raid_state: None,
+            stash: None,
+            server_time: 0,
         }
     }
 
@@ -245,21 +334,35 @@ impl NetClient {
                     my_id,
                     lobby,
                     mode,
+                    raid_session,
+                    raid_state,
+                    stash,
+                    server_time,
                     ..
                 } => {
                     self.connected = true;
                     self.my_id = *my_id;
                     self.lobby = lobby.clone();
+                    self.raid_session = raid_session.clone();
+                    self.raid_state = raid_state.clone();
+                    self.stash = stash.clone();
+                    self.server_time = *server_time;
                     if let Some(cfg) = mode {
                         self.mode_config = Some(cfg.clone());
-                        if let Some(negotiated) = cfg.game_mode() {
-                            self.mode = negotiated;
-                        }
                     }
+                }
+                NetInbound::RaidState { snapshot } => {
+                    self.raid_state = Some(snapshot.clone());
+                }
+                NetInbound::Stash { stash } | NetInbound::StashConflict { stash } => {
+                    self.stash = Some(stash.clone());
                 }
                 NetInbound::Disconnected(_) | NetInbound::Error(_) => {
                     self.connected = false;
                     self.mode_config = None;
+                    self.raid_session = None;
+                    self.raid_state = None;
+                    self.stash = None;
                 }
                 _ => {}
             }
@@ -307,12 +410,66 @@ impl NetClient {
             .mode_config
             .as_ref()
             .map(|cfg| cfg.id.clone())
-            .unwrap_or_else(|| self.mode.as_wire().to_string());
+            .unwrap_or_else(|| self.room_mode.as_wire().to_string());
         let _ = self.tx_out.send(NetOutbound::ModeState(serde_json::json!({
             "type": "mode_state",
             "mode": mode,
             "data": data.to_wire(),
         })));
+    }
+
+    /// Publish the raid snapshot: 25 min clock, extraction point status /
+    /// countdown / signal smoke, and teammate-recoverable drops. The Worker
+    /// validates extraction ids, assigns a sequence and relays to v3 peers.
+    #[allow(dead_code)]
+    pub fn send_raid_state(&self, state: &RaidNetState) {
+        let _ = self.tx_out.send(NetOutbound::RaidState(serde_json::json!({
+            "type": "raid_state",
+            "data": state,
+        })));
+    }
+
+    /// Extract: credits and loot go to the durable stash. Returns the request id
+    /// used for idempotent retries (the Worker drops duplicates).
+    #[allow(dead_code)]
+    pub fn send_extract(
+        &self,
+        extraction: &str,
+        credits: u64,
+        items: &[StashItemNet],
+    ) -> String {
+        static NEXT_REQUEST: AtomicU64 = AtomicU64::new(1);
+        let request_id = format!(
+            "{}-{}-{}",
+            self.my_id,
+            extraction,
+            NEXT_REQUEST.fetch_add(1, Ordering::Relaxed)
+        );
+        let _ = self.tx_out.send(NetOutbound::Extract {
+            extraction: extraction.to_string(),
+            request_id: request_id.clone(),
+            credits,
+            items: items.to_vec(),
+        });
+        request_id
+    }
+
+    /// Persist the full stash / equipped loadout with optimistic concurrency.
+    /// Send the `revision` last received from the Worker; a stale revision
+    /// produces [`NetInbound::StashConflict`] carrying the newer server copy.
+    #[allow(dead_code)]
+    pub fn send_stash_save(&self, stash: &StashNet) {
+        let _ = self.tx_out.send(NetOutbound::StashSave {
+            revision: stash.revision,
+            credits: stash.credits,
+            items: stash.items.clone(),
+            equipped: stash.equipped.clone(),
+        });
+    }
+
+    #[allow(dead_code)]
+    pub fn send_stash_load(&self) {
+        let _ = self.tx_out.send(NetOutbound::StashLoad);
     }
 
     pub fn disconnect(&mut self) {
@@ -418,6 +575,37 @@ fn run_ws_loop(url: &str, rx_out: Receiver<NetOutbound>, tx_in: Sender<NetInboun
                 })
                 .to_string(),
                 NetOutbound::ModeState(value) => value.to_string(),
+                NetOutbound::RaidState(value) => value.to_string(),
+                NetOutbound::Extract {
+                    extraction,
+                    request_id,
+                    credits,
+                    items,
+                } => serde_json::json!({
+                    "type": "raid_extract",
+                    "extraction": extraction,
+                    "request_id": request_id,
+                    "credits": credits,
+                    "items": items,
+                })
+                .to_string(),
+                NetOutbound::StashSave {
+                    revision,
+                    credits,
+                    items,
+                    equipped,
+                } => serde_json::json!({
+                    "type": "stash_save",
+                    "revision": revision,
+                    "credits": credits,
+                    "items": items,
+                    "equipped": equipped,
+                })
+                .to_string(),
+                NetOutbound::StashLoad => serde_json::json!({
+                    "type": "stash_load",
+                })
+                .to_string(),
             };
             if ws.send(Message::Text(json_str.into())).is_err() {
                 let _ = tx_in.send(NetInbound::Disconnected("Send failed".into()));
@@ -466,6 +654,15 @@ fn parse_inbound(txt: &str) -> Option<NetInbound> {
                 .get("mode")
                 .and_then(|m| serde_json::from_value::<ModeConfig>(m.clone()).ok());
             let mode_state = v.get("mode_state").and_then(parse_mode_state);
+            let raid_session = v
+                .get("raid_session")
+                .and_then(|s| serde_json::from_value::<RaidSessionNet>(s.clone()).ok());
+            let raid_state = v.get("raid_state").and_then(parse_raid_state);
+            let stash = v
+                .get("stash")
+                .filter(|s| !s.is_null())
+                .and_then(|s| serde_json::from_value::<StashNet>(s.clone()).ok());
+            let server_time = v.get("server_time").and_then(|t| t.as_u64()).unwrap_or(0);
             Some(NetInbound::Connected {
                 my_id,
                 lobby,
@@ -473,6 +670,10 @@ fn parse_inbound(txt: &str) -> Option<NetInbound> {
                 protocol,
                 mode,
                 mode_state,
+                raid_session,
+                raid_state,
+                stash,
+                server_time,
             })
         }
         "peer_join" => Some(NetInbound::PeerJoin {
@@ -515,6 +716,30 @@ fn parse_inbound(txt: &str) -> Option<NetInbound> {
         "mode_state" => Some(NetInbound::ModeState {
             snapshot: parse_mode_state(&v)?,
         }),
+        "raid_state" => Some(NetInbound::RaidState {
+            snapshot: parse_raid_state(&v)?,
+        }),
+        "stash" => Some(NetInbound::Stash {
+            stash: parse_stash(&v)?,
+        }),
+        "stash_conflict" => Some(NetInbound::StashConflict {
+            stash: parse_stash(&v)?,
+        }),
+        "peer_extracted" => Some(NetInbound::PeerExtracted {
+            id: v.get("id")?.as_u64()? as u32,
+            name: v
+                .get("name")
+                .and_then(|s| s.as_str())
+                .unwrap_or("Player")
+                .to_string(),
+            extraction: v
+                .get("extraction")
+                .and_then(|s| s.as_str())
+                .unwrap_or_default()
+                .to_string(),
+            credits: v.get("credits").and_then(|c| c.as_u64()).unwrap_or(0),
+            duplicate: v.get("duplicate").and_then(|d| d.as_bool()).unwrap_or(false),
+        }),
         "error" => Some(NetInbound::Rejected {
             code: v
                 .get("code")
@@ -547,4 +772,197 @@ fn parse_mode_state(v: &serde_json::Value) -> Option<ModeStateSnapshot> {
             .to_string(),
         data: ModeStateData::from_wire(v.get("data")?),
     })
+}
+
+fn parse_raid_state(v: &serde_json::Value) -> Option<RaidStateSnapshot> {
+    Some(RaidStateSnapshot {
+        seq: v.get("seq")?.as_u64()?,
+        source_id: v.get("source").and_then(|s| s.as_u64()).unwrap_or(0) as u32,
+        source_name: v
+            .get("source_name")
+            .and_then(|n| n.as_str())
+            .unwrap_or("Player")
+            .to_string(),
+        ts: v.get("ts").and_then(|t| t.as_u64()).unwrap_or(0),
+        state: serde_json::from_value(v.get("data")?.clone()).ok()?,
+    })
+}
+
+fn parse_stash(v: &serde_json::Value) -> Option<StashNet> {
+    serde_json::from_value(v.clone()).ok()
+}
+
+#[cfg(test)]
+mod protocol_v3_tests {
+    use super::*;
+
+    const RAID_WELCOME: &str = r#"{
+        "type": "welcome",
+        "protocol": 3,
+        "id": 3,
+        "lobby": "1234",
+        "name": "Player",
+        "character": "sul",
+        "server_time": 1767000000000,
+        "mode": {
+            "id": "RAID", "label": "RAID", "team_mode": "coop", "pve": true,
+            "min_players": 1, "max_players": 4, "player_count": 2
+        },
+        "peers": [{ "id": 1, "name": "Alpha", "character": "sul", "state": null }],
+        "raid_session": {
+            "raid_id": "abc", "started_at": 1766999100000,
+            "ends_at": 1767000600000, "duration_secs": 1500,
+            "server_time": 1767000000000, "time_left_secs": 600
+        },
+        "raid_state": {
+            "seq": 9, "source": 1, "source_name": "Alpha", "ts": 1767000000000,
+            "data": {
+                "time_left": 600.0, "phase": "live",
+                "extractions": [{
+                    "id": "MID_LEVELS_HELIPAD", "label": "MID-LEVELS HELIPAD",
+                    "state": "open", "countdown": 45.0, "signal_smoke": true,
+                    "smoke_color": "green"
+                }],
+                "drops": [{
+                    "id": 4, "owner_id": 2, "owner_name": "Bravo",
+                    "pos": [1.0, 2.0, 3.0], "credits": 250,
+                    "items": [{ "id": "smg_mp5", "name": "MP5", "qty": 1, "value": 300 }],
+                    "claimed_by": null
+                }]
+            }
+        },
+        "stash": {
+            "player_id": "Player", "credits": 1200, "revision": 3,
+            "items": [{ "id": "rifle_ak", "name": "AK", "qty": 1, "value": 900 }],
+            "equipped": ["rifle_ak"], "updated_at": 1767000000000
+        }
+    }"#;
+
+    #[test]
+    fn raid_welcome_parses_session_state_and_stash() {
+        let ev = parse_inbound(RAID_WELCOME).expect("welcome frame");
+        let NetInbound::Connected {
+            protocol,
+            mode,
+            raid_session,
+            raid_state,
+            stash,
+            server_time,
+            ..
+        } = ev
+        else {
+            panic!("expected Connected");
+        };
+        assert_eq!(protocol, 3);
+        assert_eq!(mode.as_ref().map(|m| m.id.as_str()), Some("RAID"));
+        assert_eq!(mode.as_ref().and_then(|m| m.game_mode()), None);
+
+        let session = raid_session.expect("raid session");
+        assert_eq!(session.duration_secs, 1500);
+        assert_eq!(session.time_left_secs(1_767_000_000_000), 600.0);
+        assert_eq!(server_time, 1_767_000_000_000);
+
+        let snapshot = raid_state.expect("raid state");
+        assert_eq!(snapshot.seq, 9);
+        assert_eq!(snapshot.state.recoverable_drops().count(), 1);
+        let helipad = snapshot
+            .state
+            .extraction("MID_LEVELS_HELIPAD")
+            .expect("helipad point");
+        assert!(helipad.state_kind().is_usable());
+        assert!(helipad.signal_smoke);
+
+        let stash = stash.expect("stash");
+        assert_eq!(stash.credits, 1200);
+        assert_eq!(stash.revision, 3);
+        assert_eq!(stash.equipped, vec!["rifle_ak".to_string()]);
+    }
+
+    #[test]
+    fn raid_state_and_stash_frames_parse() {
+        let raid = r#"{
+            "type": "raid_state", "seq": 10, "source": 2, "source_name": "Bravo",
+            "ts": 1767000001000,
+            "data": {
+                "time_left": 510.5, "phase": "live",
+                "extractions": [{
+                    "id": "MTR_EMERGENCY_EXIT", "label": "MTR EMERGENCY EXIT",
+                    "state": "closing", "countdown": 12.0, "signal_smoke": true
+                }],
+                "drops": []
+            }
+        }"#;
+        let NetInbound::RaidState { snapshot } = parse_inbound(raid).expect("raid frame") else {
+            panic!("expected RaidState");
+        };
+        assert_eq!(snapshot.state.time_left, 510.5);
+        assert_eq!(
+            snapshot
+                .state
+                .extraction("MTR_EMERGENCY_EXIT")
+                .map(|p| p.state_kind()),
+            Some(engine_core::ExtractionState::Closing)
+        );
+
+        let stash = r#"{
+            "type": "stash", "player_id": "Player", "credits": 1500,
+            "revision": 4, "items": [], "equipped": ["smg_mp5"],
+            "updated_at": 1767000002000, "extraction": "MID_LEVELS_HELIPAD"
+        }"#;
+        let NetInbound::Stash { stash } = parse_inbound(stash).expect("stash frame") else {
+            panic!("expected Stash");
+        };
+        assert_eq!(stash.credits, 1500);
+        assert_eq!(stash.revision, 4);
+
+        let conflict = r#"{
+            "type": "stash_conflict", "player_id": "Player", "credits": 900,
+            "revision": 7, "items": [], "equipped": []
+        }"#;
+        assert!(matches!(
+            parse_inbound(conflict),
+            Some(NetInbound::StashConflict { .. })
+        ));
+
+        let extracted = r#"{
+            "type": "peer_extracted", "id": 2, "name": "Bravo",
+            "extraction": "STAR_FERRY_PIER_TUNNEL", "credits": 2400, "duplicate": false
+        }"#;
+        let NetInbound::PeerExtracted {
+            name,
+            extraction,
+            credits,
+            duplicate,
+            ..
+        } = parse_inbound(extracted).expect("peer_extracted frame")
+        else {
+            panic!("expected PeerExtracted");
+        };
+        assert_eq!(name, "Bravo");
+        assert_eq!(extraction, "STAR_FERRY_PIER_TUNNEL");
+        assert_eq!(credits, 2400);
+        assert!(!duplicate);
+    }
+
+    #[test]
+    fn protocol_two_welcome_has_no_raid_fields() {
+        let v2 = r#"{
+            "type": "welcome", "protocol": 2, "id": 1, "lobby": "1234",
+            "name": "Player", "character": "sul", "peers": []
+        }"#;
+        let NetInbound::Connected {
+            raid_session,
+            raid_state,
+            stash,
+            server_time,
+            ..
+        } = parse_inbound(v2).expect("v2 welcome")
+        else {
+            panic!("expected Connected");
+        };
+        assert!(raid_session.is_none());
+        assert!(raid_state.is_none());
+        assert!(stash.is_none());
+        assert_eq!(server_time, 0);
+    }
 }
