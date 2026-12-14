@@ -3,10 +3,154 @@ use glam::{Mat4, Vec3, Vec4};
 use engine_render::Hud2d;
 use crate::bots::Bot;
 use crate::explosives::ExplosivesSystem;
+use crate::menu::{SettingsItem, SettingsValues, SplashItem, SplashMenu, SplashScreen};
 use crate::net_client::CharacterChoice;
 use crate::player::LocalPlayer;
 use crate::remote_players::RemotePlayer;
 use crate::state::{MatchState, RoundPhase};
+
+const NEON_TEAL: [f32; 4] = [0.25, 1.0, 0.65, 1.0];
+const NEON_AMBER: [f32; 4] = [1.0, 0.78, 0.28, 1.0];
+const NEON_MAGENTA: [f32; 4] = [0.95, 0.25, 0.62, 1.0];
+const MUTED_TEXT: [f32; 4] = [0.62, 0.72, 0.82, 1.0];
+
+fn text_width(text: &str, scale: f32) -> f32 {
+    text.chars().count() as f32 * 6.0 * scale
+}
+
+/// Full-screen pre-game splash menu (Single Player / Multiplayer / Settings).
+pub fn build_splash_menu(
+    hud: &mut Hud2d,
+    size: (u32, u32),
+    menu: &SplashMenu,
+    settings: &SettingsValues,
+) {
+    hud.clear();
+    let w = size.0 as f32;
+    let h = size.1 as f32;
+
+    hud.push_rect(0.0, 0.0, w, h, [0.012, 0.018, 0.030, 0.94]);
+    hud.push_rect(0.0, 0.0, 6.0, h, [0.10, 0.90, 0.70, 0.90]);
+    hud.push_rect(0.0, h - 4.0, w, 4.0, NEON_MAGENTA);
+
+    let x = (w * 0.10).clamp(56.0, 180.0);
+    hud.push_text(x, 64.0, 8.0, "GTCSA", [0.95, 0.98, 1.0, 1.0]);
+    hud.push_text(x + 6.0, 132.0, 2.2, "CYBERPUNK HONG KONG TACTICAL SHOOTER", NEON_TEAL);
+    hud.push_text(x + 6.0, 160.0, 1.6, "CS3 ENGINE - RUST + WGPU - 128 HZ FIXED STEP", MUTED_TEXT);
+
+    match menu.screen() {
+        SplashScreen::Main => draw_splash_main(hud, size, menu, x),
+        SplashScreen::Settings => draw_settings_page(hud, size, menu, settings, x),
+    }
+
+    hud.push_rect(0.0, h - 42.0, w, 42.0, [0.03, 0.05, 0.08, 0.92]);
+    let footer = match menu.screen() {
+        SplashScreen::Main => "UP/DOWN SELECT   ENTER CONFIRM   ESC QUIT",
+        SplashScreen::Settings => "UP/DOWN SELECT   LEFT/RIGHT ADJUST   [R] RESET   ENTER/ESC BACK",
+    };
+    hud.push_text(x, h - 27.0, 1.6, footer, [0.55, 0.66, 0.78, 1.0]);
+    let ver = "GTCSA 0.1.0 - CS3";
+    hud.push_text(w - x - text_width(ver, 1.4), h - 25.0, 1.4, ver, [0.45, 0.55, 0.66, 1.0]);
+}
+
+fn draw_splash_main(hud: &mut Hud2d, size: (u32, u32), menu: &SplashMenu, x: f32) {
+    let w = size.0 as f32;
+    let h = size.1 as f32;
+    let row_w = 560.0_f32.min(w - x * 2.0).max(340.0);
+    let row_h = 58.0;
+    let gap = 16.0;
+    let list_y = (h * 0.34).max(196.0);
+
+    for (idx, item) in SplashItem::ALL.iter().enumerate() {
+        let y = list_y + idx as f32 * (row_h + gap);
+        let selected = idx == menu.splash_index();
+        let bg = if selected { [0.06, 0.20, 0.17, 0.96] } else { [0.035, 0.055, 0.085, 0.86] };
+        hud.push_rect(x, y, row_w, row_h, bg);
+        hud.push_rect(x, y, row_w, 2.0, if selected { NEON_TEAL } else { [0.10, 0.16, 0.22, 0.9] });
+        if selected {
+            hud.push_rect(x, y, 6.0, row_h, NEON_TEAL);
+        }
+        let label_col = if selected { [0.85, 1.0, 0.92, 1.0] } else { [0.80, 0.86, 0.94, 1.0] };
+        hud.push_text(x + 26.0, y + 16.0, 3.0, item.label(), label_col);
+        let num = format!("[{}]", idx + 1);
+        hud.push_text(
+            x + row_w - 20.0 - text_width(&num, 1.9),
+            y + 22.0,
+            1.9,
+            &num,
+            if selected { NEON_AMBER } else { MUTED_TEXT },
+        );
+    }
+
+    let desc_y = list_y + 3.0 * (row_h + gap) + 6.0;
+    if desc_y + 44.0 < h - 46.0 {
+        let desc = menu.selected_item().description();
+        hud.push_rect(x, desc_y, row_w, 34.0, [0.03, 0.05, 0.08, 0.88]);
+        hud.push_rect(x, desc_y, 3.0, 34.0, NEON_AMBER);
+        hud.push_text(x + 16.0, desc_y + 11.0, 1.7, desc, [0.90, 0.94, 1.0, 1.0]);
+    }
+
+    // Right-hand info column: engine/session summary.
+    let panel_x = x + row_w + 48.0;
+    if panel_x + 220.0 < w {
+        hud.push_rect(panel_x, list_y, 300.0, 3.0 * (row_h + gap) - gap, [0.03, 0.05, 0.08, 0.80]);
+        hud.push_text(panel_x + 20.0, list_y + 18.0, 2.0, "SESSION", NEON_MAGENTA);
+        let lines = [
+            "MODE  OFFLINE OR ONLINE",
+            "MAP   HK CYBERPUNK",
+            "TICK  128 HZ SIMULATION",
+            "INPUT 3RD PERSON TACTICAL",
+        ];
+        for (i, line) in lines.iter().enumerate() {
+            hud.push_text(panel_x + 20.0, list_y + 54.0 + i as f32 * 26.0, 1.5, line, MUTED_TEXT);
+        }
+        hud.push_rect(panel_x + 20.0, list_y + 180.0, 260.0, 2.0, [0.10, 0.18, 0.24, 1.0]);
+        hud.push_text(panel_x + 20.0, list_y + 200.0, 1.5, "SELECT A MODE TO BEGIN", [0.55, 0.95, 0.72, 1.0]);
+    }
+}
+
+fn draw_settings_page(hud: &mut Hud2d, size: (u32, u32), menu: &SplashMenu, settings: &SettingsValues, x: f32) {
+    let w = size.0 as f32;
+    let h = size.1 as f32;
+    let row_w = 760.0_f32.min(w - x * 2.0).max(420.0);
+    let row_h = 52.0;
+    let gap = 10.0;
+    let list_y = (h * 0.32).max(200.0);
+
+    hud.push_text(x, list_y - 38.0, 2.3, "SETTINGS", NEON_AMBER);
+    let sub_x = x + text_width("SETTINGS", 2.3) + 18.0;
+    hud.push_text(sub_x, list_y - 34.0, 1.5, "APPLIED LIVE TO THE RENDERER", MUTED_TEXT);
+
+    for (idx, item) in SettingsItem::ALL.iter().enumerate() {
+        let y = list_y + idx as f32 * (row_h + gap);
+        let selected = idx == menu.settings_index();
+        let bg = if selected { [0.06, 0.20, 0.17, 0.96] } else { [0.035, 0.055, 0.085, 0.86] };
+        hud.push_rect(x, y, row_w, row_h, bg);
+        hud.push_rect(x, y, row_w, 2.0, if selected { NEON_TEAL } else { [0.10, 0.16, 0.22, 0.9] });
+        if selected {
+            hud.push_rect(x, y, 6.0, row_h, NEON_TEAL);
+        }
+        let label_col = if selected { [0.85, 1.0, 0.92, 1.0] } else { [0.80, 0.86, 0.94, 1.0] };
+        hud.push_text(x + 26.0, y + 15.0, 2.2, item.label(), label_col);
+
+        let value = settings.value_text(*item);
+        let value_scale = 2.4;
+        let value_x = x + row_w - 30.0 - text_width(&value, value_scale);
+        let value_col = if selected { NEON_AMBER } else { [0.70, 0.80, 0.90, 1.0] };
+        hud.push_text(value_x, y + 13.0, value_scale, &value, value_col);
+
+        if selected {
+            hud.push_text(value_x - 26.0, y + 18.0, 2.0, "-", NEON_TEAL);
+            hud.push_text(x + row_w - 18.0, y + 18.0, 2.0, "+", NEON_TEAL);
+        }
+    }
+
+    let hint_y = list_y + SettingsItem::ALL.len() as f32 * (row_h + gap) + 4.0;
+    hud.push_rect(x, hint_y, row_w, 34.0, [0.03, 0.05, 0.08, 0.88]);
+    hud.push_rect(x, hint_y, 3.0, 34.0, NEON_AMBER);
+    hud.push_text(x + 16.0, hint_y + 11.0, 1.7, menu.selected_setting().hint(), [0.90, 0.94, 1.0, 1.0]);
+}
+
 
 pub struct LobbyHudState<'a> {
     pub open: bool,

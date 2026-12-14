@@ -6,6 +6,7 @@ mod explosives;
 mod hud_view;
 mod map_de_snow;
 mod map_hk_cyberpunk;
+mod menu;
 mod net_client;
 mod player;
 mod remote_players;
@@ -33,6 +34,7 @@ use crate::bots::{Bot, Team};
 use crate::character_rig::{CharacterAnimState, RiggedCharacter};
 use crate::explosives::{ExplosivesSystem, GrenadeKind};
 use crate::map_de_snow::DeSnowMap;
+use crate::menu::{MenuAction, MenuNav, SettingsValues, SplashMenu, SplashScreen};
 use crate::net_client::{CharacterChoice, DEFAULT_SFU_URL, NetClient, NetInbound, PlayerNetState};
 use crate::player::{CameraMode, LocalPlayer};
 use crate::remote_players::{CharacterTemplates, RemotePlayer, remove_remote_player, weapon_from_idx, weapon_to_idx};
@@ -90,6 +92,8 @@ struct GameApp {
     test_shatter: bool,
     test_bullet_time: bool,
     warmup_frames: u32,
+    menu: SplashMenu,
+    settings: SettingsValues,
 }
 
 impl GameApp {
@@ -184,6 +188,13 @@ impl GameApp {
             None
         };
 
+        // Automated screenshot runs bypass the splash so existing capture
+        // tooling keeps producing in-game frames.
+        let mut menu = SplashMenu::new();
+        if screenshot_path.is_some() {
+            menu.close();
+        }
+
         let sfu_url = std::env::var("GTCSA_SFU_URL").unwrap_or_else(|_| DEFAULT_SFU_URL.to_string());
         let default_user = std::env::var("USER")
             .unwrap_or_else(|_| "Player".to_string())
@@ -234,6 +245,8 @@ impl GameApp {
             test_shatter,
             test_bullet_time,
             warmup_frames: 0,
+            menu,
+            settings: SettingsValues::default(),
         }
     }
 
@@ -249,6 +262,73 @@ impl GameApp {
                 win.set_cursor_visible(true);
             }
             self.input.cursor_locked = lock;
+        }
+    }
+
+    /// Copies the live renderer/match settings into the menu model so the
+    /// Settings page always shows the values currently in use.
+    fn sync_settings_from_scene(&mut self) {
+        if let Some(r) = &self.renderer {
+            self.settings = SettingsValues::from_scene(
+                r.weather.time_of_day,
+                r.weather.snow_intensity,
+                r.post.fxaa_enabled,
+                self.match_state.auto_daylight,
+            );
+        }
+    }
+
+    /// Applies menu settings to the existing engine knobs (the same ones the
+    /// F1/F2/F3 in-game hotkeys drive).
+    fn apply_settings_to_scene(&mut self) {
+        if let Some(r) = &mut self.renderer {
+            r.weather.time_of_day = self.settings.time_of_day.rem_euclid(24.0);
+            r.weather.snow_intensity = self.settings.snow_intensity.clamp(0.0, 1.0);
+            r.post.fxaa_enabled = self.settings.fxaa_enabled;
+        }
+        self.match_state.auto_daylight = self.settings.auto_daylight;
+    }
+
+    fn start_single_player(&mut self) {
+        self.menu.close();
+        self.lobby_open = false;
+        self.match_state.buy_menu_open = false;
+        self.toggle_cursor_lock(true);
+    }
+
+    fn open_multiplayer_lobby(&mut self) {
+        self.menu.close();
+        self.lobby_open = true;
+        self.lobby_focus_code = true;
+        self.lobby_status = "SELECT A CHARACTER AND PRESS ENTER TO JOIN".into();
+        self.toggle_cursor_lock(false);
+    }
+
+    fn handle_menu_input(&mut self, event_loop: &ActiveEventLoop, code: KeyCode) {
+        let nav = match code {
+            KeyCode::ArrowUp | KeyCode::KeyW => MenuNav::Up,
+            KeyCode::ArrowDown | KeyCode::KeyS => MenuNav::Down,
+            KeyCode::ArrowLeft | KeyCode::KeyA => MenuNav::Left,
+            KeyCode::ArrowRight | KeyCode::KeyD => MenuNav::Right,
+            KeyCode::Enter | KeyCode::NumpadEnter | KeyCode::Space => MenuNav::Confirm,
+            KeyCode::Escape => MenuNav::Back,
+            KeyCode::KeyR => MenuNav::Reset,
+            KeyCode::Digit1 => MenuNav::Digit(1),
+            KeyCode::Digit2 => MenuNav::Digit(2),
+            KeyCode::Digit3 => MenuNav::Digit(3),
+            KeyCode::Digit4 => MenuNav::Digit(4),
+            _ => return,
+        };
+        let action = self.menu.handle(nav, &mut self.settings);
+        match action {
+            MenuAction::StartSinglePlayer => self.start_single_player(),
+            MenuAction::OpenMultiplayer => self.open_multiplayer_lobby(),
+            MenuAction::OpenSettings => self.sync_settings_from_scene(),
+            MenuAction::Quit => event_loop.exit(),
+            MenuAction::None | MenuAction::CloseSettings => {}
+        }
+        if self.menu.is_open() && self.menu.screen() == SplashScreen::Settings {
+            self.apply_settings_to_scene();
         }
     }
 
@@ -295,6 +375,9 @@ impl GameApp {
     }
 
     fn handle_hotkeys(&mut self) {
+        if self.menu.is_open() {
+            return;
+        }
         if self.input.was_key_pressed(KeyCode::KeyM) {
             self.lobby_open = !self.lobby_open;
             if self.lobby_open {
@@ -415,6 +498,13 @@ impl GameApp {
     }
 
     fn step_simulation(&mut self, dt: f32) {
+        // The splash menu is modal: freeze gameplay/network simulation (the
+        // world is still rendered behind it) until a mode is chosen.
+        if self.menu.is_open() {
+            self.input.mouse_delta = (0.0, 0.0);
+            self.queued_fire_click = false;
+            return;
+        }
         let (Some(_map), Some(renderer)) = (&self.map, &mut self.renderer) else { return };
 
         // Always poll SFU network even while M menu is open so Enter -> Connected closes the menu immediately
@@ -1159,6 +1249,8 @@ impl GameApp {
 
         if self.no_hud || self.screenshot_path.is_some() {
             renderer.hud.clear();
+        } else if self.menu.is_open() {
+            hud_view::build_splash_menu(&mut renderer.hud, renderer.ctx.size, &self.menu, &self.settings);
         } else {
             hud_view::build_hud(
                 &mut renderer.hud,
@@ -1307,7 +1399,8 @@ impl ApplicationHandler for GameApp {
         self.window = Some(win);
         self.renderer = Some(renderer);
         self.map = Some(map);
-        self.toggle_cursor_lock(true);
+        self.sync_settings_from_scene();
+        self.toggle_cursor_lock(!self.menu.is_open());
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
@@ -1320,6 +1413,12 @@ impl ApplicationHandler for GameApp {
             }
             WindowEvent::KeyboardInput { event, .. } => {
                 if let PhysicalKey::Code(code) = event.physical_key {
+                    if self.menu.is_open() {
+                        if event.state == ElementState::Pressed {
+                            self.handle_menu_input(event_loop, code);
+                        }
+                        return;
+                    }
                     if self.lobby_open && event.state == ElementState::Pressed {
                         match code {
                             KeyCode::KeyM | KeyCode::Escape => {
@@ -1392,7 +1491,11 @@ impl ApplicationHandler for GameApp {
                 }
             }
             WindowEvent::MouseInput { state, button, .. } => {
-                if state == ElementState::Pressed && !self.match_state.buy_menu_open && !self.lobby_open {
+                if state == ElementState::Pressed
+                    && !self.match_state.buy_menu_open
+                    && !self.lobby_open
+                    && !self.menu.is_open()
+                {
                     if !self.input.cursor_locked {
                         self.toggle_cursor_lock(true);
                     }
