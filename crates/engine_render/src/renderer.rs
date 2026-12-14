@@ -4,6 +4,7 @@ use glam::{Mat4, Vec3, Vec4};
 use engine_core::Aabb;
 
 use crate::context::RenderContext;
+use crate::fx::FrameFx;
 use crate::gi::{DynamicGiSystem, LocalLightGpu, PROBE_CELL_SIZE, PROBE_DIMS, PROBE_GRID_MIN};
 use crate::hud::Hud2d;
 use crate::material::PbrMaterial;
@@ -38,6 +39,12 @@ pub struct FrameUniforms {
     pub player_shadow_b: [f32; 4],
     pub player_foot_l: [f32; 4],
     pub player_foot_r: [f32; 4],
+    pub laser_a: [f32; 4],
+    pub laser_b: [f32; 4],
+    pub spot_pos: [f32; 4],
+    pub spot_dir: [f32; 4],
+    pub spot_color: [f32; 4],
+    pub weather: [f32; 4],
 }
 
 #[repr(C)]
@@ -70,6 +77,8 @@ pub struct FrameParams {
     pub indoor_factor: f32,
     pub bullet_time: f32,
     pub player_shadow: Option<(Vec3, Vec3, Vec3, Vec3, f32)>,
+    /// Flashlight, laser sight and night-ops view mode for this frame.
+    pub fx: FrameFx,
 }
 
 /// Cheap CPU-side counters for `--stats` output and profiling.
@@ -100,6 +109,9 @@ pub struct Renderer {
     pub steam_vent_count: u32,
     pub pbr_pipeline: wgpu::RenderPipeline,
     pub pbr_pipeline_double_sided: wgpu::RenderPipeline,
+    pub laser_beam_pipeline: wgpu::RenderPipeline,
+    pub laser_impact_pipeline: wgpu::RenderPipeline,
+    pub fx_bg: wgpu::BindGroup,
     pub shadows: ShadowCascadeSystem,
     pub gi: DynamicGiSystem,
     pub volumetrics: VolumetricSystem,
@@ -346,6 +358,72 @@ impl Renderer {
             cache: None,
         });
 
+        // Tactical laser: additive billboard beam + impact dot, depth-tested against the
+        // opaque world so the sight terminates on the first surface.
+        let laser_bgl = ctx.device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("laser_bgl"),
+            entries: &[bgl_uniform(0, wgpu::ShaderStages::VERTEX_FRAGMENT)],
+        });
+        let fx_bg = ctx.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("fx_bg"),
+            layout: &laser_bgl,
+            entries: &[wgpu::BindGroupEntry { binding: 0, resource: frame_buf.as_entire_binding() }],
+        });
+        let laser_shader = ctx.load_shader_with_common(
+            "laser_beam",
+            include_str!("../../../assets/shaders/laser_beam.wgsl"),
+        );
+        let laser_pl = ctx.device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("laser_pl"),
+            bind_group_layouts: &[Some(&laser_bgl)],
+            immediate_size: 0,
+        });
+        let make_laser_pipeline = |label: &str, vs: &str, fs: &str| {
+            ctx.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some(label),
+                layout: Some(&laser_pl),
+                vertex: wgpu::VertexState {
+                    module: &laser_shader,
+                    entry_point: Some(vs),
+                    buffers: &[],
+                    compilation_options: Default::default(),
+                },
+                primitive: wgpu::PrimitiveState {
+                    cull_mode: None,
+                    ..Default::default()
+                },
+                depth_stencil: Some(wgpu::DepthStencilState {
+                    format: wgpu::TextureFormat::Depth32Float,
+                    depth_write_enabled: Some(false),
+                    depth_compare: Some(wgpu::CompareFunction::LessEqual),
+                    stencil: Default::default(),
+                    bias: Default::default(),
+                }),
+                multisample: Default::default(),
+                fragment: Some(wgpu::FragmentState {
+                    module: &laser_shader,
+                    entry_point: Some(fs),
+                    targets: &[Some(wgpu::ColorTargetState {
+                        format: wgpu::TextureFormat::Rgba16Float,
+                        blend: Some(wgpu::BlendState {
+                            color: wgpu::BlendComponent {
+                                src_factor: wgpu::BlendFactor::One,
+                                dst_factor: wgpu::BlendFactor::One,
+                                operation: wgpu::BlendOperation::Add,
+                            },
+                            alpha: wgpu::BlendComponent::REPLACE,
+                        }),
+                        write_mask: wgpu::ColorWrites::ALL,
+                    })],
+                    compilation_options: Default::default(),
+                }),
+                multiview_mask: None,
+                cache: None,
+            })
+        };
+        let laser_beam_pipeline = make_laser_pipeline("laser_beam", "vs_main", "fs_main");
+        let laser_impact_pipeline = make_laser_pipeline("laser_impact", "vs_impact", "fs_impact");
+
         let steam_buf = ctx.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("steam_vents_ssbo"),
             size: (16 * std::mem::size_of::<[f32; 4]>()) as u64,
@@ -451,6 +529,9 @@ impl Renderer {
             steam_vent_count: 0,
             pbr_pipeline,
             pbr_pipeline_double_sided,
+            laser_beam_pipeline,
+            laser_impact_pipeline,
+            fx_bg,
             shadows,
             gi,
             volumetrics,
@@ -645,6 +726,28 @@ impl Renderer {
             ([0.0; 4], [0.0; 4], [0.0; 4], [0.0, 0.0, 0.0, frame.bullet_time])
         };
 
+        let (laser_a, laser_b) = match frame.fx.laser {
+            Some(l) => (
+                [l.start.x, l.start.y, l.start.z, l.intensity],
+                [l.end.x, l.end.y, l.end.z, if l.ir { 1.0 } else { 0.0 }],
+            ),
+            None => ([0.0; 4], [0.0; 4]),
+        };
+        let (spot_pos, spot_dir, spot_color) = match frame.fx.spot {
+            Some(s) => (
+                [s.pos.x, s.pos.y, s.pos.z, s.range],
+                [s.dir.x, s.dir.y, s.dir.z, s.outer_cos.clamp(0.0, 1.0)],
+                [s.color.x, s.color.y, s.color.z, s.intensity],
+            ),
+            None => ([0.0; 4], [0.0, 0.0, -1.0, 0.0], [0.0; 4]),
+        };
+        let weather_params = [
+            self.weather.mode.code(),
+            self.weather.precipitation(),
+            self.weather.wind.x,
+            self.weather.wetness(),
+        ];
+
         let frame_u = FrameUniforms {
             view_proj: view_proj.to_cols_array_2d(),
             inv_view_proj: view_proj.inverse().to_cols_array_2d(),
@@ -652,7 +755,7 @@ impl Renderer {
             cam_pos: [cam.pos.x, cam.pos.y, cam.pos.z, frame.time],
             sun_dir: [sun_dir.x, sun_dir.y, sun_dir.z, sun_int],
             sun_color: [sun_color.x, sun_color.y, sun_color.z, self.weather.time_of_day],
-            sky_zenith: [sky_zenith.x, sky_zenith.y, sky_zenith.z, self.weather.snow_intensity],
+            sky_zenith: [sky_zenith.x, sky_zenith.y, sky_zenith.z, self.weather.precipitation()],
             sky_horizon: [sky_horizon.x, sky_horizon.y, sky_horizon.z, self.post.current_exposure],
             flash_params: [
                 frame.flash_alpha,
@@ -664,7 +767,7 @@ impl Renderer {
                 self.post.streak_strength,
                 self.post.grain_strength,
                 if self.post.grade_enabled { 1.0 } else { 0.0 },
-                0.0,
+                frame.fx.view_mode.code(),
             ],
             cascade_splits: csm_splits,
             cascade_mats: csm_mats.map(|m| m.to_cols_array_2d()),
@@ -681,6 +784,12 @@ impl Renderer {
             player_shadow_b: ps_b,
             player_foot_l: pf_l,
             player_foot_r: pf_r,
+            laser_a,
+            laser_b,
+            spot_pos,
+            spot_dir,
+            spot_color,
+            weather: weather_params,
         };
         self.ctx.queue.write_buffer(&self.frame_buf, 0, bytemuck::bytes_of(&frame_u));
 
@@ -780,7 +889,7 @@ impl Renderer {
         });
 
         // 1. Snow compute update (skip when snow is disabled on dry maps)
-        if self.weather.snow_intensity > 0.001 {
+        if self.weather.precipitation() > 0.001 {
             let mut cpass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
                 label: Some("snow_compute"),
                 timestamp_writes: None,
@@ -888,7 +997,7 @@ impl Renderer {
             rpass.draw(0..3, 0..1);
 
             // Outdoor Snow Particles (skip on dry maps)
-            if self.weather.snow_intensity > 0.001 {
+            if self.weather.precipitation() > 0.001 {
                 rpass.set_pipeline(&self.weather.render_pipeline);
                 rpass.set_bind_group(0, &self.weather.render_bg, &[]);
                 rpass.draw(0..6, 0..SNOW_PARTICLES as u32);
@@ -899,6 +1008,18 @@ impl Renderer {
                 rpass.set_pipeline(&self.steam_pipeline);
                 rpass.set_bind_group(0, &self.steam_bg, &[]);
                 rpass.draw(0..6, 0..self.steam_vent_count * 12);
+            }
+
+            // Tactical laser sight: additive beam + impact dot, depth-tested so it
+            // terminates on the first opaque surface.
+            if let Some(laser) = &frame.fx.laser {
+                if laser.intensity > 0.001 && laser.start.distance_squared(laser.end) > 0.0025 {
+                    rpass.set_bind_group(0, &self.fx_bg, &[]);
+                    rpass.set_pipeline(&self.laser_beam_pipeline);
+                    rpass.draw(0..6, 0..1);
+                    rpass.set_pipeline(&self.laser_impact_pipeline);
+                    rpass.draw(0..6, 0..1);
+                }
             }
         }
 

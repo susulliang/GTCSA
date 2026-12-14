@@ -38,6 +38,12 @@ fn luma(c: vec3<f32>) -> f32 {
     return dot(c, vec3<f32>(0.2126, 0.7152, 0.0722));
 }
 
+fn hash12(p: vec2<f32>) -> f32 {
+    var p3 = fract(vec3<f32>(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+
 /// ACES base curve + a gentle S-curve for mid-tone punch, then a hue-preserving
 /// highlight rolloff so saturated neon does not clip to flat white.
 fn tonemap(x: vec3<f32>) -> vec3<f32> {
@@ -79,5 +85,32 @@ fn fs_composite(in: VsOut) -> @location(0) vec4<f32> {
 
     // Flashbang whiteout (applied in display space so it saturates cleanly)
     ldr = mix(ldr, vec3<f32>(1.0), clamp(u_frame.flash_params.x, 0.0, 1.0));
+
+    // ---- Night-ops display overlays (display-referred approximations) --------
+    // post_params.w: 0 = normal, 1 = NVG, 2 = thermal. Applied after ACES so the
+    // phosphor / heat ramp maps a stable display-referred image. There is no second
+    // scene pass and no G-buffer, so thermal is a luminance ramp rather than a real
+    // emissivity simulation.
+    let view_mode = u_frame.post_params.w;
+    if (view_mode > 0.5 && view_mode < 1.5) {
+        let l = luma(ldr);
+        let gain = 1.0 + 2.4 * smoothstep(0.02, 0.6, l);
+        var nvg = vec3<f32>(0.025, 0.10, 0.035) + vec3<f32>(0.16, 1.0, 0.24) * pow(l, 0.72) * gain;
+        let t = u_frame.cam_pos.w;
+        let n = hash12(in.uv * vec2<f32>(640.0, 360.0) + vec2<f32>(t * 57.0, t * 23.0));
+        nvg += (n - 0.5) * 0.07;
+        nvg *= 1.0 - 0.09 * sin(in.uv.y * 900.0);
+        let vd = length(in.uv - vec2<f32>(0.5));
+        nvg *= 1.0 - smoothstep(0.30, 0.80, vd) * 0.55;
+        ldr = clamp(nvg, vec3<f32>(0.0), vec3<f32>(1.0));
+    } else if (view_mode > 1.5) {
+        let l = clamp(luma(ldr) * 1.45, 0.0, 1.0);
+        var th = vec3<f32>(0.02, 0.0, 0.07);
+        th = mix(th, vec3<f32>(0.32, 0.02, 0.34), smoothstep(0.08, 0.34, l));
+        th = mix(th, vec3<f32>(0.82, 0.08, 0.12), smoothstep(0.30, 0.55, l));
+        th = mix(th, vec3<f32>(1.0, 0.52, 0.05), smoothstep(0.50, 0.76, l));
+        th = mix(th, vec3<f32>(1.0, 0.96, 0.78), smoothstep(0.74, 0.98, l));
+        ldr = th;
+    }
     return vec4<f32>(pow(max(ldr, vec3<f32>(0.0)), vec3<f32>(1.0 / 2.2)), 1.0);
 }

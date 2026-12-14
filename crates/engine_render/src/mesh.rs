@@ -48,6 +48,26 @@ pub struct CpuMesh {
     pub indices: Vec<u32>,
 }
 
+/// Width (unit space) of the rounded shading-normal band along box edges. At a 20 m
+/// facade the highlight rolls over roughly the last 0.7 m of the wall, which reads as
+/// a chamfered precast concrete edge without changing the collision silhouette.
+pub const BOX_EDGE_BEVEL: f32 = 0.035;
+
+/// Signed-distance gradient of a rounded box, evaluated at a point that sits on the
+/// plain box surface. Away from the edges this is the exact face normal; inside the
+/// `bevel` band it fans out toward the neighbouring faces, which produces the averaged
+/// chamfer highlight on 90° corners without any extra geometry.
+pub fn rounded_box_normal(p: Vec3, half: f32, bevel: f32) -> Vec3 {
+    let r = bevel.clamp(1e-4, half * 0.45);
+    let core = Vec3::splat(half - r);
+    let outside = (p.abs() - core).max(Vec3::ZERO);
+    if outside.length_squared() > 1e-10 {
+        (Vec3::new(p.x.signum(), p.y.signum(), p.z.signum()) * outside).normalize()
+    } else {
+        p.normalize_or_zero()
+    }
+}
+
 pub struct GpuMesh {
     pub vertex_buf: wgpu::Buffer,
     pub index_buf: wgpu::Buffer,
@@ -166,7 +186,15 @@ impl GpuMesh {
     }
 
     /// Creates a UV-tiled gridded unit box (`segs = [nx, ny, nz]`) so large architectural walls refine locally.
+    /// Shading normals carry a rounded/beveled edge band (`BOX_EDGE_BEVEL`): the silhouette stays a plain
+    /// box (no cracks, no extra triangles) but sun and neon now graze concrete corners with a specular
+    /// highlight instead of a hard 90° cut.
     pub fn subdivided_box_cpu(uv_scale: Vec2, segs: [usize; 3]) -> CpuMesh {
+        Self::subdivided_box_cpu_beveled(uv_scale, segs, BOX_EDGE_BEVEL)
+    }
+
+    /// Same as [`Self::subdivided_box_cpu`] with an explicit edge-normal band width in unit space.
+    pub fn subdivided_box_cpu_beveled(uv_scale: Vec2, segs: [usize; 3], bevel: f32) -> CpuMesh {
         let [nx, ny, nz] = [segs[0].max(1), segs[1].max(1), segs[2].max(1)];
         let faces: [(Vec3, Vec3, Vec3, usize, usize); 6] = [
             (Vec3::Z,  Vec3::X,  Vec3::Y,  nx, ny),
@@ -181,7 +209,6 @@ impl GpuMesh {
         for (n, u_ax, v_ax, su, sv) in faces {
             let base = verts.len() as u32;
             let tan = u_ax.extend(1.0).to_array();
-            let nrm = n.to_array();
             for iy in 0..=sv {
                 let fy = iy as f32 / sv as f32;
                 for ix in 0..=su {
@@ -189,7 +216,7 @@ impl GpuMesh {
                     let p = n * 0.5 + u_ax * (fx - 0.5) + v_ax * (fy - 0.5);
                     verts.push(Vertex {
                         pos: p.to_array(),
-                        normal: nrm,
+                        normal: rounded_box_normal(p, 0.5, bevel).to_array(),
                         uv: [fx * uv_scale.x, 1.0 - fy * uv_scale.y],
                         tangent: tan,
                     });
@@ -853,5 +880,30 @@ mod tests {
         assert!(!pieces.is_empty());
         let sliced_tris: usize = pieces.iter().map(|(m, _, _)| m.indices.len() / 3).sum();
         assert!(sliced_tris >= total_tris);
+    }
+
+    #[test]
+    fn subdivided_box_normals_stay_flat_in_the_face_center() {
+        let m = GpuMesh::subdivided_box_cpu(Vec2::ONE, [2, 2, 2]);
+        for v in &m.verts {
+            let n = Vec3::from(v.normal);
+            assert!((n.length() - 1.0).abs() < 1e-3, "normal not unit: {n:?}");
+            let p = Vec3::from(v.pos);
+            // Face centres have exactly one axis at ±0.5 and the other two at 0.
+            if p.x.abs() < 1e-6 && p.y.abs() < 1e-6 && (p.z.abs() - 0.5).abs() < 1e-6 {
+                assert!((n.z.abs() - 1.0).abs() < 1e-3, "face centre normal tilted: {n:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn rounded_box_normal_bends_toward_edges() {
+        let flat = rounded_box_normal(Vec3::new(0.5, 0.0, 0.0), 0.5, BOX_EDGE_BEVEL);
+        assert!((flat.x - 1.0).abs() < 1e-4);
+        let edge = rounded_box_normal(Vec3::new(0.5, 0.5, 0.0), 0.5, BOX_EDGE_BEVEL);
+        assert!(edge.x > 0.6 && edge.x < 0.8 && (edge.x - edge.y).abs() < 1e-4);
+        let corner = rounded_box_normal(Vec3::splat(0.5), 0.5, BOX_EDGE_BEVEL);
+        assert!((corner.x - corner.y).abs() < 1e-4 && (corner.y - corner.z).abs() < 1e-4);
+        assert!((corner.length() - 1.0).abs() < 1e-4);
     }
 }

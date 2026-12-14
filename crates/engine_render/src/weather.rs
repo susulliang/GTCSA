@@ -4,8 +4,44 @@ use wgpu::util::DeviceExt;
 use engine_core::Aabb;
 use crate::context::RenderContext;
 
-pub const SNOW_PARTICLES: usize = 4096;
+pub const SNOW_PARTICLES: usize = 6144;
 pub const ROOF_MAP_RES: u32 = 128;
+
+/// Precipitation regime. The particle system, sky haze and surface shading all read
+/// this, so one switch turns the alpine snowstorm into an HK monsoon downpour.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WeatherMode {
+    Clear,
+    Snow,
+    Monsoon,
+}
+
+impl WeatherMode {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Clear => "CLEAR",
+            Self::Snow => "SNOW",
+            Self::Monsoon => "MONSOON",
+        }
+    }
+
+    /// Value uploaded to `FrameUniforms.weather.x` (0 clear / 1 snow / 2 rain).
+    pub fn code(self) -> f32 {
+        match self {
+            Self::Clear => 0.0,
+            Self::Snow => 1.0,
+            Self::Monsoon => 2.0,
+        }
+    }
+
+    pub fn next(self) -> Self {
+        match self {
+            Self::Clear => Self::Snow,
+            Self::Snow => Self::Monsoon,
+            Self::Monsoon => Self::Clear,
+        }
+    }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -14,10 +50,15 @@ struct SnowParticleGpu {
     vel: [f32; 4],
 }
 
-/// Manages shifting daylight sky/sun colors, roof height occlusion map, and GPU snow particles.
+/// Manages shifting daylight sky/sun colors, roof height occlusion map, GPU
+/// snow/rain particles and the HK monsoon wetness state.
 pub struct WeatherSystem {
     pub time_of_day: f32,
+    /// Precipitation strength [0..1]: snow in `Snow` mode, rain in `Monsoon` mode.
     pub snow_intensity: f32,
+    pub mode: WeatherMode,
+    /// Horizontal monsoon wind velocity in m/s (also slants the rain streaks).
+    pub wind: Vec3,
     pub roof_tex: wgpu::Texture,
     pub roof_view: wgpu::TextureView,
     pub particle_buf: wgpu::Buffer,
@@ -28,6 +69,44 @@ pub struct WeatherSystem {
 }
 
 impl WeatherSystem {
+    /// Current precipitation amount regardless of phase (0 when clear).
+    pub fn precipitation(&self) -> f32 {
+        match self.mode {
+            WeatherMode::Clear => 0.0,
+            WeatherMode::Snow | WeatherMode::Monsoon => self.snow_intensity.clamp(0.0, 1.0),
+        }
+    }
+
+    /// Rain accumulation [0..1] driving wet asphalt, puddle ripples and streaks.
+    /// Snow leaves a faint damp sheen so the transition is not a hard pop.
+    pub fn wetness(&self) -> f32 {
+        match self.mode {
+            WeatherMode::Clear => 0.0,
+            WeatherMode::Snow => 0.14 * self.precipitation(),
+            WeatherMode::Monsoon => (0.35 + 0.62 * self.precipitation()).clamp(0.0, 1.0),
+        }
+    }
+
+    /// Switches regime and picks a sensible default intensity for it.
+    pub fn set_mode(&mut self, mode: WeatherMode) {
+        self.mode = mode;
+        self.snow_intensity = match mode {
+            WeatherMode::Clear => 0.0,
+            WeatherMode::Snow => 0.45,
+            WeatherMode::Monsoon => 0.85,
+        };
+        self.wind = match mode {
+            WeatherMode::Monsoon => Vec3::new(6.5, 0.0, 1.8),
+            _ => Vec3::new(1.8, 0.0, 0.8),
+        };
+    }
+
+    pub fn cycle_mode(&mut self) -> WeatherMode {
+        let next = self.mode.next();
+        self.set_mode(next);
+        next
+    }
+
     pub fn new(ctx: &RenderContext, frame_buf: &wgpu::Buffer, linear_sampler: &wgpu::Sampler) -> Self {
         let roof_tex = ctx.device.create_texture(&wgpu::TextureDescriptor {
             label: Some("roof_height_map"),
@@ -210,6 +289,8 @@ impl WeatherSystem {
         Self {
             time_of_day: 13.5, // crisp alpine afternoon by default
             snow_intensity: 0.75,
+            mode: WeatherMode::Snow,
+            wind: Vec3::new(1.8, 0.0, 0.8),
             roof_tex,
             roof_view,
             particle_buf,

@@ -151,6 +151,7 @@ mod tests {
             ("gtao.wgsl", include_str!("../../../assets/shaders/gtao.wgsl")),
             ("post_tonemap_fxaa.wgsl", include_str!("../../../assets/shaders/post_tonemap_fxaa.wgsl")),
             ("post_grade.wgsl", include_str!("../../../assets/shaders/post_grade.wgsl")),
+            ("laser_beam.wgsl", include_str!("../../../assets/shaders/laser_beam.wgsl")),
         ];
         for (name, body) in with_common {
             assert_wgsl_valid(name, &format!("{common}\n{body}"));

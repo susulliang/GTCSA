@@ -87,6 +87,20 @@ fn hash21(p: vec2<f32>) -> f32 {
     return fract((p3.x + p3.y) * p3.z);
 }
 
+/// Smooth 2D value noise (4 hash taps). Used for procedural grime, rust drips and
+/// rain streaks entirely in world space, so no additional texture or UV channel is
+/// needed and batched/rotated geometry cannot stretch the pattern.
+fn vnoise2(p: vec2<f32>) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    let u = f * f * (3.0 - 2.0 * f);
+    let a = hash21(i);
+    let b = hash21(i + vec2<f32>(1.0, 0.0));
+    let c = hash21(i + vec2<f32>(0.0, 1.0));
+    let d = hash21(i + vec2<f32>(1.0, 1.0));
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
 /// 9-tap rotated-PCF lookup for one cascade. The rotation is derived from the world
 /// position (not screen space) so the penumbra pattern is stable while the camera moves.
 fn sample_cascade(cascade: u32, world_pos: vec3<f32>, bias: f32, rot: f32) -> f32 {
@@ -231,6 +245,7 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     let v = normalize(u_frame.cam_pos.xyz - in.world_pos);
 
     var sample_uv = in.uv;
+    var interior_depth = 0.0;
     if (u_model.tint_snow.w < -0.5 && u_model.tint_snow.w > -1.5) {
         let v_ts = vec3<f32>(dot(v, t_n), dot(v, b_n), max(dot(v, n_n), 0.24));
         let p_step = vec2<f32>(v_ts.x, -v_ts.y) / v_ts.z * (0.18 / 5.0);
@@ -245,6 +260,9 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
             cur_layer += 0.2;
         }
         sample_uv = clamp(cur_uv, vec2<f32>(0.005), vec2<f32>(0.995));
+        // Deeper parallax hits are further into the room: attenuate and cool them so the
+        // glass reads as a recess instead of a flat sticker.
+        interior_depth = cur_layer;
     }
 
     let alb_s = textureSample(t_albedo, s_linear, sample_uv);
@@ -259,7 +277,8 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     var albedo = alb_s.rgb * u_model.tint_snow.rgb;
     var ao = arm.r;
     var rough = clamp(arm.g, 0.06, 0.98);
-    let metallic = clamp(arm.b, 0.0, 1.0);
+    var metallic = clamp(arm.b, 0.0, 1.0);
+    albedo *= mix(1.0, 0.52, clamp(interior_depth, 0.0, 1.0));
 
     // Outdoor sky-visibility / roof occlusion for dynamic snow accumulation
     let map_uv = (in.world_pos.xz + vec2<f32>(64.0, 64.0)) / 128.0;
@@ -269,6 +288,53 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     let snow_amt = snow_up * max(u_model.tint_snow.w, 0.0) * clamp(0.35 + u_frame.sky_zenith.w * 0.65, 0.0, 1.0);
     albedo = mix(albedo, vec3<f32>(0.88, 0.92, 0.98), snow_amt);
     rough = mix(rough, 0.55, snow_amt);
+
+    // ---- World-space procedural weathering (texture-free) --------------------
+    // Grime settles on sheltered concrete, rust drips down metal panels and rain
+    // streaks run down vertical faces during the monsoon. Everything is keyed to
+    // world position, so batched, rotated or non-uniformly scaled boxes (buildings,
+    // rails, cars) all get a consistent scale without extra UV channels.
+    let t_now = u_frame.cam_pos.w;
+    let wp = in.world_pos;
+    let wet = clamp(u_frame.weather.w, 0.0, 1.0);
+    let vertical = 1.0 - smoothstep(0.25, 0.75, abs(n.y));
+
+    if (metallic < 0.35) {
+        let g1 = vnoise2(wp.xz * 0.7 + vec2<f32>(wp.y * 0.35));
+        let g2 = vnoise2(vec2<f32>(wp.x + wp.z, wp.y) * 2.3 + vec2<f32>(7.0, 3.0));
+        let grime = smoothstep(0.46, 0.86, g1 * 0.65 + g2 * 0.35);
+        albedo *= 1.0 - 0.34 * grime * (0.35 + 0.65 * vertical);
+        rough = mix(rough, min(rough + 0.22, 0.98), grime * 0.6);
+        ao *= 1.0 - 0.22 * grime;
+    }
+
+    if (metallic > 0.25) {
+        let dn = vnoise2(vec2<f32>(wp.x * 2.1 + wp.z * 2.1, wp.y * 0.32) + vec2<f32>(0.0, wet * 0.4));
+        let drip = smoothstep(0.58, 0.88, dn) * smoothstep(0.15, 0.55, metallic);
+        albedo = mix(albedo, vec3<f32>(0.24, 0.10, 0.045), drip * 0.72);
+        rough = mix(rough, 0.86, drip * 0.75);
+        metallic *= 1.0 - 0.85 * drip;
+    }
+
+    if (wet > 0.02 && vertical > 0.25) {
+        let rp = vec2<f32>((wp.x + wp.z) * 4.5, wp.y * 1.1 - t_now * 1.9);
+        let streak = smoothstep(0.63, 0.94, vnoise2(rp * vec2<f32>(2.2, 0.55)));
+        albedo *= 1.0 - 0.26 * streak * wet;
+        rough = mix(rough, 0.24, streak * wet * 0.7);
+    }
+
+    // Wet asphalt/puddles: darker diffuse, near-mirror roughness and animated ripples.
+    let wet_up = wet * smoothstep(0.3, 0.92, n.y);
+    if (wet_up > 0.02) {
+        albedo *= 1.0 - 0.24 * wet_up;
+        rough = mix(rough, 0.07, wet_up * 0.8);
+        let rp = wp.xz * 2.4 + vec2<f32>(t_now * 0.55, -t_now * 0.37);
+        let ripple_a = cos(rp.x * 5.7);
+        let ripple_b = cos((rp.x + rp.y) * 9.3 + t_now * 2.6);
+        let rdx = ripple_a * 0.7 + 0.4 * ripple_b;
+        let rdy = -sin(rp.y * 4.9) * 0.6 + 0.4 * ripple_b;
+        n = normalize(n + vec3<f32>(rdx, 0.0, rdy) * (0.05 * wet_up));
+    }
 
     let f0 = mix(vec3<f32>(0.04), albedo, metallic);
     var lo = vec3<f32>(0.0);
@@ -330,6 +396,28 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
         }
     }
 
+    // Tactical flashlight: unshadowed spotlight cone (dust in the beam is handled
+    // volumetrically in froxel_volumetrics.wgsl).
+    if (u_frame.spot_color.w > 0.001) {
+        let to_f = in.world_pos - u_frame.spot_pos.xyz;
+        let dist = length(to_f);
+        if (dist > 0.03 && dist < u_frame.spot_pos.w) {
+            let l = -to_f / dist;
+            let cone = smoothstep(u_frame.spot_dir.w, u_frame.spot_dir.w + 0.05, dot(to_f / dist, normalize(u_frame.spot_dir.xyz)));
+            let nl = max(dot(n, l), 0.0);
+            if (cone > 0.001 && nl > 0.0) {
+                let falloff = cone * pow(clamp(1.0 - dist / u_frame.spot_pos.w, 0.0, 1.0), 1.7);
+                let h = normalize(v + l);
+                let ndf = distribution_ggx(max(dot(n, h), 0.0), rough);
+                let g = geometry_smith(max(dot(n, v), 0.0), nl, rough);
+                let f = fresnel_schlick(max(dot(h, v), 0.0), f0);
+                let spec = (ndf * g * f) / (4.0 * max(dot(n, v), 0.0) * nl + 0.001);
+                let kd = (vec3<f32>(1.0) - f) * (1.0 - metallic);
+                lo += (kd * albedo / PI + spec) * u_frame.spot_color.rgb * u_frame.spot_color.w * falloff * nl;
+            }
+        }
+    }
+
     // Dynamic GI Probes + Sky Reflection approximation
     let gi_irr = sample_gi_probes(in.world_pos, n);
     let f_env = fresnel_schlick(max(dot(n, v), 0.0), f0);
@@ -354,6 +442,20 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     let fog_t = clamp((in.view_z - 22.0) / 115.0, 0.0, 0.65);
     let fog_col = mix(u_frame.sky_horizon.rgb * 0.65, vec3<f32>(0.06, 0.13, 0.20), 0.5);
     final_col = mix(final_col, fog_col, fog_t);
+
+    // Screen-space curvature lift: normal derivatives are converted into world-space
+    // curvature (1/m) so the response is independent of tessellation, distance and
+    // resolution, then weighted by grazing angle so it lights silhouettes and chamfer
+    // returns instead of flat front-facing panels. Metals (rails, poles, vehicles)
+    // get the strongest neon rim; plaster walls stay clean.
+    let w_dx = max(length(dpdx(in.world_pos)), 1e-4);
+    let w_dy = max(length(dpdy(in.world_pos)), 1e-4);
+    let curvature = 0.5 * (length(dpdx(n_n)) / w_dx + length(dpdy(n_n)) / w_dy);
+    let edge = smoothstep(0.35, 2.6, curvature);
+    let grazing = 1.0 - clamp(abs(dot(n_n, v)), 0.0, 1.0);
+    let edge_lift = min(edge * (0.10 + metallic * 0.75) * (1.1 - rough * 0.45) * (0.2 + 0.8 * grazing), 0.8);
+    let edge_tint = mix(u_frame.sky_horizon.rgb * 0.8 + u_frame.sun_color.rgb * 0.25, vec3<f32>(1.0), 0.3);
+    final_col += edge_tint * edge_lift * (0.25 + 0.8 * wet) * 0.3;
 
     let bt = clamp(u_frame.player_foot_r.w, 0.0, 1.0);
     let is_bt_target = u_model.tint_snow.w < -1.5;

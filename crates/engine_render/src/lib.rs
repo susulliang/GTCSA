@@ -1,4 +1,5 @@
 pub mod context;
+pub mod fx;
 pub mod gi;
 pub mod hud;
 pub mod material;
@@ -10,8 +11,10 @@ pub mod volumetrics;
 pub mod weather;
 
 pub use context::{ContextOptions, PresentModePreference, RenderContext};
+pub use fx::{FrameFx, LaserSight, SpotLight, ViewMode};
 pub use gi::LocalLightGpu;
 pub use hud::Hud2d;
 pub use material::{PbrMaterial, ProceduralSurface};
-pub use mesh::{CpuMesh, DebrisShapeKind, GpuMesh, Vertex, fracture_cpu_mesh, irregular_shard_cpu, procedural_debris_cpu};
+pub use mesh::{BOX_EDGE_BEVEL, CpuMesh, DebrisShapeKind, GpuMesh, Vertex, fracture_cpu_mesh, irregular_shard_cpu, procedural_debris_cpu, rounded_box_normal};
 pub use renderer::{CameraParams, DrawCmd, FrameParams, FrameStats, Renderer};
+pub use weather::WeatherMode;

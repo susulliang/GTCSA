@@ -19,6 +19,12 @@ struct FrameUniforms {
     player_shadow_b: vec4<f32>, // xyz = head world pos, w = capsule radius
     player_foot_l: vec4<f32>,   // xyz = FootL world pos, w = ground_y
     player_foot_r: vec4<f32>,   // xyz = FootR world pos, w = bullet_time [0..1]
+    laser_a: vec4<f32>,         // xyz = beam muzzle, w = beam intensity (0 = off)
+    laser_b: vec4<f32>,         // xyz = beam hit point, w = IR weight [0..1]
+    spot_pos: vec4<f32>,        // xyz = flashlight pos, w = range
+    spot_dir: vec4<f32>,        // xyz = cone axis, w = cos(outer half-angle)
+    spot_color: vec4<f32>,      // rgb = flashlight colour, w = intensity (0 = off)
+    weather: vec4<f32>,         // x = mode (0 clear / 1 snow / 2 rain), y = precip, z = wind, w = wetness
 };
 
 struct LocalLight {

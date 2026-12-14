@@ -30,8 +30,8 @@ use engine_audio::{AudioSystem, SoundId};
 use engine_core::{FixedTimestep, GameMode, InputState, ModeConfig, ModeStateSnapshot};
 use engine_physics::{CsMovementInput, DestructionSystem, HybridPhysicsWorld};
 use engine_render::{
-    CameraParams, ContextOptions, DrawCmd, FrameParams, LocalLightGpu, PresentModePreference,
-    RenderContext, Renderer,
+    CameraParams, ContextOptions, DrawCmd, FrameFx, FrameParams, LaserSight, LocalLightGpu,
+    PresentModePreference, RenderContext, Renderer, SpotLight, ViewMode, WeatherMode,
 };
 
 use crate::ballistics::BallisticsSystem;
@@ -114,6 +114,11 @@ struct GameApp {
     no_postfx: bool,
     print_stats: bool,
     tod_override: Option<f32>,
+    weather_override: Option<WeatherMode>,
+    flashlight_on: bool,
+    /// 0 = off, 1 = visible green, 2 = IR (only shown under NVG).
+    laser_mode: u8,
+    view_mode: ViewMode,
     last_frame_start: Instant,
     stats_time: f32,
     stats_frames: u32,
@@ -167,6 +172,10 @@ impl GameApp {
         let mut no_postfx = false;
         let mut print_stats = false;
         let mut tod_override = None;
+        let mut weather_override = None;
+        let mut flashlight_on = false;
+        let mut laser_mode = 0u8;
+        let mut view_mode = ViewMode::Normal;
         let mut start_character = None;
         let mut mode = GameMode::BombDefusal;
         let mut ai = 1;
@@ -270,6 +279,38 @@ impl GameApp {
                     tod_override = args[ai + 1].parse::<f32>().ok().map(|t| t.rem_euclid(24.0));
                     ai += 2;
                 }
+                "--weather" if ai + 1 < args.len() => {
+                    weather_override = match args[ai + 1].as_str() {
+                        "clear" | "off" => Some(WeatherMode::Clear),
+                        "snow" => Some(WeatherMode::Snow),
+                        "rain" | "monsoon" => Some(WeatherMode::Monsoon),
+                        other => {
+                            eprintln!("Unknown --weather '{other}'; expected clear | snow | rain");
+                            None
+                        }
+                    };
+                    ai += 2;
+                }
+                "--flashlight" => {
+                    flashlight_on = true;
+                    ai += 1;
+                }
+                "--laser" => {
+                    laser_mode = 1;
+                    ai += 1;
+                }
+                "--laser-ir" => {
+                    laser_mode = 2;
+                    ai += 1;
+                }
+                "--nvg" => {
+                    view_mode = ViewMode::Nvg;
+                    ai += 1;
+                }
+                "--thermal" => {
+                    view_mode = ViewMode::Thermal;
+                    ai += 1;
+                }
                 _ => ai += 1,
             }
         }
@@ -358,6 +399,10 @@ impl GameApp {
             no_postfx,
             print_stats,
             tod_override,
+            weather_override,
+            flashlight_on,
+            laser_mode,
+            view_mode,
             last_frame_start: Instant::now(),
             stats_time: 0.0,
             stats_frames: 0,
@@ -738,17 +783,23 @@ impl GameApp {
                 self.match_state.auto_daylight = false;
                 r.weather.time_of_day = (r.weather.time_of_day + 3.0).rem_euclid(24.0);
             }
+            // F2 cycles the weather regime: snow -> HK monsoon rain -> clear.
             if self.input.was_key_pressed(KeyCode::F2) {
-                r.weather.snow_intensity = if r.weather.snow_intensity > 0.8 {
-                    0.0
-                } else if r.weather.snow_intensity > 0.2 {
-                    1.0
-                } else {
-                    0.45
-                };
+                r.weather.cycle_mode();
             }
             if self.input.was_key_pressed(KeyCode::F3) {
                 r.post.fxaa_enabled = !r.post.fxaa_enabled;
+            }
+            // L cycles the tactical laser (off -> visible -> IR), F toggles the
+            // flashlight, N cycles the night-ops overlay (normal -> NVG -> thermal).
+            if self.input.was_key_pressed(KeyCode::KeyL) {
+                self.laser_mode = (self.laser_mode + 1) % 3;
+            }
+            if self.input.was_key_pressed(KeyCode::KeyF) {
+                self.flashlight_on = !self.flashlight_on;
+            }
+            if self.input.was_key_pressed(KeyCode::KeyN) {
+                self.view_mode = self.view_mode.next();
             }
         }
 
@@ -1831,6 +1882,44 @@ impl GameApp {
             proj,
         };
         let indoor = map.is_indoor(cam.pos);
+        // Tactical FX: the flashlight rides the camera; the laser endpoint comes from
+        // the existing physics ray cast so the beam terminates on real geometry.
+        let view_inv = cam_view.inverse();
+        let cam_fwd = view_inv.transform_vector3(Vec3::NEG_Z).normalize();
+        let cam_right = view_inv.transform_vector3(Vec3::X).normalize();
+        let cam_up = view_inv.transform_vector3(Vec3::Y).normalize();
+        let spot = if self.flashlight_on {
+            Some(SpotLight {
+                pos: cam_pos - Vec3::Y * 0.10,
+                dir: cam_fwd,
+                color: Vec3::new(1.0, 0.93, 0.82),
+                intensity: 7.5,
+                range: 26.0,
+                outer_cos: 0.86,
+            })
+        } else {
+            None
+        };
+        let laser = match self.laser_mode {
+            0 => None,
+            mode => {
+                let ir = mode == 2;
+                // IR sights stay invisible unless the NVG overlay is active.
+                let visible = !ir || self.view_mode == ViewMode::Nvg;
+                // Ray goes down the crosshair from the eye; the emitter itself sits at a
+                // gun-barrel offset and converges on the aim point, so the beam reads as
+                // a slight diagonal from the camera instead of a single pixel.
+                let len = engine_physics::cast_ray(&self.physics, cam_pos, cam_fwd, 90.0, true)
+                    .map_or(90.0, |hit| (hit.pos - cam_pos).length());
+                let start = cam_pos + cam_fwd * 0.45 + cam_right * 0.17 - cam_up * 0.13;
+                Some(LaserSight {
+                    start,
+                    end: cam_pos + cam_fwd * len,
+                    intensity: if visible { 1.0 } else { 0.0 },
+                    ir,
+                })
+            }
+        };
         let frame = FrameParams {
             time: self.timestep.total_sim_time,
             dt: 1.0 / 60.0,
@@ -1839,6 +1928,11 @@ impl GameApp {
             indoor_factor: indoor,
             bullet_time: self.player.bullet_time_blend,
             player_shadow,
+            fx: FrameFx {
+                spot,
+                laser,
+                view_mode: self.view_mode,
+            },
         };
 
         let mode_hud = hud_view::ModeHudState {
@@ -2060,6 +2154,9 @@ impl ApplicationHandler for GameApp {
         // Map load picks its own hour (19:05 blue hour); the debug override wins after it.
         if let Some(tod) = self.tod_override {
             renderer.weather.time_of_day = tod;
+        }
+        if let Some(mode) = self.weather_override {
+            renderer.weather.set_mode(mode);
         }
         let sul_tpl =
             RiggedCharacter::load(&mut renderer, Path::new("assets/characters/sul_rigged.glb"));

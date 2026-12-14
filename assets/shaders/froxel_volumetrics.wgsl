@@ -82,7 +82,21 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         let height_falloff = exp(-max(wp.y - 0.5, 0.0) * 0.055);
         let fog_density = (0.0048 + u_frame.sky_zenith.w * 0.012) * height_falloff;
         let smoke_d = sample_smoke(wp);
-        let density = fog_density + smoke_d * 0.48;
+
+        // Tactical flashlight cone: adds a participating dust medium inside the beam
+        // so dark MTR tunnels show a visible light shaft even with no smoke grenade.
+        let spot_on = u_frame.spot_color.w > 0.001;
+        var spot_cone = 0.0;
+        if (spot_on) {
+            let t_f = wp - u_frame.spot_pos.xyz;
+            let d_s = length(t_f);
+            if (d_s < u_frame.spot_pos.w) {
+                let cd = dot(t_f / max(d_s, 0.001), normalize(u_frame.spot_dir.xyz));
+                let cone = smoothstep(u_frame.spot_dir.w, u_frame.spot_dir.w + 0.06, cd);
+                spot_cone = cone * pow(1.0 - d_s / u_frame.spot_pos.w, 1.5);
+            }
+        }
+        let density = fog_density + smoke_d * 0.48 + spot_cone * 0.024;
 
         if (density > 0.0005) {
             let sun_vis = sample_csm_vol(wp);
@@ -98,6 +112,11 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
                     let att = pow(1.0 - d / lt.pos_radius.w, 2.0);
                     light_in += lt.color_int.rgb * lt.color_int.w * att * 0.35;
                 }
+            }
+
+            // Flashlight beam scatters on the dust medium inside the cone.
+            if (spot_on && spot_cone > 0.002) {
+                light_in += u_frame.spot_color.rgb * u_frame.spot_color.w * spot_cone * 0.16;
             }
 
             let step_ext = exp(-density * step_len);
