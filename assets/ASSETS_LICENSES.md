@@ -57,5 +57,27 @@ call) that samples a 256×256 albedo/ORM atlas. The same PNGs are written next t
 the GLB (`albedo.png`, `rough.png`) so `PbrMaterial::from_dir_or_solid` can load
 them exactly like the weapon folders.
 
+## Boss Character — Silver Fox (v0.2.2) — user-supplied, license pending
+- `assets/characters/silver_fox/silver_fox.glb` — supplied directly by the project owner as a
+  task attachment (`Silver Fox GLB`, 2026-12-15). **No license has been provided yet.**
+  Recorded as *user-supplied, license pending*; the asset is not cleared for redistribution
+  and no specific license is claimed for it.
+- Source inspection: a single static, unrigged photogrammetry-style mesh — 1 node, 1 mesh,
+  1 primitive, 324,374 vertices / 499,144 triangles, 3 embedded 4096² JPEG maps
+  (baseColor, metallicRoughness, normal; 7.5 MB total), no skin, no skeleton and no
+  animations. Source units are arbitrary (1.166 m tall, Y-up, facing +Z).
+- Retargeted with `tools/retarget_character.py --autorig` and the palette in
+  `tools/palettes/silver_fox.json`: position weld at UV-chart seams, adaptive decimation,
+  a synthesized CS3 17-bone skeleton, procedural normalized weights and an authored
+  palette PBR (silver hair, silver fur collar, charcoal bomber, dark oxblood inner shirt,
+  black trousers, bone-white sneakers). The scan's JPEG maps are **not** shipped; the
+  runtime material samples the 256² palette `albedo.png` / `rough.png` embedded in the GLB
+  and mirrored next to it for the directory-material path.
+- Stats: 1 mesh / 1 primitive / 1 material / 1 draw call, 28,482 vertices, 66,354 triangles,
+  2.28 MB GLB, 1.80 m tall, feet at y = 0, 17 joints in canonical order, identity rest
+  rotations.
+- The pre-existing `sul_rigged.glb`, `ai_robot_rigged.glb`, and `cyber_ninja_rigged.glb`
+  remain unchanged.
+
 ## Audio
 - Procedural PCM sound effects synthesized in `engine_audio::synth` (engine-native, CC0/MIT).

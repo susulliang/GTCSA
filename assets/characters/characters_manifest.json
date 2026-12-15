@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "characters": [
+    {
+      "id": "silver_fox",
+      "display_name": "Silver Fox",
+      "role": "Black-Lotus Gang Master (boss)",
+      "glb": "silver_fox/silver_fox.glb",
+      "textures": [
+        "silver_fox/albedo.png",
+        "silver_fox/rough.png"
+      ],
+      "rig": {
+        "contract": "CS3_17_BONE",
+        "bones": 17,
+        "bone_names": [
+          "Hips", "Spine", "Chest", "Neck", "Head",
+          "UpperArmL", "ForeArmL", "HandL",
+          "UpperArmR", "ForeArmR", "HandR",
+          "ThighL", "ShinL", "ThighR", "ShinR",
+          "FootL", "FootR"
+        ],
+        "rest_rotations": "identity",
+        "bind_pose": "relaxed A-pose",
+        "anim_graph": "AnimGraph2 procedural locomotion"
+      },
+      "height_m": 1.8,
+      "feet_y": 0.0,
+      "meshes": 1,
+      "primitives": 1,
+      "materials": 1,
+      "draw_calls": 1,
+      "vertices": 28482,
+      "triangles": 66354,
+      "glb_bytes": 2284720,
+      "source": "user-supplied Silver Fox GLB (task attachment, 2026-12-15)",
+      "provenance": "user-supplied",
+      "license": "license pending"
+    }
+  ]
+}

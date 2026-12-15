@@ -847,6 +847,59 @@ mod tests {
     }
 
     #[test]
+    fn silver_fox_matches_cs3_17_bone_contract() {
+        let expected = [
+            "Hips", "Spine", "Chest", "Neck", "Head",
+            "UpperArmL", "ForeArmL", "HandL", "UpperArmR", "ForeArmR", "HandR",
+            "ThighL", "ShinL", "ThighR", "ShinR", "FootL", "FootR",
+        ];
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../assets/characters/silver_fox/silver_fox.glb");
+        let (doc, buffers, imgs) = gltf::import(&path).expect("load silver_fox.glb");
+        assert_eq!(doc.skins().count(), 1, "silver_fox: one skin");
+        let skin = doc.skins().next().unwrap();
+        let joints: Vec<&str> = skin.joints().map(|j| j.name().unwrap_or("")).collect();
+        assert_eq!(joints, expected, "silver_fox: canonical joint order");
+        for joint in skin.joints() {
+            let (_, rot, scale) = joint.transform().decomposed();
+            assert!(
+                rot.x.abs() < 1e-6 && rot.y.abs() < 1e-6 && rot.z.abs() < 1e-6
+                    && (rot.w.abs() - 1.0).abs() < 1e-6,
+                "{}: rest rotation must be identity",
+                joint.name().unwrap_or("")
+            );
+            assert!((scale - Vec3::ONE).length() < 1e-6, "{}: unit rest scale", joint.name().unwrap_or(""));
+        }
+        assert_eq!(doc.meshes().count(), 1, "silver_fox: one mesh");
+        let mesh = doc.meshes().next().unwrap();
+        assert_eq!(mesh.primitives().count(), 1, "silver_fox: one primitive / draw call");
+        assert_eq!(doc.materials().count(), 1, "silver_fox: one material");
+        assert_eq!(imgs.len(), 2, "silver_fox: palette albedo + metal/rough images");
+        assert!(
+            doc.nodes().any(|n| n.mesh().is_some() && n.skin().is_some()),
+            "silver_fox: skinned mesh node"
+        );
+
+        let prim = mesh.primitives().next().unwrap();
+        let reader = prim.reader(|b| Some(&buffers[b.index()]));
+        let mut min_y = f32::MAX;
+        let mut max_y = f32::MIN;
+        for p in reader.read_positions().unwrap() {
+            min_y = min_y.min(p[1]);
+            max_y = max_y.max(p[1]);
+        }
+        assert!(min_y.abs() < 0.01, "silver_fox: feet at y=0, got {min_y}");
+        assert!((max_y - 1.80).abs() < 0.01, "silver_fox: 1.80m tall, got {max_y}");
+        for w in reader.read_weights(0).unwrap().into_f32() {
+            let sum = w[0] + w[1] + w[2] + w[3];
+            assert!((sum - 1.0).abs() < 1e-3, "silver_fox: weights sum to 1, got {sum}");
+        }
+        for j in reader.read_joints(0).unwrap().into_u16() {
+            assert!(j.iter().all(|&b| (b as usize) < BONE_COUNT), "silver_fox: joint index in range");
+        }
+    }
+
+    #[test]
     fn converted_cc0_characters_match_cs3_17_bone_contract() {
         let expected = [
             "Hips", "Spine", "Chest", "Neck", "Head",
