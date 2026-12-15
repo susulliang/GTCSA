@@ -163,6 +163,21 @@ pub struct CameraParams {
     pub proj: Mat4,
 }
 
+/// Which render path a frame is drawn with.
+///
+/// `HdrPbr` is the only implemented path today: `render_frame` always runs the
+/// full HDR pipeline (CSM, GI, volumetrics, post). `FlatEditor` is the planned
+/// flat-lit editor path (workstream F); selecting it is a no-op until
+/// `engine_render/src/flat.rs` lands, so the game keeps rendering unchanged.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum RenderPath {
+    /// Full HDR PBR game path.
+    #[default]
+    HdrPbr,
+    /// Flat-lit editor path (not implemented yet, see workstream F).
+    FlatEditor,
+}
+
 pub struct FrameParams {
     pub time: f32,
     pub dt: f32,
@@ -224,6 +239,9 @@ pub struct Renderer {
     pub quality_preset: QualityPreset,
     /// Internal render resolution; may be below `ctx.size` for render scaling.
     pub render_size: (u32, u32),
+    /// Selected render path. Defaults to `RenderPath::HdrPbr`; the game path is
+    /// unchanged and `FlatEditor` has no pipeline yet.
+    pub render_path: RenderPath,
     visible_draws: Vec<VisibleDraw>,
     draw_batches: Vec<DrawBatch>,
     shadow_batches: Vec<ShadowBatch>,
@@ -748,6 +766,7 @@ impl Renderer {
             quality,
             quality_preset: preset,
             render_size,
+            render_path: RenderPath::default(),
             visible_draws: Vec::with_capacity(512),
             draw_batches: Vec::with_capacity(256),
             shadow_batches: Vec::with_capacity(256),
@@ -1902,4 +1921,20 @@ pub(crate) fn world_sphere(cmd: &DrawCmd, mesh: &GpuMesh) -> (Vec3, f32) {
     let sz = cmd.model.z_axis.truncate().length_squared();
     let max_s = sx.max(sy).max(sz).sqrt();
     (center, mesh.bound_radius * max_s)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::RenderPath;
+
+    #[test]
+    fn default_render_path_is_hdr_pbr() {
+        assert_eq!(RenderPath::default(), RenderPath::HdrPbr);
+    }
+
+    #[test]
+    fn both_render_path_variants_construct() {
+        let paths = [RenderPath::HdrPbr, RenderPath::FlatEditor];
+        assert_ne!(paths[0], paths[1]);
+    }
 }

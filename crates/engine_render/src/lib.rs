@@ -43,7 +43,7 @@ pub use minimap::{
 pub use quality::{QualityChange, QualityPreset, QualitySettings};
 pub use renderer::{
     CameraParams, DrawCmd, FrameParams, FrameStats, GpuInstanceData, INITIAL_INSTANCE_CAPACITY,
-    InstanceBuffer, Renderer,
+    InstanceBuffer, RenderPath, Renderer,
 };
 pub use streaming::{
     EVICT_RADIUS, HIGH_RES_RADIUS, HIGH_RES_SIZE, HIGH_RES_SIZE_PERFORMANCE, LOW_MIP_SIZE,
