@@ -1,0 +1,4 @@
+bash: warning: setlocale: LC_ALL: cannot change locale (zh_CN.UTF-8): No such file or directory
+bash: warning: setlocale: LC_ALL: cannot change locale (zh_CN.UTF-8): No such file or directory
+gate_package: SKIP - no Vulkan ICD installed (install mesa-vulkan-drivers for lavapipe)
+gate_package: packaged layout was staged but not executed

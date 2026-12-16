@@ -1,0 +1,2 @@
+[assets] root=/tmp/w3final source=cwd/assets
+[w4] rehearsal reject=sheung_wan -> owner selector: 4/5 districts on (off: sheung_wan) | minimap chunks=52 lanes=319 routes=0 markers=14 | editor entities=765 hidden=195 districts={"admiralty", "central", "mid_levels", "wan_chai"} | packaged chunks=60 parcels=39 entrances=62 match=true/true/true

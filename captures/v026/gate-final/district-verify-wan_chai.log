@@ -1,0 +1,158 @@
+PASS  district exists in spines.json :: wan_chai
+PASS  district label matches :: Wan Chai
+PASS  district owner matches :: d4
+PASS  district chunk count matches spines :: 20 vs 20
+PASS  declared footprint equals frozen envelopes :: [[384, -256, 896, 384]] vs [[384, -256, 896, 384]]
+PASS  chunk count 8/8/8/20/16 rule :: 20 chunks
+PASS  every chunk lies inside the declared footprint
+PASS  chunk dispositions recorded :: 20 rows
+PASS  parcel area megablock_west :: 4480.0 vs 4480.0
+PASS  parcel inside footprint megablock_west :: []
+PASS  parcel clear of ground corridors megablock_west
+PASS  parcel area megablock_east :: 6080.0 vs 6080.0
+PASS  parcel inside footprint megablock_east :: []
+PASS  parcel clear of ground corridors megablock_east
+PASS  parcel area megablock_r3r5 :: 3344.0 vs 3344.0
+PASS  parcel inside footprint megablock_r3r5 :: []
+PASS  parcel clear of ground corridors megablock_r3r5
+PASS  parcel area workshop_west :: 1440.0 vs 1440.0
+PASS  parcel inside footprint workshop_west :: []
+PASS  parcel clear of ground corridors workshop_west
+PASS  parcel area workshop_east :: 1280.0 vs 1280.0
+PASS  parcel inside footprint workshop_east :: []
+PASS  parcel clear of ground corridors workshop_east
+PASS  no parcel overlap megablock_west/megablock_east
+PASS  no parcel overlap megablock_west/megablock_r3r5
+PASS  no parcel overlap megablock_west/workshop_west
+PASS  no parcel overlap megablock_west/workshop_east
+PASS  no parcel overlap megablock_east/megablock_r3r5
+PASS  no parcel overlap megablock_east/workshop_west
+PASS  no parcel overlap megablock_east/workshop_east
+PASS  no parcel overlap megablock_r3r5/workshop_west
+PASS  no parcel overlap megablock_r3r5/workshop_east
+PASS  no parcel overlap workshop_west/workshop_east
+PASS  open space area long_valley :: 10608.0 vs 10608.0
+PASS  open space inside footprint long_valley :: []
+PASS  open space clear of ground corridors long_valley
+PASS  open space does not overlap megablock_west
+PASS  open space does not overlap megablock_east
+PASS  open space does not overlap megablock_r3r5
+PASS  open space does not overlap workshop_west
+PASS  open space does not overlap workshop_east
+PASS  every exclusion references a frozen graph id or a declared proposed surface
+PASS  profile grade within limit upper->ground :: 8.89 <= 15
+PASS  profile width within limit upper->ground :: 7.00 >= 2.4
+PASS  profile grade matches run and rise upper->ground :: 8.89 vs 8.89
+PASS  profile edge exists u1_ramp_east
+PASS  profile edge grade u1_ramp_east :: 8.89 <= 15
+PASS  profile edge width u1_ramp_east :: 7.00 >= 2.4
+PASS  profile edge heights u1_ramp_east :: (14.1, 0.1)
+PASS  profile grade within limit ground->terrace :: 16.40 <= 60
+PASS  profile width within limit ground->terrace :: 2.40 >= 1.5
+PASS  profile grade matches run and rise ground->terrace :: 16.40 vs 16.43
+PASS  port exists in ports.json walk-primary
+PASS  port touches this district walk-primary :: owner admiralty, affected ['wan_chai']
+PASS  port position resamples walk-primary :: 0.000000 m
+PASS  port grade resamples walk-primary :: 0.000000
+PASS  port surface resamples walk-primary
+PASS  port crossing test owner->neighbour walk-primary :: pos 0.0000 m, along 0.0000 m, rise 0.000 m
+PASS  port crossing test neighbour->owner walk-primary :: pos 0.0000 m, along 0.0000 m, rise 0.000 m
+PASS  port exists in ports.json road
+PASS  port touches this district road :: owner wan_chai, affected ['mid_levels']
+PASS  port position resamples road :: 0.000053 m
+PASS  port grade resamples road :: 0.000000
+PASS  port surface resamples road
+PASS  port crossing test owner->neighbour road :: pos 0.0000 m, along 0.0000 m, rise 2.603 m
+PASS  port crossing test neighbour->owner road :: pos 0.0000 m, along 0.0000 m, rise -2.603 m
+PASS  route counts agree :: 10/10/10
+PASS  route starts at station 0
+PASS  route stations increase
+PASS  route stations equal measured distances :: max delta 0.114 m
+PASS  route inside footprint (declared exceptions only) :: []
+PASS  route station poses present
+PASS  frontage baseline longest blank recomputes :: 128.00 vs 128.00
+PASS  frontage baseline served percent recomputes :: 26.65 vs 26.65
+PASS  silhouette baseline recomputes :: 5 vs 5
+PASS  silhouette target recomputes :: 8 vs 8
+PASS  dead-end baseline recomputes :: 1 vs 1 (tai_yuen_street_top)
+PASS  level-change baseline recomputes :: 0 vs 0 []
+PASS  baseline metric present longest_blank_eligible_frontage_m
+PASS  baseline metric moves the right way longest_blank_eligible_frontage_m :: 128.0 -> 40.0
+PASS  baseline metric present pct_frontage_served_by_doors_or_active_uses
+PASS  baseline metric moves the right way pct_frontage_served_by_doors_or_active_uses :: 26.65 -> 56.0
+PASS  baseline metric present playable_level_changes
+PASS  baseline metric moves the right way playable_level_changes :: 0 -> 1
+PASS  baseline metric present distinct_silhouettes
+PASS  baseline metric moves the right way distinct_silhouettes :: 5 -> 8
+PASS  baseline metric present public_dead_ends
+PASS  baseline metric moves the right way public_dead_ends :: 1 -> 0
+PASS  F2 port status copy walk-primary :: signed vs signed
+PASS  F2 port signed_by copy walk-primary :: ['admiralty', 'wan_chai'] vs ['admiralty', 'wan_chai']
+PASS  F2 port signed_at copy walk-primary :: 2026-12-16 vs 2026-12-16
+PASS  F2 port geometry copy walk-primary :: pos/tangent/yaw/grade/width differ from ports.json
+PASS  F2 port width copy walk-primary :: 4.0 vs 4.0
+PASS  F2 port status copy road :: signed vs signed
+PASS  F2 port signed_by copy road :: ['wan_chai', 'mid_levels'] vs ['wan_chai', 'mid_levels']
+PASS  F2 port signed_at copy road :: 2026-12-16 vs 2026-12-16
+PASS  F2 port geometry copy road :: pos/tangent/yaw/grade/width differ from ports.json
+PASS  F2 port width copy road :: 9.0 vs 9.0
+PASS  all 20 chunks detailed :: 20 rows
+PASS  every recipe id is a W3 kit id
+PASS  excluded chunks carry no massing
+PASS  every reworked chunk carries massing
+PASS  chunk door counts recompute
+PASS  chunk cost recomputes 3,-2 :: {'high_tris': 0, 'hlod_tris': 0, 'high_batches': 0, 'signs': 0} vs {'high_tris': 0, 'hlod_tris': 0, 'high_batches': 0, 'signs': 0}
+PASS  chunk cost recomputes 4,-2 :: {'high_tris': 0, 'hlod_tris': 0, 'high_batches': 0, 'signs': 0} vs {'high_tris': 0, 'hlod_tris': 0, 'high_batches': 0, 'signs': 0}
+PASS  chunk cost recomputes 5,-2 :: {'high_tris': 0, 'hlod_tris': 0, 'high_batches': 0, 'signs': 0} vs {'high_tris': 0, 'hlod_tris': 0, 'high_batches': 0, 'signs': 0}
+PASS  chunk cost recomputes 6,-2 :: {'high_tris': 0, 'hlod_tris': 0, 'high_batches': 0, 'signs': 0} vs {'high_tris': 0, 'hlod_tris': 0, 'high_batches': 0, 'signs': 0}
+PASS  chunk cost recomputes 3,-1 :: {'high_tris': 0, 'hlod_tris': 0, 'high_batches': 0, 'signs': 0} vs {'high_tris': 0, 'hlod_tris': 0, 'high_batches': 0, 'signs': 0}
+PASS  chunk cost recomputes 4,-1 :: {'high_tris': 0, 'hlod_tris': 0, 'high_batches': 0, 'signs': 0} vs {'high_tris': 0, 'hlod_tris': 0, 'high_batches': 0, 'signs': 0}
+PASS  chunk cost recomputes 5,-1 :: {'high_tris': 2484, 'hlod_tris': 108, 'high_batches': 9, 'signs': 9} vs {'high_tris': 2484, 'hlod_tris': 108, 'high_batches': 9, 'signs': 9}
+PASS  chunk cost recomputes 6,-1 :: {'high_tris': 2424, 'hlod_tris': 120, 'high_batches': 9, 'signs': 12} vs {'high_tris': 2424, 'hlod_tris': 120, 'high_batches': 9, 'signs': 12}
+PASS  chunk cost recomputes 3,0 :: {'high_tris': 2484, 'hlod_tris': 108, 'high_batches': 9, 'signs': 9} vs {'high_tris': 2484, 'hlod_tris': 108, 'high_batches': 9, 'signs': 9}
+PASS  chunk cost recomputes 4,0 :: {'high_tris': 2484, 'hlod_tris': 108, 'high_batches': 9, 'signs': 9} vs {'high_tris': 2484, 'hlod_tris': 108, 'high_batches': 9, 'signs': 9}
+PASS  chunk cost recomputes 5,0 :: {'high_tris': 1848, 'hlod_tris': 60, 'high_batches': 9, 'signs': 7} vs {'high_tris': 1848, 'hlod_tris': 60, 'high_batches': 9, 'signs': 7}
+PASS  chunk cost recomputes 6,0 :: {'high_tris': 1404, 'hlod_tris': 48, 'high_batches': 8, 'signs': 7} vs {'high_tris': 1404, 'hlod_tris': 48, 'high_batches': 8, 'signs': 7}
+PASS  chunk cost recomputes 3,1 :: {'high_tris': 1488, 'hlod_tris': 72, 'high_batches': 9, 'signs': 7} vs {'high_tris': 1488, 'hlod_tris': 72, 'high_batches': 9, 'signs': 7}
+PASS  chunk cost recomputes 4,1 :: {'high_tris': 2040, 'hlod_tris': 96, 'high_batches': 9, 'signs': 9} vs {'high_tris': 2040, 'hlod_tris': 96, 'high_batches': 9, 'signs': 9}
+PASS  chunk cost recomputes 5,1 :: {'high_tris': 1788, 'hlod_tris': 72, 'high_batches': 8, 'signs': 10} vs {'high_tris': 1788, 'hlod_tris': 72, 'high_batches': 8, 'signs': 10}
+PASS  chunk cost recomputes 6,1 :: {'high_tris': 1848, 'hlod_tris': 60, 'high_batches': 9, 'signs': 7} vs {'high_tris': 1848, 'hlod_tris': 60, 'high_batches': 9, 'signs': 7}
+PASS  chunk cost recomputes 3,2 :: {'high_tris': 1488, 'hlod_tris': 72, 'high_batches': 9, 'signs': 7} vs {'high_tris': 1488, 'hlod_tris': 72, 'high_batches': 9, 'signs': 7}
+PASS  chunk cost recomputes 4,2 :: {'high_tris': 1788, 'hlod_tris': 72, 'high_batches': 8, 'signs': 10} vs {'high_tris': 1788, 'hlod_tris': 72, 'high_batches': 8, 'signs': 10}
+PASS  chunk cost recomputes 5,2 :: {'high_tris': 1548, 'hlod_tris': 60, 'high_batches': 6, 'signs': 4} vs {'high_tris': 1548, 'hlod_tris': 60, 'high_batches': 6, 'signs': 4}
+PASS  chunk cost recomputes 6,2 :: {'high_tris': 1404, 'hlod_tris': 48, 'high_batches': 8, 'signs': 7} vs {'high_tris': 1404, 'hlod_tris': 48, 'high_batches': 8, 'signs': 7}
+PASS  authored parcels resolve to one detailed chunk
+PASS  every authored parcel is claimed exactly once :: 5 covered
+PASS  per-chunk high-tris envelope matches detail :: hk026:chunk:5,-1 2484
+PASS  per-chunk HLOD stays inside 1500 per parcel
+PASS  per-chunk batches stay inside 12 atlas tiles
+PASS  long valley open space present
+PASS  long valley area unchanged :: 10608.0
+PASS  no parcel fills the long valley
+PASS  exactly one above-grade link :: 1
+PASS  link run matches its two doors :: 28.284 vs 28.284
+PASS  link width meets the stair minimum
+PASS  link does not enter the valley
+PASS  link has one origin and one landing chunk :: ['hk026:chunk:4,1'] / ['hk026:chunk:4,0']
+PASS  no staged seam id is consumed
+PASS  staged seams remain pending and unbound
+PASS  pose manifest present
+PASS  precision and playable pose ids present
+PASS  every pose sits in the footprint and has a CLI
+PASS  signs on/off share one pose
+PASS  in-traffic observation is environment-skipped
+PASS  route replay present
+PASS  route replay station count matches the route
+PASS  route replay recomputes distances :: 0.1136 m
+PASS  route replay crosses the +7 m level change
+PASS  cost table present
+PASS  cost table has 20 rows
+PASS  cost table matches district detail
+PASS  first-slice handoff present
+PASS  first slice names the prerequisite and the skip
+PASS  port signature diff present
+PASS  port signature diff records status/signed_by
+PASS  kickoff reference is the assigned D4 look
+PASS  handoff reference repeats the protocol record
+
+wan_chai: 156 checks, 0 failed

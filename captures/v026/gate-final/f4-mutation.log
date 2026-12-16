@@ -1,0 +1,8 @@
+test_crossing_run_lengths_are_positive_for_every_direction (tools.tests.test_plan_v026.PlanDocumentsTests.test_crossing_run_lengths_are_positive_for_every_direction) ... ok
+test_negative_run_length_fails (tools.tests.test_plan_v026.MutatedDocumentTests.test_negative_run_length_fails) ... ok
+test_run_length_not_matching_the_station_span_fails (tools.tests.test_plan_v026.MutatedDocumentTests.test_run_length_not_matching_the_station_span_fails) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.957s
+
+OK

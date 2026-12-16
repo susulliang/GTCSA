@@ -1,0 +1,2 @@
+[assets] root=/tmp/w3final source=cwd/assets
+[w4] map preflight OK metamap=/tmp/w3final/assets/maps/hk_downtown/metamap.json lots=/tmp/w3final/assets/maps/hk_downtown/building_lots.json fixture=/tmp/w3final/assets/maps/hk_downtown/v024_world_fixture.json digest=d7bfce570a788960 chunks=60 parcels=39 entrances=62

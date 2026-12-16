@@ -1,0 +1,118 @@
+gate_regen: GTCSA v0.2.6 double offline regeneration
+
+gate_regen: staging isolated tree a
+gate_regen: regenerating tree a (network closed)
+gate_regen: [build_hk_metamap.py]
+[editor] editor_overrides.json OK
+[editor] applied 1 op(s) to the metamap (0 editor-only marker(s))
+[city] wrote /tmp/gtcsa-gate-regen.s7wXwC/a/assets/maps/hk_downtown/metamap.json (437 KiB)
+[city] chunks=60 nodes=460 lanes=783 intersections=49 (signalised=45) parked=87
+  lane_kind={'road': 379, 'tram': 28, 'junction': 362, 'service': 14}
+  class={'urban_main': 243, 'tram_arterial': 160, 'side_street': 210, 'steep_alley': 8, 'waterfront_highway': 152, 'elevated_flyover': 10}
+  district={'central': 131, 'sheung_wan': 198, 'admiralty': 98, 'wan_chai': 324, 'mid_levels': 32}
+gate_regen: [build_hk_chunks.py]
+[editor] editor_overrides.json OK
+[editor] applied 1 building record(s) to the lots
+building_lots: wrote /tmp/gtcsa-gate-regen.s7wXwC/a/assets/maps/hk_downtown/building_lots.json (60 chunks, 4 authored hero, 453 lots)
+D6: 49 buildable chunks, footprint 24.0-50.7%, 55 facilities, 1 legacy over-density exception(s)
+gate_regen: [build_hk_metamap.py --check]
+[city] chunks=60 nodes=460 lanes=783 intersections=49 (signalised=45) parked=87
+  lane_kind={'road': 379, 'tram': 28, 'junction': 362, 'service': 14}
+  class={'urban_main': 243, 'tram_arterial': 160, 'side_street': 210, 'steep_alley': 8, 'waterfront_highway': 152, 'elevated_flyover': 10}
+  district={'central': 131, 'sheung_wan': 198, 'admiralty': 98, 'wan_chai': 324, 'mid_levels': 32}
+[city] OK
+[editor] editor_overrides.json OK
+gate_regen: [build_hk_chunks.py --check]
+building_lots: OK (60 chunks)
+D6: 49 buildable chunks, footprint 24.0-50.7%, 55 facilities, 1 legacy over-density exception(s)
+[editor] editor_overrides.json OK
+gate_regen: [validate_plan_v026.py]
+W0 plan_v026 validation
+  documents : {'schema': '/tmp/gtcsa-gate-regen.s7wXwC/a/assets/maps/hk_downtown/plan_v026/schema.json', 'spines': '/tmp/gtcsa-gate-regen.s7wXwC/a/assets/maps/hk_downtown/plan_v026/spines.json', 'ports': '/tmp/gtcsa-gate-regen.s7wXwC/a/assets/maps/hk_downtown/plan_v026/ports.json'}
+  stats     : {"chunks": 60, "crossings": 1, "dispositions": {"excluded": 7, "public_open_space": 4, "retained": 5, "reworked": 44}, "district_files": 41, "districts": 5, "edges": 30, "grade_breaks_at_ports": 1, "ids": 253, "junctions": 5, "nodes": 56, "pairs": 7, "ports": 20, "sockets": 60, "structures": 9, "surfaces": 30}
+  skipped   : none
+  WARN  port hk026:port:central-mid-levels:walk-primary: sits on a 2.77% grade break at station 33.53 m (5.52% -> 2.75%); pedestrian stair resolves it at a landing, P1/W1 must confirm the landing is authored
+  result    : OK
+gate_regen: [export_plan_v026_svg.py --check]
+plan vectors OK (11 files, byte-identical)
+gate_regen: [export_plan_v026_svg.py --out-dir .gate-vectors]
+wrote 11 plan vector files to .gate-vectors
+  before-after.svg
+  city-plan.svg
+  districts/admiralty.svg
+  districts/central.svg
+  districts/mid_levels.svg
+  districts/sheung_wan.svg
+  districts/wan_chai.svg
+  profiles/r4-west-ascent.svg
+  profiles/r5-east-ascent.svg
+  sections/x1.svg
+  index.json
+
+gate_regen: staging isolated tree b
+gate_regen: regenerating tree b (network closed)
+gate_regen: [build_hk_metamap.py]
+[editor] editor_overrides.json OK
+[editor] applied 1 op(s) to the metamap (0 editor-only marker(s))
+[city] wrote /tmp/gtcsa-gate-regen.s7wXwC/b/assets/maps/hk_downtown/metamap.json (437 KiB)
+[city] chunks=60 nodes=460 lanes=783 intersections=49 (signalised=45) parked=87
+  lane_kind={'road': 379, 'tram': 28, 'junction': 362, 'service': 14}
+  class={'urban_main': 243, 'tram_arterial': 160, 'side_street': 210, 'steep_alley': 8, 'waterfront_highway': 152, 'elevated_flyover': 10}
+  district={'central': 131, 'sheung_wan': 198, 'admiralty': 98, 'wan_chai': 324, 'mid_levels': 32}
+gate_regen: [build_hk_chunks.py]
+[editor] editor_overrides.json OK
+[editor] applied 1 building record(s) to the lots
+building_lots: wrote /tmp/gtcsa-gate-regen.s7wXwC/b/assets/maps/hk_downtown/building_lots.json (60 chunks, 4 authored hero, 453 lots)
+D6: 49 buildable chunks, footprint 24.0-50.7%, 55 facilities, 1 legacy over-density exception(s)
+gate_regen: [build_hk_metamap.py --check]
+[city] chunks=60 nodes=460 lanes=783 intersections=49 (signalised=45) parked=87
+  lane_kind={'road': 379, 'tram': 28, 'junction': 362, 'service': 14}
+  class={'urban_main': 243, 'tram_arterial': 160, 'side_street': 210, 'steep_alley': 8, 'waterfront_highway': 152, 'elevated_flyover': 10}
+  district={'central': 131, 'sheung_wan': 198, 'admiralty': 98, 'wan_chai': 324, 'mid_levels': 32}
+[city] OK
+[editor] editor_overrides.json OK
+gate_regen: [build_hk_chunks.py --check]
+building_lots: OK (60 chunks)
+D6: 49 buildable chunks, footprint 24.0-50.7%, 55 facilities, 1 legacy over-density exception(s)
+[editor] editor_overrides.json OK
+gate_regen: [validate_plan_v026.py]
+W0 plan_v026 validation
+  documents : {'schema': '/tmp/gtcsa-gate-regen.s7wXwC/b/assets/maps/hk_downtown/plan_v026/schema.json', 'spines': '/tmp/gtcsa-gate-regen.s7wXwC/b/assets/maps/hk_downtown/plan_v026/spines.json', 'ports': '/tmp/gtcsa-gate-regen.s7wXwC/b/assets/maps/hk_downtown/plan_v026/ports.json'}
+  stats     : {"chunks": 60, "crossings": 1, "dispositions": {"excluded": 7, "public_open_space": 4, "retained": 5, "reworked": 44}, "district_files": 41, "districts": 5, "edges": 30, "grade_breaks_at_ports": 1, "ids": 253, "junctions": 5, "nodes": 56, "pairs": 7, "ports": 20, "sockets": 60, "structures": 9, "surfaces": 30}
+  skipped   : none
+  WARN  port hk026:port:central-mid-levels:walk-primary: sits on a 2.77% grade break at station 33.53 m (5.52% -> 2.75%); pedestrian stair resolves it at a landing, P1/W1 must confirm the landing is authored
+  result    : OK
+gate_regen: [export_plan_v026_svg.py --check]
+plan vectors OK (11 files, byte-identical)
+gate_regen: [export_plan_v026_svg.py --out-dir .gate-vectors]
+wrote 11 plan vector files to .gate-vectors
+  before-after.svg
+  city-plan.svg
+  districts/admiralty.svg
+  districts/central.svg
+  districts/mid_levels.svg
+  districts/sheung_wan.svg
+  districts/wan_chai.svg
+  profiles/r4-west-ascent.svg
+  profiles/r5-east-ascent.svg
+  sections/x1.svg
+  index.json
+
+gate_regen: comparing regenerated documents
+  assets/maps/hk_downtown/metamap.json           sha256 b61154a517bbdcf8..  ok
+  assets/maps/hk_downtown/building_lots.json     sha256 307c9ba6cee19c18..  ok
+  SVG exporter: PASS - validate_plan_v026.py and tools/export_plan_v026_svg.py --check passed in both trees
+  .gate-vectors/before-after.svg: ok (SVG bytes identical)
+  .gate-vectors/districts/admiralty.svg: ok (SVG bytes identical)
+  .gate-vectors/districts/mid_levels.svg: ok (SVG bytes identical)
+  .gate-vectors/districts/central.svg: ok (SVG bytes identical)
+  .gate-vectors/districts/sheung_wan.svg: ok (SVG bytes identical)
+  .gate-vectors/districts/wan_chai.svg: ok (SVG bytes identical)
+  .gate-vectors/profiles/r4-west-ascent.svg: ok (SVG bytes identical)
+  .gate-vectors/profiles/r5-east-ascent.svg: ok (SVG bytes identical)
+  .gate-vectors/city-plan.svg: ok (SVG bytes identical)
+  .gate-vectors/sections/x1.svg: ok (SVG bytes identical)
+  SVG bytes: PASS - 10 regenerated document(s) byte-identical between trees
+
+gate_regen: PASS - both trees are byte-identical and match the committed documents
+gate_regen: kept working trees under /tmp/gtcsa-gate-regen.s7wXwC

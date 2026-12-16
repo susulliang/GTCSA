@@ -1,0 +1,940 @@
+bash: warning: setlocale: LC_ALL: cannot change locale (zh_CN.UTF-8): No such file or directory
+[1m[92m    Finished[0m `test` profile [unoptimized + debuginfo] target(s) in 9.52s
+[1m[92m     Running[0m unittests src/main.rs (target/debug/build/GTCSA/5c187976c27f4fc4/out/GTCSA-5c187976c27f4fc4)
+
+running 631 tests
+test acoustics::tests::indoor_fallback_selects_atrium ... ok
+test acoustics::tests::alleys_arcades_and_street_are_distinct ... ok
+test acoustics::tests::underpass_and_stairwell_are_identified ... ok
+test ballistics::tests::helmet_ricochet_still_rings_as_the_positive_control ... ok
+test ballistics::tests::metal_ricochet_keeps_only_the_brief_whiz ... ok
+test ballistics::tests::ordinary_metal_surface_hit_is_a_dry_transient ... ok
+test ballistics::tests::no_ordinary_impact_event_selects_a_ringing_cue ... ok
+test ballistics::tests::glass_and_wood_breaks_keep_their_cues ... ok
+test ballistics::tests::vehicle_hull_hits_do_not_ping_like_a_casing ... ok
+test bots::tests::boss_profiles_are_tougher_and_armed ... ok
+test bots::tests::boss_flash_queue_is_consumed ... ok
+test bots::tests::bot_height_drives_collider_and_eye_metrics ... ok
+test bots::tests::gang_frag_throw_is_queued_once ... ok
+test bots::tests::hearing_uses_weapon_noise_radius ... ok
+test bots::tests::airborne_bot_falls_and_lands_on_world_geometry ... ok
+test bots::tests::noise_promotes_patrol_to_suspicious_once ... ok
+test bots::tests::phase4a_gang_profiles_cover_their_loadouts_and_quirks ... ok
+test bots::tests::report_promotes_allies_without_tracking ... ok
+test bots::tests::two_metre_guard_head_box_is_hittable_at_the_raised_pivot ... ok
+test bots::tests::neutral_gang_stays_passive_until_damaged ... ok
+test bots::tests::v022_character_heights_are_authored_per_variant ... ok
+test bots::tests::v022_character_profiles_match_their_roles ... ok
+test bots::tests::firing_bot_plants_and_repositions_between_bursts ... ok
+test bots::tests::vision_cone_requires_los_and_facing ... ok
+[assets] root=/workspace/GTCSA-g39mmyxr source=dev-fallback
+[assets] WARN development fallback root; packaged builds must ship assets/ next to the executable (set --asset-root or GTCSA_ASSET_ROOT)
+test bots::tests::walking_bot_steps_onto_a_kerb_instead_of_sinking_through_the_street ... ok
+test bots::tests::hold_fire_officers_track_but_never_shoot ... ok
+test character_custom::attachments::tests::head_attachments_sit_around_the_skull_and_back_gear_behind_the_chest ... ok
+test character_custom::attachments::tests::attachment_manifest_matches_the_generated_files ... ok
+test character_custom::attachments::tests::socket_bones_are_the_documented_rig_indices ... ok
+test character_custom::attachments::tests::selector_tables_round_trip_and_cover_every_id ... ok
+test character_custom::attachments::tests::socket_transform_scales_about_the_bone_origin ... ok
+test character_custom::attachments::tests::every_attachment_glb_is_within_budget ... ok
+test character_custom::attachments::tests::attachment_world_boxes_stay_human_scale_on_the_reference_rig ... ok
+test character_custom::palette_baker::tests::bake_is_256x256_with_sixteen_tiles_of_detail ... ok
+test character_custom::palette_baker::tests::cache_serves_repeats_without_rebaking ... ok
+test character_custom::palette_baker::tests::cache_keys_on_the_sanitised_appearance ... ok
+test character_custom::palette_baker::tests::bake_is_deterministic_per_appearance ... ok
+test character_custom::palette_baker::tests::orm_channels_stay_in_range_and_follow_the_material_family ... ok
+test character_custom::palette_baker::tests::detail_mask_is_shared_and_256_square ... ok
+test character_custom::tests::appearance_serde_round_trips_for_the_lobby_payload ... ok
+test character_custom::palette_baker::tests::selectors_repaint_the_matching_tiles_only ... ok
+test character_custom::tests::authored_glb_heights_and_17_bone_contract_are_unchanged ... ok
+test character_custom::tests::build_presets_keep_standard_identity_and_scale_the_socket ... ok
+test character_custom::tests::base_rig_registry_keeps_authored_heights_and_paths ... ok
+test character_custom::tests::every_base_rig_loads_with_the_17_bone_contract ... ok
+test character_custom::tests::merged_manifest_is_the_single_source_of_truth ... ok
+test character_custom::tests::palette_seed_separates_neighbouring_civilians ... ok
+test character_custom::tests::player_rig_is_never_none_with_shipped_assets ... ok
+test character_custom::palette_baker::tests::palette_tables_cover_every_selector_value ... ok
+test character_custom::tests::preflight_lists_per_file_failures_when_the_bundle_is_incomplete ... ok
+test character_custom::tests::slot_max_matches_the_documented_selector_widths ... ok
+test character_custom::tests::wire_layout_is_ten_bytes_with_version_first ... ok
+test character_custom::tests::wire_mirror_clamps_hostile_and_legacy_payloads ... ok
+test character_custom::tests::character_load_resolves_from_packaged_layout ... ok
+test character_demo_tests::editor_hud_lines_wrap_to_the_panel ... ok
+test character_custom::tests::preflight_reports_every_shipped_character_asset ... ok
+test character_demo_tests::nearby_cap_replaces_the_farthest_patrol_deterministically ... ok
+test character_demo_tests::neon_dragon_pool_fields_guard_and_runner_variants ... ok
+test character_demo_tests::rooftop_black_lotus_slot_hosts_silver_fox_and_bodyguards ... ok
+test character_rig::tests::anim_lod_bands_follow_the_four_band_distances ... ok
+test character_rig::tests::anim_lod_half_band_reskins_each_npc_once_per_three_frames ... ok
+test character_rig::tests::character_asset_paths_resolve_from_workspace_root ... ok
+test character_rig::tests::converted_cc0_characters_match_cs3_17_bone_contract ... ok
+test character_rig::tests::cyber_runner_matches_cs3_17_bone_contract ... ok
+test character_rig::tests::fixer_npcs_match_cs3_character_contract ... ok
+test character_rig::tests::police_rigs_match_cs3_17_bone_contract ... ok
+test character_custom::palette_baker::tests::cache_caps_at_128_variants_and_evicts_the_oldest ... ok
+test character_rig::tests::silver_fox_matches_cs3_17_bone_contract ... ok
+test character_rig::tests::triad_guard_matches_cs3_17_bone_contract ... ok
+test character_rig::tests::walk_kit_keys_wrap_phases_and_distance_time ... ok
+test city_chunks::archetypes::tests::adjacent_bays_and_lots_do_not_repeat_sign_artwork ... ok
+test city_chunks::archetypes::tests::content_lots_render_at_street_scale_and_stay_inside_the_hlod_budget ... ok
+test city_chunks::archetypes::tests::content_venue_labels_are_not_affected_by_sign_ownership ... ok
+test city_chunks::archetypes::tests::degenerate_uvs_get_an_orthogonal_fallback_and_are_counted ... ok
+test city_chunks::archetypes::tests::dump_storefront_strip_obj_for_art_review ... ok
+test city_chunks::archetypes::tests::eight_content_kinds_are_tagged_non_building_with_atlas_tiles ... ok
+test city_chunks::archetypes::tests::every_archetype_emits_a_nontrivial_massing_and_a_budgeted_hlod ... ok
+test city_chunks::archetypes::tests::every_generated_face_winds_outward ... ok
+test city_chunks::archetypes::tests::frontage_kit_ownership_suppresses_only_the_shop_face_boards ... ok
+test city_chunks::archetypes::tests::generated_chunks_have_no_degenerate_uv_faces ... ok
+test city_chunks::archetypes::tests::generated_storefronts_still_carry_multi_level_signage ... ok
+test city_chunks::archetypes::tests::hero_envelope_resolves_to_the_four_authored_chunks ... ok
+test city_chunks::archetypes::tests::hlod_elevation_islands_stay_inside_their_padded_cell ... ok
+test city_chunks::archetypes::tests::hlod_keeps_the_same_sign_transform_as_lod0 ... ok
+test city_chunks::archetypes::tests::metre_uvs_stay_continuous_across_four_eight_and_sixteen_metre_faces ... ok
+test city_chunks::archetypes::tests::non_tenancy_archetypes_are_untouched_by_sign_ownership ... ok
+test city_chunks::archetypes::tests::storefront_sign_ledger_is_stable_across_reload_and_lot_order ... ok
+test city_chunks::archetypes::tests::storefront_signs_have_one_owner_per_socket_and_no_coincident_boards ... ok
+test city_chunks::archetypes::tests::tangents_follow_uv_gradients_on_rotated_x_and_z_walls ... ok
+test city_chunks::archetypes::tests::ten_archetypes_are_distinct_and_parse_round_trip ... ok
+test character_demo_tests::contract_guards_spawn_without_a_nearby_patrol ... ok
+test city_chunks::district_plan::tests::audit_covers_the_seam_and_one_unrelated_block ... ok
+test character_demo_tests::every_contract_objective_is_reachable_from_the_gta_spawn ... ok
+test city_chunks::district_plan::tests::bridge_over_road_keeps_two_layers ... ok
+test city_chunks::district_plan::tests::committed_fixture_matches_the_compiler_output ... ok
+test city_chunks::district_plan::tests::authored_anchor_lookups_route_through_the_resolved_table ... ok
+test city_chunks::district_plan::tests::content_parcels_do_not_overlap_kept_parcels_or_the_walk ... ok
+test city_chunks::district_plan::tests::d6_density_table_meets_the_plan_targets_or_publishes_a_reason ... ok
+test city_chunks::district_plan::tests::d5_leg_b_wall_is_reserved_without_an_intruding_lane_route_or_building ... ok
+test city_chunks::district_plan::tests::d6_every_generated_chunk_is_populated_and_none_has_zero_lots ... ok
+test city_chunks::district_plan::tests::d6_hero_chunks_and_every_authored_anchor_are_preserved ... ok
+test city_chunks::district_plan::tests::d6_parks_and_civic_facilities_cover_every_district_and_the_palette ... ok
+test city_chunks::district_plan::tests::accepted_districts_compile_all_sixty_chunk_dispositions ... ok
+test city_chunks::district_plan::tests::density_table_covers_every_generated_chunk ... ok
+test city_chunks::district_plan::tests::district_compilation_preserves_the_v025_world_budgets ... ok
+test city_chunks::district_plan::tests::d6_fill_lots_clear_the_corridor_parcels_and_roads ... ok
+test city_chunks::district_plan::tests::legacy_lot_ids_resolve_by_alias_or_retirement ... ok
+test city_chunks::district_plan::tests::minimap_lots_route_through_the_compiled_world ... ok
+test city_chunks::district_plan::tests::mission_stops_follow_the_published_sequence_on_the_road_layer ... ok
+test city_chunks::district_plan::tests::one_sampled_station_table_resolves_every_signed_port ... ok
+test city_chunks::district_plan::tests::palette_exposes_the_eight_non_building_content_types ... ok
+test city_chunks::district_plan::tests::parking_bays_clear_parcels_and_stand_on_the_carriageway ... ok
+test city_chunks::district_plan::tests::published_routes_reach_both_junctions ... ok
+test city_chunks::district_plan::tests::seam_reconfiguration_frees_the_corridor_and_keeps_a_continuous_walk ... ok
+test city_chunks::district_plan::tests::three_alignments_are_scored_and_the_feasible_market_bow_wins ... ok
+test city_chunks::district_plan::tests::ground_query_and_collider_tops_agree_across_the_reworked_seam ... ok
+test city_chunks::district_plan::tests::w3_density_rows_publish_massing_and_exclusions ... ok
+test city_chunks::district_plan::tests::w3_frontage_audit_measures_the_seam_and_the_trial_block ... ok
+test city_chunks::district_plan::tests::w3_landmarks_anchor_five_district_skylines ... ok
+test city_chunks::district_plan::tests::w3_massing_parcels_extend_blocks_and_stay_clear ... ok
+test city_chunks::district_plan::tests::d6_regeneration_is_deterministic_and_document_ids_are_stable ... ok
+test city_chunks::district_plan::tests::w3_walk_and_taxi_routes_cross_the_hero_boundary ... ok
+test city_chunks::frontage::tests::adjacent_bays_never_repeat_a_tenancy_and_plans_are_deterministic ... ok
+test city_chunks::frontage::tests::adjacent_bays_never_repeat_sign_artwork ... ok
+test city_chunks::frontage::tests::bays_tile_the_frontage_inside_the_metric_band ... ok
+test city_chunks::frontage::tests::bridge_landing_keeps_an_aperture_for_the_footbridge ... ok
+test city_chunks::frontage::tests::canopy_drip_gutter_and_compressor_chains_are_vertically_aligned ... ok
+test city_chunks::frontage::tests::corner_faces_never_share_a_socket_or_a_board_transform ... ok
+test city_chunks::frontage::tests::degenerate_frames_are_rejected_instead_of_emitting_nan ... ok
+test city_chunks::frontage::tests::dump_hero_frontage_obj_for_art_review ... ok
+test city_chunks::frontage::tests::every_bay_has_a_door_a_threshold_and_a_bounded_interior ... ok
+test city_chunks::frontage::tests::intentional_multi_level_signage_survives ... ok
+test city_chunks::frontage::tests::kit_emits_boards_only_when_it_owns_the_face ... ok
+test city_chunks::frontage::tests::kit_faces_wind_outward_at_every_lod ... ok
+test city_chunks::frontage::tests::kit_stays_inside_the_frontage_envelope_and_draw_budget ... ok
+test city_chunks::frontage::tests::lod1_bakes_recesses_and_drops_every_cable_strand ... ok
+test city_chunks::frontage::tests::one_owner_per_sign_socket_and_no_coincident_boards ... ok
+test city_chunks::frontage::tests::open_tenancy_leaves_no_wall_across_the_opening ... ok
+test city_chunks::frontage::tests::optional_boards_are_omitted_instead_of_rerolled ... ok
+test city_chunks::frontage::tests::procedural_adapter_builds_the_same_kit_for_a_generated_lot ... ok
+test city_chunks::frontage::tests::required_venue_labels_survive_adjacency_pressure ... ok
+test city_chunks::frontage::tests::sign_assignment_is_reload_and_order_stable ... ok
+test city_chunks::frontage::tests::w3_ownership_collapses_corniche_and_blank_wall_symbols_then_beats ... ok
+test city_chunks::geography::tests::city_chunk_lookups_serve_the_streaming_layer ... ok
+test city_chunks::geography::tests::city_document_is_a_contiguous_ten_by_six_chunk_grid ... ok
+test city_chunks::geography::tests::city_publishes_every_road_class_lane_tag_and_signal_cycle ... ok
+test city_chunks::geography::tests::city_streets_use_the_osm_reference_names ... ok
+test city_chunks::geography::tests::hero_block_rows_are_byte_identical_to_the_shipped_fixture ... ok
+test city_chunks::geography::tests::hero_playable_bounds_are_untouched_and_smaller_than_the_city ... ok
+test city_chunks::geography::tests::v021_extraction_and_loot_anchors_resolve_inside_the_city ... ok
+test city_chunks::geography::tests::v022_gta_anchors_resolve_inside_the_city ... ok
+test city_chunks::kit_w3::tests::draw_and_far_field_budgets_hold ... ok
+test city_chunks::kit_w3::tests::every_active_frontage_has_one_door_lamp_and_service_socket ... ok
+test city_chunks::kit_w3::tests::kit_has_four_families_and_two_conditions ... ok
+test city_chunks::kit_w3::tests::pilot_claims_only_its_four_parcels ... ok
+test city_chunks::kit_w3::tests::signs_are_owned_once_and_repeat_on_the_measured_beat ... ok
+
+parcel|family|condition|silhouette|blank_before_m|blank_after_m|longest_blank_m|doors|lamps|service_sockets|signs_before|signs_after|high_tris|hlod_tris
+w3:parcel:crescent|crescent_podium|arcade|round crown over an open arcade|35.0|0.0|0.0|1|1|1|16|5|852|24
+w3:parcel:stepped|stepped_terrace|arcade|four climbing setbacks and an inclined link|35.0|0.0|0.0|1|1|1|17|5|936|48
+w3:parcel:perforated|perforated_megablock|service|twin shafts, notched crown and diagonal braces|40.0|21.4|12.3|1|1|1|18|2|996|36
+w3:parcel:service_base|recessed_service_base|service|heavy plinth, deep recess and set-back slab|40.0|21.4|12.3|1|1|1|16|2|552|24
+
+frame w3:parcel:crescent origin=Vec3(240.70139, 0.22, -39.64843) along=Vec3(0.049937606, 0.0, 0.99875236) outward=Vec3(-0.99875236, 0.0, 0.049937606)
+frame w3:parcel:stepped origin=Vec3(229.1422, 0.22, 20.883142) along=Vec3(-0.033314794, 0.0, -0.99944496) outward=Vec3(0.99944496, 0.0, -0.033314794)
+frame w3:parcel:perforated origin=Vec3(243.05, 0.22, 13.153503) along=Vec3(0.0, 0.0, 0.99999994) outward=Vec3(-0.99999994, 0.0, 0.0)
+frame w3:parcel:service_base origin=Vec3(228.95, 0.22, 78.1535) along=Vec3(0.0, 0.0, -0.99999994) outward=Vec3(0.99999994, 0.0, 0.0)
+kit high_batches=9 high_tris=3336 hlod_tris=132 signs 67->14 collapsed=18 blank=21 density=14 median_gap=Some(7.0)
+test city_chunks::kit_w3::tests::table_prints_for_the_reference_log ... ok
+test city_chunks::massing_proto::tests::arcade_doors_stay_open_piers_stay_solid_and_the_aisle_is_clear ... ok
+test city_chunks::massing_proto::tests::curved_rings_are_shared_across_lods_and_uvs_stay_finite ... ok
+test city_chunks::massing_proto::tests::lods_keep_winding_normals_and_the_hlod_budget ... ok
+test city_chunks::massing_proto::tests::recipes_are_data_driven_and_reject_unsafe_kits ... ok
+test city_chunks::massing_proto::tests::reserved_frontage_and_proxy_bases_stay_out_of_the_public_realm ... ok
+[w3-proto] silhouette w3_crescent_podium vs w3_terraced_slab = 0.627
+[w3-proto] silhouette w3_crescent_podium vs w3_perforated_megablock = 0.587
+[w3-proto] silhouette w3_crescent_podium vs w3_recessed_service_base = 0.514
+[w3-proto] silhouette w3_terraced_slab vs w3_perforated_megablock = 0.430
+[w3-proto] silhouette w3_terraced_slab vs w3_recessed_service_base = 0.683
+[w3-proto] silhouette w3_perforated_megablock vs w3_recessed_service_base = 0.609
+test city_chunks::massing_proto::tests::silhouettes_survive_lod_and_the_four_recipes_differ ... ok
+test city_chunks::massing_proto::tests::skew_span_rejects_steep_and_blocked_links ... ok
+skip w3_proto_lavapipe_captures: no software adapter
+test city_chunks::massing_proto::tests::w3_proto_lavapipe_captures_and_metrics ... ok
+test city_chunks::pilot::tests::corridor_rows_publish_every_required_column ... ok
+test city_chunks::pilot::tests::four_lane_free_mid_levels_chunks_are_documented ... ok
+test city_chunks::pilot::tests::pilot_corridor_is_a_continuous_river_to_ridge_street ... ok
+test city_chunks::pilot::tests::pilot_geometry_answers_ground_queries_on_every_level ... ok
+test city_chunks::pilot::tests::pilot_levels_match_the_frozen_w0_graph ... ok
+test city_chunks::pilot::tests::through_walk_enters_d3_and_crosses_x1_once ... ok
+test city_chunks::pilot::tests::two_compiles_are_byte_identical_and_committed_fixture_matches ... ok
+test city_chunks::pilot::tests::x1_section_publishes_three_levels_and_passing_clearances ... ok
+test city_chunks::street_net::tests::bridge_is_a_separate_layer_over_the_street ... ok
+test city_chunks::street_net::tests::crossfall_crowns_the_carriageway_and_zero_keeps_the_flat_section ... ok
+test city_chunks::street_net::tests::cumulative_arc_length_is_monotonic_and_matches_the_polyline ... ok
+test city_chunks::street_net::tests::curvature_reports_straight_as_infinite_and_a_bend_as_finite ... ok
+test city_chunks::street_net::tests::curved_centreline_reports_a_finite_turn_radius ... ok
+test city_chunks::street_net::tests::dropped_crossing_removes_the_curb_rise ... ok
+test city_chunks::street_net::tests::intersections_are_trimmed_instead_of_overlapped ... ok
+test city_chunks::street_net::tests::metre_uvs_carry_across_chunk_boundaries ... ok
+test city_chunks::street_net::tests::section_heights_and_ground_query_agree_with_every_collider ... ok
+test city_chunks::street_net::tests::walk_sides_controls_footpath_colliders_and_mesh_sides ... ok
+test city_chunks::street_net::tests::zero_length_segments_never_produce_nan ... ok
+test city_chunks::tests::append_world_draws_emits_one_hlod_per_chunk ... ok
+test city_chunks::tests::chunk_coverage_is_sixty_chunks_with_no_gaps ... ok
+test city_chunks::district_plan::tests::two_clean_compiles_produce_identical_bytes_and_digests ... ok
+test city_chunks::tests::every_facade_pack_has_a_license_row_with_source_and_author ... ok
+test city_chunks::tests::every_v021_and_v022_anchor_still_resolves ... ok
+test city_chunks::tests::facade_textures_are_at_most_1024_and_lows_are_128 ... ok
+test city_chunks::tests::flyover_deck_has_an_underside_and_its_own_walkable_layer ... ok
+test city_chunks::tests::chunk_hlod_is_one_draw_call_beyond_the_high_detail_radius ... ok
+test city_chunks::district_plan::tests::w3_regeneration_is_deterministic_for_massing_and_frontage ... ok
+test city_chunks::tests::generated_lots_use_every_archetype_and_every_facade_material ... ok
+test city_chunks::tests::generated_road_meshes_regenerate_identically ... ok
+test city_chunks::tests::hero_chunks_own_no_generated_geometry_and_keep_their_authored_anchors ... ok
+test city_chunks::tests::generated_roads_keep_the_street_draw_budget ... ok
+test city_chunks::tests::generated_road_meshes_cover_every_minimap_only_lane_segment ... ok
+test editor::runtime::tests::delete_writes_a_tombstone_and_removes_the_entity ... ok
+test editor::runtime::tests::disconnected_landings_are_displayed ... ok
+test editor::runtime::tests::editor_hud_names_the_selected_entity_and_revision ... ok
+test editor::runtime::tests::place_creates_a_stable_pending_entity ... ok
+test city_chunks::tests::lod1_decimation_keeps_the_chunk_inside_its_footprint ... ok
+test editor::runtime::tests::retired_ids_have_a_disposition_and_a_save_rule ... ok
+test editor::runtime::tests::in_progress_save_survives_a_chunk_unload_and_reload ... ok
+test editor::runtime::tests::rotate_and_scale_are_snapped_and_composed ... ok
+test editor::runtime::tests::save_writes_canonical_resolved_ops_and_a_recovery_copy ... ok
+test editor::runtime::tests::selection_nudge_and_undo_are_reversible ... ok
+test editor::runtime::tests::two_features_at_the_same_xz_round_trip_and_select_by_level ... ok
+test editor::tests::canonical_schema_round_trips ... ok
+test editor::tests::degenerate_roadway_is_rejected ... ok
+test editor::runtime::tests::stale_patch_is_rejected_and_never_applied ... ok
+test editor::tests::delete_writes_a_tombstone_without_payload ... ok
+test editor::tests::district_and_road_class_share_the_metamap_taxonomy ... ok
+test editor::tests::duplicate_ids_are_rejected ... ok
+test editor::tests::nan_nonpositive_scale_and_missing_members_are_rejected ... ok
+test editor::tests::ops_are_sorted_and_values_are_canonicalized ... ok
+test editor::tests::unknown_kinds_ops_and_members_are_rejected_by_the_parser ... ok
+test editor::tests::unknown_targets_and_revisions_are_rejected ... ok
+test editor::tests::wrong_base_revision_is_rejected ... ok
+test editor::world::tests::canonical_json_matches_python_key_order_and_compact_separators ... ok
+test editor::world::tests::committed_documents_parse_and_index_stable_ids ... ok
+test editor::world::tests::cohort_catalogue_anchors_are_editable_entities ... ok
+test editor::world::tests::layout_revision_matches_the_python_contract ... ok
+test editor::world::tests::committed_patch_is_canonical_and_already_baked ... ok
+test editor::world::tests::move_edits_apply_to_the_base_world ... ok
+test editor::world::tests::ray_pick_selects_the_surface_in_front ... ok
+test editor::world::tests::snap_quantizes_positions_and_yaw ... ok
+test editor::world::tests::scale_is_absolute_against_the_pristine_massing ... ok
+test editor::world::tests::stale_layout_revisions_are_rejected_without_touching_the_world ... ok
+test editor::world::tests::trust_mode_skips_only_satisfied_baked_ops ... ok
+test gta_persist::tests::legacy_ids_are_preserved_and_never_rebound ... ok
+test gta_persist::tests::missing_file_loads_the_starting_profile ... ok
+test gta_persist::tests::profile_survives_a_reopen_of_the_store ... ok
+test hud_view::tests::fixer_journal_is_gta_only_and_only_when_open ... ok
+test hud_view::tests::hud_visibility_matrix_matches_the_mode_contract ... ok
+test hud_view::tests::main_panels_never_overlap_or_leave_the_safe_area ... ok
+test hud_view::tests::panel_rects_are_pixel_snapped ... ok
+test hud_view::tests::ui_scale_presets_stay_within_bounds_at_every_resolution ... ok
+test hud_view::tests::ultrawide_keeps_the_centre_cluster_unstretched ... ok
+test icon_assets::tests::embedded_png_decodes_to_a_square_rgba_icon ... ok
+test icon_assets::tests::fallback_icon_is_always_available ... ok
+test icon_assets::tests::window_icon_builds_from_the_embedded_asset ... ok
+test lane_graph::tests::a_star_prefers_the_direct_lane_and_avoids_unknown_nodes ... ok
+test lane_graph::tests::authored_graph_is_the_single_lane_source ... ok
+test lane_graph::tests::metamap_source_reproduces_the_authored_driving_graph ... ok
+test lane_graph::tests::parked_obstructions_are_pruned_from_the_drivable_graph ... ok
+test lane_graph::tests::parked_tram_is_logged_as_a_map_data_warning ... ok
+test lane_graph::tests::planned_cash_route_follows_the_authored_route ... ok
+test lane_graph::tests::planned_cash_route_passes_route_validation ... ok
+test lane_graph::tests::police_response_entries_share_the_vehicle_controller ... ok
+test lane_graph::tests::pure_pursuit_respects_minimum_turn_radius ... ok
+test lane_graph::tests::validation_flags_a_route_through_a_block ... ok
+test lane_graph::tests::w2_planned_route_follows_the_authored_bend ... ok
+test map_hk_cyberpunk::v021::glass_module_tests::curtain_wall_helper_keeps_the_storey_module ... ok
+test map_hk_cyberpunk::v021::glass_module_tests::floor_height_from_uv_scale_is_a_real_storey ... ok
+test map_hk_cyberpunk::v021::glass_module_tests::parked_tram_wheels_sit_on_the_rail_head ... ok
+test map_hk_cyberpunk::v021::glass_module_tests::window_module_matches_the_hk_glass_albedo ... ok
+test map_hk_cyberpunk::v021_anchors::tests::all_anchors_are_inside_playable_bounds ... ok
+test map_hk_cyberpunk::v021_anchors::tests::anchor_ids_are_unique ... ok
+test map_hk_cyberpunk::v021_anchors::tests::extraction_anchor_names_are_stable ... ok
+test map_hk_cyberpunk::v021_wedges::tests::stair_pitches_stay_inside_wedge_band ... ok
+test map_hk_cyberpunk::v021_wedges::tests::standard_curb_cut_is_walkable ... ok
+test map_hk_cyberpunk::v022_gta_anchors::tests::anchor_ids_are_unique ... ok
+test map_hk_cyberpunk::v022_gta_anchors::tests::anchor_names_are_unique ... ok
+test map_hk_cyberpunk::v022_gta_anchors::tests::anchors_are_inside_playable_bounds ... ok
+test map_hk_cyberpunk::v022_gta_anchors::tests::anchors_sit_on_known_walkable_floor_levels ... ok
+test map_hk_cyberpunk::v022_gta_anchors::tests::cash_route_orders_are_monotonic_and_bracketed ... ok
+test map_hk_cyberpunk::v022_gta_anchors::tests::every_mission_anchor_has_a_loot_prop_from_the_manifest ... ok
+test map_hk_cyberpunk::v022_gta_anchors::tests::gta_spawn_is_the_storefront_pavement_not_the_ct_plaza ... ok
+test map_hk_cyberpunk::v022_gta_anchors::tests::lookup_apis_resolve_every_category ... ok
+test map_hk_cyberpunk::v022_gta_anchors::tests::store_register_and_safe_are_local_to_the_storefront ... ok
+test map_hk_cyberpunk::v022_interiors::tests::anchor_catalogue_ids_are_still_unique_and_intact ... ok
+test map_hk_cyberpunk::v022_interiors::tests::every_room_anchor_is_reachable_from_a_waypoint ... ok
+test map_hk_cyberpunk::v022_interiors::tests::every_room_owns_a_patrol_point ... ok
+test map_hk_cyberpunk::v022_interiors::tests::mission_beats_sit_on_their_room_floor ... ok
+test map_hk_cyberpunk::v022_interiors::tests::rooms_are_inside_playable_bounds ... ok
+test editor::world::tests::tombstones_remove_the_entity_and_survive_as_records ... ok
+test map_hk_cyberpunk::v022_interiors::tests::rooms_do_not_block_existing_vertical_routes ... ok
+test map_hk_cyberpunk::v022_interiors::tests::rooms_do_not_overlap_each_other ... ok
+test map_hk_cyberpunk::v022_interiors::tests::rooms_have_playable_clearance_and_doors ... ok
+test map_hk_cyberpunk::v022_interiors::tests::route_steps_are_walkable_lengths ... ok
+test map_hk_cyberpunk::v022_interiors::tests::waypoints_are_inside_bounds_on_walkable_floors ... ok
+test map_hk_cyberpunk::v022_interiors::tests::waypoints_stay_inside_their_room ... ok
+test map_hk_cyberpunk::v022_roads::tests::cash_route_covers_the_whole_des_voeux_drag ... ok
+test map_hk_cyberpunk::v022_roads::tests::cash_route_stops_are_served_in_order ... ok
+test map_hk_cyberpunk::v022_roads::tests::every_node_has_lane_width_and_direction ... ok
+test map_hk_cyberpunk::v022_roads::tests::every_lane_sample_lies_on_a_drivable_surface ... ok
+test map_hk_cyberpunk::v022_roads::tests::follow_up_segments_are_documented ... ok
+test map_hk_cyberpunk::v022_roads::tests::ids_are_unique_and_edges_resolve ... ok
+test map_hk_cyberpunk::v022_roads::tests::lanes_clear_buildings_and_collision_meshes ... ok
+test map_hk_cyberpunk::v022_roads::tests::lookup_helpers_snap_to_the_nearest_lane ... ok
+test map_hk_cyberpunk::v022_roads::tests::missing_segment_anchors_still_exist ... ok
+test map_hk_cyberpunk::v022_roads::tests::named_networks_are_covered ... ok
+test map_hk_cyberpunk::v022_roads::tests::police_response_can_join_the_main_road_graph ... ok
+test map_hk_cyberpunk::v022_roads::tests::turns_respect_the_vehicle_radius ... ok
+test menu::tests::boolean_settings_toggle ... ok
+test menu::tests::closed_menu_ignores_input ... ok
+test menu::tests::confirm_multiplayer_returns_network_action ... ok
+test menu::tests::confirm_single_player_opens_mode_select ... ok
+test menu::tests::digit_shortcuts_select_and_activate_entries ... ok
+test menu::tests::escape_on_splash_requests_quit ... ok
+test menu::tests::pause_menu_accepts_f4_cycle_through_settings ... ok
+test menu::tests::pause_menu_quality_row_changes_preset_live ... ok
+test menu::tests::reset_restores_defaults ... ok
+test menu::tests::settings_cursor_wraps ... ok
+test map_hk_cyberpunk::v022_roads::tests::graph_is_connected_from_the_des_voeux_hub ... ok
+test menu::tests::settings_page_opens_and_returns_to_splash ... ok
+test menu::tests::single_player_mode_select_offers_hunt ... ok
+test menu::tests::single_player_mode_select_offers_the_gta_open_city ... ok
+test menu::tests::snowfall_cycles_through_presets ... ok
+test menu::tests::splash_cursor_wraps_both_directions ... ok
+test menu::tests::splash_quality_row_cycles_presets_and_syncs_fxaa ... ok
+test menu::tests::time_of_day_text_is_formatted ... ok
+test menu::tests::time_of_day_wraps_at_midnight ... ok
+test menu::tests::ui_scale_row_cycles_auto_and_fixed_presets ... ok
+test metamap::schema::tests::adjacent_lane_links_stay_off_parallel_twins ... ok
+test metamap::schema::tests::chunks_are_floor_addressed_and_lanes_stay_inside_their_chunk ... ok
+test metamap::schema::tests::embedded_fixture_is_the_validated_asset_schema ... ok
+test metamap::schema::tests::fixture_preserves_the_authored_v022_network ... ok
+test metamap::schema::tests::signal_cycle_alternates_between_the_two_axes ... ok
+test metamap::schema::tests::validation_rejects_broken_documents ... ok
+test metamap::spatial_index::tests::blockages_are_lane_scoped_and_refreshable ... ok
+test metamap::spatial_index::tests::every_authored_lane_is_reachable_through_the_grid ... ok
+test metamap::spatial_index::tests::grid_cells_are_sixteen_metres ... ok
+test metamap::spatial_index::tests::nearest_lane_is_bounded_and_grid_indexed ... ok
+test metamap::spatial_index::tests::nearest_lane_snaps_to_the_authored_centreline ... ok
+test metamap::spatial_index::tests::sideways_parked_car_blocks_every_lane_it_covers ... ok
+test metamap::spatial_index::tests::w2_curved_lane_uses_the_sampled_centreline ... ok
+test metamap::schema::tests::fixture_round_trips_through_json ... ok
+test metamap::traffic_ai::tests::ambient_traffic_is_deterministic_and_recycles ... ok
+test metamap::traffic_ai::tests::ambient_traffic_spawns_inside_the_annulus_and_outside_the_frustum ... ok
+test metamap::traffic_ai::tests::astar_routes_around_a_parked_car ... ok
+test metamap::traffic_ai::tests::ambient_pool_never_stacks_vehicles_on_one_lane ... ok
+test metamap::traffic_ai::tests::busy_intersection_soak_is_reproducible ... ok
+test metamap::traffic_ai::tests::busy_intersection_soak_never_overlaps ... ok
+test metamap::traffic_ai::tests::coarse_tier_collapses_pass_through_nodes ... ok
+test metamap::traffic_ai::tests::cleared_tram_footprint_lets_the_queue_move_again ... ok
+test metamap::traffic_ai::tests::hierarchical_route_crosses_the_central_fixture ... ok
+test metamap::traffic_ai::tests::idm_matches_the_roadmap_curve ... ok
+test metamap::traffic_ai::tests::lane_change_links_are_inferred_from_geometry_when_unwritten ... ok
+test metamap::traffic_ai::tests::merging_car_yields_to_the_lane_it_joins ... ok
+test metamap::traffic_ai::tests::overpass_taxi_does_not_yield_to_the_tram_below ... ok
+test metamap::traffic_ai::tests::perpendicular_crossing_resolves_in_a_stable_order ... ok
+test metamap::traffic_ai::tests::physical_hull_blocks_the_ambient_slot_it_owns ... ok
+test metamap::traffic_ai::tests::pool_budget_matches_the_quality_tier ... ok
+test metamap::traffic_ai::tests::pool_capacity_and_recycling_survive_the_occupancy_pipeline ... ok
+test metamap::traffic_ai::tests::promotion_moves_slot_ownership_atomically ... ok
+test metamap::traffic_ai::tests::residual_overlap_recovers_without_interpenetrating ... ok
+test metamap::traffic_ai::tests::reversed_actor_iteration_produces_the_same_result ... ok
+test metamap::traffic_ai::tests::same_lane_following_keeps_a_braking_gap ... ok
+test metamap::traffic_ai::tests::successor_lane_entry_also_yields_to_the_tram ... ok
+test metamap::traffic_ai::tests::taxi_stops_before_the_parked_tram ... ok
+test metamap::traffic_ai::tests::w2_curved_lane_advances_along_the_sampled_run ... ok
+test metamap::traffic_ai::tests::w2_curved_lane_projection_uses_the_sampled_run ... ok
+test metamap::traffic_ai::tests::w2_occupied_tram_envelope_keeps_the_deck_above_clear ... ok
+test metamap::traffic_ai::tests::w2_same_level_merge_still_works ... ok
+test metamap::traffic_ai::tests::w2_stacked_decks_are_not_lane_change_neighbours ... ok
+test metamap::w1_import::tests::compatibility_mode_resolves_every_legacy_id ... ok
+test metamap::w1_import::tests::compile_republishes_the_shipped_fixture_byte_for_byte ... ok
+test metamap::w1_import::tests::editor_overrides_revalidate_before_restamping ... ok
+test metamap::w1_import::tests::every_parity_row_carries_a_surface_and_a_note ... ok
+test metamap::w1_import::tests::metamap_to_lots_census_is_identical ... ok
+test metamap::w1_import::tests::migration_ledger_lists_every_exception ... ok
+test metamap::w1_import::tests::osm_cache_reproduces_every_cross_street_and_chunk_census ... ok
+test metamap::w1_import::tests::parking_and_stop_rows_keep_their_published_identity ... ok
+test metamap::w1_import::tests::shipped_documents_match_the_imported_digests ... ok
+test metamap::w1_import::tests::signed_seam_and_trial_block_are_unchanged ... ok
+test metamap::walk_graph::tests::w2_pedestrian_loop_round_trips ... ok
+test metamap::walk_graph::tests::w2_walk_graph_changes_level_only_on_stairs_or_ramps ... ok
+test metamap::walk_graph::tests::w2_walk_graph_exposes_upper_deck_doors ... ok
+test metamap::walk_graph::tests::w2_walk_run_uses_the_authored_polyline ... ok
+test minimap_data::tests::adapter_drops_junction_stubs_and_keeps_carriageways ... ok
+test minimap_data::tests::adapter_maps_every_road_class ... ok
+test minimap_data::tests::buildings_and_districts_survive_the_translation ... ok
+test minimap_data::tests::compiled_ids_drive_the_minimap_and_one_switch_keeps_the_other_four ... ok
+test minimap_data::tests::data_bounds_cover_the_authored_city ... ok
+test minimap_data::tests::fixed_projection_covers_the_city_and_clamps_markers ... ok
+test minimap_data::tests::markers_keep_their_kind_and_drop_non_finite_points ... ok
+test minimap_data::tests::minimap_projection_follows_the_compiled_bend_and_names_the_surface ... ok
+test minimap_data::tests::overview_keeps_major_roads_and_drops_the_detail_layers ... ok
+test minimap_data::tests::projection_round_trips_world_points ... ok
+test modes::gta::tests::arrest_clears_wanted_heat_without_touching_the_wallet ... ok
+test modes::gta::tests::bomb_mode_keeps_100_hp ... ok
+test modes::gta::tests::bribe_terminal_charges_cash_cools_down_and_reports_shortfalls ... ok
+test modes::gta::tests::bribe_terminal_clears_heat_and_suppresses_new_crimes ... ok
+test modes::gta::tests::damage_absorbs_through_420_armor ... ok
+test modes::gta::tests::disabling_cctv_and_throwing_a_breaker_cuts_store_links ... ok
+test modes::gta::tests::escape_zone_reads_tunnel_and_midlevels_from_the_world_position ... ok
+test modes::gta::tests::every_fixer_owns_one_of_the_four_missions ... ok
+test modes::gta::tests::fixer_ids_match_the_four_character_asset_folders ... ok
+test modes::gta::tests::gang_faction_profiles_differ_by_role ... ok
+test modes::gta::tests::gang_kills_advance_the_linked_contract_and_a_wipe_pays_the_stage ... ok
+test modes::gta::tests::gta_mode_starts_with_420_hp_and_420_armor ... ok
+test modes::gta::tests::gta_respawn_restores_420_armor ... ok
+test modes::gta::tests::gta_state_round_trips_through_the_gta_state_channel ... ok
+test modes::gta::tests::gunfire_and_robbery_hooks_escalate_heat ... ok
+test modes::gta::tests::gunfire_gate_is_fixed_step_not_render_rate ... ok
+test modes::gta::tests::gunfire_heat_is_never_per_pellet_or_per_witness ... ok
+test modes::gta::tests::heat_decays_after_the_grace_window_and_escapes_faster_when_hidden ... ok
+test modes::gta::tests::heat_escalates_through_patrol_swat_and_exo_tiers ... ok
+test modes::gta::tests::held_floor_stalls_decay_at_the_pinned_tier_until_it_is_released ... ok
+test modes::gta::tests::hidden_or_suppressed_discharges_do_not_report ... ok
+test modes::gta::tests::hold_timers_cover_registers_safes_and_bribes_and_restart_on_cancel ... ok
+test modes::gta::tests::hp_and_armor_are_run_state_and_are_never_persisted ... ok
+test modes::gta::tests::isolated_gunfire_decays_back_to_clear ... ok
+test modes::gta::tests::mission_payout_splits_between_wallet_and_safehouse_stash ... ok
+test modes::gta::tests::mission_walks_offered_active_and_completed_phases ... ok
+test modes::gta::tests::officer_down_and_robbery_alarm_escalate_as_designed ... ok
+test modes::gta::tests::phase3b_registers_every_phase3a_anchor_as_a_prop ... ok
+test modes::gta::tests::phase4a_cohort_specs_cover_every_gang_anchor ... ok
+test modes::gta::tests::phase4a_events_spawn_faction_cohorts_and_snapshot_round_trips ... ok
+test modes::gta::tests::profile_round_trips_wallet_reputation_and_stash_through_the_store ... ok
+test modes::gta::tests::response_spawner_escalates_with_the_tier_and_despawns_when_heat_drops ... ok
+test modes::gta::tests::robbery_cash_survives_profile_round_trip ... ok
+test modes::gta::tests::robbery_props_and_gang_cohorts_expose_phase_three_and_four_hooks ... ok
+test modes::gta::tests::silent_alarm_needs_a_live_link_and_loud_breach_is_a_robbery_alarm ... ok
+test modes::gta::tests::street_events_fire_every_eight_minutes_and_expire_after_ninety_seconds ... ok
+test modes::gta::tests::suppressed_shots_report_no_heat_while_loud_ones_still_do ... ok
+test modes::gta::tests::sustained_public_gunfire_eventually_raises_heat ... ok
+test modes::gta::tests::three_isolated_gunshots_do_not_raise_a_star ... ok
+test modes::gta::tests::transport_ambush_spawns_escorts_and_raises_wanted_heat ... ok
+test modes::gta::tests::transport_doors_open_only_after_the_health_threshold ... ok
+test modes::gta::tests::transport_escape_drops_escorts_when_the_wanted_heat_clears ... ok
+test modes::gta::tests::transport_loot_pays_wallet_and_stash_until_haul_secured ... ok
+test modes::gta::tests::transport_route_advances_through_the_six_cash_beats ... ok
+test modes::gta::tests::transport_snapshot_and_wire_round_trip ... ok
+test modes::gta::tests::wire_ids_round_trip_for_every_fixer_mission_and_event ... ok
+test modes::gunrace::tests::death_at_tier_zero_never_underflows ... ok
+test modes::gunrace::tests::kill_promotes_killer_and_demotes_victim ... ok
+test modes::gunrace::tests::knife_kill_finishes_the_race ... ok
+test modes::gunrace::tests::ladder_has_seven_tiers_and_ends_on_knife ... ok
+test modes::gunrace::tests::roster_is_capped_at_eight_players ... ok
+test modes::gunrace::tests::time_cap_awards_the_highest_tier ... ok
+test modes::hunt::tests::contract_runs_three_targets_in_order_then_wins ... ok
+test modes::hunt::tests::eight_minute_clock_expires_into_defeat ... ok
+test modes::hunt::tests::player_death_ends_the_one_life_run ... ok
+test modes::hunt::tests::stage_break_does_not_pause_the_contract_clock ... ok
+test modes::raid::tests::apply_remote_snaps_clock_and_rotates_extraction ... ok
+test modes::raid::tests::death_drop_is_recovered_by_a_living_teammate ... ok
+test modes::raid::tests::extracted_loot_can_install_weapon_mods ... ok
+test modes::raid::tests::extraction_requires_a_full_hold_and_completes ... ok
+test modes::raid::tests::extraction_rotates_and_opens_on_a_countdown ... ok
+test modes::raid::tests::leaving_the_zone_drains_progress ... ok
+test modes::raid::tests::loot_is_deterministic_per_seed_and_container_type ... ok
+test modes::raid::tests::net_state_publishes_clock_phase_and_open_extraction ... ok
+test modes::raid::tests::raid_clock_expires_into_failure ... ok
+test modes::raid::tests::searching_a_container_moves_loot_into_carried_once ... ok
+test modes::raid::tests::solo_death_loses_loot_and_gear ... ok
+test modes::raid::tests::squad_size_is_clamped_and_player_included ... ok
+test modes::raid::tests::stash_store_round_trips_profile ... ok
+test modes::siege::tests::bleedout_kills_the_down_but_not_the_team ... ok
+test modes::siege::tests::core_destruction_is_defeat ... ok
+test modes::siege::tests::downed_player_can_be_revived ... ok
+test modes::siege::tests::eight_waves_end_in_victory ... ok
+test modes::siege::tests::last_standing_going_down_wipes_the_team ... ok
+test modes::siege::tests::lethal_damage_downs_a_standing_player ... ok
+test modes::siege::tests::preparation_timer_starts_the_next_wave ... ok
+test modes::siege::tests::repair_only_works_between_waves_and_clamps ... ok
+test modes::siege::tests::wave_size_scales_with_wave_and_squad ... ok
+test modes::tests::gta_mode_state_publishes_and_folds_open_city_frames ... ok
+test modes::tests::hunt_events_surface_through_mode_state ... ok
+test modes::tests::inbound_mode_state_folds_into_gameplay_rules ... ok
+test modes::tests::mode_ids_round_trip ... ok
+test modes::tests::mode_state_builds_and_snapshots_each_mode ... ok
+test modes::tests::room_config_enforces_player_bounds ... ok
+test modes::tests::wire_state_publishes_only_room_modes ... ok
+test net_client::character_choice_tests::character_choices_round_trip_through_wire_strings ... ok
+test net_client::protocol_v3_tests::gta_welcome_and_state_frames_parse ... ok
+test net_client::protocol_v3_tests::protocol_two_welcome_has_no_raid_fields ... ok
+test net_client::protocol_v3_tests::raid_state_and_stash_frames_parse ... ok
+test net_client::protocol_v3_tests::raid_welcome_parses_session_state_and_stash ... ok
+test perf_diagnostics::tests::counters_reset_each_frame_while_gauges_persist ... ok
+test perf_diagnostics::tests::counters_saturate_instead_of_wrapping ... ok
+test perf_diagnostics::tests::disabled_profiler_records_nothing ... ok
+test perf_diagnostics::tests::empty_profiler_reports_zero_without_panicking ... ok
+test perf_diagnostics::tests::gauges_and_step_count_are_snapshotted ... ok
+test perf_diagnostics::tests::history_is_bounded_and_keeps_newest_samples ... ok
+test perf_diagnostics::tests::hitch_ring_is_bounded_and_drops_oldest ... ok
+test perf_diagnostics::tests::hitch_thresholds_classify_frames ... ok
+test perf_diagnostics::tests::open_stage_is_closed_before_the_next_one_starts ... ok
+test perf_diagnostics::tests::percentiles_only_cover_the_rolling_window ... ok
+test perf_diagnostics::tests::percentiles_use_nearest_rank ... ok
+test perf_diagnostics::tests::report_contains_every_stage_and_gauges ... ok
+test perf_diagnostics::tests::reset_window_clears_samples_and_hitches ... ok
+test perf_diagnostics::tests::stages_accumulate_within_a_frame_and_reset_next_frame ... ok
+test perf_diagnostics::tests::worst_frame_carries_stage_and_counter_attribution ... ok
+test player::tests::ap_rounds_wear_armor_faster_than_ball ... ok
+test player::tests::bleeding_drains_vitals_and_bandage_stops_it ... ok
+test player::tests::head_or_thorax_destruction_is_lethal ... ok
+test player::tests::heal_restores_damaged_parts ... ok
+test player::tests::helmet_ricochet_spares_health_and_rings_ears ... ok
+test player::tests::legs_and_arms_have_localized_health ... ok
+test player::tests::part_selection_orders_head_before_body ... ok
+test player::tests::splint_clears_fracture_and_masks_with_painkillers ... ok
+test player::tests::test_health_override_scales_body_and_survives_respawn ... ok
+test police_contact_host_tests::aiming_or_firing_releases_the_heat_hold ... ok
+test police_contact_host_tests::compliant_one_star_player_is_arrested_once_and_respawned_once ... ok
+test police_response::tests::a_patrol_car_routes_from_a_response_entry ... ok
+test police_response::tests::arrest_clears_wanted_and_uses_safe_respawn_once ... ok
+test police_response::tests::challenge_text_is_exact ... ok
+test police_response::tests::challenge_waits_for_line_of_sight_and_the_same_deck ... ok
+test police_response::tests::heat_cleared_before_contact_stands_down_without_pinning_heat ... ok
+test police_response::tests::heat_tiers_map_to_the_right_vehicle_and_crew ... ok
+test police_response::tests::no_lane_route_leaves_the_infantry_fallback ... ok
+test police_response::tests::one_star_police_approach_challenge_and_arrest_without_damage ... ok
+test police_response::tests::player_flight_or_attack_cancels_arrest_and_escalates_response ... ok
+test police_response::tests::pure_pursuit_drives_then_parks_and_deploys_the_crew ... ok
+test police_response::tests::the_caiman_answers_three_stars ... ok
+test police_response::tests::the_caiman_is_the_three_star_vehicle_and_the_bearcat_its_fallback ... ok
+test police_response::tests::the_light_bar_alternates_red_and_blue ... ok
+test police_response::tests::wheels_roll_and_steer_while_rolling ... ok
+test remote_players::tests::metrics_preserve_the_1_8m_capsule ... ok
+test remote_players::tests::remote_player_build_honours_template_height ... ok
+test remote_players::tests::two_metre_guard_raises_capsule_and_aim_pivot_without_shrinking ... ok
+test runtime_paths::tests::assets_directory_also_normalizes_to_the_bundle_root ... ok
+test runtime_paths::tests::cli_flag_parses_space_and_equals_forms ... ok
+[assets] WARN --asset-root '/tmp/gtcsa_w0_missing_root' has no assets/ folder; ignoring
+[assets] WARN GTCSA_ASSET_ROOT '/tmp/gtcsa_w0_missing_root' has no assets/ folder; ignoring
+test runtime_paths::tests::flag_outranks_the_environment_and_bad_candidates_fall_through ... ok
+test runtime_paths::tests::global_resolves_the_checkout_tree ... ok
+test runtime_paths::tests::missing_reports_only_unresolved_requests ... ok
+test runtime_paths::tests::packaged_dist_loads_through_asset_root_without_the_dev_tree ... ok
+test v023_integration_tests::ambient_archetypes_cover_the_four_civilian_bodies ... ok
+test v023_integration_tests::appearance_wire_round_trips_through_ten_bytes ... ok
+test v023_integration_tests::bot_appearances_stay_on_the_1_80_m_rig ... ok
+test v023_integration_tests::city_bounds_expand_the_frozen_playable_bounds ... ok
+test v023_integration_tests::drivable_kinds_keep_the_police_fleet ... ok
+test v023_integration_tests::expansion_colliders_cover_ground_and_buildings_without_touching_hero ... ok
+[draw-budget] worst high-batch submissions: 130 m = 63, 220 m = 135
+test v023_integration_tests::expansion_high_detail_switches_before_the_street_budget_breaks ... ok
+test character_rig::tests::rigged_character_glb_is_valid_and_1_8m_tall ... ok
+test v023_integration_tests::four_authored_hero_chunks_survive_the_expansion ... ok
+test v023_integration_tests::ground_is_continuous_across_every_hero_boundary ... ok
+test v023_integration_tests::metamap_matches_the_committed_document ... ok
+test v023_integration_tests::minimap_document_is_bounded ... ok
+test v023_integration_tests::outfit_selection_persists_through_the_player_profile ... ok
+test v023_integration_tests::player_default_outfit_fills_both_attachment_sockets ... ok
+test v023_integration_tests::player_net_state_accepts_v022peers_without_appearance_or_vehicle ... ok
+test v023_integration_tests::player_net_state_carries_appearance_and_vehicle_additively ... ok
+test v023_integration_tests::traffic_annulus_and_pool_sizes_match_the_roadmap ... ok
+test v023_integration_tests::v021_extraction_anchors_are_untouched ... ok
+test v023_integration_tests::v021_loot_and_v022_fixer_anchors_are_untouched ... ok
+test v023_integration_tests::walking_across_the_hero_boundary_never_drops_below_street_level ... ok
+test v023_integration_tests::expansion_walk_and_drive_do_not_fall_at_x400 ... ok
+test vehicle_glb::tests::lod0_lod1_and_collision_scenes_are_separate ... ok
+test vehicle_glb::tests::lamp_slots_are_authored_for_the_light_bar_and_headlights ... ok
+test vehicle_glb::tests::wheel_corner_names_resolve ... ok
+test vehicle_glb::tests::six_wheel_rig_uses_the_middle_axle ... ok
+test vehicles::camera::tests::chase_camera_sits_behind_and_above_the_vehicle ... ok
+test vehicles::camera::tests::fov_widens_with_speed ... ok
+test vehicles::camera::tests::free_look_returns_behind_after_the_delay ... ok
+test vehicles::camera::tests::occlusion_pulls_the_camera_in_front_of_a_wall ... ok
+test vehicles::camera::tests::shake_decays_to_zero ... ok
+test vehicles::physics::tests::a_fast_impact_is_left_to_the_collision_solver ... ok
+test vehicles::physics::tests::hull_penetration_is_the_least_translation ... ok
+test vehicles::physics::tests::low_speed_contact_is_bounded_and_keeps_tangential_motion ... ok
+test vehicles::physics::tests::repeated_steps_clear_the_overlap_without_a_teleport ... ok
+test vehicles::physics::tests::stacked_decks_never_report_a_contact ... ok
+test vehicles::prop_impact::tests::a_1500_kg_taxi_at_8_mps_flattens_a_trash_bin ... ok
+test vehicles::prop_impact::tests::a_slow_car_cannot_break_a_steel_bollard ... ok
+test vehicles::prop_impact::tests::npc_impacts_scale_with_speed_and_add_heat ... ok
+test vehicles::prop_impact::tests::props_behind_the_car_are_not_hit ... ok
+test vehicles::prop_impact::tests::smashing_a_bin_still_reports_a_metal_crunch_event ... ok
+test vehicles::prop_impact::tests::smashing_is_capped_per_tick ... ok
+test vehicles::prop_impact::tests::solid_impact_damage_starts_above_7_5_mps ... ok
+test vehicles::prop_impact::tests::streetlamps_smash_with_sparks_at_speed ... ok
+test vehicles::prop_impact::tests::vehicle_metal_crunch_is_not_a_ringing_cue ... ok
+test vehicle_glb::tests::wheel_pivots_and_spin_children_survive_the_node_tree ... ok
+[vmatrix] case=lowfps20/front expected=BLOCK observed=BLOCK entered_hull=false end=(0.00,0.01,-2.58) pass=PASS
+test vehicles::registry::tests::bearcat_and_patrol_car_glbs_load ... ok
+test vehicles::registry::tests::budget_activates_only_nearby_slots_and_blocks_stay_free ... ok
+test vehicles::registry::tests::despawn_and_return_keeps_the_slot_addressable ... ok
+[vmatrix] case=lowfps20/side expected=BLOCK observed=BLOCK entered_hull=false end=(1.36,0.01,0.00) pass=PASS
+test vehicles::registry::tests::a_slow_render_loop_cannot_step_through_a_car ... ok
+[vframe] kind=cyber_coupe source=parked_anchor slot=900 vehicle=0 model=cyber_coupe pos=(-0.00,0.61,0.00) yaw=0.400 collider=Vehicle/0 solid=PhysicalHull door=(-1.12,1.16,0.90) interact=id=0
+[vframe] kind=police_car source=police_dispatch unit=11 vehicle=1 model=police_car pos=(40.00,0.65,0.00) yaw=0.000 collider=Vehicle/1 solid=PhysicalHull door=(38.76,1.20,0.41) interact=none(ai)
+test vehicles::registry::tests::every_vehicle_kind_is_drivable ... ok
+test vehicles::registry::tests::gta_restarts_leave_no_ghost_hulls_and_keep_the_dispatch_budget ... ok
+test vehicles::registry::tests::parked_anchors_are_all_registered ... ok
+test vehicles::registry::tests::parked_supercar_is_enterable ... ok
+[vtrace] 1 authored slot=1 pos=(6.80,0.10,4.00) yaw=0.000 archetypes=["cyber_coupe"] distance_to_spawn=89.6
+[vtrace] 2 boot active=24 live=24
+[vtrace] 3 stream activated=4 released=4 live=24 slot=1 state=Active vehicle=0 pos=(6.80,0.61,4.00) yaw=0.000 collider=Vehicle/0
+[vtrace] 4 pavement player=(5.42,0.08,4.40) prompt=id=0 door=(5.42,1.16,4.40) reachable=true
+[vtrace] 5 drive travelled=24.3m speed=0.05m/s pos=(5.62,0.61,-20.32) yaw=0.030 junction=(3.40,0.10,0.00) crossed=true
+[vtrace] 6 exit pos=(3.92,1.16,-20.27) tumble=false scrape=0 clear=true
+[vframe] kind=hk_taxi source=ambient_pool ambient=1 model=hk_taxi pos=(-86.00,0.10,-14.95) yaw=1.571 collider=Vehicle/1073741825 solid=SolidProxy door=(-85.58,1.44,-13.66) entered_hull=false interact=none
+[vframe] kind=minibus_red source=ambient_pool ambient=2 model=minibus_red pos=(-76.00,0.10,-14.95) yaw=1.571 collider=Vehicle/1073741826 solid=SolidProxy door=(-75.39,1.74,-13.50) entered_hull=false interact=none
+[vframe] kind=hk_taxi source=traffic_promotion ambient=1 vehicle=2 model=hk_taxi pos=(-86.00,0.89,-14.95) yaw=1.571 collider=Vehicle/2 solid=PhysicalHull proxy_released=true interact=id=2
+test vehicles::registry::tests::five_vehicle_kinds_share_one_solid_frame ... ok
+test vehicles::registry::tests::player_driven_or_interaction_pending_police_hulls_are_never_collected ... ok
+test vehicles::registry::tests::police_dispatch_identity_is_stable_from_spawn_to_interaction_range ... ok
+test vehicles::registry::tests::police_tier_change_while_approaching_keeps_the_old_hull_enterable ... ok
+test vehicles::registry::tests::police_unit_is_enterable_after_dismount ... ok
+test vehicles::registry::tests::repeated_police_activation_does_not_duplicate_or_retire ... ok
+test vehicles::registry::tests::retired_police_hull_is_cleaned_up_exactly_once ... ok
+[vstream] slot=10 pos=(173.60,0.10,-217.00) boot_live=24 prompt_before=None
+[vstream] activated=9 released=9 live=24 slot=10 vehicle=24 state=Active prompt=Some(24)
+test vehicles::registry::tests::streaming_activates_the_supercar_before_the_ambient_fallback ... ok
+test vehicles::registry::tests::the_prompt_needs_a_reachable_door_outside_the_hull ... ok
+test vehicles::registry::tests::v_repro_visible_vehicle_frame ... ignored, V repro harness: prints the v0.2.5 baseline; run with --ignored --nocapture
+test vehicles::registry::tests::w2_lower_parking_slot_keeps_its_own_deck_support ... ok
+test vehicles::registry::tests::w2_spawn_slot_prefers_deck_qualified_authored_support_and_records_it ... ok
+test editor::runtime::tests::regeneration_with_overrides_is_deterministic ... ok
+test vehicles::tests::a_proxy_follows_a_moving_car_and_releases_on_stream_out ... ok
+test vehicles::tests::a_visible_ambient_car_is_solid_on_foot ... ok
+test vehicles::tests::ambient_promotion_is_atomic_and_publishes_one_body ... ok
+Performance: 10 min hero corridor -> soak ticks 30720 + drain ticks 7680, held 0, truncated 2, conflict checks 92172, longest wait 479.6 s, worst overlap 0.0000 m, drained [true, true], pool 3
+test vehicles::tests::authored_wheel_mounts_keep_static_contact_on_the_ground ... ok
+test vehicles::tests::carjacking_a_civilian_reports_wanted_heat ... ok
+test vehicles::tests::civilian_vehicle_glbs_are_committed_within_budget ... ok
+test vehicles::tests::destroyed_hulls_burn_for_four_seconds_then_explode ... ok
+test vehicles::tests::drive_prompt_accepts_both_flanks_and_rejects_a_distant_player ... ok
+test vehicles::tests::drive_prompt_enter_and_exit_use_the_authored_hull ... ok
+test vehicles::tests::full_bump_and_full_rebound_clamp_without_dislodging_the_wheels ... ok
+test vehicles::tests::glb_draw_sits_every_tyre_on_the_contact_patch ... ok
+[vmatrix] case=parked@5m/front start_clear=true sim=128Hz render=20fps
+[vmatrix] case=parked@5m/front expected=BLOCK observed=BLOCK entered_hull=false end=(0.00,0.02,-2.58) pass=PASS
+test vehicles::tests::high_speed_turn_never_separates_the_wheels ... ok
+test vehicles::tests::jumping_out_at_speed_tumbles_for_scrape_damage ... ok
+test vehicles::tests::legacy_swat_bearcat_caiman_dislodged_tyre_regression ... ok
+test vehicles::tests::promotion_transfers_the_proxy_to_the_hull_atomically ... ok
+test vehicles::tests::render_pose_carries_the_suspension_travel_per_corner ... ok
+test vehicles::tests::section7_taxi_drives_turns_and_shrugs_off_a_bollard ... ok
+test vehicles::tests::solid_impacts_add_dents_and_strip_hp ... ok
+test vehicles::tests::static_vehicles_settle_on_y_zero_without_suspension_travel ... ok
+test vehicles::tests::the_ambient_carjack_candidate_checks_the_door_and_the_deck ... ok
+test vehicles::tests::the_proxy_budget_is_bounded ... ok
+[w4] hook stages_ok=true patrol=41/41 mission=11 editor=1 catalogue_only=10 layout=layout-eb792024241a38ee unresolved=0
+test w4_ledger_tests::compiled_id_hook_binds_every_ledger_city_id ... ok
+test w4_ledger_tests::deferred_world_ledger_targets_stay_documented_and_unused ... ok
+test w4_ledger_tests::every_active_mission_starts_stages_and_finishes_on_its_own_deck ... ok
+test w4_ledger_tests::ledger_v2_counts_every_kind_and_leaves_no_active_id_unresolved ... ok
+test w4_ledger_tests::rebind_records_are_exact_match_and_never_fall_back ... ok
+test w4_ledger_tests::save_and_editor_rows_match_the_files_they_describe ... ok
+test w4_ledger_tests::standing_under_a_stacked_marker_completes_nothing_and_starts_no_dialogue ... ok
+test w4_manifest::tests::host_consumers_share_one_compiled_id_set ... ok
+test w4_manifest::tests::one_switch_per_district_keeps_the_other_four_on ... ok
+test w4_manifest::tests::packaged_dist_resolves_the_compiled_fixture_without_the_dev_tree ... ok
+test weapons::tests::ballistic_bullet_speeds_double_and_keep_their_ratios ... ok
+test weapons::tests::burst_mode_fires_three_rounds_from_one_press ... ok
+test weapons::tests::extended_mag_expands_capacity ... ok
+test weapons::tests::fire_modes_follow_weapon_support ... ok
+test weapons::tests::heat_jams_and_r_clears ... ok
+test weapons::tests::jamming_can_be_disabled_without_removing_fire_rate_limits ... ok
+test weapons::tests::reload_emits_every_stage_then_refills ... ok
+test weapons::tests::reload_progress_reports_monotonic_fraction ... ok
+test weapons::tests::semi_auto_requires_a_fresh_press ... ok
+test weapons::tests::suppressor_and_ap_rounds_are_recorded ... ok
+[vmatrix] case=parked@5m/rear start_clear=true sim=128Hz render=20fps
+[vmatrix] case=parked@5m/rear expected=BLOCK observed=BLOCK entered_hull=false end=(0.00,0.02,2.58) pass=PASS
+[vmatrix] case=parked@5m/side start_clear=true sim=128Hz render=20fps
+[vmatrix] case=parked@5m/side expected=BLOCK observed=BLOCK entered_hull=false end=(1.36,0.02,0.00) pass=PASS
+[vmatrix] case=trace_hull/front expected=BLOCK observed=BLOCK entered_hull=false end=(5.54,0.01,-22.90) pass=PASS
+[vmatrix] case=parked@35m/front start_clear=true sim=128Hz render=20fps
+[vmatrix] case=parked@35m/front expected=BLOCK observed=BLOCK entered_hull=false end=(-0.03,0.02,-2.58) pass=PASS
+[vmatrix] case=parked@35m/rear start_clear=true sim=128Hz render=20fps
+[vmatrix] case=parked@35m/rear expected=BLOCK observed=BLOCK entered_hull=false end=(-0.02,0.02,2.58) pass=PASS
+[vmatrix] case=parked@35m/side start_clear=true sim=128Hz render=20fps
+[vmatrix] case=parked@35m/side expected=BLOCK observed=BLOCK entered_hull=false end=(1.36,-0.09,-0.03) pass=PASS
+Standard: 10 min hero corridor -> soak ticks 30720 + drain ticks 7680, held 0, truncated 2, conflict checks 92172, longest wait 479.6 s, worst overlap 0.0000 m, drained [true, true], pool 3
+test metamap::traffic_ai::tests::hero_corridor_ten_minute_soak_at_two_qualities ... ok
+[vmatrix] case=slow_moving/front expected=BLOCK observed=BLOCK entered_hull=false end=(-0.00,0.02,-23.46) pass=PASS
+[vmatrix] case=trace_hull/rear expected=BLOCK observed=BLOCK entered_hull=false end=(5.70,0.01,-17.74) pass=PASS
+[vmatrix] case=slow_moving/rear expected=BLOCK observed=BLOCK entered_hull=false end=(-0.00,-0.24,2.37) pass=PASS
+[vmatrix] case=slow_moving/side expected=BLOCK observed=BLOCK entered_hull=false end=(22.07,-0.30,-0.18) pass=PASS
+[vmatrix] case=police/front expected=BLOCK observed=BLOCK entered_hull=false end=(-0.00,0.02,-2.64) pass=PASS
+[vmatrix] case=police/rear expected=BLOCK observed=BLOCK entered_hull=false end=(0.00,0.02,2.64) pass=PASS
+[vmatrix] case=trace_hull/side expected=BLOCK observed=BLOCK entered_hull=false end=(6.98,0.01,-20.36) pass=PASS
+[vmatrix] case=police/side expected=BLOCK observed=BLOCK entered_hull=false end=(1.22,0.02,0.00) pass=PASS
+[vmatrix] case=ambient@5m/front expected=BLOCK observed=BLOCK entered_hull=false end=(-88.73,0.02,-14.95) pass=PASS
+[vmatrix] case=ambient@5m/rear expected=BLOCK observed=BLOCK entered_hull=false end=(-83.27,0.02,-14.95) pass=PASS
+[vmatrix] case=ambient@5m/side expected=BLOCK observed=BLOCK entered_hull=false end=(-85.99,0.02,-16.22) pass=PASS
+[vmatrix] case=ambient@35m/front expected=BLOCK observed=BLOCK entered_hull=false end=(-88.73,0.02,-14.95) pass=PASS
+[vmatrix] case=ambient@35m/rear expected=BLOCK observed=BLOCK entered_hull=false end=(-83.27,0.02,-14.96) pass=PASS
+[vmatrix] case=ambient@35m/side expected=BLOCK observed=BLOCK entered_hull=false end=(-86.00,0.02,-16.22) pass=PASS
+[vmatrix] case=trace_hull/other_side expected=BLOCK observed=BLOCK entered_hull=false end=(4.26,0.01,-20.28) pass=PASS
+[vtrace] 7 stream_out released=18 activated=18 live=24 slot_state=Taken body_live=true
+[vtrace] 8 return activated=15 released=15 live=24 prompt=Some(0) door_lock_secs=0.00
+test vehicles::registry::tests::parked_supercar_trace_on_the_v025_map ... ok
+[vmatrix] case=ambient@120m/front expected=BLOCK observed=BLOCK entered_hull=false end=(-88.73,0.02,-14.98) pass=PASS
+[vmatrix] case=ambient@120m/rear expected=BLOCK observed=BLOCK entered_hull=false end=(-83.27,0.02,-14.95) pass=PASS
+[vmatrix] case=ambient@120m/side expected=BLOCK observed=BLOCK entered_hull=false end=(-86.01,0.02,-16.22) pass=PASS
+[vmatrix] case=deck_above_car/side expected=PASS observed=PASS entered_hull=false end=(10.01,7.21,0.00) pass=PASS
+[vmatrix] rows=22 all_pass=true
+test vehicles::registry::tests::wave1_contact_matrix_stays_solid ... ok
+
+test result: ok. 630 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 46.16s
+
+[1m[92m     Running[0m unittests src/bin/rig_character.rs (target/debug/build/GTCSA/09a1e13e899f8b11/out/rig_character-09a1e13e899f8b11)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m     Running[0m tests/perf_diagnostics.rs (target/debug/build/GTCSA/08fd8f0202aaff08/out/perf_diagnostics-08fd8f0202aaff08)
+
+running 15 tests
+test perf_diagnostics::tests::counters_saturate_instead_of_wrapping ... ok
+test perf_diagnostics::tests::counters_reset_each_frame_while_gauges_persist ... ok
+test perf_diagnostics::tests::disabled_profiler_records_nothing ... ok
+test perf_diagnostics::tests::empty_profiler_reports_zero_without_panicking ... ok
+test perf_diagnostics::tests::gauges_and_step_count_are_snapshotted ... ok
+test perf_diagnostics::tests::history_is_bounded_and_keeps_newest_samples ... ok
+test perf_diagnostics::tests::hitch_ring_is_bounded_and_drops_oldest ... ok
+test perf_diagnostics::tests::hitch_thresholds_classify_frames ... ok
+test perf_diagnostics::tests::open_stage_is_closed_before_the_next_one_starts ... ok
+test perf_diagnostics::tests::percentiles_use_nearest_rank ... ok
+test perf_diagnostics::tests::report_contains_every_stage_and_gauges ... ok
+test perf_diagnostics::tests::percentiles_only_cover_the_rolling_window ... ok
+test perf_diagnostics::tests::reset_window_clears_samples_and_hitches ... ok
+test perf_diagnostics::tests::stages_accumulate_within_a_frame_and_reset_next_frame ... ok
+test perf_diagnostics::tests::worst_frame_carries_stage_and_counter_attribution ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m     Running[0m unittests src/lib.rs (target/debug/build/engine_audio/ed138714a2cf172e/out/engine_audio-ed138714a2cf172e)
+
+running 6 tests
+test system::tests::occlusion_maps_to_bounded_attenuation ... ok
+test system::tests::canyon_echo_stays_inside_180_to_450_ms ... ok
+test system::tests::suppressor_only_changes_gunshot_family ... ok
+test system::tests::tunnel_and_stairwell_are_wetter_than_open_street ... ok
+[radio] found 8 MP3 tracks
+test system::tests::surface_impact_is_a_banked_dry_cue_and_ring_cues_stay_ringing ... ok
+test system::tests::radio_playlist_tracks_are_sorted_and_stream_decodable ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+[1m[92m     Running[0m unittests src/lib.rs (target/debug/build/engine_core/a83ab2c6c6f06029/out/engine_core-a83ab2c6c6f06029)
+
+running 20 tests
+test math::tests::material_penetration_ordering ... ok
+test net_protocol::tests::canonical_extractions_cover_the_three_helipad_pier_tunnel_and_mtr_points ... ok
+test net_protocol::tests::appearance_default_and_legacy_all_zero_arrays_are_accepted ... ok
+test net_protocol::tests::appearance_mirror_round_trips_as_ten_bytes ... ok
+test net_protocol::tests::every_mode_round_trips_through_the_wire_id ... ok
+test net_protocol::tests::extraction_states_parse_open_and_closing_as_usable ... ok
+test net_protocol::tests::gta_mode_round_trips_and_stays_v3_compatible ... ok
+test net_protocol::tests::gta_payload_defaults_missing_optional_fields ... ok
+test net_protocol::tests::gta_payload_round_trips_through_mode_state ... ok
+test net_protocol::tests::gunrace_payload_round_trips ... ok
+test net_protocol::tests::mode_config_resolves_the_game_mode ... ok
+test net_protocol::tests::player_state_frames_stay_compatible_with_and_without_vehicle ... ok
+test net_protocol::tests::presence_payload_defaults_appearance_for_old_peers ... ok
+test net_protocol::tests::protocol_three_keeps_raid_separate_from_game_modes ... ok
+test net_protocol::tests::raid_session_countdown_is_anchored_to_server_time ... ok
+test net_protocol::tests::raid_state_round_trips_with_drops_and_smoke ... ok
+test net_protocol::tests::room_mode_bounds_match_the_gameplay_rules ... ok
+test net_protocol::tests::stash_defaults_missing_quantity_and_round_trips ... ok
+test net_protocol::tests::unknown_mode_payloads_survive_as_raw ... ok
+test net_protocol::tests::vehicle_state_defaults_every_field_and_round_trips ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m     Running[0m unittests src/lib.rs (target/debug/build/engine_physics/6bd09479fea3c980/out/engine_physics-6bd09479fea3c980)
+
+running 24 tests
+test controller::tests::injury_is_clamped_to_a_playable_limp ... ok
+test controller::tests::injury_scales_every_movement_tier ... ok
+test controller::tests::a_moving_hull_pushes_a_standing_player_out ... ok
+test controller::tests::only_the_occupied_hull_is_ignored ... ok
+test controller::tests::the_hull_push_stays_bounded ... ok
+test destruction::tests::wall_breach_removes_collider_and_marks_gi_dirty ... ok
+test mesh_destruction::tests::breach_threshold_ladder_matches_ballistic_recalibration ... ok
+test controller::tests::a_hull_inserted_after_the_last_step_is_solid_immediately ... ok
+test controller::tests::a_hull_on_the_deck_below_never_pushes_the_player_above ... ok
+test mesh_destruction::tests::concrete_partition_needs_seventeen_ak47_rounds_at_strength_ladder ... ok
+test mesh_destruction::tests::single_small_arms_round_leaves_solid_concrete_intact_while_one_round_shatters_glass ... ok
+test mesh_destruction::tests::procedural_glass_shatters_and_metal_dents_then_tears_open ... ok
+test controller::tests::the_hull_pass_matches_the_swept_result_once_the_world_is_stepped ... ok
+test voxel_wall::tests::floating_top_island_collapses_when_bottom_shot_out ... ok
+test voxel_wall::tests::thin_board_punches_small_hole_then_splits_below_integrity ... ok
+test voxel_wall::tests::voxel_wall_punch_through_hole_allows_ray_pass_through ... ok
+test world::tests::force_and_torque_are_applied_for_exactly_one_tick ... ok
+test world::tests::position_clearance_detects_static_walls ... ok
+test world::tests::reset_body_pose_clears_velocities_and_round_trips_the_heading ... ok
+test world::tests::vehicle_body_reports_authored_mass_and_a_lowered_com ... ok
+test world::tests::wheel_ray_can_ignore_the_vehicle_hull ... ok
+test mesh_destruction::tests::thin_wall_breaches_while_thick_wall_surface_craters ... ok
+test mesh_destruction::tests::sixteen_ak47_rounds_in_18cm_cluster_breach_thin_partition ... ok
+test mesh_destruction::tests::high_poly_compound_collider_supports_impact_and_breach ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+[1m[92m     Running[0m unittests src/lib.rs (target/debug/build/engine_render/c3d7d52383ba4c3f/out/engine_render-c3d7d52383ba4c3f)
+
+running 64 tests
+test culling::tests::lod_bias_scales_prop_budgets_but_not_the_building_horizon ... ok
+test culling::tests::frustum_rejects_geometry_behind_the_camera ... ok
+test culling::tests::shadow_tiers_stop_at_sixty_and_one_hundred_ten_metres ... ok
+test culling::tests::tiers_cut_at_ninety_five_two_sixty_and_fourteen_hundred_metres ... ok
+test hud::tests::anchors_are_placed_on_the_safe_rectangle ... ok
+test hud::tests::design_space_is_reference_sized_at_every_15x9_resolution ... ok
+test hud::tests::rects_and_quads_snap_to_physical_pixels ... ok
+test hud::tests::right_and_bottom_panels_stay_inside_the_safe_area ... ok
+test hud::tests::scale_formula_uses_logical_pixels_and_clamps ... ok
+test hud::tests::text_em_has_a_readable_physical_minimum ... ok
+[draw-count] rooftop submitted=349 hlod_collapsed=242 submitted_total=3180
+test hud::tests::ui_scale_override_replaces_the_auto_factor ... ok
+test culling::tests::rooftop_draws_stay_under_nine_hundred_fifty_on_ten_by_six_city ... ok
+[draw-count] street submitted=392 hlod_collapsed=276 submitted_total=3180
+test lighting::tests::atmosphere_defaults_match_the_legacy_ramp ... ok
+test lighting::tests::atmosphere_sanitises_unordered_bands ... ok
+test culling::tests::street_level_draws_stay_under_six_hundred_fifty_on_ten_by_six_city ... ok
+test lighting::tests::debug_views_round_trip_and_default_off ... ok
+test lighting::tests::street_card_bake_is_linear_and_directional ... ok
+test lighting::tests::shaders_read_the_workstream_i_uniforms ... ok
+test lod::tests::chunk_group_switches_to_hlod_at_two_hundred_twenty_metres ... ok
+test lod::tests::chunk_lod_reports_hlod_flag_only_for_the_hlod_tier ... ok
+test lod::tests::lod_group_selects_three_tiers_and_culls ... ok
+test lod::tests::registry_passes_unregistered_meshes_through_as_lod0 ... ok
+test lod::tests::simplify_keeps_tiny_meshes_untouched ... ok
+test mesh::tests::fracture_preserves_original_triangles ... ok
+test mesh::tests::rounded_box_normal_bends_toward_edges ... ok
+test material::mask_tests::surface_mask_forces_presence_and_rejects_bad_sizes ... ok
+test mesh::tests::subdivided_box_normals_stay_flat_in_the_face_center ... ok
+test minimap::tests::concave_building_footprint_triangulates ... ok
+test minimap::tests::data_bounds_cover_every_primitive ... ok
+test minimap::tests::follow_projection_centers_the_player_and_applies_ui_scale ... ok
+test minimap::tests::fixed_view_static_layer_ignores_player_movement ... ok
+test minimap::tests::objective_icon_clamps_and_police_is_culled ... ok
+test minimap::tests::off_map_objectives_clamp_to_the_panel_edge ... ok
+test minimap::tests::only_icons_change_between_frames ... ok
+test minimap::tests::projection_is_north_up_and_centered ... ok
+test minimap::tests::static_cache_is_reused_while_the_player_pans_inside_the_margin ... ok
+test post::tests::adaptation_converges_and_rejects_bad_dt ... ok
+test post::tests::exposure_lock_is_exact_and_bounded ... ok
+test post::tests::exposure_target_moves_from_outdoor_to_indoor ... ok
+test minimap::tests::vertex_budget_is_never_exceeded ... ok
+test quality::tests::clamping_rejects_out_of_range_values ... ok
+test quality::tests::default_preset_is_standard ... ok
+test quality::tests::hot_swap_diff_targets_the_right_subsystems ... ok
+test quality::tests::lod_bias_and_high_res_radius_follow_the_preset_ladder ... ok
+test quality::tests::low_tap_counts_map_to_supported_pcf_modes ... ok
+test quality::tests::preset_ids_and_cycles_are_stable ... ok
+test quality::tests::preset_table_matches_design_spec ... ok
+test quality::tests::render_size_scales_and_rounds ... ok
+test renderer::tests::both_render_path_variants_construct ... ok
+test renderer::tests::default_render_path_is_hdr_pbr ... ok
+test streaming::tests::low_mip_stays_resident_when_every_referencing_draw_is_far ... ok
+test streaming::tests::missing_texture_files_fall_back_to_solid_channels ... ok
+test streaming::tests::promotes_within_ninety_five_metres_and_evicts_beyond_one_thirty ... ok
+test streaming::tests::uploads_are_budgeted_to_two_materials_per_frame ... ok
+test streaming::tests::walking_away_mid_decode_cancels_the_promotion ... ok
+test text::tests::atlas_packing_stays_inside_the_texture ... ok
+test text::tests::atlas_uvs_are_normalised ... ok
+test lod::tests::simplify_clusters_dense_building_geometry ... ok
+[font] missing glyph U+9999 'test text::tests::embedded_sansation_covers_latin_and_punctuation ... ok香' - no face in the stack covers it
+
+[font] missing glyph U+6E2F '港' - no face in the stack covers it
+test text::tests::missing_cjk_is_reported_once_and_drawn_as_question_mark ... ok
+[font] missing glyph U+9999 '香' - no face in the stack covers it
+[font] missing glyph U+6E2F '港' - no face in the stack covers it
+test text::tests::text_measure_is_proportional_across_pixel_sizes ... ok
+[font] CJK fallback: NotoSansCJK-Regular.ttc (system:/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc)
+test text::tests::system_cjk_fallback_resolves_han_when_installed ... ok
+test context::tests::all_wgsl_shaders_parse_and_validate ... ok
+[residency] decoded material 11 at 1024², 11 mips/channel, 1562.06 ms on worker, 5461.3 KiB/channel
+test streaming::tests::decode_worker_builds_full_res_mip_chains_off_the_main_thread ... ok
+
+test result: ok. 64 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.61s
+
+[1m[92m     Running[0m tests/exposure.rs (target/debug/build/engine_render/9e4e54717739202f/out/exposure-9e4e54717739202f)
+
+running 4 tests
+skip street_env_card_tints_wet_reflections: no software adapter
+test street_env_card_tints_wet_reflections_only_when_assigned ... ok
+skip debug_views_expose_roughness_cover_and_emission: no software adapter
+test debug_views_expose_roughness_cover_and_emission ... ok
+skip wet_pooling_follows_basin_and_cover: no software adapter
+test wet_pooling_follows_basin_and_cover_at_the_market_reference_camera ... ok
+skip masked_emission_keeps_the_sign_housing_dark: no software adapter
+test masked_emission_keeps_the_sign_housing_dark_and_the_glyphs_legible ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+[1m[92m     Running[0m tests/flat.rs (target/debug/build/engine_render/b3828c0c392ee1c9/out/flat-b3828c0c392ee1c9)
+
+running 3 tests
+skip flat_path_has_no_shadow_or_gi_bindings: no software adapter
+test flat_path_has_no_shadow_or_gi_bindings ... ok
+skip flat_scene_lavapipe_capture: no software adapter
+test flat_scene_lavapipe_capture ... ok
+skip flat_pipeline_creates_on_software_adapter: no software adapter
+test flat_pipeline_creates_on_software_adapter ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+[1m[92m   Doc-tests[0m engine_audio
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m   Doc-tests[0m engine_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m   Doc-tests[0m engine_physics
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m   Doc-tests[0m engine_render
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

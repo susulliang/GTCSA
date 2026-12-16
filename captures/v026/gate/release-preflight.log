@@ -1,0 +1,2 @@
+[assets] root=/workspace/GTCSA-g39mmyxr source=cwd/assets
+[w4] map preflight OK metamap=/workspace/GTCSA-g39mmyxr/assets/maps/hk_downtown/metamap.json lots=/workspace/GTCSA-g39mmyxr/assets/maps/hk_downtown/building_lots.json fixture=/workspace/GTCSA-g39mmyxr/assets/maps/hk_downtown/v024_world_fixture.json digest=d7bfce570a788960 chunks=60 parcels=39 entrances=62

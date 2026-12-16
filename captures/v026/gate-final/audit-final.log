@@ -1,0 +1,19 @@
+=== PER DISTRICT ===
+D1 sheung_wan  chunks=8/8 detail=8/8 copies=2 mism=0 recipe_bad=0 route_out=0 metric_bad=0
+D2 central     chunks=8/8 detail=8/8 copies=2 mism=0 recipe_bad=0 route_out=0 metric_bad=0
+D3 admiralty   chunks=8/8 detail=8/8 copies=2 mism=0 recipe_bad=0 route_out=0 metric_bad=0
+D4 wan_chai    chunks=20/20 detail=20/20 copies=2 mism=0 recipe_bad=0 route_out=0 metric_bad=0
+D5 mid_levels  chunks=16/16 detail=16/16 copies=11 mism=0 recipe_bad=0 route_out=0 metric_bad=0
+=== SIX PAIRS ===
+D1/D3 non-adjacent control ports=0 -> PASS
+D3/D4 x=384.0 ports=3 copies=2 detail=4/4 -> PASS
+D4/D5 z=384.0 ports=3 copies=4 detail=4/4 -> PASS
+D5/D1 z=256.0 ports=3 copies=4 detail=2/2 -> PASS
+D1/D2 x=-128.0 ports=3 copies=1 detail=4/4 -> PASS
+D2/D3 x=128.0 ports=3 copies=1 detail=4/4 -> PASS
+=== FINDINGS ===
+F1 blanket note absent: True
+F2 signed copies: 19
+F3 legB edges=0 ports=0 proposal=hk026:proposed_structure:d5_leg_b_retaining_wall not_graph=True
+F4 graph=40 bad=0; copies=38 bad=0
+FAILURES: 0

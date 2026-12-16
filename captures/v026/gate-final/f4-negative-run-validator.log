@@ -1,0 +1,8 @@
+W0 plan_v026 validation
+  documents : {'schema': '/tmp/w3g2/mut/plan_v026/schema.json', 'spines': '/tmp/w3g2/mut/plan_v026/spines.json', 'ports': '/tmp/w3g2/mut/plan_v026/ports.json'}
+  stats     : {"chunks": 60, "crossings": 1, "dispositions": {"excluded": 7, "public_open_space": 4, "retained": 5, "reworked": 44}, "district_files": 41, "districts": 5, "edges": 30, "grade_breaks_at_ports": 1, "ids": 253, "junctions": 5, "nodes": 56, "pairs": 7, "ports": 20, "sockets": 60, "structures": 9, "surfaces": 30}
+  skipped   : none
+  ERROR INV-031: port hk026:port:admiralty-mid-levels:road: neighbour_to_owner.run_m must be a positive march length, got -24.0
+  ERROR INV-031: port hk026:port:admiralty-mid-levels:road: neighbour_to_owner.run_m must equal |exit_station_m - approach_station_m|
+  WARN  port hk026:port:central-mid-levels:walk-primary: sits on a 2.77% grade break at station 33.53 m (5.52% -> 2.75%); pedestrian stair resolves it at a landing, P1/W1 must confirm the landing is authored
+  result    : 2 error(s)

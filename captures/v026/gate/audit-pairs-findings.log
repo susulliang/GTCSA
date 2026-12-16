@@ -1,0 +1,36 @@
+=== SIX-PAIR MATRIX (detailed geometry, both sides) ===
+D1/D3  non-adjacent control  pair=none  ports=0  through_edges=4  -> PASS
+    admiralty: 4 detailed rows on the border
+    wan_chai: 4 detailed rows on the border
+D3/D4  border x=384.0 span -256.0..256.0  ports=3  signed_copies=2  -> PASS
+    wan_chai: 4 detailed rows on the border
+    mid_levels: 4 detailed rows on the border
+D4/D5  border z=384.0 span 384.0..896.0  ports=3  signed_copies=4  -> PASS
+    mid_levels: 2 detailed rows on the border
+    sheung_wan: 2 detailed rows on the border
+D5/D1  border z=256.0 span -384.0..-128.0  ports=3  signed_copies=4  -> PASS
+    sheung_wan: 4 detailed rows on the border
+    central: 4 detailed rows on the border
+D1/D2  border x=-128.0 span -256.0..256.0  ports=3  signed_copies=1  -> PASS
+    central: 4 detailed rows on the border
+    admiralty: 4 detailed rows on the border
+D2/D3  border x=128.0 span -256.0..256.0  ports=3  signed_copies=1  -> PASS
+
+=== LOW FINDINGS ===
+F1 blanket note absent: PASS; each pending seam names its own pair: PASS
+F2 district port copies checked: 19; signed+equal on port fields: PASS
+F3 leg B edges=0 ports=0 proposal=hk026:proposed_structure:d5_leg_b_retaining_wall not-in-graph=True: PASS
+F4 directions graph=40 copies=38 negative=5 mismatched=5: FAIL
+    negative: mid_levels:hk026:port:admiralty-mid-levels:walk-alternate.neighbour_to_owner
+    negative: mid_levels:hk026:port:admiralty-mid-levels:walk-primary.neighbour_to_owner
+    negative: mid_levels:hk026:port:sheung-wan-mid-levels:walk-alternate.neighbour_to_owner
+    negative: mid_levels:hk026:port:sheung-wan-mid-levels:walk-primary.neighbour_to_owner
+    negative: mid_levels:hk026:port:wan-chai-mid-levels:walk-alternate.neighbour_to_owner
+    mismatch: mid_levels:hk026:port:admiralty-mid-levels:walk-alternate.neighbour_to_owner run=-24.0 delta=24.0
+    mismatch: mid_levels:hk026:port:admiralty-mid-levels:walk-primary.neighbour_to_owner run=-24.0 delta=24.0
+    mismatch: mid_levels:hk026:port:sheung-wan-mid-levels:walk-alternate.neighbour_to_owner run=-24.0 delta=24.0
+    mismatch: mid_levels:hk026:port:sheung-wan-mid-levels:walk-primary.neighbour_to_owner run=-24.0 delta=24.0
+    mismatch: mid_levels:hk026:port:wan-chai-mid-levels:walk-alternate.neighbour_to_owner run=-24.0 delta=24.0
+
+TOTAL FAILURES: 1
+ - F4

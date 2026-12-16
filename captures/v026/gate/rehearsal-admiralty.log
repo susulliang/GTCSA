@@ -1,0 +1,2 @@
+[assets] root=/workspace/GTCSA-g39mmyxr source=cwd/assets
+[w4] rehearsal reject=admiralty -> owner selector: 4/5 districts on (off: admiralty) | minimap chunks=52 lanes=387 routes=2 markers=14 | editor entities=869 hidden=91 districts={"central", "mid_levels", "sheung_wan", "wan_chai"} | packaged chunks=60 parcels=39 entrances=62 match=true/true/true
