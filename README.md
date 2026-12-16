@@ -6,11 +6,27 @@
 
 **GTCSA** is a third-person tactical action shooter built from scratch in **Rust** and **wgpu** on the modular **CS3** engine (`rapier3d` hybrid physics, `kira` spatial audio, procedural mesh destruction, rigged GLB characters, and Bullet Time).
 
-This document covers the **v0.2.4** release line, which builds on the v0.2.3 `10 × 6` chunk (`1,280 m × 768 m`) downtown Hong Kong expansion, drivable vehicles, character appearance and the v3 network surface with the in-game Hammer-style level editor, the exposure / wet-street / sign lighting pass, the D6 district density and facilities fill, a ~100 MB unreferenced-asset cleanup, the reduced quick QA gate and the Wave 1 fixes (packaged-build character loading with a fallback mannequin, one drivable-vehicle registry including police and parked street cars, 420 HP / 420 armor GTA vitals and `E`/`F` vehicle entry).
+This document covers the **v0.2.5** release line, which builds on the v0.2.4 `ddec5d9` release with the low-heat police approach/challenge/arrest encounter and police-hull persistence, the witness-aware gunfire heat rebalance, the generated street grid and Rumsey Street Flyover, district frontage and skyline coherence, storefront sign de-duplication, de-ringed impact audio and the `--perf` frame profiler.
 
 ---
 
 ## Key Features
+
+- **Low-heat police encounters (v0.2.5)**
+  - Low wanted heat now produces a measured response instead of immediate gunfire: the patrol crew closes to speaking range with weapons down and the lead officer shows and speaks `POLICE: Stop here and lower your weapon` inside a 4.0 s window, 7 m range, line of sight and the same deck. A compliant player is arrested, heat is cleared and the safe respawn runs once; running past 14 m becomes a non-lethal pursuit, while aiming, firing or a higher tier hands the unit to the existing hostile response.
+  - The opening star tier stays pinned while every compliant condition holds, so the 6 s decay grace plus the 4 s window cannot clear the meter mid-challenge; aiming, firing, fleeing or the hostile hand-over releases the pin immediately.
+- **Police hull persistence (v0.2.5)**
+  - Ending a dispatch ends the route, not the car: a retired hull stays parked and enterable, is only collected after being abandoned, unoccupied and outside 45 m for 8 s, and is never collected while driven or with a pending interaction prompt. A tier change during an approach keeps the previous hull enterable, and live plus retired hulls share the budget so no duplicate body spawns.
+- **Witness-aware gunfire heat (v0.2.5)**
+  - `GTA_GUNFIRE_HEAT` is 2.0 against the unchanged 10/30/50/72/90 star thresholds, credited at most once per 1.0 s of simulation time no matter how many pellets or render frames a burst has. Only the open street witnesses a discharge (Mid-Levels alleys and MTR tunnels break line of sight), and explicit crimes keep their full weight (robbery 30, witness 6, property damage 10, officer down 45).
+- **Generated street grid, frontage and skyline (v0.2.5)**
+  - `street_net` meshes 778 lane runs (40,759 m, 99.7 % of what the minimap drew) into four merged submissions (8 street draws with the hero corridor), so generated districts finally have asphalt, kerbs and footpaths. The Rumsey Street Flyover becomes 190 deck spans (top 6.50 m, underside 5.50 m, piers every 24 m) with published deck/pier colliders and a layer-aware ground query.
+  - 142 W3 parcels across 35 of 49 buildable chunks raise covered frontage from 13.6 % to 23.1 % and usable entrances from 197 to 339 under five district massing rules, with five 96–148 m skyline landmarks. The signed seam, hero chunks and 55 facilities stay untouched.
+- **Storefront signage and impact audio (v0.2.5)**
+  - Every shopfront socket `(lot face, bay, level, slot)` has exactly one owning emitter, and a bay never repeats the artwork of the boards before it in street order, so a strip reads as separate shops rather than a repeated decal. `SignOwner::{Archetype, FrontageKit}` keeps one emitter per socket, and a `duplicate_faces` ledger names anything that had to be collapsed.
+  - Ordinary bullet strikes now play a dry `SoundId::SurfaceImpact` transient instead of borrowing a ringing cue; `is_ringing_cue()` reserves `Tinnitus`, `FlashRing`, `HelmetDink` and `CasingBounce` for their own events, and `BulletWhiz` stays a pass-by/ricochet only.
+- **Frame profiler (`--perf`, v0.2.5)**
+  - A bounded, allocation-free profiler records a 1024-frame ring, a 512-frame p50/p95/p99 window, a 64-entry hitch ring (50/100/200 ms) and nine CPU stage timings plus counters and gauges, printed on the `--stats` cadence. With `--perf` absent every call is a single branch.
 
 - **Pre-game splash menu (v0.2)**
   - A deterministic, testable menu state machine with **Single Player**, **Multiplayer** and **Settings** entries.
@@ -251,6 +267,8 @@ Useful command-line flags:
 | `--font-diag` | Draw the Latin + CJK font sample and log the glyph atlas report |
 | `--screenshot-size <WxH>` / `--ui-dpi <n>` / `--menu-screen <page>` | Capture harness: physical size, simulated DPI and menu page |
 | `--no-postfx` / `--tod <hour>` / `--stats` | Post-processing, time-of-day and stats overrides |
+| `--perf` | Bounded frame profiler (1024-frame ring, p50/p95/p99, hitch ring, nine CPU stages) printed with `--stats` |
+| `--gta-heat <1-5>` | Boot GTA with that wanted star level (capture/debug) |
 | `--gta-police-demo patrol\|caiman\|bearcat` | Capture harness: parks a responding police unit at the Des Voeux market beat with its crew deployed |
 | `--drive <hk_taxi\|minibus_red\|cyber_coupe\|delivery_van\|patrol_car\|caiman\|bearcat>` | Spawns and enters that car on boot (all seven kinds are drivable) |
 | `--asset-root <dir>` / `GTCSA_ASSET_ROOT` | Bundle root (the directory holding `assets/`) for packaged builds |
@@ -345,3 +363,26 @@ The 40 m frontage kit itself lives in `crates/GTCSA/src/city_chunks/frontage.rs`
 - `npx tsc --noEmit` and `npx wrangler deploy --dry-run` pass for `workers/gtcsa-sfu` (bindings: `LOBBY_ROOM`, `PLAYER_VAULT`).
 - Software-Vulkan smoke (`Xvfb` + `lavapipe`, 1280×720) renders the splash (`GTCSA 0.2.1 - CS3`), HUNT HUD, RAID HUD, monsoon + flashlight + NVG/thermal frames and the six-character lobby without panicking; the debug binary was part of that run.
 - **Gaps:** no real-GPU frame-rate/audio measurement (no audio device in CI), no two-client room rehearsal against the deployed Worker, the loot props never disappear once a container is searched, and the `raid_state` bridge is clock/rotation-level (no remote drop claiming yet).
+
+---
+
+## v0.2.5 verification and open limits
+
+- The version reads `0.2.5` in `Cargo.toml`, all five workspace members in
+  `Cargo.lock`, `workers/gtcsa-sfu/package.json` and the `package-lock.json` root;
+  the splash footer derives from `CARGO_PKG_VERSION` and the release binary
+  reports `GTCSA 0.2.5 - CS3`.
+- `cargo test --workspace` passes (677 tests), `cargo check --workspace --all-targets`
+  and `cargo build --release -p GTCSA` succeed, and `npx tsc --noEmit` plus
+  `npx wrangler deploy --dry-run` pass in `workers/gtcsa-sfu`. The GLB and icon
+  validators pass.
+- CI still publishes from `v*` tags: exactly four platform builds (macOS arm64,
+  Windows x64, Linux x64/arm64) gated on `needs: [icons, verify]`, and `verify`
+  runs the full `cargo test --workspace` rather than the quick gate.
+- **Open limits:** the reported 5–10 FPS hitch has no attribution — the profiler
+  ships the per-stage data path, but on llvmpipe every frame is ~320–410 ms, so a
+  50–150 ms excursion is inside the software floor. Impact-audio de-ringing is
+  code-and-test verified only, because listening tests need a real audio device.
+  Real-GPU frame rates and the art/sign-off pass remain the user's test pass.
+  The frontage kit is still unwired: the live generated path emits signs as
+  `SignOwner::Archetype` until the kit is connected to `city_chunk_plans`.

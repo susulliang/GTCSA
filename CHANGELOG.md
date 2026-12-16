@@ -2,6 +2,121 @@
 
 All notable changes to GTCSA. Dates are the integration dates recorded in the repository.
 
+## v0.2.5 — Low-heat police encounters, a coherent street grid and a frame profiler
+
+Six workstreams integrated as `c013bcd` (`trae/v025-integration`, built on
+`trae/v025-w0-perf`, `-w1-w5-police`, `-w2-traffic`, `-w3-city`, `-w4-audio` and
+`-w6-signs`) on top of the v0.2.4 `ddec5d9` release, plus the one-star arrest fix
+`e961ed3`.
+
+### Added
+
+- **Low-heat police encounter (W1)** —
+  `police_response::PoliceEncounter` runs `Approach → Challenge → Arrested`:
+  officers close to speaking range with weapons down, the lead officer shows and
+  speaks the exact `POLICE: Stop here and lower your weapon` line inside a 4.0 s
+  response window, 7.0 m range, line of sight and the same deck (±1.6 m), and a
+  compliant player is arrested instead of shot. Running beyond 14 m is
+  `Pursuit` (chase, no fire), while aiming at an officer, firing or a tier
+  escalation is `Hostile` and hands the unit back to the existing response.
+  Arrest clears wanted heat and uses the safe respawn once; heat that clears
+  before contact stands the unit down without pinning it. The host pins the
+  opening star tier through `police_heat_floor` for as long as every compliant
+  condition holds, because the 6 s decay grace plus the 4 s window would
+  otherwise erase the meter before the arrest lands.
+- **Police hull persistence (W5)** — ending a dispatch ends the route, not the
+  car: a retired hull stays parked and enterable near the player and is only
+  collected once it has been abandoned, unoccupied and outside the 45 m
+  retirement radius for 8 s. A player-driven or interaction-pending hull is
+  never collected, a tier change during an approach keeps the old hull
+  enterable, and the budget counts live plus retired hulls so a second dispatch
+  cannot spawn a duplicate.
+- **Generated street network and frontage (W3)** —
+  `street_net::build_lane_meshes` meshes 778 lane runs (40,759 m, 99.7 % of the
+  40,873 m previously drawn only on the minimap) into four merged submissions,
+  so the city runs 8 street draws with the hero corridor and keeps the
+  63/64 high-batch budget. The Rumsey Street Flyover becomes 190 deck spans (top
+  6.50 m, 1.0 m thick, underside 5.50 m, piers every 24 m) with published
+  `bridge_deck` / `bridge_pier` colliders and a layer-aware ground query, so a
+  tyre and a foot agree on their own layer. 142 W3 parcels on 35 of 49 buildable
+  chunks lift covered frontage from 4,464 m to 7,601 m (13.6 % → 23.1 %),
+  usable entrances from 197 to 339 and cut the mean longest blank frontage from
+  75.5 m to 70.2 m under five district massing rules, adding five 96–148 m
+  skyline landmarks. The signed seam, hero chunks, 55 facilities, anchors and
+  draw budgets are unchanged; the regenerated fixture digest is
+  `12a31ef35868c314`.
+- **Storefront sign de-duplication (W6)** — one owner per
+  `(lot face, bay, level, slot)` socket and one atlas artwork per bay, assigned
+  in street order so a board never repeats the artwork of the boards before it.
+  `SignOwner::{Archetype, FrontageKit}` guarantees exactly one emitter per
+  socket: the kit path suppresses only the archetype's shop-face boards and
+  keeps its fins and other elevations. The audit publishes `duplicate_faces`
+  whenever a face would collapse, and `captures/v025-signs/` records 29 boards
+  across three lots as a CSV plus a strip render.
+- **Frame profiler and `--perf` (W0)** — a bounded, allocation-free
+  `PerfDiagnostics` is wired into the host with a 1024-frame ring, a 512-frame
+  percentile window, a 64-entry hitch ring (50/100/200 ms buckets), nine CPU
+  stages (fixed simulation, traffic, bots, vehicles, city chunks, audio, render
+  submit, persist, present wait), counters and gauges. `--perf` opts in and
+  prints the report on the existing 120-frame `--stats` cadence; with the flag
+  absent every call is one branch. The Gate A baseline and the reproduction
+  matrix live in `docs/v0.2.5-w0-baseline.md`.
+
+### Fixed
+
+- **Gunfire no longer earns a star per shot (W1)** — `GTA_GUNFIRE_HEAT` drops
+  from 12.0 to 2.0 against the unchanged 10/30/50/72/90 thresholds, so one
+  discharge is a low-impact report rather than a wanted level. A witnessed
+  discharge is credited at most once per 1.0 s of simulation time regardless of
+  pellet count or render rate, the open street witnesses while Mid-Levels alleys
+  and MTR tunnels break line of sight, and every explicit crime keeps its full
+  weight (robbery alarm 30, witness 6, property damage 10, officer down 45).
+  Trial pacing is one star at ~4 s and two stars at ~14 s of continuous public
+  fire.
+- **Traffic maintains physical separation (W2)** — one per-tick occupancy
+  resolver replaces the same-lane-only gap check: swept envelopes with a 0.40 m
+  air gap, 7 m lane slots, a fixed priority order (the authored parked tram as a
+  static hull, then registry hulls, then ambient grants), conflict-aware
+  truncation with lane-change and reroute fallbacks, and a bounded 0.06 m
+  recovery step (≤160 ticks) instead of a teleport. A taxi on the flyover no
+  longer yields to the tram below, a car stops before the parked tram and the
+  queue clears once it is gone, and a blocked car recycles after 30 s out of
+  view.
+- **Ordinary bullet impacts no longer ring (W4)** — a new
+  `SoundId::SurfaceImpact` (a ~35 ms low-passed noise transient with no tonal
+  component) is the dry cue for an ordinary hard-surface strike.
+  `SoundId::is_ringing_cue()` names the tonal cues (`Tinnitus`, `FlashRing`,
+  `HelmetDink`, `CasingBounce`) and the tests keep ordinary hits off all of
+  them, while `BulletWhiz` stays reserved for genuine pass-by and ricochet. The
+  dry bank moved into `build_dry_bank()` so cue selection is testable on a
+  machine with no audio output.
+
+### Verified
+
+- Version bump assertions: `Cargo.toml` `[workspace.package] version`, all five
+  workspace members in `Cargo.lock`, `workers/gtcsa-sfu/package.json` and its
+  `package-lock.json` root all read `0.2.5`; the splash footer is
+  `concat!("GTCSA ", env!("CARGO_PKG_VERSION"), " - CS3")` with no hardcoded
+  version in a UI string, and the release binary embeds `GTCSA 0.2.5 - CS3`.
+- `cargo test --workspace`: **677 passed, 0 failed, 0 ignored** on Debian 13
+  x86-64, Rust 1.96.0 stable.
+- `cargo check --workspace --all-targets` and `cargo build --release -p GTCSA`
+  succeed; `npx tsc --noEmit` and `npx wrangler deploy --dry-run` pass in
+  `workers/gtcsa-sfu`; `tools/validate_glb.py` and `tools/validate_icons.py`
+  pass.
+- `.github/workflows/release.yml` is unchanged: `v*` tags (plus manual
+  dispatch), exactly four platform builds (macOS arm64, Windows x64, Linux
+  x64/arm64) gated on `needs: [icons, verify]`, and the verify job runs the full
+  `cargo test --workspace`, not `tools/gate_quick.sh`.
+- **Not verified here:** the reported 5–10 FPS hitch has no attribution — the
+  profiler ships the per-stage data path, but on llvmpipe the whole run sits at
+  2.4–3.1 fps, so a 50–150 ms excursion disappears inside the software floor.
+  The impact-audio change is code-and-test verified only: listening tests need a
+  real audio device. Real-GPU frame rates and the art/sign-off pass remain the
+  user's test pass. The frontage-kit path is still unwired — the live generated
+  path emits signs as `SignOwner::Archetype` until the kit is wired into
+  `city_chunk_plans`.
+
 ## v0.2.4 — In-game editor, exposure pass, city density and the Wave 1 fixes
 
 Six-part delivery integrated as `25172e7` (`trae/v024-integration`, built on the
