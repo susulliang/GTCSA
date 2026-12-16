@@ -1,0 +1,13 @@
+bundle: v026-w3-d4-wan-chai.bundle
+branch: v026/w3-d4-wan-chai
+tip: 7fbf05a0bd7ce672b9fe2406af9a2a367af3c273
+prerequisite: 5d4e42f47e202809594ef758c18589cfd44e5682
+sha256: b51f0a24a0ed6fcd17091ca910a45961d2617da3c12793305eb9c8b3e6df8ff6
+
+git bundle verify:
+/trae/shared/agv2_d67031c7aabbb7fd8bc193ebc50842178f275e86/v026-w3-d4-wan-chai/v026-w3-d4-wan-chai.bundle 可以
+这个归档包中含有这个引用：
+7fbf05a0bd7ce672b9fe2406af9a2a367af3c273 refs/heads/v026/w3-d4-wan-chai
+这个归档包需要这个引用：
+5d4e42f47e202809594ef758c18589cfd44e5682 
+该归档包使用的哈希算法：sha1
