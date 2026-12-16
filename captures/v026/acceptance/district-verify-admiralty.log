@@ -1,0 +1,207 @@
+PASS  district exists in spines.json :: admiralty
+PASS  district label matches :: Admiralty
+PASS  district owner matches :: d3
+PASS  district chunk count matches spines :: 8 vs 8
+PASS  declared footprint equals frozen envelopes :: [[128, -256, 384, 256]] vs [[128, -256, 384, 256]]
+PASS  chunk count 8/8/8/20/16 rule :: 8 chunks
+PASS  every chunk lies inside the declared footprint
+PASS  chunk dispositions recorded :: 8 rows
+PASS  parcel area north_commercial_block :: 4104.0 vs 4104.0
+PASS  parcel inside footprint north_commercial_block :: []
+PASS  parcel clear of ground corridors north_commercial_block
+PASS  parcel area north_service_podium :: 3648.0 vs 3648.0
+PASS  parcel inside footprint north_service_podium :: []
+PASS  parcel clear of ground corridors north_service_podium
+PASS  parcel area x1_east_block :: 1800.0 vs 1800.0
+PASS  parcel inside footprint x1_east_block :: []
+PASS  parcel clear of ground corridors x1_east_block
+PASS  parcel area rounded_corner_tower :: 2000.0 vs 2000.0
+PASS  parcel inside footprint rounded_corner_tower :: []
+PASS  parcel clear of ground corridors rounded_corner_tower
+PASS  parcel area south_commercial_block :: 2432.0 vs 2432.0
+PASS  parcel inside footprint south_commercial_block :: []
+PASS  parcel clear of ground corridors south_commercial_block
+PASS  no parcel overlap north_commercial_block/north_service_podium
+PASS  no parcel overlap north_commercial_block/x1_east_block
+PASS  no parcel overlap north_commercial_block/rounded_corner_tower
+PASS  no parcel overlap north_commercial_block/south_commercial_block
+PASS  no parcel overlap north_service_podium/x1_east_block
+PASS  no parcel overlap north_service_podium/rounded_corner_tower
+PASS  no parcel overlap north_service_podium/south_commercial_block
+PASS  no parcel overlap x1_east_block/rounded_corner_tower
+PASS  no parcel overlap x1_east_block/south_commercial_block
+PASS  no parcel overlap rounded_corner_tower/south_commercial_block
+PASS  open space area x1_east_forecourt :: 288.0 vs 288.0
+PASS  open space inside footprint x1_east_forecourt :: []
+PASS  open space clear of ground corridors x1_east_forecourt
+PASS  open space does not overlap north_commercial_block
+PASS  open space does not overlap north_service_podium
+PASS  open space does not overlap x1_east_block
+PASS  open space does not overlap rounded_corner_tower
+PASS  open space does not overlap south_commercial_block
+PASS  every exclusion references a frozen graph id or a declared proposed surface
+PASS  profile grade within limit ground->arcade :: 30.65 <= 60
+PASS  profile width within limit ground->arcade :: 2.40 >= 1.5
+PASS  profile grade matches run and rise ground->arcade :: 30.65 vs 30.65
+PASS  profile edge exists p1_stair_west
+PASS  profile edge grade p1_stair_west :: 30.65 <= 60
+PASS  profile edge width p1_stair_west :: 2.40 >= 1.5
+PASS  profile edge heights p1_stair_west :: (0.1, 7.1)
+PASS  profile edge exists p1_stair_east
+PASS  profile edge grade p1_stair_east :: 24.07 <= 60
+PASS  profile edge width p1_stair_east :: 2.40 >= 1.5
+PASS  profile edge heights p1_stair_east :: (7.1, 0.1)
+PASS  profile grade within limit ground->upper :: 11.78 <= 15
+PASS  profile width within limit ground->upper :: 7.00 >= 2.4
+PASS  profile grade matches run and rise ground->upper :: 11.78 vs 11.78
+PASS  profile edge exists u1_ramp_west
+PASS  profile edge grade u1_ramp_west :: 11.78 <= 15
+PASS  profile edge width u1_ramp_west :: 7.00 >= 2.4
+PASS  profile edge heights u1_ramp_west :: (0.1, 14.1)
+PASS  profile edge exists u1_ramp_east
+PASS  profile edge grade u1_ramp_east :: 8.89 <= 15
+PASS  profile edge width u1_ramp_east :: 7.00 >= 2.4
+PASS  profile edge heights u1_ramp_east :: (14.1, 0.1)
+PASS  port exists in ports.json road
+PASS  port touches this district road :: owner admiralty, affected ['wan_chai']
+PASS  port position resamples road :: 0.000043 m
+PASS  port grade resamples road :: 0.000000
+PASS  port surface resamples road
+PASS  port crossing test owner->neighbour road :: pos 0.0000 m, along 0.0000 m, rise 0.000 m
+PASS  port crossing test neighbour->owner road :: pos 0.0000 m, along 0.0000 m, rise 0.000 m
+PASS  port exists in ports.json road
+PASS  port touches this district road :: owner admiralty, affected ['mid_levels']
+PASS  port position resamples road :: 0.000020 m
+PASS  port grade resamples road :: 0.000000
+PASS  port surface resamples road
+PASS  port crossing test owner->neighbour road :: pos 0.0000 m, along 0.0000 m, rise 2.353 m
+PASS  port crossing test neighbour->owner road :: pos 0.0000 m, along 0.0000 m, rise -2.353 m
+PASS  route counts agree :: 9/9/9
+PASS  route starts at station 0
+PASS  route stations increase
+PASS  route stations equal measured distances :: max delta 0.000 m
+PASS  route inside footprint (declared exceptions only) :: []
+PASS  route station poses present
+PASS  frontage baseline longest blank recomputes :: 80.00 vs 80.00
+PASS  frontage baseline served percent recomputes :: 23.89 vs 23.89
+PASS  silhouette baseline recomputes :: 5 vs 5
+PASS  silhouette target recomputes :: 10 vs 10
+PASS  dead-end baseline recomputes :: 0 vs 0 (none)
+PASS  level-change baseline recomputes :: 0 vs 0 []
+PASS  baseline metric present longest_blank_eligible_frontage_m
+PASS  baseline metric moves the right way longest_blank_eligible_frontage_m :: 80.0 -> 24.0
+PASS  baseline metric present pct_frontage_served_by_doors_or_active_uses
+PASS  baseline metric moves the right way pct_frontage_served_by_doors_or_active_uses :: 23.89 -> 58.0
+PASS  baseline metric present playable_level_changes
+PASS  baseline metric moves the right way playable_level_changes :: 0 -> 2
+PASS  baseline metric present distinct_silhouettes
+PASS  baseline metric moves the right way distinct_silhouettes :: 5 -> 10
+PASS  baseline metric present public_dead_ends
+PASS  baseline metric moves the right way public_dead_ends :: 0 -> 0
+PASS  F2 port status copy road :: signed vs signed
+PASS  F2 port signed_by copy road :: ['admiralty', 'wan_chai'] vs ['admiralty', 'wan_chai']
+PASS  F2 port signed_at copy road :: 2026-12-16 vs 2026-12-16
+PASS  F2 port geometry copy road :: pos/tangent/yaw/grade/width equal ports.json
+PASS  F2 port width copy road :: 20.0 vs 20.0
+PASS  F2 port status copy road :: signed vs signed
+PASS  F2 port signed_by copy road :: ['admiralty', 'mid_levels'] vs ['admiralty', 'mid_levels']
+PASS  F2 port signed_at copy road :: 2026-12-16 vs 2026-12-16
+PASS  F2 port geometry copy road :: pos/tangent/yaw/grade/width equal ports.json
+PASS  F2 port width copy road :: 9.0 vs 9.0
+PASS  ports.json is revision 2 frozen at 2026-12-16
+PASS  nine frozen seams touch admiralty :: road, walk-alternate, walk-primary, road, walk-alternate, walk-primary, road, walk-alternate, walk-primary
+PASS  every frozen seam (road + walk) keeps its byte-identical position
+PASS  all 8 chunks detailed :: 8 rows
+PASS  every recipe id is a W3 kit id
+PASS  excluded chunks carry no massing
+PASS  every reworked chunk carries massing
+PASS  chunk door counts recompute
+PASS  chunk cost recomputes 1,-2 :: {'high_tris': 1488, 'hlod_tris': 72, 'high_batches': 9, 'signs': 7} vs {'high_tris': 1488, 'hlod_tris': 72, 'high_batches': 9, 'signs': 7}
+PASS  chunk cost recomputes 2,-2 :: {'high_tris': 0, 'hlod_tris': 0, 'high_batches': 0, 'signs': 0} vs {'high_tris': 0, 'hlod_tris': 0, 'high_batches': 0, 'signs': 0}
+PASS  chunk cost recomputes 1,-1 :: {'high_tris': 1956, 'hlod_tris': 72, 'high_batches': 8, 'signs': 9} vs {'high_tris': 1956, 'hlod_tris': 72, 'high_batches': 8, 'signs': 9}
+PASS  chunk cost recomputes 2,-1 :: {'high_tris': 1548, 'hlod_tris': 60, 'high_batches': 6, 'signs': 4} vs {'high_tris': 1548, 'hlod_tris': 60, 'high_batches': 6, 'signs': 4}
+PASS  chunk cost recomputes 1,0 :: {'high_tris': 1404, 'hlod_tris': 48, 'high_batches': 8, 'signs': 7} vs {'high_tris': 1404, 'hlod_tris': 48, 'high_batches': 8, 'signs': 7}
+PASS  chunk cost recomputes 2,0 :: {'high_tris': 936, 'hlod_tris': 48, 'high_batches': 8, 'signs': 5} vs {'high_tris': 936, 'hlod_tris': 48, 'high_batches': 8, 'signs': 5}
+PASS  chunk cost recomputes 1,1 :: {'high_tris': 1488, 'hlod_tris': 72, 'high_batches': 9, 'signs': 7} vs {'high_tris': 1488, 'hlod_tris': 72, 'high_batches': 9, 'signs': 7}
+PASS  chunk cost recomputes 2,1 :: {'high_tris': 1404, 'hlod_tris': 48, 'high_batches': 8, 'signs': 7} vs {'high_tris': 1404, 'hlod_tris': 48, 'high_batches': 8, 'signs': 7}
+PASS  authored parcels resolve to one detailed chunk
+PASS  every authored parcel is claimed exactly once :: 5 covered
+PASS  per-chunk high-tris envelope matches detail :: hk026:chunk:1,-1 1956
+PASS  per-chunk HLOD stays inside 1500 per parcel
+PASS  per-chunk batches stay inside 12 atlas tiles
+PASS  district total recomputes :: {'masses': 14, 'high_tris': 10224, 'hlod_tris': 420, 'signs': 46, 'doors': 27}
+PASS  X1 crossing id is the frozen record
+PASS  X1 records three supports
+PASS  X1 support ids are distinct :: hk026:edge:P1, hk026:edge:U1, hk026:edge:x1_freight
+PASS  X1 x1_freight top is 0.1 m :: 0.1
+PASS  X1 P1 top is 7.1 m :: 7.1
+PASS  X1 U1 top is 14.1 m :: 14.1
+PASS  X1 P1 underside recomputes :: 7.10 - 0.65
+PASS  X1 U1 underside recomputes :: 14.10 - 1.20
+PASS  X1 records three clearances :: hk026:edge:P1>hk026:edge:x1_freight, hk026:edge:U1>hk026:edge:P1, hk026:edge:U1>hk026:edge:x1_freight
+PASS  X1 clearance x1_freight recomputes to 6.35 m :: 6.3500 vs 6.35
+PASS  X1 clearance x1_freight meets 4.6 m :: 6.35
+PASS  X1 clearance P1 recomputes to 5.80 m :: 5.8000 vs 5.80
+PASS  X1 clearance P1 meets 2.7 m :: 5.80
+PASS  X1 clearance x1_freight recomputes to 12.80 m :: 12.8000 vs 12.80
+PASS  X1 clearance x1_freight meets 4.6 m :: 12.80
+PASS  X1 has no implicit turn
+PASS  X1 level link is a frozen edge p1_stair_west
+PASS  X1 level link mode matches p1_stair_west :: stair vs stair
+PASS  X1 level link mask matches p1_stair_west :: ['pedestrian']
+PASS  X1 level link is a frozen edge p1_stair_east
+PASS  X1 level link mode matches p1_stair_east :: stair vs stair
+PASS  X1 level link mask matches p1_stair_east :: ['pedestrian']
+PASS  X1 level link is a frozen edge u1_ramp_west
+PASS  X1 level link mode matches u1_ramp_west :: ramp vs ramp
+PASS  X1 level link mask matches u1_ramp_west :: ['vehicle']
+PASS  X1 level link is a frozen edge u1_ramp_east
+PASS  X1 level link mode matches u1_ramp_east :: ramp vs ramp
+PASS  X1 level link mask matches u1_ramp_east :: ['vehicle']
+PASS  X1 level links are exactly the four declared stairs/ramps
+PASS  exactly one proposed arcade link :: 1
+PASS  arcade link run matches its two ends :: 25.318 vs 25.318
+PASS  arcade link width meets the walk minimum :: 3.60
+PASS  arcade link clears the freight datum :: 6.35
+PASS  arcade link is an edge with a pedestrian mask
+PASS  two podium entrances are declared :: 2
+PASS  one entrance is at the arcade and one at grade :: ['arcade', 'ground']
+PASS  both podium entrances are reachable
+PASS  arcade link joins two declared doors :: adm:door:p1:east-landing / adm:door:rounded_tower:arcade
+PASS  arcade door sits at the link landing :: [306.0, 7.1, 132.0]
+PASS  grade door reaches the x1_freight footway :: 4.33 m
+PASS  U1 drive route counts agree
+PASS  U1 drive route stations equal measured distances :: max delta 0.000
+PASS  U1 drive route inside footprint :: []
+PASS  U1 drive route station poses present
+PASS  U1 drive stays on the +14.1 m deck :: {14.1}
+PASS  U1 drive cross X1 at (236,96) on the upper deck
+PASS  U1 drive route has no level change
+PASS  walk route changes level exactly at the two stairs :: [0.1, 0.1, 0.1, 7.1, 7.1, 7.1, 7.1, 0.1, 0.1]
+PASS  walk leg stair:p1_stair_east is a frozen stair edge
+PASS  walk leg stair:p1_stair_west is a frozen stair edge
+PASS  pose manifest present
+PASS  precision, playable and drive pose ids present
+PASS  every pose sits in the footprint and has a CLI
+PASS  signs on/off share one pose
+PASS  U1 drive start is environment-skipped
+PASS  precision capture present precision_shaded_to_sunlit.png
+PASS  precision capture present precision_reverse_service.png
+PASS  precision capture present precision_walkthrough.png
+PASS  precision capture present precision_signs_on.png
+PASS  precision capture present precision_signs_off.png
+PASS  route replay present
+PASS  route replay has the walk and drive routes :: {'d3_u1_drive', 'd3_x1_walk_loop'}
+PASS  route replay walk crosses the +7.1 m level change
+PASS  route replay drive stays at +14.1 m
+PASS  route replay recomputes distances :: 0.0000 m
+PASS  cost table present
+PASS  cost table has 8 rows
+PASS  cost table matches district detail
+PASS  port signature diff present
+PASS  port signature diff records status/signed_by
+PASS  kickoff reference is the assigned D3 look
+PASS  handoff reference repeats the protocol record
+PASS  city_plan.png is recorded as mood only
+
+admiralty: 205 checks, 0 failed

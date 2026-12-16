@@ -1,0 +1,795 @@
+PASS  district exists in spines.json :: mid_levels
+PASS  district label matches :: Mid-Levels
+PASS  district owner matches :: d5
+PASS  district chunk count matches spines :: 16 vs 16
+PASS  declared footprint equals frozen envelopes :: [[-384, 256, 384, 384], [-384, 384, 896, 512]] vs [[-384, 256, 384, 384], [-384, 384, 896, 512]]
+PASS  chunk count 8/8/8/20/16 rule :: 16 chunks
+PASS  every chunk lies inside the declared footprint
+PASS  chunk dispositions recorded :: 16 rows
+PASS  parcel area ml_two_level_west :: 1728.0 vs 1728.0
+PASS  parcel inside footprint ml_two_level_west :: []
+PASS  parcel clear of ground corridors ml_two_level_west
+PASS  parcel area ml_service_megablock :: 2880.0 vs 2880.0
+PASS  parcel inside footprint ml_service_megablock :: []
+PASS  parcel clear of ground corridors ml_service_megablock
+PASS  parcel area ml_two_level_podium :: 5760.0 vs 5760.0
+PASS  parcel inside footprint ml_two_level_podium :: []
+PASS  parcel clear of ground corridors ml_two_level_podium
+PASS  parcel area ml_crown_podium :: 6080.0 vs 6080.0
+PASS  parcel inside footprint ml_crown_podium :: []
+PASS  parcel clear of ground corridors ml_crown_podium
+PASS  parcel area ml_terrace_perforated_west :: 4608.0 vs 4608.0
+PASS  parcel inside footprint ml_terrace_perforated_west :: []
+PASS  parcel clear of ground corridors ml_terrace_perforated_west
+PASS  parcel area ml_terrace_step_west :: 3648.0 vs 3648.0
+PASS  parcel inside footprint ml_terrace_step_west :: []
+PASS  parcel clear of ground corridors ml_terrace_step_west
+PASS  parcel area ml_terrace_block_west :: 5984.0 vs 5984.0
+PASS  parcel inside footprint ml_terrace_block_west :: []
+PASS  parcel clear of ground corridors ml_terrace_block_west
+PASS  parcel area ml_terrace_block_east :: 5760.0 vs 5760.0
+PASS  parcel inside footprint ml_terrace_block_east :: []
+PASS  parcel clear of ground corridors ml_terrace_block_east
+PASS  parcel area ml_crown_east :: 7296.0 vs 7296.0
+PASS  parcel inside footprint ml_crown_east :: []
+PASS  parcel clear of ground corridors ml_crown_east
+PASS  parcel area ml_service_base_mid :: 3840.0 vs 3840.0
+PASS  parcel inside footprint ml_service_base_mid :: []
+PASS  parcel clear of ground corridors ml_service_base_mid
+PASS  parcel area ml_service_base_east :: 2592.0 vs 2592.0
+PASS  parcel inside footprint ml_service_base_east :: []
+PASS  parcel clear of ground corridors ml_service_base_east
+PASS  parcel area ml_terrace_arm :: 4800.0 vs 4800.0
+PASS  parcel inside footprint ml_terrace_arm :: []
+PASS  parcel clear of ground corridors ml_terrace_arm
+PASS  no parcel overlap ml_two_level_west/ml_service_megablock
+PASS  no parcel overlap ml_two_level_west/ml_two_level_podium
+PASS  no parcel overlap ml_two_level_west/ml_crown_podium
+PASS  no parcel overlap ml_two_level_west/ml_terrace_perforated_west
+PASS  no parcel overlap ml_two_level_west/ml_terrace_step_west
+PASS  no parcel overlap ml_two_level_west/ml_terrace_block_west
+PASS  no parcel overlap ml_two_level_west/ml_terrace_block_east
+PASS  no parcel overlap ml_two_level_west/ml_crown_east
+PASS  no parcel overlap ml_two_level_west/ml_service_base_mid
+PASS  no parcel overlap ml_two_level_west/ml_service_base_east
+PASS  no parcel overlap ml_two_level_west/ml_terrace_arm
+PASS  no parcel overlap ml_service_megablock/ml_two_level_podium
+PASS  no parcel overlap ml_service_megablock/ml_crown_podium
+PASS  no parcel overlap ml_service_megablock/ml_terrace_perforated_west
+PASS  no parcel overlap ml_service_megablock/ml_terrace_step_west
+PASS  no parcel overlap ml_service_megablock/ml_terrace_block_west
+PASS  no parcel overlap ml_service_megablock/ml_terrace_block_east
+PASS  no parcel overlap ml_service_megablock/ml_crown_east
+PASS  no parcel overlap ml_service_megablock/ml_service_base_mid
+PASS  no parcel overlap ml_service_megablock/ml_service_base_east
+PASS  no parcel overlap ml_service_megablock/ml_terrace_arm
+PASS  no parcel overlap ml_two_level_podium/ml_crown_podium
+PASS  no parcel overlap ml_two_level_podium/ml_terrace_perforated_west
+PASS  no parcel overlap ml_two_level_podium/ml_terrace_step_west
+PASS  no parcel overlap ml_two_level_podium/ml_terrace_block_west
+PASS  no parcel overlap ml_two_level_podium/ml_terrace_block_east
+PASS  no parcel overlap ml_two_level_podium/ml_crown_east
+PASS  no parcel overlap ml_two_level_podium/ml_service_base_mid
+PASS  no parcel overlap ml_two_level_podium/ml_service_base_east
+PASS  no parcel overlap ml_two_level_podium/ml_terrace_arm
+PASS  no parcel overlap ml_crown_podium/ml_terrace_perforated_west
+PASS  no parcel overlap ml_crown_podium/ml_terrace_step_west
+PASS  no parcel overlap ml_crown_podium/ml_terrace_block_west
+PASS  no parcel overlap ml_crown_podium/ml_terrace_block_east
+PASS  no parcel overlap ml_crown_podium/ml_crown_east
+PASS  no parcel overlap ml_crown_podium/ml_service_base_mid
+PASS  no parcel overlap ml_crown_podium/ml_service_base_east
+PASS  no parcel overlap ml_crown_podium/ml_terrace_arm
+PASS  no parcel overlap ml_terrace_perforated_west/ml_terrace_step_west
+PASS  no parcel overlap ml_terrace_perforated_west/ml_terrace_block_west
+PASS  no parcel overlap ml_terrace_perforated_west/ml_terrace_block_east
+PASS  no parcel overlap ml_terrace_perforated_west/ml_crown_east
+PASS  no parcel overlap ml_terrace_perforated_west/ml_service_base_mid
+PASS  no parcel overlap ml_terrace_perforated_west/ml_service_base_east
+PASS  no parcel overlap ml_terrace_perforated_west/ml_terrace_arm
+PASS  no parcel overlap ml_terrace_step_west/ml_terrace_block_west
+PASS  no parcel overlap ml_terrace_step_west/ml_terrace_block_east
+PASS  no parcel overlap ml_terrace_step_west/ml_crown_east
+PASS  no parcel overlap ml_terrace_step_west/ml_service_base_mid
+PASS  no parcel overlap ml_terrace_step_west/ml_service_base_east
+PASS  no parcel overlap ml_terrace_step_west/ml_terrace_arm
+PASS  no parcel overlap ml_terrace_block_west/ml_terrace_block_east
+PASS  no parcel overlap ml_terrace_block_west/ml_crown_east
+PASS  no parcel overlap ml_terrace_block_west/ml_service_base_mid
+PASS  no parcel overlap ml_terrace_block_west/ml_service_base_east
+PASS  no parcel overlap ml_terrace_block_west/ml_terrace_arm
+PASS  no parcel overlap ml_terrace_block_east/ml_crown_east
+PASS  no parcel overlap ml_terrace_block_east/ml_service_base_mid
+PASS  no parcel overlap ml_terrace_block_east/ml_service_base_east
+PASS  no parcel overlap ml_terrace_block_east/ml_terrace_arm
+PASS  no parcel overlap ml_crown_east/ml_service_base_mid
+PASS  no parcel overlap ml_crown_east/ml_service_base_east
+PASS  no parcel overlap ml_crown_east/ml_terrace_arm
+PASS  no parcel overlap ml_service_base_mid/ml_service_base_east
+PASS  no parcel overlap ml_service_base_mid/ml_terrace_arm
+PASS  no parcel overlap ml_service_base_east/ml_terrace_arm
+PASS  open space area terrace_park :: 13312.0 vs 13312.0
+PASS  open space inside footprint terrace_park :: []
+PASS  open space clear of ground corridors terrace_park
+PASS  open space does not overlap ml_two_level_west
+PASS  open space does not overlap ml_service_megablock
+PASS  open space does not overlap ml_two_level_podium
+PASS  open space does not overlap ml_crown_podium
+PASS  open space does not overlap ml_terrace_perforated_west
+PASS  open space does not overlap ml_terrace_step_west
+PASS  open space does not overlap ml_terrace_block_west
+PASS  open space does not overlap ml_terrace_block_east
+PASS  open space does not overlap ml_crown_east
+PASS  open space does not overlap ml_service_base_mid
+PASS  open space does not overlap ml_service_base_east
+PASS  open space does not overlap ml_terrace_arm
+PASS  every exclusion references a frozen graph id or a declared proposed surface
+PASS  profile grade within limit ground->terrace :: 3.78 <= 60
+PASS  profile width within limit ground->terrace :: 2.40 >= 1.5
+PASS  profile grade matches run and rise ground->terrace :: 3.78 vs 3.78
+PASS  profile edge exists P3
+PASS  profile edge grade P3 :: 5.52 <= 60
+PASS  profile edge width P3 :: 2.40 >= 1.5
+PASS  profile edge heights P3 :: (0.1, 6.0)
+PASS  profile grade within limit terrace->ground :: 8.19 <= 12
+PASS  profile width within limit terrace->ground :: 6.00 >= 4
+PASS  profile grade matches run and rise terrace->ground :: 8.19 vs 8.19
+PASS  port exists in ports.json road
+PASS  port touches this district road :: owner admiralty, affected ['mid_levels']
+PASS  port position resamples road :: 0.000020 m
+PASS  port grade resamples road :: 0.000000
+PASS  port surface resamples road
+PASS  port crossing test owner->neighbour road :: pos 0.0000 m, along 0.0000 m, rise 2.353 m
+PASS  port crossing test neighbour->owner road :: pos 0.0000 m, along 0.0000 m, rise -2.353 m
+PASS  port exists in ports.json walk-alternate
+PASS  port touches this district walk-alternate :: owner admiralty, affected ['mid_levels']
+PASS  port position resamples walk-alternate :: 0.000059 m
+PASS  port grade resamples walk-alternate :: 0.000000
+PASS  port surface resamples walk-alternate
+PASS  port crossing test owner->neighbour walk-alternate :: pos 0.0000 m, along 0.0000 m, rise 2.796 m
+PASS  port crossing test neighbour->owner walk-alternate :: pos 0.0000 m, along 0.0000 m, rise -2.796 m
+PASS  port exists in ports.json walk-primary
+PASS  port touches this district walk-primary :: owner admiralty, affected ['mid_levels']
+PASS  port position resamples walk-primary :: 0.000037 m
+PASS  port grade resamples walk-primary :: 0.000000
+PASS  port surface resamples walk-primary
+PASS  port crossing test owner->neighbour walk-primary :: pos 0.0000 m, along 0.0000 m, rise 2.796 m
+PASS  port crossing test neighbour->owner walk-primary :: pos 0.0000 m, along 0.0000 m, rise -2.796 m
+PASS  port exists in ports.json walk-alternate
+PASS  port touches this district walk-alternate :: owner central, affected ['mid_levels']
+PASS  port position resamples walk-alternate :: 0.000028 m
+PASS  port grade resamples walk-alternate :: 0.000000
+PASS  port surface resamples walk-alternate
+PASS  port crossing test owner->neighbour walk-alternate :: pos 0.0000 m, along 0.0000 m, rise 2.503 m
+PASS  port crossing test neighbour->owner walk-alternate :: pos 0.0000 m, along 0.0000 m, rise -2.503 m
+PASS  port exists in ports.json walk-primary
+PASS  port touches this district walk-primary :: owner central, affected ['mid_levels']
+PASS  port position resamples walk-primary :: 0.000000 m
+PASS  port grade resamples walk-primary :: 0.000000
+PASS  port surface resamples walk-primary
+PASS  port crossing test owner->neighbour walk-primary :: pos 0.0000 m, along 0.0000 m, rise 0.993 m
+PASS  port crossing test neighbour->owner walk-primary :: pos 0.0000 m, along 0.0000 m, rise -0.993 m
+PASS  port exists in ports.json road
+PASS  port touches this district road :: owner sheung_wan, affected ['mid_levels']
+PASS  port position resamples road :: 0.000008 m
+PASS  port grade resamples road :: 0.000000
+PASS  port surface resamples road
+PASS  port crossing test owner->neighbour road :: pos 0.0000 m, along 0.0000 m, rise 0.710 m
+PASS  port crossing test neighbour->owner road :: pos 0.0000 m, along 0.0000 m, rise -0.710 m
+PASS  port exists in ports.json walk-alternate
+PASS  port touches this district walk-alternate :: owner sheung_wan, affected ['mid_levels']
+PASS  port position resamples walk-alternate :: 0.000031 m
+PASS  port grade resamples walk-alternate :: 0.000000
+PASS  port surface resamples walk-alternate
+PASS  port crossing test owner->neighbour walk-alternate :: pos 0.0000 m, along 0.0000 m, rise 3.033 m
+PASS  port crossing test neighbour->owner walk-alternate :: pos 0.0000 m, along 0.0000 m, rise -3.033 m
+PASS  port exists in ports.json walk-primary
+PASS  port touches this district walk-primary :: owner sheung_wan, affected ['mid_levels']
+PASS  port position resamples walk-primary :: 0.000053 m
+PASS  port grade resamples walk-primary :: 0.000000
+PASS  port surface resamples walk-primary
+PASS  port crossing test owner->neighbour walk-primary :: pos 0.0001 m, along 0.0000 m, rise 3.033 m
+PASS  port crossing test neighbour->owner walk-primary :: pos 0.0001 m, along 0.0000 m, rise -3.033 m
+PASS  port exists in ports.json road
+PASS  port touches this district road :: owner wan_chai, affected ['mid_levels']
+PASS  port position resamples road :: 0.000053 m
+PASS  port grade resamples road :: 0.000000
+PASS  port surface resamples road
+PASS  port crossing test owner->neighbour road :: pos 0.0000 m, along 0.0000 m, rise 2.603 m
+PASS  port crossing test neighbour->owner road :: pos 0.0000 m, along 0.0000 m, rise -2.603 m
+PASS  port exists in ports.json walk-alternate
+PASS  port touches this district walk-alternate :: owner wan_chai, affected ['mid_levels']
+PASS  port position resamples walk-alternate :: 0.000038 m
+PASS  port grade resamples walk-alternate :: 0.000000
+PASS  port surface resamples walk-alternate
+PASS  port crossing test owner->neighbour walk-alternate :: pos 0.0000 m, along 0.0000 m, rise 2.796 m
+PASS  port crossing test neighbour->owner walk-alternate :: pos 0.0000 m, along 0.0000 m, rise -2.796 m
+PASS  port exists in ports.json walk-primary
+PASS  port touches this district walk-primary :: owner wan_chai, affected ['mid_levels']
+PASS  port position resamples walk-primary :: 0.000056 m
+PASS  port grade resamples walk-primary :: 0.000000
+PASS  port surface resamples walk-primary
+PASS  port crossing test owner->neighbour walk-primary :: pos 0.0001 m, along 0.0000 m, rise 2.796 m
+PASS  port crossing test neighbour->owner walk-primary :: pos 0.0001 m, along 0.0000 m, rise -2.796 m
+PASS  route counts agree :: 9/9/9
+PASS  route starts at station 0
+PASS  route stations increase
+PASS  route stations equal measured distances :: max delta 0.075 m
+PASS  route inside footprint (declared exceptions only) :: []
+PASS  route station poses present
+PASS  leg B retaining wall is recorded :: hk026:proposed_structure:d5_leg_b_retaining_wall
+PASS  leg B wall lies on x=384 :: [(384.0, 256.0), (384.0, 384.0)]
+PASS  leg B wall spans z[256,384) :: [(384.0, 256.0), (384.0, 384.0)]
+PASS  leg B wall length is 128 m :: 128.000
+PASS  leg B wall height equals the terrace step :: 5.90
+PASS  leg B wall step is 5.9 m :: 5.90
+PASS  leg B wall start and end XYZ match the alignment :: [384.0, 6.0, 256.0] [384.0, 6.0, 384.0]
+PASS  leg B wall is owned by d5 :: d5/mid_levels
+PASS  leg B wall is an unbroken proposal
+PASS  leg B wall is marked as a design proposal
+PASS  leg B wall is not a frozen structure
+PASS  no frozen edge crosses leg B
+PASS  the district records zero edges crossing leg B :: 0
+PASS  no port sits on leg B
+PASS  the district records zero ports on leg B
+PASS  frozen east retaining wall exists
+PASS  frozen east wall covers leg C only :: [(384.0, 384.0), (896.0, 384.0)]
+PASS  frozen east wall does not cover leg B :: [(384.0, 384.0), (896.0, 384.0)]
+PASS  frozen west retaining wall exists
+PASS  leg B wall profile matches the frozen west wall
+PASS  border audit declares leg B
+PASS  border audit leg B has zero ports
+PASS  border audit leg B declares no possible port
+PASS  border audit leg B points at the wall :: hk026:proposed_structure:d5_leg_b_retaining_wall
+PASS  border audit leg B step is 5.9 m
+PASS  frontage baseline longest blank recomputes :: 128.00 vs 128.00
+PASS  frontage baseline served percent recomputes :: 20.49 vs 20.49
+PASS  silhouette baseline recomputes :: 4 vs 4
+PASS  silhouette target recomputes :: 8 vs 8
+PASS  dead-end baseline recomputes :: 2 vs 2 (pottinger_street_top, shelley_street_top)
+PASS  level-change baseline recomputes :: 1 vs 1 [6.0]
+PASS  baseline metric present longest_blank_eligible_frontage_m
+PASS  baseline metric moves the right way longest_blank_eligible_frontage_m :: 128.0 -> 36.0
+PASS  baseline metric present pct_frontage_served_by_doors_or_active_uses
+PASS  baseline metric moves the right way pct_frontage_served_by_doors_or_active_uses :: 20.49 -> 48.68
+PASS  baseline metric present playable_level_changes
+PASS  baseline metric moves the right way playable_level_changes :: 1 -> 2
+PASS  baseline metric present distinct_silhouettes
+PASS  baseline metric moves the right way distinct_silhouettes :: 4 -> 8
+PASS  baseline metric present public_dead_ends
+PASS  baseline metric moves the right way public_dead_ends :: 2 -> 0
+PASS  district port copy keeps every bound port in ports.json revision-2 order :: 11 vs 11
+PASS  port copy status/signed_by/signed_at road :: signed ['admiralty', 'mid_levels'] 2026-12-16
+PASS  port copy pos/tangent/yaw/grade/width road
+PASS  port copy status/signed_by/signed_at walk-alternate :: signed ['admiralty', 'mid_levels'] 2026-12-16
+PASS  port copy pos/tangent/yaw/grade/width walk-alternate
+PASS  port copy status/signed_by/signed_at walk-primary :: signed ['admiralty', 'mid_levels'] 2026-12-16
+PASS  port copy pos/tangent/yaw/grade/width walk-primary
+PASS  port copy status/signed_by/signed_at walk-alternate :: signed ['central', 'mid_levels'] 2026-12-16
+PASS  port copy pos/tangent/yaw/grade/width walk-alternate
+PASS  port copy status/signed_by/signed_at walk-primary :: signed ['central', 'mid_levels'] 2026-12-16
+PASS  port copy pos/tangent/yaw/grade/width walk-primary
+PASS  port copy status/signed_by/signed_at road :: signed ['sheung_wan', 'mid_levels'] 2026-12-16
+PASS  port copy pos/tangent/yaw/grade/width road
+PASS  port copy status/signed_by/signed_at walk-alternate :: signed ['sheung_wan', 'mid_levels'] 2026-12-16
+PASS  port copy pos/tangent/yaw/grade/width walk-alternate
+PASS  port copy status/signed_by/signed_at walk-primary :: signed ['sheung_wan', 'mid_levels'] 2026-12-16
+PASS  port copy pos/tangent/yaw/grade/width walk-primary
+PASS  port copy status/signed_by/signed_at road :: signed ['wan_chai', 'mid_levels'] 2026-12-16
+PASS  port copy pos/tangent/yaw/grade/width road
+PASS  port copy status/signed_by/signed_at walk-alternate :: signed ['wan_chai', 'mid_levels'] 2026-12-16
+PASS  port copy pos/tangent/yaw/grade/width walk-alternate
+PASS  port copy status/signed_by/signed_at walk-primary :: signed ['wan_chai', 'mid_levels'] 2026-12-16
+PASS  port copy pos/tangent/yaw/grade/width walk-primary
+PASS  port copy carries crossing_test road :: missing
+PASS  crossing_test id matches crossing_test_id road
+PASS  crossing_test verdict passes road
+PASS  crossing_test declares both directions road
+PASS  crossing direction present road owner_to_neighbour
+PASS  crossing direction passes road owner_to_neighbour
+PASS  crossing direction keeps the ports.json stations road owner_to_neighbour
+PASS  crossing direction keeps the ports.json approach/exit road owner_to_neighbour
+PASS  crossing run is positive and equals the station span road owner_to_neighbour :: run=24.0 span=24.0000
+PASS  crossing stations stay within 12 m of the port road owner_to_neighbour
+PASS  crossing direction starts in the right district road owner_to_neighbour
+PASS  crossing direction is the reciprocal of its mirror road owner_to_neighbour
+PASS  ports.json crossing evidence covers both districts road owner_to_neighbour
+PASS  crossing direction present road neighbour_to_owner
+PASS  crossing direction passes road neighbour_to_owner
+PASS  crossing direction keeps the ports.json stations road neighbour_to_owner
+PASS  crossing direction keeps the ports.json approach/exit road neighbour_to_owner
+PASS  crossing run is positive and equals the station span road neighbour_to_owner :: run=24.0 span=24.0000
+PASS  crossing stations stay within 12 m of the port road neighbour_to_owner
+PASS  crossing direction starts in the right district road neighbour_to_owner
+PASS  crossing direction is the reciprocal of its mirror road neighbour_to_owner
+PASS  ports.json crossing evidence covers both districts road neighbour_to_owner
+PASS  port copy carries crossing_test walk-alternate :: missing
+PASS  crossing_test id matches crossing_test_id walk-alternate
+PASS  crossing_test verdict passes walk-alternate
+PASS  crossing_test declares both directions walk-alternate
+PASS  crossing direction present walk-alternate owner_to_neighbour
+PASS  crossing direction passes walk-alternate owner_to_neighbour
+PASS  crossing direction keeps the ports.json stations walk-alternate owner_to_neighbour
+PASS  crossing direction keeps the ports.json approach/exit walk-alternate owner_to_neighbour
+PASS  crossing run is positive and equals the station span walk-alternate owner_to_neighbour :: run=24.0 span=24.0000
+PASS  crossing stations stay within 12 m of the port walk-alternate owner_to_neighbour
+PASS  crossing direction starts in the right district walk-alternate owner_to_neighbour
+PASS  crossing direction is the reciprocal of its mirror walk-alternate owner_to_neighbour
+PASS  crossing direction present walk-alternate neighbour_to_owner
+PASS  crossing direction passes walk-alternate neighbour_to_owner
+PASS  crossing direction keeps the ports.json stations walk-alternate neighbour_to_owner
+PASS  crossing direction keeps the ports.json approach/exit walk-alternate neighbour_to_owner
+PASS  crossing run is positive and equals the station span walk-alternate neighbour_to_owner :: run=24.0 span=24.0000
+PASS  crossing stations stay within 12 m of the port walk-alternate neighbour_to_owner
+PASS  crossing direction starts in the right district walk-alternate neighbour_to_owner
+PASS  crossing direction is the reciprocal of its mirror walk-alternate neighbour_to_owner
+PASS  port copy carries crossing_test walk-primary :: missing
+PASS  crossing_test id matches crossing_test_id walk-primary
+PASS  crossing_test verdict passes walk-primary
+PASS  crossing_test declares both directions walk-primary
+PASS  crossing direction present walk-primary owner_to_neighbour
+PASS  crossing direction passes walk-primary owner_to_neighbour
+PASS  crossing direction keeps the ports.json stations walk-primary owner_to_neighbour
+PASS  crossing direction keeps the ports.json approach/exit walk-primary owner_to_neighbour
+PASS  crossing run is positive and equals the station span walk-primary owner_to_neighbour :: run=24.0 span=24.0000
+PASS  crossing stations stay within 12 m of the port walk-primary owner_to_neighbour
+PASS  crossing direction starts in the right district walk-primary owner_to_neighbour
+PASS  crossing direction is the reciprocal of its mirror walk-primary owner_to_neighbour
+PASS  crossing direction present walk-primary neighbour_to_owner
+PASS  crossing direction passes walk-primary neighbour_to_owner
+PASS  crossing direction keeps the ports.json stations walk-primary neighbour_to_owner
+PASS  crossing direction keeps the ports.json approach/exit walk-primary neighbour_to_owner
+PASS  crossing run is positive and equals the station span walk-primary neighbour_to_owner :: run=24.0 span=24.0000
+PASS  crossing stations stay within 12 m of the port walk-primary neighbour_to_owner
+PASS  crossing direction starts in the right district walk-primary neighbour_to_owner
+PASS  crossing direction is the reciprocal of its mirror walk-primary neighbour_to_owner
+PASS  port copy carries crossing_test walk-alternate :: missing
+PASS  crossing_test id matches crossing_test_id walk-alternate
+PASS  crossing_test verdict passes walk-alternate
+PASS  crossing direction present walk-alternate owner_to_neighbour
+PASS  crossing direction passes walk-alternate owner_to_neighbour
+PASS  crossing direction keeps the ports.json stations walk-alternate owner_to_neighbour
+PASS  crossing direction keeps the ports.json approach/exit walk-alternate owner_to_neighbour
+PASS  crossing run is positive and equals the station span walk-alternate owner_to_neighbour :: run=24.0 span=24.0000
+PASS  crossing stations stay within 12 m of the port walk-alternate owner_to_neighbour
+PASS  crossing direction is the reciprocal of its mirror walk-alternate owner_to_neighbour
+PASS  ports.json crossing evidence covers both districts walk-alternate owner_to_neighbour
+PASS  crossing direction present walk-alternate neighbour_to_owner
+PASS  crossing direction passes walk-alternate neighbour_to_owner
+PASS  crossing direction keeps the ports.json stations walk-alternate neighbour_to_owner
+PASS  crossing direction keeps the ports.json approach/exit walk-alternate neighbour_to_owner
+PASS  crossing run is positive and equals the station span walk-alternate neighbour_to_owner :: run=24.0 span=24.0000
+PASS  crossing stations stay within 12 m of the port walk-alternate neighbour_to_owner
+PASS  crossing direction is the reciprocal of its mirror walk-alternate neighbour_to_owner
+PASS  ports.json crossing evidence covers both districts walk-alternate neighbour_to_owner
+PASS  port copy carries crossing_test walk-primary :: missing
+PASS  crossing_test id matches crossing_test_id walk-primary
+PASS  crossing_test verdict passes walk-primary
+PASS  crossing_test declares both directions walk-primary
+PASS  crossing direction present walk-primary owner_to_neighbour
+PASS  crossing direction passes walk-primary owner_to_neighbour
+PASS  crossing direction keeps the ports.json stations walk-primary owner_to_neighbour
+PASS  crossing direction keeps the ports.json approach/exit walk-primary owner_to_neighbour
+PASS  crossing run is positive and equals the station span walk-primary owner_to_neighbour :: run=24.0 span=24.0000
+PASS  crossing stations stay within 12 m of the port walk-primary owner_to_neighbour
+PASS  crossing direction starts in the right district walk-primary owner_to_neighbour
+PASS  crossing direction is the reciprocal of its mirror walk-primary owner_to_neighbour
+PASS  ports.json crossing evidence covers both districts walk-primary owner_to_neighbour
+PASS  crossing direction present walk-primary neighbour_to_owner
+PASS  crossing direction passes walk-primary neighbour_to_owner
+PASS  crossing direction keeps the ports.json stations walk-primary neighbour_to_owner
+PASS  crossing direction keeps the ports.json approach/exit walk-primary neighbour_to_owner
+PASS  crossing run is positive and equals the station span walk-primary neighbour_to_owner :: run=24.0 span=24.0000
+PASS  crossing stations stay within 12 m of the port walk-primary neighbour_to_owner
+PASS  crossing direction starts in the right district walk-primary neighbour_to_owner
+PASS  crossing direction is the reciprocal of its mirror walk-primary neighbour_to_owner
+PASS  ports.json crossing evidence covers both districts walk-primary neighbour_to_owner
+PASS  port copy carries crossing_test road :: missing
+PASS  crossing_test id matches crossing_test_id road
+PASS  crossing_test verdict passes road
+PASS  crossing_test declares both directions road
+PASS  crossing direction present road owner_to_neighbour
+PASS  crossing direction passes road owner_to_neighbour
+PASS  crossing direction keeps the ports.json stations road owner_to_neighbour
+PASS  crossing direction keeps the ports.json approach/exit road owner_to_neighbour
+PASS  crossing run is positive and equals the station span road owner_to_neighbour :: run=24.0 span=24.0000
+PASS  crossing stations stay within 12 m of the port road owner_to_neighbour
+PASS  crossing direction starts in the right district road owner_to_neighbour
+PASS  crossing direction is the reciprocal of its mirror road owner_to_neighbour
+PASS  ports.json crossing evidence covers both districts road owner_to_neighbour
+PASS  crossing direction present road neighbour_to_owner
+PASS  crossing direction passes road neighbour_to_owner
+PASS  crossing direction keeps the ports.json stations road neighbour_to_owner
+PASS  crossing direction keeps the ports.json approach/exit road neighbour_to_owner
+PASS  crossing run is positive and equals the station span road neighbour_to_owner :: run=24.0 span=24.0000
+PASS  crossing stations stay within 12 m of the port road neighbour_to_owner
+PASS  crossing direction starts in the right district road neighbour_to_owner
+PASS  crossing direction is the reciprocal of its mirror road neighbour_to_owner
+PASS  ports.json crossing evidence covers both districts road neighbour_to_owner
+PASS  port copy carries crossing_test walk-alternate :: missing
+PASS  crossing_test id matches crossing_test_id walk-alternate
+PASS  crossing_test verdict passes walk-alternate
+PASS  crossing_test declares both directions walk-alternate
+PASS  crossing direction present walk-alternate owner_to_neighbour
+PASS  crossing direction passes walk-alternate owner_to_neighbour
+PASS  crossing direction keeps the ports.json stations walk-alternate owner_to_neighbour
+PASS  crossing direction keeps the ports.json approach/exit walk-alternate owner_to_neighbour
+PASS  crossing run is positive and equals the station span walk-alternate owner_to_neighbour :: run=24.0 span=24.0000
+PASS  crossing stations stay within 12 m of the port walk-alternate owner_to_neighbour
+PASS  crossing direction starts in the right district walk-alternate owner_to_neighbour
+PASS  crossing direction is the reciprocal of its mirror walk-alternate owner_to_neighbour
+PASS  crossing direction present walk-alternate neighbour_to_owner
+PASS  crossing direction passes walk-alternate neighbour_to_owner
+PASS  crossing direction keeps the ports.json stations walk-alternate neighbour_to_owner
+PASS  crossing direction keeps the ports.json approach/exit walk-alternate neighbour_to_owner
+PASS  crossing run is positive and equals the station span walk-alternate neighbour_to_owner :: run=24.0 span=24.0000
+PASS  crossing stations stay within 12 m of the port walk-alternate neighbour_to_owner
+PASS  crossing direction starts in the right district walk-alternate neighbour_to_owner
+PASS  crossing direction is the reciprocal of its mirror walk-alternate neighbour_to_owner
+PASS  port copy carries crossing_test walk-primary :: missing
+PASS  crossing_test id matches crossing_test_id walk-primary
+PASS  crossing_test verdict passes walk-primary
+PASS  crossing_test declares both directions walk-primary
+PASS  crossing direction present walk-primary owner_to_neighbour
+PASS  crossing direction passes walk-primary owner_to_neighbour
+PASS  crossing direction keeps the ports.json stations walk-primary owner_to_neighbour
+PASS  crossing direction keeps the ports.json approach/exit walk-primary owner_to_neighbour
+PASS  crossing run is positive and equals the station span walk-primary owner_to_neighbour :: run=24.0 span=24.0000
+PASS  crossing stations stay within 12 m of the port walk-primary owner_to_neighbour
+PASS  crossing direction starts in the right district walk-primary owner_to_neighbour
+PASS  crossing direction is the reciprocal of its mirror walk-primary owner_to_neighbour
+PASS  crossing direction present walk-primary neighbour_to_owner
+PASS  crossing direction passes walk-primary neighbour_to_owner
+PASS  crossing direction keeps the ports.json stations walk-primary neighbour_to_owner
+PASS  crossing direction keeps the ports.json approach/exit walk-primary neighbour_to_owner
+PASS  crossing run is positive and equals the station span walk-primary neighbour_to_owner :: run=24.0 span=24.0000
+PASS  crossing stations stay within 12 m of the port walk-primary neighbour_to_owner
+PASS  crossing direction starts in the right district walk-primary neighbour_to_owner
+PASS  crossing direction is the reciprocal of its mirror walk-primary neighbour_to_owner
+PASS  port copy carries crossing_test road :: missing
+PASS  crossing_test id matches crossing_test_id road
+PASS  crossing_test verdict passes road
+PASS  crossing_test declares both directions road
+PASS  crossing direction present road owner_to_neighbour
+PASS  crossing direction passes road owner_to_neighbour
+PASS  crossing direction keeps the ports.json stations road owner_to_neighbour
+PASS  crossing direction keeps the ports.json approach/exit road owner_to_neighbour
+PASS  crossing run is positive and equals the station span road owner_to_neighbour :: run=24.0 span=24.0000
+PASS  crossing stations stay within 12 m of the port road owner_to_neighbour
+PASS  crossing direction starts in the right district road owner_to_neighbour
+PASS  crossing direction is the reciprocal of its mirror road owner_to_neighbour
+PASS  ports.json crossing evidence covers both districts road owner_to_neighbour
+PASS  crossing direction present road neighbour_to_owner
+PASS  crossing direction passes road neighbour_to_owner
+PASS  crossing direction keeps the ports.json stations road neighbour_to_owner
+PASS  crossing direction keeps the ports.json approach/exit road neighbour_to_owner
+PASS  crossing run is positive and equals the station span road neighbour_to_owner :: run=24.0 span=24.0000
+PASS  crossing stations stay within 12 m of the port road neighbour_to_owner
+PASS  crossing direction starts in the right district road neighbour_to_owner
+PASS  crossing direction is the reciprocal of its mirror road neighbour_to_owner
+PASS  ports.json crossing evidence covers both districts road neighbour_to_owner
+PASS  port copy carries crossing_test walk-alternate :: missing
+PASS  crossing_test id matches crossing_test_id walk-alternate
+PASS  crossing_test verdict passes walk-alternate
+PASS  crossing_test declares both directions walk-alternate
+PASS  crossing direction present walk-alternate owner_to_neighbour
+PASS  crossing direction passes walk-alternate owner_to_neighbour
+PASS  crossing direction keeps the ports.json stations walk-alternate owner_to_neighbour
+PASS  crossing direction keeps the ports.json approach/exit walk-alternate owner_to_neighbour
+PASS  crossing run is positive and equals the station span walk-alternate owner_to_neighbour :: run=24.0 span=24.0000
+PASS  crossing stations stay within 12 m of the port walk-alternate owner_to_neighbour
+PASS  crossing direction starts in the right district walk-alternate owner_to_neighbour
+PASS  crossing direction is the reciprocal of its mirror walk-alternate owner_to_neighbour
+PASS  crossing direction present walk-alternate neighbour_to_owner
+PASS  crossing direction passes walk-alternate neighbour_to_owner
+PASS  crossing direction keeps the ports.json stations walk-alternate neighbour_to_owner
+PASS  crossing direction keeps the ports.json approach/exit walk-alternate neighbour_to_owner
+PASS  crossing run is positive and equals the station span walk-alternate neighbour_to_owner :: run=24.0 span=24.0000
+PASS  crossing stations stay within 12 m of the port walk-alternate neighbour_to_owner
+PASS  crossing direction starts in the right district walk-alternate neighbour_to_owner
+PASS  crossing direction is the reciprocal of its mirror walk-alternate neighbour_to_owner
+PASS  port copy carries crossing_test walk-primary :: missing
+PASS  crossing_test id matches crossing_test_id walk-primary
+PASS  crossing_test verdict passes walk-primary
+PASS  crossing direction present walk-primary owner_to_neighbour
+PASS  crossing direction passes walk-primary owner_to_neighbour
+PASS  crossing direction keeps the ports.json stations walk-primary owner_to_neighbour
+PASS  crossing direction keeps the ports.json approach/exit walk-primary owner_to_neighbour
+PASS  crossing run is positive and equals the station span walk-primary owner_to_neighbour :: run=24.0 span=24.0000
+PASS  crossing stations stay within 12 m of the port walk-primary owner_to_neighbour
+PASS  crossing direction is the reciprocal of its mirror walk-primary owner_to_neighbour
+PASS  ports.json crossing evidence covers both districts walk-primary owner_to_neighbour
+PASS  crossing direction present walk-primary neighbour_to_owner
+PASS  crossing direction passes walk-primary neighbour_to_owner
+PASS  crossing direction keeps the ports.json stations walk-primary neighbour_to_owner
+PASS  crossing direction keeps the ports.json approach/exit walk-primary neighbour_to_owner
+PASS  crossing run is positive and equals the station span walk-primary neighbour_to_owner :: run=24.0 span=24.0000
+PASS  crossing stations stay within 12 m of the port walk-primary neighbour_to_owner
+PASS  crossing direction is the reciprocal of its mirror walk-primary neighbour_to_owner
+PASS  ports.json crossing evidence covers both districts walk-primary neighbour_to_owner
+PASS  chunk detail has one row per owned chunk :: 16 rows
+PASS  chunk detail row exists -3,2
+PASS  chunk detail rect matches coord -3,2 :: [-384, 256, -256, 384]
+PASS  chunk detail rectangle label -3,2 :: A
+PASS  chunk detail building exists -3,2 :: hk026:parcel:ml_two_level_west
+PASS  chunk detail building sits in its chunk -3,2
+PASS  chunk detail recipe is a W3 kit id -3,2 :: stepped_terrace
+PASS  chunk detail lower door at 0.1 m -3,2
+PASS  chunk detail upper door at 6.0 m -3,2
+PASS  chunk detail two street levels -3,2
+PASS  chunk detail stepped foundation -3,2
+PASS  chunk detail retaining edge -3,2
+PASS  chunk detail dock is 6 m at 0.1 m -3,2
+PASS  chunk detail row exists -2,2
+PASS  chunk detail rect matches coord -2,2 :: [-256, 256, -128, 384]
+PASS  chunk detail rectangle label -2,2 :: A
+PASS  chunk detail building exists -2,2 :: hk026:parcel:ml_service_megablock
+PASS  chunk detail building sits in its chunk -2,2
+PASS  chunk detail recipe is a W3 kit id -2,2 :: perforated_megablock
+PASS  chunk detail lower door at 0.1 m -2,2
+PASS  chunk detail upper door at 6.0 m -2,2
+PASS  chunk detail two street levels -2,2
+PASS  chunk detail stepped foundation -2,2
+PASS  chunk detail retaining edge -2,2
+PASS  chunk detail dock is 6 m at 0.1 m -2,2
+PASS  chunk detail row exists -1,2
+PASS  chunk detail rect matches coord -1,2 :: [-128, 256, 0, 384]
+PASS  chunk detail rectangle label -1,2 :: A
+PASS  open-space chunk stays building-free -1,2 :: terrace_park
+PASS  chunk detail row exists 0,2
+PASS  chunk detail rect matches coord 0,2 :: [0, 256, 128, 384]
+PASS  chunk detail rectangle label 0,2 :: A
+PASS  open-space chunk stays building-free 0,2 :: terrace_park
+PASS  chunk detail row exists 1,2
+PASS  chunk detail rect matches coord 1,2 :: [128, 256, 256, 384]
+PASS  chunk detail rectangle label 1,2 :: A
+PASS  chunk detail building exists 1,2 :: hk026:parcel:ml_two_level_podium
+PASS  chunk detail building sits in its chunk 1,2
+PASS  chunk detail recipe is a W3 kit id 1,2 :: recessed_service_base
+PASS  chunk detail lower door at 0.1 m 1,2
+PASS  chunk detail upper door at 6.0 m 1,2
+PASS  chunk detail two street levels 1,2
+PASS  chunk detail stepped foundation 1,2
+PASS  chunk detail retaining edge 1,2
+PASS  chunk detail dock is 6 m at 0.1 m 1,2
+PASS  chunk detail row exists 2,2
+PASS  chunk detail rect matches coord 2,2 :: [256, 256, 384, 384]
+PASS  chunk detail rectangle label 2,2 :: A
+PASS  chunk detail building exists 2,2 :: hk026:parcel:ml_crown_podium
+PASS  chunk detail building sits in its chunk 2,2
+PASS  chunk detail recipe is a W3 kit id 2,2 :: crescent_podium
+PASS  chunk detail lower door at 0.1 m 2,2
+PASS  chunk detail upper door at 6.0 m 2,2
+PASS  chunk detail two street levels 2,2
+PASS  chunk detail stepped foundation 2,2
+PASS  chunk detail retaining edge 2,2
+PASS  chunk detail dock is 6 m at 0.1 m 2,2
+PASS  chunk detail row exists -3,3
+PASS  chunk detail rect matches coord -3,3 :: [-384, 384, -256, 512]
+PASS  chunk detail rectangle label -3,3 :: B
+PASS  chunk detail building exists -3,3 :: hk026:parcel:ml_terrace_perforated_west
+PASS  chunk detail building sits in its chunk -3,3
+PASS  chunk detail recipe is a W3 kit id -3,3 :: perforated_megablock
+PASS  chunk detail lower door at 0.1 m -3,3
+PASS  chunk detail upper door at 6.0 m -3,3
+PASS  chunk detail two street levels -3,3
+PASS  chunk detail stepped foundation -3,3
+PASS  chunk detail retaining edge -3,3
+PASS  chunk detail dock is 6 m at 0.1 m -3,3
+PASS  chunk detail row exists -2,3
+PASS  chunk detail rect matches coord -2,3 :: [-256, 384, -128, 512]
+PASS  chunk detail rectangle label -2,3 :: B
+PASS  chunk detail building exists -2,3 :: hk026:parcel:ml_terrace_step_west
+PASS  chunk detail building sits in its chunk -2,3
+PASS  chunk detail recipe is a W3 kit id -2,3 :: stepped_terrace
+PASS  chunk detail lower door at 0.1 m -2,3
+PASS  chunk detail upper door at 6.0 m -2,3
+PASS  chunk detail two street levels -2,3
+PASS  chunk detail stepped foundation -2,3
+PASS  chunk detail retaining edge -2,3
+PASS  chunk detail dock is 6 m at 0.1 m -2,3
+PASS  chunk detail row exists -1,3
+PASS  chunk detail rect matches coord -1,3 :: [-128, 384, 0, 512]
+PASS  chunk detail rectangle label -1,3 :: B
+PASS  open-space chunk stays building-free -1,3 :: terrace_park
+PASS  chunk detail row exists 0,3
+PASS  chunk detail rect matches coord 0,3 :: [0, 384, 128, 512]
+PASS  chunk detail rectangle label 0,3 :: B
+PASS  open-space chunk stays building-free 0,3 :: terrace_park
+PASS  chunk detail row exists 1,3
+PASS  chunk detail rect matches coord 1,3 :: [128, 384, 256, 512]
+PASS  chunk detail rectangle label 1,3 :: B
+PASS  chunk detail building exists 1,3 :: hk026:parcel:ml_terrace_block_west
+PASS  chunk detail building sits in its chunk 1,3
+PASS  chunk detail recipe is a W3 kit id 1,3 :: stepped_terrace
+PASS  chunk detail lower door at 0.1 m 1,3
+PASS  chunk detail upper door at 6.0 m 1,3
+PASS  chunk detail two street levels 1,3
+PASS  chunk detail stepped foundation 1,3
+PASS  chunk detail retaining edge 1,3
+PASS  chunk detail dock is 6 m at 0.1 m 1,3
+PASS  chunk detail row exists 2,3
+PASS  chunk detail rect matches coord 2,3 :: [256, 384, 384, 512]
+PASS  chunk detail rectangle label 2,3 :: B
+PASS  chunk detail building exists 2,3 :: hk026:parcel:ml_terrace_block_east
+PASS  chunk detail building sits in its chunk 2,3
+PASS  chunk detail recipe is a W3 kit id 2,3 :: stepped_terrace
+PASS  chunk detail lower door at 0.1 m 2,3
+PASS  chunk detail upper door at 6.0 m 2,3
+PASS  chunk detail two street levels 2,3
+PASS  chunk detail stepped foundation 2,3
+PASS  chunk detail retaining edge 2,3
+PASS  chunk detail dock is 6 m at 0.1 m 2,3
+PASS  chunk detail row exists 3,3
+PASS  chunk detail rect matches coord 3,3 :: [384, 384, 512, 512]
+PASS  chunk detail rectangle label 3,3 :: B
+PASS  chunk detail building exists 3,3 :: hk026:parcel:ml_crown_east
+PASS  chunk detail building sits in its chunk 3,3
+PASS  chunk detail recipe is a W3 kit id 3,3 :: crescent_podium
+PASS  chunk detail lower door at 0.1 m 3,3
+PASS  chunk detail upper door at 6.0 m 3,3
+PASS  chunk detail two street levels 3,3
+PASS  chunk detail stepped foundation 3,3
+PASS  chunk detail retaining edge 3,3
+PASS  chunk detail dock is 6 m at 0.1 m 3,3
+PASS  chunk detail row exists 4,3
+PASS  chunk detail rect matches coord 4,3 :: [512, 384, 640, 512]
+PASS  chunk detail rectangle label 4,3 :: B
+PASS  chunk detail building exists 4,3 :: hk026:parcel:ml_service_base_mid
+PASS  chunk detail building sits in its chunk 4,3
+PASS  chunk detail recipe is a W3 kit id 4,3 :: recessed_service_base
+PASS  chunk detail lower door at 0.1 m 4,3
+PASS  chunk detail upper door at 6.0 m 4,3
+PASS  chunk detail two street levels 4,3
+PASS  chunk detail stepped foundation 4,3
+PASS  chunk detail retaining edge 4,3
+PASS  chunk detail dock is 6 m at 0.1 m 4,3
+PASS  chunk detail row exists 5,3
+PASS  chunk detail rect matches coord 5,3 :: [640, 384, 768, 512]
+PASS  chunk detail rectangle label 5,3 :: B
+PASS  chunk detail building exists 5,3 :: hk026:parcel:ml_service_base_east
+PASS  chunk detail building sits in its chunk 5,3
+PASS  chunk detail recipe is a W3 kit id 5,3 :: recessed_service_base
+PASS  chunk detail lower door at 0.1 m 5,3
+PASS  chunk detail upper door at 6.0 m 5,3
+PASS  chunk detail two street levels 5,3
+PASS  chunk detail stepped foundation 5,3
+PASS  chunk detail retaining edge 5,3
+PASS  chunk detail dock is 6 m at 0.1 m 5,3
+PASS  chunk detail row exists 6,3
+PASS  chunk detail rect matches coord 6,3 :: [768, 384, 896, 512]
+PASS  chunk detail rectangle label 6,3 :: B
+PASS  chunk detail building exists 6,3 :: hk026:parcel:ml_terrace_arm
+PASS  chunk detail building sits in its chunk 6,3
+PASS  chunk detail recipe is a W3 kit id 6,3 :: stepped_terrace
+PASS  chunk detail lower door at 0.1 m 6,3
+PASS  chunk detail upper door at 6.0 m 6,3
+PASS  chunk detail two street levels 6,3
+PASS  chunk detail stepped foundation 6,3
+PASS  chunk detail retaining edge 6,3
+PASS  chunk detail dock is 6 m at 0.1 m 6,3
+PASS  12 two-level buildings across 12 reworked chunks :: 12/4
+PASS  parcel count matches the detailed buildings :: 12
+PASS  three lower service lanes :: 3
+PASS  service lane width is 6 m ml_service_lane_a
+PASS  service lane sits at 0.1 m ml_service_lane_a
+PASS  service lane stays inside the footprint ml_service_lane_a
+PASS  service lane does not cross leg B ml_service_lane_a
+PASS  service ramp run is 72 m ml_service_lane_a :: 72.00
+PASS  service ramp grade is 8.19 % ml_service_lane_a :: 8.1944
+PASS  service ramp climbs 0.1 to 6.0 m ml_service_lane_a
+PASS  service ramp stays inside the footprint ml_service_lane_a
+PASS  service lane is not on leg B ml_service_lane_a
+PASS  every docked building meets its lane ml_service_lane_a :: 8 joins
+PASS  service lane width is 6 m ml_service_lane_b_west
+PASS  service lane sits at 0.1 m ml_service_lane_b_west
+PASS  service lane stays inside the footprint ml_service_lane_b_west
+PASS  service lane does not cross leg B ml_service_lane_b_west
+PASS  service ramp run is 72 m ml_service_lane_b_west :: 72.00
+PASS  service ramp grade is 8.19 % ml_service_lane_b_west :: 8.1944
+PASS  service ramp climbs 0.1 to 6.0 m ml_service_lane_b_west
+PASS  service ramp stays inside the footprint ml_service_lane_b_west
+PASS  service lane is not on leg B ml_service_lane_b_west
+PASS  every docked building meets its lane ml_service_lane_b_west :: 4 joins
+PASS  service lane width is 6 m ml_service_lane_b_east
+PASS  service lane sits at 0.1 m ml_service_lane_b_east
+PASS  service lane stays inside the footprint ml_service_lane_b_east
+PASS  service lane does not cross leg B ml_service_lane_b_east
+PASS  service ramp run is 72 m ml_service_lane_b_east :: 72.00
+PASS  service ramp grade is 8.19 % ml_service_lane_b_east :: 8.1944
+PASS  service ramp climbs 0.1 to 6.0 m ml_service_lane_b_east
+PASS  service ramp stays inside the footprint ml_service_lane_b_east
+PASS  service lane is not on leg B ml_service_lane_b_east
+PASS  every docked building meets its lane ml_service_lane_b_east :: 12 joins
+PASS  recipe table covers every building :: 12 rows
+PASS  recipe id is a W3 kit id ml_two_level_west :: stepped_terrace
+PASS  recipe keeps a 0.1/6.0 m level pair ml_two_level_west
+PASS  recipe cost is positive ml_two_level_west
+PASS  recipe id is a W3 kit id ml_service_megablock :: perforated_megablock
+PASS  recipe keeps a 0.1/6.0 m level pair ml_service_megablock
+PASS  recipe cost is positive ml_service_megablock
+PASS  recipe id is a W3 kit id ml_two_level_podium :: recessed_service_base
+PASS  recipe keeps a 0.1/6.0 m level pair ml_two_level_podium
+PASS  recipe cost is positive ml_two_level_podium
+PASS  recipe id is a W3 kit id ml_crown_podium :: crescent_podium
+PASS  recipe keeps a 0.1/6.0 m level pair ml_crown_podium
+PASS  recipe cost is positive ml_crown_podium
+PASS  recipe id is a W3 kit id ml_terrace_perforated_west :: perforated_megablock
+PASS  recipe keeps a 0.1/6.0 m level pair ml_terrace_perforated_west
+PASS  recipe cost is positive ml_terrace_perforated_west
+PASS  recipe id is a W3 kit id ml_terrace_step_west :: stepped_terrace
+PASS  recipe keeps a 0.1/6.0 m level pair ml_terrace_step_west
+PASS  recipe cost is positive ml_terrace_step_west
+PASS  recipe id is a W3 kit id ml_terrace_block_west :: stepped_terrace
+PASS  recipe keeps a 0.1/6.0 m level pair ml_terrace_block_west
+PASS  recipe cost is positive ml_terrace_block_west
+PASS  recipe id is a W3 kit id ml_terrace_block_east :: stepped_terrace
+PASS  recipe keeps a 0.1/6.0 m level pair ml_terrace_block_east
+PASS  recipe cost is positive ml_terrace_block_east
+PASS  recipe id is a W3 kit id ml_crown_east :: crescent_podium
+PASS  recipe keeps a 0.1/6.0 m level pair ml_crown_east
+PASS  recipe cost is positive ml_crown_east
+PASS  recipe id is a W3 kit id ml_service_base_mid :: recessed_service_base
+PASS  recipe keeps a 0.1/6.0 m level pair ml_service_base_mid
+PASS  recipe cost is positive ml_service_base_mid
+PASS  recipe id is a W3 kit id ml_service_base_east :: recessed_service_base
+PASS  recipe keeps a 0.1/6.0 m level pair ml_service_base_east
+PASS  recipe cost is positive ml_service_base_east
+PASS  recipe id is a W3 kit id ml_terrace_arm :: stepped_terrace
+PASS  recipe keeps a 0.1/6.0 m level pair ml_terrace_arm
+PASS  recipe cost is positive ml_terrace_arm
+PASS  cost splits both footprint rectangles
+PASS  cost total buildings equals the building count
+PASS  cost high triangles equal the recipe sum
+PASS  cost HLOD triangles equal the recipe sum
+PASS  cost batches stay inside the 64-submission budget :: 9
+PASS  every parcel HLOD stays inside 1500 triangles
+PASS  cost rectangle A building count :: 4 vs 4
+PASS  cost rectangle A triangles sum
+PASS  cost rectangle B building count :: 8 vs 8
+PASS  cost rectangle B triangles sum
+PASS  drive route recorded
+PASS  drive route counts agree :: 5/5/5
+PASS  drive route starts at station 0
+PASS  drive route stations increase
+PASS  drive route stations equal measured distances :: max delta 0.000 m
+PASS  drive route stays inside the footprint
+PASS  drive route descends and climbs 5.9 m :: [6.0, 0.1, 0.1, 0.1, 6.0]
+PASS  drive route declares the engine skip
+PASS  metrics split both rectangles
+PASS  metrics rectangle A bounds
+PASS  rectangle A blank baseline recomputes
+PASS  rectangle A served baseline recomputes
+PASS  rectangle A metrics move the right way
+PASS  metrics rectangle B bounds
+PASS  rectangle B blank baseline recomputes
+PASS  rectangle B served baseline recomputes
+PASS  rectangle B metrics move the right way
+PASS  precision pose present backlit_low_angle
+PASS  precision pose present reverse_service
+PASS  precision pose present camera_height_walkthrough
+PASS  precision pose present signs_on
+PASS  precision pose present signs_off
+PASS  precision pose inside the footprint backlit_low_angle :: [370.0, 1.8, 292.0]
+PASS  precision pose is marked engine-skipped backlit_low_angle
+PASS  precision pose inside the footprint reverse_service :: [184.0, 1.8, 296.0]
+PASS  precision pose is marked engine-skipped reverse_service
+PASS  precision pose inside the footprint camera_height_walkthrough :: [32.0, 7.7, 340.0]
+PASS  precision pose is marked engine-skipped camera_height_walkthrough
+PASS  precision pose inside the footprint signs_on :: [370.0, 1.8, 292.0]
+PASS  precision pose is marked engine-skipped signs_on
+PASS  precision pose inside the footprint signs_off :: [370.0, 1.8, 292.0]
+PASS  precision pose is marked engine-skipped signs_off
+PASS  evidence file exists reference_log.md :: captures/v026/mid_levels/reference_log.md
+PASS  evidence file exists recipe_table.md :: captures/v026/mid_levels/recipe_table.md
+PASS  evidence file exists pose_manifest.md :: captures/v026/mid_levels/pose_manifest.md
+PASS  evidence file exists route_replay.md :: captures/v026/mid_levels/route_replay.md
+PASS  evidence file exists metrics.md :: captures/v026/mid_levels/metrics.md
+PASS  evidence file exists cost_table.md :: captures/v026/mid_levels/cost_table.md
+PASS  evidence file exists port_signature_diff.md :: captures/v026/mid_levels/port_signature_diff.md
+PASS  evidence file exists leg_b_proposal.md :: captures/v026/mid_levels/leg_b_proposal.md
+PASS  evidence file exists environment_skip.md :: captures/v026/mid_levels/environment_skip.md
+PASS  evidence file exists verify_output.txt :: captures/v026/mid_levels/verify_output.txt
+PASS  evidence file exists overlay_detail.svg :: captures/v026/mid_levels/overlay_detail.svg
+
+mid_levels: 793 checks, 0 failed

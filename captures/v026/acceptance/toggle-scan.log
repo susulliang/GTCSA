@@ -1,0 +1,8 @@
+binary=target/release/GTCSA sha256=3880fd943df5f1b3ec7b2a1554dbbbfb01bf65ac25e4cdd2d10e4aaeac667af0
+--district-off hits=0
+--district-rehearsal hits=0
+GTCSA_DISTRICT_OWNER_SELECTOR hits=0
+GTCSA_PILOT_BLOCK hits=0
+DistrictSelector::reject symbols=0
+DistrictSelector::set symbols=0
+pilot_enabled symbols=0

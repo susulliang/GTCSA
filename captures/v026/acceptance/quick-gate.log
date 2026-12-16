@@ -1,0 +1,75 @@
+bash: warning: setlocale: LC_ALL: cannot change locale (zh_CN.UTF-8): No such file or directory
+gate_quick: section 7 static checks (plan documents, vectors, formatting)
+   PASS     253 ms  python3 tools/build_hk_metamap.py --check
+   PASS     949 ms  python3 tools/build_hk_chunks.py --check
+   PASS     891 ms  python3 tools/validate_plan_v026.py
+   PASS     329 ms  python3 tools/export_plan_v026_svg.py --check
+   PASS    1515 ms  cargo fmt --all -- --check
+
+gate_quick: GTCSA incremental gate (manifest: tools/gate_quick_tests.txt)
+gate_quick: building the workspace test binaries once
+[1m[92m    Finished[0m `test` profile [unoptimized + debuginfo] target(s) in 8.45s
+
+  GTCSA                  bin:GTCSA      runtime_paths::tests::                                                     6/  6     43 ms  ok
+  GTCSA                  bin:GTCSA      character_load_resolves_from_packaged_layout                               1/  1    140 ms  ok
+  GTCSA                  bin:GTCSA      preflight_reports_every_shipped_character_asset                            1/  1     75 ms  ok
+  GTCSA                  bin:GTCSA      preflight_lists_per_file_failures_when_the_bundle_is_incomplete            1/  1     86 ms  ok
+  GTCSA                  bin:GTCSA      player_rig_is_never_none_with_shipped_assets                               1/  1     47 ms  ok
+  GTCSA                  bin:GTCSA      character_rig::tests::                                                    11/ 11  12677 ms  ok
+  GTCSA                  bin:GTCSA      character_custom::attachments::tests::                                     7/  7     82 ms  ok
+  GTCSA                  bin:GTCSA      bake_is_deterministic_per_appearance                                       1/  1     49 ms  ok
+  GTCSA                  bin:GTCSA      orm_channels_stay_in_range_and_follow_the_material_family                  1/  1     27 ms  ok
+  GTCSA                  bin:GTCSA      selectors_repaint_the_matching_tiles_only                                  1/  1     62 ms  ok
+  GTCSA                  bin:GTCSA      palette_tables_cover_every_selector_value                                  1/  1    158 ms  ok
+  GTCSA                  bin:GTCSA      build_presets_keep_standard_identity_and_scale_the_socket                  1/  1     20 ms  ok
+  GTCSA                  bin:GTCSA      authored_glb_heights_and_17_bone_contract_are_unchanged                    1/  1     66 ms  ok
+  GTCSA                  bin:GTCSA      vehicles::registry::tests::                                               21/ 21+1  27932 ms  ok
+  GTCSA                  bin:GTCSA      vehicles::tests::                                                         21/ 21    822 ms  ok
+  GTCSA                  bin:GTCSA      gta_mode_starts_with_420_hp_and_420_armor                                  1/  1     24 ms  ok
+  GTCSA                  bin:GTCSA      gta_respawn_restores_420_armor                                             1/  1     21 ms  ok
+  GTCSA                  bin:GTCSA      damage_absorbs_through_420_armor                                           1/  1     23 ms  ok
+  GTCSA                  bin:GTCSA      hp_and_armor_are_run_state_and_are_never_persisted                         1/  1     24 ms  ok
+  GTCSA                  bin:GTCSA      bomb_mode_keeps_100_hp                                                     1/  1     22 ms  ok
+  GTCSA                  bin:GTCSA      gta_persist::tests::                                                       3/  3     26 ms  ok
+  GTCSA                  bin:GTCSA      test_health_override_scales_body_and_survives_respawn                      1/  1     21 ms  ok
+  GTCSA                  bin:GTCSA      city_chunks::district_plan::tests::                                       32/ 32  11925 ms  ok
+  GTCSA                  bin:GTCSA      city_chunks::pilot::tests::                                                8/  8     50 ms  ok
+  GTCSA                  bin:GTCSA      city_chunks::kit_w3::tests::                                               6/  6     48 ms  ok
+  GTCSA                  bin:GTCSA      metamap::                                                                 57/ 57  13556 ms  ok
+  GTCSA                  bin:GTCSA      lane_graph::                                                              11/ 11   4032 ms  ok
+  GTCSA                  bin:GTCSA      city_document_is_a_contiguous_ten_by_six_chunk_grid                        1/  1     38 ms  ok
+  GTCSA                  bin:GTCSA      hero_block_rows_are_byte_identical_to_the_shipped_fixture                  1/  1     36 ms  ok
+  GTCSA                  bin:GTCSA      v022_gta_anchors_resolve_inside_the_city                                   1/  1   3877 ms  ok
+  GTCSA                  bin:GTCSA      hero_playable_bounds_are_untouched_and_smaller_than_the_city               1/  1     22 ms  ok
+  GTCSA                  bin:GTCSA      city_chunk_lookups_serve_the_streaming_layer                               1/  1     35 ms  ok
+  GTCSA                  bin:GTCSA      chunk_coverage_is_sixty_chunks_with_no_gaps                                1/  1   4129 ms  ok
+  GTCSA                  bin:GTCSA      every_v021_and_v022_anchor_still_resolves                                  1/  1   3842 ms  ok
+  GTCSA                  bin:GTCSA      hero_chunks_own_no_generated_geometry_and_keep_their_authored_anchors      1/  1   4106 ms  ok
+  GTCSA                  bin:GTCSA      lod1_decimation_keeps_the_chunk_inside_its_footprint                       1/  1   4173 ms  ok
+  GTCSA                  bin:GTCSA      map_hk_cyberpunk::v022_gta_anchors::tests::anchor_ids_are_unique           1/  1   3940 ms  ok
+  GTCSA                  bin:GTCSA      map_hk_cyberpunk::v022_gta_anchors::tests::anchors_are_inside_playable_bounds   1/  1   4005 ms  ok
+  GTCSA                  bin:GTCSA      anchors_sit_on_known_walkable_floor_levels                                 1/  1   3884 ms  ok
+  GTCSA                  bin:GTCSA      lookup_apis_resolve_every_category                                         1/  1   3878 ms  ok
+  GTCSA                  bin:GTCSA      gta_spawn_is_the_storefront_pavement_not_the_ct_plaza                      1/  1     23 ms  ok
+  GTCSA                  bin:GTCSA      intersections_are_trimmed_instead_of_overlapped                            1/  1     21 ms  ok
+  GTCSA                  bin:GTCSA      section_heights_and_ground_query_agree_with_every_collider                 1/  1     22 ms  ok
+  GTCSA                  bin:GTCSA      bridge_is_a_separate_layer_over_the_street                                 1/  1     28 ms  ok
+  GTCSA                  bin:GTCSA      editor::tests::                                                           10/ 10     24 ms  ok
+  engine_render          lib            renderer::tests::                                                          2/  2     17 ms  ok
+  engine_render          lib            quality::tests::default_preset_is_standard                                 1/  1     16 ms  ok
+  engine_render          lib            quality::tests::preset_table_matches_design_spec                           1/  1     16 ms  ok
+  engine_render          lib            quality::tests::clamping_rejects_out_of_range_values                       1/  1     21 ms  ok
+  engine_render          lib            quality::tests::hot_swap_diff_targets_the_right_subsystems                 1/  1     17 ms  ok
+  engine_render          lib            context::tests::                                                           1/  1    133 ms  ok
+  engine_render          test:flat      (all)                                                                      3/  3    110 ms  ok  [3 env-skipped]
+
+gate_quick: selected 233 executed tests (manifest expects at least 236) = 30.4% of the 766-test runnable full suite
+gate_quick: 1 selected test(s) reported as ignored (never counted as passed); full suite discovers 767 tests, 1 of them ignored
+gate_quick: 3 selected test(s) environment-skipped, never counted as passed:
+            engine_render          skip flat_pipeline_creates_on_software_adapter: no software adapter
+            engine_render          skip flat_path_has_no_shadow_or_gi_bindings: no software adapter
+            engine_render          skip flat_scene_lavapipe_capture: no software adapter
+gate_quick: PASS
+gate_quick: deferred to tools/gate_full.sh: python3 -m unittest discover -s tools/tests,
+            cargo test --workspace, cargo check --workspace --all-targets,
+            cargo build --locked --release, the double regeneration and the packaged run

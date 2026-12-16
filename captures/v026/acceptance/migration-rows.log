@@ -1,0 +1,5 @@
+rows=404 unique=403 status={'direct': 400, 'moved': 2, 'retired': 1, 'alias': 1}
+v023/lot/-2,-1/0 | moved | None | frontage edge re-cut against the revised Des Voeux centreline
+v023/lot/-2,-1/1 | moved | None | frontage edge re-cut against the revised Des Voeux centreline
+v023/parked/028 | retired | v024/slot/des_voeux_bay_0 | kerb realigned for the revised Des Voeux corridor; bay replaced by a published lay-by
+city_sheung_wan_market | alias | v024/stop/sheung_wan_market_junction | the stop moves onto the published junction lane so traffic and police route by the compiled graph

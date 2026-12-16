@@ -1,0 +1,28 @@
+== generator determinism
+wrote docs/v0.2.6-w4-migration-report.md
+wrote captures/v026/w4/ledger-summary.json
+wrote captures/v026/w4/dispositions.csv
+ledger rows=100 kinds=12 unresolved=0 deferred=2 dispositions=4
+no generated drift
+
+== fixture ledger
+rows 404 unique 403 status {'direct': 400, 'moved': 2, 'retired': 1, 'alias': 1}
+v023/lot/-2,-1/0 -> moved -> None
+v023/lot/-2,-1/1 -> moved -> None
+v023/parked/028 -> retired -> v024/slot/des_voeux_bay_0
+city_sheung_wan_market -> alias -> v024/stop/sheung_wan_market_junction
+
+== licence doc
+16:(`assets/vehicles/bearcat/`) are **not cleared for a public asset release**.
+21:an unsourced "team-supplied free models under a CC license" line; that is a claim,
+23:does **not** choose one.
+104:- **Licence statement:** "team-supplied free model, CC license; exact
+123:- **Licence statement:** "team-supplied free model, CC license; exact
+ README.md                           |   2 +-
+ assets/ASSETS_LICENSES.md           |  49 ++++---
+ docs/v0.2.6-asset-licence-status.md | 255 ++++++++++++++++++++++++++++++++++++
+ 3 files changed, 286 insertions(+), 20 deletions(-)
+
+== version/tags
+12:version = "0.2.5"
+tags_at_head=0

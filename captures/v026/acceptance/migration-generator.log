@@ -1,0 +1,5 @@
+wrote docs/v0.2.6-w4-migration-report.md
+wrote captures/v026/w4/ledger-summary.json
+wrote captures/v026/w4/dispositions.csv
+ledger rows=100 kinds=12 unresolved=0 deferred=2 dispositions=4
+no drift
