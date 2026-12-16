@@ -1,0 +1,6 @@
+captures/v026/central/handoff/v026-w3-d2-central.bundle is okay
+The bundle contains this ref:
+ee7235393844773beaaf5c526e88f977640c7e0c refs/heads/v026/w3-d2-central
+The bundle requires this ref:
+5d4e42f47e202809594ef758c18589cfd44e5682 
+The bundle uses this hash algorithm: sha1
