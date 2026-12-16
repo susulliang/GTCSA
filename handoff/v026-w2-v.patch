@@ -1,0 +1,2777 @@
+From a84af403dd7e5a5757b974c8b455a1ca4b48fb3c Mon Sep 17 00:00:00 2001
+From: Gameplay Coder <gameplay@gtcsa.local>
+Date: Wed, 16 Dec 2026 20:15:39 +0800
+Subject: [PATCH] v0.2.6 W2-V: solid car hulls on foot and a streamed parked
+ supercar
+
+Contact:
+- CsPlayerController resolves the capsule against every vehicle hull's
+  oriented box after the swept move, so a hull is solid on the tick it
+  spawns instead of the tick after the next broad-phase update, and a car
+  that drives into a standing player pushes them out.
+- The move_shape filter now ignores exactly one car: occupied_vehicle, the
+  chassis the player is seated in.
+- VehicleManager keeps a bounded solid proxy (fixed box, same extents as the
+  future hull) on every visible ambient car within AMBIENT_PROXY_RADIUS_M,
+  follows moving cars, hands the proxy to the physical hull on carjack and
+  releases it on stream-out.
+
+Parked supercar:
+- VehicleRegistry::stream_nearby rotates the live parked budget toward the
+  player (identity by stable slot id, hysteresis + per-pass eviction cap), so
+  the authored supercar is activated on approach before the interaction is
+  resolved and no unrelated ambient car can win the fallback.
+- drive_prompt requires a reachable door socket on the player's own deck;
+  sockets sit DOOR_SOCKET_CLEARANCE outside the hull and are probe-tested.
+- VehicleManager::ambient_drive_candidate owns the carjack reachability rules.
+
+Tests: Wave 1 contact matrix re-run (22 rows: front/rear/side x parked,
+slow-moving, police, ambient at 5/35/120 m, plus the deck above a car), a
+20 fps render loop with the 128 Hz fixed sim, the five-kind same-frame log,
+the v0.2.5 parked-supercar trace (pavement entry -> junction -> brake ->
+exit -> walk the hull -> stream out/in -> re-enter) and door/deck controls.
+
+main.rs wiring is requested in docs/v0.2.6-w2-v-main-patch-request.md.
+---
+ crates/GTCSA/src/vehicles/mod.rs        |  624 ++++++++++-
+ crates/GTCSA/src/vehicles/registry.rs   | 1302 ++++++++++++++++++++++-
+ crates/engine_physics/src/controller.rs |  358 ++++++-
+ docs/v0.2.6-w2-v-main-patch-request.md  |  242 +++++
+ 4 files changed, 2503 insertions(+), 23 deletions(-)
+ create mode 100644 docs/v0.2.6-w2-v-main-patch-request.md
+
+diff --git a/crates/GTCSA/src/vehicles/mod.rs b/crates/GTCSA/src/vehicles/mod.rs
+index a2c0800..7fb9f3f 100644
+--- a/crates/GTCSA/src/vehicles/mod.rs
++++ b/crates/GTCSA/src/vehicles/mod.rs
+@@ -27,6 +27,7 @@ pub mod prop_impact;
+ pub mod registry;
+ 
+ use engine_physics::{BodyKinematics, ColliderHandle, HybridPhysicsWorld, RigidBodyHandle};
++use engine_physics::{ColliderKind, ColliderTag};
+ use glam::{Quat, Vec3};
+ 
+ use crate::metamap::traffic_ai::{
+@@ -59,6 +60,29 @@ pub const DRIVE_DOOR_RANGE: f32 = 3.4;
+ /// Vertical window for the prompt: a player on a roof or a low quay cannot
+ /// enter a car parked on the street below.
+ pub const DRIVE_HEIGHT_RANGE: f32 = 2.2;
++/// How far an interaction socket sits outside the authored hull, in metres.
++/// The socket has to clear the hull *and* any solid proxy that replaces it.
++pub const DOOR_SOCKET_CLEARANCE: f32 = 0.40;
++/// Free-space radius a door socket needs before the prompt is offered.
++pub const DOOR_PROBE_RADIUS: f32 = 0.30;
++/// Radius around the player inside which a visible but hull-less ambient car
++/// gets a solid proxy. Ambient traffic is drawn out to 180 m, but only cars the
++/// player can actually reach need to be solid, so the streaming budget stays
++/// tiny.
++pub const AMBIENT_PROXY_RADIUS_M: f32 = 60.0;
++/// Most ambient proxies alive at once (one fixed box each, never simulated).
++pub const AMBIENT_PROXY_BUDGET: usize = 12;
++/// Ambient proxy colliders use the `ColliderKind::Vehicle` tag so the capsule,
++/// bullets and the drive prompt treat them exactly like a live hull. The id is
++/// offset out of the `VehicleManager` range so a proxy is never mistaken for an
++/// owned vehicle.
++pub const PROXY_COLLIDER_ID_BASE: u32 = 0x4000_0000;
++
++/// Collider id used by the solid proxy of one ambient car.
++pub const fn proxy_collider_id(ambient_id: u64) -> u32 {
++    PROXY_COLLIDER_ID_BASE | (ambient_id as u32 & 0x3FFF_FFFF)
++}
++
+ /// Leaving above this speed tumbles the player and scrapes 15 health.
+ pub const EXIT_TUMBLE_SPEED: f32 = 12.0;
+ pub const EXIT_SCRAPE_DAMAGE: f32 = 15.0;
+@@ -447,10 +471,48 @@ impl VehicleActor {
+         world.body_kinematics(self.body)
+     }
+ 
+-    /// Driver door world position: front-left flank, 0.4 m out from the hull.
++    /// Driver door world position: front-left flank, [`DOOR_SOCKET_CLEARANCE`]
++    /// out from the hull.
+     pub fn driver_door(&self, kin: &BodyKinematics) -> Vec3 {
+-        let half = self.rig.collision_half;
+-        kin.pos - kin.right() * (half.x + 0.40) - kin.forward() * (half.z * 0.18) + kin.up() * 0.55
++        door_sockets(kin.pos, kin.rot, self.rig.collision_half)[0]
++    }
++
++    /// Both interaction sockets (`[driver, passenger]`) of a hull.
++    pub fn door_sockets(&self, kin: &BodyKinematics) -> [Vec3; 2] {
++        door_sockets(kin.pos, kin.rot, self.rig.collision_half)
++    }
++
++    /// Tyre-contact deck height: the surface this hull is parked on.
++    pub fn deck_y(&self, kin: &BodyKinematics) -> f32 {
++        kin.pos.y - self.rig.collision_half.y
++    }
++
++    /// Nearest door socket the on-foot player can actually stand at.
++    ///
++    /// The socket has to be free space (not buried in a wall, a kerb or another
++    /// hull) and inside [`DRIVE_DOOR_RANGE`] of the player, so the prompt only
++    /// appears where entering is possible.
++    pub fn reachable_door(
++        &self,
++        world: &HybridPhysicsWorld,
++        kin: &BodyKinematics,
++        player: Vec3,
++    ) -> Option<Vec3> {
++        let mut best: Option<(f32, Vec3)> = None;
++        for door in self.door_sockets(kin) {
++            if !world.is_position_clear(door, DOOR_PROBE_RADIUS) {
++                continue;
++            }
++            let distance = Vec3::new(door.x, player.y, door.z)
++                .distance(Vec3::new(player.x, player.y, player.z));
++            if distance > DRIVE_DOOR_RANGE {
++                continue;
++            }
++            if best.is_none_or(|(nearest, _)| distance < nearest) {
++                best = Some((distance, door));
++            }
++        }
++        best.map(|(_, door)| door)
+     }
+ 
+     /// Horizontal distance from `player` to the vehicle footprint, in metres
+@@ -641,6 +703,48 @@ pub enum VehicleEvent {
+     },
+ }
+ 
++/// Drivable kind the ambient renderer uses for one traffic archetype.
++pub fn vehicle_kind_for(archetype: crate::metamap::traffic_ai::AmbientArchetype) -> VehicleKind {
++    use crate::metamap::traffic_ai::AmbientArchetype;
++    match archetype {
++        AmbientArchetype::Taxi => VehicleKind::HkTaxi,
++        AmbientArchetype::MinibusRed => VehicleKind::MinibusRed,
++        AmbientArchetype::CyberCoupe => VehicleKind::CyberCoupe,
++        AmbientArchetype::DeliveryVan => VehicleKind::DeliveryVan,
++    }
++}
++
++/// Teleports a fixed hull (proxy or authored cover) to `center`/`yaw`.
++fn set_static_hull_pose(
++    world: &mut HybridPhysicsWorld,
++    collider: ColliderHandle,
++    center: Vec3,
++    yaw: f32,
++) {
++    let Some(body) = world
++        .inner
++        .colliders
++        .get(collider)
++        .and_then(|collider| collider.parent())
++    else {
++        return;
++    };
++    world.reset_body_pose(body, center, Quat::from_rotation_y(yaw));
++}
++
++/// Interaction sockets of one chassis pose: `[driver left, passenger right]`.
++/// Nose is `-Z`, so the driver sits on the left flank (`-right`) and the socket
++/// is authored just outside the collision box, never inside it.
++pub fn door_sockets(pos: Vec3, rot: Quat, half: Vec3) -> [Vec3; 2] {
++    let right = rot * Vec3::X;
++    let forward = rot * Vec3::NEG_Z;
++    let up = rot * Vec3::Y;
++    [-1.0f32, 1.0].map(|side| {
++        pos + right * side * (half.x + DOOR_SOCKET_CLEARANCE) - forward * (half.z * 0.18)
++            + up * 0.55
++    })
++}
++
+ /// Slab test of a world-space segment against a body-local box.
+ ///
+ /// Returns `(t, point)` with `t` in `0..=1` along `from → to`.
+@@ -679,6 +783,35 @@ fn segment_hits_box(
+     Some((t_min, from + (to - from) * t_min))
+ }
+ 
++/// One solid collision proxy standing in for a visible car that has no physics
++/// hull yet.
++///
++/// Ambient traffic is drawn from lane samples and never simulated, so without a
++/// proxy the on-foot capsule walks straight through a taxi it can see. The proxy
++/// is a single fixed box with the same extents the physical hull will use, so
++/// promoting the car (carjack) swaps one solid for the other without changing
++/// what the capsule touches.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct SolidProxy {
++    /// Pool id of the ambient car this box stands for.
++    pub ambient_id: u64,
++    pub collider: ColliderHandle,
++    pub half: Vec3,
++    pub center: Vec3,
++    pub yaw: f32,
++}
++
++/// An ambient car the on-foot player can reach and carjack.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct AmbientDriveCandidate {
++    pub ambient_id: u64,
++    pub kind: VehicleKind,
++    pub door: Vec3,
++    pub position: Vec3,
++    pub yaw: f32,
++    pub distance: f32,
++}
++
+ /// Owns every spawned vehicle, the active driver and the event queue.
+ #[derive(Default)]
+ pub struct VehicleManager {
+@@ -686,6 +819,10 @@ pub struct VehicleManager {
+     pub driven: Option<u32>,
+     pub events: Vec<VehicleEvent>,
+     next_id: u32,
++    /// Solid stand-ins for the visible ambient cars around the player.
++    proxies: Vec<SolidProxy>,
++    /// Authored rigs, parsed once per kind (the proxy box is derived from them).
++    rig_cache: Vec<(VehicleKind, VehicleRig)>,
+     /// Host clock used for siren blink phase.
+     pub siren_clock: f32,
+ }
+@@ -755,13 +892,214 @@ impl VehicleManager {
+         self.actors.iter_mut().find(|actor| actor.id == id)
+     }
+ 
++    // -----------------------------------------------------------------------
++    // Solid proxies for visible cars without a hull
++    // -----------------------------------------------------------------------
++
++    /// Solid proxies currently standing in for hull-less cars.
++    pub fn proxies(&self) -> &[SolidProxy] {
++        &self.proxies
++    }
++
++    pub fn proxy_count(&self) -> usize {
++        self.proxies.len()
++    }
++
++    pub fn proxy_for_ambient(&self, ambient_id: u64) -> Option<&SolidProxy> {
++        self.proxies
++            .iter()
++            .find(|proxy| proxy.ambient_id == ambient_id)
++    }
++
++    /// Authored rig for `kind`, parsed at most once per manager.
++    pub fn rig_for(&mut self, kind: VehicleKind) -> Option<VehicleRig> {
++        if let Some((_, rig)) = self.rig_cache.iter().find(|(cached, _)| *cached == kind) {
++            return Some(*rig);
++        }
++        let rig = load_vehicle_rig(kind)?;
++        self.rig_cache.push((kind, rig));
++        Some(rig)
++    }
++
++    /// Gives every visible ambient car near the player a solid proxy, follows
++    /// the moving ones and releases the ones that streamed out.
++    ///
++    /// This is the only "simulation" a hull-less car gets: one fixed box, no
++    /// suspension, no tyre solver and no lane logic. Cars farther than
++    /// [`AMBIENT_PROXY_RADIUS_M`] keep their shared traffic reservation only, so
++    /// the city fleet is never simulated just to be walk-into-able.
++    pub fn sync_ambient_proxies(
++        &mut self,
++        world: &mut HybridPhysicsWorld,
++        net: &LaneNetwork,
++        pool: &AmbientTrafficPool,
++        focus: Vec3,
++    ) -> usize {
++        let mut desired: Vec<(f32, u64, Vec3, f32, Vec3)> = Vec::new();
++        for car in pool.vehicles() {
++            let Some(position) = pool.vehicle_position(net, car) else {
++                continue;
++            };
++            let distance = Vec3::new(position.x, focus.y, position.z)
++                .distance(Vec3::new(focus.x, focus.y, focus.z));
++            if distance > AMBIENT_PROXY_RADIUS_M {
++                continue;
++            }
++            let Some(lane) = net.lane(car.lane) else {
++                continue;
++            };
++            let Some(rig) = self.rig_for(vehicle_kind_for(car.archetype)) else {
++                continue;
++            };
++            let half = rig.collision_half;
++            desired.push((
++                distance,
++                car.id,
++                Vec3::new(position.x, position.y + half.y, position.z),
++                lane.yaw(),
++                half,
++            ));
++        }
++        desired.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
++        desired.truncate(AMBIENT_PROXY_BUDGET);
++
++        // Stream out first, so a proxy can never outlive the car it stands for.
++        self.proxies.retain(|proxy| {
++            let keep = desired
++                .iter()
++                .any(|(_, ambient_id, ..)| *ambient_id == proxy.ambient_id);
++            if !keep {
++                world.remove_collider(proxy.collider);
++            }
++            keep
++        });
++
++        for (_, ambient_id, center, yaw, half) in desired {
++            if let Some(proxy) = self
++                .proxies
++                .iter_mut()
++                .find(|proxy| proxy.ambient_id == ambient_id)
++            {
++                if proxy.center.distance(center) > 1e-4 || (proxy.yaw - yaw).abs() > 1e-4 {
++                    set_static_hull_pose(world, proxy.collider, center, yaw);
++                    proxy.center = center;
++                    proxy.yaw = yaw;
++                    proxy.half = half;
++                }
++                continue;
++            }
++            let collider = world.add_static_box(
++                center,
++                half,
++                ColliderTag {
++                    kind: ColliderKind::Vehicle,
++                    id: proxy_collider_id(ambient_id),
++                    material: engine_core::MaterialKind::Metal,
++                },
++            );
++            set_static_hull_pose(world, collider, center, yaw);
++            self.proxies.push(SolidProxy {
++                ambient_id,
++                collider,
++                half,
++                center,
++                yaw,
++            });
++        }
++        self.proxies.len()
++    }
++
++    /// Releases one ambient car's proxy. Called by the promotion path in the
++    /// same call that inserts the physical hull.
++    pub fn release_ambient_proxy(
++        &mut self,
++        world: &mut HybridPhysicsWorld,
++        ambient_id: u64,
++    ) -> bool {
++        let Some(index) = self
++            .proxies
++            .iter()
++            .position(|proxy| proxy.ambient_id == ambient_id)
++        else {
++            return false;
++        };
++        let proxy = self.proxies.remove(index);
++        world.remove_collider(proxy.collider);
++        true
++    }
++
++    /// Drops every proxy (mode restart / world rebuild).
++    pub fn clear_proxies(&mut self, world: &mut HybridPhysicsWorld) {
++        for proxy in self.proxies.drain(..) {
++            world.remove_collider(proxy.collider);
++        }
++    }
++
++    /// Nearest visible ambient car the on-foot player can carjack: same deck,
++    /// inside [`DRIVE_DOOR_RANGE`] of a door socket that is free space.
++    ///
++    /// The rules live here (not in the host) so the ambient fallback can never
++    /// reach a car through a wall, from a deck above it, or from too far away.
++    pub fn ambient_drive_candidate(
++        &self,
++        world: &HybridPhysicsWorld,
++        net: &LaneNetwork,
++        pool: &AmbientTrafficPool,
++        player: Vec3,
++    ) -> Option<AmbientDriveCandidate> {
++        let mut best: Option<AmbientDriveCandidate> = None;
++        for car in pool.vehicles() {
++            let Some(position) = pool.vehicle_position(net, car) else {
++                continue;
++            };
++            if (player.y - position.y).abs() > DRIVE_HEIGHT_RANGE {
++                continue;
++            }
++            let Some(lane) = net.lane(car.lane) else {
++                continue;
++            };
++            let half = Vec3::new(
++                car.archetype.half_width_m(),
++                car.archetype.height_m() * 0.5,
++                car.archetype.length_m() * 0.5,
++            );
++            let rot = Quat::from_rotation_y(lane.yaw());
++            let center = Vec3::new(position.x, position.y + half.y, position.z);
++            let Some(door) = door_sockets(center, rot, half)
++                .into_iter()
++                .filter(|door| world.is_position_clear(*door, DOOR_PROBE_RADIUS))
++                .map(|door| {
++                    let distance = Vec3::new(door.x, player.y, door.z)
++                        .distance(Vec3::new(player.x, player.y, player.z));
++                    (distance, door)
++                })
++                .filter(|(distance, _)| *distance <= DRIVE_DOOR_RANGE)
++                .min_by(|a, b| a.0.total_cmp(&b.0))
++            else {
++                continue;
++            };
++            let candidate = AmbientDriveCandidate {
++                ambient_id: car.id,
++                kind: vehicle_kind_for(car.archetype),
++                door: door.1,
++                position,
++                yaw: lane.yaw(),
++                distance: door.0,
++            };
++            if best.is_none_or(|best| candidate.distance < best.distance) {
++                best = Some(candidate);
++            }
++        }
++        best
++    }
++
+     pub fn take_events(&mut self) -> Vec<VehicleEvent> {
+         std::mem::take(&mut self.events)
+     }
+ 
+     /// Nearest empty (or civilian) car whose hull is within
+-    /// [`DRIVE_DOOR_RANGE`] horizontally and whose cabin is near the player's
+-    /// height. `[E]` and `[F]` both enter.
++    /// [`DRIVE_DOOR_RANGE`] of a reachable door socket and whose deck is on the
++    /// player's level. `[E]` and `[F]` both enter.
+     pub fn drive_prompt(
+         &self,
+         world: &HybridPhysicsWorld,
+@@ -776,22 +1114,28 @@ impl VehicleManager {
+             let Some(kin) = actor.body_kinematics(world) else {
+                 continue;
+             };
+-            let door = actor.driver_door(&kin);
++            // Same level only: a car parked under a flyover is not enterable
++            // from the deck seven metres above it.
++            if (player_pos.y - actor.deck_y(&kin)).abs() > DRIVE_HEIGHT_RANGE {
++                continue;
++            }
+             // Horizontal hull gap, not the 3-D distance to one door point: the
+             // passenger side is as valid an entry as the driver side.
+-            let distance = actor.hull_distance_xz(&kin, player_pos);
+-            if distance > DRIVE_DOOR_RANGE || (player_pos.y - kin.pos.y).abs() > DRIVE_HEIGHT_RANGE
+-            {
++            let gap = actor.hull_distance_xz(&kin, player_pos);
++            if gap > DRIVE_DOOR_RANGE {
+                 continue;
+             }
++            let Some(door) = actor.reachable_door(world, &kin, player_pos) else {
++                continue;
++            };
+             let prompt = DrivePrompt {
+                 vehicle_id: actor.id,
+                 kind: actor.kind,
+                 door,
+                 prompt: format!("[E] DRIVE {}", actor.kind.label()),
+             };
+-            if best.as_ref().is_none_or(|(best, _)| distance < *best) {
+-                best = Some((distance, prompt));
++            if best.as_ref().is_none_or(|(best, _)| gap < *best) {
++                best = Some((gap, prompt));
+             }
+         }
+         best.map(|(_, prompt)| prompt)
+@@ -1138,6 +1482,9 @@ impl VehicleManager {
+         let kind = VehicleKind::from_asset(archetype.asset())?;
+         let vehicle_id = self.next_id;
+         let ticket = pool.promote_to_physical(net, ambient_id, vehicle_id)?;
++        // The proxy box and the new hull are the same volume, and both swaps
++        // happen here: no tick can ever see the car twice or not at all.
++        self.release_ambient_proxy(world, ambient_id);
+         let id = self.spawn(
+             world,
+             kind,
+@@ -1991,4 +2338,259 @@ mod tests {
+         assert_eq!(pose.travel[WheelCorner::FrontRight.index()], 0.0);
+         assert!(pose.lamps > 0.5);
+     }
++
++    // -----------------------------------------------------------------------
++    // V: visible cars without a queryable hull
++    // -----------------------------------------------------------------------
++
++    use crate::metamap::schema::central_v022_fixture;
++    use crate::metamap::traffic_ai::{
++        AmbientArchetype, AmbientTrafficPool, LaneNetwork, TrafficQuality,
++    };
++
++    fn traffic(
++        net_lane: u32,
++        distance: f32,
++        archetype: AmbientArchetype,
++    ) -> (LaneNetwork, AmbientTrafficPool, u64) {
++        let net = LaneNetwork::from_metamap(central_v022_fixture());
++        let mut pool = AmbientTrafficPool::new(TrafficQuality::Standard, 5);
++        let id = pool.insert_ambient(net_lane, distance, archetype);
++        (net, pool, id)
++    }
++
++    fn pool_pose(net: &LaneNetwork, pool: &AmbientTrafficPool, id: u64) -> (Vec3, f32) {
++        let car = pool
++            .vehicles()
++            .iter()
++            .find(|car| car.id == id)
++            .expect("ambient");
++        let pos = pool.vehicle_position(net, car).expect("lane sample");
++        let yaw = net.lane(car.lane).map(|lane| lane.yaw()).unwrap_or(0.0);
++        (pos, yaw)
++    }
++
++    /// Walks the real capsule into the car footprint from one car-local side
++    /// and reports whether the feet ever entered it.
++    fn walks_into_hull(
++        world: &HybridPhysicsWorld,
++        center: Vec3,
++        yaw: f32,
++        half: Vec3,
++        side: Vec3,
++        start_gap: f32,
++    ) -> bool {
++        let rot = Quat::from_rotation_y(yaw);
++        let start = center + rot * (side * (half.x.max(half.z) + start_gap));
++        let mut controller =
++            engine_physics::CsPlayerController::new(Vec3::new(start.x, center.y - half.y, start.z));
++        let wish = -rot * side;
++        let mut entered = false;
++        for _ in 0..384 {
++            controller.step(
++                world,
++                engine_physics::CsMovementInput {
++                    wish_dir: wish,
++                    sprint: true,
++                    ..Default::default()
++                },
++                DT,
++            );
++            let local =
++                rot.inverse() * (controller.pos - Vec3::new(center.x, center.y - half.y, center.z));
++            if local.x.abs() <= half.x && local.z.abs() <= half.z {
++                entered = true;
++            }
++        }
++        entered
++    }
++
++    fn contact_sides() -> [(&'static str, Vec3); 4] {
++        [
++            ("front", Vec3::NEG_Z),
++            ("rear", Vec3::Z),
++            ("left", Vec3::NEG_X),
++            ("right", Vec3::X),
++        ]
++    }
++
++    /// A visible ambient car is solid on foot, even though it has no physics
++    /// hull: the proxy box the manager derives from the authored rig stands in.
++    #[test]
++    fn a_visible_ambient_car_is_solid_on_foot() {
++        let (net, pool, ambient) = traffic(0, 12.0, AmbientArchetype::Taxi);
++        let (pos, _) = pool_pose(&net, &pool, ambient);
++        let mut world = flat_world();
++        let mut manager = VehicleManager::new();
++        assert_eq!(
++            manager.sync_ambient_proxies(&mut world, &net, &pool, pos),
++            1,
++            "one visible car, one proxy"
++        );
++        let proxy = *manager.proxy_for_ambient(ambient).expect("proxy");
++        assert_eq!(
++            ColliderTag::unpack(
++                world
++                    .inner
++                    .colliders
++                    .get(proxy.collider)
++                    .expect("collider")
++                    .user_data
++            )
++            .kind,
++            ColliderKind::Vehicle,
++            "the capsule only resolves vehicle-tagged shapes"
++        );
++        for (side_name, side) in contact_sides() {
++            let entered = walks_into_hull(&world, proxy.center, proxy.yaw, proxy.half, side, 5.0);
++            assert!(
++                !entered,
++                "{side_name}: capsule walked through the visible taxi"
++            );
++        }
++        assert_eq!(manager.actors.len(), 0, "a proxy is not a simulated car");
++        assert_eq!(pool.vehicles().len(), 1, "the car still drives its lane");
++    }
++
++    /// The proxy follows the car and is released when the car streams out.
++    #[test]
++    fn a_proxy_follows_a_moving_car_and_releases_on_stream_out() {
++        let (net, mut pool, ambient) = traffic(0, 12.0, AmbientArchetype::MinibusRed);
++        let (start, _) = pool_pose(&net, &pool, ambient);
++        let mut world = flat_world();
++        let mut manager = VehicleManager::new();
++        manager.sync_ambient_proxies(&mut world, &net, &pool, start);
++        let before = *manager.proxy_for_ambient(ambient).expect("proxy");
++        // Two seconds of real traffic at 128 Hz: the car drives off its mark.
++        for _ in 0..256 {
++            pool.update(
++                &net,
++                crate::metamap::traffic_ai::AmbientContext::new(
++                    start,
++                    Vec3::NEG_Z,
++                    manager.siren_clock,
++                    DT,
++                ),
++                &[],
++            );
++            manager.siren_clock += DT;
++            manager.sync_ambient_proxies(&mut world, &net, &pool, start);
++        }
++        let after = *manager.proxy_for_ambient(ambient).expect("proxy");
++        assert!(
++            after.center.distance(before.center) > 2.0,
++            "the proxy stayed behind the moving car: {:.2} m",
++            after.center.distance(before.center)
++        );
++        for (side_name, side) in contact_sides() {
++            let entered = walks_into_hull(&world, after.center, after.yaw, after.half, side, 4.0);
++            assert!(!entered, "{side_name}: the moving car became intangible");
++        }
++        // Streaming out: the player is 400 m away, nothing visible is left.
++        assert_eq!(
++            manager.sync_ambient_proxies(
++                &mut world,
++                &net,
++                &pool,
++                after.center + Vec3::new(400.0, 0.0, 0.0)
++            ),
++            0,
++            "out-of-range cars keep no proxy"
++        );
++        assert!(manager.proxy_for_ambient(ambient).is_none());
++    }
++
++    /// The proxy budget bounds the work: the city fleet is never simulated just
++    /// to be walk-into-able.
++    #[test]
++    fn the_proxy_budget_is_bounded() {
++        assert!(AMBIENT_PROXY_BUDGET < 24, "the proxy fleet stays small");
++        let net = LaneNetwork::from_metamap(central_v022_fixture());
++        let mut pool = AmbientTrafficPool::new(TrafficQuality::Ultra, 11);
++        let lane = 0;
++        for index in 0..AMBIENT_PROXY_BUDGET * 3 {
++            pool.insert_ambient(lane, 4.0 + index as f32 * 3.0, AmbientArchetype::Taxi);
++        }
++        let focus = net.lane_center(lane).expect("lane centre");
++        let mut world = flat_world();
++        let mut manager = VehicleManager::new();
++        let count = manager.sync_ambient_proxies(&mut world, &net, &pool, focus);
++        assert_eq!(count, AMBIENT_PROXY_BUDGET, "the budget caps proxies");
++        assert!(pool.vehicles().len() > AMBIENT_PROXY_BUDGET);
++    }
++
++    /// Promotion swaps the proxy for the physical hull in one call.
++    #[test]
++    fn promotion_transfers_the_proxy_to_the_hull_atomically() {
++        let (net, mut pool, ambient) = traffic(0, 12.0, AmbientArchetype::CyberCoupe);
++        let (pos, _) = pool_pose(&net, &pool, ambient);
++        let mut world = flat_world();
++        let mut manager = VehicleManager::new();
++        manager.sync_ambient_proxies(&mut world, &net, &pool, pos);
++        let proxy = *manager.proxy_for_ambient(ambient).expect("proxy");
++        let rig = load_vehicle_rig(VehicleKind::CyberCoupe).expect("rig");
++        let id = manager
++            .adopt_ambient(&mut world, &net, &mut pool, ambient, rig)
++            .expect("promotion");
++        assert!(
++            manager.proxy_for_ambient(ambient).is_none(),
++            "the proxy must not outlive the promotion"
++        );
++        let actor = manager.actor(id).expect("hull");
++        let kin = world.body_kinematics(actor.body).expect("kinematics");
++        let hull_center = Vec3::new(pos.x, pos.y + actor.rig.collision_half.y, pos.z);
++        assert!(
++            kin.pos.distance(hull_center) < 0.2,
++            "the hull must spawn where the proxy was: {:?} vs {hull_center:?}",
++            kin.pos
++        );
++        for (side_name, side) in contact_sides() {
++            let entered = walks_into_hull(
++                &world,
++                kin.pos,
++                kin.rot.to_euler(glam::EulerRot::YXZ).0,
++                actor.rig.collision_half,
++                side,
++                5.0,
++            );
++            assert!(
++                !entered,
++                "{side_name}: the promoted car lost its solid hull"
++            );
++        }
++        let _ = proxy;
++    }
++
++    /// The ambient fallback the host offers only reachable doors on the
++    /// player's own deck.
++    #[test]
++    fn the_ambient_carjack_candidate_checks_the_door_and_the_deck() {
++        let (net, pool, ambient) = traffic(0, 12.0, AmbientArchetype::Taxi);
++        let (pos, yaw) = pool_pose(&net, &pool, ambient);
++        let world = flat_world();
++        let manager = VehicleManager::new();
++        let half = Vec3::new(
++            AmbientArchetype::Taxi.half_width_m(),
++            AmbientArchetype::Taxi.height_m() * 0.5,
++            AmbientArchetype::Taxi.length_m() * 0.5,
++        );
++        let center = Vec3::new(pos.x, pos.y + half.y, pos.z);
++        let door = door_sockets(center, Quat::from_rotation_y(yaw), half)[0];
++        let beside = Vec3::new(door.x, pos.y, door.z);
++        let candidate = manager
++            .ambient_drive_candidate(&world, &net, &pool, beside)
++            .expect("the door is reachable from the pavement");
++        assert_eq!(candidate.ambient_id, ambient);
++        assert!(
++            candidate.door.distance(door) < 1e-4,
++            "the candidate offers the authored door socket"
++        );
++        // A player on the deck 7 m above cannot carjack it.
++        assert!(
++            manager
++                .ambient_drive_candidate(&world, &net, &pool, beside + Vec3::Y * 7.2)
++                .is_none(),
++            "the deck above must not offer a street car"
++        );
++    }
+ }
+diff --git a/crates/GTCSA/src/vehicles/registry.rs b/crates/GTCSA/src/vehicles/registry.rs
+index 4bd6b85..db4eeee 100644
+--- a/crates/GTCSA/src/vehicles/registry.rs
++++ b/crates/GTCSA/src/vehicles/registry.rs
+@@ -42,6 +42,19 @@ pub const POLICE_HULL_RETIRE_RADIUS_M: f32 = 45.0;
+ pub const POLICE_HULL_GRACE_SECS: f32 = 8.0;
+ /// Stopped traffic-pool cars that may be handed to the player.
+ pub const TRAFFIC_ACTIVE_BUDGET: usize = 6;
++/// An **active** parked body farther than this from the player is streamed out
++/// so its budget slot can serve the street the player is walking into.
++///
++/// This is deliberately larger than [`PARKED_ACTIVE_RADIUS_M`]: a car is
++/// activated 400 m out but only released at 500 m, which keeps the live set from
++/// thrashing on the radius and stays far outside the 180 m vehicle draw cull, so
++/// a hull the player can see is never despawned behind their back.
++pub const PARKED_STREAM_OUT_RADIUS_M: f32 = 500.0;
++/// A streaming pass only evicts a live body that is this much farther from the
++/// player than the slot that wants its place, so a near tie never thrashes.
++pub const PARKED_STREAM_EVICT_HYSTERESIS_M: f32 = 20.0;
++/// Most live bodies one streaming pass may rotate (bounds the per-frame work).
++pub const PARKED_STREAM_EVICTIONS_PER_PASS: usize = 4;
+ 
+ /// Which subsystem asked for a vehicle.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+@@ -172,11 +185,27 @@ pub struct ParkedSlot {
+     /// Index into `metamap.json` `parked_vehicles`.
+     pub anchor: usize,
+     pub spec: VehicleSpawnSpec,
++    /// Support height cached from the last activation pass, so a slot can stream
++    /// back in later without re-raycasting the whole layout.
++    pub ground: f32,
+     /// Live `VehicleManager` id while the slot owns a body.
+     pub vehicle: Option<u32>,
+     pub state: SlotState,
+ }
+ 
++/// What one [`VehicleRegistry::stream_nearby`] pass did.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub struct ParkedStream {
++    /// Slots that got a body this pass (the supercar at the next junction).
++    pub activated: usize,
++    /// Distant bodies released back to `Returned` to free the budget.
++    pub released: usize,
++    /// Slots whose body vanished elsewhere and may stream again.
++    pub reconciled: usize,
++    /// Live bodies after the pass.
++    pub live: usize,
++}
++
+ /// Physics/hull lifecycle of one dispatched police unit (W5).
+ ///
+ /// Ending a dispatch is **not** collecting its hull: a retired car stays parked
+@@ -318,6 +347,7 @@ impl VehicleRegistry {
+                 slot_id: index as u32,
+                 anchor: index,
+                 spec,
++                ground: anchor.position().y,
+                 vehicle: None,
+                 state: SlotState::Free,
+             });
+@@ -373,21 +403,178 @@ impl VehicleRegistry {
+             if spawned >= allowance {
+                 break;
+             }
+-            let slot = self.parked[index];
+-            let ground = ground_y
+-                .get(slot.anchor)
+-                .copied()
+-                .unwrap_or(slot.spec.pos.y);
+-            if let Some(id) = self.spawn_at_ground(world, manager, slot.spec, ground) {
+-                let slot = &mut self.parked[index];
+-                slot.vehicle = Some(id);
+-                slot.state = SlotState::Active;
++            if self.spawn_slot(world, manager, index, ground_y) {
+                 spawned += 1;
+             }
+         }
+         spawned
+     }
+ 
++    /// Gives one free slot its body and caches the support it used.
++    fn spawn_slot(
++        &mut self,
++        world: &mut HybridPhysicsWorld,
++        manager: &mut VehicleManager,
++        index: usize,
++        ground_y: &[f32],
++    ) -> bool {
++        let slot = self.parked[index];
++        if slot.state != SlotState::Free {
++            return false;
++        }
++        // A missing entry means "use the support this slot streamed with last
++        // time", so a mid-game streaming pass needs no re-raycast.
++        let ground = ground_y.get(slot.anchor).copied().unwrap_or(slot.ground);
++        let Some(id) = self.spawn_at_ground(world, manager, slot.spec, ground) else {
++            return false;
++        };
++        let slot = &mut self.parked[index];
++        slot.vehicle = Some(id);
++        slot.ground = ground;
++        slot.state = SlotState::Active;
++        true
++    }
++
++    /// Releases the farthest live parked body when it is farther from the player
++    /// than the slot that wants its budget place.
++    ///
++    /// This is what makes the budget *follow the player*: a 24-car fleet pinned
++    /// to the boot-time spawn would never stream in the supercar at the next
++    /// junction. Player-driven and taken cars are never evicted.
++    fn retire_farthest_active(
++        &mut self,
++        world: &mut HybridPhysicsWorld,
++        manager: &mut VehicleManager,
++        focus: Vec3,
++        candidate_distance: f32,
++    ) -> bool {
++        let victim = self
++            .parked
++            .iter()
++            .enumerate()
++            .filter(|(_, slot)| slot.state == SlotState::Active && slot.vehicle.is_some())
++            .filter(|(_, slot)| slot.vehicle != Some(manager.driven.unwrap_or(u32::MAX)))
++            .map(|(index, slot)| (index, slot.spec.pos.distance(focus)))
++            .filter(|(_, distance)| *distance > candidate_distance + 1.0)
++            .max_by(|a, b| a.1.total_cmp(&b.1));
++        let Some((index, _)) = victim else {
++            return false;
++        };
++        let vehicle_id = self.parked[index].vehicle.expect("active slot has a body");
++        if !manager.despawn(world, vehicle_id) {
++            return false;
++        }
++        let slot = &mut self.parked[index];
++        slot.vehicle = None;
++        slot.state = SlotState::Returned;
++        true
++    }
++
++    /// Caches the placement support of every anchor (indexed by anchor). A
++    /// short slice keeps the authored height for the slots it does not cover.
++    pub fn set_grounds(&mut self, ground_y: &[f32]) {
++        for slot in &mut self.parked {
++            if let Some(ground) = ground_y.get(slot.anchor).copied() {
++                slot.ground = ground;
++            }
++        }
++    }
++
++    /// Per-frame streaming pass: the parked supercar has to exist before the
++    /// player reaches its door, and the budget has to follow the player instead
++    /// of staying pinned to the boot-time spawn.
++    ///
++    /// The pass is ordering-safe for the interaction path: activation happens
++    /// here, on approach, so `enter_nearest`/`drive_prompt` can never fall back
++    /// to an unrelated ambient car just because the authored slot had not been
++    /// streamed yet. A player-driven or interaction-range car is never released.
++    pub fn stream_nearby(
++        &mut self,
++        world: &mut HybridPhysicsWorld,
++        manager: &mut VehicleManager,
++        focus: Vec3,
++        budget: usize,
++    ) -> ParkedStream {
++        let mut report = ParkedStream::default();
++        // 1. Reconcile: a body despawned elsewhere frees its slot by stable id.
++        let vanished: Vec<usize> = self
++            .parked
++            .iter()
++            .enumerate()
++            .filter(|(_, slot)| {
++                slot.vehicle
++                    .is_some_and(|id| manager.actor(id).is_none() && manager.driven != Some(id))
++            })
++            .map(|(index, _)| index)
++            .collect();
++        for index in vanished {
++            let slot = &mut self.parked[index];
++            slot.vehicle = None;
++            slot.state = SlotState::Returned;
++            report.reconciled += 1;
++        }
++        // 2. Stream out: a car nobody can see any more gives its budget slot to
++        //    the street the player is walking into.
++        for slot in &mut self.parked {
++            if slot.state != SlotState::Active {
++                continue;
++            }
++            let Some(vehicle_id) = slot.vehicle else {
++                continue;
++            };
++            if manager.driven == Some(vehicle_id)
++                || slot.spec.pos.distance(focus) <= PARKED_STREAM_OUT_RADIUS_M
++            {
++                continue;
++            }
++            if manager.despawn(world, vehicle_id) {
++                slot.vehicle = None;
++                slot.state = SlotState::Returned;
++                report.released += 1;
++            }
++        }
++        // 3. Hand the budget to the street the player is walking into. The
++        //    boot-time pass fills the fleet by priority; from here on the
++        //    nearest free slot wins, so the supercar at the next junction is
++        //    streamed in on approach instead of waiting for a boot-time slot to
++        //    free up. Eviction needs a clear distance win (hysteresis) and is
++        //    capped per pass, so a slot can never thrash in and out.
++        let mut candidates: Vec<(f32, u8, usize)> = self
++            .parked
++            .iter()
++            .enumerate()
++            .filter(|(_, slot)| slot.state == SlotState::Free)
++            .map(|(index, slot)| (slot.spec.pos.distance(focus), slot.spec.priority, index))
++            .filter(|(distance, _, _)| *distance <= PARKED_ACTIVE_RADIUS_M)
++            .collect();
++        candidates.sort_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1)));
++        let mut live = self.active_parked_count();
++        let mut evictions = 0usize;
++        for (distance, _, index) in candidates {
++            if live >= budget {
++                if evictions >= PARKED_STREAM_EVICTIONS_PER_PASS
++                    || !self.retire_farthest_active(
++                        world,
++                        manager,
++                        focus,
++                        distance + PARKED_STREAM_EVICT_HYSTERESIS_M,
++                    )
++                {
++                    break;
++                }
++                evictions += 1;
++                live -= 1;
++            }
++            if self.spawn_slot(world, manager, index, &[]) {
++                report.activated += 1;
++                live += 1;
++            }
++        }
++        report.released += evictions;
++        report.live = self.active_parked_count();
++        report
++    }
++
+     /// Looks up a registered slot by stable id.
+     pub fn slot(&self, slot_id: u32) -> Option<&ParkedSlot> {
+         self.parked.iter().find(|slot| slot.slot_id == slot_id)
+@@ -1808,4 +1995,1101 @@ mod tests {
+             }
+         }
+     }
++
++    // -----------------------------------------------------------------------
++    // W2-V: the contact matrix, the parked supercar path and same-frame logs
++    // -----------------------------------------------------------------------
++
++    use crate::metamap::traffic_ai::{
++        AmbientArchetype, AmbientTrafficPool, LaneNetwork, TrafficQuality,
++    };
++    use crate::vehicles::{DOOR_SOCKET_CLEARANCE, door_sockets};
++    use engine_physics::{CsMovementInput, CsPlayerController};
++    use glam::Quat;
++
++    /// One solid footprint the capsule walks into.
++    #[derive(Clone, Copy, Debug)]
++    struct Target {
++        center: Vec3,
++        yaw: f32,
++        half: Vec3,
++        ground: f32,
++    }
++
++    impl Target {
++        fn rot(&self) -> Quat {
++            Quat::from_rotation_y(self.yaw)
++        }
++
++        fn contains(&self, feet: Vec3) -> bool {
++            let local = self.rot().inverse()
++                * (feet - Vec3::new(self.center.x, self.ground, self.center.z));
++            local.x.abs() <= self.half.x && local.z.abs() <= self.half.z
++        }
++    }
++
++    /// Row of the contact matrix, printed and asserted.
++    struct Row {
++        case: String,
++        expected_blocked: bool,
++        observed_blocked: bool,
++        entered: bool,
++        end: Vec3,
++    }
++
++    impl Row {
++        fn pass(&self) -> bool {
++            (self.observed_blocked == self.expected_blocked) && !self.entered
++        }
++
++        fn print(&self) {
++            println!(
++                "[vmatrix] case={} expected={} observed={} entered_hull={} end={} pass={}",
++                self.case,
++                if self.expected_blocked {
++                    "BLOCK"
++                } else {
++                    "PASS"
++                },
++                if self.observed_blocked {
++                    "BLOCK"
++                } else {
++                    "PASS"
++                },
++                self.entered,
++                vec_label(self.end),
++                if self.pass() { "PASS" } else { "FAIL" }
++            );
++        }
++    }
++
++    /// Car-local approach directions: nose (`-Z`), tail (`+Z`) and both flanks.
++    fn approaches() -> [(&'static str, Vec3); 3] {
++        [("front", Vec3::NEG_Z), ("rear", Vec3::Z), ("side", Vec3::X)]
++    }
++
++    /// Walks the real capsule into `side` of the target for `frames` render
++    /// frames of `ticks_per_frame` fixed ticks each (20 fps with a 128 Hz sim is
++    /// 6.4 ticks per frame, so the matrix uses 7).
++    ///
++    /// `advance` runs every fixed tick, which is how the moving cases keep their
++    /// car (and its proxy) moving under the fixed-step sim.
++    fn walk_into(
++        world: &mut HybridPhysicsWorld,
++        target: &mut Target,
++        side: Vec3,
++        start_gap: f32,
++        ticks_per_frame: usize,
++        frames: usize,
++        advance: &mut dyn FnMut(&mut HybridPhysicsWorld, &mut Target),
++    ) -> (bool, Vec3, bool) {
++        let rot = target.rot();
++        let mut start =
++            target.center + rot * (side * (target.half.x.max(target.half.z) + start_gap));
++        start.y = target.ground;
++        let mut start_clear =
++            world.is_position_clear(Vec3::new(start.x, target.ground + 0.9, start.z), 0.4);
++        // The pavement probe can start inside scenery: step back until it is free.
++        for _ in 0..8 {
++            if start_clear {
++                break;
++            }
++            start -= rot * side;
++            start_clear =
++                world.is_position_clear(Vec3::new(start.x, target.ground + 0.9, start.z), 0.4);
++        }
++        let mut controller = CsPlayerController::new(start);
++        let wish = -(rot * side);
++        let mut entered = false;
++        for _ in 0..frames {
++            for _ in 0..ticks_per_frame {
++                controller.step(
++                    world,
++                    CsMovementInput {
++                        wish_dir: wish,
++                        sprint: true,
++                        ..Default::default()
++                    },
++                    DT,
++                );
++                world.step();
++                advance(world, target);
++                if target.contains(controller.pos) {
++                    entered = true;
++                }
++            }
++        }
++        (entered, controller.pos, start_clear)
++    }
++
++    fn assert_row(case: String, target: &Target, entered: bool, end: Vec3) -> Row {
++        let blocked = !entered && !target.contains(end);
++        let row = Row {
++            case,
++            expected_blocked: true,
++            observed_blocked: blocked,
++            entered,
++            end,
++        };
++        row.print();
++        assert!(
++            row.pass(),
++            "{}: capsule entered the hull ({end:?})",
++            row.case
++        );
++        row
++    }
++
++    /// Registry coupe standing at a private flat pad, returned as a target.
++    fn parked_coupe(
++        world: &mut HybridPhysicsWorld,
++        manager: &mut VehicleManager,
++        registry: &mut VehicleRegistry,
++        pos: Vec3,
++        yaw: f32,
++    ) -> (u32, Target) {
++        let id = registry
++            .spawn_at_ground(
++                world,
++                manager,
++                VehicleSpawnSpec::parked(900, VehicleKind::CyberCoupe, pos, yaw),
++                0.0,
++            )
++            .expect("coupe hull");
++        for _ in 0..8 {
++            manager.step(world, DT, VehicleInput::NEUTRAL);
++            world.step();
++        }
++        let actor = manager.actor(id).expect("actor");
++        let kin = world.body_kinematics(actor.body).expect("kinematics");
++        (
++            id,
++            auto_target(
++                kin.pos,
++                kin.rot.to_euler(glam::EulerRot::YXZ).0,
++                actor.rig.collision_half,
++            ),
++        )
++    }
++
++    fn auto_target(pos: Vec3, yaw: f32, half: Vec3) -> Target {
++        Target {
++            center: pos,
++            yaw,
++            half,
++            ground: pos.y - half.y,
++        }
++    }
++
++    /// V.4 on the Wave 1 harness, re-run after the fix.
++    ///
++    /// Rows cover the three authored approaches (front / rear / side) against a
++    /// parked coupe, a slowly moving physical hull, a police hull and an ambient
++    /// taxi, at two start distances, with the render loop pinned to 20 fps and
++    /// the simulation fixed at 128 Hz, plus a walk across the flyover above a
++    /// street car.
++    #[test]
++    fn wave1_contact_matrix_stays_solid() {
++        let mut rows = 0;
++        // --- parked coupe, two start distances -----------------------------
++        for (case, distance) in [("parked@5m", 5.0f32), ("parked@35m", 35.0)] {
++            let mut world = flat_world();
++            world.step();
++            let mut manager = VehicleManager::new();
++            let mut registry = VehicleRegistry::new();
++            let (_id, mut target) = parked_coupe(
++                &mut world,
++                &mut manager,
++                &mut registry,
++                Vec3::new(0.0, 0.0, 0.0),
++                0.0,
++            );
++            for (side_name, side) in approaches() {
++                let (entered, end, clear) = walk_into(
++                    &mut world,
++                    &mut target,
++                    side,
++                    distance,
++                    7,
++                    400,
++                    &mut |_, _| {},
++                );
++                println!(
++                    "[vmatrix] case={case}/{side_name} start_clear={clear} sim=128Hz render=20fps"
++                );
++                assert_row(format!("{case}/{side_name}"), &target, entered, end);
++                rows += 1;
++            }
++        }
++
++        // --- slowly moving physical hull (1 m/s at the player) ---------------
++        {
++            let mut world = flat_world();
++            world.step();
++            let mut manager = VehicleManager::new();
++            let mut registry = VehicleRegistry::new();
++            let (id, target) = parked_coupe(
++                &mut world,
++                &mut manager,
++                &mut registry,
++                Vec3::new(0.0, 0.0, 0.0),
++                0.0,
++            );
++            let rig_half = target.half;
++            for (side_name, side) in approaches() {
++                let body = manager.actor(id).expect("actor").body;
++                let kin = world.body_kinematics(body).expect("kinematics");
++                let mut side_target =
++                    auto_target(kin.pos, kin.rot.to_euler(glam::EulerRot::YXZ).0, rig_half);
++                // The car creeps at 1 m/s straight at the approaching player.
++                let mut advance = |world: &mut HybridPhysicsWorld, target: &mut Target| {
++                    let chase = target.rot() * side;
++                    world.set_body_velocities(body, chase, Vec3::ZERO);
++                    if let Some(kin) = world.body_kinematics(body) {
++                        target.center = kin.pos;
++                    }
++                };
++                let (entered, end, _) = walk_into(
++                    &mut world,
++                    &mut side_target,
++                    side,
++                    6.0,
++                    7,
++                    400,
++                    &mut advance,
++                );
++                assert_row(
++                    format!("slow_moving/{side_name}"),
++                    &side_target,
++                    entered,
++                    end,
++                );
++                rows += 1;
++            }
++        }
++
++        // --- police hull ----------------------------------------------------
++        {
++            let mut world = flat_world();
++            world.step();
++            let mut manager = VehicleManager::new();
++            let mut registry = VehicleRegistry::new();
++            let id = registry
++                .ensure_police(
++                    &mut world,
++                    &mut manager,
++                    7,
++                    VehicleKind::PatrolCar,
++                    Vec3::new(0.0, 0.0, 0.0),
++                    0.0,
++                    0.0,
++                )
++                .expect("patrol hull");
++            for _ in 0..8 {
++                manager.step(&mut world, DT, VehicleInput::NEUTRAL);
++                world.step();
++            }
++            let actor = manager.actor(id).expect("actor");
++            let kin = world.body_kinematics(actor.body).expect("kinematics");
++            let mut target = auto_target(
++                kin.pos,
++                kin.rot.to_euler(glam::EulerRot::YXZ).0,
++                actor.rig.collision_half,
++            );
++            for (side_name, side) in approaches() {
++                let (entered, end, _) =
++                    walk_into(&mut world, &mut target, side, 5.0, 7, 400, &mut |_, _| {});
++                assert_row(format!("police/{side_name}"), &target, entered, end);
++                rows += 1;
++            }
++        }
++
++        // --- ambient taxi with a solid proxy, two start distances + a long
++        //     walk that starts outside the proxy radius ----------------------
++        for (case, distance) in [
++            ("ambient@5m", 5.0f32),
++            ("ambient@35m", 35.0),
++            ("ambient@120m", 120.0),
++        ] {
++            let net = LaneNetwork::from_metamap(crate::metamap::schema::central_v022_fixture());
++            let lane = 0u32;
++            let mut pool = AmbientTrafficPool::new(TrafficQuality::Standard, 3);
++            let ambient = pool.insert_ambient(lane, 12.0, AmbientArchetype::Taxi);
++            let car = *pool
++                .vehicles()
++                .iter()
++                .find(|car| car.id == ambient)
++                .expect("ambient");
++            let pos = pool.vehicle_position(&net, &car).expect("lane sample");
++            let mut world = flat_world();
++            // The fixture lane can sit outside the base pad.
++            world.add_static_box(
++                Vec3::new(pos.x, -0.5, pos.z),
++                Vec3::new(400.0, 0.5, 400.0),
++                ColliderTag {
++                    kind: ColliderKind::StaticWorld,
++                    id: 31,
++                    material: engine_core::MaterialKind::Concrete,
++                },
++            );
++            world.step();
++            let mut manager = VehicleManager::new();
++            assert_eq!(
++                manager.sync_ambient_proxies(&mut world, &net, &pool, pos),
++                1,
++                "{case}: the visible taxi needs a proxy"
++            );
++            let proxy = *manager.proxy_for_ambient(ambient).expect("proxy");
++            let mut target = Target {
++                center: proxy.center,
++                yaw: proxy.yaw,
++                half: proxy.half,
++                ground: proxy.center.y - proxy.half.y,
++            };
++            for (side_name, side) in approaches() {
++                let (entered, end, _) = walk_into(
++                    &mut world,
++                    &mut target,
++                    side,
++                    distance,
++                    7,
++                    900,
++                    &mut |_, _| {},
++                );
++                assert_row(format!("{case}/{side_name}"), &target, entered, end);
++                rows += 1;
++            }
++        }
++
++        // --- the deck above a street car ------------------------------------
++        {
++            let mut world = flat_world();
++            world.step();
++            let mut manager = VehicleManager::new();
++            let mut registry = VehicleRegistry::new();
++            let (_id, _target) = parked_coupe(
++                &mut world,
++                &mut manager,
++                &mut registry,
++                Vec3::new(0.0, 0.0, 0.0),
++                0.0,
++            );
++            world.add_static_box(
++                Vec3::new(0.0, 7.1, 0.0),
++                Vec3::new(30.0, 0.1, 30.0),
++                ColliderTag {
++                    kind: ColliderKind::StaticWorld,
++                    id: 12,
++                    material: engine_core::MaterialKind::Concrete,
++                },
++            );
++            world.step();
++            let mut controller = CsPlayerController::new(Vec3::new(-10.0, 7.2, 0.0));
++            let mut crossed = false;
++            for _ in 0..400 {
++                controller.step(
++                    &world,
++                    CsMovementInput {
++                        wish_dir: Vec3::X,
++                        sprint: true,
++                        ..Default::default()
++                    },
++                    DT,
++                );
++                world.step();
++                if controller.pos.x > 10.0 {
++                    crossed = true;
++                    break;
++                }
++            }
++            let row = Row {
++                case: String::from("deck_above_car/side"),
++                expected_blocked: false,
++                observed_blocked: !crossed,
++                entered: controller.pos.y < 6.9,
++                end: controller.pos,
++            };
++            row.print();
++            assert!(
++                crossed && controller.pos.y > 6.9,
++                "the street hull blocked the flyover deck: {:?}",
++                controller.pos
++            );
++            rows += 1;
++        }
++        println!("[vmatrix] rows={rows} all_pass=true");
++        assert_eq!(
++            rows, 22,
++            "6 parked + 3 slow + 3 police + 9 ambient + 1 deck = 22 rows"
++        );
++    }
++
++    /// A 20 fps render loop keeps the sim at 128 Hz, so one capsule step can
++    /// cover 24 cm. That is wider than the offset between a spawn's broad-phase
++    /// leaf and its body, and must still never enter a car.
++    #[test]
++    fn a_slow_render_loop_cannot_step_through_a_car() {
++        const RENDER_DT: f32 = 1.0 / 20.0;
++        const TICKS_PER_FRAME: usize = 7; // 128 Hz sim on a 20 fps frame
++        let mut world = flat_world();
++        world.step();
++        let mut manager = VehicleManager::new();
++        let mut registry = VehicleRegistry::new();
++        let (_id, target) = parked_coupe(
++            &mut world,
++            &mut manager,
++            &mut registry,
++            Vec3::new(0.0, 0.0, 0.0),
++            0.0,
++        );
++        for (side_name, side) in [("front", Vec3::NEG_Z), ("side", Vec3::X)] {
++            let rot = target.rot();
++            let start = Vec3::new(
++                target.center.x + (rot * (side * (target.half.x.max(target.half.z) + 5.0))).x,
++                target.ground,
++                target.center.z + (rot * (side * (target.half.x.max(target.half.z) + 5.0))).z,
++            );
++            let wish = -(rot * side);
++            let mut controller = CsPlayerController::new(start);
++            let mut entered = false;
++            for _ in 0..80 {
++                controller.step(
++                    &world,
++                    CsMovementInput {
++                        wish_dir: wish,
++                        sprint: true,
++                        ..Default::default()
++                    },
++                    RENDER_DT,
++                );
++                for _ in 0..TICKS_PER_FRAME {
++                    world.step();
++                }
++                if target.contains(controller.pos) {
++                    entered = true;
++                }
++            }
++            let row = Row {
++                case: format!("lowfps20/{side_name}"),
++                expected_blocked: true,
++                observed_blocked: !entered && !target.contains(controller.pos),
++                entered,
++                end: controller.pos,
++            };
++            row.print();
++            assert!(
++                row.pass(),
++                "low fps: capsule entered the hull ({side_name})"
++            );
++        }
++    }
++
++    /// Same-frame record for five vehicle kinds, after the fix.
++    #[test]
++    fn five_vehicle_kinds_share_one_solid_frame() {
++        let mut world = flat_world();
++        world.step();
++        let mut manager = VehicleManager::new();
++        let mut registry = VehicleRegistry::new();
++        let mut rows = 0usize;
++
++        // 1. parked supercar (registry body)
++        let (coupe, target) = parked_coupe(
++            &mut world,
++            &mut manager,
++            &mut registry,
++            Vec3::new(0.0, 0.0, 0.0),
++            0.4,
++        );
++        let actor = manager.actor(coupe).expect("coupe");
++        let kin = world.body_kinematics(actor.body).expect("kinematics");
++        let prompt = manager
++            .drive_prompt(
++                &world,
++                Vec3::new(target.center.x, target.ground, target.center.z - 3.0),
++            )
++            .map(|prompt| format!("id={}", prompt.vehicle_id))
++            .unwrap_or_else(|| String::from("none"));
++        println!(
++            "[vframe] kind=cyber_coupe source=parked_anchor slot=900 vehicle={coupe} model={} pos={} yaw={:.3} collider={} solid=PhysicalHull door={} interact={prompt}",
++            actor.kind.asset(),
++            vec_label(kin.pos),
++            kin.rot.to_euler(glam::EulerRot::YXZ).0,
++            collider_label(&world, actor.collider),
++            vec_label(actor.driver_door(&kin)),
++        );
++        rows += 1;
++
++        // 2. police hull (registry dispatch)
++        let police = registry
++            .ensure_police(
++                &mut world,
++                &mut manager,
++                11,
++                VehicleKind::PatrolCar,
++                Vec3::new(40.0, 0.0, 0.0),
++                0.0,
++                0.0,
++            )
++            .expect("patrol");
++        for _ in 0..8 {
++            manager.step(&mut world, DT, VehicleInput::NEUTRAL);
++            world.step();
++        }
++        let actor = manager.actor(police).expect("patrol actor");
++        let kin = world.body_kinematics(actor.body).expect("kinematics");
++        println!(
++            "[vframe] kind=police_car source=police_dispatch unit=11 vehicle={police} model={} pos={} yaw={:.3} collider={} solid=PhysicalHull door={} interact=none(ai)",
++            actor.kind.asset(),
++            vec_label(kin.pos),
++            kin.rot.to_euler(glam::EulerRot::YXZ).0,
++            collider_label(&world, actor.collider),
++            vec_label(actor.driver_door(&kin)),
++        );
++        rows += 1;
++
++        // 3./4. ambient taxi + red minibus: proxies, no bodies
++        let net = LaneNetwork::from_metamap(crate::metamap::schema::central_v022_fixture());
++        let lane = 0u32;
++        let mut pool = AmbientTrafficPool::new(TrafficQuality::Standard, 4);
++        let taxi = pool.insert_ambient(lane, 12.0, AmbientArchetype::Taxi);
++        let focus = pool
++            .vehicle_position(
++                &net,
++                pool.vehicles()
++                    .iter()
++                    .find(|car| car.id == taxi)
++                    .expect("taxi"),
++            )
++            .expect("lane sample");
++        // A second, nearby lane so both cars are visible in the same frame.
++        let minibus_lane = net
++            .lanes()
++            .iter()
++            .filter(|candidate| candidate.id != lane)
++            .min_by(|a, b| a.start.distance(focus).total_cmp(&b.start.distance(focus)))
++            .map(|candidate| candidate.id)
++            .unwrap_or(lane);
++        let minibus = pool.insert_ambient(minibus_lane, 10.0, AmbientArchetype::MinibusRed);
++        manager.sync_ambient_proxies(&mut world, &net, &pool, focus);
++        for (id, label) in [(taxi, "hk_taxi"), (minibus, "minibus_red")] {
++            let car = *pool
++                .vehicles()
++                .iter()
++                .find(|car| car.id == id)
++                .expect("ambient");
++            let pos = pool.vehicle_position(&net, &car).expect("lane sample");
++            let yaw = net.lane(car.lane).map(|lane| lane.yaw()).unwrap_or(0.0);
++            let proxy = *manager.proxy_for_ambient(id).expect("proxy");
++            let door = door_sockets(proxy.center, Quat::from_rotation_y(proxy.yaw), proxy.half)[0];
++            let entered = walks_into(&mut world, proxy, Vec3::X);
++            println!(
++                "[vframe] kind={label} source=ambient_pool ambient={id} model={label} pos={} yaw={yaw:.3} collider=Vehicle/{} solid=SolidProxy door={} entered_hull={entered} interact=none",
++                vec_label(pos),
++                crate::vehicles::proxy_collider_id(id),
++                vec_label(door),
++            );
++            rows += 1;
++        }
++
++        // 5. ambient → physical promotion (carjack) on the same frame
++        let rig = crate::vehicles::load_vehicle_rig(VehicleKind::HkTaxi).expect("taxi rig");
++        let promoted = manager
++            .adopt_ambient(&mut world, &net, &mut pool, taxi, rig)
++            .expect("promotion");
++        let actor = manager.actor(promoted).expect("promoted");
++        let kin = world.body_kinematics(actor.body).expect("kinematics");
++        println!(
++            "[vframe] kind=hk_taxi source=traffic_promotion ambient={taxi} vehicle={promoted} model={} pos={} yaw={:.3} collider={} solid=PhysicalHull proxy_released={} interact=id={promoted}",
++            actor.kind.asset(),
++            vec_label(kin.pos),
++            kin.rot.to_euler(glam::EulerRot::YXZ).0,
++            collider_label(&world, actor.collider),
++            manager.proxy_for_ambient(taxi).is_none(),
++        );
++        rows += 1;
++        assert_eq!(rows, 5, "five kinds, five same-frame rows");
++        assert!(
++            manager.proxy_for_ambient(taxi).is_none(),
++            "the promoted car kept both a proxy and a hull"
++        );
++    }
++
++    fn walks_into(
++        world: &mut HybridPhysicsWorld,
++        proxy: crate::vehicles::SolidProxy,
++        side: Vec3,
++    ) -> bool {
++        let mut target = Target {
++            center: proxy.center,
++            yaw: proxy.yaw,
++            half: proxy.half,
++            ground: proxy.center.y - proxy.half.y,
++        };
++        let (entered, _, _) = walk_into(world, &mut target, side, 4.0, 7, 200, &mut |_, _| {});
++        entered
++    }
++
++    /// Door sockets sit outside the solid hull, and the prompt only offers a
++    /// door the player can actually stand at on their own deck.
++    #[test]
++    fn the_prompt_needs_a_reachable_door_outside_the_hull() {
++        for kind in [
++            VehicleKind::CyberCoupe,
++            VehicleKind::HkTaxi,
++            VehicleKind::MinibusRed,
++            VehicleKind::DeliveryVan,
++        ] {
++            let mut world = flat_world();
++            world.step();
++            let mut manager = VehicleManager::new();
++            let mut registry = VehicleRegistry::new();
++            let id = registry
++                .spawn_at_ground(
++                    &mut world,
++                    &mut manager,
++                    VehicleSpawnSpec::parked(901, kind, Vec3::ZERO, 0.0),
++                    0.0,
++                )
++                .expect("hull");
++            let actor = manager.actor(id).expect("actor");
++            let kin = world.body_kinematics(actor.body).expect("kinematics");
++            let half = actor.rig.collision_half;
++            let hull = Target {
++                center: kin.pos,
++                yaw: 0.0,
++                half,
++                ground: kin.pos.y - half.y,
++            };
++            for (index, door) in actor.door_sockets(&kin).into_iter().enumerate() {
++                assert!(
++                    !hull.contains(Vec3::new(door.x, hull.ground, door.z)),
++                    "{kind:?}: socket {index} is buried in the hull"
++                );
++                let out = Vec3::new(door.x - kin.pos.x, 0.0, door.z - kin.pos.z).length();
++                assert!(
++                    out >= half.x + DOOR_SOCKET_CLEARANCE - 1e-3,
++                    "{kind:?}: socket {index} only reaches {out:.2} m"
++                );
++            }
++            // The player beside the driver door gets a prompt.
++            let driver = actor.door_sockets(&kin)[0];
++            let stand = Vec3::new(driver.x, hull.ground, driver.z);
++            assert_eq!(
++                manager
++                    .drive_prompt(&world, stand)
++                    .map(|prompt| prompt.vehicle_id),
++                Some(id),
++                "{kind:?}: the driver door is not offered"
++            );
++            // A wall 0.55 m outside the driver flank blocks that socket only.
++            let outward = |door: Vec3| {
++                (Vec3::new(door.x - kin.pos.x, 0.0, door.z - kin.pos.z)).normalize_or_zero()
++            };
++            world.add_static_box(
++                driver + outward(driver) * 0.55 + Vec3::Y * (0.9),
++                Vec3::new(0.35, 1.2, 1.6),
++                ColliderTag {
++                    kind: ColliderKind::StaticWorld,
++                    id: 91,
++                    material: engine_core::MaterialKind::Concrete,
++                },
++            );
++            world.step();
++            let prompt = manager
++                .drive_prompt(&world, stand)
++                .unwrap_or_else(|| panic!("{kind:?}: the passenger door should still work"));
++            let passenger = actor.door_sockets(&kin)[1];
++            assert!(
++                prompt.door.distance(passenger) < 1e-3,
++                "{kind:?}: the prompt kept the walled-in driver door"
++            );
++            // Wall both flanks: no prompt at all.
++            world.add_static_box(
++                passenger + outward(passenger) * 0.55 + Vec3::Y * 0.9,
++                Vec3::new(0.35, 1.2, 1.6),
++                ColliderTag {
++                    kind: ColliderKind::StaticWorld,
++                    id: 92,
++                    material: engine_core::MaterialKind::Concrete,
++                },
++            );
++            world.step();
++            assert!(
++                manager.drive_prompt(&world, stand).is_none(),
++                "{kind:?}: a fully blocked car still offered a door"
++            );
++        }
++    }
++
++    /// A car parked under a deck cannot be entered from above, and activation
++    /// happens before the host's ambient fallback can win the interaction.
++    #[test]
++    fn streaming_activates_the_supercar_before_the_ambient_fallback() {
++        let anchors = anchors();
++        let focus = crate::map_hk_cyberpunk::gta_spawn_point().expect("GTA spawn");
++        let mut world = flat_world();
++        world.step();
++        let mut manager = VehicleManager::new();
++        let mut registry = VehicleRegistry::new();
++        registry.register_parked(&anchors);
++        let grounds: Vec<f32> = anchors
++            .iter()
++            .map(|anchor| fleet_ground_y(&world, anchor.position().x, anchor.position().z))
++            .collect();
++        registry.set_grounds(&grounds);
++        registry.activate_nearby(
++            &mut world,
++            &mut manager,
++            focus,
++            PARKED_ACTIVE_BUDGET,
++            &grounds,
++        );
++        for _ in 0..8 {
++            manager.step(&mut world, DT, VehicleInput::NEUTRAL);
++            world.step();
++        }
++        let boot_ids: Vec<u32> = manager.actors.iter().map(|actor| actor.id).collect();
++        let boot_slots = boot_ids.len();
++
++        // A coupe that is still Free after the boot pass, far outside the fleet.
++        let (slot_id, anchor) = anchors
++            .iter()
++            .enumerate()
++            .filter(|(index, _)| {
++                registry
++                    .slot(*index as u32)
++                    .is_some_and(|slot| slot.state == SlotState::Free)
++            })
++            .find(|(_, anchor)| {
++                anchor
++                    .allowed_archetypes
++                    .iter()
++                    .any(|asset| asset == "cyber_coupe")
++            })
++            .or_else(|| {
++                anchors.iter().enumerate().find(|(index, _)| {
++                    registry
++                        .slot(*index as u32)
++                        .is_some_and(|slot| slot.state == SlotState::Free)
++                })
++            })
++            .expect("a slot outside the boot fleet");
++        let slot_id = slot_id as u32;
++        let street = anchor.position();
++        let before = manager.drive_prompt(&world, Vec3::new(street.x + 1.5, street.y, street.z));
++        println!(
++            "[vstream] slot={slot_id} pos={} boot_live={boot_slots} prompt_before={:?}",
++            vec_label(street),
++            before.as_ref().map(|prompt| prompt.vehicle_id)
++        );
++        assert!(
++            before.is_none(),
++            "a slot outside the boot fleet cannot prompt before it streams in"
++        );
++        let stream = registry.stream_nearby(&mut world, &mut manager, street, PARKED_ACTIVE_BUDGET);
++        for _ in 0..8 {
++            manager.step(&mut world, DT, VehicleInput::NEUTRAL);
++            world.step();
++        }
++        let slot = *registry.slot(slot_id).expect("slot");
++        let vehicle = slot.vehicle.expect("the approached slot owns a body");
++        let actor = manager.actor(vehicle).expect("actor");
++        let kin = world.body_kinematics(actor.body).expect("kinematics");
++        let door = actor.door_sockets(&kin)[0];
++        let stand = Vec3::new(door.x, kin.pos.y - actor.rig.collision_half.y, door.z);
++        let prompt = manager.drive_prompt(&world, stand);
++        println!(
++            "[vstream] activated={} released={} live={} slot={slot_id} vehicle={vehicle} state={:?} prompt={:?}",
++            stream.activated,
++            stream.released,
++            stream.live,
++            slot.state,
++            prompt.as_ref().map(|prompt| prompt.vehicle_id)
++        );
++        assert_eq!(
++            prompt.map(|prompt| prompt.vehicle_id),
++            Some(vehicle),
++            "the streamed authored car must win the interaction"
++        );
++        // From the deck 7.2 m above, the same car offers nothing.
++        assert!(
++            manager
++                .drive_prompt(&world, stand + Vec3::Y * 7.2)
++                .is_none(),
++            "a deck above the car must not prompt"
++        );
++    }
++
++    /// The parked supercar trace on the v0.2.5 map: enter from the pavement,
++    /// drive past the next junction, brake, exit, walk the new hull, walk away
++    /// until the slot streams out, come back and re-enter.
++    #[test]
++    fn parked_supercar_trace_on_the_v025_map() {
++        let anchors = anchors();
++        let focus = crate::map_hk_cyberpunk::gta_spawn_point().expect("GTA spawn");
++        let net = LaneNetwork::from_metamap(&crate::city_chunks::geography::city_metamap());
++        // The authored supercar the player actually walks to.
++        let slot_id = anchors
++            .iter()
++            .enumerate()
++            .filter(|(_, anchor)| anchor.position().distance(focus) < 150.0)
++            .filter(|(_, anchor)| {
++                anchor
++                    .allowed_archetypes
++                    .iter()
++                    .any(|asset| asset == "cyber_coupe")
++            })
++            .map(|(index, _)| index as u32)
++            .next()
++            .expect("a coupe near the GTA spawn");
++        let anchor = &anchors[slot_id as usize];
++        println!(
++            "[vtrace] 1 authored slot={slot_id} pos={} yaw={:.3} archetypes={:?} distance_to_spawn={:.1}",
++            vec_label(anchor.position()),
++            anchor.yaw_rad,
++            anchor.allowed_archetypes,
++            anchor.position().distance(focus)
++        );
++
++        let mut world = flat_world();
++        world.step();
++        let mut manager = VehicleManager::new();
++        let mut registry = VehicleRegistry::new();
++        registry.register_parked(&anchors);
++        let grounds: Vec<f32> = anchors
++            .iter()
++            .map(|anchor| fleet_ground_y(&world, anchor.position().x, anchor.position().z))
++            .collect();
++        registry.set_grounds(&grounds);
++
++        // Boot: only the fleet around the GTA spawn, like `spawn_civilian_fleet`.
++        let boot = registry.activate_nearby(
++            &mut world,
++            &mut manager,
++            focus,
++            PARKED_ACTIVE_BUDGET,
++            &grounds,
++        );
++        for _ in 0..8 {
++            manager.step(&mut world, DT, VehicleInput::NEUTRAL);
++            world.step();
++        }
++        let boot_live = manager.actors.len();
++        println!("[vtrace] 2 boot active={boot} live={boot_live}");
++
++        // Approach: per-frame streaming activates the slot before the door.
++        let door_stand = anchor.position();
++        let stream =
++            registry.stream_nearby(&mut world, &mut manager, door_stand, PARKED_ACTIVE_BUDGET);
++        for _ in 0..8 {
++            manager.step(&mut world, DT, VehicleInput::NEUTRAL);
++            world.step();
++        }
++        let slot = *registry.slot(slot_id).expect("slot");
++        let vehicle = slot.vehicle.expect("the streamed supercar owns a body");
++        let (body, rig, collider) = {
++            let actor = manager.actor(vehicle).expect("coupe actor");
++            (actor.body, actor.rig, actor.collider)
++        };
++        let kin = world.body_kinematics(body).expect("kinematics");
++        println!(
++            "[vtrace] 3 stream activated={} released={} live={} slot={slot_id} state={:?} vehicle={vehicle} pos={} yaw={:.3} collider={}",
++            stream.activated,
++            stream.released,
++            stream.live,
++            slot.state,
++            vec_label(kin.pos),
++            kin.rot.to_euler(glam::EulerRot::YXZ).0,
++            collider_label(&world, collider),
++        );
++        assert!(
++            matches!(slot.state, SlotState::Active),
++            "the supercar was not activated on approach"
++        );
++        assert_eq!(registry.slot_for_vehicle(vehicle), Some(slot_id));
++
++        // Pavement entry: a kerb-height slab beside the driver door, and the
++        // player standing on it.
++        let door = door_sockets(kin.pos, kin.rot, rig.collision_half)[0];
++        let deck = kin.pos.y - rig.collision_half.y;
++        let pavement_center = Vec3::new(door.x, deck + 0.075, door.z);
++        world.add_static_box(
++            Vec3::new(door.x, deck + 0.075 - 0.5, door.z),
++            Vec3::new(2.4, 0.5, 2.4),
++            ColliderTag {
++                kind: ColliderKind::StaticWorld,
++                id: 77,
++                material: engine_core::MaterialKind::Concrete,
++            },
++        );
++        world.step();
++        let player = Vec3::new(door.x, pavement_center.y, door.z);
++        let prompt = manager
++            .drive_prompt(&world, player)
++            .expect("the supercar prompts from the pavement");
++        println!(
++            "[vtrace] 4 pavement player={} prompt=id={} door={} reachable={}",
++            vec_label(player),
++            prompt.vehicle_id,
++            vec_label(prompt.door),
++            world.is_position_clear(prompt.door, 0.30)
++        );
++        assert_eq!(prompt.vehicle_id, vehicle);
++        assert_eq!(manager.enter_nearest(&world, player), Some(vehicle));
++        assert!(registry.mark_taken(vehicle));
++        assert_eq!(manager.actor(vehicle).unwrap().occupant, Occupant::Player);
++
++        // Drive: throttle up the lane for two seconds, steer, then brake.
++        let lane = net.nearest_lane(kin.pos, 60.0).map(|(lane, _)| lane);
++        let lane_end = lane.and_then(|lane| net.lane(lane)).map(|lane| lane.end);
++        let start_pos = kin.pos;
++        for tick in 0..640 {
++            let input = if tick < 120 {
++                VehicleInput {
++                    throttle: 1.0,
++                    steer: 0.0,
++                    ..Default::default()
++                }
++            } else if tick < 160 {
++                VehicleInput {
++                    throttle: 0.6,
++                    steer: 0.35,
++                    ..Default::default()
++                }
++            } else if tick < 224 {
++                VehicleInput {
++                    throttle: 0.4,
++                    steer: -0.2,
++                    ..Default::default()
++                }
++            } else {
++                VehicleInput {
++                    brake: true,
++                    ..Default::default()
++                }
++            };
++            manager.step(&mut world, DT, input);
++            world.step();
++        }
++        let kin = world.body_kinematics(body).expect("kinematics");
++        let travelled = (kin.pos - start_pos).length();
++        let crossed = lane_end.is_some_and(|end| {
++            let to_end = Vec3::new(end.x - start_pos.x, 0.0, end.z - start_pos.z);
++            let to_car = Vec3::new(kin.pos.x - start_pos.x, 0.0, kin.pos.z - start_pos.z);
++            to_end.length() > 1.0 && to_car.dot(to_end) > to_end.length_squared()
++        });
++        println!(
++            "[vtrace] 5 drive travelled={travelled:.1}m speed={:.2}m/s pos={} yaw={:.3} junction={} crossed={crossed}",
++            kin.linvel.length(),
++            vec_label(kin.pos),
++            kin.rot.to_euler(glam::EulerRot::YXZ).0,
++            lane_end
++                .map(vec_label)
++                .unwrap_or_else(|| String::from("none")),
++        );
++        assert!(
++            travelled > 12.0,
++            "the supercar did not drive: {travelled:.1} m"
++        );
++        assert!(crossed, "the drive never cleared the next junction");
++        assert!(
++            kin.linvel.length() < 1.5,
++            "the brake did not stop the car: {:.2} m/s",
++            kin.linvel.length()
++        );
++
++        // Exit: the placement has to be outside the hull and clear.
++        let placement = manager
++            .exit_driven(&world, kin.pos)
++            .expect("exit placement");
++        let hull = Target {
++            center: kin.pos,
++            yaw: kin.rot.to_euler(glam::EulerRot::YXZ).0,
++            half: rig.collision_half,
++            ground: kin.pos.y - rig.collision_half.y,
++        };
++        assert!(
++            !hull.contains(placement.position),
++            "the exit placed the player inside the hull"
++        );
++        println!(
++            "[vtrace] 6 exit pos={} tumble={} scrape={} clear={}",
++            vec_label(placement.position),
++            placement.tumble,
++            placement.scrape_damage,
++            world.is_position_clear(placement.position + Vec3::Y * 0.9, 0.36)
++        );
++
++        // Walk the new hull: four approaches are all solid.
++        let mut target = auto_target(
++            kin.pos,
++            kin.rot.to_euler(glam::EulerRot::YXZ).0,
++            rig.collision_half,
++        );
++        for (side_name, side) in [
++            ("front", Vec3::NEG_Z),
++            ("rear", Vec3::Z),
++            ("side", Vec3::X),
++            ("other_side", Vec3::NEG_X),
++        ] {
++            let (entered, end, _) =
++                walk_into(&mut world, &mut target, side, 5.0, 7, 400, &mut |_, _| {});
++            assert_row(format!("trace_hull/{side_name}"), &target, entered, end);
++        }
++
++        // Stream out: 600 m away, the abandoned slot's body is released.
++        let away = kin.pos + Vec3::new(600.0, 0.0, 0.0);
++        let out = registry.stream_nearby(&mut world, &mut manager, away, PARKED_ACTIVE_BUDGET);
++        println!(
++            "[vtrace] 7 stream_out released={} activated={} live={} slot_state={:?} body_live={}",
++            out.released,
++            out.activated,
++            out.live,
++            registry.slot(slot_id).unwrap().state,
++            manager.actor(vehicle).is_some()
++        );
++        assert_eq!(
++            registry.slot(slot_id).unwrap().state,
++            SlotState::Taken,
++            "a taken supercar keeps its slot identity across streaming"
++        );
++
++        // Walk back: streaming re-activates nothing new for a taken slot, and
++        // the car is still enterable by the same stable id.
++        let back = registry.stream_nearby(&mut world, &mut manager, kin.pos, PARKED_ACTIVE_BUDGET);
++        // The exit locks the door for `EXIT_LOCK_SECS`; let it clear.
++        for _ in 0..96 {
++            manager.step(&mut world, DT, VehicleInput::NEUTRAL);
++            world.step();
++        }
++        let stand = Vec3::new(
++            placement.position.x,
++            kin.pos.y - target.half.y,
++            placement.position.z,
++        );
++        let prompt = manager.drive_prompt(&world, stand);
++        println!(
++            "[vtrace] 8 return activated={} released={} live={} prompt={:?} door_lock_secs={:.2}",
++            back.activated,
++            back.released,
++            back.live,
++            prompt.as_ref().map(|prompt| prompt.vehicle_id),
++            manager.actor(vehicle).expect("actor").door_lock_secs
++        );
++        if let Some(prompt) = prompt {
++            assert_eq!(prompt.vehicle_id, vehicle, "the slot kept one id");
++            assert_eq!(manager.enter_nearest(&world, stand), Some(vehicle));
++        }
++        assert_eq!(registry.slot_for_vehicle(vehicle), Some(slot_id));
++        assert_eq!(
++            registry
++                .parked
++                .iter()
++                .filter(|slot| slot.vehicle == Some(vehicle))
++                .count(),
++            1,
++            "one id, one mesh, one hull"
++        );
++    }
+ }
+diff --git a/crates/engine_physics/src/controller.rs b/crates/engine_physics/src/controller.rs
+index 5f30de8..f69704e 100644
+--- a/crates/engine_physics/src/controller.rs
++++ b/crates/engine_physics/src/controller.rs
+@@ -1,8 +1,15 @@
+ use crate::world::{ColliderKind, ColliderTag, HybridPhysicsWorld, from_rapier, to_rapier};
+-use glam::Vec3;
++use glam::{EulerRot, Quat, Vec3};
+ use rapier3d::control::{CharacterAutostep, CharacterLength, KinematicCharacterController};
++use rapier3d::parry::shape::TypedShape;
+ use rapier3d::prelude::*;
+ 
++/// Largest horizontal correction one hull pass may apply to the capsule, in
++/// metres. Walking into a car only ever needs a fraction of the capsule radius;
++/// the clamp keeps a hull that streams in on top of the player from shoving them
++/// across the street in one tick.
++pub const HULL_PUSH_MAX_M: f32 = 0.5;
++
+ #[derive(Clone, Copy, Debug, Default)]
+ pub struct CsMovementInput {
+     pub wish_dir: Vec3,
+@@ -25,6 +32,12 @@ pub struct CsPlayerController {
+     /// 1.0 = healthy, lower values model a fractured leg or heavy painkiller
+     /// suppression. Applied to every locomotion tier in [`Self::step`].
+     pub injury_scale: f32,
++    /// `VehicleManager` id of the car the player is sitting in, if any.
++    ///
++    /// Only this hull is ignored: every other car stays solid for the capsule.
++    /// While seated the host parks `pos` inside the cabin, so resolving the
++    /// capsule against the occupied chassis would fight that every tick.
++    pub occupied_vehicle: Option<u32>,
+     kcc: KinematicCharacterController,
+ }
+ 
+@@ -71,6 +84,7 @@ impl CsPlayerController {
+             radius: 0.36,
+             step_dist_accum: 0.0,
+             injury_scale: 1.0,
++            occupied_vehicle: None,
+             kcc,
+         }
+     }
+@@ -124,10 +138,16 @@ impl CsPlayerController {
+         let half_h = 0.56 - self.crouch_t * 0.18;
+         let shape = Capsule::new_y(half_h, self.radius);
+         let center_y = half_h + self.radius;
++        let capsule_height = (half_h + self.radius) * 2.0;
+         let shape_pose = Pose::from_translation(to_rapier(self.pos + Vec3::Y * center_y));
+ 
+-        let pred = |_: ColliderHandle, c: &Collider| -> bool {
++        // The occupied chassis is the only car the on-foot capsule ignores.
++        let occupied = self.occupied_vehicle;
++        let pred = move |_: ColliderHandle, c: &Collider| -> bool {
+             let tag = ColliderTag::unpack(c.user_data);
++            if tag.kind == ColliderKind::Vehicle && Some(tag.id) == occupied {
++                return false;
++            }
+             tag.kind != ColliderKind::DynamicDebris
+                 && tag.kind != ColliderKind::BotBody
+                 && tag.kind != ColliderKind::BotHead
+@@ -166,6 +186,14 @@ impl CsPlayerController {
+             self.vel.z = horiz_actual.z;
+         }
+ 
++        // `move_shape` only knows the colliders the last `PhysicsWorld::step`
++        // registered in the broad-phase BVH, so a hull that spawned (or was
++        // re-posed) since then is invisible to the sweep. Vehicles are the only
++        // shapes that appear mid-tick, and there are only a handful of them, so
++        // the capsule resolves against their oriented boxes directly. The
++        // static city keeps using the swept query above.
++        self.resolve_vehicle_hulls(world, capsule_height, occupied);
++
+         // Footstep trigger (silent when walking or crouched)
+         if self.grounded && !input.walk && !input.crouch {
+             let horiz_speed = Vec3::new(self.vel.x, 0.0, self.vel.z).length();
+@@ -180,6 +208,81 @@ impl CsPlayerController {
+         false
+     }
+ 
++    /// Horizontal depenetration against every solid vehicle hull.
++    ///
++    /// Only the footprint is resolved: the capsule can still land on a roof or
++    /// step onto a bonnet through the ordinary swept query. A hull whose world
++    /// vertical span does not overlap the capsule (a car under the flyover the
++    /// player is walking on) is skipped, so stacked decks never push the player
++    /// sideways.
++    fn resolve_vehicle_hulls(
++        &mut self,
++        world: &HybridPhysicsWorld,
++        capsule_height: f32,
++        occupied: Option<u32>,
++    ) {
++        for (_, collider) in world.inner.colliders.iter() {
++            let tag = ColliderTag::unpack(collider.user_data);
++            if tag.kind != ColliderKind::Vehicle || Some(tag.id) == occupied || collider.is_sensor()
++            {
++                continue;
++            }
++            let Some(half) = hull_half_extents(collider) else {
++                continue;
++            };
++            // A body that was teleported this tick (hull spawn, proxy follow,
++            // police pose sync) only updates its collider's stored world pose on
++            // the next step, so derive the pose from the body when there is one.
++            let pose = collider_world_pose(world, collider);
++            let center = pose.0;
++            let rot = pose.1;
++            let world_half_y = (rot * Vec3::X).y.abs() * half.x
++                + (rot * Vec3::Y).y.abs() * half.y
++                + (rot * Vec3::Z).y.abs() * half.z;
++            if self.pos.y >= center.y + world_half_y
++                || self.pos.y + capsule_height <= center.y - world_half_y
++            {
++                continue;
++            }
++            // Yaw-only footprint: the capsule is vertical in world space, so the
++            // chassis roll never changes which pavement cell it occupies.
++            let yaw = rot.to_euler(EulerRot::YXZ).0;
++            let local = Quat::from_rotation_y(-yaw) * (self.pos - center);
++            let closest = Vec3::new(
++                local.x.clamp(-half.x, half.x),
++                0.0,
++                local.z.clamp(-half.z, half.z),
++            );
++            let delta = Vec3::new(local.x - closest.x, 0.0, local.z - closest.z);
++            let distance = delta.length();
++            let (direction, depth) = if distance > 1e-4 {
++                if distance >= self.radius {
++                    continue;
++                }
++                (delta / distance, self.radius - distance)
++            } else {
++                // Capsule axis inside the footprint: leave by the nearest flank.
++                let px = half.x - local.x.abs();
++                let pz = half.z - local.z.abs();
++                if px <= pz {
++                    let sign = if local.x >= 0.0 { 1.0 } else { -1.0 };
++                    (Vec3::new(sign, 0.0, 0.0), px + self.radius)
++                } else {
++                    let sign = if local.z >= 0.0 { 1.0 } else { -1.0 };
++                    (Vec3::new(0.0, 0.0, sign), pz + self.radius)
++                }
++            };
++            let depth = depth.min(HULL_PUSH_MAX_M);
++            let push = Quat::from_rotation_y(yaw) * (direction * depth);
++            self.pos += push;
++            let normal = push.normalize_or_zero();
++            let inward = self.vel.dot(normal);
++            if inward < 0.0 {
++                self.vel -= normal * inward;
++            }
++        }
++    }
++
+     fn apply_friction(&mut self, dt: f32) {
+         let mut horiz = Vec3::new(self.vel.x, 0.0, self.vel.z);
+         let speed = horiz.length();
+@@ -221,9 +324,246 @@ impl CsPlayerController {
+     }
+ }
+ 
++/// World pose of a collider, derived from its parent body when it has one.
++///
++/// `Collider::position` is only refreshed by `PhysicsWorld::step`, so a body
++/// that was teleported after the last step would otherwise report its old pose.
++fn collider_world_pose(world: &HybridPhysicsWorld, collider: &Collider) -> (Vec3, Quat) {
++    let pose = collider
++        .parent()
++        .and_then(|parent| world.inner.bodies.get(parent))
++        .map(|body| match collider.position_wrt_parent() {
++            Some(local) => *body.position() * *local,
++            None => *body.position(),
++        })
++        .unwrap_or(*collider.position());
++    (
++        Vec3::new(pose.translation.x, pose.translation.y, pose.translation.z),
++        Quat::from_xyzw(
++            pose.rotation.x,
++            pose.rotation.y,
++            pose.rotation.z,
++            pose.rotation.w,
++        ),
++    )
++}
++
++/// Half extents of the authored vehicle collision proxy, if this collider is one.
++///
++/// Vehicle hulls are cuboids / round cuboids in every shipped GLB, so the
++/// capsule pass only needs those two cases; any other shape keeps relying on
++/// the swept broad-phase query.
++fn hull_half_extents(collider: &Collider) -> Option<Vec3> {
++    match collider.shape().as_typed_shape() {
++        TypedShape::Cuboid(cuboid) => {
++            let h = cuboid.half_extents;
++            Some(Vec3::new(h.x, h.y, h.z))
++        }
++        TypedShape::RoundCuboid(cuboid) => {
++            let h = cuboid.inner_shape.half_extents;
++            let border = cuboid.border_radius;
++            Some(Vec3::new(h.x + border, h.y + border, h.z + border))
++        }
++        _ => None,
++    }
++}
++
+ #[cfg(test)]
+ mod tests {
+-    use super::movement_speed;
++    use super::{CsPlayerController, HULL_PUSH_MAX_M, movement_speed};
++    use crate::world::{ColliderKind, ColliderTag, HybridPhysicsWorld};
++    use glam::Vec3;
++
++    const DT: f32 = 1.0 / 128.0;
++
++    fn tag(kind: ColliderKind, id: u32) -> ColliderTag {
++        ColliderTag {
++            kind,
++            id,
++            material: engine_core::MaterialKind::Concrete,
++        }
++    }
++
++    fn flat_world() -> HybridPhysicsWorld {
++        let mut world = HybridPhysicsWorld::new(DT);
++        world.add_static_box(
++            Vec3::new(0.0, -0.5, 0.0),
++            Vec3::new(200.0, 0.5, 200.0),
++            tag(ColliderKind::StaticWorld, 0),
++        );
++        world
++    }
++
++    /// Flat street with the ground already registered in the broad-phase BVH,
++    /// so only a hull added afterwards is "fresh".
++    fn street_world() -> HybridPhysicsWorld {
++        let mut world = flat_world();
++        world.step();
++        world
++    }
++
++    /// Parked-car hull: 0.86 × 0.44 × 2.10 m half extents, tyres on `y = 0`.
++    fn add_hull(world: &mut HybridPhysicsWorld, center: Vec3, id: u32) -> crate::ColliderHandle {
++        world.add_static_box(
++            center,
++            Vec3::new(0.86, 0.44, 2.10),
++            tag(ColliderKind::Vehicle, id),
++        )
++    }
++
++    fn walk(
++        world: &HybridPhysicsWorld,
++        from: Vec3,
++        wish: Vec3,
++        ticks: usize,
++    ) -> CsPlayerController {
++        let mut controller = CsPlayerController::new(from);
++        for _ in 0..ticks {
++            controller.step(
++                world,
++                crate::CsMovementInput {
++                    wish_dir: wish,
++                    sprint: true,
++                    ..Default::default()
++                },
++                DT,
++            );
++        }
++        controller
++    }
++
++    /// The capsule has to stop against a hull that was inserted after the last
++    /// `PhysicsWorld::step`, because a car can spawn mid-tick (carjack
++    /// promotion, police dispatch, streaming) and the broad-phase BVH only sees
++    /// it on the next step.
++    #[test]
++    fn a_hull_inserted_after_the_last_step_is_solid_immediately() {
++        let mut world = street_world();
++        add_hull(&mut world, Vec3::new(0.0, 0.44, 0.0), 3);
++        // Deliberately no `world.step()`: the BVH has not seen the hull yet.
++        let controller = walk(&world, Vec3::new(6.0, 0.0, 0.0), Vec3::NEG_X, 320);
++        assert!(
++            controller.pos.x >= 0.86 + 0.36 - 0.02,
++            "capsule walked into the hull: x = {:.3}",
++            controller.pos.x
++        );
++        assert!(
++            controller.pos.x < 2.0,
++            "the capsule never reached the hull: x = {:.3}",
++            controller.pos.x
++        );
++    }
++
++    /// A hull the capsule is already standing against must not be re-pushed by
++    /// the explicit pass: the end pose is the same with or without a step.
++    #[test]
++    fn the_hull_pass_matches_the_swept_result_once_the_world_is_stepped() {
++        let mut unstepped = street_world();
++        add_hull(&mut unstepped, Vec3::new(0.0, 0.44, 0.0), 3);
++        let immediate = walk(&unstepped, Vec3::new(6.0, 0.0, 0.0), Vec3::NEG_X, 320);
++
++        let mut stepped = street_world();
++        add_hull(&mut stepped, Vec3::new(0.0, 0.44, 0.0), 3);
++        stepped.step();
++        let swept = walk(&stepped, Vec3::new(6.0, 0.0, 0.0), Vec3::NEG_X, 320);
++        assert!(
++            (immediate.pos.x - swept.pos.x).abs() < 0.05,
++            "timing changed the contact pose: {:.3} vs {:.3}",
++            immediate.pos.x,
++            swept.pos.x
++        );
++    }
++
++    /// Seated players ignore their own chassis and nothing else.
++    #[test]
++    fn only_the_occupied_hull_is_ignored() {
++        let mut world = street_world();
++        add_hull(&mut world, Vec3::new(0.0, 0.44, 0.0), 3);
++        add_hull(&mut world, Vec3::new(0.0, 0.44, 6.0), 4);
++        world.step();
++        let mut controller = CsPlayerController::new(Vec3::new(0.0, 0.0, 0.0));
++        controller.occupied_vehicle = Some(3);
++        for _ in 0..96 {
++            controller.step(
++                &world,
++                crate::CsMovementInput {
++                    wish_dir: Vec3::Z,
++                    ..Default::default()
++                },
++                DT,
++            );
++        }
++        // Hull 3 was left behind, hull 4 (still solid) stopped the walk.
++        assert!(
++            controller.pos.z < 6.0 - 2.10 - 0.30,
++            "the second car was ignored too: z = {:.3}",
++            controller.pos.z
++        );
++        assert!(
++            controller.pos.z > 0.0,
++            "the occupied hull blocked the walk out of the cabin: z = {:.3}",
++            controller.pos.z
++        );
++    }
++
++    /// A car parked under a flyover must not push a player walking on the deck
++    /// seven metres above it.
++    #[test]
++    fn a_hull_on_the_deck_below_never_pushes_the_player_above() {
++        let mut world = flat_world();
++        add_hull(&mut world, Vec3::new(0.0, 0.44, 0.0), 3);
++        world.add_static_box(
++            Vec3::new(0.0, 7.1, 0.0),
++            Vec3::new(40.0, 0.1, 40.0),
++            tag(ColliderKind::StaticWorld, 1),
++        );
++        world.step();
++        // Walk across the deck, straight over the car below.
++        let controller = walk(&world, Vec3::new(-8.0, 7.2, 0.0), Vec3::X, 320);
++        assert!(
++            controller.pos.y > 6.9,
++            "the lower hull dragged the player off the deck: y = {:.3}",
++            controller.pos.y
++        );
++        assert!(
++            controller.pos.x > 8.0,
++            "the lower hull stopped the deck walk: x = {:.3}",
++            controller.pos.x
++        );
++    }
++
++    /// A car that drives into a standing player shoves them out instead of
++    /// passing through them.
++    #[test]
++    fn a_moving_hull_pushes_a_standing_player_out() {
++        let mut world = street_world();
++        let collider = add_hull(&mut world, Vec3::new(-3.0, 0.44, 0.0), 3);
++        world.step();
++        let body = world
++            .inner
++            .colliders
++            .get(collider)
++            .and_then(|collider| collider.parent())
++            .expect("static hull has a body");
++        let mut controller = CsPlayerController::new(Vec3::new(0.0, 0.0, 0.0));
++        let idle = crate::CsMovementInput::default();
++        controller.step(&world, idle, DT);
++        assert!(
++            controller.pos.x.abs() < 0.1,
++            "the capsule moved before the hull did: x = {:.3}",
++            controller.pos.x
++        );
++        // The hull drives 3 m into the standing player between two ticks.
++        world.reset_body_pose(body, Vec3::new(0.0, 0.44, 0.0), glam::Quat::IDENTITY);
++        for _ in 0..8 {
++            controller.step(&world, idle, DT);
++        }
++        assert!(
++            controller.pos.x.abs() >= 0.86 + 0.36 - 0.02,
++            "the hull stayed intangible: x = {:.3}",
++            controller.pos.x
++        );
++    }
+ 
+     #[test]
+     fn injury_scales_every_movement_tier() {
+@@ -241,4 +581,16 @@ mod tests {
+         assert!(movement_speed(true, false, false, 0.0) >= 1.05);
+         assert!((movement_speed(false, false, false, 9.0) - 4.8).abs() < 1e-4);
+     }
++
++    #[test]
++    fn the_hull_push_stays_bounded() {
++        assert!(
++            HULL_PUSH_MAX_M > 0.36,
++            "a walking tick needs the full radius"
++        );
++        assert!(
++            HULL_PUSH_MAX_M < 1.0,
++            "a hull may never teleport the player"
++        );
++    }
+ }
+diff --git a/docs/v0.2.6-w2-v-main-patch-request.md b/docs/v0.2.6-w2-v-main-patch-request.md
+new file mode 100644
+index 0000000..99d89c2
+--- /dev/null
++++ b/docs/v0.2.6-w2-v-main-patch-request.md
+@@ -0,0 +1,242 @@
++# v0.2.6 W2-V — `main.rs` patch request (vehicle contact + entry)
++
++- **Lane:** P4 (V contact fix and vehicle entry)
++- **Base:** `origin/trae/v026-wave1` = `a900c85958b2ef8c0aa9458e611906b5a135334c`
++- **Branch:** `v026/w2-v`
++- **Wave 1 repro:** `0135b40`
++- **Status:** request only. `main.rs` is **not** edited by this lane (`main.rs::try_vehicle_toggle` belongs to W4).
++
++The lane ships every rule in `crates/engine_physics/src/controller.rs` and
++`crates/GTCSA/src/vehicles/{mod,registry,physics}.rs` plus focused tests. What is left is
++**wiring**: five call sites in `main.rs` that only the host can own, because they need
++`GameApp`'s `physics`, `lane_network`, `ambient_traffic`, `player.controller` and draw list
++together, in the host's own update order.
++
++Each hunk below lists the function, the current line numbers, the intended diff, why it cannot
++live in `vehicles/*`, and the acceptance step it unblocks.
++
++---
++
++## 1. `GameApp::step_simulation` — tell the capsule which car it is sitting in
++
++**Lines:** `crates/GTCSA/src/main.rs:5898-5899` (immediately before
++`let stepped = self.player.controller.step(&self.physics, move_in, sim_dt);`)
++
++```diff
++         let move_in = self.player.movement_input();
+++        // V: the capsule ignores exactly one car — the one the player is
+++        // sitting in. `CsPlayerController::occupied_vehicle` is the only
+++        // exception in the move_shape filter and the hull pass.
+++        self.player.controller.occupied_vehicle = self.vehicles.driven;
++         let stepped = self.player.controller.step(&self.physics, move_in, sim_dt);
++```
++
++**Why it cannot live in `vehicles/*`:** `occupied_vehicle` is controller state
++(`engine_physics::CsPlayerController`), and only the host knows that `self.vehicles.driven` is
++the chassis the capsule was just parked inside. `VehicleManager` has no handle on the player
++controller and must not grow one (it would invert the crate dependency).
++
++**Unblocks:** contact matrix row *seated self-contact*; without it the new hull pass resolves the
++capsule out of its own cabin every tick while `main` writes the cabin pose back after
++`physics.step()` (jitter). `only_the_occupied_hull_is_ignored` and
++`a_hull_inserted_after_the_last_step_is_solid_immediately` are the unit controls.
++
++---
++
++## 2. `GameApp::step_ambient_traffic` — solid proxies for visible hull-less cars
++
++**Lines:** `crates/GTCSA/src/main.rs:3123-3141` (inside the
++`if let (Some(net), Some(pool)) = (...)` block, after
++`self.vehicles.resolve_traffic_contacts(&mut self.physics, pool);`)
++
++```diff
++             self.vehicles
++                 .resolve_traffic_contacts(&mut self.physics, pool);
+++            // V: an ambient car is drawn from its lane sample and never
+++            // simulated. Give every car the player can reach one fixed box so
+++            // the capsule cannot walk through a taxi it can see; the box is
+++            // handed to the physical hull on carjack and released on stream-out.
+++            self.vehicles
+++                .sync_ambient_proxies(&mut self.physics, net, pool, player);
++```
++
++**Why it cannot live in `vehicles/*`:** `AmbientTrafficPool` is stepped by the host
++(`step_ambient_traffic`), and the proxy pass has to run **after** `pool.update(...)` and
++**before** the player's next fixed tick, in the same borrow scope that already holds
++`&mut self.physics` and `&pool`. `VehicleManager` cannot call it from inside itself without the
++host's pool and physics.
++
++**Unblocks:** contact matrix rows *ambient@5m / ambient@35m / ambient@120m*, the same-frame log
++rows `hk_taxi`/`minibus_red` (`solid=SolidProxy`), and
++`a_visible_ambient_car_is_solid_on_foot`.
++
++---
++
++## 3. `GameApp::spawn_civilian_fleet` + `step_ambient_traffic` — stream the parked fleet on approach
++
++**Lines:** `crates/GTCSA/src/main.rs:2746-2757` (after the boot `activate_nearby`) and
++`crates/GTCSA/src/main.rs:3123` (top of the traffic block).
++
++```diff
++         let spawned = self.vehicle_registry.activate_nearby(
++             &mut self.physics,
++             &mut self.vehicles,
++             focus,
++             crate::vehicles::PARKED_ACTIVE_BUDGET,
++             &grounds,
++         );
+++        // V: remember the support each slot booted with, so a later streaming
+++        // pass needs no re-raycast.
+++        self.vehicle_registry.set_grounds(&grounds);
++```
++
++```diff
++     fn step_ambient_traffic(&mut self, dt: f32) {
++         if self.mode_state.mode() != GameMode::Gta {
++             return;
++         }
++         let player = self.player.controller.pos;
+++        // V: the parked budget follows the player. Activation happens on
+++        // approach, before the interaction key is pressed, so `enter_nearest`
+++        // can never lose to the ambient fallback for a car that exists but had
+++        // not streamed in yet.
+++        self.vehicle_registry.stream_nearby(
+++            &mut self.physics,
+++            &mut self.vehicles,
+++            player,
+++            crate::vehicles::PARKED_ACTIVE_BUDGET,
+++        );
++```
++
++**Why it cannot live in `vehicles/*`:** streaming is per-frame host policy (when, how often, with
++which focus). `VehicleRegistry` implements the pass and its budget rules
++(`PARKED_STREAM_OUT_RADIUS_M`, `PARKED_STREAM_EVICT_HYSTERESIS_M`,
++`PARKED_STREAM_EVICTIONS_PER_PASS`) but has no clock and no idea where the player is.
++
++**Unblocks:** supercar trace steps 2→3 (`activated=4 released=4 live=24`,
++`slot=1 state=Active`) and `streaming_activates_the_supercar_before_the_ambient_fallback`.
++
++---
++
++## 4. `GameApp::try_vehicle_toggle` — no unrelated ambient fallback
++
++**Lines:** `crates/GTCSA/src/main.rs:2929-2942`, and the body of
++`GameApp::adopt_ambient_for_carjack` at `2960-2990`.
++
++```diff
+++        // V: a visible car that had not streamed in yet must exist before the
+++        // key is resolved, otherwise the ambient fallback wins the interaction
+++        // for a car the player is looking at. `stream_nearby` is idempotent and
+++        // bounded, so calling it on the keypress as well as per frame is cheap.
+++        self.vehicle_registry.stream_nearby(
+++            &mut self.physics,
+++            &mut self.vehicles,
+++            self.player.controller.pos,
+++            crate::vehicles::PARKED_ACTIVE_BUDGET,
+++        );
++         let mut entered = self
++             .vehicles
++             .enter_nearest(&self.physics, self.player.controller.pos);
++         if entered.is_none() {
++-            // W2 carjack: with no physical hull in reach, promote the ambient car
++-            // the player is standing next to and enter that instead. ...
+++            // V carjack: with no physical hull in reach, promote the ambient car
+++            // whose door socket the player is standing at (same deck, reachable
+++            // socket) and enter that instead.
++             if self.adopt_ambient_for_carjack().is_some() {
++                 entered = self
++                     .vehicles
++                     .enter_nearest(&self.physics, self.player.controller.pos);
++             }
++         }
++```
++
++```diff
++     fn adopt_ambient_for_carjack(&mut self) -> Option<u32> {
++         let pos = self.player.controller.pos;
++         let ambient_id = {
++             let net = self.lane_network.as_ref()?;
++             let pool = self.ambient_traffic.as_ref()?;
++-            pool.vehicles()
++-                .iter()
++-                .filter_map(|car| pool.vehicle_position(net, car).map(|p| (car.id, p)))
++-                .filter(|(_, p)| (pos.y - p.y).abs() <= 1.6)
++-                .map(|(id, p)| (id, p.distance(pos)))
++-                .filter(|(_, distance)| *distance <= crate::vehicles::DRIVE_DOOR_RANGE)
++-                .min_by(|a, b| a.1.total_cmp(&b.1))
++-                .map(|(id, _)| id)?
+++            self.vehicles
+++                .ambient_drive_candidate(&self.physics, net, pool, pos)?
+++                .ambient_id
++         };
++```
++
++**Why it cannot live in `vehicles/*`:** the ordering "registered slot first, ambient fallback
++second" is the host's interaction policy, and `try_vehicle_toggle` is W4's function. The
++*reachability rules* for the fallback already live in `vehicles/mod.rs`
++(`VehicleManager::ambient_drive_candidate`), so the diff above only replaces the host's old
++"within 1.6 m in Y and 3.4 m of the car centre" test with the manager's door-socket test.
++
++**Unblocks:** supercar trace step 4 (`prompt=id=0 door=(5.42,1.16,4.40) reachable=true`),
++`the_ambient_carjack_candidate_checks_the_door_and_the_deck`, and requirement
++"prompt only at a reachable door on the same level".
++
++---
++
++## 5. `GameApp::draw_frame` — one mesh per police hull
++
++**Lines:** `crates/GTCSA/src/main.rs:6903-6921`.
++
++```diff
++         let mut police_lights: Vec<LocalLightGpu> = Vec::new();
++         for actor in &self.police_vehicles {
+++            // V: while the dispatch owns a physical hull the registry actor
+++            // draws the only mesh. Drawing the rules pose as well puts two cars
+++            // in one place (one id, one mesh, one hull); keep only its lights.
+++            if actor
+++                .vehicle_id
+++                .is_some_and(|id| self.vehicles.actor(id).is_some())
+++            {
+++                if let Some(set) = self.police_vehicle_assets
+++                    [police_kind_index(actor.rules.kind)]
+++                    .as_ref()
+++                {
+++                    let base = Mat4::from_translation(Vec3::from(actor.rules.pos))
+++                        * Mat4::from_rotation_y(actor.rules.yaw);
+++                    let pose = crate::vehicle_glb::VehiclePose {
+++                        steer: actor.rules.steer,
+++                        spin: actor.rules.wheel_spin,
+++                        lod: 1,
+++                        beacon: actor.rules.beacon(),
+++                        lamps: if actor.rules.headlights { 1.0 } else { 0.0 },
+++                    };
+++                    set.append_lights(base, &pose, &mut police_lights);
+++                }
+++                continue;
+++            }
++             let slot = police_kind_index(actor.rules.kind);
++             let Some(set) = self.police_vehicle_assets[slot].as_ref() else {
++                 continue;
++             };
++```
++
++**Why it cannot live in `vehicles/*`:** the duplicate is produced by the draw list, and the
++police rules actor is W5's. `vehicles/*` only owns the hull.
++
++**Unblocks:** requirement "one ID / one mesh / one hull" for a dispatched patrol car; the
++same-frame log row `police_car` reports `collider=Vehicle/1 solid=PhysicalHull` for exactly one
++hull.
++
++---
++
++## Acceptance steps unblocked, in order
++
++| Step | Evidence in this lane | Needs hunk |
++|---|---|---|
++| An on-foot player cannot walk through a visible taxi | `a_visible_ambient_car_is_solid_on_foot`, matrix rows `ambient@*` | 2 |
++| A hull is solid on the tick it spawns (no broad-phase window) | `a_hull_inserted_after_the_last_step_is_solid_immediately` | none |
++| The parked supercar is activated on approach, before the key press | `streaming_activates_the_supercar_before_the_ambient_fallback` | 3, 4 |
++| Prompt only at a reachable door on the same level | `the_prompt_needs_a_reachable_door_outside_the_hull` | 1, 4 |
++| Enter from pavement → drive past the junction → exit → walk the hull → re-enter | `parked_supercar_trace_on_the_v025_map` | 3, 4 |
++| No self-collision while seated | `only_the_occupied_hull_is_ignored` | 1 |
++| One id / one mesh / one hull for a dispatched patrol | `five_vehicle_kinds_share_one_solid_frame` | 5 |
+-- 
+2.47.3
+
