@@ -25,8 +25,11 @@
 # away from the suite again. Rationale and the deferred list live in
 # docs/gate-test-selection.md.
 #
-# Curation budget: the rows below select 231 tests, 30.6% of the 756-test live
-# suite, against a target of roughly 30% (~225). The kept groups are the ones
+# Curation budget: the rows below select 235 tests, 31.1% of the 756-test live
+# suite. The `city_chunks::district_plan::tests::` row carries the four W1
+# district-compilation tests (28 + 4 = 32), so it was lifted from 28 to 32 and
+# SELECTION_TOTAL moved 231 -> 235 in tools/gate_quick.sh; no row was added or
+# removed and no test was touched. The kept groups are the ones
 # that regress silently: asset loading, character rigs, vehicles, GTA vitals,
 # map seams/anchors plus the plan filters, editor overrides and render paths.
 # Deferred to tools/gate_full.sh (never dropped from the suite): network
@@ -89,7 +92,7 @@ GTCSA | bin:GTCSA | test_health_override_scales_body_and_survives_respawn | 1 | 
 # traversal. The Wave 2 modules (district plan, pilot block, W3 kit) carry the
 # new seams and anchors, so they replace the blanket `city_chunks::` row; the
 # `metamap::` and `lane_graph::` rows are the plan's section 7 filters.
-GTCSA | bin:GTCSA | city_chunks::district_plan::tests:: | 28 | D1-D5 district contract, seams, route and port reconciliation
+GTCSA | bin:GTCSA | city_chunks::district_plan::tests:: | 32 | D1-D5 district contract, seams, route and port reconciliation
 GTCSA | bin:GTCSA | city_chunks::pilot::tests:: | 8 | W1 pilot block, X1 crossing and the compiled pilot geometry
 GTCSA | bin:GTCSA | city_chunks::kit_w3::tests:: | 6 | W3 building kit, four façades and sign ownership
 GTCSA | bin:GTCSA | metamap:: | 57 | section 7 filter: spatial index, traffic AI, walk graph, schema

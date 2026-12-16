@@ -47,8 +47,9 @@ selected by the `city_chunks::district_plan::tests::` row:
 | `district_compilation_preserves_the_v025_world_budgets` | district compilation keeps the v0.2.5 world budgets |
 
 752 + 4 = 756 passing, so the baseline moved by design and no test was cut.
-Because they land inside an already-selected row, the quick gate reports that
-row as `+4 newly selected` and still passes; see section 7 for the follow-up.
+Because they land inside an already-selected row, the row was lifted from 28 to
+32 and `SELECTION_TOTAL` moved 231 → 235 (no row added or removed, no test
+touched); see section 7.
 
 ---
 
@@ -75,7 +76,7 @@ The quick gate is a **selection**, not a reduction:
 ## 2. How to run
 
 ```bash
-tools/gate_quick.sh              # plan section 7 fast checks, then the 231 selected tests
+tools/gate_quick.sh              # plan section 7 fast checks, then the 235 selected tests
 tools/gate_quick.sh --list       # print the selection and the expected count, no build
 tools/gate_full.sh               # release gate: section 7 + double regen + packaged run
 cargo test --workspace           # identical to the workspace step of gate_full.sh
@@ -118,9 +119,9 @@ target" (used for the `engine_render` `flat` integration target). The expected c
 drift guard: fewer matches than expected fails the gate, more matches is reported as
 `+N newly selected` but does not fail.
 
-## 3. Selected groups (231 tests, 30.6% of 756)
+## 3. Selected groups (235 tests, 31.1% of 756)
 
-52 filtered runs, 231 passing tests (the 1 ignored test is pinned as well, never
+52 filtered runs, 235 passing tests (the 1 ignored test is pinned as well, never
 counted as passing). Group columns: rows in the manifest, tests selected.
 
 | # | Group | Rows | Tests | What it locks down |
@@ -129,18 +130,18 @@ counted as passing). Group columns: rows in the manifest, tests selected.
 | 2 | Character rig, material and attachment scale | 8 | 24 | 1.80 m rig height, 17-bone contract for every authored/converted/fixer/police character, anim LOD bands and half-band reskin cadence, walk-kit phase keys, attachment manifest/budget, socket bone indices, socket scale about the bone origin, world boxes staying human scale, palette bake determinism, ORM channel packing, selector tile repaint, selector coverage, preset socket scaling |
 | 3 | Vehicle registry, drivability, suspension | 2 | 42 | every vehicle kind drivable, parked/police anchors enterable, GLB loads, slot budget, streaming/despawn/return, deck support, static contact, bump/rebound clamps, high-speed turn wheel separation, drive prompt hull test, taxi drive/turn/bollard, carjack heat, bail-out scrape damage, burnt hull explosion, impact dents, per-corner suspension in the render pose (the V repro harness stays `#[ignore]`d and pinned as `21+1`) |
 | 4 | GTA vitals: 420 HP / 420 armor and respawn | 7 | 8 | start at 420/420, respawn restores 420 armor, damage absorption order through 420 armor, vitals are run state and never persisted, bomb mode keeps 100 HP, profile store defaults and reopen, respawn health override |
-| 5 | Map seams, colliders, anchors, Wave 2/3 plan modules | 22 | 127 | `city_chunks::district_plan::tests::` 28 (D1–D5 contract, seams, ports), `city_chunks::pilot::tests::` 8 (W1 pilot, X1), `city_chunks::kit_w3::tests::` 6 (W3 kit), the plan's `metamap::` 57 and `lane_graph::` 11 filters, plus 17 individual seam, collider-top, two-layer bridge, anchor-table, 10×6 grid, hero-row, chunk-coverage, LOD1-footprint and GTA spawn rows |
+| 5 | Map seams, colliders, anchors, Wave 2/3 plan modules | 22 | 131 | `city_chunks::district_plan::tests::` 32 (D1–D5 contract, seams, ports, plus the four W1 district-compilation tests), `city_chunks::pilot::tests::` 8 (W1 pilot, X1), `city_chunks::kit_w3::tests::` 6 (W3 kit), the plan's `metamap::` 57 and `lane_graph::` 11 filters, plus 17 individual seam, collider-top, two-layer bridge, anchor-table, 10×6 grid, hero-row, chunk-coverage, LOD1-footprint and GTA spawn rows |
 | 6 | Editor override round-trip and revision invalidation | 1 | 10 | canonical schema round-trip, sorted ops and canonical values, tombstone deletes, duplicate id rejection, stale base revision rejection, unknown target/revision rejection, parser rejection of unknown kinds/ops/members, NaN/non-positive scale rejection, degenerate roadway, district/road-class taxonomy |
 | 7 | Flat and HDR render paths | 7 | 10 | default render path is HDR PBR, both variants construct, quality preset table/clamping/hot-swap targets, every WGSL shader parses and validates, flat pipeline on a software adapter, flat path declares no shadow/GI/volumetric bindings, lavapipe flat capture. On a host with no Vulkan adapter these self-skip and the gate reports them as environment skips |
 
 ## 4. Deferred to the full gate (525 passing tests)
 
-The arithmetic is 756 − 231 = **525 passing tests**, plus the 1 ignored test which
+The arithmetic is 756 − 235 = **521 passing tests**, plus the 1 ignored test which
 is listed separately and never counted as passing. The measured large blocks are
 network protocol v3 (19), weapons and ballistics (10), the physics core (13) and
 the remaining `city_chunks` modules (81: frontage, archetypes, street_net,
 geography, massing_proto and the lane/road singletons already covered by
-`lane_graph::`). The rest of the 525 is the v0.2.4 accounting below, kept for the
+`lane_graph::`). The rest of the 521 is the v0.2.4 accounting below, kept for the
 reasoning rather than as a sum: game modes, authored `map_hk_cyberpunk` geometry,
 `v023_integration_tests`, menu/HUD presentation, bots, the remaining
 `character_custom` and `vehicles` presentation rows, `engine_render` minimap/HUD/
@@ -153,7 +154,7 @@ gate reports those as **environment skips**, not passes, so a green quick gate m
 flat path's structure is intact", not "the flat path renders". Visual sign-off still needs
 `--screenshot` on a GPU or lavapipe host.
 
-## 5. Why the 31% cut is safe for iteration
+## 5. Why the 31% selection is safe for iteration
 
 1. **The kept tests are the ones that invalidate a build, not the ones that describe it.**
    Asset resolution, the skeleton/attachment contract, suspension numbers, the 420/420 rule,
@@ -194,6 +195,11 @@ mirror settings are host-only and are not committed.
 The three unexecuted rows are the `engine_render` `flat` tests, reported as
 environment skips; the ignored ledger reports the V repro harness.
 
+That run predates the `district_plan` row lift: the manifest then expected 231 (row 28) and
+this tree still matches 28, so after the lift to 32 / 235 the same tree reports
+`DRIFT (28/32)` by design. On the W1/W4 trees, which carry the four new tests, the row
+matches 32, the selection totals 235 and the gate is green.
+
 ### 6.2 Wave 3 W1 regen baseline (`756`)
 
 `983861e` is the tree this document is pinned to. It passes every release gate
@@ -219,7 +225,7 @@ the iteration loop.
 - A row whose ignored count changes reports `IGNORED DRIFT (expected I, got J)`
   and fails, so a new `#[ignore]` cannot shrink the selection quietly.
 - Deleting a row leaves the selection short of `SELECTION_TOTAL` and fails before
-  the build (`manifest selects N tests, the curated selection is 231`).
+  the build (`manifest selects N tests, the curated selection is 235`).
 - A failing plan `--check`, validator, exporter or `cargo fmt` fails before the
   workspace build.
 - `tools/gate_package.sh --fresh-checkout` refuses a dirty tracked tree, so the
@@ -241,15 +247,17 @@ Recorded as skips, never as passes:
 - **A selected module gained tests**: the row's actual count is larger than expected and the
   gate reports `+N newly selected` while still passing. Update the expected column in
   `tools/gate_quick_tests.txt` so the drift guard keeps working. The four W1 tests in
-  `city_chunks::district_plan::tests::` are in this state today: that row still expects 28,
-  and should be raised to 32 once the W1 tree is the integration base (raising it on the
-  Wave 2 tree would fail the row, which only has 28).
+  `city_chunks::district_plan::tests::` went through exactly this: that row was lifted from 28
+  to 32 and `SELECTION_TOTAL` from 231 to 235. The lift is landed on `v026/w2-integration`
+  and reaches green on the W1/W4 trees, where the row really has 32; on the Wave 2 tree the
+  row still matches 28, so the quick gate reports the honest
+  `DRIFT (28/32)` until this commit is merged upward.
 - **A selected test was renamed or removed**: the row reports `DRIFT (expected N)` and the gate
   fails. Re-point the filter at the renamed test; do not delete the row unless the coverage
   decision changed.
 - **Adding coverage**: add one row per filter with the count produced by
   `tools/gate_quick.sh --list` plus a fresh run, and raise `SELECTION_TOTAL` in the same
-  commit. The current budget is 231 tests / ~75 s warm; a further change to that budget is a
+  commit. The current budget is 235 tests / ~75 s warm; a further change to that budget is a
   QA decision that should be recorded in this document.
 - **A selected test is ignored**: write the row as `<passed>+<ignored>` so the
   ignore is pinned. An ignored test is reported, never counted as a pass, and a

@@ -52,10 +52,11 @@ PYTHON="${PYTHON:-python3}"
 FULL_SUITE_DISCOVERED=757
 FULL_SUITE_PASSING=756
 FULL_SUITE_IGNORED=1
-# Curated selection size (30.6% of the 756-test suite). tools/gate_quick_tests.txt
+# Curated selection size (31.1% of the 756-test suite). tools/gate_quick_tests.txt
 # must add up to exactly this, so removing a row fails the gate instead of
-# silently shrinking the selection.
-SELECTION_TOTAL=231
+# silently shrinking the selection. Lifted 231 -> 235 when the four W1
+# district-compilation tests joined the city_chunks::district_plan::tests:: row.
+SELECTION_TOTAL=235
 
 LIST_ONLY=0
 if [[ "${1:-}" == "--list" ]]; then
