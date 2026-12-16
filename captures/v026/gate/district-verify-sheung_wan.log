@@ -1,0 +1,272 @@
+PASS  district exists in spines.json :: sheung_wan
+PASS  district label matches :: Sheung Wan
+PASS  district owner matches :: d1
+PASS  district chunk count matches spines :: 8 vs 8
+PASS  declared footprint equals frozen envelopes :: [[-384, -256, -128, 256]] vs [[-384, -256, -128, 256]]
+PASS  chunk count 8/8/8/20/16 rule :: 8 chunks
+PASS  every chunk lies inside the declared footprint
+PASS  chunk dispositions recorded :: 8 rows
+PASS  parcel area market_bay_west :: 576.0 vs 576.0
+PASS  parcel inside footprint market_bay_west :: []
+PASS  parcel clear of ground corridors market_bay_west
+PASS  parcel area market_bay_north :: 1344.0 vs 1344.0
+PASS  parcel inside footprint market_bay_north :: []
+PASS  parcel clear of ground corridors market_bay_north
+PASS  parcel area service_podium_a :: 2016.0 vs 2016.0
+PASS  parcel inside footprint service_podium_a :: []
+PASS  parcel clear of ground corridors service_podium_a
+PASS  parcel area service_podium_b :: 2016.0 vs 2016.0
+PASS  parcel inside footprint service_podium_b :: []
+PASS  parcel clear of ground corridors service_podium_b
+PASS  parcel area market_edge_podium :: 1792.0 vs 1792.0
+PASS  parcel inside footprint market_edge_podium :: []
+PASS  parcel clear of ground corridors market_edge_podium
+PASS  parcel area waterfront_row :: 2098.0 vs 2098.0
+PASS  parcel inside footprint waterfront_row :: []
+PASS  parcel clear of ground corridors waterfront_row
+PASS  parcel area waterfront_bay :: 2176.0 vs 2176.0
+PASS  parcel inside footprint waterfront_bay :: []
+PASS  parcel clear of ground corridors waterfront_bay
+PASS  parcel area west_service_row :: 1744.0 vs 1744.0
+PASS  parcel inside footprint west_service_row :: []
+PASS  parcel clear of ground corridors west_service_row
+PASS  parcel area west_terrace :: 2160.0 vs 2160.0
+PASS  parcel inside footprint west_terrace :: []
+PASS  parcel clear of ground corridors west_terrace
+PASS  parcel area north_landmark_podium :: 3248.0 vs 3248.0
+PASS  parcel inside footprint north_landmark_podium :: []
+PASS  parcel clear of ground corridors north_landmark_podium
+PASS  parcel area north_market_row :: 2636.0 vs 2636.0
+PASS  parcel inside footprint north_market_row :: []
+PASS  parcel clear of ground corridors north_market_row
+PASS  no parcel overlap market_bay_west/market_bay_north
+PASS  no parcel overlap market_bay_west/service_podium_a
+PASS  no parcel overlap market_bay_west/service_podium_b
+PASS  no parcel overlap market_bay_west/market_edge_podium
+PASS  no parcel overlap market_bay_west/waterfront_row
+PASS  no parcel overlap market_bay_west/waterfront_bay
+PASS  no parcel overlap market_bay_west/west_service_row
+PASS  no parcel overlap market_bay_west/west_terrace
+PASS  no parcel overlap market_bay_west/north_landmark_podium
+PASS  no parcel overlap market_bay_west/north_market_row
+PASS  no parcel overlap market_bay_north/service_podium_a
+PASS  no parcel overlap market_bay_north/service_podium_b
+PASS  no parcel overlap market_bay_north/market_edge_podium
+PASS  no parcel overlap market_bay_north/waterfront_row
+PASS  no parcel overlap market_bay_north/waterfront_bay
+PASS  no parcel overlap market_bay_north/west_service_row
+PASS  no parcel overlap market_bay_north/west_terrace
+PASS  no parcel overlap market_bay_north/north_landmark_podium
+PASS  no parcel overlap market_bay_north/north_market_row
+PASS  no parcel overlap service_podium_a/service_podium_b
+PASS  no parcel overlap service_podium_a/market_edge_podium
+PASS  no parcel overlap service_podium_a/waterfront_row
+PASS  no parcel overlap service_podium_a/waterfront_bay
+PASS  no parcel overlap service_podium_a/west_service_row
+PASS  no parcel overlap service_podium_a/west_terrace
+PASS  no parcel overlap service_podium_a/north_landmark_podium
+PASS  no parcel overlap service_podium_a/north_market_row
+PASS  no parcel overlap service_podium_b/market_edge_podium
+PASS  no parcel overlap service_podium_b/waterfront_row
+PASS  no parcel overlap service_podium_b/waterfront_bay
+PASS  no parcel overlap service_podium_b/west_service_row
+PASS  no parcel overlap service_podium_b/west_terrace
+PASS  no parcel overlap service_podium_b/north_landmark_podium
+PASS  no parcel overlap service_podium_b/north_market_row
+PASS  no parcel overlap market_edge_podium/waterfront_row
+PASS  no parcel overlap market_edge_podium/waterfront_bay
+PASS  no parcel overlap market_edge_podium/west_service_row
+PASS  no parcel overlap market_edge_podium/west_terrace
+PASS  no parcel overlap market_edge_podium/north_landmark_podium
+PASS  no parcel overlap market_edge_podium/north_market_row
+PASS  no parcel overlap waterfront_row/waterfront_bay
+PASS  no parcel overlap waterfront_row/west_service_row
+PASS  no parcel overlap waterfront_row/west_terrace
+PASS  no parcel overlap waterfront_row/north_landmark_podium
+PASS  no parcel overlap waterfront_row/north_market_row
+PASS  no parcel overlap waterfront_bay/west_service_row
+PASS  no parcel overlap waterfront_bay/west_terrace
+PASS  no parcel overlap waterfront_bay/north_landmark_podium
+PASS  no parcel overlap waterfront_bay/north_market_row
+PASS  no parcel overlap west_service_row/west_terrace
+PASS  no parcel overlap west_service_row/north_landmark_podium
+PASS  no parcel overlap west_service_row/north_market_row
+PASS  no parcel overlap west_terrace/north_landmark_podium
+PASS  no parcel overlap west_terrace/north_market_row
+PASS  no parcel overlap north_landmark_podium/north_market_row
+PASS  open space area market_court :: 1092.0 vs 1092.0
+PASS  open space inside footprint market_court :: []
+PASS  open space clear of ground corridors market_court
+PASS  open space does not overlap market_bay_west
+PASS  open space does not overlap market_bay_north
+PASS  open space does not overlap service_podium_a
+PASS  open space does not overlap service_podium_b
+PASS  open space does not overlap market_edge_podium
+PASS  open space does not overlap waterfront_row
+PASS  open space does not overlap waterfront_bay
+PASS  open space does not overlap west_service_row
+PASS  open space does not overlap west_terrace
+PASS  open space does not overlap north_landmark_podium
+PASS  open space does not overlap north_market_row
+PASS  every exclusion references a frozen graph id or a declared proposed surface
+PASS  profile grade within limit ground->terrace :: 23.83 <= 60
+PASS  profile width within limit ground->terrace :: 2.40 >= 1.5
+PASS  profile grade matches run and rise ground->terrace :: 23.83 vs 23.83
+PASS  profile grade within limit terrace->ground :: 36.88 <= 60
+PASS  profile width within limit terrace->ground :: 2.40 >= 1.5
+PASS  profile grade matches run and rise terrace->ground :: 36.88 vs 36.88
+PASS  port exists in ports.json road
+PASS  port touches this district road :: owner sheung_wan, affected ['central']
+PASS  port position resamples road :: 0.000000 m
+PASS  port grade resamples road :: 0.000000
+PASS  port surface resamples road
+PASS  port crossing test owner->neighbour road :: pos 0.0000 m, along 0.0000 m, rise 0.000 m
+PASS  port crossing test neighbour->owner road :: pos 0.0000 m, along 0.0000 m, rise 0.000 m
+PASS  port exists in ports.json road
+PASS  port touches this district road :: owner sheung_wan, affected ['mid_levels']
+PASS  port position resamples road :: 0.000008 m
+PASS  port grade resamples road :: 0.000000
+PASS  port surface resamples road
+PASS  port crossing test owner->neighbour road :: pos 0.0000 m, along 0.0000 m, rise 0.710 m
+PASS  port crossing test neighbour->owner road :: pos 0.0000 m, along 0.0000 m, rise -0.710 m
+PASS  route counts agree :: 11/11/11
+PASS  route starts at station 0
+PASS  route stations increase
+PASS  route stations equal measured distances :: max delta 0.060 m
+PASS  route inside footprint (declared exceptions only) :: []
+PASS  route station poses present
+PASS  frontage baseline longest blank recomputes :: 96.00 vs 96.00
+PASS  frontage baseline served percent recomputes :: 19.92 vs 19.92
+PASS  silhouette baseline recomputes :: 5 vs 5
+PASS  silhouette target recomputes :: 9 vs 9
+PASS  dead-end baseline recomputes :: 1 vs 1 (dv_wb_outer_west_0)
+PASS  level-change baseline recomputes :: 0 vs 0 []
+PASS  baseline metric present longest_blank_eligible_frontage_m
+PASS  baseline metric moves the right way longest_blank_eligible_frontage_m :: 96.0 -> 12.3
+PASS  baseline metric present pct_frontage_served_by_doors_or_active_uses
+PASS  baseline metric moves the right way pct_frontage_served_by_doors_or_active_uses :: 19.92 -> 28.39
+PASS  baseline metric present playable_level_changes
+PASS  baseline metric moves the right way playable_level_changes :: 0 -> 1
+PASS  baseline metric present distinct_silhouettes
+PASS  baseline metric moves the right way distinct_silhouettes :: 5 -> 9
+PASS  baseline metric present public_dead_ends
+PASS  baseline metric moves the right way public_dead_ends :: 1 -> 0
+PASS  every filed port copy is a signed bound port :: 2 filed of 6 touching
+PASS  port signature copy status/signed_by/signed_at road :: {'status': 'signed', 'signed_by': ['sheung_wan', 'central'], 'signed_at': '2026-12-16'} vs {'status': 'signed', 'signed_by': ['sheung_wan', 'central'], 'signed_at': '2026-12-16'}
+PASS  port geometry copy pos road :: [-128.0, 0.1, -12.0] vs [-128.0, 0.1, -12.0]
+PASS  port geometry copy tangent road :: [0.992278, 0.0, -0.124035] vs [0.992278, 0.0, -0.124035]
+PASS  port geometry copy yaw_deg road :: -7.125 vs -7.125
+PASS  port geometry copy grade_pct road :: 0.0 vs 0.0
+PASS  port geometry copy clear_width_m road :: 20.0 vs 20.0
+PASS  port signature copy status/signed_by/signed_at road :: {'status': 'signed', 'signed_by': ['sheung_wan', 'mid_levels'], 'signed_at': '2026-12-16'} vs {'status': 'signed', 'signed_by': ['sheung_wan', 'mid_levels'], 'signed_at': '2026-12-16'}
+PASS  port geometry copy pos road :: [-256.2258, 2.5673, 256.0] vs [-256.2258, 2.5673, 256.0]
+PASS  port geometry copy tangent road :: [-0.804166, 0.031837, 0.593551] vs [-0.804166, 0.031837, 0.593551]
+PASS  port geometry copy yaw_deg road :: 143.5691 vs 143.5691
+PASS  port geometry copy grade_pct road :: 3.1853 vs 3.1853
+PASS  port geometry copy clear_width_m road :: 9.0 vs 9.0
+PASS  detail covers all 8 owned chunks :: 8 rows vs 8 chunks
+PASS  detail chunk coordinates match the frozen grid
+PASS  chunk -3,-2 selects a frozen recipe :: perforated_megablock
+PASS  chunk -3,-2 frontage condition valid :: service
+PASS  chunk -3,-2 names at least one parcel :: ['hk026:parcel:sheung_wan:waterfront_row']
+PASS  chunk -2,-2 selects a frozen recipe :: stepped_terrace
+PASS  chunk -2,-2 frontage condition valid :: arcade
+PASS  chunk -2,-2 names at least one parcel :: ['hk026:parcel:sheung_wan:waterfront_bay']
+PASS  chunk -3,-1 selects a frozen recipe :: recessed_service_base
+PASS  chunk -3,-1 frontage condition valid :: service
+PASS  chunk -3,-1 names at least one parcel :: ['hk026:parcel:sheung_wan:market_bay_north', 'hk026:parcel:sheung_wan:west_service_row']
+PASS  chunk -2,-1 selects a frozen recipe :: stepped_terrace
+PASS  chunk -2,-1 frontage condition valid :: arcade
+PASS  chunk -2,-1 names at least one parcel :: ['hk026:parcel:sheung_wan:market_bay_west', 'hk026:parcel:sheung_wan:market_bay_north']
+PASS  retained chunk -2,-1 adds no massing
+PASS  chunk -3,0 selects a frozen recipe :: stepped_terrace
+PASS  chunk -3,0 frontage condition valid :: service
+PASS  chunk -3,0 names at least one parcel :: ['hk026:parcel:sheung_wan:service_podium_a', 'hk026:parcel:sheung_wan:west_terrace']
+PASS  chunk -2,0 selects a frozen recipe :: perforated_megablock
+PASS  chunk -2,0 frontage condition valid :: service
+PASS  chunk -2,0 names at least one parcel :: ['hk026:parcel:sheung_wan:service_podium_a', 'hk026:parcel:sheung_wan:service_podium_b', 'hk026:parcel:sheung_wan:market_edge_podium']
+PASS  chunk -3,1 selects a frozen recipe :: crescent_podium
+PASS  chunk -3,1 frontage condition valid :: arcade
+PASS  chunk -3,1 names at least one parcel :: ['hk026:parcel:sheung_wan:north_landmark_podium']
+PASS  chunk -2,1 selects a frozen recipe :: stepped_terrace
+PASS  chunk -2,1 frontage condition valid :: arcade
+PASS  chunk -2,1 names at least one parcel :: ['hk026:parcel:sheung_wan:north_market_row']
+PASS  parcel market_bay_west recipe assigned :: recessed_service_base
+PASS  parcel market_bay_west frontage condition assigned :: arcade
+PASS  parcel market_bay_west entrance sockets recorded :: 6
+PASS  parcel market_bay_west grade recorded
+PASS  parcel market_bay_west reserved voids recorded :: 2
+PASS  parcel market_bay_west keeps the aisle width :: 6.00
+PASS  parcel market_bay_north recipe assigned :: stepped_terrace
+PASS  parcel market_bay_north frontage condition assigned :: arcade
+PASS  parcel market_bay_north entrance sockets recorded :: 8
+PASS  parcel market_bay_north grade recorded
+PASS  parcel market_bay_north reserved voids recorded :: 2
+PASS  parcel market_bay_north keeps the aisle width :: 6.00
+PASS  parcel service_podium_a recipe assigned :: stepped_terrace
+PASS  parcel service_podium_a frontage condition assigned :: service
+PASS  parcel service_podium_a entrance sockets recorded :: 3
+PASS  parcel service_podium_a grade recorded
+PASS  parcel service_podium_a reserved voids recorded :: 2
+PASS  parcel service_podium_b recipe assigned :: perforated_megablock
+PASS  parcel service_podium_b frontage condition assigned :: service
+PASS  parcel service_podium_b entrance sockets recorded :: 3
+PASS  parcel service_podium_b grade recorded
+PASS  parcel service_podium_b reserved voids recorded :: 2
+PASS  parcel service_podium_b keeps vehicle alley clearance :: 8.00 x 4.60
+PASS  parcel market_edge_podium recipe assigned :: recessed_service_base
+PASS  parcel market_edge_podium frontage condition assigned :: arcade
+PASS  parcel market_edge_podium entrance sockets recorded :: 4
+PASS  parcel market_edge_podium grade recorded
+PASS  parcel market_edge_podium reserved voids recorded :: 1
+PASS  parcel waterfront_row recipe assigned :: perforated_megablock
+PASS  parcel waterfront_row frontage condition assigned :: service
+PASS  parcel waterfront_row entrance sockets recorded :: 2
+PASS  parcel waterfront_row grade recorded
+PASS  parcel waterfront_row reserved voids recorded :: 1
+PASS  parcel waterfront_bay recipe assigned :: stepped_terrace
+PASS  parcel waterfront_bay frontage condition assigned :: arcade
+PASS  parcel waterfront_bay entrance sockets recorded :: 2
+PASS  parcel waterfront_bay grade recorded
+PASS  parcel waterfront_bay reserved voids recorded :: 1
+PASS  parcel waterfront_bay keeps the aisle width :: 6.00
+PASS  parcel west_service_row recipe assigned :: recessed_service_base
+PASS  parcel west_service_row frontage condition assigned :: service
+PASS  parcel west_service_row entrance sockets recorded :: 2
+PASS  parcel west_service_row grade recorded
+PASS  parcel west_service_row reserved voids recorded :: 1
+PASS  parcel west_terrace recipe assigned :: stepped_terrace
+PASS  parcel west_terrace frontage condition assigned :: arcade
+PASS  parcel west_terrace entrance sockets recorded :: 2
+PASS  parcel west_terrace grade recorded
+PASS  parcel west_terrace reserved voids recorded :: 1
+PASS  parcel north_landmark_podium recipe assigned :: crescent_podium
+PASS  parcel north_landmark_podium frontage condition assigned :: arcade
+PASS  parcel north_landmark_podium entrance sockets recorded :: 2
+PASS  parcel north_landmark_podium grade recorded
+PASS  parcel north_landmark_podium reserved voids recorded :: 1
+PASS  parcel north_market_row recipe assigned :: stepped_terrace
+PASS  parcel north_market_row frontage condition assigned :: arcade
+PASS  parcel north_market_row entrance sockets recorded :: 3
+PASS  parcel north_market_row grade recorded
+PASS  parcel north_market_row reserved voids recorded :: 1
+PASS  parcel north_market_row keeps the aisle width :: 6.00
+PASS  gallery deck and two stairs recorded
+PASS  gallery stair grade within limit gallery_up :: 23.83
+PASS  gallery stair width within limit gallery_up :: 2.40
+PASS  gallery stair grade within limit gallery_down :: 36.88
+PASS  gallery stair width within limit gallery_down :: 2.40
+PASS  gallery soffit keeps pedestrian clearance :: 5.35
+PASS  three overhead layers recorded in the aisle :: 3
+PASS  overhead layers are ordered below the gallery :: [('stall_awning', 3.0), ('lantern_string', 4.5), ('gallery_deck_soffit', 5.35)]
+PASS  aisle keeps the frozen minimum width
+PASS  market landmark ends the aisle sightline
+PASS  gallery supports stand outside the 6 m aisle
+PASS  route reaches the gallery level :: 6.0
+PASS  route starts and ends at street level
+PASS  route uses two stair legs :: [(1, 'walk'), (2, 'walk'), (3, 'walk'), (4, 'walk'), (5, 'walk'), (6, 'stair'), (7, 'walk'), (8, 'walk'), (9, 'stair'), (10, 'walk')]
+PASS  gallery stations sit on the deck
+PASS  frontage served after recomputes from parcels :: 28.39 vs 28.39
+PASS  metric scopes are declared
+
+sheung_wan: 270 checks, 0 failed

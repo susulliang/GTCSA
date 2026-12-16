@@ -1,0 +1,16 @@
+=== merge tree
+* 4cdb83d QA: publish the v0.2.6 Wave 3 verdict and gate evidence
+*   ed8c093 Merge commit 'fe1a7fc' into audit/v026-w3-g
+|\  
+| * fe1a7fc Lift the district_plan quick-gate row from 28 to 32
+* | 0602f74 v0.2.6 W3 W4: host consumers read W1 compiled ids; district owner selector
+* | c300e30 Merge commit 'b7dcad04257c17cc7d52c5d0648eb1d43e7b03bc' into v026/w3-w1-regen
+|\| 
+| * b7dcad0 Bump the suite baseline to the Wave 3 W1 regen tree
+
+=== branch
+refs/heads/audit/v026-w3-g
+## audit/v026-w3-g
+
+=== HEAD
+the evidence commit is the tip of refs/heads/v026/w3-g; see bundle-verify-final.log and the bundle refs

@@ -1,0 +1,91 @@
+bash: warning: setlocale: LC_ALL: cannot change locale (zh_CN.UTF-8): No such file or directory
+gate_full: GTCSA v0.2.6 section 7 gate (16 gates, logs: /tmp/w3g/gate-full/logs)
+== metamap-check: plan metamap document --check
+   PASS     783 ms  plan metamap document --check
+
+== chunks-check: plan building_lots document --check
+   PASS    1368 ms  plan building_lots document --check
+
+== plan-validator: W0 plan validator
+   PASS     343 ms  W0 plan validator
+
+== plan-exporter: W0 graph-to-SVG exporter --check
+   PASS     631 ms  W0 graph-to-SVG exporter --check
+
+== python-tests: tools/tests unit suite
+   PASS   50848 ms  tools/tests unit suite
+
+== rust-fmt: rustfmt check
+   PASS    1469 ms  rustfmt check
+
+== test-city-chunks: cargo test -p GTCSA --bin GTCSA city_chunks::
+   PASS   25069 ms  cargo test -p GTCSA --bin GTCSA city_chunks:: (tests=127, ignored=0)
+
+== test-metamap: cargo test -p GTCSA --bin GTCSA metamap::
+   PASS   24422 ms  cargo test -p GTCSA --bin GTCSA metamap:: (tests=57, ignored=0)
+
+== test-lane-graph: cargo test -p GTCSA --bin GTCSA lane_graph::
+   PASS   17073 ms  cargo test -p GTCSA --bin GTCSA lane_graph:: (tests=11, ignored=0)
+
+== workspace-tests: cargo test --workspace (suite totals asserted)
+   PASS   60388 ms  cargo test --workspace (suite totals asserted) (tests=766, ignored=1)
+   suite 766 passing + 1 ignored = 767 discovered (baseline 756 + 1 = 757)
+   FAIL  +10 test(s) appeared since the baseline; raise BASE_PASSING/BASE_DISCOVERED here and the denominator in tools/gate_quick_tests.txt in the same commit
+
+== check-all-targets: cargo check --workspace --all-targets
+   PASS   85515 ms  cargo check --workspace --all-targets
+
+== release-build: cargo build --locked --release -p GTCSA --bin GTCSA
+   PASS  204277 ms  cargo build --locked --release -p GTCSA --bin GTCSA
+
+== regen: two offline rebuilds in isolated trees (digests + SVG bytes)
+   PASS   20886 ms  two offline rebuilds in isolated trees (digests + SVG bytes)
+
+== regen-self-test: invalid plan fixture fails the regeneration gate
+   PASS    6695 ms  invalid plan fixture fails the regeneration gate
+
+== package: packaged run resolves every map input
+   SKIP      69 ms  packaged run resolves every map input (package: SKIP - no Vulkan ICD installed (install mesa-vulkan-drivers for lavapipe))
+
+== package-fresh: fresh-checkout packaged run (git archive HEAD)
+   SKIP      66 ms  fresh-checkout packaged run (git archive HEAD) (package: SKIP - no Vulkan ICD installed (install mesa-vulkan-drivers for lavapipe))
+
+gate_full: environment-skipped tests (not evidence of a pass):
+   SKIP  test-city-chunks   w3_proto_lavapipe_captures                           no software adapter
+   SKIP  workspace-tests    w3_proto_lavapipe_captures                           no software adapter
+   SKIP  workspace-tests    street_env_card_tints_wet_reflections                no software adapter
+   SKIP  workspace-tests    debug_views_expose_roughness_cover_and_emission      no software adapter
+   SKIP  workspace-tests    wet_pooling_follows_basin_and_cover                  no software adapter
+   SKIP  workspace-tests    masked_emission_keeps_the_sign_housing_dark          no software adapter
+   SKIP  workspace-tests    flat_path_has_no_shadow_or_gi_bindings               no software adapter
+   SKIP  workspace-tests    flat_scene_lavapipe_capture                          no software adapter
+   SKIP  workspace-tests    flat_pipeline_creates_on_software_adapter            no software adapter
+
+gate_full: ledger
+  PASS|metamap-check|plan metamap document --check|783ms|tests=0 ignored=0
+  PASS|chunks-check|plan building_lots document --check|1368ms|tests=0 ignored=0
+  PASS|plan-validator|W0 plan validator|343ms|tests=0 ignored=0
+  PASS|plan-exporter|W0 graph-to-SVG exporter --check|631ms|tests=0 ignored=0
+  PASS|python-tests|tools/tests unit suite|50848ms|tests=0 ignored=0
+  PASS|rust-fmt|rustfmt check|1469ms|tests=0 ignored=0
+  PASS|test-city-chunks|cargo test -p GTCSA --bin GTCSA city_chunks::|25069ms|tests=127 ignored=0
+  PASS|test-metamap|cargo test -p GTCSA --bin GTCSA metamap::|24422ms|tests=57 ignored=0
+  PASS|test-lane-graph|cargo test -p GTCSA --bin GTCSA lane_graph::|17073ms|tests=11 ignored=0
+  FAIL|workspace-tests|cargo test --workspace (suite totals asserted)|-|suite totals drifted
+  PASS|check-all-targets|cargo check --workspace --all-targets|85515ms|tests=0 ignored=0
+  PASS|release-build|cargo build --locked --release -p GTCSA --bin GTCSA|204277ms|tests=0 ignored=0
+  PASS|regen|two offline rebuilds in isolated trees (digests + SVG bytes)|20886ms|tests=0 ignored=0
+  PASS|regen-self-test|invalid plan fixture fails the regeneration gate|6695ms|tests=0 ignored=0
+  SKIP|package|packaged run resolves every map input|69ms|package: SKIP - no Vulkan ICD installed (install mesa-vulkan-drivers for lavapipe)
+  SKIP|package-fresh|fresh-checkout packaged run (git archive HEAD)|66ms|package: SKIP - no Vulkan ICD installed (install mesa-vulkan-drivers for lavapipe)
+
+gate_full: 14 passed, 1 failed, 2 gate(s) environment-skipped, 9 test(s) environment-skipped
+gate_full: not run by this gate (named, never implied):
+  visual and physical parity  needs a hardware GPU, the ten-minute matched
+                              --stats --perf run and the read-only target_look
+                              references; tools/gate_v026.sh --with-visual covers
+                              fixed poses on a lavapipe host
+  audio playback              no audio device on this host (/dev/snd absent);
+                              engine_audio coverage is structural only
+gate_full: FAIL - 1 gate(s) failed, 2 skipped; logs in /tmp/w3g/gate-full/logs
+FULL_EXIT=1

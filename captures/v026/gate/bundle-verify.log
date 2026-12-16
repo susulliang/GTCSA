@@ -1,0 +1,27 @@
+=== /trae/shared/agv2_c1dc415e2dca6d87594a9db773509a49971c0fac/v026-w3-w1-regen/v026-w3-w1-regen.bundle
+6046d0d6ef7b96374725ea03df79f4fdde2eb79fc05f6849c12979c60a613f2f  /trae/shared/agv2_c1dc415e2dca6d87594a9db773509a49971c0fac/v026-w3-w1-regen/v026-w3-w1-regen.bundle
+/trae/shared/agv2_c1dc415e2dca6d87594a9db773509a49971c0fac/v026-w3-w1-regen/v026-w3-w1-regen.bundle is okay
+The bundle contains this ref:
+c300e30d5feeba0736a00740e7e2ded343de071c refs/heads/v026/w3-w1-regen
+The bundle requires this ref:
+5d4e42f47e202809594ef758c18589cfd44e5682 
+The bundle uses this hash algorithm: sha1
+c300e30d5feeba0736a00740e7e2ded343de071c refs/heads/v026/w3-w1-regen
+=== /trae/shared/agv2_1ea947a0e39187db87adc300055be51354f2ece8/v026-w3-w4-host/v026-w3-w4-host.bundle
+45f3b6ad6fae052c336a3962f86b4f8b36f58401fe2988c0ef19105174eea606  /trae/shared/agv2_1ea947a0e39187db87adc300055be51354f2ece8/v026-w3-w4-host/v026-w3-w4-host.bundle
+/trae/shared/agv2_1ea947a0e39187db87adc300055be51354f2ece8/v026-w3-w4-host/v026-w3-w4-host.bundle is okay
+The bundle contains this ref:
+0602f74f6da2a2dc016fef44688c3e90ab856701 refs/heads/v026/w3-w4-host
+The bundle requires this ref:
+c300e30d5feeba0736a00740e7e2ded343de071c 
+The bundle uses this hash algorithm: sha1
+0602f74f6da2a2dc016fef44688c3e90ab856701 refs/heads/v026/w3-w4-host
+=== /trae/shared/agv2_f439341b50a04c1a86f64df502568eb5a65c991a/v026-w2-integration/v026-w2-integration-gates3.bundle
+55159e05733159fe0f9030e22451c0d9e60dee32250d41f3099f725dbafa7a1e  /trae/shared/agv2_f439341b50a04c1a86f64df502568eb5a65c991a/v026-w2-integration/v026-w2-integration-gates3.bundle
+/trae/shared/agv2_f439341b50a04c1a86f64df502568eb5a65c991a/v026-w2-integration/v026-w2-integration-gates3.bundle is okay
+The bundle contains this ref:
+fe1a7fc1be69e830670297b7255514dc348b8ec9 refs/heads/v026/w2-integration
+The bundle requires this ref:
+5d4e42f47e202809594ef758c18589cfd44e5682 
+The bundle uses this hash algorithm: sha1
+fe1a7fc1be69e830670297b7255514dc348b8ec9 refs/heads/v026/w2-integration

@@ -1,0 +1,8 @@
+district     chunks detail  ports portdiff  unsign  recipex routex metricx
+sheung_wan        8      8      2        0       0        0      0       0
+central           8      8      2        0       0        0      0       0
+admiralty         8      8      2        0       0        0      0       0
+wan_chai         20     20      2        0       0        0      0       0
+mid_levels       16     16     11        0       0        0      0       0
+
+FAILURES: 0
