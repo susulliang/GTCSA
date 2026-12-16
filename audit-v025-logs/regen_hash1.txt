@@ -1,0 +1,1 @@
+e65caf777de66bb7b5b90b378bd934a3a7d7af60ef74b209b4a25ddb3fbb76be  assets/maps/hk_downtown/v024_world_fixture.json
