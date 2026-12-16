@@ -26,6 +26,10 @@
 #   cargo check --workspace --all-targets
 #   cargo build --locked --release -p GTCSA --bin GTCSA
 #   tools/gate_regen.sh          two offline rebuilds in isolated trees
+#   tools/gate_regen.sh --self-test
+#                                regression check: an intentionally invalid plan
+#                                must fail that gate with the validator's error,
+#                                never print a pass
 #   tools/gate_package.sh        packaged run from an isolated bundle
 #   tools/gate_package.sh --fresh-checkout
 #                                same run, built and staged from a pristine
@@ -128,6 +132,8 @@ add_gate release-build "cargo build --locked --release -p GTCSA --bin GTCSA" \
     "$CARGO build --locked --release -p GTCSA --bin GTCSA"
 add_gate regen "two offline rebuilds in isolated trees (digests + SVG bytes)" \
     "tools/gate_regen.sh"
+add_gate regen-self-test "invalid plan fixture fails the regeneration gate" \
+    "tools/gate_regen.sh --self-test"
 add_gate package "packaged run resolves every map input" \
     "tools/gate_package.sh"
 add_gate package-fresh "fresh-checkout packaged run (git archive HEAD)" \
