@@ -1,0 +1,232 @@
+{
+ "id": "d5_greybox_route",
+ "mode": "mixed",
+ "points_xz": [
+  [
+   32,
+   224
+  ],
+  [
+   22,
+   256
+  ],
+  [
+   -39,
+   326
+  ],
+  [
+   144,
+   326
+  ],
+  [
+   184,
+   368
+  ],
+  [
+   184,
+   296
+  ],
+  [
+   144,
+   300
+  ],
+  [
+   -190,
+   320
+  ],
+  [
+   -280,
+   320
+  ]
+ ],
+ "stations_m": [
+  0.0,
+  33.5,
+  126.3,
+  309.3,
+  367.3,
+  439.3,
+  479.5,
+  814.1,
+  904.1
+ ],
+ "levels_m": [
+  0.1,
+  1.95,
+  6.0,
+  6.0,
+  6.0,
+  0.1,
+  0.1,
+  6.0,
+  6.0
+ ],
+ "legs": [
+  {
+   "index": 1,
+   "traversal": "walk:R3_approach"
+  },
+  {
+   "index": 2,
+   "traversal": "stair:P3"
+  },
+  {
+   "index": 3,
+   "traversal": "walk:terrace_walk"
+  },
+  {
+   "index": 4,
+   "traversal": "walk:terrace_walk"
+  },
+  {
+   "index": 5,
+   "traversal": "road:sunken_loading_lane"
+  },
+  {
+   "index": 6,
+   "traversal": "walk"
+  },
+  {
+   "index": 7,
+   "traversal": "walk"
+  },
+  {
+   "index": 8,
+   "traversal": "walk"
+  }
+ ],
+ "bounds_exempt_indices": [
+  0
+ ],
+ "station_poses": [
+  {
+   "index": 0,
+   "station_m": 0.0,
+   "cam_pos": [
+    32,
+    1.8,
+    224
+   ],
+   "cam_yaw_rad": -0.3029,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 0.1,
+   "cli": "--cam-pos 32,1.8,224 --cam-yaw -0.3029 --cam-pitch 0"
+  },
+  {
+   "index": 1,
+   "station_m": 33.5,
+   "cam_pos": [
+    22,
+    3.65,
+    256
+   ],
+   "cam_yaw_rad": -0.7168,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 1.95,
+   "cli": "--cam-pos 22,3.65,256 --cam-yaw -0.7168 --cam-pitch 0"
+  },
+  {
+   "index": 2,
+   "station_m": 126.3,
+   "cam_pos": [
+    -39,
+    7.7,
+    326
+   ],
+   "cam_yaw_rad": 1.5708,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 6.0,
+   "cli": "--cam-pos -39,7.7,326 --cam-yaw 1.5708 --cam-pitch 0"
+  },
+  {
+   "index": 3,
+   "station_m": 309.3,
+   "cam_pos": [
+    144,
+    7.7,
+    326
+   ],
+   "cam_yaw_rad": 0.761,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 6.0,
+   "cli": "--cam-pos 144,7.7,326 --cam-yaw 0.7610 --cam-pitch 0"
+  },
+  {
+   "index": 4,
+   "station_m": 367.3,
+   "cam_pos": [
+    184,
+    7.7,
+    368
+   ],
+   "cam_yaw_rad": 3.1416,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 6.0,
+   "cli": "--cam-pos 184,7.7,368 --cam-yaw 3.1416 --cam-pitch 0"
+  },
+  {
+   "index": 5,
+   "station_m": 439.3,
+   "cam_pos": [
+    184,
+    1.8,
+    296
+   ],
+   "cam_yaw_rad": -1.4711,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 0.1,
+   "cli": "--cam-pos 184,1.8,296 --cam-yaw -1.4711 --cam-pitch 0"
+  },
+  {
+   "index": 6,
+   "station_m": 479.5,
+   "cam_pos": [
+    144,
+    1.8,
+    300
+   ],
+   "cam_yaw_rad": -1.511,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 0.1,
+   "cli": "--cam-pos 144,1.8,300 --cam-yaw -1.5110 --cam-pitch 0"
+  },
+  {
+   "index": 7,
+   "station_m": 814.1,
+   "cam_pos": [
+    -190,
+    7.7,
+    320
+   ],
+   "cam_yaw_rad": -1.5708,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 6.0,
+   "cli": "--cam-pos -190,7.7,320 --cam-yaw -1.5708 --cam-pitch 0"
+  },
+  {
+   "index": 8,
+   "station_m": 904.1,
+   "cam_pos": [
+    -280,
+    7.7,
+    320
+   ],
+   "cam_yaw_rad": -1.5708,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 6.0,
+   "cli": "--cam-pos -280,7.7,320 --cam-yaw -1.5708 --cam-pitch 0"
+  }
+ ],
+ "notes": "R3 -> P3 -> terrace walk -> two-level podium upper entrance -> lower loading lane -> reverse to the two former dead-end tops. Drive R4 and R5 separately to prove the long grades.",
+ "capture": "route_capture.svg",
+ "capture_png": "route_capture.png"
+}

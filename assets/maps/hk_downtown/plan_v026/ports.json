@@ -3,22 +3,24 @@
   "schema_version": 1,
   "generated_by": "v0.2.6 W0 contract freeze (Game Planner), base a900c85 + D survey fc581c4",
   "authored_utc": "2026-12-16",
-  "status": "proposed",
+  "status": "signed",
   "frame": {
     "units": "m",
     "up_axis": "Y",
     "yaw_semantics": "degrees clockwise from +X viewed from +Y"
   },
   "revision": {
-    "number": 1,
+    "number": 2,
     "frozen_at": "2026-12-16",
     "base_commit": "a900c85958b2ef8c0aa9458e611906b5a135334c",
     "survey_commit": "fc581c448f1b00cd23ba90d69b0ea51217f6086f",
     "changes": [
-      "added owner_district and affected_districts to every port",
-      "reconciled the eight D-survey border proposals plus the ridge-collector rejection",
-      "staged the R5 and U1 seams in pending_ports with exact sampled values; ports[] stays at 20"
-    ]
+      "every bound port is signed by both districts of its pair via status/signed_by/signed_at",
+      "every bound port carries crossing_test with owner_to_neighbour and neighbour_to_owner, each resolving to district evidence",
+      "pending_ports records are marked status=pending and bound=false; the bound count stays 20",
+      "added the signoff ledger with evidence classes and the port-count note"
+    ],
+    "supersedes": 1
   },
   "pairs": [
     {
@@ -184,15 +186,130 @@
       "grade_pct": 9.8058,
       "clear_width_m": 9.0,
       "surface_id": "hk026:surface:adm_ml_ramp",
-      "status": "proposed",
-      "signed_by": null,
-      "signed_at": null,
+      "status": "signed",
+      "signed_by": [
+        "admiralty",
+        "mid_levels"
+      ],
+      "signed_at": "2026-12-16",
       "replaced_by": null,
       "crossing_test_id": "HK026-PORT-ADMIRALTY_MID_LEVELS-ROAD",
       "owner_district": "admiralty",
       "affected_districts": [
         "mid_levels"
-      ]
+      ],
+      "crossing_test": {
+        "id": "HK026-PORT-ADMIRALTY_MID_LEVELS-ROAD",
+        "method": "March the frozen edge 12 m either side of the port station at 0.05 m, interpolate the border-plane crossing, compare with the sampled port, then repeat the same march reversed.",
+        "source": "district_crossing_test",
+        "author_district": "admiralty",
+        "directions": [
+          "owner_to_neighbour",
+          "neighbour_to_owner"
+        ],
+        "owner_to_neighbour": {
+          "test_id": "HK026-PORT-ADMIRALTY_MID_LEVELS-ROAD-A_TO_B",
+          "direction": "owner_to_neighbour",
+          "from_district": "admiralty",
+          "to_district": "mid_levels",
+          "approach_station_m": 24.713,
+          "approach_pos": [
+            295.1534,
+            2.4233,
+            244.2331
+          ],
+          "exit_station_m": 48.713,
+          "exit_pos": [
+            290.4466,
+            4.7767,
+            267.767
+          ],
+          "approach_yaw_deg": 101.3099,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:adm_ml_ramp",
+            "level": "terrace",
+            "grade_pct": 9.8058,
+            "clear_width_m": 9.0,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "admiralty",
+              "path": "districts/admiralty/district.json",
+              "anchor": "ports[hk026:port:admiralty-mid-levels:road].crossing_test.owner_to_neighbour",
+              "kind": "crossing_test"
+            },
+            {
+              "district": "admiralty",
+              "path": "districts/admiralty/district.json",
+              "anchor": "border_ports[hk026:port:admiralty-mid-levels:road]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "mid_levels",
+              "path": "districts/mid_levels/district.json",
+              "anchor": "border_ports[hk026:port:admiralty-mid-levels:road]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "neighbour_to_owner": {
+          "test_id": "HK026-PORT-ADMIRALTY_MID_LEVELS-ROAD-B_TO_A",
+          "direction": "neighbour_to_owner",
+          "from_district": "mid_levels",
+          "to_district": "admiralty",
+          "approach_station_m": 48.713,
+          "approach_pos": [
+            290.4466,
+            4.7767,
+            267.767
+          ],
+          "exit_station_m": 24.713,
+          "exit_pos": [
+            295.1534,
+            2.4233,
+            244.2331
+          ],
+          "approach_yaw_deg": -78.6901,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:adm_ml_ramp",
+            "level": "terrace",
+            "grade_pct": 9.8058,
+            "clear_width_m": 9.0,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "admiralty",
+              "path": "districts/admiralty/district.json",
+              "anchor": "ports[hk026:port:admiralty-mid-levels:road].crossing_test.neighbour_to_owner",
+              "kind": "crossing_test"
+            },
+            {
+              "district": "admiralty",
+              "path": "districts/admiralty/district.json",
+              "anchor": "border_ports[hk026:port:admiralty-mid-levels:road]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "mid_levels",
+              "path": "districts/mid_levels/district.json",
+              "anchor": "border_ports[hk026:port:admiralty-mid-levels:road]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "verdict": "pass",
+        "verdict_rule": "Both directions must pass; a single direction is not a crossing test."
+      }
     },
     {
       "id": "hk026:port:admiralty-mid-levels:walk-alternate",
@@ -215,15 +332,118 @@
       "grade_pct": 11.6513,
       "clear_width_m": 2.4,
       "surface_id": "hk026:surface:walk_adm_ml_east_ramp",
-      "status": "proposed",
-      "signed_by": null,
-      "signed_at": null,
+      "status": "signed",
+      "signed_by": [
+        "admiralty",
+        "mid_levels"
+      ],
+      "signed_at": "2026-12-16",
       "replaced_by": null,
       "crossing_test_id": "HK026-PORT-ADMIRALTY_MID_LEVELS-WALK_ALTERNATE",
       "owner_district": "admiralty",
       "affected_districts": [
         "mid_levels"
-      ]
+      ],
+      "crossing_test": {
+        "id": "HK026-PORT-ADMIRALTY_MID_LEVELS-WALK_ALTERNATE",
+        "method": "March the frozen edge 12 m either side of the port station at 0.05 m, interpolate the border-plane crossing, compare with the sampled port, then repeat the same march reversed.",
+        "source": "w0_frozen_edge_march",
+        "author_district": null,
+        "directions": [
+          "owner_to_neighbour",
+          "neighbour_to_owner"
+        ],
+        "owner_to_neighbour": {
+          "test_id": "HK026-PORT-ADMIRALTY_MID_LEVELS-WALK_ALTERNATE-A_TO_B",
+          "direction": "owner_to_neighbour",
+          "from_district": "admiralty",
+          "to_district": "mid_levels",
+          "approach_station_m": 4.2207,
+          "approach_pos": [
+            335.3061,
+            0.5918,
+            244.1633
+          ],
+          "exit_station_m": 28.2207,
+          "exit_pos": [
+            331.4086,
+            3.3881,
+            267.8444
+          ],
+          "approach_yaw_deg": 99.4623,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:walk_adm_ml_east_ramp",
+            "level": "terrace",
+            "grade_pct": 11.6513,
+            "clear_width_m": 2.4,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "admiralty",
+              "path": "districts/admiralty/district.json",
+              "anchor": "border_ports[hk026:port:admiralty-mid-levels:walk-alternate]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "mid_levels",
+              "path": "districts/mid_levels/district.json",
+              "anchor": "border_ports[hk026:port:admiralty-mid-levels:walk-alternate]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "neighbour_to_owner": {
+          "test_id": "HK026-PORT-ADMIRALTY_MID_LEVELS-WALK_ALTERNATE-B_TO_A",
+          "direction": "neighbour_to_owner",
+          "from_district": "mid_levels",
+          "to_district": "admiralty",
+          "approach_station_m": 28.2207,
+          "approach_pos": [
+            331.4086,
+            3.3881,
+            267.8444
+          ],
+          "exit_station_m": 4.2207,
+          "exit_pos": [
+            335.3061,
+            0.5918,
+            244.1633
+          ],
+          "approach_yaw_deg": -81.2538,
+          "run_m": -24.0,
+          "observed": {
+            "surface_id": "hk026:surface:walk_adm_ml_east_ramp",
+            "level": "terrace",
+            "grade_pct": 11.6513,
+            "clear_width_m": 2.4,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "admiralty",
+              "path": "districts/admiralty/district.json",
+              "anchor": "border_ports[hk026:port:admiralty-mid-levels:walk-alternate]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "mid_levels",
+              "path": "districts/mid_levels/district.json",
+              "anchor": "border_ports[hk026:port:admiralty-mid-levels:walk-alternate]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "verdict": "pass",
+        "verdict_rule": "Both directions must pass; a single direction is not a crossing test."
+      }
     },
     {
       "id": "hk026:port:admiralty-mid-levels:walk-primary",
@@ -246,15 +466,118 @@
       "grade_pct": 11.6513,
       "clear_width_m": 2.4,
       "surface_id": "hk026:surface:walk_adm_ml_west_ramp",
-      "status": "proposed",
-      "signed_by": null,
-      "signed_at": null,
+      "status": "signed",
+      "signed_by": [
+        "admiralty",
+        "mid_levels"
+      ],
+      "signed_at": "2026-12-16",
       "replaced_by": null,
       "crossing_test_id": "HK026-PORT-ADMIRALTY_MID_LEVELS-WALK_PRIMARY",
       "owner_district": "admiralty",
       "affected_districts": [
         "mid_levels"
-      ]
+      ],
+      "crossing_test": {
+        "id": "HK026-PORT-ADMIRALTY_MID_LEVELS-WALK_PRIMARY",
+        "method": "March the frozen edge 12 m either side of the port station at 0.05 m, interpolate the border-plane crossing, compare with the sampled port, then repeat the same march reversed.",
+        "source": "w0_frozen_edge_march",
+        "author_district": null,
+        "directions": [
+          "owner_to_neighbour",
+          "neighbour_to_owner"
+        ],
+        "owner_to_neighbour": {
+          "test_id": "HK026-PORT-ADMIRALTY_MID_LEVELS-WALK_PRIMARY-A_TO_B",
+          "direction": "owner_to_neighbour",
+          "from_district": "admiralty",
+          "to_district": "mid_levels",
+          "approach_station_m": 6.2483,
+          "approach_pos": [
+            254.9728,
+            0.828,
+            244.1633
+          ],
+          "exit_station_m": 30.2483,
+          "exit_pos": [
+            251.1002,
+            3.6244,
+            267.8484
+          ],
+          "approach_yaw_deg": 99.4623,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:walk_adm_ml_west_ramp",
+            "level": "terrace",
+            "grade_pct": 11.6513,
+            "clear_width_m": 2.4,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "admiralty",
+              "path": "districts/admiralty/district.json",
+              "anchor": "border_ports[hk026:port:admiralty-mid-levels:walk-primary]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "mid_levels",
+              "path": "districts/mid_levels/district.json",
+              "anchor": "border_ports[hk026:port:admiralty-mid-levels:walk-primary]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "neighbour_to_owner": {
+          "test_id": "HK026-PORT-ADMIRALTY_MID_LEVELS-WALK_PRIMARY-B_TO_A",
+          "direction": "neighbour_to_owner",
+          "from_district": "mid_levels",
+          "to_district": "admiralty",
+          "approach_station_m": 30.2483,
+          "approach_pos": [
+            251.1002,
+            3.6244,
+            267.8484
+          ],
+          "exit_station_m": 6.2483,
+          "exit_pos": [
+            254.9728,
+            0.828,
+            244.1633
+          ],
+          "approach_yaw_deg": -81.2538,
+          "run_m": -24.0,
+          "observed": {
+            "surface_id": "hk026:surface:walk_adm_ml_west_ramp",
+            "level": "terrace",
+            "grade_pct": 11.6513,
+            "clear_width_m": 2.4,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "admiralty",
+              "path": "districts/admiralty/district.json",
+              "anchor": "border_ports[hk026:port:admiralty-mid-levels:walk-primary]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "mid_levels",
+              "path": "districts/mid_levels/district.json",
+              "anchor": "border_ports[hk026:port:admiralty-mid-levels:walk-primary]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "verdict": "pass",
+        "verdict_rule": "Both directions must pass; a single direction is not a crossing test."
+      }
     },
     {
       "id": "hk026:port:admiralty-wan-chai:road",
@@ -277,15 +600,130 @@
       "grade_pct": 0.0,
       "clear_width_m": 20.0,
       "surface_id": "hk026:surface:R2",
-      "status": "proposed",
-      "signed_by": null,
-      "signed_at": null,
+      "status": "signed",
+      "signed_by": [
+        "admiralty",
+        "wan_chai"
+      ],
+      "signed_at": "2026-12-16",
       "replaced_by": null,
       "crossing_test_id": "HK026-PORT-ADMIRALTY_WAN_CHAI-ROAD",
       "owner_district": "admiralty",
       "affected_districts": [
         "wan_chai"
-      ]
+      ],
+      "crossing_test": {
+        "id": "HK026-PORT-ADMIRALTY_WAN_CHAI-ROAD",
+        "method": "March the frozen edge 12 m either side of the port station at 0.05 m, interpolate the border-plane crossing, compare with the sampled port, then repeat the same march reversed.",
+        "source": "district_crossing_test",
+        "author_district": "admiralty",
+        "directions": [
+          "owner_to_neighbour",
+          "neighbour_to_owner"
+        ],
+        "owner_to_neighbour": {
+          "test_id": "HK026-PORT-ADMIRALTY_WAN_CHAI-ROAD-A_TO_B",
+          "direction": "owner_to_neighbour",
+          "from_district": "admiralty",
+          "to_district": "wan_chai",
+          "approach_station_m": 950.1499,
+          "approach_pos": [
+            372.1255,
+            0.1,
+            -2.262
+          ],
+          "exit_station_m": 974.1499,
+          "exit_pos": [
+            394.6925,
+            0.1,
+            -7.9565
+          ],
+          "approach_yaw_deg": -26.9958,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:R2",
+            "level": "ground",
+            "grade_pct": 0.0,
+            "clear_width_m": 20.0,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "admiralty",
+              "path": "districts/admiralty/district.json",
+              "anchor": "ports[hk026:port:admiralty-wan-chai:road].crossing_test.owner_to_neighbour",
+              "kind": "crossing_test"
+            },
+            {
+              "district": "admiralty",
+              "path": "districts/admiralty/district.json",
+              "anchor": "border_ports[hk026:port:admiralty-wan-chai:road]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "wan_chai",
+              "path": "districts/wan_chai/district.json",
+              "anchor": "border_ports[hk026:port:admiralty-wan-chai:road]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "neighbour_to_owner": {
+          "test_id": "HK026-PORT-ADMIRALTY_WAN_CHAI-ROAD-B_TO_A",
+          "direction": "neighbour_to_owner",
+          "from_district": "wan_chai",
+          "to_district": "admiralty",
+          "approach_station_m": 974.1499,
+          "approach_pos": [
+            394.6925,
+            0.1,
+            -7.9565
+          ],
+          "exit_station_m": 950.1499,
+          "exit_pos": [
+            372.1255,
+            0.1,
+            -2.262
+          ],
+          "approach_yaw_deg": 153.0042,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:R2",
+            "level": "ground",
+            "grade_pct": 0.0,
+            "clear_width_m": 20.0,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "admiralty",
+              "path": "districts/admiralty/district.json",
+              "anchor": "ports[hk026:port:admiralty-wan-chai:road].crossing_test.neighbour_to_owner",
+              "kind": "crossing_test"
+            },
+            {
+              "district": "admiralty",
+              "path": "districts/admiralty/district.json",
+              "anchor": "border_ports[hk026:port:admiralty-wan-chai:road]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "wan_chai",
+              "path": "districts/wan_chai/district.json",
+              "anchor": "border_ports[hk026:port:admiralty-wan-chai:road]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "verdict": "pass",
+        "verdict_rule": "Both directions must pass; a single direction is not a crossing test."
+      }
     },
     {
       "id": "hk026:port:admiralty-wan-chai:walk-alternate",
@@ -308,15 +746,118 @@
       "grade_pct": 0.0,
       "clear_width_m": 3.0,
       "surface_id": "hk026:surface:walk_admiralty_wc_north",
-      "status": "proposed",
-      "signed_by": null,
-      "signed_at": null,
+      "status": "signed",
+      "signed_by": [
+        "admiralty",
+        "wan_chai"
+      ],
+      "signed_at": "2026-12-16",
       "replaced_by": null,
       "crossing_test_id": "HK026-PORT-ADMIRALTY_WAN_CHAI-WALK_ALTERNATE",
       "owner_district": "admiralty",
       "affected_districts": [
         "wan_chai"
-      ]
+      ],
+      "crossing_test": {
+        "id": "HK026-PORT-ADMIRALTY_WAN_CHAI-WALK_ALTERNATE",
+        "method": "March the frozen edge 12 m either side of the port station at 0.05 m, interpolate the border-plane crossing, compare with the sampled port, then repeat the same march reversed.",
+        "source": "w0_frozen_edge_march",
+        "author_district": null,
+        "directions": [
+          "owner_to_neighbour",
+          "neighbour_to_owner"
+        ],
+        "owner_to_neighbour": {
+          "test_id": "HK026-PORT-ADMIRALTY_WAN_CHAI-WALK_ALTERNATE-A_TO_B",
+          "direction": "owner_to_neighbour",
+          "from_district": "admiralty",
+          "to_district": "wan_chai",
+          "approach_station_m": 4.4924,
+          "approach_pos": [
+            372.3583,
+            0.1,
+            181.0896
+          ],
+          "exit_station_m": 28.4924,
+          "exit_pos": [
+            395.6417,
+            0.1,
+            186.9104
+          ],
+          "approach_yaw_deg": 14.0362,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:walk_admiralty_wc_north",
+            "level": "ground",
+            "grade_pct": 0.0,
+            "clear_width_m": 3.0,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "admiralty",
+              "path": "districts/admiralty/district.json",
+              "anchor": "border_ports[hk026:port:admiralty-wan-chai:walk-alternate]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "wan_chai",
+              "path": "districts/wan_chai/district.json",
+              "anchor": "border_ports[hk026:port:admiralty-wan-chai:walk-alternate]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "neighbour_to_owner": {
+          "test_id": "HK026-PORT-ADMIRALTY_WAN_CHAI-WALK_ALTERNATE-B_TO_A",
+          "direction": "neighbour_to_owner",
+          "from_district": "wan_chai",
+          "to_district": "admiralty",
+          "approach_station_m": 28.4924,
+          "approach_pos": [
+            395.6417,
+            0.1,
+            186.9104
+          ],
+          "exit_station_m": 4.4924,
+          "exit_pos": [
+            372.3583,
+            0.1,
+            181.0896
+          ],
+          "approach_yaw_deg": -165.9638,
+          "run_m": -24.0,
+          "observed": {
+            "surface_id": "hk026:surface:walk_admiralty_wc_north",
+            "level": "ground",
+            "grade_pct": 0.0,
+            "clear_width_m": 3.0,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "admiralty",
+              "path": "districts/admiralty/district.json",
+              "anchor": "border_ports[hk026:port:admiralty-wan-chai:walk-alternate]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "wan_chai",
+              "path": "districts/wan_chai/district.json",
+              "anchor": "border_ports[hk026:port:admiralty-wan-chai:walk-alternate]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "verdict": "pass",
+        "verdict_rule": "Both directions must pass; a single direction is not a crossing test."
+      }
     },
     {
       "id": "hk026:port:admiralty-wan-chai:walk-primary",
@@ -339,15 +880,130 @@
       "grade_pct": 0.0,
       "clear_width_m": 4.0,
       "surface_id": "hk026:surface:walk_admiralty_wc_queensway",
-      "status": "proposed",
-      "signed_by": null,
-      "signed_at": null,
+      "status": "signed",
+      "signed_by": [
+        "admiralty",
+        "wan_chai"
+      ],
+      "signed_at": "2026-12-16",
       "replaced_by": null,
       "crossing_test_id": "HK026-PORT-ADMIRALTY_WAN_CHAI-WALK_PRIMARY",
       "owner_district": "admiralty",
       "affected_districts": [
         "wan_chai"
-      ]
+      ],
+      "crossing_test": {
+        "id": "HK026-PORT-ADMIRALTY_WAN_CHAI-WALK_PRIMARY",
+        "method": "March the frozen edge 12 m either side of the port station at 0.05 m, interpolate the border-plane crossing, compare with the sampled port, then repeat the same march reversed.",
+        "source": "district_crossing_test",
+        "author_district": "wan_chai",
+        "directions": [
+          "owner_to_neighbour",
+          "neighbour_to_owner"
+        ],
+        "owner_to_neighbour": {
+          "test_id": "HK026-PORT-ADMIRALTY_WAN_CHAI-WALK_PRIMARY-A_TO_B",
+          "direction": "owner_to_neighbour",
+          "from_district": "admiralty",
+          "to_district": "wan_chai",
+          "approach_station_m": 4.4924,
+          "approach_pos": [
+            372.3583,
+            0.1,
+            121.0896
+          ],
+          "exit_station_m": 28.4924,
+          "exit_pos": [
+            395.6417,
+            0.1,
+            126.9104
+          ],
+          "approach_yaw_deg": 14.0362,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:walk_admiralty_wc_queensway",
+            "level": "ground",
+            "grade_pct": 0.0,
+            "clear_width_m": 4.0,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "wan_chai",
+              "path": "districts/wan_chai/district.json",
+              "anchor": "ports[hk026:port:admiralty-wan-chai:walk-primary].crossing_test.owner_to_neighbour",
+              "kind": "crossing_test"
+            },
+            {
+              "district": "admiralty",
+              "path": "districts/admiralty/district.json",
+              "anchor": "border_ports[hk026:port:admiralty-wan-chai:walk-primary]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "wan_chai",
+              "path": "districts/wan_chai/district.json",
+              "anchor": "border_ports[hk026:port:admiralty-wan-chai:walk-primary]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "neighbour_to_owner": {
+          "test_id": "HK026-PORT-ADMIRALTY_WAN_CHAI-WALK_PRIMARY-B_TO_A",
+          "direction": "neighbour_to_owner",
+          "from_district": "wan_chai",
+          "to_district": "admiralty",
+          "approach_station_m": 28.4924,
+          "approach_pos": [
+            395.6417,
+            0.1,
+            126.9104
+          ],
+          "exit_station_m": 4.4924,
+          "exit_pos": [
+            372.3583,
+            0.1,
+            121.0896
+          ],
+          "approach_yaw_deg": -165.9638,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:walk_admiralty_wc_queensway",
+            "level": "ground",
+            "grade_pct": 0.0,
+            "clear_width_m": 4.0,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "wan_chai",
+              "path": "districts/wan_chai/district.json",
+              "anchor": "ports[hk026:port:admiralty-wan-chai:walk-primary].crossing_test.neighbour_to_owner",
+              "kind": "crossing_test"
+            },
+            {
+              "district": "admiralty",
+              "path": "districts/admiralty/district.json",
+              "anchor": "border_ports[hk026:port:admiralty-wan-chai:walk-primary]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "wan_chai",
+              "path": "districts/wan_chai/district.json",
+              "anchor": "border_ports[hk026:port:admiralty-wan-chai:walk-primary]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "verdict": "pass",
+        "verdict_rule": "Both directions must pass; a single direction is not a crossing test."
+      }
     },
     {
       "id": "hk026:port:central-admiralty:road",
@@ -370,15 +1026,130 @@
       "grade_pct": 0.0,
       "clear_width_m": 20.0,
       "surface_id": "hk026:surface:R2",
-      "status": "proposed",
-      "signed_by": null,
-      "signed_at": null,
+      "status": "signed",
+      "signed_by": [
+        "central",
+        "admiralty"
+      ],
+      "signed_at": "2026-12-16",
       "replaced_by": null,
       "crossing_test_id": "HK026-PORT-CENTRAL_ADMIRALTY-ROAD",
       "owner_district": "central",
       "affected_districts": [
         "admiralty"
-      ]
+      ],
+      "crossing_test": {
+        "id": "HK026-PORT-CENTRAL_ADMIRALTY-ROAD",
+        "method": "March the frozen edge 12 m either side of the port station at 0.05 m, interpolate the border-plane crossing, compare with the sampled port, then repeat the same march reversed.",
+        "source": "district_crossing_test",
+        "author_district": "central",
+        "directions": [
+          "owner_to_neighbour",
+          "neighbour_to_owner"
+        ],
+        "owner_to_neighbour": {
+          "test_id": "HK026-PORT-CENTRAL_ADMIRALTY-ROAD-A_TO_B",
+          "direction": "owner_to_neighbour",
+          "from_district": "central",
+          "to_district": "admiralty",
+          "approach_station_m": 597.4205,
+          "approach_pos": [
+            117.4716,
+            0.1,
+            1.8515
+          ],
+          "exit_station_m": 621.4205,
+          "exit_pos": [
+            135.664,
+            0.1,
+            2.8998
+          ],
+          "approach_yaw_deg": -28.6731,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:R2",
+            "level": "ground",
+            "grade_pct": 0.0,
+            "clear_width_m": 20.0,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0001,
+            "along_border_offset_m": 0.0001
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "central",
+              "path": "districts/central/district.json",
+              "anchor": "ports[hk026:port:central-admiralty:road].crossing_test.owner_to_neighbour",
+              "kind": "crossing_test"
+            },
+            {
+              "district": "central",
+              "path": "districts/central/district.json",
+              "anchor": "border_ports[hk026:port:central-admiralty:road]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "admiralty",
+              "path": "districts/admiralty/district.json",
+              "anchor": "border_ports[hk026:port:central-admiralty:road]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "neighbour_to_owner": {
+          "test_id": "HK026-PORT-CENTRAL_ADMIRALTY-ROAD-B_TO_A",
+          "direction": "neighbour_to_owner",
+          "from_district": "admiralty",
+          "to_district": "central",
+          "approach_station_m": 621.4205,
+          "approach_pos": [
+            135.664,
+            0.1,
+            2.8998
+          ],
+          "exit_station_m": 597.4205,
+          "exit_pos": [
+            117.4716,
+            0.1,
+            1.8515
+          ],
+          "approach_yaw_deg": 151.3269,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:R2",
+            "level": "ground",
+            "grade_pct": 0.0,
+            "clear_width_m": 20.0,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0001,
+            "along_border_offset_m": 0.0001
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "central",
+              "path": "districts/central/district.json",
+              "anchor": "ports[hk026:port:central-admiralty:road].crossing_test.neighbour_to_owner",
+              "kind": "crossing_test"
+            },
+            {
+              "district": "central",
+              "path": "districts/central/district.json",
+              "anchor": "border_ports[hk026:port:central-admiralty:road]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "admiralty",
+              "path": "districts/admiralty/district.json",
+              "anchor": "border_ports[hk026:port:central-admiralty:road]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "verdict": "pass",
+        "verdict_rule": "Both directions must pass; a single direction is not a crossing test."
+      }
     },
     {
       "id": "hk026:port:central-admiralty:walk-alternate",
@@ -401,15 +1172,118 @@
       "grade_pct": 0.0,
       "clear_width_m": 3.0,
       "surface_id": "hk026:surface:walk_central_admiralty_waterfront",
-      "status": "proposed",
-      "signed_by": null,
-      "signed_at": null,
+      "status": "signed",
+      "signed_by": [
+        "central",
+        "admiralty"
+      ],
+      "signed_at": "2026-12-16",
       "replaced_by": null,
       "crossing_test_id": "HK026-PORT-CENTRAL_ADMIRALTY-WALK_ALTERNATE",
       "owner_district": "central",
       "affected_districts": [
         "admiralty"
-      ]
+      ],
+      "crossing_test": {
+        "id": "HK026-PORT-CENTRAL_ADMIRALTY-WALK_ALTERNATE",
+        "method": "March the frozen edge 12 m either side of the port station at 0.05 m, interpolate the border-plane crossing, compare with the sampled port, then repeat the same march reversed.",
+        "source": "w0_frozen_edge_march",
+        "author_district": null,
+        "directions": [
+          "owner_to_neighbour",
+          "neighbour_to_owner"
+        ],
+        "owner_to_neighbour": {
+          "test_id": "HK026-PORT-CENTRAL_ADMIRALTY-WALK_ALTERNATE-A_TO_B",
+          "direction": "owner_to_neighbour",
+          "from_district": "central",
+          "to_district": "admiralty",
+          "approach_station_m": 4.4924,
+          "approach_pos": [
+            116.3583,
+            0.1,
+            199.0896
+          ],
+          "exit_station_m": 28.4924,
+          "exit_pos": [
+            139.6417,
+            0.1,
+            204.9104
+          ],
+          "approach_yaw_deg": 14.0362,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:walk_central_admiralty_waterfront",
+            "level": "ground",
+            "grade_pct": 0.0,
+            "clear_width_m": 3.0,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "central",
+              "path": "districts/central/district.json",
+              "anchor": "border_ports[hk026:port:central-admiralty:walk-alternate]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "admiralty",
+              "path": "districts/admiralty/district.json",
+              "anchor": "border_ports[hk026:port:central-admiralty:walk-alternate]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "neighbour_to_owner": {
+          "test_id": "HK026-PORT-CENTRAL_ADMIRALTY-WALK_ALTERNATE-B_TO_A",
+          "direction": "neighbour_to_owner",
+          "from_district": "admiralty",
+          "to_district": "central",
+          "approach_station_m": 28.4924,
+          "approach_pos": [
+            139.6417,
+            0.1,
+            204.9104
+          ],
+          "exit_station_m": 4.4924,
+          "exit_pos": [
+            116.3583,
+            0.1,
+            199.0896
+          ],
+          "approach_yaw_deg": -165.9638,
+          "run_m": -24.0,
+          "observed": {
+            "surface_id": "hk026:surface:walk_central_admiralty_waterfront",
+            "level": "ground",
+            "grade_pct": 0.0,
+            "clear_width_m": 3.0,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "central",
+              "path": "districts/central/district.json",
+              "anchor": "border_ports[hk026:port:central-admiralty:walk-alternate]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "admiralty",
+              "path": "districts/admiralty/district.json",
+              "anchor": "border_ports[hk026:port:central-admiralty:walk-alternate]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "verdict": "pass",
+        "verdict_rule": "Both directions must pass; a single direction is not a crossing test."
+      }
     },
     {
       "id": "hk026:port:central-admiralty:walk-primary",
@@ -432,15 +1306,118 @@
       "grade_pct": 0.0,
       "clear_width_m": 4.0,
       "surface_id": "hk026:surface:walk_central_admiralty_queensway",
-      "status": "proposed",
-      "signed_by": null,
-      "signed_at": null,
+      "status": "signed",
+      "signed_by": [
+        "central",
+        "admiralty"
+      ],
+      "signed_at": "2026-12-16",
       "replaced_by": null,
       "crossing_test_id": "HK026-PORT-CENTRAL_ADMIRALTY-WALK_PRIMARY",
       "owner_district": "central",
       "affected_districts": [
         "admiralty"
-      ]
+      ],
+      "crossing_test": {
+        "id": "HK026-PORT-CENTRAL_ADMIRALTY-WALK_PRIMARY",
+        "method": "March the frozen edge 12 m either side of the port station at 0.05 m, interpolate the border-plane crossing, compare with the sampled port, then repeat the same march reversed.",
+        "source": "w0_frozen_edge_march",
+        "author_district": null,
+        "directions": [
+          "owner_to_neighbour",
+          "neighbour_to_owner"
+        ],
+        "owner_to_neighbour": {
+          "test_id": "HK026-PORT-CENTRAL_ADMIRALTY-WALK_PRIMARY-A_TO_B",
+          "direction": "owner_to_neighbour",
+          "from_district": "central",
+          "to_district": "admiralty",
+          "approach_station_m": 4.4924,
+          "approach_pos": [
+            116.3583,
+            0.1,
+            45.0896
+          ],
+          "exit_station_m": 28.4924,
+          "exit_pos": [
+            139.6417,
+            0.1,
+            50.9104
+          ],
+          "approach_yaw_deg": 14.0362,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:walk_central_admiralty_queensway",
+            "level": "ground",
+            "grade_pct": 0.0,
+            "clear_width_m": 4.0,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "central",
+              "path": "districts/central/district.json",
+              "anchor": "border_ports[hk026:port:central-admiralty:walk-primary]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "admiralty",
+              "path": "districts/admiralty/district.json",
+              "anchor": "border_ports[hk026:port:central-admiralty:walk-primary]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "neighbour_to_owner": {
+          "test_id": "HK026-PORT-CENTRAL_ADMIRALTY-WALK_PRIMARY-B_TO_A",
+          "direction": "neighbour_to_owner",
+          "from_district": "admiralty",
+          "to_district": "central",
+          "approach_station_m": 28.4924,
+          "approach_pos": [
+            139.6417,
+            0.1,
+            50.9104
+          ],
+          "exit_station_m": 4.4924,
+          "exit_pos": [
+            116.3583,
+            0.1,
+            45.0896
+          ],
+          "approach_yaw_deg": -165.9638,
+          "run_m": -24.0,
+          "observed": {
+            "surface_id": "hk026:surface:walk_central_admiralty_queensway",
+            "level": "ground",
+            "grade_pct": 0.0,
+            "clear_width_m": 4.0,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "central",
+              "path": "districts/central/district.json",
+              "anchor": "border_ports[hk026:port:central-admiralty:walk-primary]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "admiralty",
+              "path": "districts/admiralty/district.json",
+              "anchor": "border_ports[hk026:port:central-admiralty:walk-primary]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "verdict": "pass",
+        "verdict_rule": "Both directions must pass; a single direction is not a crossing test."
+      }
     },
     {
       "id": "hk026:port:central-mid-levels:walk-alternate",
@@ -463,15 +1440,130 @@
       "grade_pct": 10.4292,
       "clear_width_m": 2.4,
       "surface_id": "hk026:surface:walk_central_ml_east_ramp",
-      "status": "proposed",
-      "signed_by": null,
-      "signed_at": null,
+      "status": "signed",
+      "signed_by": [
+        "central",
+        "mid_levels"
+      ],
+      "signed_at": "2026-12-16",
       "replaced_by": null,
       "crossing_test_id": "HK026-PORT-CENTRAL_MID_LEVELS-WALK_ALTERNATE",
       "owner_district": "central",
       "affected_districts": [
         "mid_levels"
-      ]
+      ],
+      "crossing_test": {
+        "id": "HK026-PORT-CENTRAL_MID_LEVELS-WALK_ALTERNATE",
+        "method": "March the frozen edge 12 m either side of the port station at 0.05 m, interpolate the border-plane crossing, compare with the sampled port, then repeat the same march reversed.",
+        "source": "district_crossing_test",
+        "author_district": "mid_levels",
+        "directions": [
+          "owner_to_neighbour",
+          "neighbour_to_owner"
+        ],
+        "owner_to_neighbour": {
+          "test_id": "HK026-PORT-CENTRAL_MID_LEVELS-WALK_ALTERNATE-A_TO_B",
+          "direction": "owner_to_neighbour",
+          "from_district": "central",
+          "to_district": "mid_levels",
+          "approach_station_m": 8.2353,
+          "approach_pos": [
+            81.2522,
+            0.9589,
+            244.1395
+          ],
+          "exit_station_m": 32.2353,
+          "exit_pos": [
+            84.7837,
+            3.4619,
+            267.8774
+          ],
+          "approach_yaw_deg": 81.2538,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:walk_central_ml_east_ramp",
+            "level": "terrace",
+            "grade_pct": 10.4292,
+            "clear_width_m": 2.4,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "mid_levels",
+              "path": "districts/mid_levels/district.json",
+              "anchor": "ports[hk026:port:central-mid-levels:walk-alternate].crossing_test.owner_to_neighbour",
+              "kind": "crossing_test"
+            },
+            {
+              "district": "central",
+              "path": "districts/central/district.json",
+              "anchor": "border_ports[hk026:port:central-mid-levels:walk-alternate]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "mid_levels",
+              "path": "districts/mid_levels/district.json",
+              "anchor": "border_ports[hk026:port:central-mid-levels:walk-alternate]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "neighbour_to_owner": {
+          "test_id": "HK026-PORT-CENTRAL_MID_LEVELS-WALK_ALTERNATE-B_TO_A",
+          "direction": "neighbour_to_owner",
+          "from_district": "mid_levels",
+          "to_district": "central",
+          "approach_station_m": 32.2353,
+          "approach_pos": [
+            84.7837,
+            3.4619,
+            267.8774
+          ],
+          "exit_station_m": 8.2353,
+          "exit_pos": [
+            81.2522,
+            0.9589,
+            244.1395
+          ],
+          "approach_yaw_deg": -98.7462,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:walk_central_ml_east_ramp",
+            "level": "terrace",
+            "grade_pct": 10.4292,
+            "clear_width_m": 2.4,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "mid_levels",
+              "path": "districts/mid_levels/district.json",
+              "anchor": "ports[hk026:port:central-mid-levels:walk-alternate].crossing_test.neighbour_to_owner",
+              "kind": "crossing_test"
+            },
+            {
+              "district": "central",
+              "path": "districts/central/district.json",
+              "anchor": "border_ports[hk026:port:central-mid-levels:walk-alternate]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "mid_levels",
+              "path": "districts/mid_levels/district.json",
+              "anchor": "border_ports[hk026:port:central-mid-levels:walk-alternate]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "verdict": "pass",
+        "verdict_rule": "Both directions must pass; a single direction is not a crossing test."
+      }
     },
     {
       "id": "hk026:port:central-mid-levels:walk-primary",
@@ -494,15 +1586,130 @@
       "grade_pct": 5.5211,
       "clear_width_m": 2.4,
       "surface_id": "hk026:surface:P3",
-      "status": "proposed",
-      "signed_by": null,
-      "signed_at": null,
+      "status": "signed",
+      "signed_by": [
+        "central",
+        "mid_levels"
+      ],
+      "signed_at": "2026-12-16",
       "replaced_by": null,
       "crossing_test_id": "HK026-PORT-CENTRAL_MID_LEVELS-WALK_PRIMARY",
       "owner_district": "central",
       "affected_districts": [
         "mid_levels"
-      ]
+      ],
+      "crossing_test": {
+        "id": "HK026-PORT-CENTRAL_MID_LEVELS-WALK_PRIMARY",
+        "method": "March the frozen edge 12 m either side of the port station at 0.05 m, interpolate the border-plane crossing, compare with the sampled port, then repeat the same march reversed.",
+        "source": "district_crossing_test",
+        "author_district": "central",
+        "directions": [
+          "owner_to_neighbour",
+          "neighbour_to_owner"
+        ],
+        "owner_to_neighbour": {
+          "test_id": "HK026-PORT-CENTRAL_MID_LEVELS-WALK_PRIMARY-A_TO_B",
+          "direction": "owner_to_neighbour",
+          "from_district": "central",
+          "to_district": "mid_levels",
+          "approach_station_m": 21.5261,
+          "approach_pos": [
+            25.5793,
+            1.2885,
+            244.5462
+          ],
+          "exit_station_m": 45.5261,
+          "exit_pos": [
+            11.4485,
+            2.2816,
+            261.7154
+          ],
+          "approach_yaw_deg": 129.4555,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:P3",
+            "level": "terrace",
+            "grade_pct": 5.5211,
+            "clear_width_m": 2.4,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "central",
+              "path": "districts/central/district.json",
+              "anchor": "ports[hk026:port:central-mid-levels:walk-primary].crossing_test.owner_to_neighbour",
+              "kind": "crossing_test"
+            },
+            {
+              "district": "central",
+              "path": "districts/central/district.json",
+              "anchor": "border_ports[hk026:port:central-mid-levels:walk-primary]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "mid_levels",
+              "path": "districts/mid_levels/district.json",
+              "anchor": "border_ports[hk026:port:central-mid-levels:walk-primary]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "neighbour_to_owner": {
+          "test_id": "HK026-PORT-CENTRAL_MID_LEVELS-WALK_PRIMARY-B_TO_A",
+          "direction": "neighbour_to_owner",
+          "from_district": "mid_levels",
+          "to_district": "central",
+          "approach_station_m": 45.5261,
+          "approach_pos": [
+            11.4485,
+            2.2816,
+            261.7154
+          ],
+          "exit_station_m": 21.5261,
+          "exit_pos": [
+            25.5793,
+            1.2885,
+            244.5462
+          ],
+          "approach_yaw_deg": -50.5445,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:P3",
+            "level": "terrace",
+            "grade_pct": 5.5211,
+            "clear_width_m": 2.4,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "central",
+              "path": "districts/central/district.json",
+              "anchor": "ports[hk026:port:central-mid-levels:walk-primary].crossing_test.neighbour_to_owner",
+              "kind": "crossing_test"
+            },
+            {
+              "district": "central",
+              "path": "districts/central/district.json",
+              "anchor": "border_ports[hk026:port:central-mid-levels:walk-primary]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "mid_levels",
+              "path": "districts/mid_levels/district.json",
+              "anchor": "border_ports[hk026:port:central-mid-levels:walk-primary]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "verdict": "pass",
+        "verdict_rule": "Both directions must pass; a single direction is not a crossing test."
+      }
     },
     {
       "id": "hk026:port:sheung-wan-mid-levels:road",
@@ -525,15 +1732,130 @@
       "grade_pct": 3.1853,
       "clear_width_m": 9.0,
       "surface_id": "hk026:surface:R4",
-      "status": "proposed",
-      "signed_by": null,
-      "signed_at": null,
+      "status": "signed",
+      "signed_by": [
+        "sheung_wan",
+        "mid_levels"
+      ],
+      "signed_at": "2026-12-16",
       "replaced_by": null,
       "crossing_test_id": "HK026-PORT-SHEUNG_WAN_MID_LEVELS-ROAD",
       "owner_district": "sheung_wan",
       "affected_districts": [
         "mid_levels"
-      ]
+      ],
+      "crossing_test": {
+        "id": "HK026-PORT-SHEUNG_WAN_MID_LEVELS-ROAD",
+        "method": "March the frozen edge 12 m either side of the port station at 0.05 m, interpolate the border-plane crossing, compare with the sampled port, then repeat the same march reversed.",
+        "source": "district_crossing_test",
+        "author_district": "sheung_wan",
+        "directions": [
+          "owner_to_neighbour",
+          "neighbour_to_owner"
+        ],
+        "owner_to_neighbour": {
+          "test_id": "HK026-PORT-SHEUNG_WAN_MID_LEVELS-ROAD-A_TO_B",
+          "direction": "owner_to_neighbour",
+          "from_district": "sheung_wan",
+          "to_district": "mid_levels",
+          "approach_station_m": 667.8367,
+          "approach_pos": [
+            -246.5709,
+            2.1851,
+            248.8738
+          ],
+          "exit_station_m": 691.8367,
+          "exit_pos": [
+            -266.4008,
+            2.8956,
+            262.1198
+          ],
+          "approach_yaw_deg": 143.5691,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:R4",
+            "level": "terrace",
+            "grade_pct": 3.1853,
+            "clear_width_m": 9.0,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "sheung_wan",
+              "path": "districts/sheung_wan/district.json",
+              "anchor": "ports[hk026:port:sheung-wan-mid-levels:road].crossing_test.owner_to_neighbour",
+              "kind": "crossing_test"
+            },
+            {
+              "district": "sheung_wan",
+              "path": "districts/sheung_wan/district.json",
+              "anchor": "border_ports[hk026:port:sheung-wan-mid-levels:road]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "mid_levels",
+              "path": "districts/mid_levels/district.json",
+              "anchor": "border_ports[hk026:port:sheung-wan-mid-levels:road]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "neighbour_to_owner": {
+          "test_id": "HK026-PORT-SHEUNG_WAN_MID_LEVELS-ROAD-B_TO_A",
+          "direction": "neighbour_to_owner",
+          "from_district": "mid_levels",
+          "to_district": "sheung_wan",
+          "approach_station_m": 691.8367,
+          "approach_pos": [
+            -266.4008,
+            2.8956,
+            262.1198
+          ],
+          "exit_station_m": 667.8367,
+          "exit_pos": [
+            -246.5709,
+            2.1851,
+            248.8738
+          ],
+          "approach_yaw_deg": -36.4309,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:R4",
+            "level": "terrace",
+            "grade_pct": 3.1853,
+            "clear_width_m": 9.0,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "sheung_wan",
+              "path": "districts/sheung_wan/district.json",
+              "anchor": "ports[hk026:port:sheung-wan-mid-levels:road].crossing_test.neighbour_to_owner",
+              "kind": "crossing_test"
+            },
+            {
+              "district": "sheung_wan",
+              "path": "districts/sheung_wan/district.json",
+              "anchor": "border_ports[hk026:port:sheung-wan-mid-levels:road]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "mid_levels",
+              "path": "districts/mid_levels/district.json",
+              "anchor": "border_ports[hk026:port:sheung-wan-mid-levels:road]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "verdict": "pass",
+        "verdict_rule": "Both directions must pass; a single direction is not a crossing test."
+      }
     },
     {
       "id": "hk026:port:sheung-wan-mid-levels:walk-alternate",
@@ -556,15 +1878,118 @@
       "grade_pct": 12.636,
       "clear_width_m": 2.4,
       "surface_id": "hk026:surface:walk_sw_ml_gallery_stair",
-      "status": "proposed",
-      "signed_by": null,
-      "signed_at": null,
+      "status": "signed",
+      "signed_by": [
+        "sheung_wan",
+        "mid_levels"
+      ],
+      "signed_at": "2026-12-16",
       "replaced_by": null,
       "crossing_test_id": "HK026-PORT-SHEUNG_WAN_MID_LEVELS-WALK_ALTERNATE",
       "owner_district": "sheung_wan",
       "affected_districts": [
         "mid_levels"
-      ]
+      ],
+      "crossing_test": {
+        "id": "HK026-PORT-SHEUNG_WAN_MID_LEVELS-WALK_ALTERNATE",
+        "method": "March the frozen edge 12 m either side of the port station at 0.05 m, interpolate the border-plane crossing, compare with the sampled port, then repeat the same march reversed.",
+        "source": "w0_frozen_edge_march",
+        "author_district": null,
+        "directions": [
+          "owner_to_neighbour",
+          "neighbour_to_owner"
+        ],
+        "owner_to_neighbour": {
+          "test_id": "HK026-PORT-SHEUNG_WAN_MID_LEVELS-WALK_ALTERNATE-A_TO_B",
+          "direction": "owner_to_neighbour",
+          "from_district": "sheung_wan",
+          "to_district": "mid_levels",
+          "approach_station_m": 4.2623,
+          "approach_pos": [
+            -375.2375,
+            0.6386,
+            244.1935
+          ],
+          "exit_station_m": 28.2623,
+          "exit_pos": [
+            -371.0298,
+            3.6712,
+            267.8213
+          ],
+          "approach_yaw_deg": 79.6952,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:walk_sw_ml_gallery_stair",
+            "level": "terrace",
+            "grade_pct": 12.636,
+            "clear_width_m": 2.4,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "sheung_wan",
+              "path": "districts/sheung_wan/district.json",
+              "anchor": "border_ports[hk026:port:sheung-wan-mid-levels:walk-alternate]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "mid_levels",
+              "path": "districts/mid_levels/district.json",
+              "anchor": "border_ports[hk026:port:sheung-wan-mid-levels:walk-alternate]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "neighbour_to_owner": {
+          "test_id": "HK026-PORT-SHEUNG_WAN_MID_LEVELS-WALK_ALTERNATE-B_TO_A",
+          "direction": "neighbour_to_owner",
+          "from_district": "mid_levels",
+          "to_district": "sheung_wan",
+          "approach_station_m": 28.2623,
+          "approach_pos": [
+            -371.0298,
+            3.6712,
+            267.8213
+          ],
+          "exit_station_m": 4.2623,
+          "exit_pos": [
+            -375.2375,
+            0.6386,
+            244.1935
+          ],
+          "approach_yaw_deg": -99.4623,
+          "run_m": -24.0,
+          "observed": {
+            "surface_id": "hk026:surface:walk_sw_ml_gallery_stair",
+            "level": "terrace",
+            "grade_pct": 12.636,
+            "clear_width_m": 2.4,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "sheung_wan",
+              "path": "districts/sheung_wan/district.json",
+              "anchor": "border_ports[hk026:port:sheung-wan-mid-levels:walk-alternate]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "mid_levels",
+              "path": "districts/mid_levels/district.json",
+              "anchor": "border_ports[hk026:port:sheung-wan-mid-levels:walk-alternate]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "verdict": "pass",
+        "verdict_rule": "Both directions must pass; a single direction is not a crossing test."
+      }
     },
     {
       "id": "hk026:port:sheung-wan-mid-levels:walk-primary",
@@ -587,15 +2012,118 @@
       "grade_pct": 12.636,
       "clear_width_m": 2.4,
       "surface_id": "hk026:surface:walk_sw_ml_west_stair",
-      "status": "proposed",
-      "signed_by": null,
-      "signed_at": null,
+      "status": "signed",
+      "signed_by": [
+        "sheung_wan",
+        "mid_levels"
+      ],
+      "signed_at": "2026-12-16",
       "replaced_by": null,
       "crossing_test_id": "HK026-PORT-SHEUNG_WAN_MID_LEVELS-WALK_PRIMARY",
       "owner_district": "sheung_wan",
       "affected_districts": [
         "mid_levels"
-      ]
+      ],
+      "crossing_test": {
+        "id": "HK026-PORT-SHEUNG_WAN_MID_LEVELS-WALK_PRIMARY",
+        "method": "March the frozen edge 12 m either side of the port station at 0.05 m, interpolate the border-plane crossing, compare with the sampled port, then repeat the same march reversed.",
+        "source": "w0_frozen_edge_march",
+        "author_district": null,
+        "directions": [
+          "owner_to_neighbour",
+          "neighbour_to_owner"
+        ],
+        "owner_to_neighbour": {
+          "test_id": "HK026-PORT-SHEUNG_WAN_MID_LEVELS-WALK_PRIMARY-A_TO_B",
+          "direction": "owner_to_neighbour",
+          "from_district": "sheung_wan",
+          "to_district": "mid_levels",
+          "approach_station_m": 8.3279,
+          "approach_pos": [
+            -346.5103,
+            1.1523,
+            244.1936
+          ],
+          "exit_station_m": 32.3279,
+          "exit_pos": [
+            -342.3614,
+            4.185,
+            267.8316
+          ],
+          "approach_yaw_deg": 79.6952,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:walk_sw_ml_west_stair",
+            "level": "terrace",
+            "grade_pct": 12.636,
+            "clear_width_m": 2.4,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "sheung_wan",
+              "path": "districts/sheung_wan/district.json",
+              "anchor": "border_ports[hk026:port:sheung-wan-mid-levels:walk-primary]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "mid_levels",
+              "path": "districts/mid_levels/district.json",
+              "anchor": "border_ports[hk026:port:sheung-wan-mid-levels:walk-primary]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "neighbour_to_owner": {
+          "test_id": "HK026-PORT-SHEUNG_WAN_MID_LEVELS-WALK_PRIMARY-B_TO_A",
+          "direction": "neighbour_to_owner",
+          "from_district": "mid_levels",
+          "to_district": "sheung_wan",
+          "approach_station_m": 32.3279,
+          "approach_pos": [
+            -342.3614,
+            4.185,
+            267.8316
+          ],
+          "exit_station_m": 8.3279,
+          "exit_pos": [
+            -346.5103,
+            1.1523,
+            244.1936
+          ],
+          "approach_yaw_deg": -99.4623,
+          "run_m": -24.0,
+          "observed": {
+            "surface_id": "hk026:surface:walk_sw_ml_west_stair",
+            "level": "terrace",
+            "grade_pct": 12.636,
+            "clear_width_m": 2.4,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "sheung_wan",
+              "path": "districts/sheung_wan/district.json",
+              "anchor": "border_ports[hk026:port:sheung-wan-mid-levels:walk-primary]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "mid_levels",
+              "path": "districts/mid_levels/district.json",
+              "anchor": "border_ports[hk026:port:sheung-wan-mid-levels:walk-primary]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "verdict": "pass",
+        "verdict_rule": "Both directions must pass; a single direction is not a crossing test."
+      }
     },
     {
       "id": "hk026:port:sw-central:road",
@@ -618,15 +2146,130 @@
       "grade_pct": 0.0,
       "clear_width_m": 20.0,
       "surface_id": "hk026:surface:R2",
-      "status": "proposed",
-      "signed_by": null,
-      "signed_at": null,
+      "status": "signed",
+      "signed_by": [
+        "sheung_wan",
+        "central"
+      ],
+      "signed_at": "2026-12-16",
       "replaced_by": null,
       "crossing_test_id": "HK026-PORT-SW_CENTRAL-ROAD",
       "owner_district": "sheung_wan",
       "affected_districts": [
         "central"
-      ]
+      ],
+      "crossing_test": {
+        "id": "HK026-PORT-SW_CENTRAL-ROAD",
+        "method": "March the frozen edge 12 m either side of the port station at 0.05 m, interpolate the border-plane crossing, compare with the sampled port, then repeat the same march reversed.",
+        "source": "district_crossing_test",
+        "author_district": "sheung_wan",
+        "directions": [
+          "owner_to_neighbour",
+          "neighbour_to_owner"
+        ],
+        "owner_to_neighbour": {
+          "test_id": "HK026-PORT-SW_CENTRAL-ROAD-A_TO_B",
+          "direction": "owner_to_neighbour",
+          "from_district": "sheung_wan",
+          "to_district": "central",
+          "approach_station_m": 276.5563,
+          "approach_pos": [
+            -139.9073,
+            0.1,
+            -10.5116
+          ],
+          "exit_station_m": 300.5563,
+          "exit_pos": [
+            -116.1295,
+            0.1,
+            -13.7586
+          ],
+          "approach_yaw_deg": -7.776,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:R2",
+            "level": "ground",
+            "grade_pct": 0.0,
+            "clear_width_m": 20.0,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "sheung_wan",
+              "path": "districts/sheung_wan/district.json",
+              "anchor": "ports[hk026:port:sw-central:road].crossing_test.owner_to_neighbour",
+              "kind": "crossing_test"
+            },
+            {
+              "district": "sheung_wan",
+              "path": "districts/sheung_wan/district.json",
+              "anchor": "border_ports[hk026:port:sw-central:road]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "central",
+              "path": "districts/central/district.json",
+              "anchor": "border_ports[hk026:port:sw-central:road]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "neighbour_to_owner": {
+          "test_id": "HK026-PORT-SW_CENTRAL-ROAD-B_TO_A",
+          "direction": "neighbour_to_owner",
+          "from_district": "central",
+          "to_district": "sheung_wan",
+          "approach_station_m": 300.5563,
+          "approach_pos": [
+            -116.1295,
+            0.1,
+            -13.7586
+          ],
+          "exit_station_m": 276.5563,
+          "exit_pos": [
+            -139.9073,
+            0.1,
+            -10.5116
+          ],
+          "approach_yaw_deg": 172.224,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:R2",
+            "level": "ground",
+            "grade_pct": 0.0,
+            "clear_width_m": 20.0,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "sheung_wan",
+              "path": "districts/sheung_wan/district.json",
+              "anchor": "ports[hk026:port:sw-central:road].crossing_test.neighbour_to_owner",
+              "kind": "crossing_test"
+            },
+            {
+              "district": "sheung_wan",
+              "path": "districts/sheung_wan/district.json",
+              "anchor": "border_ports[hk026:port:sw-central:road]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "central",
+              "path": "districts/central/district.json",
+              "anchor": "border_ports[hk026:port:sw-central:road]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "verdict": "pass",
+        "verdict_rule": "Both directions must pass; a single direction is not a crossing test."
+      }
     },
     {
       "id": "hk026:port:sw-central:walk-alternate",
@@ -649,15 +2292,118 @@
       "grade_pct": 0.0,
       "clear_width_m": 3.0,
       "surface_id": "hk026:surface:walk_sw_central_waterfront",
-      "status": "proposed",
-      "signed_by": null,
-      "signed_at": null,
+      "status": "signed",
+      "signed_by": [
+        "sheung_wan",
+        "central"
+      ],
+      "signed_at": "2026-12-16",
       "replaced_by": null,
       "crossing_test_id": "HK026-PORT-SW_CENTRAL-WALK_ALTERNATE",
       "owner_district": "sheung_wan",
       "affected_districts": [
         "central"
-      ]
+      ],
+      "crossing_test": {
+        "id": "HK026-PORT-SW_CENTRAL-WALK_ALTERNATE",
+        "method": "March the frozen edge 12 m either side of the port station at 0.05 m, interpolate the border-plane crossing, compare with the sampled port, then repeat the same march reversed.",
+        "source": "w0_frozen_edge_march",
+        "author_district": null,
+        "directions": [
+          "owner_to_neighbour",
+          "neighbour_to_owner"
+        ],
+        "owner_to_neighbour": {
+          "test_id": "HK026-PORT-SW_CENTRAL-WALK_ALTERNATE-A_TO_B",
+          "direction": "owner_to_neighbour",
+          "from_district": "sheung_wan",
+          "to_district": "central",
+          "approach_station_m": 0.6491,
+          "approach_pos": [
+            -139.3842,
+            0.1,
+            -197.7947
+          ],
+          "exit_station_m": 24.6491,
+          "exit_pos": [
+            -116.6158,
+            0.1,
+            -190.2053
+          ],
+          "approach_yaw_deg": 18.4349,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:walk_sw_central_waterfront",
+            "level": "ground",
+            "grade_pct": 0.0,
+            "clear_width_m": 3.0,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "sheung_wan",
+              "path": "districts/sheung_wan/district.json",
+              "anchor": "border_ports[hk026:port:sw-central:walk-alternate]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "central",
+              "path": "districts/central/district.json",
+              "anchor": "border_ports[hk026:port:sw-central:walk-alternate]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "neighbour_to_owner": {
+          "test_id": "HK026-PORT-SW_CENTRAL-WALK_ALTERNATE-B_TO_A",
+          "direction": "neighbour_to_owner",
+          "from_district": "central",
+          "to_district": "sheung_wan",
+          "approach_station_m": 24.6491,
+          "approach_pos": [
+            -116.6158,
+            0.1,
+            -190.2053
+          ],
+          "exit_station_m": 0.6491,
+          "exit_pos": [
+            -139.3842,
+            0.1,
+            -197.7947
+          ],
+          "approach_yaw_deg": -161.5651,
+          "run_m": -24.0,
+          "observed": {
+            "surface_id": "hk026:surface:walk_sw_central_waterfront",
+            "level": "ground",
+            "grade_pct": 0.0,
+            "clear_width_m": 3.0,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "sheung_wan",
+              "path": "districts/sheung_wan/district.json",
+              "anchor": "border_ports[hk026:port:sw-central:walk-alternate]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "central",
+              "path": "districts/central/district.json",
+              "anchor": "border_ports[hk026:port:sw-central:walk-alternate]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "verdict": "pass",
+        "verdict_rule": "Both directions must pass; a single direction is not a crossing test."
+      }
     },
     {
       "id": "hk026:port:sw-central:walk-primary",
@@ -680,15 +2426,118 @@
       "grade_pct": 0.0,
       "clear_width_m": 4.0,
       "surface_id": "hk026:surface:walk_sw_central_market",
-      "status": "proposed",
-      "signed_by": null,
-      "signed_at": null,
+      "status": "signed",
+      "signed_by": [
+        "sheung_wan",
+        "central"
+      ],
+      "signed_at": "2026-12-16",
       "replaced_by": null,
       "crossing_test_id": "HK026-PORT-SW_CENTRAL-WALK_PRIMARY",
       "owner_district": "sheung_wan",
       "affected_districts": [
         "central"
-      ]
+      ],
+      "crossing_test": {
+        "id": "HK026-PORT-SW_CENTRAL-WALK_PRIMARY",
+        "method": "March the frozen edge 12 m either side of the port station at 0.05 m, interpolate the border-plane crossing, compare with the sampled port, then repeat the same march reversed.",
+        "source": "w0_frozen_edge_march",
+        "author_district": null,
+        "directions": [
+          "owner_to_neighbour",
+          "neighbour_to_owner"
+        ],
+        "owner_to_neighbour": {
+          "test_id": "HK026-PORT-SW_CENTRAL-WALK_PRIMARY-A_TO_B",
+          "direction": "owner_to_neighbour",
+          "from_district": "sheung_wan",
+          "to_district": "central",
+          "approach_station_m": 0.6491,
+          "approach_pos": [
+            -139.3842,
+            0.1,
+            13.7947
+          ],
+          "exit_station_m": 24.6491,
+          "exit_pos": [
+            -116.6158,
+            0.1,
+            6.2053
+          ],
+          "approach_yaw_deg": -18.4349,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:walk_sw_central_market",
+            "level": "ground",
+            "grade_pct": 0.0,
+            "clear_width_m": 4.0,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "sheung_wan",
+              "path": "districts/sheung_wan/district.json",
+              "anchor": "border_ports[hk026:port:sw-central:walk-primary]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "central",
+              "path": "districts/central/district.json",
+              "anchor": "border_ports[hk026:port:sw-central:walk-primary]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "neighbour_to_owner": {
+          "test_id": "HK026-PORT-SW_CENTRAL-WALK_PRIMARY-B_TO_A",
+          "direction": "neighbour_to_owner",
+          "from_district": "central",
+          "to_district": "sheung_wan",
+          "approach_station_m": 24.6491,
+          "approach_pos": [
+            -116.6158,
+            0.1,
+            6.2053
+          ],
+          "exit_station_m": 0.6491,
+          "exit_pos": [
+            -139.3842,
+            0.1,
+            13.7947
+          ],
+          "approach_yaw_deg": 161.5651,
+          "run_m": -24.0,
+          "observed": {
+            "surface_id": "hk026:surface:walk_sw_central_market",
+            "level": "ground",
+            "grade_pct": 0.0,
+            "clear_width_m": 4.0,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "sheung_wan",
+              "path": "districts/sheung_wan/district.json",
+              "anchor": "border_ports[hk026:port:sw-central:walk-primary]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "central",
+              "path": "districts/central/district.json",
+              "anchor": "border_ports[hk026:port:sw-central:walk-primary]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "verdict": "pass",
+        "verdict_rule": "Both directions must pass; a single direction is not a crossing test."
+      }
     },
     {
       "id": "hk026:port:wan-chai-mid-levels:road",
@@ -711,15 +2560,130 @@
       "grade_pct": 10.8465,
       "clear_width_m": 9.0,
       "surface_id": "hk026:surface:wc_ml_ramp",
-      "status": "proposed",
-      "signed_by": null,
-      "signed_at": null,
+      "status": "signed",
+      "signed_by": [
+        "wan_chai",
+        "mid_levels"
+      ],
+      "signed_at": "2026-12-16",
       "replaced_by": null,
       "crossing_test_id": "HK026-PORT-WAN_CHAI_MID_LEVELS-ROAD",
       "owner_district": "wan_chai",
       "affected_districts": [
         "mid_levels"
-      ]
+      ],
+      "crossing_test": {
+        "id": "HK026-PORT-WAN_CHAI_MID_LEVELS-ROAD",
+        "method": "March the frozen edge 12 m either side of the port station at 0.05 m, interpolate the border-plane crossing, compare with the sampled port, then repeat the same march reversed.",
+        "source": "district_crossing_test",
+        "author_district": "wan_chai",
+        "directions": [
+          "owner_to_neighbour",
+          "neighbour_to_owner"
+        ],
+        "owner_to_neighbour": {
+          "test_id": "HK026-PORT-WAN_CHAI_MID_LEVELS-ROAD-A_TO_B",
+          "direction": "owner_to_neighbour",
+          "from_district": "wan_chai",
+          "to_district": "mid_levels",
+          "approach_station_m": 22.8294,
+          "approach_pos": [
+            703.0476,
+            2.4762,
+            372.2858
+          ],
+          "exit_station_m": 46.8294,
+          "exit_pos": [
+            697.8413,
+            5.0794,
+            395.7142
+          ],
+          "approach_yaw_deg": 102.5288,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:wc_ml_ramp",
+            "level": "terrace",
+            "grade_pct": 10.8465,
+            "clear_width_m": 9.0,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "wan_chai",
+              "path": "districts/wan_chai/district.json",
+              "anchor": "ports[hk026:port:wan-chai-mid-levels:road].crossing_test.owner_to_neighbour",
+              "kind": "crossing_test"
+            },
+            {
+              "district": "wan_chai",
+              "path": "districts/wan_chai/district.json",
+              "anchor": "border_ports[hk026:port:wan-chai-mid-levels:road]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "mid_levels",
+              "path": "districts/mid_levels/district.json",
+              "anchor": "border_ports[hk026:port:wan-chai-mid-levels:road]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "neighbour_to_owner": {
+          "test_id": "HK026-PORT-WAN_CHAI_MID_LEVELS-ROAD-B_TO_A",
+          "direction": "neighbour_to_owner",
+          "from_district": "mid_levels",
+          "to_district": "wan_chai",
+          "approach_station_m": 46.8294,
+          "approach_pos": [
+            697.8413,
+            5.0794,
+            395.7142
+          ],
+          "exit_station_m": 22.8294,
+          "exit_pos": [
+            703.0476,
+            2.4762,
+            372.2858
+          ],
+          "approach_yaw_deg": -77.4712,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:wc_ml_ramp",
+            "level": "terrace",
+            "grade_pct": 10.8465,
+            "clear_width_m": 9.0,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "wan_chai",
+              "path": "districts/wan_chai/district.json",
+              "anchor": "ports[hk026:port:wan-chai-mid-levels:road].crossing_test.neighbour_to_owner",
+              "kind": "crossing_test"
+            },
+            {
+              "district": "wan_chai",
+              "path": "districts/wan_chai/district.json",
+              "anchor": "border_ports[hk026:port:wan-chai-mid-levels:road]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "mid_levels",
+              "path": "districts/mid_levels/district.json",
+              "anchor": "border_ports[hk026:port:wan-chai-mid-levels:road]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "verdict": "pass",
+        "verdict_rule": "Both directions must pass; a single direction is not a crossing test."
+      }
     },
     {
       "id": "hk026:port:wan-chai-mid-levels:walk-alternate",
@@ -742,15 +2706,118 @@
       "grade_pct": 11.6513,
       "clear_width_m": 2.4,
       "surface_id": "hk026:surface:walk_wc_ml_east_stair",
-      "status": "proposed",
-      "signed_by": null,
-      "signed_at": null,
+      "status": "signed",
+      "signed_by": [
+        "wan_chai",
+        "mid_levels"
+      ],
+      "signed_at": "2026-12-16",
       "replaced_by": null,
       "crossing_test_id": "HK026-PORT-WAN_CHAI_MID_LEVELS-WALK_ALTERNATE",
       "owner_district": "wan_chai",
       "affected_districts": [
         "mid_levels"
-      ]
+      ],
+      "crossing_test": {
+        "id": "HK026-PORT-WAN_CHAI_MID_LEVELS-WALK_ALTERNATE",
+        "method": "March the frozen edge 12 m either side of the port station at 0.05 m, interpolate the border-plane crossing, compare with the sampled port, then repeat the same march reversed.",
+        "source": "w0_frozen_edge_march",
+        "author_district": null,
+        "directions": [
+          "owner_to_neighbour",
+          "neighbour_to_owner"
+        ],
+        "owner_to_neighbour": {
+          "test_id": "HK026-PORT-WAN_CHAI_MID_LEVELS-WALK_ALTERNATE-A_TO_B",
+          "direction": "owner_to_neighbour",
+          "from_district": "wan_chai",
+          "to_district": "mid_levels",
+          "approach_station_m": 8.2759,
+          "approach_pos": [
+            761.3605,
+            1.0643,
+            372.1633
+          ],
+          "exit_station_m": 32.2759,
+          "exit_pos": [
+            765.2081,
+            3.8606,
+            395.8524
+          ],
+          "approach_yaw_deg": 80.5377,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:walk_wc_ml_east_stair",
+            "level": "terrace",
+            "grade_pct": 11.6513,
+            "clear_width_m": 2.4,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "wan_chai",
+              "path": "districts/wan_chai/district.json",
+              "anchor": "border_ports[hk026:port:wan-chai-mid-levels:walk-alternate]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "mid_levels",
+              "path": "districts/mid_levels/district.json",
+              "anchor": "border_ports[hk026:port:wan-chai-mid-levels:walk-alternate]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "neighbour_to_owner": {
+          "test_id": "HK026-PORT-WAN_CHAI_MID_LEVELS-WALK_ALTERNATE-B_TO_A",
+          "direction": "neighbour_to_owner",
+          "from_district": "mid_levels",
+          "to_district": "wan_chai",
+          "approach_station_m": 32.2759,
+          "approach_pos": [
+            765.2081,
+            3.8606,
+            395.8524
+          ],
+          "exit_station_m": 8.2759,
+          "exit_pos": [
+            761.3605,
+            1.0643,
+            372.1633
+          ],
+          "approach_yaw_deg": -98.7462,
+          "run_m": -24.0,
+          "observed": {
+            "surface_id": "hk026:surface:walk_wc_ml_east_stair",
+            "level": "terrace",
+            "grade_pct": 11.6513,
+            "clear_width_m": 2.4,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "wan_chai",
+              "path": "districts/wan_chai/district.json",
+              "anchor": "border_ports[hk026:port:wan-chai-mid-levels:walk-alternate]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "mid_levels",
+              "path": "districts/mid_levels/district.json",
+              "anchor": "border_ports[hk026:port:wan-chai-mid-levels:walk-alternate]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "verdict": "pass",
+        "verdict_rule": "Both directions must pass; a single direction is not a crossing test."
+      }
     },
     {
       "id": "hk026:port:wan-chai-mid-levels:walk-primary",
@@ -773,15 +2840,130 @@
       "grade_pct": 11.6513,
       "clear_width_m": 2.4,
       "surface_id": "hk026:surface:walk_wc_ml_west_stair",
-      "status": "proposed",
-      "signed_by": null,
-      "signed_at": null,
+      "status": "signed",
+      "signed_by": [
+        "wan_chai",
+        "mid_levels"
+      ],
+      "signed_at": "2026-12-16",
       "replaced_by": null,
       "crossing_test_id": "HK026-PORT-WAN_CHAI_MID_LEVELS-WALK_PRIMARY",
       "owner_district": "wan_chai",
       "affected_districts": [
         "mid_levels"
-      ]
+      ],
+      "crossing_test": {
+        "id": "HK026-PORT-WAN_CHAI_MID_LEVELS-WALK_PRIMARY",
+        "method": "March the frozen edge 12 m either side of the port station at 0.05 m, interpolate the border-plane crossing, compare with the sampled port, then repeat the same march reversed.",
+        "source": "district_crossing_test",
+        "author_district": "mid_levels",
+        "directions": [
+          "owner_to_neighbour",
+          "neighbour_to_owner"
+        ],
+        "owner_to_neighbour": {
+          "test_id": "HK026-PORT-WAN_CHAI_MID_LEVELS-WALK_PRIMARY-A_TO_B",
+          "direction": "owner_to_neighbour",
+          "from_district": "wan_chai",
+          "to_district": "mid_levels",
+          "approach_station_m": 10.3035,
+          "approach_pos": [
+            673.6939,
+            1.3005,
+            372.1633
+          ],
+          "exit_station_m": 34.3035,
+          "exit_pos": [
+            677.5164,
+            4.0969,
+            395.8565
+          ],
+          "approach_yaw_deg": 80.5377,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:walk_wc_ml_west_stair",
+            "level": "terrace",
+            "grade_pct": 11.6513,
+            "clear_width_m": 2.4,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0001,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "mid_levels",
+              "path": "districts/mid_levels/district.json",
+              "anchor": "ports[hk026:port:wan-chai-mid-levels:walk-primary].crossing_test.owner_to_neighbour",
+              "kind": "crossing_test"
+            },
+            {
+              "district": "wan_chai",
+              "path": "districts/wan_chai/district.json",
+              "anchor": "border_ports[hk026:port:wan-chai-mid-levels:walk-primary]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "mid_levels",
+              "path": "districts/mid_levels/district.json",
+              "anchor": "border_ports[hk026:port:wan-chai-mid-levels:walk-primary]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "neighbour_to_owner": {
+          "test_id": "HK026-PORT-WAN_CHAI_MID_LEVELS-WALK_PRIMARY-B_TO_A",
+          "direction": "neighbour_to_owner",
+          "from_district": "mid_levels",
+          "to_district": "wan_chai",
+          "approach_station_m": 34.3035,
+          "approach_pos": [
+            677.5164,
+            4.0969,
+            395.8565
+          ],
+          "exit_station_m": 10.3035,
+          "exit_pos": [
+            673.6939,
+            1.3005,
+            372.1633
+          ],
+          "approach_yaw_deg": -99.4623,
+          "run_m": 24.0,
+          "observed": {
+            "surface_id": "hk026:surface:walk_wc_ml_west_stair",
+            "level": "terrace",
+            "grade_pct": 11.6513,
+            "clear_width_m": 2.4,
+            "port_station_delta_m": 0.0,
+            "port_position_delta_m": 0.0001,
+            "along_border_offset_m": 0.0
+          },
+          "pass": true,
+          "evidence": [
+            {
+              "district": "mid_levels",
+              "path": "districts/mid_levels/district.json",
+              "anchor": "ports[hk026:port:wan-chai-mid-levels:walk-primary].crossing_test.neighbour_to_owner",
+              "kind": "crossing_test"
+            },
+            {
+              "district": "wan_chai",
+              "path": "districts/wan_chai/district.json",
+              "anchor": "border_ports[hk026:port:wan-chai-mid-levels:walk-primary]",
+              "kind": "border_attestation"
+            },
+            {
+              "district": "mid_levels",
+              "path": "districts/mid_levels/district.json",
+              "anchor": "border_ports[hk026:port:wan-chai-mid-levels:walk-primary]",
+              "kind": "border_attestation"
+            }
+          ]
+        },
+        "verdict": "pass",
+        "verdict_rule": "Both directions must pass; a single direction is not a crossing test."
+      }
     }
   ],
   "reconciliation": {
@@ -1094,13 +3276,14 @@
       "affected_districts": [
         "wan_chai"
       ],
-      "status": "proposed",
+      "status": "pending",
       "signed_by": null,
       "signed_at": null,
       "replaced_by": null,
       "crossing_test_id": "HK026-PORT-ADMIRALTY_WAN_CHAI-UPPER",
       "notes": "U1 upper through-deck seam at +14.1 m. Same border as the ground R2 port but a different level, surface and owner; no implicit turn between them. Staged, not bound: promoting this record changes the frozen port count that tools/tests/test_plan_v026.py:69 pins, and this lane may not edit .py. Promote in the next W0 revision once D3/D4/D5 countersign and the expectation is revised.",
-      "promotes_to": "hk026:port:admiralty-wan-chai:upper"
+      "promotes_to": "hk026:port:admiralty-wan-chai:upper",
+      "bound": false
     },
     {
       "id": "hk026:pending:wan-chai-mid-levels:road-east",
@@ -1127,14 +3310,37 @@
       "affected_districts": [
         "mid_levels"
       ],
-      "status": "proposed",
+      "status": "pending",
       "signed_by": null,
       "signed_at": null,
       "replaced_by": null,
       "crossing_test_id": "HK026-PORT-WAN_CHAI_MID_LEVELS-ROAD_EAST",
       "notes": "R5 east-ascent seam at the L-shaped border. Terrace top 6.0 m; the pair road port stays the wc_ml_ramp (3.78 m) because they are separate vertical approaches, not an average. Staged, not bound: promoting this record changes the frozen port count that tools/tests/test_plan_v026.py:69 pins, and this lane may not edit .py. Promote in the next W0 revision once D3/D4/D5 countersign and the expectation is revised.",
-      "promotes_to": "hk026:port:wan-chai-mid-levels:road-east"
+      "promotes_to": "hk026:port:wan-chai-mid-levels:road-east",
+      "bound": false
     }
   ],
-  "retired": []
+  "retired": [],
+  "signoff": {
+    "rule": "A bound port is signed only when both districts of its pair sign it, signed_at names the date, and crossing_test proves owner_to_neighbour and neighbour_to_owner separately. A signature resolves to districts/<district>/ beside this file: either that district's own crossing test for the port, or, where the district filed the port only in its border audit, both districts' border attestation plus a W0 march of the frozen edge.",
+    "district_reports": {
+      "sheung_wan": "districts/sheung_wan/REPORT.md",
+      "central": "districts/central/REPORT.md",
+      "admiralty": "districts/admiralty/REPORT.md",
+      "wan_chai": "districts/wan_chai/REPORT.md",
+      "mid_levels": "districts/mid_levels/REPORT.md"
+    },
+    "evidence_classes": {
+      "district_crossing_test": "The owning district filed a full both-side crossing test for this port in districts/<district>/district.json#ports[<id>].crossing_test.",
+      "w0_frozen_edge_march": "Both districts list the port with identical XYZ in districts/<district>/district.json#border_ports[<id>], but neither filed a port-specific crossing test; W0 marches the frozen edge in both directions and records the result."
+    },
+    "counts": {
+      "bound": 20,
+      "signed": 20,
+      "signed_with_caveat": 0,
+      "pending": 2,
+      "rejected": 7
+    },
+    "port_count_note": "The bound count stays 20. R5 (hk026:port:wan-chai-mid-levels:road-east) and U1 (hk026:port:admiralty-wan-chai:upper) stay staged in pending_ports with status=pending and bound=false because D3 excludes the U1 deck from its geometry and no district countersigned the upper/east seams; promoting either changes the pinned 20-port expectation in tools/tests/test_plan_v026.py:69, which this lane may not edit."
+  }
 }

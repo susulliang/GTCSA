@@ -716,6 +716,165 @@ def main(argv=None):
                                    f"{p['id']}: is outside the border range {rng}")
         report.require("INV-020", got_pairs == set(adjacency), f"missing neighbor pairs: {set(adjacency) - got_pairs}")
 
+    # INV-030 port signatures
+    if inv("INV-030"):
+        signoff = ports.get("signoff", {})
+        port_contract = schema["port_contract"]["signoff_contract"]
+        report.require("INV-030", isinstance(signoff.get("rule"), str) and len(signoff["rule"]) >= 40,
+                       "ports.signoff must state the multi-district signature rule")
+        classes = signoff.get("evidence_classes", {})
+        for p in port_rows:
+            where = f"port {p.get('id')}"
+            status = p.get("status")
+            report.require("INV-030", status in ("signed", "signed_with_caveat"),
+                           f"{where}: a bound port must be signed or signed_with_caveat, found {status!r}")
+            expected = sorted({p.get("owner_district")} | set(p.get("affected_districts") or []))
+            signed_by = p.get("signed_by")
+            report.require("INV-030", isinstance(signed_by, list) and sorted(set(signed_by)) == expected,
+                           f"{where}: signed_by {signed_by!r} must name exactly {expected}")
+            report.require("INV-030", isinstance(p.get("signed_at"), str) and len(p.get("signed_at", "").strip()) >= 10,
+                           f"{where}: a signed port needs a dated signed_at")
+            if status == "signed_with_caveat":
+                report.require("INV-030", isinstance(p.get("caveat"), str) and len(p["caveat"].strip()) >= 20,
+                               f"{where}: signed_with_caveat needs explicit caveat text")
+            else:
+                report.require("INV-030", p.get("caveat") in (None, ""),
+                               f"{where}: a plain signature must not carry a caveat")
+            test = p.get("crossing_test") or {}
+            report.require("INV-030", test.get("source") in classes,
+                           f"{where}: crossing_test.source {test.get('source')!r} is not a declared evidence class")
+        actual_counts = {
+            "bound": len(port_rows),
+            "signed": sum(1 for p in port_rows if p.get("status") == "signed"),
+            "signed_with_caveat": sum(1 for p in port_rows if p.get("status") == "signed_with_caveat"),
+            "pending": len(ports.get("pending_ports", [])),
+            "rejected": sum(1 for r in ports.get("reconciliation", {}).get("rows", []) if r.get("verdict") == "rejected"),
+        }
+        report.require("INV-030", signoff.get("counts") == actual_counts,
+                       f"ports.signoff.counts {signoff.get('counts')} does not match the documents {actual_counts}")
+        report.require("INV-030", isinstance(signoff.get("port_count_note"), str)
+                       and str(port_contract.get("bound_count")) in signoff["port_count_note"],
+                       "ports.signoff must record why the bound port count is unchanged")
+
+    # INV-031 both-side crossing tests resolving to district evidence
+    if inv("INV-031"):
+        districts_root = args.plan_dir / "districts"
+        resolve_files = districts_root.is_dir()
+        for p in port_rows:
+            where = f"port {p.get('id')}"
+            test = p.get("crossing_test")
+            if not fields(test, ["id", "method", "source", "owner_to_neighbour", "neighbour_to_owner", "verdict"],
+                          f"{where} crossing_test", "INV-031"):
+                continue
+            report.require("INV-031", test.get("id") == p.get("crossing_test_id"),
+                           f"{where}: crossing_test.id does not match crossing_test_id")
+            report.require("INV-031", test.get("verdict") == "pass", f"{where}: crossing_test verdict must be pass")
+            pair = {p.get("owner_district")} | set(p.get("affected_districts") or [])
+            seen_tests = set()
+            for name, reverse_name in (("owner_to_neighbour", "neighbour_to_owner"),
+                                       ("neighbour_to_owner", "owner_to_neighbour")):
+                direction = test.get(name)
+                if not fields(direction, ["test_id", "direction", "from_district", "to_district", "approach_station_m",
+                                          "approach_pos", "exit_station_m", "exit_pos", "run_m", "pass", "evidence"],
+                              f"{where} {name}", "INV-031"):
+                    continue
+                report.require("INV-031", direction.get("direction") == name,
+                               f"{where}: {name}.direction is {direction.get('direction')!r}")
+                report.require("INV-031", direction.get("pass") is True, f"{where}: {name} does not pass")
+                report.require("INV-031", {direction.get("from_district"), direction.get("to_district")} == pair,
+                               f"{where}: {name} must start and end in {sorted(pair)}")
+                report.require("INV-031", direction.get("from_district") != direction.get("to_district"),
+                               f"{where}: {name} never crosses the border")
+                start_side = p.get("owner_district") if name == "owner_to_neighbour" else (p.get("affected_districts") or [None])[0]
+                report.require("INV-031", direction.get("from_district") == start_side,
+                               f"{where}: {name} must start in {start_side!r}")
+                test_id = direction.get("test_id")
+                report.require("INV-031", isinstance(test_id, str)
+                               and test_id.startswith(str(p.get("crossing_test_id")) + "-"),
+                               f"{where}: {name}.test_id must extend crossing_test_id")
+                report.require("INV-031", test_id not in seen_tests, f"{where}: {name}.test_id is reused")
+                seen_tests.add(test_id)
+                station = p.get("station_m", 0.0)
+                report.require("INV-031", abs(direction.get("approach_station_m", 0.0) - station) <= 12.0 + 1e-6
+                               and abs(direction.get("exit_station_m", 0.0) - station) <= 12.0 + 1e-6,
+                               f"{where}: {name} must march 12 m either side of the port station")
+                edge = edge_by_id.get(p.get("edge_id"))
+                if edge:
+                    for leg in ("approach", "exit"):
+                        sampled = sample(edge["controls_x_y_z_m"], edge["stations_m"], direction.get(f"{leg}_station_m", 0.0))[0]
+                        delta = math.dist(sampled, direction.get(f"{leg}_pos", [0, 0, 0]))
+                        report.require("INV-031", delta <= limits["port_position_tolerance_m"],
+                                       f"{where}: {name}.{leg} is {delta:.3f} m off the frozen edge")
+                mirror = test.get(reverse_name) or {}
+                if mirror.get("approach_pos") and mirror.get("exit_pos"):
+                    report.require("INV-031",
+                                   math.dist(direction.get("approach_pos", [0, 0, 0]), mirror["exit_pos"]) <= 0.05
+                                   and math.dist(direction.get("exit_pos", [0, 0, 0]), mirror["approach_pos"]) <= 0.05,
+                                   f"{where}: {name} is not the reverse of {reverse_name}")
+                evidence = direction.get("evidence") or []
+                report.require("INV-031", len(evidence) >= 2, f"{where}: {name} needs both districts as evidence")
+                witnesses = {row.get("district") for row in evidence}
+                report.require("INV-031", pair <= witnesses,
+                               f"{where}: {name} evidence {sorted(w for w in witnesses if w)} does not cover {sorted(pair)}")
+                kinds = {row.get("kind") for row in evidence}
+                if test.get("source") == "district_crossing_test":
+                    report.require("INV-031", "crossing_test" in kinds
+                                   and test.get("author_district") in witnesses,
+                                   f"{where}: {name} claims a district crossing test but cites none")
+                for row in evidence:
+                    anchor = str(row.get("anchor", ""))
+                    anchor_id = anchor.split("[", 1)[1].split("]", 1)[0] if "[" in anchor and "]" in anchor else None
+                    report.require("INV-031", bool(anchor_id), f"{where}: evidence anchor {anchor!r} is not parsable")
+                    report.require("INV-031", row.get("kind") in ("crossing_test", "border_attestation"),
+                                   f"{where}: unknown evidence kind {row.get('kind')!r}")
+                    if not (resolve_files and anchor_id):
+                        continue
+                    target = args.plan_dir / str(row.get("path", ""))
+                    if not report.require("INV-031", target.is_file(), f"{where}: evidence file {row.get('path')} is missing"):
+                        continue
+                    district_doc = load(target)
+                    if anchor.startswith("border_ports["):
+                        hit = next((r for r in district_doc.get("border_ports", []) if r.get("port") == anchor_id), None)
+                        if report.require("INV-031", hit is not None,
+                                          f"{where}: {row.get('district')} border audit does not list {anchor_id}"):
+                            delta = math.dist(hit["pos"], p.get("pos", [0, 0, 0]))
+                            report.require("INV-031", delta <= limits["port_position_tolerance_m"],
+                                           f"{where}: {row.get('district')} attests {anchor_id} {delta:.3f} m from the signed port")
+                    elif anchor.startswith("ports["):
+                        hit = next((r for r in district_doc.get("ports", []) if r.get("id") == anchor_id), None)
+                        if report.require("INV-031", hit is not None,
+                                          f"{where}: {row.get('district')} files no crossing test for {anchor_id}"):
+                            delta = math.dist(hit["pos"], p.get("pos", [0, 0, 0]))
+                            report.require("INV-031", delta <= limits["port_position_tolerance_m"],
+                                           f"{where}: {row.get('district')} port {anchor_id} is {delta:.3f} m from the signed port")
+                            leg = anchor.rsplit(".", 1)[-1]
+                            checks = (hit.get("crossing_test") or {}).get(leg, {}).get("checks", {})
+                            report.require("INV-031", checks.get("pass") is True,
+                                           f"{where}: {row.get('district')} {anchor_id} {leg} does not pass")
+                    else:
+                        report.error("INV-031", f"{where}: unsupported evidence anchor {anchor!r}")
+
+    # INV-032 staged seams stay pending
+    if inv("INV-032"):
+        bound_ids = {p.get("id") for p in port_rows}
+        pending_rows = ports.get("pending_ports", [])
+        report.require("INV-032", isinstance(pending_rows, list), "ports.pending_ports must be a list")
+        bound_count = schema["port_contract"]["signoff_contract"]["bound_count"]
+        if not args.fixture:
+            report.require("INV-032", len(port_rows) == bound_count,
+                           f"the bound port count must stay {bound_count}, found {len(port_rows)}")
+        for row in pending_rows:
+            where = f"pending {row.get('id')}"
+            report.require("INV-032", str(row.get("id", "")).startswith("hk026:pending:"),
+                           f"{where}: staged ids use the hk026:pending: namespace")
+            report.require("INV-032", row.get("status") == "pending", f"{where}: a staged seam must stay status=pending")
+            report.require("INV-032", row.get("bound") is False, f"{where}: a staged seam must declare bound=false")
+            report.require("INV-032", not row.get("signed_by") and not row.get("signed_at"),
+                           f"{where}: a staged seam is never signed")
+            target = row.get("promotes_to")
+            report.require("INV-032", isinstance(target, str) and bool(target) and target not in bound_ids,
+                           f"{where}: promotes_to {target!r} must be a future port id, not a bound one")
+
     # INV-021 as-built import
     if inv("INV-021") and metamap and lots and fixture_doc:
         as_built = spines.get("as_built", {})
@@ -819,6 +978,8 @@ def main(argv=None):
             report.require("INV-022", "data:image" not in text, f"{doc_name}: embedded image data is forbidden")
         if not args.fixture:
             for path in args.plan_dir.iterdir():
+                if path.name == "districts" and path.is_dir():
+                    continue
                 report.require("INV-025", path.name in ("schema.json", "spines.json", "ports.json"),
                                f"unexpected file in the W0 write set: {path.name}")
 

@@ -1,0 +1,182 @@
+{
+ "id": "d2_greybox_route",
+ "mode": "walk",
+ "points_xz": [
+  [
+   -60,
+   -20
+  ],
+  [
+   -55,
+   128
+  ],
+  [
+   -55,
+   140
+  ],
+  [
+   -55,
+   176
+  ],
+  [
+   -99,
+   176
+  ],
+  [
+   -99,
+   140
+  ],
+  [
+   -128,
+   -12
+  ]
+ ],
+ "stations_m": [
+  0.0,
+  148.1,
+  160.1,
+  196.1,
+  240.1,
+  276.1,
+  430.8
+ ],
+ "levels_m": [
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1,
+  0.1
+ ],
+ "legs": [
+  {
+   "index": 1,
+   "traversal": "walk"
+  },
+  {
+   "index": 2,
+   "traversal": "walk"
+  },
+  {
+   "index": 3,
+   "traversal": "walk"
+  },
+  {
+   "index": 4,
+   "traversal": "walk"
+  },
+  {
+   "index": 5,
+   "traversal": "walk"
+  },
+  {
+   "index": 6,
+   "traversal": "walk"
+  }
+ ],
+ "bounds_exempt_indices": [],
+ "station_poses": [
+  {
+   "index": 0,
+   "station_m": 0.0,
+   "cam_pos": [
+    -60,
+    1.8,
+    -20
+   ],
+   "cam_yaw_rad": 0.0338,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 0.1,
+   "cli": "--cam-pos -60,1.8,-20 --cam-yaw 0.0338 --cam-pitch 0"
+  },
+  {
+   "index": 1,
+   "station_m": 148.1,
+   "cam_pos": [
+    -55,
+    1.8,
+    128
+   ],
+   "cam_yaw_rad": 0.0,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 0.1,
+   "cli": "--cam-pos -55,1.8,128 --cam-yaw 0.0000 --cam-pitch 0"
+  },
+  {
+   "index": 2,
+   "station_m": 160.1,
+   "cam_pos": [
+    -55,
+    1.8,
+    140
+   ],
+   "cam_yaw_rad": 0.0,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 0.1,
+   "cli": "--cam-pos -55,1.8,140 --cam-yaw 0.0000 --cam-pitch 0"
+  },
+  {
+   "index": 3,
+   "station_m": 196.1,
+   "cam_pos": [
+    -55,
+    1.8,
+    176
+   ],
+   "cam_yaw_rad": -1.5708,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 0.1,
+   "cli": "--cam-pos -55,1.8,176 --cam-yaw -1.5708 --cam-pitch 0"
+  },
+  {
+   "index": 4,
+   "station_m": 240.1,
+   "cam_pos": [
+    -99,
+    1.8,
+    176
+   ],
+   "cam_yaw_rad": 3.1416,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 0.1,
+   "cli": "--cam-pos -99,1.8,176 --cam-yaw 3.1416 --cam-pitch 0"
+  },
+  {
+   "index": 5,
+   "station_m": 276.1,
+   "cam_pos": [
+    -99,
+    1.8,
+    140
+   ],
+   "cam_yaw_rad": -2.9531,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 0.1,
+   "cli": "--cam-pos -99,1.8,140 --cam-yaw -2.9531 --cam-pitch 0"
+  },
+  {
+   "index": 6,
+   "station_m": 430.8,
+   "cam_pos": [
+    -128,
+    1.8,
+    -12
+   ],
+   "cam_yaw_rad": -2.9531,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 0.1,
+   "cli": "--cam-pos -128,1.8,-12 --cam-yaw -2.9531 --cam-pitch 0"
+  }
+ ],
+ "notes": "Hero block -> hotel forecourt -> commercial street -> R3 -> service lane -> R2. Both street ends captured.",
+ "capture": "route_capture.svg",
+ "capture_png": "route_capture.png"
+}

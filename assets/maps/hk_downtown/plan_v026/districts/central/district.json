@@ -1,0 +1,1207 @@
+{
+ "doc": "district_block_plan",
+ "schema_version": 1,
+ "plan_schema_version": 1,
+ "district": "central",
+ "district_id": "hk026:district:central",
+ "label": "Central",
+ "owner": "d2",
+ "lane": "P9",
+ "gate": "contract",
+ "base_commit": "5401be0db8f42f17f9483bd250e050bacfb51c34",
+ "base_branch": "origin/v026/w2-w0",
+ "branch": "v026/w2-districts",
+ "authored_utc": "2026-12-16",
+ "author": "Level Designer (D1-D5 district lane, Wave 2 P9)",
+ "environment": {
+  "gpu": "no /dev/dri, no vulkaninfo; no GPU/Vulkan in this sandbox; all captures are CPU vector greybox",
+  "push": "no credentials; git push --dry-run fails 'could not read Username'; stage bundle+patch",
+  "mirror": "Pillow+cairosvg installed only in /tmp/refvenv from https://pypi.tuna.tsinghua.edu.cn/simple (host-only, never committed)"
+ },
+ "reference_policy": "read-only; city_plan.png is third-party mood only and is not traced; no image bytes copied/committed",
+ "footprint": {
+  "bounds": [
+   [
+    -128,
+    -256,
+    128,
+    256
+   ]
+  ],
+  "chunk_count": 8,
+  "chunks": [
+   {
+    "id": "hk026:chunk:-1,-2",
+    "coord": [
+     -1,
+     -2
+    ],
+    "disposition": "reworked",
+    "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy.",
+    "rect_xz": [
+     -128,
+     -256,
+     0,
+     -128
+    ]
+   },
+   {
+    "id": "hk026:chunk:0,-2",
+    "coord": [
+     0,
+     -2
+    ],
+    "disposition": "reworked",
+    "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy.",
+    "rect_xz": [
+     0,
+     -256,
+     128,
+     -128
+    ]
+   },
+   {
+    "id": "hk026:chunk:-1,-1",
+    "coord": [
+     -1,
+     -1
+    ],
+    "disposition": "retained",
+    "reason": "Authored hero chunk: v0.2.2 geometry, anchors and collision stay byte-identical (signed hero seam).",
+    "rect_xz": [
+     -128,
+     -128,
+     0,
+     0
+    ]
+   },
+   {
+    "id": "hk026:chunk:0,-1",
+    "coord": [
+     0,
+     -1
+    ],
+    "disposition": "retained",
+    "reason": "Authored hero chunk: v0.2.2 geometry, anchors and collision stay byte-identical (signed hero seam).",
+    "rect_xz": [
+     0,
+     -128,
+     128,
+     0
+    ]
+   },
+   {
+    "id": "hk026:chunk:-1,0",
+    "coord": [
+     -1,
+     0
+    ],
+    "disposition": "retained",
+    "reason": "Authored hero chunk: v0.2.2 geometry, anchors and collision stay byte-identical (signed hero seam).",
+    "rect_xz": [
+     -128,
+     0,
+     0,
+     128
+    ]
+   },
+   {
+    "id": "hk026:chunk:0,0",
+    "coord": [
+     0,
+     0
+    ],
+    "disposition": "retained",
+    "reason": "Authored hero chunk: v0.2.2 geometry, anchors and collision stay byte-identical (signed hero seam).",
+    "rect_xz": [
+     0,
+     0,
+     128,
+     128
+    ]
+   },
+   {
+    "id": "hk026:chunk:-1,1",
+    "coord": [
+     -1,
+     1
+    ],
+    "disposition": "reworked",
+    "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy.",
+    "rect_xz": [
+     -128,
+     128,
+     0,
+     256
+    ]
+   },
+   {
+    "id": "hk026:chunk:0,1",
+    "coord": [
+     0,
+     1
+    ],
+    "disposition": "reworked",
+    "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy.",
+    "rect_xz": [
+     0,
+     128,
+     128,
+     256
+    ]
+   }
+  ],
+  "count_source": "spines.json#chunks and geography.rs chunk grid (128 m, coord*128)",
+  "note": "Half-open X/Z bounds, identical to the frozen spines.json envelopes."
+ },
+ "reference": {
+  "filename": "target.tiff",
+  "sha256": "6b4477a214466d3e264fa982464fd6be0f2bd2a856dacfb535701a69ab1a3bd6",
+  "provenance": "blocked_third_party",
+  "authoritative_plan": false,
+  "visible_fact": "Red 24時間営業 and blue HOテル signs face each other across a narrow wet street; a lit MOTEL sign sits on the axis at the far end, above a steam vent and a single car.",
+  "inference": "The street reads as an axis because one distant vertical marker terminates it, not because the facades are symmetric; the service lane must be lit in pools and must not repeat the hotel glazing.",
+  "design_or_test": "Cut one 10 m commercial street north from the hero edge to R3 with the motel marker on axis, keep a separate 6 m dim service lane west of it, capture both street ends, and keep the current mission, arrest and vehicle-entry tests unchanged.",
+  "camera_pose": {
+   "pos": [
+    -55.0,
+    1.7,
+    140.0
+   ],
+   "yaw_rad": 0.0,
+   "pitch_rad": 0.02,
+   "fov_deg": 70.0,
+   "note": "Proposed axis pose looking +Z up the commercial street; unshot, no GPU/Vulkan."
+  },
+  "secondary_pose": {
+   "pos": [
+    -55.0,
+    1.7,
+    182.0
+   ],
+   "yaw_rad": 3.1416,
+   "pitch_rad": 0.02,
+   "fov_deg": 70.0,
+   "note": "Reverse view back toward the hero block."
+  }
+ },
+ "parcels": [
+  {
+   "id": "hk026:parcel:central:hotel_podium_west",
+   "polygon_xz": [
+    [
+     -96,
+     132
+    ],
+    [
+     -60,
+     132
+    ],
+    [
+     -60,
+     158
+    ],
+    [
+     -96,
+     158
+    ]
+   ],
+   "area_m2": 936.0,
+   "use": "hotel_podium",
+   "levels": [
+    0.1
+   ],
+   "silhouette": "curved_hotel_podium",
+   "frontage_on": [
+    "hk026:edge:R3"
+   ],
+   "doors": 3,
+   "reason": "West hotel frontage on the 10 m commercial street; recessed glazing faces the axis without a mirrored wall."
+  },
+  {
+   "id": "hk026:parcel:central:hotel_podium_east",
+   "polygon_xz": [
+    [
+     -50,
+     132
+    ],
+    [
+     -12,
+     132
+    ],
+    [
+     -12,
+     176
+    ],
+    [
+     -50,
+     176
+    ]
+   ],
+   "area_m2": 1672.0,
+   "use": "hotel_podium",
+   "levels": [
+    0.1
+   ],
+   "silhouette": "curved_hotel_podium",
+   "frontage_on": [
+    "hk026:edge:R3"
+   ],
+   "doors": 4,
+   "reason": "East hotel frontage; the only sign pair on the street is here, and the service lane stays matte."
+  },
+  {
+   "id": "hk026:parcel:central:service_block_west",
+   "polygon_xz": [
+    [
+     -124,
+     132
+    ],
+    [
+     -104,
+     132
+    ],
+    [
+     -104,
+     158
+    ],
+    [
+     -124,
+     158
+    ]
+   ],
+   "area_m2": 520.0,
+   "use": "service_block",
+   "levels": [
+    0.1
+   ],
+   "silhouette": "recessed_service_base",
+   "frontage_on": [
+    "hk026:edge:R3"
+   ],
+   "doors": 2,
+   "reason": "Service block west of the 6 m dim lane; loading doors only, no hotel glazing."
+  },
+  {
+   "id": "hk026:parcel:central:r1_north_podium",
+   "polygon_xz": [
+    [
+     -96,
+     -158
+    ],
+    [
+     -24,
+     -158
+    ],
+    [
+     -24,
+     -136
+    ],
+    [
+     -96,
+     -136
+    ]
+   ],
+   "area_m2": 1584.0,
+   "use": "commercial_podium",
+   "levels": [
+    0.1
+   ],
+   "silhouette": "terraced_slab",
+   "frontage_on": [
+    "hk026:edge:R1"
+   ],
+   "doors": 3,
+   "reason": "Low podium north of R1, preserved from the hero edge; no new height blocks the hero landmark axis."
+  },
+  {
+   "id": "hk026:parcel:central:waterfront_service_yard",
+   "polygon_xz": [
+    [
+     -116,
+     -250
+    ],
+    [
+     -44,
+     -250
+    ],
+    [
+     -44,
+     -210
+    ],
+    [
+     -116,
+     -210
+    ]
+   ],
+   "area_m2": 2880.0,
+   "use": "service_yard",
+   "levels": [
+    0.1
+   ],
+   "silhouette": "recessed_service_base",
+   "frontage_on": [
+    "hk026:edge:R1"
+   ],
+   "doors": 2,
+   "reason": "Waterfront service yard south of R1; low, fenced, unlit, no public frontage."
+  },
+  {
+   "id": "hk026:parcel:central:north_arcade_block",
+   "polygon_xz": [
+    [
+     -4,
+     132
+    ],
+    [
+     56,
+     132
+    ],
+    [
+     56,
+     184
+    ],
+    [
+     -4,
+     184
+    ]
+   ],
+   "area_m2": 3120.0,
+   "use": "commercial_arcade",
+   "levels": [
+    0.1,
+    6.0
+   ],
+   "silhouette": "recessed_arcade",
+   "frontage_on": [
+    "hk026:edge:R3"
+   ],
+   "doors": 5,
+   "reason": "East side of the commercial street with a +6 m arcade over the shopfronts; keeps the street 10 m clear."
+  }
+ ],
+ "open_space": [
+  {
+   "id": "hk026:open:central:r3_terrace_plaza",
+   "polygon_xz": [
+    [
+     10,
+     186
+    ],
+    [
+     56,
+     186
+    ],
+    [
+     56,
+     204
+    ],
+    [
+     10,
+     204
+    ]
+   ],
+   "reason": "Public terrace at the north-east corner of the commercial street in front of the north arcade block; 13 m clear of R3 so the motel marker axis and every street mouth stay unobstructed.",
+   "area_m2": 828,
+   "level_y_m": 0.1
+  }
+ ],
+ "exclusions": [
+  {
+   "kind": "chunk",
+   "ref": "hk026:chunk:-1,-1",
+   "reason": "Authored hero chunk; v0.2.2 geometry, anchors and collision stay byte-identical."
+  },
+  {
+   "kind": "chunk",
+   "ref": "hk026:chunk:0,-1",
+   "reason": "Authored hero chunk; v0.2.2 geometry, anchors and collision stay byte-identical."
+  },
+  {
+   "kind": "chunk",
+   "ref": "hk026:chunk:-1,0",
+   "reason": "Authored hero chunk; v0.2.2 geometry, anchors and collision stay byte-identical."
+  },
+  {
+   "kind": "chunk",
+   "ref": "hk026:chunk:0,0",
+   "reason": "Authored hero chunk; v0.2.2 geometry, anchors and collision stay byte-identical."
+  },
+  {
+   "kind": "swept_corridor",
+   "ref": "hk026:edge:R1",
+   "reason": "Waterfront trunk reservation: 20 m carriageway plus 3 m walk each side."
+  },
+  {
+   "kind": "swept_corridor",
+   "ref": "hk026:edge:R2",
+   "reason": "Tram arterial reservation through the hero block; no geometry change."
+  },
+  {
+   "kind": "swept_corridor",
+   "ref": "hk026:edge:R3",
+   "reason": "Inner urban trunk reservation: 16 m carriageway plus 3 m walk each side."
+  },
+  {
+   "kind": "proposed_surface",
+   "ref": "hk026:proposed_surface:central_service_lane",
+   "reason": "Proposed 6 m matte service lane reservation; no parcel, deck or covered frontage inside it."
+  }
+ ],
+ "profile": {
+  "route_id": "d2_hotel_axis",
+  "surface_ids": [
+   "hk026:proposed_surface:central_commercial_street",
+   "hk026:proposed_surface:central_service_lane",
+   "hk026:surface:R2"
+  ],
+  "level_changes": [
+   {
+    "from_level": "ground",
+    "from_y_m": 0.1,
+    "to_level": "arcade",
+    "to_y_m": 6.0,
+    "via": "proposed arcade stair at the north arcade block",
+    "mode": "stair",
+    "edge_ids": [],
+    "proposed": true,
+    "run_m": 26.0,
+    "grade_pct": 22.7,
+    "max_grade_pct": 22.7,
+    "clear_width_m": 2.4,
+    "location_xz": [
+     40,
+     176
+    ]
+   }
+  ],
+  "notes": "The commercial street and the service lane are flat at 0.1 m. The only level change is the +6 m north arcade, reached by a proposed 26 m stair at the north arcade block (22.7 %, within the 60 % stair limit)."
+ },
+ "ports": [
+  {
+   "id": "hk026:port:central-admiralty:road",
+   "pair_id": "hk026:pair:central-admiralty",
+   "mode": "road",
+   "level": "ground",
+   "edge_id": "hk026:edge:R2",
+   "station_m": 609.4205,
+   "pos": [
+    128.0,
+    0.1,
+    -3.9062
+   ],
+   "tangent": [
+    0.877371,
+    0.0,
+    -0.479812
+   ],
+   "yaw_deg": -28.6731,
+   "grade_pct": 0.0,
+   "clear_width_m": 20.0,
+   "surface_id": "hk026:surface:R2",
+   "surface_kind": "ribbon",
+   "road_usage": "arterial",
+   "width_m": 20.0,
+   "owner_district": "central",
+   "affected_districts": [
+    "admiralty"
+   ],
+   "status": "proposed",
+   "signed_by": null,
+   "signed_at": null,
+   "replaced_by": null,
+   "crossing_test_id": "HK026-PORT-CENTRAL_ADMIRALTY-ROAD",
+   "border": {
+    "axis": "x",
+    "value": 128.0,
+    "z_range": [
+     -256.0,
+     256.0
+    ]
+   },
+   "divided_by": "arterial",
+   "resample": {
+    "pos": [
+     128.0,
+     0.1,
+     -3.9063
+    ],
+    "pos_delta_m": 7.6e-05,
+    "tangent": [
+     0.877371,
+     0.0,
+     -0.479812
+    ],
+    "yaw_deg": -28.6731,
+    "yaw_delta_deg": 4.6e-05,
+    "grade_pct": 0.0,
+    "grade_delta_pct": 0.0,
+    "surface_id": "hk026:surface:R2",
+    "level": "ground",
+    "segment_index": 9
+   },
+   "crossing_test": {
+    "id": "HK026-PORT-CENTRAL_ADMIRALTY-ROAD",
+    "method": "march the frozen edge polyline 12 m either side of the port station at 0.05 m, interpolate the border plane crossing, compare with the signed port sample, then re-run the march reversed",
+    "owner_to_neighbour": {
+     "direction": "owner_to_neighbour",
+     "approach_station_m": 597.4205,
+     "approach_pos": [
+      117.4716,
+      0.1,
+      1.8515
+     ],
+     "exit_station_m": 621.4205,
+     "exit_pos": [
+      135.664,
+      0.1,
+      2.8998
+     ],
+     "approach_tangent": [
+      0.877371,
+      0.0,
+      -0.479812
+     ],
+     "approach_yaw_deg": -28.6731,
+     "run_m": 24.0,
+     "checks": {
+      "crossing_found": true,
+      "port_position_delta_m": 0.0001,
+      "port_position_within_tolerance": true,
+      "along_border_offset_m": 0.0001,
+      "along_border_within_tolerance": true,
+      "station_delta_m": 0.0,
+      "station_within_tolerance": true,
+      "start_district": "central",
+      "end_district": "admiralty",
+      "start_is_expected_side": true,
+      "end_is_expected_side": true,
+      "surface_before": "hk026:surface:R2",
+      "surface_after": "hk026:surface:R2",
+      "surface_unchanged_across_border": true,
+      "level_before": "ground",
+      "level_after": "ground",
+      "level_equals_port_level": true,
+      "grade_pct": 0.0,
+      "grade_within_limit": true,
+      "grade_limit_pct": 12.0,
+      "clear_width_m": 20.0,
+      "clear_width_ok": true,
+      "min_clear_width_m": 4.0,
+      "rise_observed_m": 0.0,
+      "rise_expected_from_grade_m": 0.0,
+      "rise_matches_grade": true,
+      "traversal_requirement": "vehicle",
+      "traversal_mask": [
+       "vehicle"
+      ],
+      "traversal_ok": true,
+      "pass": true
+     }
+    },
+    "neighbour_to_owner": {
+     "direction": "neighbour_to_owner",
+     "approach_station_m": 621.4205,
+     "approach_pos": [
+      135.664,
+      0.1,
+      2.8998
+     ],
+     "exit_station_m": 597.4205,
+     "exit_pos": [
+      117.4716,
+      0.1,
+      1.8515
+     ],
+     "approach_tangent": [
+      -0.877371,
+      -0.0,
+      0.479812
+     ],
+     "approach_yaw_deg": 151.3269,
+     "run_m": 24.0,
+     "checks": {
+      "crossing_found": true,
+      "port_position_delta_m": 0.0001,
+      "port_position_within_tolerance": true,
+      "along_border_offset_m": 0.0001,
+      "along_border_within_tolerance": true,
+      "station_delta_m": 0.0,
+      "station_within_tolerance": true,
+      "start_district": "admiralty",
+      "end_district": "central",
+      "start_is_expected_side": true,
+      "end_is_expected_side": true,
+      "surface_before": "hk026:surface:R2",
+      "surface_after": "hk026:surface:R2",
+      "surface_unchanged_across_border": true,
+      "level_before": "ground",
+      "level_after": "ground",
+      "level_equals_port_level": true,
+      "grade_pct": 0.0,
+      "grade_within_limit": true,
+      "grade_limit_pct": 12.0,
+      "clear_width_m": 20.0,
+      "clear_width_ok": true,
+      "min_clear_width_m": 4.0,
+      "rise_observed_m": 0.0,
+      "rise_expected_from_grade_m": -0.0,
+      "rise_matches_grade": true,
+      "traversal_requirement": "vehicle",
+      "traversal_mask": [
+       "vehicle"
+      ],
+      "traversal_ok": true,
+      "pass": true
+     }
+    },
+    "verdict": "pass",
+    "symmetric": true
+   }
+  },
+  {
+   "id": "hk026:port:central-mid-levels:walk-primary",
+   "pair_id": "hk026:pair:central-mid-levels",
+   "mode": "stair",
+   "level": "terrace",
+   "edge_id": "hk026:edge:P3",
+   "station_m": 33.5261,
+   "pos": [
+    22.0,
+    1.951,
+    256.0
+   ],
+   "tangent": [
+    -0.297821,
+    0.055127,
+    0.953029
+   ],
+   "yaw_deg": 107.354,
+   "grade_pct": 5.5211,
+   "clear_width_m": 2.4,
+   "surface_id": "hk026:surface:P3",
+   "surface_kind": "stair",
+   "road_usage": "pedestrian",
+   "width_m": 2.4,
+   "owner_district": "central",
+   "affected_districts": [
+    "mid_levels"
+   ],
+   "status": "proposed",
+   "signed_by": null,
+   "signed_at": null,
+   "replaced_by": null,
+   "crossing_test_id": "HK026-PORT-CENTRAL_MID_LEVELS-WALK_PRIMARY",
+   "border": {
+    "axis": "z",
+    "value": 256.0,
+    "x_range": [
+     -128.0,
+     128.0
+    ]
+   },
+   "divided_by": "hillside",
+   "resample": {
+    "pos": [
+     22.0,
+     1.951,
+     256.0
+    ],
+    "pos_delta_m": 0.0,
+    "tangent": [
+     -0.297821,
+     0.055127,
+     0.953029
+    ],
+    "yaw_deg": 107.354,
+    "yaw_delta_deg": 2.5e-05,
+    "grade_pct": 5.5211,
+    "grade_delta_pct": 0.0,
+    "surface_id": "hk026:surface:P3",
+    "level": "terrace",
+    "segment_index": 0
+   },
+   "crossing_test": {
+    "id": "HK026-PORT-CENTRAL_MID_LEVELS-WALK_PRIMARY",
+    "method": "march the frozen edge polyline 12 m either side of the port station at 0.05 m, interpolate the border plane crossing, compare with the signed port sample, then re-run the march reversed",
+    "owner_to_neighbour": {
+     "direction": "owner_to_neighbour",
+     "approach_station_m": 21.5261,
+     "approach_pos": [
+      25.5793,
+      1.2885,
+      244.5462
+     ],
+     "exit_station_m": 45.5261,
+     "exit_pos": [
+      11.4485,
+      2.2816,
+      261.7154
+     ],
+     "approach_tangent": [
+      -0.634846,
+      0.044616,
+      0.771349
+     ],
+     "approach_yaw_deg": 129.4555,
+     "run_m": 24.0,
+     "checks": {
+      "crossing_found": true,
+      "port_position_delta_m": 0.0,
+      "port_position_within_tolerance": true,
+      "along_border_offset_m": 0.0,
+      "along_border_within_tolerance": true,
+      "station_delta_m": 0.0,
+      "station_within_tolerance": true,
+      "start_district": "central",
+      "end_district": "mid_levels",
+      "start_is_expected_side": true,
+      "end_is_expected_side": true,
+      "surface_before": "hk026:surface:P3",
+      "surface_after": "hk026:surface:P3",
+      "surface_unchanged_across_border": true,
+      "level_before": "terrace",
+      "level_after": "terrace",
+      "level_equals_port_level": true,
+      "grade_pct": 5.5211,
+      "grade_within_limit": true,
+      "grade_limit_pct": 60.0,
+      "clear_width_m": 2.4,
+      "clear_width_ok": true,
+      "min_clear_width_m": 1.5,
+      "rise_observed_m": 0.9931,
+      "rise_expected_from_grade_m": 0.9931,
+      "rise_matches_grade": true,
+      "traversal_requirement": "pedestrian",
+      "traversal_mask": [
+       "pedestrian"
+      ],
+      "traversal_ok": true,
+      "pass": true
+     }
+    },
+    "neighbour_to_owner": {
+     "direction": "neighbour_to_owner",
+     "approach_station_m": 45.5261,
+     "approach_pos": [
+      11.4485,
+      2.2816,
+      261.7154
+     ],
+     "exit_station_m": 21.5261,
+     "exit_pos": [
+      25.5793,
+      1.2885,
+      244.5462
+     ],
+     "approach_tangent": [
+      0.634846,
+      -0.044616,
+      -0.771349
+     ],
+     "approach_yaw_deg": -50.5445,
+     "run_m": 24.0,
+     "checks": {
+      "crossing_found": true,
+      "port_position_delta_m": 0.0,
+      "port_position_within_tolerance": true,
+      "along_border_offset_m": 0.0,
+      "along_border_within_tolerance": true,
+      "station_delta_m": 0.0,
+      "station_within_tolerance": true,
+      "start_district": "mid_levels",
+      "end_district": "central",
+      "start_is_expected_side": true,
+      "end_is_expected_side": true,
+      "surface_before": "hk026:surface:P3",
+      "surface_after": "hk026:surface:P3",
+      "surface_unchanged_across_border": true,
+      "level_before": "terrace",
+      "level_after": "terrace",
+      "level_equals_port_level": true,
+      "grade_pct": 5.5211,
+      "grade_within_limit": true,
+      "grade_limit_pct": 60.0,
+      "clear_width_m": 2.4,
+      "clear_width_ok": true,
+      "min_clear_width_m": 1.5,
+      "rise_observed_m": -0.9931,
+      "rise_expected_from_grade_m": -0.9931,
+      "rise_matches_grade": true,
+      "traversal_requirement": "pedestrian",
+      "traversal_mask": [
+       "pedestrian"
+      ],
+      "traversal_ok": true,
+      "pass": true
+     }
+    },
+    "verdict": "pass",
+    "symmetric": true
+   }
+  }
+ ],
+ "border_ports": [
+  {
+   "port": "hk026:port:central-admiralty:road",
+   "pair": "hk026:pair:central-admiralty",
+   "mode": "road",
+   "level": "ground",
+   "pos": [
+    128.0,
+    0.1,
+    -3.9062
+   ],
+   "selected": true
+  },
+  {
+   "port": "hk026:port:central-admiralty:walk-alternate",
+   "pair": "hk026:pair:central-admiralty",
+   "mode": "walk",
+   "level": "ground",
+   "pos": [
+    128.0,
+    0.1,
+    202.0
+   ],
+   "selected": false
+  },
+  {
+   "port": "hk026:port:central-admiralty:walk-primary",
+   "pair": "hk026:pair:central-admiralty",
+   "mode": "walk",
+   "level": "ground",
+   "pos": [
+    128.0,
+    0.1,
+    48.0
+   ],
+   "selected": false
+  },
+  {
+   "port": "hk026:port:central-mid-levels:walk-alternate",
+   "pair": "hk026:pair:central-mid-levels",
+   "mode": "ramp",
+   "level": "terrace",
+   "pos": [
+    83.0769,
+    2.2104,
+    256.0
+   ],
+   "selected": false
+  },
+  {
+   "port": "hk026:port:central-mid-levels:walk-primary",
+   "pair": "hk026:pair:central-mid-levels",
+   "mode": "stair",
+   "level": "terrace",
+   "pos": [
+    22.0,
+    1.951,
+    256.0
+   ],
+   "selected": true
+  },
+  {
+   "port": "hk026:port:sw-central:road",
+   "pair": "hk026:pair:sw-central",
+   "mode": "road",
+   "level": "ground",
+   "pos": [
+    -128.0,
+    0.1,
+    -12.0
+   ],
+   "selected": false
+  },
+  {
+   "port": "hk026:port:sw-central:walk-alternate",
+   "pair": "hk026:pair:sw-central",
+   "mode": "walk",
+   "level": "ground",
+   "pos": [
+    -128.0,
+    0.1,
+    -194.0
+   ],
+   "selected": false
+  },
+  {
+   "port": "hk026:port:sw-central:walk-primary",
+   "pair": "hk026:pair:sw-central",
+   "mode": "walk",
+   "level": "ground",
+   "pos": [
+    -128.0,
+    0.1,
+    10.0
+   ],
+   "selected": false
+  }
+ ],
+ "route": {
+  "id": "d2_greybox_route",
+  "mode": "walk",
+  "points_xz": [
+   [
+    -60,
+    -20
+   ],
+   [
+    -55,
+    128
+   ],
+   [
+    -55,
+    140
+   ],
+   [
+    -55,
+    176
+   ],
+   [
+    -99,
+    176
+   ],
+   [
+    -99,
+    140
+   ],
+   [
+    -128,
+    -12
+   ]
+  ],
+  "stations_m": [
+   0.0,
+   148.1,
+   160.1,
+   196.1,
+   240.1,
+   276.1,
+   430.8
+  ],
+  "levels_m": [
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.1
+  ],
+  "legs": [
+   {
+    "index": 1,
+    "traversal": "walk"
+   },
+   {
+    "index": 2,
+    "traversal": "walk"
+   },
+   {
+    "index": 3,
+    "traversal": "walk"
+   },
+   {
+    "index": 4,
+    "traversal": "walk"
+   },
+   {
+    "index": 5,
+    "traversal": "walk"
+   },
+   {
+    "index": 6,
+    "traversal": "walk"
+   }
+  ],
+  "bounds_exempt_indices": [],
+  "station_poses": [
+   {
+    "index": 0,
+    "station_m": 0.0,
+    "cam_pos": [
+     -60,
+     1.8,
+     -20
+    ],
+    "cam_yaw_rad": 0.0338,
+    "cam_pitch_rad": 0.0,
+    "fov_deg": 70.0,
+    "level_m": 0.1,
+    "cli": "--cam-pos -60,1.8,-20 --cam-yaw 0.0338 --cam-pitch 0"
+   },
+   {
+    "index": 1,
+    "station_m": 148.1,
+    "cam_pos": [
+     -55,
+     1.8,
+     128
+    ],
+    "cam_yaw_rad": 0.0,
+    "cam_pitch_rad": 0.0,
+    "fov_deg": 70.0,
+    "level_m": 0.1,
+    "cli": "--cam-pos -55,1.8,128 --cam-yaw 0.0000 --cam-pitch 0"
+   },
+   {
+    "index": 2,
+    "station_m": 160.1,
+    "cam_pos": [
+     -55,
+     1.8,
+     140
+    ],
+    "cam_yaw_rad": 0.0,
+    "cam_pitch_rad": 0.0,
+    "fov_deg": 70.0,
+    "level_m": 0.1,
+    "cli": "--cam-pos -55,1.8,140 --cam-yaw 0.0000 --cam-pitch 0"
+   },
+   {
+    "index": 3,
+    "station_m": 196.1,
+    "cam_pos": [
+     -55,
+     1.8,
+     176
+    ],
+    "cam_yaw_rad": -1.5708,
+    "cam_pitch_rad": 0.0,
+    "fov_deg": 70.0,
+    "level_m": 0.1,
+    "cli": "--cam-pos -55,1.8,176 --cam-yaw -1.5708 --cam-pitch 0"
+   },
+   {
+    "index": 4,
+    "station_m": 240.1,
+    "cam_pos": [
+     -99,
+     1.8,
+     176
+    ],
+    "cam_yaw_rad": 3.1416,
+    "cam_pitch_rad": 0.0,
+    "fov_deg": 70.0,
+    "level_m": 0.1,
+    "cli": "--cam-pos -99,1.8,176 --cam-yaw 3.1416 --cam-pitch 0"
+   },
+   {
+    "index": 5,
+    "station_m": 276.1,
+    "cam_pos": [
+     -99,
+     1.8,
+     140
+    ],
+    "cam_yaw_rad": -2.9531,
+    "cam_pitch_rad": 0.0,
+    "fov_deg": 70.0,
+    "level_m": 0.1,
+    "cli": "--cam-pos -99,1.8,140 --cam-yaw -2.9531 --cam-pitch 0"
+   },
+   {
+    "index": 6,
+    "station_m": 430.8,
+    "cam_pos": [
+     -128,
+     1.8,
+     -12
+    ],
+    "cam_yaw_rad": -2.9531,
+    "cam_pitch_rad": 0.0,
+    "fov_deg": 70.0,
+    "level_m": 0.1,
+    "cli": "--cam-pos -128,1.8,-12 --cam-yaw -2.9531 --cam-pitch 0"
+   }
+  ],
+  "notes": "Hero block -> hotel forecourt -> commercial street -> R3 -> service lane -> R2. Both street ends captured.",
+  "capture": "route_capture.svg",
+  "capture_png": "route_capture.png"
+ },
+ "metrics": {
+  "longest_blank_eligible_frontage_m": {
+   "before_measured": 80.0,
+   "after_proposed": 24.0,
+   "source": "v024_world_fixture.json#frontage max(longest_blank_m) over the district chunks",
+   "note": "hero frontage is authored, so only the 4 generated D2 chunks have frontage rows"
+  },
+  "pct_frontage_served_by_doors_or_active_uses": {
+   "before_measured": 22.75,
+   "after_proposed": 54.0,
+   "source": "v024_world_fixture.json#frontage 100*sum(covered_frontage_m)/sum(buildable_frontage_m) over the district chunks",
+   "note": "hero frontage is authored, so only the 4 generated D2 chunks have frontage rows"
+  },
+  "playable_level_changes": {
+   "before_measured": 0,
+   "after_proposed": 1,
+   "source": "metamap.json nodes at y>=0.5 m excluding named flyovers"
+  },
+  "distinct_silhouettes": {
+   "before_measured": 5,
+   "after_proposed": 9,
+   "source": "building_lots.json archetypes over the district chunks plus the parcel silhouettes that replace covered lots"
+  },
+  "public_dead_ends": {
+   "before_measured": 0,
+   "after_proposed": 0,
+   "source": "metamap.json lane nodes of degree 1 inside the district, map-edge stubs excluded"
+  }
+ },
+ "obligations": [
+  {
+   "requirement": "one reworked commercial street",
+   "design": "10 m hotel street from the hero edge to R3 with the motel marker on axis"
+  },
+  {
+   "requirement": "contrasting dim service lane",
+   "design": "6 m matte service lane 44 m west of the commercial street, loading doors only"
+  },
+  {
+   "requirement": "keep landmark axis and every venue/mission entrance",
+   "design": "axis x=-55; hero chunks retained; existing venue/mission sockets untouched"
+  },
+  {
+   "requirement": "no mirror reflections on every surface",
+   "design": "hotel glazing only on the two street-facing podiums; service lane roughness stays high"
+  }
+ ],
+ "limits": {
+  "max_grade_pct": {
+   "road": 12.0,
+   "tram": 8.0,
+   "ramp": 15.0,
+   "walk": 8.0,
+   "stair": 60.0
+  },
+  "min_clear_width_m": {
+   "road": 4.0,
+   "tram": 2.5,
+   "ramp": 2.4,
+   "walk": 2.4,
+   "stair": 1.5
+  },
+  "port_position_tolerance_m": 0.25,
+  "port_border_tolerance_m": 2.0,
+  "station_tolerance_m": 0.05,
+  "grade_tolerance_pct": 0.05,
+  "min_stacked_level_separation_m": 2.5
+ },
+ "captures": {
+  "overlay": "overlay.svg",
+  "overlay_png": "overlay.png",
+  "route": "route_capture.svg",
+  "route_png": "route_capture.png",
+  "route_json": "route_capture.json",
+  "report": "REPORT.md",
+  "verify": "verify.py"
+ },
+ "validation": {
+  "script": "verify.py",
+  "checks": 90,
+  "result": "pass",
+  "failed": []
+ }
+}

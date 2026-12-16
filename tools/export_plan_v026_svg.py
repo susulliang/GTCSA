@@ -347,7 +347,7 @@ def full_plan(spines, ports, metamap, lots):
         f'<path d="M{f(lx)} {f(ly + 24)} h30" stroke="#d7e3a2" stroke-width="3" stroke-dasharray="11 5"/>',
         text(lx + 38, ly + 28, "tram wire", "legend"),
         f'<circle class="port" cx="{f(lx + 195)}" cy="{f(ly + 24)}" r="4.2"/>',
-        text(lx + 206, ly + 28, "port (proposed)", "legend"),
+        text(lx + 206, ly + 28, f"port ({'/'.join(sorted({p['status'] for p in ports['ports']}))})", "legend"),
         f'<rect class="hero" x="{f(lx + 380)}" y="{f(ly + 14)}" width="26" height="20"/>',
         text(lx + 414, ly + 28, "hero envelope / signed seam", "legend"),
         f'<rect x="{f(lx + 700)}" y="{f(ly + 14)}" width="22" height="20" fill="#b6544c" fill-opacity=".3"/>',

@@ -8,7 +8,7 @@
     },
     {
       "path": "city-plan.svg",
-      "sha256": "d8db7871b86fcd7beffaa4d7ab28e95ad978abee34729330f6ff8fdf684fc332"
+      "sha256": "0aea25acc16e90aa8e481f7052c7ef6412b8a8048a4e6814651e478cd1c85939"
     },
     {
       "path": "districts/admiralty.svg",
@@ -47,7 +47,7 @@
   "sources": {
     "assets/maps/hk_downtown/building_lots.json": "307c9ba6cee19c1813b14c0bc43c84ab33ee69916f7410801f471e803edd05bd",
     "assets/maps/hk_downtown/metamap.json": "b61154a517bbdcf827f0e0f187bc2b6bf5fc1d59d06eb298a589e2e28bde88fc",
-    "assets/maps/hk_downtown/plan_v026/ports.json": "a9e25b5b9a72bc749e7d6dd3a5965188055e8f9c0f457c12b840ae8a2c0ad1d5",
+    "assets/maps/hk_downtown/plan_v026/ports.json": "3814d70566f812501a6900a41479fb70fbe8732c9af78828fd578e4b858a1a09",
     "assets/maps/hk_downtown/plan_v026/spines.json": "21b55676353940952296737754e69d5ee0a96cd858241e0d89ea3182fb1ace38"
   }
 }

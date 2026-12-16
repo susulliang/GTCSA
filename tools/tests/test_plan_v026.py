@@ -40,6 +40,17 @@ def copy_plan(dst: Path):
         shutil.copy2(PLAN / name, dst / name)
 
 
+def copy_plan_with_districts(dst: Path):
+    """Copy the W0 write set plus the read-only district submissions it cites."""
+    copy_plan(dst)
+    source = PLAN / "districts"
+    for district in sorted(source.iterdir()):
+        target = dst / "districts" / district.name
+        target.mkdir(parents=True, exist_ok=True)
+        for name in ("REPORT.md", "district.json"):
+            shutil.copy2(district / name, target / name)
+
+
 class PlanDocumentsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -156,8 +167,58 @@ class PlanDocumentsTests(unittest.TestCase):
         self.assertEqual(meta["usage"], "mood_reference_only")
         self.assertNotIn("target_look/city_plan.png", self.schema["source_of_truth"])
 
+    def test_every_bound_port_is_signed_by_both_districts(self):
+        ports = self.ports["ports"]
+        self.assertEqual(len(ports), 20)
+        for port in ports:
+            self.assertIn(port["status"], ("signed", "signed_with_caveat"), port["id"])
+            expected = sorted({port["owner_district"], *port["affected_districts"]})
+            self.assertEqual(sorted(port["signed_by"]), expected, port["id"])
+            self.assertGreaterEqual(len(port["signed_at"]), 10, port["id"])
+            self.assertIsNone(port.get("caveat"), port["id"])
+
+    def test_every_bound_port_proves_both_crossing_directions(self):
+        for port in self.ports["ports"]:
+            test = port["crossing_test"]
+            self.assertEqual(test["id"], port["crossing_test_id"], port["id"])
+            self.assertEqual(test["verdict"], "pass", port["id"])
+            pair = {port["owner_district"], *port["affected_districts"]}
+            for name, suffix, reverse in (("owner_to_neighbour", "-A_TO_B", "neighbour_to_owner"),
+                                          ("neighbour_to_owner", "-B_TO_A", "owner_to_neighbour")):
+                direction = test[name]
+                self.assertTrue(direction["pass"], (port["id"], name))
+                self.assertTrue(direction["test_id"].endswith(suffix), (port["id"], name))
+                self.assertEqual({direction["from_district"], direction["to_district"]}, pair, (port["id"], name))
+                self.assertEqual({row["district"] for row in direction["evidence"]}, pair, (port["id"], name))
+                self.assertEqual(direction["approach_pos"], test[reverse]["exit_pos"], (port["id"], name))
+                self.assertEqual(direction["exit_pos"], test[reverse]["approach_pos"], (port["id"], name))
+            self.assertEqual(set(test["directions"]), {"owner_to_neighbour", "neighbour_to_owner"})
+
+    def test_signoff_splits_district_tests_from_w0_marches(self):
+        sources = {}
+        for port in self.ports["ports"]:
+            sources[port["crossing_test"]["source"]] = sources.get(port["crossing_test"]["source"], 0) + 1
+        self.assertEqual(sources, {"district_crossing_test": 10, "w0_frozen_edge_march": 10})
+        self.assertEqual(self.ports["signoff"]["counts"],
+                         {"bound": 20, "signed": 20, "signed_with_caveat": 0, "pending": 2, "rejected": 7})
+
+    def test_staged_seams_stay_pending_and_do_not_join_the_bound_set(self):
+        bound = {port["id"] for port in self.ports["ports"]}
+        self.assertEqual(len(bound), 20)
+        pending = self.ports["pending_ports"]
+        self.assertEqual({row["id"] for row in pending},
+                         {"hk026:pending:admiralty-wan-chai:upper", "hk026:pending:wan-chai-mid-levels:road-east"})
+        for row in pending:
+            self.assertEqual(row["status"], "pending", row["id"])
+            self.assertIs(row["bound"], False, row["id"])
+            self.assertIsNone(row["signed_by"], row["id"])
+            self.assertIsNone(row["signed_at"], row["id"])
+            self.assertNotIn(row["promotes_to"], bound, row["id"])
+
     def test_no_reference_or_binary_content_is_embedded(self):
         for path in PLAN.iterdir():
+            if not path.is_file():
+                continue
             self.assertIn(path.suffix, (".json",), path.name)
             self.assertNotIn(path.suffix, (".png", ".tiff", ".jpg"))
         for path in PLAN.glob("*.json"):
@@ -234,6 +295,74 @@ class MutatedDocumentTests(unittest.TestCase):
     def test_retired_record_without_replacement_fails(self):
         self.spines["retired"].append({"id": "hk026:edge:old", "reason": "test retirement"})
         self.assert_fails("INV-023")
+
+    def test_unsigned_port_fails(self):
+        port = self.ports["ports"][0]
+        port["status"] = "proposed"
+        port["signed_by"] = None
+        port["signed_at"] = None
+        self.assert_fails("INV-030")
+
+    def test_one_sided_signed_by_fails(self):
+        port = self.ports["ports"][0]
+        port["signed_by"] = [port["owner_district"]]
+        self.assert_fails("INV-030")
+
+    def test_caveat_without_text_fails(self):
+        port = self.ports["ports"][0]
+        port["status"] = "signed_with_caveat"
+        port.pop("caveat", None)
+        self.assert_fails("INV-030")
+
+    def test_one_sided_crossing_test_fails(self):
+        self.ports["ports"][0]["crossing_test"].pop("neighbour_to_owner")
+        self.assert_fails("INV-031")
+
+    def test_crossing_test_must_be_the_reverse_march(self):
+        self.ports["ports"][0]["crossing_test"]["neighbour_to_owner"]["approach_pos"] = [0.0, 0.0, 0.0]
+        self.assert_fails("INV-031")
+
+    def test_promoted_staged_seam_fails(self):
+        self.ports["pending_ports"][0]["status"] = "signed"
+        self.ports["pending_ports"][0]["bound"] = True
+        self.assert_fails("INV-032")
+
+
+class DistrictEvidenceTests(unittest.TestCase):
+    """A signature is only valid when it resolves to the district submissions."""
+
+    def setUp(self):
+        self.temp = Path(tempfile.mkdtemp(prefix="plan-v026-evidence-"))
+        copy_plan_with_districts(self.temp)
+        self.ports = load(self.temp / "ports.json")
+
+    def tearDown(self):
+        shutil.rmtree(self.temp, ignore_errors=True)
+
+    def test_signatures_resolve_against_the_district_submissions(self):
+        result = run("validate_plan_v026.py", "--plan-dir", str(self.temp), "--json")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue(json.loads(result.stdout)["ok"])
+
+    def test_missing_evidence_file_fails(self):
+        row = self.ports["ports"][0]["crossing_test"]["owner_to_neighbour"]["evidence"][0]
+        row["path"] = "districts/missing/district.json"
+        (self.temp / "ports.json").write_text(json.dumps(self.ports, indent=2), encoding="utf-8")
+        result = run("validate_plan_v026.py", "--plan-dir", str(self.temp), "--json")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("INV-031", {row["invariant"] for row in json.loads(result.stdout)["errors"]})
+
+    def test_district_attested_position_drift_fails(self):
+        row = self.ports["ports"][0]["crossing_test"]["owner_to_neighbour"]["evidence"][0]
+        target = self.temp / row["path"]
+        district_doc = load(target)
+        for border in district_doc["border_ports"]:
+            if border["port"] == self.ports["ports"][0]["id"]:
+                border["pos"] = [border["pos"][0] + 3.0, border["pos"][1], border["pos"][2]]
+        target.write_text(json.dumps(district_doc, indent=2), encoding="utf-8")
+        result = run("validate_plan_v026.py", "--plan-dir", str(self.temp), "--json")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("INV-031", {row["invariant"] for row in json.loads(result.stdout)["errors"]})
 
 
 class ExporterTests(unittest.TestCase):

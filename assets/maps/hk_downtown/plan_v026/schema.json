@@ -80,7 +80,7 @@
     "elevation_basis": ["as_built_sample", "design_proposal", "supplied_design_control"],
     "reference_state": ["reviewed", "mood_reference_only", "unavailable_in_task_environment"],
     "reference_provenance": ["team_supplied_district_look", "blocked_third_party"],
-    "port_status": ["proposed", "signed", "retired"],
+    "port_status": ["proposed", "signed", "signed_with_caveat", "retired", "pending"],
     "record_status": ["active", "retired"]
   },
   "required_fields": {
@@ -243,7 +243,10 @@
     {"id": "INV-026", "title": "Fixture mode relaxes only repository-pinned completeness", "severity": "error"},
     {"id": "INV-027", "title": "Known ledger defects are recorded and block bindings until repaired", "severity": "error"},
     {"id": "INV-028", "title": "Binding rows have one canonical W4-owned contract", "severity": "error"},
-    {"id": "INV-029", "title": "Hero and city coordinate envelopes are reconciled and declared", "severity": "error"}
+    {"id": "INV-029", "title": "Hero and city coordinate envelopes are reconciled and declared", "severity": "error"},
+    {"id": "INV-030", "title": "Every bound port is signed by both districts of its pair", "severity": "error"},
+    {"id": "INV-031", "title": "Every signed port proves the crossing in both directions against district evidence", "severity": "error"},
+    {"id": "INV-032", "title": "Staged seams stay pending and never enter the bound port set", "severity": "error"}
   ],
   "determinism": {
     "sorted_by": "id for nodes/sockets/edges/junctions/structures/crossings/ports/pairs; (cz, cx) for chunks; (x, z) then id for imported parcels",
@@ -443,6 +446,37 @@
           "migration_prerequisites",
           "reference_protocol"
         ]
+      },
+      {
+        "revision": 2,
+        "frozen_at": "2026-12-16",
+        "base_commit": "5ddfddcf7c42aabcc80e4d3a70ad04ebfbac1be0",
+        "district_commit": "df2aa276a1e30fa04a5ea0b6392e4744751942a6",
+        "label": "Wave 2 lane P1 contract-audit remediation: port signatures and both-side crossing tests",
+        "added": [
+          "enums.port_status: signed_with_caveat, pending",
+          "port_contract.signoff_contract",
+          "INV-030, INV-031, INV-032",
+          "ports.json signoff ledger and per-port crossing_test"
+        ],
+        "changed": [
+          "every bound port moves from status=proposed, signed_by=null to a two-district signature with a dated sign-off",
+          "pending_ports records carry status=pending and bound=false"
+        ],
+        "unchanged": [
+          "plan_schema_version",
+          "frame",
+          "limits",
+          "id",
+          "as_built_contract",
+          "binding_contract",
+          "migration_prerequisites",
+          "reference_protocol",
+          "edge_contract",
+          "option_a_contract",
+          "ambiguity_register",
+          "fixture_contract.digest"
+        ]
       }
     ]
   },
@@ -518,6 +552,17 @@
       "path": "assets/maps/hk_downtown/plan_v026/ports.json#pending_ports",
       "rule": "A staged record carries the same fields as a port with an id in the hk026:pending: namespace and a promotes_to target. Staging is not a port: no consumer may treat it as a port id, and the validator, exporter and binding rows ignore it until a later revision moves it into ports[].",
       "promotion": "Promotion moves the record into ports[] unchanged, keeps the sampled values byte-identical, and is accompanied by a new schema revision row plus the district sign-offs."
+    },
+    "signoff_contract": {
+      "path": "assets/maps/hk_downtown/plan_v026/ports.json#ports[].crossing_test",
+      "rule": "A bound port is signed only when every district of its pair signs it, signed_at names the date, and crossing_test records owner_to_neighbour and neighbour_to_owner as separate tests. A one-sided test is not a crossing test.",
+      "signatories": "signed_by must equal exactly owner_district plus affected_districts, so both sides of the seam carry the signature. A district signs through its own submission under districts/<district>/; W0 never signs on a district's behalf.",
+      "caveat": "status=signed_with_caveat requires caveat text of at least 20 characters. A plain signature must carry no caveat, so a caveat is never lost or implied.",
+      "evidence": "Every direction names at least both districts of the pair. Evidence paths are relative to this plan directory. A district_crossing_test direction resolves to that district's ports[<id>].crossing_test; a w0_frozen_edge_march direction resolves to both districts' border_ports[<id>] and is recomputed by the validator from the frozen edge.",
+      "direction_ids": "<crossing_test_id>-A_TO_B for owner_to_neighbour and <crossing_test_id>-B_TO_A for neighbour_to_owner, so either direction can be cited alone.",
+      "recomputation": "The validator re-samples the frozen edge at both approach stations and requires the stored positions to sit on it, so neither direction can be hand-typed.",
+      "bound_count": 20,
+      "count_rule": "The bound port count is 20. Promoting a staged seam needs a recorded reason, a new schema revision row, both district countersignatures and a revision of the pinned expectation in tools/tests/test_plan_v026.py."
     }
   },
   "option_a_contract": {
@@ -576,7 +621,7 @@
       "id": "A7",
       "subject": "Why the accepted R5 and U1 seams are staged instead of bound",
       "status": "resolved-in-writing",
-      "resolution": "port_contract binds 20 ports, and tools/tests/test_plan_v026.py:69 pins that count. This lane may not edit .py, so adding ports would leave the repository test red and the release gate with it. W0 stages both records in ports.json#pending_ports with their exact sampled values and defers promotion to the next W0 revision, after D3/D4/D5 countersign and the W0 test owner revises the pinned count.",
+      "resolution": "port_contract binds 20 ports. Promoting R5 or U1 is a count change: it needs a recorded reason, a new schema revision row, both districts countersigning the upper/east seams and a revision of the pinned expectation in tools/tests/test_plan_v026.py. The audit-remediation dispatch explicitly keeps both staged, so the count and the test stay at 20. W0 keeps both records in ports.json#pending_ports with their exact sampled values and defers promotion to a later W0 revision.",
       "scope_impact": "The two seams are documented but not traversable; W3 must not rely on them before promotion."
     }
   ],
@@ -629,7 +674,7 @@
       "measured_at": "2026-12-16",
       "second_export": "byte-identical"
     },
-    "relaxed_invariants": ["INV-005", "INV-006", "INV-007", "INV-014", "INV-021", "INV-022", "INV-025"],
-    "still_enforced": "INV-001..004, INV-007..020, INV-022..026"
+    "relaxed_invariants": ["INV-005", "INV-006", "INV-007", "INV-014", "INV-021", "INV-022", "INV-025", "INV-030", "INV-031"],
+    "still_enforced": "INV-001..004, INV-007..020, INV-022..026, INV-028..029, INV-032"
   }
 }
