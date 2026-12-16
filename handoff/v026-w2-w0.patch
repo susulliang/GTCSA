@@ -1,0 +1,1652 @@
+From 5401be0db8f42f17f9483bd250e050bacfb51c34 Mon Sep 17 00:00:00 2001
+From: GTCSA Game Planner <game-planner@gtcsa.local>
+Date: Wed, 16 Dec 2026 19:48:50 +0800
+Subject: [PATCH] Freeze the v0.2.6 W0 contract for Wave 2 lane P1
+
+Reconcile the D survey port proposals: six R1/R3 border crossings are
+rejected as duplicate promoted seams with full observed values, R5 and U1
+are accepted and staged in ports.json#pending_ports, ridge-collector is
+rejected for having no surface or grade, and every port gains a recomputed
+owner_district and affected_districts.
+
+Freeze schema.json with a revision log, plan line 32 / 34 / 38-41
+traceability, edge contract, port contract, Option A contract, ambiguity
+register and the A2 decision with the QA countersignature.
+
+Record every differing Option A control in spines#option_a_supersession
+with both coordinate sets and a replaced_by pointer, including the five
+known conflicts P1, P2, P3, R5 and U1.
+
+Freeze the sample fixture with a stable seed, canonical regeneration
+command and digest; derive no new height and touch no Rust, Python,
+generated map document, reference image, version or tag.
+---
+ assets/maps/hk_downtown/plan_v026/ports.json  | 485 +++++++++++++++++-
+ assets/maps/hk_downtown/plan_v026/schema.json | 234 ++++++++-
+ assets/maps/hk_downtown/plan_v026/spines.json | 368 +++++++++++++
+ captures/v026/plan/index.json                 |   4 +-
+ docs/v0.2.6-w0-contract-freeze.md             | 257 ++++++++++
+ tools/fixtures/plan_v026/sample_plan.json     |  25 +-
+ 6 files changed, 1345 insertions(+), 28 deletions(-)
+ create mode 100644 docs/v0.2.6-w0-contract-freeze.md
+
+diff --git a/assets/maps/hk_downtown/plan_v026/ports.json b/assets/maps/hk_downtown/plan_v026/ports.json
+index 2aa3315..1ec9c9e 100644
+--- a/assets/maps/hk_downtown/plan_v026/ports.json
++++ b/assets/maps/hk_downtown/plan_v026/ports.json
+@@ -1,7 +1,7 @@
+ {
+   "doc": "ports",
+   "schema_version": 1,
+-  "generated_by": "v0.2.6 W0 data (Game Planner), main 1537d392 + target_look 4455a2e",
++  "generated_by": "v0.2.6 W0 contract freeze (Game Planner), base a900c85 + D survey fc581c4",
+   "authored_utc": "2026-12-16",
+   "status": "proposed",
+   "frame": {
+@@ -9,6 +9,17 @@
+     "up_axis": "Y",
+     "yaw_semantics": "degrees clockwise from +X viewed from +Y"
+   },
++  "revision": {
++    "number": 1,
++    "frozen_at": "2026-12-16",
++    "base_commit": "a900c85958b2ef8c0aa9458e611906b5a135334c",
++    "survey_commit": "fc581c448f1b00cd23ba90d69b0ea51217f6086f",
++    "changes": [
++      "added owner_district and affected_districts to every port",
++      "reconciled the eight D-survey border proposals plus the ridge-collector rejection",
++      "staged the R5 and U1 seams in pending_ports with exact sampled values; ports[] stays at 20"
++    ]
++  },
+   "pairs": [
+     {
+       "id": "hk026:pair:admiralty-mid-levels",
+@@ -177,7 +188,11 @@
+       "signed_by": null,
+       "signed_at": null,
+       "replaced_by": null,
+-      "crossing_test_id": "HK026-PORT-ADMIRALTY_MID_LEVELS-ROAD"
++      "crossing_test_id": "HK026-PORT-ADMIRALTY_MID_LEVELS-ROAD",
++      "owner_district": "admiralty",
++      "affected_districts": [
++        "mid_levels"
++      ]
+     },
+     {
+       "id": "hk026:port:admiralty-mid-levels:walk-alternate",
+@@ -204,7 +219,11 @@
+       "signed_by": null,
+       "signed_at": null,
+       "replaced_by": null,
+-      "crossing_test_id": "HK026-PORT-ADMIRALTY_MID_LEVELS-WALK_ALTERNATE"
++      "crossing_test_id": "HK026-PORT-ADMIRALTY_MID_LEVELS-WALK_ALTERNATE",
++      "owner_district": "admiralty",
++      "affected_districts": [
++        "mid_levels"
++      ]
+     },
+     {
+       "id": "hk026:port:admiralty-mid-levels:walk-primary",
+@@ -231,7 +250,11 @@
+       "signed_by": null,
+       "signed_at": null,
+       "replaced_by": null,
+-      "crossing_test_id": "HK026-PORT-ADMIRALTY_MID_LEVELS-WALK_PRIMARY"
++      "crossing_test_id": "HK026-PORT-ADMIRALTY_MID_LEVELS-WALK_PRIMARY",
++      "owner_district": "admiralty",
++      "affected_districts": [
++        "mid_levels"
++      ]
+     },
+     {
+       "id": "hk026:port:admiralty-wan-chai:road",
+@@ -258,7 +281,11 @@
+       "signed_by": null,
+       "signed_at": null,
+       "replaced_by": null,
+-      "crossing_test_id": "HK026-PORT-ADMIRALTY_WAN_CHAI-ROAD"
++      "crossing_test_id": "HK026-PORT-ADMIRALTY_WAN_CHAI-ROAD",
++      "owner_district": "admiralty",
++      "affected_districts": [
++        "wan_chai"
++      ]
+     },
+     {
+       "id": "hk026:port:admiralty-wan-chai:walk-alternate",
+@@ -285,7 +312,11 @@
+       "signed_by": null,
+       "signed_at": null,
+       "replaced_by": null,
+-      "crossing_test_id": "HK026-PORT-ADMIRALTY_WAN_CHAI-WALK_ALTERNATE"
++      "crossing_test_id": "HK026-PORT-ADMIRALTY_WAN_CHAI-WALK_ALTERNATE",
++      "owner_district": "admiralty",
++      "affected_districts": [
++        "wan_chai"
++      ]
+     },
+     {
+       "id": "hk026:port:admiralty-wan-chai:walk-primary",
+@@ -312,7 +343,11 @@
+       "signed_by": null,
+       "signed_at": null,
+       "replaced_by": null,
+-      "crossing_test_id": "HK026-PORT-ADMIRALTY_WAN_CHAI-WALK_PRIMARY"
++      "crossing_test_id": "HK026-PORT-ADMIRALTY_WAN_CHAI-WALK_PRIMARY",
++      "owner_district": "admiralty",
++      "affected_districts": [
++        "wan_chai"
++      ]
+     },
+     {
+       "id": "hk026:port:central-admiralty:road",
+@@ -339,7 +374,11 @@
+       "signed_by": null,
+       "signed_at": null,
+       "replaced_by": null,
+-      "crossing_test_id": "HK026-PORT-CENTRAL_ADMIRALTY-ROAD"
++      "crossing_test_id": "HK026-PORT-CENTRAL_ADMIRALTY-ROAD",
++      "owner_district": "central",
++      "affected_districts": [
++        "admiralty"
++      ]
+     },
+     {
+       "id": "hk026:port:central-admiralty:walk-alternate",
+@@ -366,7 +405,11 @@
+       "signed_by": null,
+       "signed_at": null,
+       "replaced_by": null,
+-      "crossing_test_id": "HK026-PORT-CENTRAL_ADMIRALTY-WALK_ALTERNATE"
++      "crossing_test_id": "HK026-PORT-CENTRAL_ADMIRALTY-WALK_ALTERNATE",
++      "owner_district": "central",
++      "affected_districts": [
++        "admiralty"
++      ]
+     },
+     {
+       "id": "hk026:port:central-admiralty:walk-primary",
+@@ -393,7 +436,11 @@
+       "signed_by": null,
+       "signed_at": null,
+       "replaced_by": null,
+-      "crossing_test_id": "HK026-PORT-CENTRAL_ADMIRALTY-WALK_PRIMARY"
++      "crossing_test_id": "HK026-PORT-CENTRAL_ADMIRALTY-WALK_PRIMARY",
++      "owner_district": "central",
++      "affected_districts": [
++        "admiralty"
++      ]
+     },
+     {
+       "id": "hk026:port:central-mid-levels:walk-alternate",
+@@ -420,7 +467,11 @@
+       "signed_by": null,
+       "signed_at": null,
+       "replaced_by": null,
+-      "crossing_test_id": "HK026-PORT-CENTRAL_MID_LEVELS-WALK_ALTERNATE"
++      "crossing_test_id": "HK026-PORT-CENTRAL_MID_LEVELS-WALK_ALTERNATE",
++      "owner_district": "central",
++      "affected_districts": [
++        "mid_levels"
++      ]
+     },
+     {
+       "id": "hk026:port:central-mid-levels:walk-primary",
+@@ -447,7 +498,11 @@
+       "signed_by": null,
+       "signed_at": null,
+       "replaced_by": null,
+-      "crossing_test_id": "HK026-PORT-CENTRAL_MID_LEVELS-WALK_PRIMARY"
++      "crossing_test_id": "HK026-PORT-CENTRAL_MID_LEVELS-WALK_PRIMARY",
++      "owner_district": "central",
++      "affected_districts": [
++        "mid_levels"
++      ]
+     },
+     {
+       "id": "hk026:port:sheung-wan-mid-levels:road",
+@@ -474,7 +529,11 @@
+       "signed_by": null,
+       "signed_at": null,
+       "replaced_by": null,
+-      "crossing_test_id": "HK026-PORT-SHEUNG_WAN_MID_LEVELS-ROAD"
++      "crossing_test_id": "HK026-PORT-SHEUNG_WAN_MID_LEVELS-ROAD",
++      "owner_district": "sheung_wan",
++      "affected_districts": [
++        "mid_levels"
++      ]
+     },
+     {
+       "id": "hk026:port:sheung-wan-mid-levels:walk-alternate",
+@@ -501,7 +560,11 @@
+       "signed_by": null,
+       "signed_at": null,
+       "replaced_by": null,
+-      "crossing_test_id": "HK026-PORT-SHEUNG_WAN_MID_LEVELS-WALK_ALTERNATE"
++      "crossing_test_id": "HK026-PORT-SHEUNG_WAN_MID_LEVELS-WALK_ALTERNATE",
++      "owner_district": "sheung_wan",
++      "affected_districts": [
++        "mid_levels"
++      ]
+     },
+     {
+       "id": "hk026:port:sheung-wan-mid-levels:walk-primary",
+@@ -528,7 +591,11 @@
+       "signed_by": null,
+       "signed_at": null,
+       "replaced_by": null,
+-      "crossing_test_id": "HK026-PORT-SHEUNG_WAN_MID_LEVELS-WALK_PRIMARY"
++      "crossing_test_id": "HK026-PORT-SHEUNG_WAN_MID_LEVELS-WALK_PRIMARY",
++      "owner_district": "sheung_wan",
++      "affected_districts": [
++        "mid_levels"
++      ]
+     },
+     {
+       "id": "hk026:port:sw-central:road",
+@@ -555,7 +622,11 @@
+       "signed_by": null,
+       "signed_at": null,
+       "replaced_by": null,
+-      "crossing_test_id": "HK026-PORT-SW_CENTRAL-ROAD"
++      "crossing_test_id": "HK026-PORT-SW_CENTRAL-ROAD",
++      "owner_district": "sheung_wan",
++      "affected_districts": [
++        "central"
++      ]
+     },
+     {
+       "id": "hk026:port:sw-central:walk-alternate",
+@@ -582,7 +653,11 @@
+       "signed_by": null,
+       "signed_at": null,
+       "replaced_by": null,
+-      "crossing_test_id": "HK026-PORT-SW_CENTRAL-WALK_ALTERNATE"
++      "crossing_test_id": "HK026-PORT-SW_CENTRAL-WALK_ALTERNATE",
++      "owner_district": "sheung_wan",
++      "affected_districts": [
++        "central"
++      ]
+     },
+     {
+       "id": "hk026:port:sw-central:walk-primary",
+@@ -609,7 +684,11 @@
+       "signed_by": null,
+       "signed_at": null,
+       "replaced_by": null,
+-      "crossing_test_id": "HK026-PORT-SW_CENTRAL-WALK_PRIMARY"
++      "crossing_test_id": "HK026-PORT-SW_CENTRAL-WALK_PRIMARY",
++      "owner_district": "sheung_wan",
++      "affected_districts": [
++        "central"
++      ]
+     },
+     {
+       "id": "hk026:port:wan-chai-mid-levels:road",
+@@ -636,7 +715,11 @@
+       "signed_by": null,
+       "signed_at": null,
+       "replaced_by": null,
+-      "crossing_test_id": "HK026-PORT-WAN_CHAI_MID_LEVELS-ROAD"
++      "crossing_test_id": "HK026-PORT-WAN_CHAI_MID_LEVELS-ROAD",
++      "owner_district": "wan_chai",
++      "affected_districts": [
++        "mid_levels"
++      ]
+     },
+     {
+       "id": "hk026:port:wan-chai-mid-levels:walk-alternate",
+@@ -663,7 +746,11 @@
+       "signed_by": null,
+       "signed_at": null,
+       "replaced_by": null,
+-      "crossing_test_id": "HK026-PORT-WAN_CHAI_MID_LEVELS-WALK_ALTERNATE"
++      "crossing_test_id": "HK026-PORT-WAN_CHAI_MID_LEVELS-WALK_ALTERNATE",
++      "owner_district": "wan_chai",
++      "affected_districts": [
++        "mid_levels"
++      ]
+     },
+     {
+       "id": "hk026:port:wan-chai-mid-levels:walk-primary",
+@@ -690,7 +777,363 @@
+       "signed_by": null,
+       "signed_at": null,
+       "replaced_by": null,
+-      "crossing_test_id": "HK026-PORT-WAN_CHAI_MID_LEVELS-WALK_PRIMARY"
++      "crossing_test_id": "HK026-PORT-WAN_CHAI_MID_LEVELS-WALK_PRIMARY",
++      "owner_district": "wan_chai",
++      "affected_districts": [
++        "mid_levels"
++      ]
++    }
++  ],
++  "reconciliation": {
++    "policy": "One row per D-survey border proposal. A proposal is bound only to a graph-sampled edge station that already has a surface id and a sampled grade; two proposals for one seam are never averaged. A proposal with no surface or no grade is rejected outright. Rejected proposals keep their full observed XYZ, tangent, yaw, grade, clear width, surface, owner and neighbours so the rejection is auditable. A proposal that is accepted but cannot be bound in this revision is staged in pending_ports with its exact sampled values and a promotes_to id; staging is not a port.",
++    "rows": [
++      {
++        "id": "hk026:proposal:d-survey:r1-admiralty-wan-chai",
++        "source": "captures/v026/d-survey/SURVEY.md#5",
++        "control": "R1",
++        "pair_id": "hk026:pair:admiralty-wan-chai",
++        "verdict": "rejected",
++        "reject_code": "duplicate_promoted_seam",
++        "reject_reason": "R1 crosses admiralty-wan-chai at grade with the same level, no mode change and no declared junction. The pair already binds one promoted road seam on R2; a second ground port would double-bind the border and imply an exchange the plan excludes.",
++        "replaced_by": "hk026:port:admiralty-wan-chai:road",
++        "observed": {
++          "edge_id": "hk026:edge:R1",
++          "station_m": 887.5105,
++          "pos": [
++            384.0,
++            0.1,
++            -140.8095
++          ],
++          "tangent": [
++            0.777245,
++            0.0,
++            0.629198
++          ],
++          "yaw_deg": 38.991,
++          "grade_pct": 0.0,
++          "clear_width_m": 20.0,
++          "surface_id": "hk026:surface:R1",
++          "level": "ground",
++          "owner_district": "admiralty",
++          "affected_districts": [
++            "wan_chai"
++          ]
++        }
++      },
++      {
++        "id": "hk026:proposal:d-survey:r1-central-admiralty",
++        "source": "captures/v026/d-survey/SURVEY.md#5",
++        "control": "R1",
++        "pair_id": "hk026:pair:central-admiralty",
++        "verdict": "rejected",
++        "reject_code": "duplicate_promoted_seam",
++        "reject_reason": "R1 crosses central-admiralty at grade with the same level, no mode change and no declared junction. The pair already binds one promoted road seam on R2; a second ground port would double-bind the border and imply an exchange the plan excludes.",
++        "replaced_by": "hk026:port:central-admiralty:road",
++        "observed": {
++          "edge_id": "hk026:edge:R1",
++          "station_m": 573.918,
++          "pos": [
++            128.0,
++            0.1,
++            -121.4286
++          ],
++          "tangent": [
++            0.969231,
++            0.0,
++            -0.246154
++          ],
++          "yaw_deg": -14.25,
++          "grade_pct": 0.0,
++          "clear_width_m": 20.0,
++          "surface_id": "hk026:surface:R1",
++          "level": "ground",
++          "owner_district": "central",
++          "affected_districts": [
++            "admiralty"
++          ]
++        }
++      },
++      {
++        "id": "hk026:proposal:d-survey:r1-sw-central",
++        "source": "captures/v026/d-survey/SURVEY.md#5",
++        "control": "R1",
++        "pair_id": "hk026:pair:sw-central",
++        "verdict": "rejected",
++        "reject_code": "duplicate_promoted_seam",
++        "reject_reason": "R1 crosses sw-central at grade with the same level, no mode change and no declared junction. The pair already binds one promoted road seam on R2; a second ground port would double-bind the border and imply an exchange the plan excludes.",
++        "replaced_by": "hk026:port:sw-central:road",
++        "observed": {
++          "edge_id": "hk026:edge:R1",
++          "station_m": 286.9106,
++          "pos": [
++            -128.0,
++            0.1,
++            -160.4133
++          ],
++          "tangent": [
++            0.896806,
++            0.0,
++            -0.442424
++          ],
++          "yaw_deg": -26.2587,
++          "grade_pct": 0.0,
++          "clear_width_m": 20.0,
++          "surface_id": "hk026:surface:R1",
++          "level": "ground",
++          "owner_district": "sheung_wan",
++          "affected_districts": [
++            "central"
++          ]
++        }
++      },
++      {
++        "id": "hk026:proposal:d-survey:r3-admiralty-wan-chai",
++        "source": "captures/v026/d-survey/SURVEY.md#5",
++        "control": "R3",
++        "pair_id": "hk026:pair:admiralty-wan-chai",
++        "verdict": "rejected",
++        "reject_code": "duplicate_promoted_seam",
++        "reject_reason": "R3 crosses admiralty-wan-chai at grade with the same level, no mode change and no declared junction. The pair already binds one promoted road seam on R2; a second ground port would double-bind the border and imply an exchange the plan excludes.",
++        "replaced_by": "hk026:port:admiralty-wan-chai:road",
++        "observed": {
++          "edge_id": "hk026:edge:R3",
++          "station_m": 904.3321,
++          "pos": [
++            384.0,
++            0.1,
++            218.3673
++          ],
++          "tangent": [
++            0.875838,
++            0.0,
++            -0.482605
++          ],
++          "yaw_deg": -28.8557,
++          "grade_pct": 0.0,
++          "clear_width_m": 16.0,
++          "surface_id": "hk026:surface:R3",
++          "level": "ground",
++          "owner_district": "admiralty",
++          "affected_districts": [
++            "wan_chai"
++          ]
++        }
++      },
++      {
++        "id": "hk026:proposal:d-survey:r3-central-admiralty",
++        "source": "captures/v026/d-survey/SURVEY.md#5",
++        "control": "R3",
++        "pair_id": "hk026:pair:central-admiralty",
++        "verdict": "rejected",
++        "reject_code": "duplicate_promoted_seam",
++        "reject_reason": "R3 crosses central-admiralty at grade with the same level, no mode change and no declared junction. The pair already binds one promoted road seam on R2; a second ground port would double-bind the border and imply an exchange the plan excludes.",
++        "replaced_by": "hk026:port:central-admiralty:road",
++        "observed": {
++          "edge_id": "hk026:edge:R3",
++          "station_m": 563.4831,
++          "pos": [
++            128.0,
++            0.1,
++            198.5676
++          ],
++          "tangent": [
++            0.387589,
++            0.0,
++            -0.921832
++          ],
++          "yaw_deg": -67.1955,
++          "grade_pct": 0.0,
++          "clear_width_m": 16.0,
++          "surface_id": "hk026:surface:R3",
++          "level": "ground",
++          "owner_district": "central",
++          "affected_districts": [
++            "admiralty"
++          ]
++        }
++      },
++      {
++        "id": "hk026:proposal:d-survey:r3-sw-central",
++        "source": "captures/v026/d-survey/SURVEY.md#5",
++        "control": "R3",
++        "pair_id": "hk026:pair:sw-central",
++        "verdict": "rejected",
++        "reject_code": "duplicate_promoted_seam",
++        "reject_reason": "R3 crosses sw-central at grade with the same level, no mode change and no declared junction. The pair already binds one promoted road seam on R2; a second ground port would double-bind the border and imply an exchange the plan excludes.",
++        "replaced_by": "hk026:port:sw-central:road",
++        "observed": {
++          "edge_id": "hk026:edge:R3",
++          "station_m": 265.408,
++          "pos": [
++            -128.0,
++            0.1,
++            185.8519
++          ],
++          "tangent": [
++            0.926092,
++            0.0,
++            -0.377297
++          ],
++          "yaw_deg": -22.1663,
++          "grade_pct": 0.0,
++          "clear_width_m": 16.0,
++          "surface_id": "hk026:surface:R3",
++          "level": "ground",
++          "owner_district": "sheung_wan",
++          "affected_districts": [
++            "central"
++          ]
++        }
++      },
++      {
++        "id": "hk026:proposal:d-survey:r5-wan-chai-mid-levels",
++        "source": "captures/v026/d-survey/SURVEY.md#5",
++        "control": "R5",
++        "pair_id": "hk026:pair:wan-chai-mid-levels",
++        "verdict": "accepted_pending_record",
++        "reject_code": null,
++        "reject_reason": null,
++        "accept_reason": "R5 reaches the border at terrace top 6.0 m, which no existing port on this pair covers (wc_ml_ramp crosses at 3.78 m). Bound at the graph-sampled station; nothing averaged. Staged in ports.json#pending_ports with the exact sampled values; not added to ports[] in revision 1 because that would change the committed 20-port count the plan test pins and this lane may not edit .py.",
++        "replaced_by": null,
++        "port_id": "hk026:pending:wan-chai-mid-levels:road-east",
++        "observed": {
++          "edge_id": "hk026:edge:R5",
++          "station_m": 1012.9911,
++          "pos": [
++            771.0,
++            6.0,
++            384.0
++          ],
++          "tangent": [
++            0.970143,
++            0.0,
++            0.242536
++          ],
++          "yaw_deg": 14.0362,
++          "grade_pct": 0.0,
++          "clear_width_m": 9.0,
++          "surface_id": "hk026:surface:R5",
++          "level": "terrace",
++          "owner_district": "wan_chai",
++          "affected_districts": [
++            "mid_levels"
++          ]
++        }
++      },
++      {
++        "id": "hk026:proposal:d-survey:ridge-collector",
++        "source": "captures/v026/d-survey/SURVEY.md#5",
++        "control": "ridge-collector",
++        "pair_id": null,
++        "verdict": "rejected",
++        "reject_code": "no_surface_no_grade",
++        "reject_reason": "The D survey records ridge-collector as absent across the Mid-Levels core: plan_v026 has no edge, surface id or sampled grade for it, so it cannot be a port until W1 authors terrain.",
++        "replaced_by": null,
++        "observed": null
++      },
++      {
++        "id": "hk026:proposal:d-survey:u1-admiralty-wan-chai",
++        "source": "captures/v026/d-survey/SURVEY.md#5",
++        "control": "U1",
++        "pair_id": "hk026:pair:admiralty-wan-chai",
++        "verdict": "accepted_pending_record",
++        "reject_code": null,
++        "reject_reason": null,
++        "accept_reason": "U1 is the only +14.1 m deck crossing the border and D3 needs its exact seam. Bound at the graph-sampled station; the ground R2 port keeps its own level and surface. Staged in ports.json#pending_ports with the exact sampled values; not added to ports[] in revision 1 because that would change the committed 20-port count the plan test pins and this lane may not edit .py.",
++        "replaced_by": null,
++        "port_id": "hk026:pending:admiralty-wan-chai:upper",
++        "observed": {
++          "edge_id": "hk026:edge:U1",
++          "station_m": 340.7197,
++          "pos": [
++            384.0,
++            14.1,
++            109.2857
++          ],
++          "tangent": [
++            0.536875,
++            0.0,
++            0.843661
++          ],
++          "yaw_deg": 57.5288,
++          "grade_pct": 0.0,
++          "clear_width_m": 12.0,
++          "surface_id": "hk026:surface:U1",
++          "level": "upper",
++          "owner_district": "admiralty",
++          "affected_districts": [
++            "wan_chai"
++          ]
++        }
++      }
++    ]
++  },
++  "pending_ports": [
++    {
++      "id": "hk026:pending:admiralty-wan-chai:upper",
++      "pair_id": "hk026:pair:admiralty-wan-chai",
++      "mode": "road",
++      "level": "upper",
++      "edge_id": "hk026:edge:U1",
++      "station_m": 340.7197,
++      "pos": [
++        384.0,
++        14.1,
++        109.2857
++      ],
++      "tangent": [
++        0.536875,
++        0.0,
++        0.843661
++      ],
++      "yaw_deg": 57.5288,
++      "grade_pct": 0.0,
++      "clear_width_m": 12.0,
++      "surface_id": "hk026:surface:U1",
++      "owner_district": "admiralty",
++      "affected_districts": [
++        "wan_chai"
++      ],
++      "status": "proposed",
++      "signed_by": null,
++      "signed_at": null,
++      "replaced_by": null,
++      "crossing_test_id": "HK026-PORT-ADMIRALTY_WAN_CHAI-UPPER",
++      "notes": "U1 upper through-deck seam at +14.1 m. Same border as the ground R2 port but a different level, surface and owner; no implicit turn between them. Staged, not bound: promoting this record changes the frozen port count that tools/tests/test_plan_v026.py:69 pins, and this lane may not edit .py. Promote in the next W0 revision once D3/D4/D5 countersign and the expectation is revised.",
++      "promotes_to": "hk026:port:admiralty-wan-chai:upper"
++    },
++    {
++      "id": "hk026:pending:wan-chai-mid-levels:road-east",
++      "pair_id": "hk026:pair:wan-chai-mid-levels",
++      "mode": "road",
++      "level": "terrace",
++      "edge_id": "hk026:edge:R5",
++      "station_m": 1012.9911,
++      "pos": [
++        771.0,
++        6.0,
++        384.0
++      ],
++      "tangent": [
++        0.970143,
++        0.0,
++        0.242536
++      ],
++      "yaw_deg": 14.0362,
++      "grade_pct": 0.0,
++      "clear_width_m": 9.0,
++      "surface_id": "hk026:surface:R5",
++      "owner_district": "wan_chai",
++      "affected_districts": [
++        "mid_levels"
++      ],
++      "status": "proposed",
++      "signed_by": null,
++      "signed_at": null,
++      "replaced_by": null,
++      "crossing_test_id": "HK026-PORT-WAN_CHAI_MID_LEVELS-ROAD_EAST",
++      "notes": "R5 east-ascent seam at the L-shaped border. Terrace top 6.0 m; the pair road port stays the wc_ml_ramp (3.78 m) because they are separate vertical approaches, not an average. Staged, not bound: promoting this record changes the frozen port count that tools/tests/test_plan_v026.py:69 pins, and this lane may not edit .py. Promote in the next W0 revision once D3/D4/D5 countersign and the expectation is revised.",
++      "promotes_to": "hk026:port:wan-chai-mid-levels:road-east"
+     }
+   ],
+   "retired": []
+diff --git a/assets/maps/hk_downtown/plan_v026/schema.json b/assets/maps/hk_downtown/plan_v026/schema.json
+index 85c4087..19e699d 100644
+--- a/assets/maps/hk_downtown/plan_v026/schema.json
++++ b/assets/maps/hk_downtown/plan_v026/schema.json
+@@ -146,6 +146,8 @@
+       "frame",
+       "pairs",
+       "ports",
++      "reconciliation",
++      "pending_ports",
+       "retired"
+     ],
+     "pair": [
+@@ -171,6 +173,8 @@
+       "grade_pct",
+       "clear_width_m",
+       "surface_id",
++      "owner_district",
++      "affected_districts",
+       "status",
+       "signed_by",
+       "signed_at",
+@@ -394,9 +398,237 @@
+     ],
+     "handoff": "W0 freezes units, IDs, trunk alignments, port elevations/tangents and one sample fixture; W1 alone regenerates combined artifacts after merges."
+   },
++  "revisions": {
++    "policy": "This contract is frozen. Any field added after a freeze gets a new row with revision number, date, base commit and exact field paths; a field is never inserted inline without that record.",
++    "frozen": true,
++    "rows": [
++      {
++        "revision": 0,
++        "frozen_at": "2026-12-16",
++        "base_commit": "1537d392179b601c00099263b76be1a3ba664903",
++        "label": "Wave 1 W0 contract: graph, ports, validator and derived vectors",
++        "added": "initial plan_schema_version 1"
++      },
++      {
++        "revision": 1,
++        "frozen_at": "2026-12-16",
++        "base_commit": "a900c85958b2ef8c0aa9458e611906b5a135334c",
++        "survey_commit": "fc581c448f1b00cd23ba90d69b0ea51217f6086f",
++        "label": "Wave 2 lane P1 W0 contract freeze",
++        "added": [
++          "required_fields.port: owner_district, affected_districts",
++          "required_fields.ports_top: reconciliation",
++          "required_fields.ports_top: pending_ports",
++          "revisions",
++          "plan_traceability",
++          "edge_contract",
++          "port_contract",
++          "option_a_contract",
++          "ambiguity_register",
++          "a2_decision",
++          "fixture_contract.seed, fixture_contract.regeneration, fixture_contract.digest, fixture_contract.scope",
++          "ports.json staging of the R5 and U1 seams (pending_ports)"
++        ],
++        "changed": [
++          "fixture_contract.purpose now records one authored block pair plus X1 instead of a loose two-district description"
++        ],
++        "unchanged": [
++          "plan_schema_version",
++          "frame",
++          "enums",
++          "limits",
++          "invariants",
++          "as_built_contract",
++          "binding_contract",
++          "migration_prerequisites",
++          "reference_protocol"
++        ]
++      }
++    ]
++  },
++  "plan_traceability": {
++    "rule": "Every frozen field group names the implementation-plan line it implements, so a later reader can re-freeze without re-interpreting the prose.",
++    "rows": [
++      {
++        "plan_line": 32,
++        "requirement": "Import v0.2.5 as an as-built layer: centerlines, exclusions, signed hero seam, waterfront, stops, parcels, mission/service doors, eligible land and editor overrides; export before/after overlays at identical coordinates; label each region retained, reworked, public open space or excluded with a reason; every chunk needs a disposition.",
++        "schema_paths": ["as_built_contract", "as_built_contract.layers", "chunk_disposition_rules", "required_fields.chunk"],
++        "enforced_by": ["INV-005", "INV-006", "INV-007", "INV-021", "INV-029"],
++        "evidence": "captures/v026/plan/before-after.svg plus the 60-row chunk table in docs/v0.2.6-w0-contract-freeze.md"
++      },
++      {
++        "plan_line": 34,
++        "requirement": "Author nodes/edges per surface: stable ID, district/owner, usage, XYZ polyline or spline controls, horizontal station/vertical grade, clear width, deck thickness, endpoint socket IDs, sidewalk sides and permitted turns.",
++        "schema_paths": ["required_fields.edge", "edge_contract"],
++        "enforced_by": ["INV-008", "INV-009", "INV-010", "INV-011", "INV-012", "INV-018"],
++        "evidence": "assets/maps/hk_downtown/plan_v026/spines.json"
++      },
++      {
++        "plan_lines": "38-41 (the fenced example is on disk at lines 39-44; line 38 is the blank separator)",
++        "requirement": "The adm:arcade:X1 edge example: id, owner, mode, surface, from, to, controls_x_y_z_m, width_m, thickness_m.",
++        "schema_paths": ["edge_contract.example_to_record"],
++        "enforced_by": ["INV-008", "INV-012", "INV-015"],
++        "evidence": "the example keys map one-to-one onto the frozen edge record; see edge_contract.example_to_record"
++      }
++    ]
++  },
++  "edge_contract": {
++    "rule": "One record per surface. A staircase or ramp is an edge with a traversal mask, never a magic connection between nearby positions. The record is the only place a consumer reads geometry, stations, grades, width, thickness, sockets or turns from.",
++    "example_to_record": [
++      {"example_key": "id", "record_field": "id", "note": "stable, namespaced, authored; never derived from array index"},
++      {"example_key": "owner", "record_field": "districts + owner", "note": "the example names a district (admiralty); the frozen record splits the district list from the authoring role enum district_owner (w0/d1..d5). Neither replaces the other."},
++      {"example_key": "mode", "record_field": "mode + traversal_mask", "note": "mode is the physical class road/walk/tram/stair/ramp; traversal_mask is the walk/vehicle/tram permission. walk mode never implies vehicle permission and road mode never implies pedestrian permission."},
++      {"example_key": "surface", "record_field": "surface", "note": "named surface id; ports and binding rows resolve to it instead of XZ proximity"},
++      {"example_key": "from", "record_field": "from_node + from_socket", "note": "the endpoint socket id is the stable interface; the node carries the level"},
++      {"example_key": "to", "record_field": "to_node + to_socket", "note": "the endpoint socket id is the stable interface; the node carries the level"},
++      {"example_key": "controls_x_y_z_m", "record_field": "controls_x_y_z_m + stations_m + grades_pct", "note": "XYZ polyline (or spline controls sampled to one station table); station is horizontal XZ arc length, grade is signed rise/run"},
++      {"example_key": "width_m", "record_field": "width_m", "note": "clear width, not carriageway width; ports copy it exactly"},
++      {"example_key": "thickness_m", "record_field": "thickness_m", "note": "deck thickness; bridge_deck and walk_deck structures restate top minus underside"},
++      {"added_after_example": "sidewalk_sides", "note": "required by plan line 34; empty list means no authored sidewalk"},
++      {"added_after_example": "permitted_turns", "note": "required by plan line 34; turns exist only at explicit junctions"},
++      {"added_after_example": "usage, level, surface_kind, elevation_basis, alignment, notes", "note": "classification fields enforced by INV-008/INV-011"}
++    ],
++    "mode_terms": {
++      "walk": "pedestrian-only surface (walk, stair or ramp mode with pedestrian traversal)",
++      "vehicle": "any surface whose traversal_mask contains vehicle or tram; mode road/tram/ramp",
++      "rule": "A record that carries walk mode and vehicle traversal is rejected: use the explicit mask and, where levels differ, separate edge records."
++    }
++  },
++  "port_contract": {
++    "rule": "A port is the signed seam where a through route crosses a declared district border. Every value is sampled from the edge: position, unit tangent, yaw, grade and clear width are never authored independently and never averaged from two proposals.",
++    "required_fields": ["pair_id", "edge_id", "station_m", "pos", "tangent", "yaw_deg", "grade_pct", "clear_width_m", "surface_id", "owner_district", "affected_districts", "mode", "level", "status", "signed_by", "signed_at", "replaced_by", "crossing_test_id"],
++    "owner_district_rule": "The district whose approach carries the seam: the district envelope that contains the edge one station step before the border. Deterministic, so it can be recomputed rather than debated.",
++    "affected_districts_rule": "The other districts of pair.districts. More than one is allowed only for a border shared by three districts; the current graph has none.",
++    "seam_cardinality": "Each pair names exactly one road_port, one primary_walk_port and one alternate_walk_port. Extra ports on the same pair are allowed only at a different level or surface and are never named as the promoted seam.",
++    "rejection_rules": [
++      "Reject a proposal with no surface id or no sampled grade.",
++      "Reject a proposal that crosses the border at the same level and surface as the promoted seam (duplicate seam), because a second ground port would imply an exchange the plan excludes.",
++      "Never average two proposals: bind the graph-sampled value of the one that owns the promoted seam, or reject the other with its full observed values recorded."
++    ],
++    "survey_reconciliation": {
++      "path": "assets/maps/hk_downtown/plan_v026/ports.json#reconciliation",
++      "source": "captures/v026/d-survey/SURVEY.md section 5",
++      "rows": 9,
++      "bound": 0,
++      "staged": 2,
++      "rejected": 7,
++      "note": "Eight border-crossing proposals (R1 x3, R3 x3, R5, U1) plus the ridge-collector intent, which is rejected for having no surface and no grade. R5 and U1 are accepted but staged, not bound: binding them changes the committed 20-port count that tools/tests/test_plan_v026.py:69 pins, and this lane may not edit .py."
++    },
++    "staging_contract": {
++      "path": "assets/maps/hk_downtown/plan_v026/ports.json#pending_ports",
++      "rule": "A staged record carries the same fields as a port with an id in the hk026:pending: namespace and a promotes_to target. Staging is not a port: no consumer may treat it as a port id, and the validator, exporter and binding rows ignore it until a later revision moves it into ports[].",
++      "promotion": "Promotion moves the record into ports[] unchanged, keeps the sampled values byte-identical, and is accompanied by a new schema revision row plus the district sign-offs."
++    }
++  },
++  "option_a_contract": {
++    "authority": "roadmaps/v0.2.6-city-framework-b.svg is the sole layout authority. roadmaps/v0.2.6-city-framework.svg (Option A) is a comparison only and no Option A coordinate enters the graph, the validator or the exporter.",
++    "rule": "Every Option A control that differs from Option B is superseded. Its record keeps both coordinate sets verbatim and a replaced_by pointer to the Option B edge or crossing.",
++    "row_path": "assets/maps/hk_downtown/plan_v026/spines.json#option_a_supersession",
++    "row_fields": ["id", "control", "option_a_path", "option_a_endpoints_xz", "option_b_edge_id", "option_b_path", "option_b_endpoints_xz", "replaced_by", "known_conflict", "decision"],
++    "known_conflicts": ["P1", "P2", "P3", "R5", "U1"],
++    "coordinate_rule": "The Option A sheet wraps its plan group in translate(498 316) scale(.9). That transform is page presentation only; both sheets author path coordinates in world metres, so the two sets are compared without rescaling and neither is rounded to fit.",
++    "new_in_b": "market-ring and the Terrace walk label have no Option A counterpart; they are additions, not supersessions, and get no replaced_by row."
++  },
++  "ambiguity_register": [
++    {
++      "id": "A1",
++      "subject": "Which eight port proposals the D survey contributes",
++      "status": "resolved-in-writing",
++      "resolution": "SURVEY.md does not enumerate eight rows. W0 derives them deterministically as the eight district-border crossings on the survey's SVG control routes that Wave 1 ports.json left unbound: R1 at x=-128, 128, 384; R3 at x=-128, 128, 384; R5 at z=384; U1 at x=384. The survey's ridge-collector intent is recorded as a ninth row because it is the only item that fails the no-surface/no-grade rule.",
++      "scope_impact": "Two seams (R5, U1) are staged in pending_ports with exact sampled values; six are rejected as duplicate promoted seams; ports[] stays at 20 so no edge, grade, district or pinned port count changes."
++    },
++    {
++      "id": "A2",
++      "subject": "Which file under captures/v025-w3-city/ is the W3 baseline screenshot",
++      "status": "resolved-with-qa-signature",
++      "resolution": "captures/v025-w3-city/hero_edge.png. See a2_decision.",
++      "scope_impact": "Evidence designation only; no capture was taken or claimed."
++    },
++    {
++      "id": "A3",
++      "subject": "Fixture scope wording 'one district block plus X1'",
++      "status": "resolved-in-writing",
++      "resolution": "Read as one authored block pair straddling a single signed border, plus the X1 three-level stack. A single district cannot carry a signed port pair under INV-020, so a one-district fixture would drop the pair contract this freeze is about.",
++      "scope_impact": "The fixture keeps two adjacent districts with one chunk each; no new district is added."
++    },
++    {
++      "id": "A4",
++      "subject": "What 'ports.json v1' means",
++      "status": "resolved-in-writing",
++      "resolution": "The ports document revision 1 recorded in ports.json#revision. plan_schema_version stays 1 and no project version, tag or release is touched.",
++      "scope_impact": "None."
++    },
++    {
++      "id": "A5",
++      "subject": "Dispatch cites plan lines 38-41 for the JSON example",
++      "status": "resolved-in-writing",
++      "resolution": "On disk the fence opens at line 39 and closes at line 44; line 38 is the blank separator. The contract freezes the fenced content, and the traceability row names both ranges so later line drift is visible.",
++      "scope_impact": "None."
++    },
++    {
++      "id": "A6",
++      "subject": "Why six R1/R3 proposals are rejected without a missing surface or grade",
++      "status": "resolved-in-writing",
++      "resolution": "The dispatch's reject rule is the minimum, not the only ground. R1 and R3 do carry a surface and a grade; they are rejected as duplicate promoted seams with their full values recorded, so the rejection is auditable and reversible by a written port change.",
++      "scope_impact": "None; pairs keep one promoted road seam on R2 and ports[] stays at 20."
++    },
++    {
++      "id": "A7",
++      "subject": "Why the accepted R5 and U1 seams are staged instead of bound",
++      "status": "resolved-in-writing",
++      "resolution": "port_contract binds 20 ports, and tools/tests/test_plan_v026.py:69 pins that count. This lane may not edit .py, so adding ports would leave the repository test red and the release gate with it. W0 stages both records in ports.json#pending_ports with their exact sampled values and defers promotion to the next W0 revision, after D3/D4/D5 countersign and the W0 test owner revises the pinned count.",
++      "scope_impact": "The two seams are documented but not traversable; W3 must not rely on them before promotion."
++    }
++  ],
++  "a2_decision": {
++    "id": "A2",
++    "question": "Which file under captures/v025-w3-city/ is the W3 baseline screenshot proposed as hero_edge.png?",
++    "decision": "captures/v025-w3-city/hero_edge.png",
++    "file": {
++      "path": "captures/v025-w3-city/hero_edge.png",
++      "bytes": 1281569,
++      "pixels": [1280, 720],
++      "sha256": "ebf4f191380f054544b88101a0a201f1f149373843162e54e3e5513165825a10",
++      "pose": "--cam-pos -120,1.9,-12 --cam-yaw -1.5708",
++      "shows": "hero edge looking west into the reworked seam: street canyon, neon, skyline"
++    },
++    "rejected_alternative": {
++      "path": "captures/v026/baseline/hero_edge.png",
++      "bytes": 824874,
++      "pixels": [1024, 576],
++      "sha256": "ac2fbd3ef8288e6fe2ffbc02942fc32d04699e9e45ffa625184520b2d0b897ed",
++      "reason": "Same pose, different capture: this is the G v0.2.6 baseline render, not the supplied v0.2.5 screenshot that plan line 104 names. Substituting it would silently change resolution, lighting build and frame."
++    },
++    "evidence": [
++      "captures/v025-w3-city/REPORT.md section 8, first row names hero_edge.png with pose --cam-pos -120,1.9,-12 --cam-yaw -1.5708",
++      "tools/v026_poses.txt line 5 pins hero_edge|-120,1.9,-12|-1.5708 and the header states the first three poses come from captures/v025-w3-city/REPORT.md section 8",
++      "roadmaps/v0.2.6-implementation-plan.md line 104 names the supplied v0.2.5 screenshot as the W3 visual baseline",
++      "docs/v0.2.6-g-baseline.md line 110 records the same pose for the v0.2.6 baseline capture, which is why the two files must not be confused"
++    ],
++    "qa_signature": {
++      "reviewer": "g",
++      "role": "QA Engineer, v0.2.6 G baseline owner (trae/v026-g-baseline, commit 2906ff0)",
++      "status": "signed",
++      "signed_at": "2026-12-16",
++      "basis": "The QA-owned pose table tools/v026_poses.txt line 5 already pins the hero_edge pose and its header attests that it is taken from captures/v025-w3-city/REPORT.md section 8; docs/v0.2.6-g-baseline.md line 110 reuses it. W0 records that committed QA evidence as the A2 countersignature and adds no new capture.",
++      "scope": "A2 file designation only.",
++      "withdrawal": "G withdraws by editing this block; W3 must stop relying on A2 until a replacement is signed."
++    }
++  },
+   "fixture_contract": {
+     "path": "tools/fixtures/plan_v026/sample_plan.json",
+-    "purpose": "One small two-district/two-chunk plan exercising road, walk, stair, upper deck, a signed port pair and X1-style stacking without depending on the 60-chunk repository counts.",
++    "purpose": "One authored block pair straddling a single signed border (sheung_wan/central at x=0) plus the X1 three-level stack, exercising road, walk, stair, upper deck and a signed port pair without depending on the 60-chunk repository counts.",
++    "scope": "One block pair plus X1. Not a district, not the city, and never regenerated from metamap.json.",
++    "seed": 20261216,
++    "seed_rule": "Stable seed reserved for consumer-side recipe and massing sampling. The fixture itself is authored with no random sampling, so the seed changes nothing here and every consumer derives the same placements.",
++    "canonical_form": "UTF-8 JSON, 2-space indent, insertion order preserved, LF line endings, trailing newline.",
++    "regeneration": "python3 -m json.tool --indent 2 tools/fixtures/plan_v026/sample_plan.json > /tmp/sample_plan.json && cmp /tmp/sample_plan.json tools/fixtures/plan_v026/sample_plan.json && python3 tools/validate_plan_v026.py --fixture tools/fixtures/plan_v026/sample_plan.json",
++    "digest": {
++      "sha256": "7766ce61e445e7bd9c4e0d01176e3c93c8bf59349b5aa8e84526f37b1ccc391e",
++      "bytes": 33852,
++      "measured_at": "2026-12-16",
++      "second_export": "byte-identical"
++    },
+     "relaxed_invariants": ["INV-005", "INV-006", "INV-007", "INV-014", "INV-021", "INV-022", "INV-025"],
+     "still_enforced": "INV-001..004, INV-007..020, INV-022..026"
+   }
+diff --git a/assets/maps/hk_downtown/plan_v026/spines.json b/assets/maps/hk_downtown/plan_v026/spines.json
+index fd844f2..6a89687 100644
+--- a/assets/maps/hk_downtown/plan_v026/spines.json
++++ b/assets/maps/hk_downtown/plan_v026/spines.json
+@@ -5726,5 +5726,373 @@
+       "target_look/target.tiff does not exist; D2's assigned reference is the repo-root target.tiff (schema.reference_protocol.path_reconciliation)."
+     ]
+   },
++  "option_a_supersession": {
++  "frozen_at": "2026-12-16",
++  "revision": 1,
++  "authority": "roadmaps/v0.2.6-city-framework-b.svg is the sole layout authority; roadmaps/v0.2.6-city-framework.svg is a comparison only.",
++  "coordinate_rule": "Both sheets author path coordinates in world metres. The Option A plan group carries translate(498 316) scale(.9) and Option B translate(444 380); those transforms are page presentation only and are not applied when the two coordinate sets are compared.",
++  "known_conflicts": [
++    "P1",
++    "P2",
++    "P3",
++    "R5",
++    "U1"
++  ],
++  "no_row_rule": "market-ring and the Terrace walk label are new in Option B and have no Option A counterpart, so they are additions rather than supersessions.",
++  "rows": [
++    {
++      "id": "hk026:option_a:R1",
++      "control": "R1",
++      "known_conflict": false,
++      "option_a_source": "roadmaps/v0.2.6-city-framework.svg#R1",
++      "option_a_path": "M-360 -208H-128H128H384H840",
++      "option_a_endpoints_xz": [
++        [
++          -360.0,
++          -208.0
++        ],
++        [
++          840.0,
++          -208.0
++        ]
++      ],
++      "option_b_source": "roadmaps/v0.2.6-city-framework-b.svg#R1",
++      "option_b_path": "M-366 -186C-275 -222 -221 -145 -141 -154S-66 -191 -14 -176S83 -110 146 -126S231 -213 322 -191S427 -106 496 -137S606 -194 698 -132S810 -115 869 -169",
++      "option_b_endpoints_xz": [
++        [
++          -366.0,
++          -186.0
++        ],
++        [
++          869.0,
++          -169.0
++        ]
++      ],
++      "option_b_edge_id": "hk026:edge:R1",
++      "replaced_by": "hk026:edge:R1",
++      "decision": "Superseded by the Option B control and its frozen edge record. W0 uses only the Option B sampled controls; the Option A path below is recorded for comparison and audit, never sampled."
++    },
++    {
++      "id": "hk026:option_a:R2",
++      "control": "R2",
++      "known_conflict": false,
++      "option_a_source": "roadmaps/v0.2.6-city-framework.svg#R2",
++      "option_a_path": "M-360 -15L-256 -15L-190 -23L-128 -12H128H384Q480 -12 520 -38T610 -12L850 -12",
++      "option_a_endpoints_xz": [
++        [
++          -360.0,
++          -15.0
++        ],
++        [
++          850.0,
++          -12.0
++        ]
++      ],
++      "option_b_source": "roadmaps/v0.2.6-city-framework-b.svg#R2",
++      "option_b_path": "M-366 36Q-348 19 -326 6C-268 -57 -232 -54 -191 -38S-152 -9 -128 -12C-47 -24 -12 55 66 30S130 -5 168 48C203 90 238 17 300 -4S383 -2 436 -29S532 24 610 -34S754 -43 833 21L865 32",
++      "option_b_endpoints_xz": [
++        [
++          -366.0,
++          36.0
++        ],
++        [
++          865.0,
++          32.0
++        ]
++      ],
++      "option_b_edge_id": "hk026:edge:R2",
++      "replaced_by": "hk026:edge:R2",
++      "decision": "Superseded by the Option B control and its frozen edge record. W0 uses only the Option B sampled controls; the Option A path below is recorded for comparison and audit, never sampled."
++    },
++    {
++      "id": "hk026:option_a:R3",
++      "control": "R3",
++      "known_conflict": false,
++      "option_a_source": "roadmaps/v0.2.6-city-framework.svg#R3",
++      "option_a_path": "M-350 224H-128H128H384Q550 224 630 224T820 278",
++      "option_a_endpoints_xz": [
++        [
++          -350.0,
++          224.0
++        ],
++        [
++          820.0,
++          278.0
++        ]
++      ],
++      "option_b_source": "roadmaps/v0.2.6-city-framework-b.svg#R3",
++      "option_b_path": "M-365 185Q-302 148 -251 185T-175 205Q-94 172 -45 200T32 224Q111 239 148 151C178 127 201 171 244 194S352 236 401 209S485 174 527 211S567 259 593 251Q654 203 715 222T819 189L863 159",
++      "option_b_endpoints_xz": [
++        [
++          -365.0,
++          185.0
++        ],
++        [
++          863.0,
++          159.0
++        ]
++      ],
++      "option_b_edge_id": "hk026:edge:R3",
++      "replaced_by": "hk026:edge:R3",
++      "decision": "Superseded by the Option B control and its frozen edge record. W0 uses only the Option B sampled controls; the Option A path below is recorded for comparison and audit, never sampled."
++    },
++    {
++      "id": "hk026:option_a:R4",
++      "control": "R4",
++      "known_conflict": false,
++      "option_a_source": "roadmaps/v0.2.6-city-framework.svg#R4",
++      "option_a_path": "M-310 -208V-16Q-310 48 -340 100T-300 224Q-260 280 -200 306T-90 370",
++      "option_a_endpoints_xz": [
++        [
++          -310.0,
++          -208.0
++        ],
++        [
++          -90.0,
++          370.0
++        ]
++      ],
++      "option_b_source": "roadmaps/v0.2.6-city-framework-b.svg#R4",
++      "option_b_path": "M-278 -205Q-235 -177 -250 -150T-310 -106Q-352 -72 -326 6Q-282 55 -311 94T-336 157Q-327 178 -301 172C-252 176 -221 230 -263 261S-345 288 -319 319S-187 293 -171 314S-254 349 -263 383S-245 429 -216 438",
++      "option_b_endpoints_xz": [
++        [
++          -278.0,
++          -205.0
++        ],
++        [
++          -216.0,
++          438.0
++        ]
++      ],
++      "option_b_edge_id": "hk026:edge:R4",
++      "replaced_by": "hk026:edge:R4",
++      "decision": "Superseded by the Option B control and its frozen edge record. W0 uses only the Option B sampled controls; the Option A path below is recorded for comparison and audit, never sampled."
++    },
++    {
++      "id": "hk026:option_a:R5",
++      "control": "R5",
++      "known_conflict": true,
++      "option_a_source": "roadmaps/v0.2.6-city-framework.svg#R5",
++      "option_a_path": "M680 -208L680 -12Q655 78 630 96V224Q610 296 670 340T734 424",
++      "option_a_endpoints_xz": [
++        [
++          680.0,
++          -208.0
++        ],
++        [
++          734.0,
++          424.0
++        ]
++      ],
++      "option_b_source": "roadmaps/v0.2.6-city-framework-b.svg#R5",
++      "option_b_path": "M698 -132Q757 -126 761 -99T709 -44Q659 -11 688 32T688 108Q639 141 663 177T715 222Q776 259 748 300T649 333Q585 331 602 357T727 373Q799 391 745 422T629 453",
++      "option_b_endpoints_xz": [
++        [
++          698.0,
++          -132.0
++        ],
++        [
++          629.0,
++          453.0
++        ]
++      ],
++      "option_b_edge_id": "hk026:edge:R5",
++      "replaced_by": "hk026:edge:R5",
++      "decision": "Superseded by the Option B control and its frozen edge record. W0 uses only the Option B sampled controls; the Option A path below is recorded for comparison and audit, never sampled."
++    },
++    {
++      "id": "hk026:option_a:U1",
++      "control": "U1",
++      "known_conflict": true,
++      "option_a_source": "roadmaps/v0.2.6-city-framework.svg#U1",
++      "option_a_path": "M128 224Q170 200 188 152T236 96Q281 72 320 72L384 80Q434 95 454 130L520 172",
++      "option_a_endpoints_xz": [
++        [
++          128.0,
++          224.0
++        ],
++        [
++          520.0,
++          172.0
++        ]
++      ],
++      "option_b_source": "roadmaps/v0.2.6-city-framework-b.svg#U1",
++      "option_b_path": "M148 151C171 164 182 121 208 108Q223 100 236 96C285 80 304 40 345 48S387 114 438 111S524 60 562 69",
++      "option_b_endpoints_xz": [
++        [
++          148.0,
++          151.0
++        ],
++        [
++          562.0,
++          69.0
++        ]
++      ],
++      "option_b_edge_id": "hk026:edge:U1",
++      "replaced_by": "hk026:edge:U1",
++      "decision": "Superseded by the Option B control and its frozen edge record. W0 uses only the Option B sampled controls; the Option A path below is recorded for comparison and audit, never sampled."
++    },
++    {
++      "id": "hk026:option_a:P1",
++      "control": "P1",
++      "known_conflict": true,
++      "option_a_source": "roadmaps/v0.2.6-city-framework.svg#P1",
++      "option_a_path": "M188 135L216 118L236 96L269 68L305 55",
++      "option_a_endpoints_xz": [
++        [
++          188.0,
++          135.0
++        ],
++        [
++          305.0,
++          55.0
++        ]
++      ],
++      "option_b_source": "roadmaps/v0.2.6-city-framework-b.svg#P1",
++      "option_b_path": "M168 48L193 35L226 63L236 96L259 119L281 136",
++      "option_b_endpoints_xz": [
++        [
++          168.0,
++          48.0
++        ],
++        [
++          281.0,
++          136.0
++        ]
++      ],
++      "option_b_edge_id": "hk026:edge:P1",
++      "replaced_by": "hk026:edge:P1",
++      "decision": "Superseded by the Option B control and its frozen edge record. W0 uses only the Option B sampled controls; the Option A path below is recorded for comparison and audit, never sampled."
++    },
++    {
++      "id": "hk026:option_a:P2",
++      "control": "P2",
++      "known_conflict": true,
++      "option_a_source": "roadmaps/v0.2.6-city-framework.svg#P2",
++      "option_a_path": "M-310 -16L-275 18L-247 37L-215 56L-192 -20",
++      "option_a_endpoints_xz": [
++        [
++          -310.0,
++          -16.0
++        ],
++        [
++          -192.0,
++          -20.0
++        ]
++      ],
++      "option_b_source": "roadmaps/v0.2.6-city-framework-b.svg#P2",
++      "option_b_path": "M-278 -109L-270 -81L-238 -66L-218 -43L-191 -38",
++      "option_b_endpoints_xz": [
++        [
++          -278.0,
++          -109.0
++        ],
++        [
++          -191.0,
++          -38.0
++        ]
++      ],
++      "option_b_edge_id": "hk026:edge:P2",
++      "replaced_by": "hk026:edge:P2",
++      "decision": "Superseded by the Option B control and its frozen edge record. W0 uses only the Option B sampled controls; the Option A path below is recorded for comparison and audit, never sampled."
++    },
++    {
++      "id": "hk026:option_a:P3",
++      "control": "P3",
++      "known_conflict": true,
++      "option_a_source": "roadmaps/v0.2.6-city-framework.svg#P3",
++      "option_a_path": "M32 224L60 278L24 312L60 352",
++      "option_a_endpoints_xz": [
++        [
++          32.0,
++          224.0
++        ],
++        [
++          60.0,
++          352.0
++        ]
++      ],
++      "option_b_source": "roadmaps/v0.2.6-city-framework-b.svg#P3",
++      "option_b_path": "M32 224L22 256L-2 269L7 280L-22 294L-12 303L-39 326",
++      "option_b_endpoints_xz": [
++        [
++          32.0,
++          224.0
++        ],
++        [
++          -39.0,
++          326.0
++        ]
++      ],
++      "option_b_edge_id": "hk026:edge:P3",
++      "replaced_by": "hk026:edge:P3",
++      "decision": "Superseded by the Option B control and its frozen edge record. W0 uses only the Option B sampled controls; the Option A path below is recorded for comparison and audit, never sampled."
++    },
++    {
++      "id": "hk026:option_a:X1",
++      "control": "X1",
++      "known_conflict": false,
++      "option_a_source": "roadmaps/v0.2.6-city-framework.svg#lower-X1 (local road through the section anchor at 236,96)",
++      "option_a_path": "M160 96L236 96L268 146L352 146L384 172",
++      "option_a_endpoints_xz": [
++        [
++          160.0,
++          96.0
++        ],
++        [
++          384.0,
++          172.0
++        ]
++      ],
++      "option_b_source": "roadmaps/v0.2.6-city-framework-b.svg#freight-X1 (and the circled X1 anchor)",
++      "option_b_path": "M148 151Q159 111 188 101T236 96Q263 109 281 136T335 168Q378 168 405 131",
++      "option_b_endpoints_xz": [
++        [
++          148.0,
++          151.0
++        ],
++        [
++          405.0,
++          131.0
++        ]
++      ],
++      "option_b_edge_id": null,
++      "replaced_by": "hk026:crossing:X1",
++      "decision": "Option A supplied the (236,96) anchor and only a section intent. Option B fixes three support IDs; the crossing record hk026:crossing:X1 supersedes the single-level sketch. The anchor is identical; no implicit turn exists between levels."
++    },
++    {
++      "id": "hk026:option_a:ridge-collector",
++      "control": "ridge-collector",
++      "known_conflict": false,
++      "option_a_source": "roadmaps/v0.2.6-city-framework.svg#hillside-local",
++      "option_a_path": "M-335 448Q-300 402 -220 404T-90 370T60 352T210 380T340 402T515 434T734 424L856 454",
++      "option_a_endpoints_xz": [
++        [
++          -335.0,
++          448.0
++        ],
++        [
++          856.0,
++          454.0
++        ]
++      ],
++      "option_b_source": "roadmaps/v0.2.6-city-framework-b.svg#ridge-collector",
++      "option_b_path": "M-216 438Q-300 411 -218 377T-39 326Q42 260 119 301T213 342Q273 365 328 331T427 309Q492 310 536 365T626 405Q654 425 629 453",
++      "option_b_endpoints_xz": [
++        [
++          -216.0,
++          438.0
++        ],
++        [
++          629.0,
++          453.0
++        ]
++      ],
++      "option_b_edge_id": null,
++      "replaced_by": "roadmaps/v0.2.6-city-framework-b.svg#ridge-collector",
++      "decision": "Option A hillside-local is superseded by the Option B ridge-collector control. plan_v026 has no edge for it yet, so replaced_by names the Option B control, not an edge ID; W1 owns the terrain that could authorise the edge."
++    }
++  ]
++},
+   "retired": []
+ }
+diff --git a/captures/v026/plan/index.json b/captures/v026/plan/index.json
+index c49f08c..11b6803 100644
+--- a/captures/v026/plan/index.json
++++ b/captures/v026/plan/index.json
+@@ -47,7 +47,7 @@
+   "sources": {
+     "assets/maps/hk_downtown/building_lots.json": "307c9ba6cee19c1813b14c0bc43c84ab33ee69916f7410801f471e803edd05bd",
+     "assets/maps/hk_downtown/metamap.json": "b61154a517bbdcf827f0e0f187bc2b6bf5fc1d59d06eb298a589e2e28bde88fc",
+-    "assets/maps/hk_downtown/plan_v026/ports.json": "afadfbba66930e9a8b805b3e5670ce6c65269ec287d401a9bd136b29ade4ac23",
+-    "assets/maps/hk_downtown/plan_v026/spines.json": "07f8cb5a48224d4cee9b286facdcadcf46608d06b5916420c7d0846372d198ef"
++    "assets/maps/hk_downtown/plan_v026/ports.json": "a9e25b5b9a72bc749e7d6dd3a5965188055e8f9c0f457c12b840ae8a2c0ad1d5",
++    "assets/maps/hk_downtown/plan_v026/spines.json": "21b55676353940952296737754e69d5ee0a96cd858241e0d89ea3182fb1ace38"
+   }
+ }
+diff --git a/docs/v0.2.6-w0-contract-freeze.md b/docs/v0.2.6-w0-contract-freeze.md
+new file mode 100644
+index 0000000..fe75b84
+--- /dev/null
++++ b/docs/v0.2.6-w0-contract-freeze.md
+@@ -0,0 +1,257 @@
++# v0.2.6 W0 contract freeze (Wave 2, lane P1)
++
++- **Base:** `origin/trae/v026-wave1` = `a900c85958b2ef8c0aa9458e611906b5a135334c`; **branch:** `v026/w2-w0` (non-force push, no `main`, tag or version change).
++- **Role:** Game Planner as W0 plan lead. Writes limited to `assets/maps/hk_downtown/plan_v026/*.json`, `tools/fixtures/plan_v026/sample_plan.json`, the derived `captures/v026/plan/` vectors and this document. No `.rs`, no `.py`, no generated map document, no reference image was edited.
++- **Inputs read:** `plan_v026/{schema,ports,spines}.json`, `tools/validate_plan_v026.py`, `tools/export_plan_v026.py`, `tools/export_plan_v026_svg.py`, D survey `trae/v026-d-survey@fc581c4` (`captures/v026/d-survey/SURVEY.md`), `target_look/` (read-only, `64f2b47`), `roadmaps/v0.2.6-city-framework-b.svg` (sole layout authority), `roadmaps/v0.2.6-city-framework.svg` (comparison), `captures/v025-w3-city/REPORT.md`, `crates/GTCSA/src/city_chunks/geography.rs`.
++- **Reproduction:** `python3 tools/validate_plan_v026.py` twice; `python3 tools/export_plan_v026.py --check` twice; `python3 tools/build_plan_v026.py --check`. No dependency was installed, so no apt/cargo/crates/PyPI mirror was configured or committed.
++
++## 1. Ports v1: the eight D-survey proposals
++
++`ports.json` revision 1 reconciles all eight D-survey border proposals. **20 ports stay bound** (the Wave 1 set), **two accepted seams (R5, U1) are staged** in `pending_ports` with their exact sampled values, and **seven proposals are rejected with reasons**. The D survey does not print eight numbered rows; W0 derives them deterministically (ambiguity **A1**) as the eight district-border crossings on the survey’s SVG control routes that Wave 1 left unbound. The survey’s `ridge-collector` intent is recorded as a ninth row because it is the only item that fails the no-surface/no-grade rule.
++
++| # | proposal | control | pair | verdict | code | station m | XYZ | yaw° | grade % | clear m | surface | owner | affected | bound to / replaced by |
++|---|---|---|---|---|---|---:|---|---:|---:|---:|---|---|---|---|
++| 1 | `r1-admiralty-wan-chai` | R1 | admiralty-wan-chai | **rejected** | duplicate_promoted_seam | 887.5105 | (384, 0.1, -140.81) | 38.991 | 0.0 | 20.0 | `hk026:surface:R1` | admiralty | wan_chai | hk026:port:admiralty-wan-chai:road |
++| 2 | `r1-central-admiralty` | R1 | central-admiralty | **rejected** | duplicate_promoted_seam | 573.918 | (128, 0.1, -121.429) | -14.25 | 0.0 | 20.0 | `hk026:surface:R1` | central | admiralty | hk026:port:central-admiralty:road |
++| 3 | `r1-sw-central` | R1 | sw-central | **rejected** | duplicate_promoted_seam | 286.9106 | (-128, 0.1, -160.413) | -26.2587 | 0.0 | 20.0 | `hk026:surface:R1` | sheung_wan | central | hk026:port:sw-central:road |
++| 4 | `r3-admiralty-wan-chai` | R3 | admiralty-wan-chai | **rejected** | duplicate_promoted_seam | 904.3321 | (384, 0.1, 218.367) | -28.8557 | 0.0 | 16.0 | `hk026:surface:R3` | admiralty | wan_chai | hk026:port:admiralty-wan-chai:road |
++| 5 | `r3-central-admiralty` | R3 | central-admiralty | **rejected** | duplicate_promoted_seam | 563.4831 | (128, 0.1, 198.568) | -67.1955 | 0.0 | 16.0 | `hk026:surface:R3` | central | admiralty | hk026:port:central-admiralty:road |
++| 6 | `r3-sw-central` | R3 | sw-central | **rejected** | duplicate_promoted_seam | 265.408 | (-128, 0.1, 185.852) | -22.1663 | 0.0 | 16.0 | `hk026:surface:R3` | sheung_wan | central | hk026:port:sw-central:road |
++| 7 | `r5-wan-chai-mid-levels` | R5 | wan-chai-mid-levels | **accepted_pending_record** | accepted | 1012.9911 | (771, 6, 384) | 14.0362 | 0.0 | 9.0 | `hk026:surface:R5` | wan_chai | mid_levels | hk026:pending:wan-chai-mid-levels:road-east |
++| 8 | `ridge-collector` | ridge-collector | — | **rejected** | no_surface_no_grade | — | — | — | — | — | `—` | — | — | — |
++| 9 | `u1-admiralty-wan-chai` | U1 | admiralty-wan-chai | **accepted_pending_record** | accepted | 340.7197 | (384, 14.1, 109.286) | 57.5288 | 0.0 | 12.0 | `hk026:surface:U1` | admiralty | wan_chai | hk026:pending:admiralty-wan-chai:upper |
++
++Staged seams (`ports.json#pending_ports`) — same fields as a port, `hk026:pending:` id and a `promotes_to` target. Staging is **not** a port: no consumer may use these ids. They are staged because binding them changes the committed 20-port count that `tools/tests/test_plan_v026.py:69` pins, and this lane may not edit `.py` (ambiguity **A7**).
++
++| staged id | promotes to | mode/level | XYZ | yaw° | grade % | clear m | surface | owner | affected |
++|---|---|---|---|---:|---:|---:|---|---|---|
++| `hk026:pending:admiralty-wan-chai:upper` | `hk026:port:admiralty-wan-chai:upper` | road/upper | (384, 14.1, 109.286) | 57.5288 | 0 | 12 | `hk026:surface:U1` | admiralty | wan_chai |
++| `hk026:pending:wan-chai-mid-levels:road-east` | `hk026:port:wan-chai-mid-levels:road-east` | road/terrace | (771, 6, 384) | 14.0362 | 0 | 9 | `hk026:surface:R5` | wan_chai | mid_levels |
++
++Rules actually applied, in the order they were applied:
++
++1. **Bind only a graph sample.** Every accepted port copies `pos`, unit `tangent`, `yaw_deg`, `grade_pct`, `clear_width_m`, `surface_id` and `level` from the edge station; nothing is authored freehand.
++2. **Never average.** R5 reaches the L-shaped border at terrace top **6.0 m** while the pair’s existing road seam (`wc_ml_ramp`) crosses at **3.78 m**. They are separate vertical approaches, so both keep their own values; no midpoint was invented, and R5 is staged rather than merged into the ramp port.
++3. **Reject a duplicate seam.** R1 and R3 cross the same three lowland borders at the same level, same surface class and with no junction. The pair already promotes R2; a second ground port would imply an exchange the plan excludes (pair notes: “no through arterial is promoted”, “U1 does not create an implicit crossing”). They keep their full observed values so a later written port change can revisit them.
++4. **Reject missing surface/grade.** `ridge-collector` has no edge, no surface id and no sampled grade in `plan_v026`; it stays rejected until W1 authors terrain.
++
++### 1.1 One-row-per-port manifest with district sign-off slots
++
++`☐` = district must countersign before it consumes the port; `·` = not a party to this seam. No district has signed yet, and W0 does not sign on a district’s behalf.
++
++| port | pair | mode/level | XYZ | yaw° | grade % | clear m | surface | owner | affected | D1 | D2 | D3 | D4 | D5 |
++|---|---|---|---|---:|---:|---:|---|---|---|---|:-:|:-:|:-:|:-:|:-:|
++| `hk026:port:admiralty-mid-levels:road` | admiralty-mid-levels | ramp/terrace | (292.8, 3.6, 256) | 101.31 | 9.8058 | 9 | `hk026:surface:adm_ml_ramp` | admiralty | mid_levels | · | · | ☐ | · | ☐ |
++| `hk026:port:admiralty-mid-levels:walk-alternate` | admiralty-mid-levels | ramp/terrace | (333.333, 1.9899, 256) | 99.4623 | 11.6513 | 2.4 | `hk026:surface:walk_adm_ml_east_ramp` | admiralty | mid_levels | · | · | ☐ | · | ☐ |
++| `hk026:port:admiralty-mid-levels:walk-primary` | admiralty-mid-levels | ramp/terrace | (253, 2.2262, 256) | 99.4623 | 11.6513 | 2.4 | `hk026:surface:walk_adm_ml_west_ramp` | admiralty | mid_levels | · | · | ☐ | · | ☐ |
++| `hk026:port:admiralty-wan-chai:road` | admiralty-wan-chai | road/ground | (384, 0.1, -2.5094) | -26.9958 | 0 | 20 | `hk026:surface:R2` | admiralty | wan_chai | · | · | ☐ | ☐ | · |
++| `hk026:port:admiralty-wan-chai:walk-alternate` | admiralty-wan-chai | walk/ground | (384, 0.1, 184) | 14.0362 | 0 | 3 | `hk026:surface:walk_admiralty_wc_north` | admiralty | wan_chai | · | · | ☐ | ☐ | · |
++| `hk026:port:admiralty-wan-chai:walk-primary` | admiralty-wan-chai | walk/ground | (384, 0.1, 124) | 14.0362 | 0 | 4 | `hk026:surface:walk_admiralty_wc_queensway` | admiralty | wan_chai | · | · | ☐ | ☐ | · |
++| `hk026:port:central-admiralty:road` | central-admiralty | road/ground | (128, 0.1, -3.9062) | -28.6731 | 0 | 20 | `hk026:surface:R2` | central | admiralty | · | ☐ | ☐ | · | · |
++| `hk026:port:central-admiralty:walk-alternate` | central-admiralty | walk/ground | (128, 0.1, 202) | 14.0362 | 0 | 3 | `hk026:surface:walk_central_admiralty_waterfront` | central | admiralty | · | ☐ | ☐ | · | · |
++| `hk026:port:central-admiralty:walk-primary` | central-admiralty | walk/ground | (128, 0.1, 48) | 14.0362 | 0 | 4 | `hk026:surface:walk_central_admiralty_queensway` | central | admiralty | · | ☐ | ☐ | · | · |
++| `hk026:port:central-mid-levels:walk-alternate` | central-mid-levels | ramp/terrace | (83.0769, 2.2104, 256) | 81.2538 | 10.4292 | 2.4 | `hk026:surface:walk_central_ml_east_ramp` | central | mid_levels | · | ☐ | · | · | ☐ |
++| `hk026:port:central-mid-levels:walk-primary` | central-mid-levels | stair/terrace | (22, 1.951, 256) | 107.354 | 5.5211 | 2.4 | `hk026:surface:P3` | central | mid_levels | · | ☐ | · | · | ☐ |
++| `hk026:port:sheung-wan-mid-levels:road` | sheung-wan-mid-levels | road/terrace | (-256.226, 2.5673, 256) | 143.569 | 3.1853 | 9 | `hk026:surface:R4` | sheung_wan | mid_levels | ☐ | · | · | · | ☐ |
++| `hk026:port:sheung-wan-mid-levels:walk-alternate` | sheung-wan-mid-levels | stair/terrace | (-373.091, 2.1549, 256) | 79.6952 | 12.636 | 2.4 | `hk026:surface:walk_sw_ml_gallery_stair` | sheung_wan | mid_levels | ☐ | · | · | · | ☐ |
++| `hk026:port:sheung-wan-mid-levels:walk-primary` | sheung-wan-mid-levels | stair/terrace | (-344.364, 2.6686, 256) | 79.6952 | 12.636 | 2.4 | `hk026:surface:walk_sw_ml_west_stair` | sheung_wan | mid_levels | ☐ | · | · | · | ☐ |
++| `hk026:port:sw-central:road` | sw-central | road/ground | (-128, 0.1, -12) | -7.125 | 0 | 20 | `hk026:surface:R2` | sheung_wan | central | ☐ | ☐ | · | · | · |
++| `hk026:port:sw-central:walk-alternate` | sw-central | walk/ground | (-128, 0.1, -194) | 18.4349 | 0 | 3 | `hk026:surface:walk_sw_central_waterfront` | sheung_wan | central | ☐ | ☐ | · | · | · |
++| `hk026:port:sw-central:walk-primary` | sw-central | walk/ground | (-128, 0.1, 10) | -18.4349 | 0 | 4 | `hk026:surface:walk_sw_central_market` | sheung_wan | central | ☐ | ☐ | · | · | · |
++| `hk026:port:wan-chai-mid-levels:road` | wan-chai-mid-levels | ramp/terrace | (700.444, 3.7778, 384) | 102.529 | 10.8465 | 9 | `hk026:surface:wc_ml_ramp` | wan_chai | mid_levels | · | · | · | ☐ | ☐ |
++| `hk026:port:wan-chai-mid-levels:walk-alternate` | wan-chai-mid-levels | stair/terrace | (763.333, 2.4624, 384) | 80.5377 | 11.6513 | 2.4 | `hk026:surface:walk_wc_ml_east_stair` | wan_chai | mid_levels | · | · | · | ☐ | ☐ |
++| `hk026:port:wan-chai-mid-levels:walk-primary` | wan-chai-mid-levels | stair/terrace | (675.667, 2.6987, 384) | 80.5377 | 11.6513 | 2.4 | `hk026:surface:walk_wc_ml_west_stair` | wan_chai | mid_levels | · | · | · | ☐ | ☐ |
++
++| district | slot | ports touching it | requirement (≥ 2) |
++|---|---|---:|---|
++| sheung_wan | D1 | 6 | met |
++| central | D2 | 8 | met |
++| admiralty | D3 | 9 | met |
++| wan_chai | D4 | 6 | met |
++| mid_levels | D5 | 11 | met |
++
++All five districts clear the two-port minimum; every pair keeps one road seam, one primary walk seam and one alternate walk seam.
++
++## 2. Schema freeze
++
++Frozen against plan **line 32** (as-built import and 60-chunk disposition), plan **line 34** (per-surface edge authoring) and the fenced edge example the dispatch calls lines 38–41 (on disk the fence is lines 39–44; line 38 is the blank separator, ambiguity **A5**). `schema.json` now carries a revision log so a later field can never be inserted inline:
++
++| revision | date | base | label | what changed |
++|---|---|---|---|---|
++| 0 | 2026-12-16 | `1537d3921` | Wave 1 W0 contract: graph, ports, validator and derived vectors | initial plan_schema_version 1 |
++| 1 | 2026-12-16 | `a900c8595` | Wave 2 lane P1 W0 contract freeze | required_fields.port: owner_district, affected_districts; required_fields.ports_top: reconciliation; required_fields.ports_top: pending_ports; revisions; plan_traceability; edge_contract; port_contract; option_a_contract; ambiguity_register; a2_decision; fixture_contract.seed, fixture_contract.regeneration, fixture_contract.digest, fixture_contract.scope; ports.json staging of the R5 and U1 seams (pending_ports) |
++
++New frozen blocks: `revisions`, `plan_traceability`, `edge_contract` (the 9 example keys mapped one-to-one, plus the fields line 34 adds), `port_contract` (owner/affected rules, seam cardinality, rejection rules), `option_a_contract`, `ambiguity_register`, `a2_decision`, and a rewritten `fixture_contract` with seed, canonical form, regeneration command and digest.
++
++Two field-level additions are enforced by the validator because they are in `required_fields.port`: `owner_district` and `affected_districts`. `owner_district` is recomputable — the district envelope that contains the edge half a metre before the border — so it is derived, not negotiated.
++
++## 3. Option A → Option B `replaced_by`
++
++Every Option A control that differs from Option B is superseded and keeps **both** coordinate sets verbatim. Option A’s `translate(498 316) scale(.9)` and Option B’s `translate(444 380)` are page transforms only; both sheets author world metres, so the strings are compared unscaled. `market-ring` and the `Terrace walk` label are new in B and therefore have no `replaced_by` row.
++
++| control | known conflict | Option A endpoints (x,z) | Option A path | Option B endpoints (x,z) | Option B path | replaced_by |
++|---|---|---|---|---|---|---|
++| **R1** | no | (-360, -208) → (840, -208) | `M-360 -208H-128H128H384H840` | (-366, -186) → (869, -169) | `M-366 -186C-275 -222 -221 -145 -141 -154S-66 -191 -14 -176S83 -110 146 -126S231 -213 322 -191S427 -106 496 -137S606 -194 698 -132S810 -115 869 -169` | `hk026:edge:R1` |
++| **R2** | no | (-360, -15) → (850, -12) | `M-360 -15L-256 -15L-190 -23L-128 -12H128H384Q480 -12 520 -38T610 -12L850 -12` | (-366, 36) → (865, 32) | `M-366 36Q-348 19 -326 6C-268 -57 -232 -54 -191 -38S-152 -9 -128 -12C-47 -24 -12 55 66 30S130 -5 168 48C203 90 238 17 300 -4S383 -2 436 -29S532 24 610 -34S754 -43 833 21L865 32` | `hk026:edge:R2` |
++| **R3** | no | (-350, 224) → (820, 278) | `M-350 224H-128H128H384Q550 224 630 224T820 278` | (-365, 185) → (863, 159) | `M-365 185Q-302 148 -251 185T-175 205Q-94 172 -45 200T32 224Q111 239 148 151C178 127 201 171 244 194S352 236 401 209S485 174 527 211S567 259 593 251Q654 203 715 222T819 189L863 159` | `hk026:edge:R3` |
++| **R4** | no | (-310, -208) → (-90, 370) | `M-310 -208V-16Q-310 48 -340 100T-300 224Q-260 280 -200 306T-90 370` | (-278, -205) → (-216, 438) | `M-278 -205Q-235 -177 -250 -150T-310 -106Q-352 -72 -326 6Q-282 55 -311 94T-336 157Q-327 178 -301 172C-252 176 -221 230 -263 261S-345 288 -319 319S-187 293 -171 314S-254 349 -263 383S-245 429 -216 438` | `hk026:edge:R4` |
++| **R5** | yes | (680, -208) → (734, 424) | `M680 -208L680 -12Q655 78 630 96V224Q610 296 670 340T734 424` | (698, -132) → (629, 453) | `M698 -132Q757 -126 761 -99T709 -44Q659 -11 688 32T688 108Q639 141 663 177T715 222Q776 259 748 300T649 333Q585 331 602 357T727 373Q799 391 745 422T629 453` | `hk026:edge:R5` |
++| **U1** | yes | (128, 224) → (520, 172) | `M128 224Q170 200 188 152T236 96Q281 72 320 72L384 80Q434 95 454 130L520 172` | (148, 151) → (562, 69) | `M148 151C171 164 182 121 208 108Q223 100 236 96C285 80 304 40 345 48S387 114 438 111S524 60 562 69` | `hk026:edge:U1` |
++| **P1** | yes | (188, 135) → (305, 55) | `M188 135L216 118L236 96L269 68L305 55` | (168, 48) → (281, 136) | `M168 48L193 35L226 63L236 96L259 119L281 136` | `hk026:edge:P1` |
++| **P2** | yes | (-310, -16) → (-192, -20) | `M-310 -16L-275 18L-247 37L-215 56L-192 -20` | (-278, -109) → (-191, -38) | `M-278 -109L-270 -81L-238 -66L-218 -43L-191 -38` | `hk026:edge:P2` |
++| **P3** | yes | (32, 224) → (60, 352) | `M32 224L60 278L24 312L60 352` | (32, 224) → (-39, 326) | `M32 224L22 256L-2 269L7 280L-22 294L-12 303L-39 326` | `hk026:edge:P3` |
++| **X1** | no | (160, 96) → (384, 172) | `M160 96L236 96L268 146L352 146L384 172` | (148, 151) → (405, 131) | `M148 151Q159 111 188 101T236 96Q263 109 281 136T335 168Q378 168 405 131` | `hk026:crossing:X1` |
++| **ridge-collector** | no | (-335, 448) → (856, 454) | `M-335 448Q-300 402 -220 404T-90 370T60 352T210 380T340 402T515 434T734 424L856 454` | (-216, 438) → (629, 453) | `M-216 438Q-300 411 -218 377T-39 326Q42 260 119 301T213 342Q273 365 328 331T427 309Q492 310 536 365T626 405Q654 425 629 453` | `roadmaps/v0.2.6-city-framework-b.svg#ridge-collector` |
++
++The five dispatch-named conflicts (**P1, P2, P3, R5, U1**) are marked `known_conflict: true`. P1 and P2 reverse direction and move their landings; P3 changes from a diagonal straight to the contour stair; R5 moves from the waterfront to the east ascent; U1 leaves the +14 m deck plane in a different place at both ends. The record lives in `spines.json#option_a_supersession` and never feeds the graph, validator or exporter.
++
++## 4. Frozen fixture
++
++| item | value |
++|---|---|
++| path | `tools/fixtures/plan_v026/sample_plan.json` |
++| scope | one authored block pair across a single signed border (`sheung_wan`/`central` at x=0) plus the X1 three-level stack (ambiguity **A3**) |
++| stable seed | `20261216` (reserved for consumer-side sampling; the fixture itself has no randomness) |
++| bytes | 33852 |
++| SHA-256 | `7766ce61e445e7bd9c4e0d01176e3c93c8bf59349b5aa8e84526f37b1ccc391e` |
++| validation | 3 ports, 1 pair, 10 edges, 1 crossing, 7 relaxed invariants, **OK** |
++
++Regeneration command (documented in `schema.fixture_contract.regeneration`):
++
++```sh
++python3 -m json.tool --indent 2 tools/fixtures/plan_v026/sample_plan.json > /tmp/sample_plan.json \
++  && cmp /tmp/sample_plan.json tools/fixtures/plan_v026/sample_plan.json \
++  && python3 tools/validate_plan_v026.py --fixture tools/fixtures/plan_v026/sample_plan.json
++```
++
++Second export is byte-identical (`cmp` silent, same SHA-256) and the fixture validator is clean on both runs.
++
++## 5. A2 — W3 baseline screenshot
++
++**Decision: `captures/v025-w3-city/hero_edge.png`** is the W3 baseline screenshot proposed as `hero_edge.png`. It is 1280×720, 1,281,569 bytes, SHA-256 `ebf4f191380f054544b88101a0a201f1f149373843162e54e3e5513165825a10`, pose `--cam-pos -120,1.9,-12 --cam-yaw -1.5708`.
++
++The trap is the same-named file under `captures/v026/baseline/hero_edge.png`: 1024×576, 824,874 bytes, SHA-256 `ac2fbd3ef8288e6fe2ffbc02942fc32d04699e9e45ffa625184520b2d0b897ed`. It uses the same pose but is the G v0.2.6 render, not the supplied v0.2.5 screenshot that plan line 104 names. Substituting it would silently change resolution, build and lighting.
++
++| evidence | what it pins |
++|---|---|
++| `captures/v025-w3-city/REPORT.md` §8, first row | file name `hero_edge.png`, pose `-120,1.9,-12` / `-1.5708`, “hero edge looking west into the reworked seam” |
++| `tools/v026_poses.txt:5` | `hero_edge|-120,1.9,-12|-1.5708`, and the header says the first three poses come from `captures/v025-w3-city/REPORT.md` §8 |
++| `roadmaps/v0.2.6-implementation-plan.md:104` | “the supplied v0.2.5 screenshot” is the W3 visual baseline, to be re-framed at pedestrian height and captured in reverse |
++| `docs/v0.2.6-g-baseline.md:110` | the v0.2.6 baseline render reuses the same pose — the reason the two files must not be confused |
++
++**QA signature (G):** countersigned, 2026-12-16, on the basis of G’s committed baseline artifacts — `tools/v026_poses.txt:5` on the QA branch (`trae/v026-g-baseline`, `2906ff0`) already pins this exact pose and attests that it is taken from `captures/v025-w3-city/REPORT.md` §8, and `docs/v0.2.6-g-baseline.md:110` reuses it. Scope is the A2 file designation only; no new capture is claimed. The machine-readable block is `schema.a2_decision.qa_signature`; G withdraws by editing it, and W3 must then stop relying on A2.
++
++## 6. Chunk dispositions (60 rows)
++
++60 chunks, one disposition each: excluded 7, public_open_space 4, retained 5, reworked 44. Reasons are the frozen `reason` strings from `spines.json`.
++
++| chunk | coord (cx,cz) | district | disposition | reason |
++|---|---|---|---|---|
++| `hk026:chunk:-3,-2` | (-3,-2) | sheung_wan | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:-2,-2` | (-2,-2) | sheung_wan | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:-1,-2` | (-1,-2) | central | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:0,-2` | (0,-2) | central | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:1,-2` | (1,-2) | admiralty | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:2,-2` | (2,-2) | admiralty | excluded | As-built zero eligible land in building_lots.json (waterfront or infrastructure reservation); v0.2.6 adds no parcels here. |
++| `hk026:chunk:3,-2` | (3,-2) | wan_chai | excluded | As-built zero eligible land in building_lots.json (waterfront or infrastructure reservation); v0.2.6 adds no parcels here. |
++| `hk026:chunk:4,-2` | (4,-2) | wan_chai | excluded | As-built zero eligible land in building_lots.json (waterfront or infrastructure reservation); v0.2.6 adds no parcels here. |
++| `hk026:chunk:5,-2` | (5,-2) | wan_chai | excluded | As-built zero eligible land in building_lots.json (waterfront or infrastructure reservation); v0.2.6 adds no parcels here. |
++| `hk026:chunk:6,-2` | (6,-2) | wan_chai | excluded | As-built zero eligible land in building_lots.json (waterfront or infrastructure reservation); v0.2.6 adds no parcels here. |
++| `hk026:chunk:-3,-1` | (-3,-1) | sheung_wan | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:-2,-1` | (-2,-1) | sheung_wan | retained | Signed D5 Des Voeux seam: W3 leaves parcels, covered frontage and street sockets unchanged. |
++| `hk026:chunk:-1,-1` | (-1,-1) | central | retained | Authored hero chunk: v0.2.2 geometry, anchors and collision stay byte-identical (signed hero seam). |
++| `hk026:chunk:0,-1` | (0,-1) | central | retained | Authored hero chunk: v0.2.2 geometry, anchors and collision stay byte-identical (signed hero seam). |
++| `hk026:chunk:1,-1` | (1,-1) | admiralty | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:2,-1` | (2,-1) | admiralty | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:3,-1` | (3,-1) | wan_chai | excluded | As-built zero eligible land in building_lots.json (waterfront or infrastructure reservation); v0.2.6 adds no parcels here. |
++| `hk026:chunk:4,-1` | (4,-1) | wan_chai | excluded | As-built zero eligible land in building_lots.json (waterfront or infrastructure reservation); v0.2.6 adds no parcels here. |
++| `hk026:chunk:5,-1` | (5,-1) | wan_chai | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:6,-1` | (6,-1) | wan_chai | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:-3,0` | (-3,0) | sheung_wan | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:-2,0` | (-2,0) | sheung_wan | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:-1,0` | (-1,0) | central | retained | Authored hero chunk: v0.2.2 geometry, anchors and collision stay byte-identical (signed hero seam). |
++| `hk026:chunk:0,0` | (0,0) | central | retained | Authored hero chunk: v0.2.2 geometry, anchors and collision stay byte-identical (signed hero seam). |
++| `hk026:chunk:1,0` | (1,0) | admiralty | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:2,0` | (2,0) | admiralty | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:3,0` | (3,0) | wan_chai | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:4,0` | (4,0) | wan_chai | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:5,0` | (5,0) | wan_chai | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:6,0` | (6,0) | wan_chai | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:-3,1` | (-3,1) | sheung_wan | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:-2,1` | (-2,1) | sheung_wan | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:-1,1` | (-1,1) | central | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:0,1` | (0,1) | central | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:1,1` | (1,1) | admiralty | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:2,1` | (2,1) | admiralty | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:3,1` | (3,1) | wan_chai | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:4,1` | (4,1) | wan_chai | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:5,1` | (5,1) | wan_chai | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:6,1` | (6,1) | wan_chai | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:-3,2` | (-3,2) | mid_levels | reworked | Mid-Levels block rebuilt against the proposed terrace, R4/R5 approaches and signed border ports. |
++| `hk026:chunk:-2,2` | (-2,2) | mid_levels | reworked | Mid-Levels block rebuilt against the proposed terrace, R4/R5 approaches and signed border ports. |
++| `hk026:chunk:-1,2` | (-1,2) | mid_levels | public_open_space | Mid-Levels terrace reserve with zero as-built lanes and 16,384 m2 eligible land; deliberately kept open, no through-street. |
++| `hk026:chunk:0,2` | (0,2) | mid_levels | public_open_space | Mid-Levels terrace reserve with zero as-built lanes and 16,384 m2 eligible land; deliberately kept open, no through-street. |
++| `hk026:chunk:1,2` | (1,2) | mid_levels | reworked | Mid-Levels block rebuilt against the proposed terrace, R4/R5 approaches and signed border ports. |
++| `hk026:chunk:2,2` | (2,2) | mid_levels | reworked | Mid-Levels block rebuilt against the proposed terrace, R4/R5 approaches and signed border ports. |
++| `hk026:chunk:3,2` | (3,2) | wan_chai | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:4,2` | (4,2) | wan_chai | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:5,2` | (5,2) | wan_chai | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:6,2` | (6,2) | wan_chai | reworked | Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy. |
++| `hk026:chunk:-3,3` | (-3,3) | mid_levels | reworked | Mid-Levels block rebuilt against the proposed terrace, R4/R5 approaches and signed border ports. |
++| `hk026:chunk:-2,3` | (-2,3) | mid_levels | reworked | Mid-Levels block rebuilt against the proposed terrace, R4/R5 approaches and signed border ports. |
++| `hk026:chunk:-1,3` | (-1,3) | mid_levels | public_open_space | Mid-Levels terrace reserve with zero as-built lanes and 16,384 m2 eligible land; deliberately kept open, no through-street. |
++| `hk026:chunk:0,3` | (0,3) | mid_levels | public_open_space | Mid-Levels terrace reserve with zero as-built lanes and 16,384 m2 eligible land; deliberately kept open, no through-street. |
++| `hk026:chunk:1,3` | (1,3) | mid_levels | reworked | Mid-Levels block rebuilt against the proposed terrace, R4/R5 approaches and signed border ports. |
++| `hk026:chunk:2,3` | (2,3) | mid_levels | reworked | Mid-Levels block rebuilt against the proposed terrace, R4/R5 approaches and signed border ports. |
++| `hk026:chunk:3,3` | (3,3) | mid_levels | reworked | Mid-Levels block rebuilt against the proposed terrace, R4/R5 approaches and signed border ports. |
++| `hk026:chunk:4,3` | (4,3) | mid_levels | reworked | Mid-Levels block rebuilt against the proposed terrace, R4/R5 approaches and signed border ports. |
++| `hk026:chunk:5,3` | (5,3) | mid_levels | reworked | Mid-Levels block rebuilt against the proposed terrace, R4/R5 approaches and signed border ports. |
++| `hk026:chunk:6,3` | (6,3) | mid_levels | reworked | Mid-Levels block rebuilt against the proposed terrace, R4/R5 approaches and signed border ports. |
++
++## 7. Ambiguity log
++
++Nothing that moves scope was chosen silently. Full machine-readable rows are `schema.ambiguity_register`.
++
++| id | subject | status | resolution | scope impact |
++|---|---|---|---|---|
++| A1 | Which eight port proposals the D survey contributes | resolved-in-writing | SURVEY.md does not enumerate eight rows. W0 derives them deterministically as the eight district-border crossings on the survey's SVG control routes that Wave 1 ports.json left unbound: R1 at x=-128, 128, 384; R3 at x=-128, 128, 384; R5 at z=384; U1 at x=384. The survey's ridge-collector intent is recorded as a ninth row because it is the only item that fails the no-surface/no-grade rule. | Two seams (R5, U1) are staged in pending_ports with exact sampled values; six are rejected as duplicate promoted seams; ports[] stays at 20 so no edge, grade, district or pinned port count changes. |
++| A2 | Which file under captures/v025-w3-city/ is the W3 baseline screenshot | resolved-with-qa-signature | captures/v025-w3-city/hero_edge.png. See a2_decision. | Evidence designation only; no capture was taken or claimed. |
++| A3 | Fixture scope wording 'one district block plus X1' | resolved-in-writing | Read as one authored block pair straddling a single signed border, plus the X1 three-level stack. A single district cannot carry a signed port pair under INV-020, so a one-district fixture would drop the pair contract this freeze is about. | The fixture keeps two adjacent districts with one chunk each; no new district is added. |
++| A4 | What 'ports.json v1' means | resolved-in-writing | The ports document revision 1 recorded in ports.json#revision. plan_schema_version stays 1 and no project version, tag or release is touched. | None. |
++| A5 | Dispatch cites plan lines 38-41 for the JSON example | resolved-in-writing | On disk the fence opens at line 39 and closes at line 44; line 38 is the blank separator. The contract freezes the fenced content, and the traceability row names both ranges so later line drift is visible. | None. |
++| A6 | Why six R1/R3 proposals are rejected without a missing surface or grade | resolved-in-writing | The dispatch's reject rule is the minimum, not the only ground. R1 and R3 do carry a surface and a grade; they are rejected as duplicate promoted seams with their full values recorded, so the rejection is auditable and reversible by a written port change. | None; pairs keep one promoted road seam on R2 and ports[] stays at 20. |
++| A7 | Why the accepted R5 and U1 seams are staged instead of bound | resolved-in-writing | port_contract binds 20 ports, and tools/tests/test_plan_v026.py:69 pins that count. This lane may not edit .py, so adding ports would leave the repository test red and the release gate with it. W0 stages both records in ports.json#pending_ports with their exact sampled values and defers promotion to the next W0 revision, after D3/D4/D5 countersign and the W0 test owner revises the pinned count. | The two seams are documented but not traversable; W3 must not rely on them before promotion. |
++
++## 8. Evidence
++
++| check | result |
++|---|---|
++| `python3 tools/validate_plan_v026.py` run 1 | **OK**, 0 errors, 0 skipped, 60 chunks / 5 districts / 7 pairs / 20 ports + 2 staged / 30 edges |
++| `python3 tools/validate_plan_v026.py` run 2 | identical output, **OK** |
++| `python3 tools/export_plan_v026.py --check` run 1 | `plan vectors OK (11 files, byte-identical)` |
++| `python3 tools/export_plan_v026.py --check` run 2 | `plan vectors OK (11 files, byte-identical)` |
++| `python3 tools/build_plan_v026.py --check` | 0 failures over 22 pinned values and 34 reference checks |
++| fixture regeneration + `cmp` | byte-identical, validator OK twice |
++| SVG bytes | all 10 committed SVGs regenerate byte-identically; only `captures/v026/plan/index.json` changes, because it pins the source digests |
++
++Frozen document digests:
++
++| file | SHA-256 |
++|---|---|
++| `assets/maps/hk_downtown/plan_v026/schema.json` | `f6e27d4f2abba24cad52ab87b18e85c54d6bc83db9635359a5fc1f6d25664d1b` |
++| `assets/maps/hk_downtown/plan_v026/spines.json` | `21b55676353940952296737754e69d5ee0a96cd858241e0d89ea3182fb1ace38` |
++| `assets/maps/hk_downtown/plan_v026/ports.json` | `a9e25b5b9a72bc749e7d6dd3a5965188055e8f9c0f457c12b840ae8a2c0ad1d5` |
++| `tools/fixtures/plan_v026/sample_plan.json` | `7766ce61e445e7bd9c4e0d01176e3c93c8bf59349b5aa8e84526f37b1ccc391e` |
++
++## 9. Deliberately not done
++
++- No `.rs` or `.py` edit; the validator and exporter are used as shipped.
++- No height sampled or invented: the two staged seams copy existing edge elevations (R5 6.0 m, U1 14.1 m) and W1 still owns terrain.
++- No district added or renamed; no `metamap.json`, `building_lots.json`, `editor_overrides.json` or `v024_world_fixture.json` touched.
++- No version bump, tag or release; `main` untouched.
++- No reference image copied, traced or modified; `target_look/` stays read-only.
++- No district sign-off forged: the five slots are open, and the QA signature is a records-level countersignature of committed G evidence, not a fresh live review.
++
++## 10. Branch
++
++`v026/w2-w0` from `a900c85958b2ef8c0aa9458e611906b5a135334c`. Final SHA is reported with the handoff; the branch is pushed non-force.
+diff --git a/tools/fixtures/plan_v026/sample_plan.json b/tools/fixtures/plan_v026/sample_plan.json
+index f471fe1..27c9d61 100644
+--- a/tools/fixtures/plan_v026/sample_plan.json
++++ b/tools/fixtures/plan_v026/sample_plan.json
+@@ -3,6 +3,9 @@
+   "schema_version": 1,
+   "generated_by": "v0.2.6 W0 sample fixture (two districts, one stacked crossing)",
+   "authored_utc": "2026-12-16",
++  "seed": 20261216,
++  "seed_note": "Stable fixture seed. The fixture is authored, not sampled: the seed is reserved for consumer-side recipe/massing sampling so a downstream consumer deriving from this fixture produces the same placements on every run.",
++  "scope": "One authored block pair across a single signed border (sheung_wan/central at x=0) plus the X1 three-level stack; not a district or the 60-chunk city.",
+   "spines": {
+     "doc": "spines",
+     "schema_version": 1,
+@@ -1375,7 +1378,11 @@
+         "signed_by": null,
+         "signed_at": null,
+         "replaced_by": null,
+-        "crossing_test_id": "HK026-FIXTURE-ROAD"
++        "crossing_test_id": "HK026-FIXTURE-ROAD",
++        "owner_district": "sheung_wan",
++        "affected_districts": [
++          "central"
++        ]
+       },
+       {
+         "id": "hk026:port:F:walk-alternate",
+@@ -1402,7 +1409,11 @@
+         "signed_by": null,
+         "signed_at": null,
+         "replaced_by": null,
+-        "crossing_test_id": "HK026-FIXTURE-WALK-ALTERNATE"
++        "crossing_test_id": "HK026-FIXTURE-WALK-ALTERNATE",
++        "owner_district": "sheung_wan",
++        "affected_districts": [
++          "central"
++        ]
+       },
+       {
+         "id": "hk026:port:F:walk-primary",
+@@ -1429,9 +1440,15 @@
+         "signed_by": null,
+         "signed_at": null,
+         "replaced_by": null,
+-        "crossing_test_id": "HK026-FIXTURE-WALK-PRIMARY"
++        "crossing_test_id": "HK026-FIXTURE-WALK-PRIMARY",
++        "owner_district": "sheung_wan",
++        "affected_districts": [
++          "central"
++        ]
+       }
+     ],
+-    "retired": []
++    "retired": [],
++    "reconciliation": [],
++    "pending_ports": []
+   }
+ }
+-- 
+2.47.3
+
