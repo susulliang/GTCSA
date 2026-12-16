@@ -1,0 +1,206 @@
+{
+ "id": "d3_greybox_route",
+ "mode": "mixed",
+ "points_xz": [
+  [
+   236,
+   112
+  ],
+  [
+   236,
+   96
+  ],
+  [
+   281,
+   136
+  ],
+  [
+   300,
+   158
+  ],
+  [
+   168,
+   48
+  ],
+  [
+   154,
+   66
+  ],
+  [
+   236,
+   96
+  ],
+  [
+   300,
+   60
+  ]
+ ],
+ "stations_m": [
+  0.0,
+  16.0,
+  76.2,
+  105.3,
+  277.1,
+  299.9,
+  387.2,
+  460.6
+ ],
+ "levels_m": [
+  0.1,
+  0.1,
+  7.1,
+  0.1,
+  7.1,
+  0.1,
+  7.1,
+  14.1
+ ],
+ "legs": [
+  {
+   "index": 1,
+   "traversal": "walk"
+  },
+  {
+   "index": 2,
+   "traversal": "stair:p1_stair_east"
+  },
+  {
+   "index": 3,
+   "traversal": "walk"
+  },
+  {
+   "index": 4,
+   "traversal": "stair:p1_stair_west"
+  },
+  {
+   "index": 5,
+   "traversal": "walk"
+  },
+  {
+   "index": 6,
+   "traversal": "ramp:u1_ramp_west"
+  },
+  {
+   "index": 7,
+   "traversal": "ramp:u1_ramp_west"
+  }
+ ],
+ "bounds_exempt_indices": [],
+ "station_poses": [
+  {
+   "index": 0,
+   "station_m": 0.0,
+   "cam_pos": [
+    236,
+    1.8,
+    112
+   ],
+   "cam_yaw_rad": 3.1416,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 0.1,
+   "cli": "--cam-pos 236,1.8,112 --cam-yaw 3.1416 --cam-pitch 0"
+  },
+  {
+   "index": 1,
+   "station_m": 16.0,
+   "cam_pos": [
+    236,
+    1.8,
+    96
+   ],
+   "cam_yaw_rad": 0.8442,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 0.1,
+   "cli": "--cam-pos 236,1.8,96 --cam-yaw 0.8442 --cam-pitch 0"
+  },
+  {
+   "index": 2,
+   "station_m": 76.2,
+   "cam_pos": [
+    281,
+    8.8,
+    136
+   ],
+   "cam_yaw_rad": 0.7124,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 7.1,
+   "cli": "--cam-pos 281,8.8,136 --cam-yaw 0.7124 --cam-pitch 0"
+  },
+  {
+   "index": 3,
+   "station_m": 105.3,
+   "cam_pos": [
+    300,
+    1.8,
+    158
+   ],
+   "cam_yaw_rad": -2.2655,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 0.1,
+   "cli": "--cam-pos 300,1.8,158 --cam-yaw -2.2655 --cam-pitch 0"
+  },
+  {
+   "index": 4,
+   "station_m": 277.1,
+   "cam_pos": [
+    168,
+    8.8,
+    48
+   ],
+   "cam_yaw_rad": -0.661,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 7.1,
+   "cli": "--cam-pos 168,8.8,48 --cam-yaw -0.6610 --cam-pitch 0"
+  },
+  {
+   "index": 5,
+   "station_m": 299.9,
+   "cam_pos": [
+    154,
+    1.8,
+    66
+   ],
+   "cam_yaw_rad": 1.2201,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 0.1,
+   "cli": "--cam-pos 154,1.8,66 --cam-yaw 1.2201 --cam-pitch 0"
+  },
+  {
+   "index": 6,
+   "station_m": 387.2,
+   "cam_pos": [
+    236,
+    8.8,
+    96
+   ],
+   "cam_yaw_rad": 2.0832,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 7.1,
+   "cli": "--cam-pos 236,8.8,96 --cam-yaw 2.0832 --cam-pitch 0"
+  },
+  {
+   "index": 7,
+   "station_m": 460.6,
+   "cam_pos": [
+    300,
+    15.8,
+    60
+   ],
+   "cam_yaw_rad": 2.0832,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 14.1,
+   "cli": "--cam-pos 300,15.8,60 --cam-yaw 2.0832 --cam-pitch 0"
+  }
+ ],
+ "notes": "Lower X1 crossing -> P1 arcade -> east stair -> x1_freight -> west stair -> P1 -> U1 landing. Walk the lower route and drive U1 separately.",
+ "capture": "route_capture.svg",
+ "capture_png": "route_capture.png"
+}

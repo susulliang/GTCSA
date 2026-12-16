@@ -1,0 +1,518 @@
+{
+ "doc": "w0_port_reconciliation",
+ "schema_version": 1,
+ "lane": "P9",
+ "gate": "contract",
+ "base_commit": "5401be0db8f42f17f9483bd250e050bacfb51c34",
+ "authored_utc": "2026-12-16",
+ "source": "assets/maps/hk_downtown/plan_v026/ports.json#reconciliation (captures/v026/d-survey/SURVEY.md section 5)",
+ "rule": "One row per D-survey border proposal. The eight rows below exclude the ridge-collector intent, which has no surface and no grade and is rejected outright. No proposal is averaged; each row either keeps the promoted seam or stays staged.",
+ "rows": [
+  {
+   "seq": 1,
+   "id": "hk026:proposal:d-survey:r1-admiralty-wan-chai",
+   "control": "R1",
+   "pair_id": "hk026:pair:admiralty-wan-chai",
+   "districts": [
+    "admiralty",
+    "wan_chai"
+   ],
+   "verdict": "rejected",
+   "reject_code": "duplicate_promoted_seam",
+   "reject_reason": "R1 crosses admiralty-wan-chai at grade with the same level, no mode change and no declared junction. The pair already binds one promoted road seam on R2; a second ground port would double-bind the border and imply an exchange the plan excludes.",
+   "accept_reason": null,
+   "port_id": null,
+   "replaced_by": "hk026:port:admiralty-wan-chai:road",
+   "observed": {
+    "edge_id": "hk026:edge:R1",
+    "station_m": 887.5105,
+    "pos": [
+     384.0,
+     0.1,
+     -140.8095
+    ],
+    "tangent": [
+     0.777245,
+     0.0,
+     0.629198
+    ],
+    "yaw_deg": 38.991,
+    "grade_pct": 0.0,
+    "clear_width_m": 20.0,
+    "surface_id": "hk026:surface:R1",
+    "level": "ground",
+    "owner_district": "admiralty",
+    "affected_districts": [
+     "wan_chai"
+    ]
+   },
+   "recomputed": {
+    "pos": [
+     384.0,
+     0.1,
+     -140.8095
+    ],
+    "pos_delta_m": 2.8e-05,
+    "tangent": [
+     0.777245,
+     0.0,
+     0.629198
+    ],
+    "tangent_delta": 0.0,
+    "grade_pct": 0.0,
+    "grade_delta_pct": 0.0,
+    "surface_id": "hk026:surface:R1",
+    "level": "ground",
+    "clear_width_m": 20.0
+   },
+   "matches_freeze": true,
+   "district_recommendation": "keep rejected: the promoted seam on this pair already binds the ground level, and a second at-grade port would imply an exchange the plan excludes"
+  },
+  {
+   "seq": 2,
+   "id": "hk026:proposal:d-survey:r1-central-admiralty",
+   "control": "R1",
+   "pair_id": "hk026:pair:central-admiralty",
+   "districts": [
+    "central",
+    "admiralty"
+   ],
+   "verdict": "rejected",
+   "reject_code": "duplicate_promoted_seam",
+   "reject_reason": "R1 crosses central-admiralty at grade with the same level, no mode change and no declared junction. The pair already binds one promoted road seam on R2; a second ground port would double-bind the border and imply an exchange the plan excludes.",
+   "accept_reason": null,
+   "port_id": null,
+   "replaced_by": "hk026:port:central-admiralty:road",
+   "observed": {
+    "edge_id": "hk026:edge:R1",
+    "station_m": 573.918,
+    "pos": [
+     128.0,
+     0.1,
+     -121.4286
+    ],
+    "tangent": [
+     0.969231,
+     0.0,
+     -0.246154
+    ],
+    "yaw_deg": -14.25,
+    "grade_pct": 0.0,
+    "clear_width_m": 20.0,
+    "surface_id": "hk026:surface:R1",
+    "level": "ground",
+    "owner_district": "central",
+    "affected_districts": [
+     "admiralty"
+    ]
+   },
+   "recomputed": {
+    "pos": [
+     128.0,
+     0.1,
+     -121.4286
+    ],
+    "pos_delta_m": 3.5e-05,
+    "tangent": [
+     0.969231,
+     0.0,
+     -0.246154
+    ],
+    "tangent_delta": 0.0,
+    "grade_pct": 0.0,
+    "grade_delta_pct": 0.0,
+    "surface_id": "hk026:surface:R1",
+    "level": "ground",
+    "clear_width_m": 20.0
+   },
+   "matches_freeze": true,
+   "district_recommendation": "keep rejected: the promoted seam on this pair already binds the ground level, and a second at-grade port would imply an exchange the plan excludes"
+  },
+  {
+   "seq": 3,
+   "id": "hk026:proposal:d-survey:r1-sw-central",
+   "control": "R1",
+   "pair_id": "hk026:pair:sw-central",
+   "districts": [
+    "sheung_wan",
+    "central"
+   ],
+   "verdict": "rejected",
+   "reject_code": "duplicate_promoted_seam",
+   "reject_reason": "R1 crosses sw-central at grade with the same level, no mode change and no declared junction. The pair already binds one promoted road seam on R2; a second ground port would double-bind the border and imply an exchange the plan excludes.",
+   "accept_reason": null,
+   "port_id": null,
+   "replaced_by": "hk026:port:sw-central:road",
+   "observed": {
+    "edge_id": "hk026:edge:R1",
+    "station_m": 286.9106,
+    "pos": [
+     -128.0,
+     0.1,
+     -160.4133
+    ],
+    "tangent": [
+     0.896806,
+     0.0,
+     -0.442424
+    ],
+    "yaw_deg": -26.2587,
+    "grade_pct": 0.0,
+    "clear_width_m": 20.0,
+    "surface_id": "hk026:surface:R1",
+    "level": "ground",
+    "owner_district": "sheung_wan",
+    "affected_districts": [
+     "central"
+    ]
+   },
+   "recomputed": {
+    "pos": [
+     -128.0,
+     0.1,
+     -160.4133
+    ],
+    "pos_delta_m": 4.3e-05,
+    "tangent": [
+     0.896806,
+     0.0,
+     -0.442424
+    ],
+    "tangent_delta": 0.0,
+    "grade_pct": 0.0,
+    "grade_delta_pct": 0.0,
+    "surface_id": "hk026:surface:R1",
+    "level": "ground",
+    "clear_width_m": 20.0
+   },
+   "matches_freeze": true,
+   "district_recommendation": "keep rejected: the promoted seam on this pair already binds the ground level, and a second at-grade port would imply an exchange the plan excludes"
+  },
+  {
+   "seq": 4,
+   "id": "hk026:proposal:d-survey:r3-admiralty-wan-chai",
+   "control": "R3",
+   "pair_id": "hk026:pair:admiralty-wan-chai",
+   "districts": [
+    "admiralty",
+    "wan_chai"
+   ],
+   "verdict": "rejected",
+   "reject_code": "duplicate_promoted_seam",
+   "reject_reason": "R3 crosses admiralty-wan-chai at grade with the same level, no mode change and no declared junction. The pair already binds one promoted road seam on R2; a second ground port would double-bind the border and imply an exchange the plan excludes.",
+   "accept_reason": null,
+   "port_id": null,
+   "replaced_by": "hk026:port:admiralty-wan-chai:road",
+   "observed": {
+    "edge_id": "hk026:edge:R3",
+    "station_m": 904.3321,
+    "pos": [
+     384.0,
+     0.1,
+     218.3673
+    ],
+    "tangent": [
+     0.875838,
+     0.0,
+     -0.482605
+    ],
+    "yaw_deg": -28.8557,
+    "grade_pct": 0.0,
+    "clear_width_m": 16.0,
+    "surface_id": "hk026:surface:R3",
+    "level": "ground",
+    "owner_district": "admiralty",
+    "affected_districts": [
+     "wan_chai"
+    ]
+   },
+   "recomputed": {
+    "pos": [
+     384.0,
+     0.1,
+     218.3674
+    ],
+    "pos_delta_m": 6.3e-05,
+    "tangent": [
+     0.875838,
+     0.0,
+     -0.482605
+    ],
+    "tangent_delta": 0.0,
+    "grade_pct": 0.0,
+    "grade_delta_pct": 0.0,
+    "surface_id": "hk026:surface:R3",
+    "level": "ground",
+    "clear_width_m": 16.0
+   },
+   "matches_freeze": true,
+   "district_recommendation": "keep rejected: the promoted seam on this pair already binds the ground level, and a second at-grade port would imply an exchange the plan excludes"
+  },
+  {
+   "seq": 5,
+   "id": "hk026:proposal:d-survey:r3-central-admiralty",
+   "control": "R3",
+   "pair_id": "hk026:pair:central-admiralty",
+   "districts": [
+    "central",
+    "admiralty"
+   ],
+   "verdict": "rejected",
+   "reject_code": "duplicate_promoted_seam",
+   "reject_reason": "R3 crosses central-admiralty at grade with the same level, no mode change and no declared junction. The pair already binds one promoted road seam on R2; a second ground port would double-bind the border and imply an exchange the plan excludes.",
+   "accept_reason": null,
+   "port_id": null,
+   "replaced_by": "hk026:port:central-admiralty:road",
+   "observed": {
+    "edge_id": "hk026:edge:R3",
+    "station_m": 563.4831,
+    "pos": [
+     128.0,
+     0.1,
+     198.5676
+    ],
+    "tangent": [
+     0.387589,
+     0.0,
+     -0.921832
+    ],
+    "yaw_deg": -67.1955,
+    "grade_pct": 0.0,
+    "clear_width_m": 16.0,
+    "surface_id": "hk026:surface:R3",
+    "level": "ground",
+    "owner_district": "central",
+    "affected_districts": [
+     "admiralty"
+    ]
+   },
+   "recomputed": {
+    "pos": [
+     128.0,
+     0.1,
+     198.5676
+    ],
+    "pos_delta_m": 1.7e-05,
+    "tangent": [
+     0.387589,
+     0.0,
+     -0.921832
+    ],
+    "tangent_delta": 0.0,
+    "grade_pct": 0.0,
+    "grade_delta_pct": 0.0,
+    "surface_id": "hk026:surface:R3",
+    "level": "ground",
+    "clear_width_m": 16.0
+   },
+   "matches_freeze": true,
+   "district_recommendation": "keep rejected: the promoted seam on this pair already binds the ground level, and a second at-grade port would imply an exchange the plan excludes"
+  },
+  {
+   "seq": 6,
+   "id": "hk026:proposal:d-survey:r3-sw-central",
+   "control": "R3",
+   "pair_id": "hk026:pair:sw-central",
+   "districts": [
+    "sheung_wan",
+    "central"
+   ],
+   "verdict": "rejected",
+   "reject_code": "duplicate_promoted_seam",
+   "reject_reason": "R3 crosses sw-central at grade with the same level, no mode change and no declared junction. The pair already binds one promoted road seam on R2; a second ground port would double-bind the border and imply an exchange the plan excludes.",
+   "accept_reason": null,
+   "port_id": null,
+   "replaced_by": "hk026:port:sw-central:road",
+   "observed": {
+    "edge_id": "hk026:edge:R3",
+    "station_m": 265.408,
+    "pos": [
+     -128.0,
+     0.1,
+     185.8519
+    ],
+    "tangent": [
+     0.926092,
+     0.0,
+     -0.377297
+    ],
+    "yaw_deg": -22.1663,
+    "grade_pct": 0.0,
+    "clear_width_m": 16.0,
+    "surface_id": "hk026:surface:R3",
+    "level": "ground",
+    "owner_district": "sheung_wan",
+    "affected_districts": [
+     "central"
+    ]
+   },
+   "recomputed": {
+    "pos": [
+     -128.0,
+     0.1,
+     185.8518
+    ],
+    "pos_delta_m": 5.3e-05,
+    "tangent": [
+     0.926092,
+     0.0,
+     -0.377297
+    ],
+    "tangent_delta": 0.0,
+    "grade_pct": 0.0,
+    "grade_delta_pct": 0.0,
+    "surface_id": "hk026:surface:R3",
+    "level": "ground",
+    "clear_width_m": 16.0
+   },
+   "matches_freeze": true,
+   "district_recommendation": "keep rejected: the promoted seam on this pair already binds the ground level, and a second at-grade port would imply an exchange the plan excludes"
+  },
+  {
+   "seq": 7,
+   "id": "hk026:proposal:d-survey:r5-wan-chai-mid-levels",
+   "control": "R5",
+   "pair_id": "hk026:pair:wan-chai-mid-levels",
+   "districts": [
+    "wan_chai",
+    "mid_levels"
+   ],
+   "verdict": "accepted_pending_record",
+   "reject_code": null,
+   "reject_reason": null,
+   "accept_reason": "R5 reaches the border at terrace top 6.0 m, which no existing port on this pair covers (wc_ml_ramp crosses at 3.78 m). Bound at the graph-sampled station; nothing averaged. Staged in ports.json#pending_ports with the exact sampled values; not added to ports[] in revision 1 because that would change the committed 20-port count the plan test pins and this lane may not edit .py.",
+   "port_id": "hk026:pending:wan-chai-mid-levels:road-east",
+   "replaced_by": null,
+   "observed": {
+    "edge_id": "hk026:edge:R5",
+    "station_m": 1012.9911,
+    "pos": [
+     771.0,
+     6.0,
+     384.0
+    ],
+    "tangent": [
+     0.970143,
+     0.0,
+     0.242536
+    ],
+    "yaw_deg": 14.0362,
+    "grade_pct": 0.0,
+    "clear_width_m": 9.0,
+    "surface_id": "hk026:surface:R5",
+    "level": "terrace",
+    "owner_district": "wan_chai",
+    "affected_districts": [
+     "mid_levels"
+    ]
+   },
+   "recomputed": {
+    "pos": [
+     771.0,
+     6.0,
+     384.0
+    ],
+    "pos_delta_m": 3.9e-05,
+    "tangent": [
+     0.970143,
+     0.0,
+     0.242536
+    ],
+    "tangent_delta": 0.0,
+    "grade_pct": 0.0,
+    "grade_delta_pct": 0.0,
+    "surface_id": "hk026:surface:R5",
+    "level": "terrace",
+    "clear_width_m": 9.0
+   },
+   "matches_freeze": true,
+   "district_recommendation": "leave staged: the district accepts the sampled seam but this lane may not change the committed 20-port count; promote in a later revision with a schema revision row"
+  },
+  {
+   "seq": 8,
+   "id": "hk026:proposal:d-survey:u1-admiralty-wan-chai",
+   "control": "U1",
+   "pair_id": "hk026:pair:admiralty-wan-chai",
+   "districts": [
+    "admiralty",
+    "wan_chai"
+   ],
+   "verdict": "accepted_pending_record",
+   "reject_code": null,
+   "reject_reason": null,
+   "accept_reason": "U1 is the only +14.1 m deck crossing the border and D3 needs its exact seam. Bound at the graph-sampled station; the ground R2 port keeps its own level and surface. Staged in ports.json#pending_ports with the exact sampled values; not added to ports[] in revision 1 because that would change the committed 20-port count the plan test pins and this lane may not edit .py.",
+   "port_id": "hk026:pending:admiralty-wan-chai:upper",
+   "replaced_by": null,
+   "observed": {
+    "edge_id": "hk026:edge:U1",
+    "station_m": 340.7197,
+    "pos": [
+     384.0,
+     14.1,
+     109.2857
+    ],
+    "tangent": [
+     0.536875,
+     0.0,
+     0.843661
+    ],
+    "yaw_deg": 57.5288,
+    "grade_pct": 0.0,
+    "clear_width_m": 12.0,
+    "surface_id": "hk026:surface:U1",
+    "level": "upper",
+    "owner_district": "admiralty",
+    "affected_districts": [
+     "wan_chai"
+    ]
+   },
+   "recomputed": {
+    "pos": [
+     384.0,
+     14.1,
+     109.2857
+    ],
+    "pos_delta_m": 8e-06,
+    "tangent": [
+     0.536875,
+     0.0,
+     0.843661
+    ],
+    "tangent_delta": 0.0,
+    "grade_pct": 0.0,
+    "grade_delta_pct": 0.0,
+    "surface_id": "hk026:surface:U1",
+    "level": "upper",
+    "clear_width_m": 12.0
+   },
+   "matches_freeze": true,
+   "district_recommendation": "leave staged: the district accepts the sampled seam but this lane may not change the committed 20-port count; promote in a later revision with a schema revision row"
+  }
+ ],
+ "summary": {
+  "rows": 8,
+  "rejected_duplicate_promoted_seam": 6,
+  "accepted_pending_record": 2,
+  "recomputed_matches_freeze": 8
+ },
+ "district_requests": [
+  {
+   "district": "mid_levels",
+   "owner": "W1",
+   "kind": "structure",
+   "request": "Extend the D5 retaining wall over leg B: x=384, z[256,384) carries a 5.9 m terrace step with no ml_east_retaining_wall record. hk026:structure:ml_east_retaining_wall covers only leg C (z=384, x[384,896))."
+  },
+  {
+   "district": "mid_levels",
+   "owner": "W0",
+   "kind": "port",
+   "request": "Record or explicitly exclude a port on leg B. No port exists there today, so the leg is a closed terrace edge; state it as such in the next schema revision."
+  },
+  {
+   "district": "central",
+   "owner": "W0",
+   "kind": "port",
+   "request": "Promote hk026:pending:admiralty-wan-chai:upper (U1, +14.1 m) when the 20-port count can be revised; D3 needs the upper seam to bind the X1 landings."
+  }
+ ]
+}

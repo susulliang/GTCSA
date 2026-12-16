@@ -1,0 +1,256 @@
+{
+ "id": "d4_greybox_route",
+ "mode": "mixed",
+ "points_xz": [
+  [
+   562,
+   69
+  ],
+  [
+   600,
+   60
+  ],
+  [
+   650,
+   50
+  ],
+  [
+   716,
+   36
+  ],
+  [
+   650,
+   100
+  ],
+  [
+   620,
+   145
+  ],
+  [
+   640,
+   180
+  ],
+  [
+   715,
+   222
+  ],
+  [
+   680,
+   300
+  ],
+  [
+   676,
+   384
+  ]
+ ],
+ "stations_m": [
+  0.0,
+  39.1,
+  90.1,
+  157.6,
+  249.5,
+  303.6,
+  343.9,
+  429.9,
+  515.4,
+  599.5
+ ],
+ "levels_m": [
+  14.1,
+  10.6,
+  6.1,
+  0.1,
+  0.1,
+  7.0,
+  0.1,
+  0.1,
+  0.1,
+  3.8
+ ],
+ "legs": [
+  {
+   "index": 1,
+   "traversal": "drive:u1_ramp_east"
+  },
+  {
+   "index": 2,
+   "traversal": "drive:u1_ramp_east"
+  },
+  {
+   "index": 3,
+   "traversal": "drive:u1_ramp_east"
+  },
+  {
+   "index": 4,
+   "traversal": "walk:valley_floor"
+  },
+  {
+   "index": 5,
+   "traversal": "stair:valley_link"
+  },
+  {
+   "index": 6,
+   "traversal": "walk"
+  },
+  {
+   "index": 7,
+   "traversal": "walk"
+  },
+  {
+   "index": 8,
+   "traversal": "walk"
+  },
+  {
+   "index": 9,
+   "traversal": "walk"
+  }
+ ],
+ "bounds_exempt_indices": [
+  9
+ ],
+ "station_poses": [
+  {
+   "index": 0,
+   "station_m": 0.0,
+   "cam_pos": [
+    562,
+    15.8,
+    69
+   ],
+   "cam_yaw_rad": 1.8034,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 14.1,
+   "cli": "--cam-pos 562,15.8,69 --cam-yaw 1.8034 --cam-pitch 0"
+  },
+  {
+   "index": 1,
+   "station_m": 39.1,
+   "cam_pos": [
+    600,
+    12.3,
+    60
+   ],
+   "cam_yaw_rad": 1.7682,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 10.6,
+   "cli": "--cam-pos 600,12.3,60 --cam-yaw 1.7682 --cam-pitch 0"
+  },
+  {
+   "index": 2,
+   "station_m": 90.1,
+   "cam_pos": [
+    650,
+    7.8,
+    50
+   ],
+   "cam_yaw_rad": 1.7798,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 6.1,
+   "cli": "--cam-pos 650,7.8,50 --cam-yaw 1.7798 --cam-pitch 0"
+  },
+  {
+   "index": 3,
+   "station_m": 157.6,
+   "cam_pos": [
+    716,
+    1.8,
+    36
+   ],
+   "cam_yaw_rad": -0.8008,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 0.1,
+   "cli": "--cam-pos 716,1.8,36 --cam-yaw -0.8008 --cam-pitch 0"
+  },
+  {
+   "index": 4,
+   "station_m": 249.5,
+   "cam_pos": [
+    650,
+    1.8,
+    100
+   ],
+   "cam_yaw_rad": -0.588,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 0.1,
+   "cli": "--cam-pos 650,1.8,100 --cam-yaw -0.5880 --cam-pitch 0"
+  },
+  {
+   "index": 5,
+   "station_m": 303.6,
+   "cam_pos": [
+    620,
+    8.7,
+    145
+   ],
+   "cam_yaw_rad": 0.5191,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 7.0,
+   "cli": "--cam-pos 620,8.7,145 --cam-yaw 0.5191 --cam-pitch 0"
+  },
+  {
+   "index": 6,
+   "station_m": 343.9,
+   "cam_pos": [
+    640,
+    1.8,
+    180
+   ],
+   "cam_yaw_rad": 1.0603,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 0.1,
+   "cli": "--cam-pos 640,1.8,180 --cam-yaw 1.0603 --cam-pitch 0"
+  },
+  {
+   "index": 7,
+   "station_m": 429.9,
+   "cam_pos": [
+    715,
+    1.8,
+    222
+   ],
+   "cam_yaw_rad": -0.4218,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 0.1,
+   "cli": "--cam-pos 715,1.8,222 --cam-yaw -0.4218 --cam-pitch 0"
+  },
+  {
+   "index": 8,
+   "station_m": 515.4,
+   "cam_pos": [
+    680,
+    1.8,
+    300
+   ],
+   "cam_yaw_rad": -0.0476,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 0.1,
+   "cli": "--cam-pos 680,1.8,300 --cam-yaw -0.0476 --cam-pitch 0"
+  },
+  {
+   "index": 9,
+   "station_m": 599.5,
+   "cam_pos": [
+    676,
+    5.5,
+    384
+   ],
+   "cam_yaw_rad": -0.0476,
+   "cam_pitch_rad": 0.0,
+   "fov_deg": 70.0,
+   "level_m": 3.8,
+   "cli": "--cam-pos 676,5.5,384 --cam-yaw -0.0476 --cam-pitch 0"
+  }
+ ],
+ "notes": "Drive U1 east approach down u1_ramp_east; walk the skewed link at +7 m over the valley lane; cross underneath at grade; continue to the wan-chai/mid-levels road port.",
+ "capture": "route_capture.svg",
+ "capture_png": "route_capture.png"
+}
