@@ -1,0 +1,1732 @@
+From fe58a233fbf266032f8117ecae9027dc576f4fe8 Mon Sep 17 00:00:00 2001
+From: GTCSA Build & Release <build-release@gtcsa.local>
+Date: Wed, 16 Dec 2026 20:01:37 +0800
+Subject: [PATCH] Gate every v0.2.6 plan command behind one command per tier
+
+Section 7 of roadmaps/v0.2.6-implementation-plan.md is now runnable: the cheap
+commands stay in the iteration loop and the expensive ones plus the two
+extension gates live in the release gate.
+
+- gate_quick.sh runs the section 7 static checks first (metamap --check,
+  chunks --check, validate_plan_v026.py, export_plan_v026_svg.py --check,
+  cargo fmt) and the three plan bin filters (city_chunks::, metamap::,
+  lane_graph::) as manifest rows. It counts ignored tests and
+  environment-skipped tests separately, so neither is ever reported as passed.
+- gate_full.sh is the single release command: all of section 7 (including the
+  tools unittest suite, cargo test --workspace, --all-targets and the locked
+  release build), the double offline regeneration, the packaged run and a
+  fresh-checkout run, with a PASS/FAIL/SKIP ledger. It asserts the live suite
+  totals (689 passing, 7 ignored, 696 discovered) and fails if a test
+  disappears or a new #[ignore] appears.
+- gate_release.sh becomes a thin alias of gate_full.sh so the release gates are
+  never executed twice by one run.
+- gate_package.sh --fresh-checkout builds and stages from `git archive HEAD`,
+  refuses a dirty tracked tree, and fails if the export carries target_look/
+  reference art or a committed cargo mirror config.
+- Re-baselined tools/gate_quick_tests.txt against the live suite: 304 tests
+  selected (44.1% of 689). The 526/679/696 denominators are reconciled in
+  docs/gate-test-selection.md, which also records the environment-skip list.
+- .github/workflows/v026-gates.yml runs the plan documents and regeneration,
+  the workspace gates and the packaged/fresh-checkout gates on v0.2.6 branches
+  and pull requests.
+
+No version bump, no tag, no game logic or asset changes.
+---
+ .github/workflows/v026-gates.yml | 163 +++++++++++++++
+ README.md                        |  20 +-
+ docs/gate-test-selection.md      | 209 +++++++++++++-------
+ tools/gate_full.sh               | 329 +++++++++++++++++++++++++++++--
+ tools/gate_package.sh            | 177 ++++++++++++++---
+ tools/gate_quick.sh              | 180 ++++++++++++++---
+ tools/gate_quick_tests.txt       |  36 +++-
+ tools/gate_release.sh            | 154 ++-------------
+ 8 files changed, 963 insertions(+), 305 deletions(-)
+ create mode 100644 .github/workflows/v026-gates.yml
+
+diff --git a/.github/workflows/v026-gates.yml b/.github/workflows/v026-gates.yml
+new file mode 100644
+index 0000000..9e3c743
+--- /dev/null
++++ b/.github/workflows/v026-gates.yml
+@@ -0,0 +1,163 @@
++name: v0.2.6 plan gates
++
++# Section 7 of roadmaps/v0.2.6-implementation-plan.md as CI jobs, one job per
++# gate family, so a red job names the failing gate instead of "verify failed".
++# release.yml keeps the tag-only release; this workflow runs the same gates on
++# every v0.2.6 branch and pull request.
++#
++# Every job runs its commands directly instead of through tools/gate_full.sh so
++# a failure is attributed to one step; tools/gate_full.sh remains the local
++# single command and runs the identical command list.
++
++on:
++  push:
++    branches:
++      - main
++      - "v026/**"
++      - "trae/v026-*"
++  pull_request:
++  workflow_dispatch:
++
++permissions:
++  contents: read
++
++concurrency:
++  group: v026-gates-${{ github.ref }}
++  cancel-in-progress: true
++
++env:
++  CARGO_TERM_COLOR: always
++
++jobs:
++  plan-documents:
++    name: Plan documents, vectors and regeneration
++    runs-on: ubuntu-24.04
++    steps:
++      - name: Checkout repository
++        uses: actions/checkout@v5
++
++      - name: Install Python imaging dependency
++        run: |
++          sudo apt-get update
++          sudo apt-get install -y --no-install-recommends python3-pil
++
++      - name: Validate the metamap document
++        run: python3 tools/build_hk_metamap.py --check
++
++      - name: Validate the building_lots document
++        run: python3 tools/build_hk_chunks.py --check
++
++      - name: Validate the W0 plan documents
++        run: python3 tools/validate_plan_v026.py
++
++      - name: Compare the regenerated plan vectors
++        run: python3 tools/export_plan_v026_svg.py --check
++
++      - name: Run the tools unit suite
++        run: python3 -m unittest discover -s tools/tests
++
++      # Two offline rebuilds in isolated trees, compared by digest and by SVG
++      # bytes. The script clears GTCSA_REGEN_WORLD_FIXTURE itself and gives the
++      # child processes a closed proxy, so a generator that tries to fetch
++      # instead of reading tools/cache/ fails here.
++      - name: Double offline regeneration
++        run: tools/gate_regen.sh
++
++  workspace:
++    name: Workspace gates
++    runs-on: ubuntu-24.04
++    steps:
++      - name: Checkout repository
++        uses: actions/checkout@v5
++
++      - name: Install Linux system dependencies
++        run: |
++          sudo apt-get update
++          sudo apt-get install -y --no-install-recommends \
++            pkg-config \
++            libdbus-1-dev \
++            libasound2-dev \
++            libxkbcommon-dev \
++            libxkbcommon-x11-0 \
++            libwayland-dev \
++            libx11-dev \
++            libxcursor-dev \
++            libxi-dev \
++            libxrandr-dev \
++            libvulkan-dev \
++            mesa-vulkan-drivers \
++            python3-pil \
++            xvfb
++
++      - name: Install Rust toolchain
++        uses: dtolnay/rust-toolchain@stable
++        with:
++          components: rustfmt
++
++      - name: Cache Cargo dependencies
++        uses: Swatinem/rust-cache@v2
++        with:
++          key: v026-gates
++
++      - name: Check formatting
++        run: cargo fmt --all -- --check
++
++      - name: Test the city chunk compiler
++        run: "cargo test -p GTCSA --bin GTCSA city_chunks::"
++
++      - name: Test the metamap
++        run: "cargo test -p GTCSA --bin GTCSA metamap::"
++
++      - name: Test the lane graph
++        run: "cargo test -p GTCSA --bin GTCSA lane_graph::"
++
++      - name: Run the workspace suite
++        run: cargo test --workspace
++
++      - name: Check every workspace target
++        run: cargo check --workspace --all-targets
++
++      - name: Build the locked release binary
++        run: cargo build --locked --release -p GTCSA --bin GTCSA
++
++  packaged:
++    name: Packaged and fresh-checkout run
++    needs: [workspace]
++    runs-on: ubuntu-24.04
++    steps:
++      - name: Checkout repository
++        uses: actions/checkout@v5
++
++      - name: Install Linux system dependencies
++        run: |
++          sudo apt-get update
++          sudo apt-get install -y --no-install-recommends \
++            pkg-config \
++            libdbus-1-dev \
++            libasound2-dev \
++            libxkbcommon-dev \
++            libwayland-dev \
++            libx11-dev \
++            libxcursor-dev \
++            libxi-dev \
++            libxrandr-dev \
++            libvulkan-dev \
++            mesa-vulkan-drivers \
++            python3-pil \
++            xvfb
++
++      - name: Install Rust toolchain
++        uses: dtolnay/rust-toolchain@stable
++
++      - name: Cache Cargo dependencies
++        uses: Swatinem/rust-cache@v2
++        with:
++          key: v026-package
++
++      # --require-gpu turns the "no adapter" skip into a failure: on this runner
++      # lavapipe is installed, so a skip means the packaging path really broke.
++      - name: Packaged run
++        run: tools/gate_package.sh --require-gpu
++
++      - name: Fresh-checkout build and packaged run
++        run: tools/gate_package.sh --fresh-checkout --require-gpu
+diff --git a/README.md b/README.md
+index 2999e23..29def80 100644
+--- a/README.md
++++ b/README.md
+@@ -235,16 +235,22 @@ Run tests across the workspace:
+ 
+ ```bash
+ cargo test --workspace        # full release gate
+-tools/gate_full.sh            # identical wrapper, prints the elapsed time
+-tools/gate_quick.sh           # risk-ranked iteration gate (~29 % of the suite)
++tools/gate_full.sh            # section 7 + double regeneration + packaged run
++tools/gate_quick.sh           # plan gates + risk-ranked iteration selection
+ tools/gate_quick.sh --list    # print the quick-gate selection, no build
+ ```
+ 
+-`tools/gate_quick.sh` is the day-to-day loop only: it runs the selection in
+-`tools/gate_quick_tests.txt` (165 tests on this tree), fails when a filter drifts,
+-and never removes a test from `cargo test --workspace`
+-([selection record](docs/gate-test-selection.md)). CI always runs the full gate in
+-the `verify` job before the four-platform packaging.
++`tools/gate_full.sh` is the v0.2.6 single release command: the plan's section 7
++commands, two offline map-document rebuilds compared by digest and SVG bytes, and
++a packaged plus fresh-checkout run
++([gate list](roadmaps/v0.2.6-implementation-plan.md)). `tools/gate_quick.sh` is
++the day-to-day loop: it runs the cheap section 7 checks (both `--check`s, the W0
++validator and exporter, `cargo fmt`) plus the selection in
++`tools/gate_quick_tests.txt` (304 tests on this tree), fails when a filter or an
++ignored count drifts, and never removes a test from `cargo test --workspace`
++([selection record](docs/gate-test-selection.md)). CI runs the same gates in the
++`v0.2.6 plan gates` workflow and in the `verify` job before the four-platform
++packaging.
+ 
+ The v0.2.4 asset tree is ~455 MB after the cleanup: the Cenote reference export
+ and five unused Poly Haven prop packs that no loader, manifest or map referenced
+diff --git a/docs/gate-test-selection.md b/docs/gate-test-selection.md
+index 3d5f1fc..7f812ba 100644
+--- a/docs/gate-test-selection.md
++++ b/docs/gate-test-selection.md
+@@ -1,15 +1,38 @@
+-# GTCSA — Quick Gate Test Selection (v0.2.4)
++# GTCSA — Quick Gate Test Selection (v0.2.4, re-baselined for v0.2.6)
+ 
+ | Field | Value |
+ |---|---|
+ | Document | Quick gate test selection and verification record |
+-| Baseline | `main` @ `a74ae3fd1bf0afc55190572fbe39f0481b9f2df5` |
++| Baseline | `v0.2.6` Wave 1 @ `a900c85` (originally `main` @ `a74ae3fd1bf0afc55190572fbe39f0481b9f2df5`) |
+ | Owner | QA Engineer |
+-| Working branch | `trae/v024-quick-gate` (not merged, not tagged) |
++| Working branch | `v026/w2-gates` (not merged into `main`, not tagged) |
+ | Date | 2026-12-16 |
+-| Status | Active — quick gate implemented and verified on the baseline |
+-| Companion files | `tools/gate_quick.sh`, `tools/gate_quick_tests.txt`, `tools/gate_full.sh` |
+-| Full suite | 526 tests, `cargo test --workspace`, unchanged and still the release gate |
++| Status | Active — re-baselined against the live suite and wired to section 7 of the v0.2.6 plan |
++| Companion files | `tools/gate_quick.sh`, `tools/gate_quick_tests.txt`, `tools/gate_full.sh`, `tools/gate_regen.sh`, `tools/gate_package.sh` |
++| Full suite | 696 discovered, 689 passing, 7 `#[ignore]`d, `cargo test --workspace`, unchanged and still the release gate |
++
++## 0. Denominators (read this before quoting a test count)
++
++Four numbers have been used for this suite: 526 (v0.2.4 `main`), 566 and 679
++(intermediate trees) and 696. They are not in conflict; they are different
++trees. The live suite on the v0.2.6 Wave 1 base (`a900c85`) is:
++
++| Measurement | Command | Value |
++|---|---|---|
++| Discovered tests | `cargo test --workspace`, all `test result:` lines | 696 |
++| Passing tests | same run, `passed` field summed | 689 |
++| Ignored tests | same run, `ignored` field summed | 7 |
++
++The 7 ignored tests are the six intentionally red W2 specs from `0135b40`
++(`lane_graph` 1, `metamap/spatial_index` 1, `metamap/traffic_ai` 3,
++`vehicles/registry` 1) plus the V repro harness in `vehicles/registry`. They are
++listed by `#[ignore]` reason in the source and are never counted as passing:
++`tools/gate_quick.sh` prints them, `tools/gate_full.sh` fails if the ignored
++count grows, and the manifest pins `<passed>+<ignored>` per row.
++
++`tools/gate_full.sh` asserts 689/7/696 and the quick gate uses 689 as its
++percentage denominator, so this document, the manifest and the scripts can no
++longer drift apart silently.
+ 
+ ---
+ 
+@@ -17,9 +40,14 @@
+ 
+ The quick gate is a **selection**, not a reduction:
+ 
+-- No test is deleted, renamed, `#[ignore]`d, or feature-gated. All 526 tests still exist in
+-  `main` and still run in the release gate.
+-- `tools/gate_full.sh` (a thin wrapper around `cargo test --workspace`) stays the release
++- No test is deleted, renamed, `#[ignore]`d, or feature-gated. All 689 passing
++  and 7 ignored tests still exist in the tree and still run in the release gate.
++- `tools/gate_quick.sh` also runs the cheap commands of the plan's section 7 gate
++  (`build_hk_metamap.py --check`, `build_hk_chunks.py --check`,
++  `validate_plan_v026.py`, `export_plan_v026_svg.py --check`,
++  `cargo fmt --all -- --check`) and the three plan bin filters
++  (`city_chunks::`, `metamap::`, `lane_graph::`) as manifest rows.
++- `tools/gate_full.sh` (section 7 + double regeneration + packaged run) stays the release
+   gate. The quick gate is only the day-to-day iteration loop.
+ - Selection was made by risk: every group maps to a contract that has either regressed
+   before in this repo or is expensive to debug after the fact (asset layout, rig/skeleton
+@@ -30,26 +58,34 @@ The quick gate is a **selection**, not a reduction:
+ ## 2. How to run
+ 
+ ```bash
+-tools/gate_quick.sh              # build once, run the 159 selected tests, print the count
++tools/gate_quick.sh              # plan section 7 fast checks, then the 304 selected tests
+ tools/gate_quick.sh --list       # print the selection and the expected count, no build
+-tools/gate_full.sh               # full release gate: cargo test --workspace
+-cargo test --workspace           # identical to gate_full.sh
++tools/gate_full.sh               # release gate: section 7 + double regen + packaged run
++cargo test --workspace           # identical to the workspace step of gate_full.sh
+ ```
+ 
+ `tools/gate_quick.sh`:
+ 
+-1. builds every workspace test binary once with `cargo test --workspace --no-run`
++1. runs the cheap section 7 static commands (both plan `--check`s, the W0
++   validator and exporter, `cargo fmt --check`) and fails before compiling if one
++   fails,
++2. builds every workspace test binary once with `cargo test --workspace --no-run`
+    (so a cold sandbox pays the compile cost once, not once per filter),
+-2. resolves each manifest row to its test binary from cargo's JSON artifact stream,
+-3. runs the binary directly with the row's libtest filter, and
+-4. prints `passed/expected`, per-row wall time and a final `selected N tests = x% of 526`.
+-
+-It exits non-zero when a test fails **or** when the selection drifts (a filter matches fewer
+-tests than the manifest expects, or matches nothing). Exit code 2 means the manifest, the
+-toolchain, or a test target is unusable.
++3. resolves each manifest row to its test binary from cargo's JSON artifact stream,
++4. runs the binary directly with the row's libtest filter and `--nocapture`, so a
++   self-skipped test (`skip <name>: no software adapter`) is reported as an
++   environment skip instead of a pass, and
++5. prints `passed/expected`, per-row wall time, the ignored and environment-skip
++   ledgers, and a final `selected N executed tests = x% of 689`.
++
++It exits non-zero when a test fails **or** when the selection drifts (a filter matches
++fewer tests than the manifest expects, matches nothing, or its ignored count changes).
++A failing plan `--check`, validator, exporter or `cargo fmt` also fails the gate (exit 1).
++Exit code 2 means the manifest, the toolchain, or a test target is unusable.
+ 
+ Requirements: bash ≥ 4 (associative arrays) and GNU `date` for the millisecond timings
+-(Linux, WSL, or Git Bash). `CARGO=/path/to/cargo` overrides the cargo binary.
++(Linux, WSL, or Git Bash). `CARGO=/path/to/cargo` and `PYTHON=/path/to/python3` override
++the binaries.
+ 
+ ### Manifest format
+ 
+@@ -64,37 +100,35 @@ target" (used for the `engine_render` `flat` integration target). The expected c
+ drift guard: fewer matches than expected fails the gate, more matches is reported as
+ `+N newly selected` but does not fail.
+ 
+-## 3. Selected groups (159 tests, 30.2%)
++## 3. Selected groups (304 tests, 44.1%)
+ 
+-58 filtered runs, 159 tests. Group columns: rows in the manifest, tests selected.
++60 filtered runs, 304 passing tests (7 ignored tests pinned as well, never counted
++as passing). Group columns: rows in the manifest, tests selected.
+ 
+ | # | Group | Rows | Tests | What it locks down |
+ |---|---|---|---|---|
+ | 1 | Asset path resolution and fallback character | 5 | 10 | `runtime_paths` resolution order (packaged root, `assets/`, CLI flag vs env vs dev fallback, unresolved-only reporting), packaged-layout character load, asset preflight over every shipped character GLB, per-file preflight failures, player rig is never `None` |
+ | 2 | Character rig, material and attachment scale | 8 | 24 | 1.80 m rig height, 17-bone contract for every authored/converted/fixer/police character, anim LOD bands and half-band reskin cadence, walk-kit phase keys, attachment manifest/budget, socket bone indices, socket scale about the bone origin, world boxes staying human scale, palette bake determinism, ORM channel packing, selector tile repaint, selector coverage, preset socket scaling |
+-| 3 | Vehicle registry, drivability, suspension | 2 | 22 | every vehicle kind drivable, parked/police anchors enterable, GLB loads, slot budget, despawn/return, static contact on y=0, bump/rebound clamps, high-speed turn wheel separation, the Caiman dislodged-tyre regression, drive prompt hull test, taxi drive/turn/bollard, carjack heat, bail-out scrape damage, burnt hull explosion, impact dents, per-corner suspension in the render pose |
++| 3 | Vehicle registry, drivability, suspension | 2 | 29 | every vehicle kind drivable, parked/police anchors enterable, GLB loads, slot budget, despawn/return, static contact on y=0, bump/rebound clamps, high-speed turn wheel separation, the Caiman dislodged-tyre regression, drive prompt hull test, taxi drive/turn/bollard, carjack heat, bail-out scrape damage, burnt hull explosion, impact dents, per-corner suspension in the render pose (2 ignored: 1 red W2 spec, 1 V repro harness) |
+ | 4 | GTA vitals: 420 HP / 420 armor and respawn | 7 | 8 | start at 420/420, respawn restores 420 armor, damage absorption order through 420 armor, vitals are run state and never persisted, bomb mode keeps 100 HP, profile store defaults and reopen, respawn health override |
+-| 5 | Map seams, colliders, anchors, deterministic regeneration | 24 | 39 | seam reconfiguration with a continuous walk, ground query vs collider tops across the seam, two-layer bridge over the road, routing, parking, mission stop order, legacy lot ids, anchor table lookup, two byte-identical compiles, committed fixture match, 10×6 contiguous grid, hero rows byte-identical to fixture, v0.2.1/v0.2.2 anchors, hero bounds and hero chunk ownership, chunk coverage, LOD1 inside footprint, road id/edge integrity, lanes on drivable surfaces, lanes clear colliders, turn radius, graph connectivity from Des Voeux, nearest-lane snapping, GTA anchor ids/bounds/floor levels/category lookup/spawn pavement |
++| 5 | Map seams, colliders, anchors, deterministic regeneration | 26 | 177 | the plan's three bin filters (`city_chunks::` 105, `metamap::` 39, `lane_graph::` 10) plus the individual seam, collider-top, two-layer bridge, routing, parking, mission stop order, legacy lot id, anchor table, two byte-identical compiles, committed fixture match, 10×6 grid, hero rows, v0.2.1/v0.2.2 anchors, hero bounds, chunk coverage, LOD1 footprint, road id/edge integrity, lane surface, lane clearance, turn radius, graph connectivity, nearest-lane snapping and GTA anchor/spawn rows (5 ignored: the red W2 specs) |
+ | 6 | Editor override round-trip and revision invalidation | 1 | 10 | canonical schema round-trip, sorted ops and canonical values, tombstone deletes, duplicate id rejection, stale base revision rejection, unknown target/revision rejection, parser rejection of unknown kinds/ops/members, NaN/non-positive scale rejection, degenerate roadway, district/road-class taxonomy |
+-| 7 | Flat and HDR render paths | 7 | 10 | default render path is HDR PBR, both variants construct, quality preset table/clamping/hot-swap targets, every WGSL shader parses and validates, flat pipeline on a software adapter, flat path declares no shadow/GI/volumetric bindings, lavapipe flat capture |
++| 7 | Flat and HDR render paths | 7 | 10 | default render path is HDR PBR, both variants construct, quality preset table/clamping/hot-swap targets, every WGSL shader parses and validates, flat pipeline on a software adapter, flat path declares no shadow/GI/volumetric bindings, lavapipe flat capture. On a host with no Vulkan adapter these self-skip and the gate reports them as environment skips |
+ | 8 | Network protocol v3 | 1 | 19 | mode/raid/GTA/gunrace payload round-trips, v3 keeps RAID separate from game modes, extraction points/states, raid drops and server-time countdown, stash defaults, 10-byte appearance mirror, legacy zero arrays, presence defaults, vehicle/player state frames with and without a vehicle |
+ | 9 | Weapons and ballistics | 1 | 10 | fire modes, semi-auto fresh-press rule, 3-round burst, reload stages/progress, heat jam and clearing, fire-rate limits with jamming disabled, extended mag, suppressor/AP flags, ballistic speed ratios |
+ | 10 | Physics core | 2 | 7 | vehicle mass/COM, one-tick force/torque, wheel ray hull filtering, pose reset, static clearance, injury movement tiers, limp clamp |
+ 
+-## 4. Deferred to the full gate (367 tests)
++## 4. Deferred to the full gate (385 passing tests)
+ 
+ | Area | Deferred tests | Why it is not in the quick gate |
+ |---|---|---|
+ | Game modes (`modes`: raid, hunt, siege, gunrace, transport, missions, bribes, heat tiers) | 70 | Mode rules change per feature branch and are covered by the mode owner's own runs; the vitals/420 and persistence rows above are the cross-mode invariants |
+-| `city_chunks` remainder (frontage kit, archetypes, street-net details, geography roster) | 36 | Procedural detail and art-facing geometry; the seam/collider/anchor/determinism rows above are the traversal-critical part |
+ | `map_hk_cyberpunk` remainder (authored geometry, v0.2.1 anchors, remaining v0.2.2 modules) | 31 | Authored map content changes less often than the road graph and anchor tables |
+-| `metamap` (traffic AI, schema, spatial index) | 22 | Simulation flavour; no cross-layer contract |
+ | `v023_integration_tests` | 20 | End-to-end integration walks; run before merge/release |
+ | `menu` | 19 | Presentation/settings, no simulation risk |
+ | `bots` | 15 | AI behaviour; tuned by gameplay, verified with the full gate |
+ | `character_custom` remainder (wire layout, serde, palette cache/caps) | 13 | Appearance wire format is covered indirectly by the protocol rows; the rig/attachment rows above cover the visual contract |
+ | `vehicles` remainder (`camera`, `prop_impact`) | 12 | Presentation camera and prop reactions |
+-| `lane_graph` | 10 | Traffic routing data, not player traversal |
+ | `engine_render` remainder (`minimap` 10, `hud` 7, `culling` 6, `lod` 6, `streaming` 6, `text` 6, `quality` 4, `mesh` 3) | 48 | UI/HUD, culling and streaming heuristics; the render-path and shader-validation rows above catch build-breaking changes |
+ | `minimap_data` | 8 | HUD data |
+ | `player` remainder | 8 | Localised health details beyond the respawn/override row |
+@@ -102,16 +136,23 @@ drift guard: fewer matches than expected fails the gate, more matches is reporte
+ | `engine_physics` remainder (`mesh_destruction` 7, `voxel_wall` 3, `destruction` 1) | 11 | Destruction detail; impact damage is covered from the vehicle side |
+ | `hud_view` | 6 | Presentation |
+ | `character_demo_tests`, `net_client`, `vehicle_glb` | 15 | Demo harness, socket client, GLB authoring details |
+-| `engine_audio` | 5 | No audio device in headless runs |
++| `engine_audio` | 5 | No audio device in headless runs; structural assertions only |
+ | `acoustics`, `icon_assets`, `remote_players` | 9 | Zone acoustics, icons, remote avatar mirroring |
+ | `engine_core::math` | 1 | Single scalar helper |
+ 
++This table is the v0.2.4 accounting and is kept for the reasoning, not as a sum: the
++`city_chunks`, `metamap` and `lane_graph` remainders it used to defer are now selected
++through the plan's section 7 filters, and the wave-1 district/plan additions grew the
++suite. The authoritative deferred figure is 689 − 304 = **385 passing tests** (plus the 7
++ignored tests, which are listed separately and never counted as passing).
++
+ The quick gate also does not replace the capture workflow. On a machine without a Vulkan
+-adapter the three `engine_render` `flat` tests print `skip ...: no software adapter` and pass,
+-so a green quick gate means "the flat path's structure is intact", not "the flat path
+-renders". Visual sign-off still needs `--screenshot` on a GPU or lavapipe host.
++adapter the three `engine_render` `flat` tests print `skip ...: no software adapter`; the
++gate reports those as **environment skips**, not passes, so a green quick gate means "the
++flat path's structure is intact", not "the flat path renders". Visual sign-off still needs
++`--screenshot` on a GPU or lavapipe host.
+ 
+-## 5. Why the 30% cut is safe for iteration
++## 5. Why the 44% cut is safe for iteration
+ 
+ 1. **The kept tests are the ones that invalidate a build, not the ones that describe it.**
+    Asset resolution, the skeleton/attachment contract, suspension numbers, the 420/420 rule,
+@@ -132,58 +173,70 @@ Iteration rule of thumb for the team: run `tools/gate_quick.sh` on every local c
+ `tools/gate_full.sh` before asking for review or merging to `main`. A quick-gate pass is never
+ a release sign-off.
+ 
+-## 6. Verification on `a74ae3f` (2026-12-16)
++## 6. Verification on `v026/w2-gates` (2026-12-16)
+ 
+-Environment: Linux x86-64, 5 vCPU, debug profile (`cargo test` default), Rust 1.96.0,
+-no Vulkan ICD (the flat tests self-skip), assets present in the checkout.
++Environment: Linux x86-64 Debian 13, 5 vCPU, Rust 1.100.1 stable, debug profile
++(`cargo test` default), lavapipe (`mesa-vulkan-drivers`) plus `xvfb`, assets
++present in the checkout, dependencies installed from mainland mirrors
++(TUNA apt/rustup/crates, TUNA PyPI for Pillow). Those mirror settings are
++host-only and are not committed.
+ 
+-| Command | Result | Tests executed | Wall clock (warm) |
++| Command | Result | Tests executed | Wall clock |
+ |---|---|---|---|
+-| `tools/gate_quick.sh` | PASS (exit 0) | 159 selected (`30.2%`) | 22.2 s, 22.3 s, 22.7 s, 23.8 s |
+-| `tools/gate_full.sh` | PASS (exit 0) | 526 passed | 20.3 s, 20.4 s |
++| `tools/gate_quick.sh` | PASS (exit 0) | 304 executed (`44.1%` of 689) | 99 s warm |
++| `tools/gate_full.sh` | PASS (exit 0) | 15 gates incl. 689 passing + 7 ignored | see section 6.3 |
+ 
+-The gate reports `gate_quick: selected 159 tests (manifest expects at least 159) = 30.2% of
+-the 526-test full suite` and `gate_quick: PASS`.
++The gate reports `gate_quick: selected 304 executed tests (manifest expects at
++least 304) = 44.1% of the 689-test runnable full suite` plus the ignored ledger
++and `gate_quick: PASS`.
+ 
+ Selected-row timing (from the same run):
+ 
+ | Row | Tests | Time |
+ |---|---|---|
+-| `character_rig::tests::` | 11 | 15,684 ms |
+-| `vehicles::tests::` | 15 | 867 ms |
+-| `vehicles::registry::tests::` | 7 | 383 ms |
+-| `city_chunks::district_plan::tests::` | 16 | 268 ms |
+-| `editor::tests::` | 10 | 15 ms |
+-| `net_protocol::tests::` | 19 | 12 ms |
+-| everything else (52 rows) | 81 | 2,702 ms total |
+-
+-Per-row times sum to ~19.9 s; the remaining ~2.2 s of the 22.2 s wall clock is the
+-`cargo test --workspace --no-run` freshness check plus process startup.
++| `character_rig::tests::` | 11 | 15,284 ms |
++| `city_chunks::` (plan section 7 filter) | 105 | 27,290 ms |
++| `city_chunks::district_plan::tests::` (now inside `city_chunks::`) | 28 | 12,779 ms |
++| `vehicles::tests::` | 16 | 870 ms |
++| `metamap::` (plan section 7 filter, 4 ignored) | 39 | 4,630 ms |
++| `lane_graph::` (plan section 7 filter, 1 ignored) | 10 | 4,170 ms |
++| `vehicles::registry::tests::` (2 ignored) | 13 | 398 ms |
++| everything else (52 rows) | 110 | ~6 s total |
+ 
+ ### 6.1 Wall-clock finding
+ 
+-The 70% test-count cut does **not** translate into a 70% wall-clock cut on a warm tree:
++The section 7 wiring is what moved the quick gate from 22 s to ~99 s: the three
++plan bin filters cost ~36 s and the cheap document checks ~1.5 s. The dominant
++single test is still `character_rig::tests::rigged_character_glb_is_valid_and_1_8m_tall`
++at **15.3 s** (debug `gltf::import` of `assets/characters/sul_rigged.glb`, then a
++vertex-by-vertex height and skin-weight scan). `city_chunks::` is the second cost
++at 27 s because several chunk tests load the compiled city document.
+ 
+-- `character_rig::tests::rigged_character_glb_is_valid_and_1_8m_tall` alone takes **15.6 s**
+-  (debug `gltf::import` of `assets/characters/sul_rigged.glb`, then a vertex-by-vertex height
+-  and skin-weight scan). The other ten rig tests together take ~0.3 s.
+-- The full gate runs that same test, in parallel with the remaining 414 `GTCSA` tests, so the
+-  full suite's test phase is ~20 s and the quick gate's is ~22 s.
+-- From a cold sandbox the dominant cost is the workspace compile, which is identical for both
+-  gates because `cargo test --workspace --no-run` builds the same test targets either way.
++The full gate runs the same tests once more inside `cargo test --workspace`, which
++is why the release gate is not the iteration loop.
+ 
+-So the gate delivers the requested test-count reduction (526 → 159, 30.2%) and a narrower
+-signal surface, but the elapsed-time lever in this repo is that one asset test, not the number
+-of tests. It is kept because it is the only vertex-level `1.80 m` and skin-weight check; making
+-the loop faster means profiling or caching that GLTF import (Gameplay/Rendering Coder), not
+-dropping the test. Reported here rather than papered over.
++### 6.2 Negative-path checks
+ 
+-### 6.2 Negative-path check
++- A row whose filter matches nothing makes the gate exit 1 with `NO MATCH`,
++  `selected N executed tests (manifest expects at least N+1)` and
++  `gate_quick: FAIL - 0 failing group(s), 1 selection drift(s)`.
++- A row whose ignored count changes reports `IGNORED DRIFT (expected I, got J)`
++  and fails, so a new `#[ignore]` cannot shrink the selection quietly.
++- A failing plan `--check`, validator, exporter or `cargo fmt` fails before the
++  workspace build.
++- `tools/gate_package.sh --fresh-checkout` refuses a dirty tracked tree, so the
++  packaged run always corresponds to a commit.
+ 
+-Appending a manifest row with a filter that matches nothing makes the gate exit 1 with
+-`NO MATCH`, `selected 159 tests (manifest expects at least 160)` and
+-`gate_quick: FAIL - 0 failing group(s), 1 selection drift(s)`. The row was removed after the
+-check.
++### 6.3 Environment skips
++
++Recorded as skips, never as passes:
++
++| Command | Why it can skip | Recorded as |
++|---|---|---|
++| `engine_render` `flat` / `exposure` tests | no Vulkan adapter (they print `skip <name>: no software adapter`) | per-test `SKIP` lines in `gate_quick` and `gate_full` |
++| `tools/gate_package.sh` / `--fresh-checkout` | no Vulkan ICD or no display and no `xvfb-run` | `SKIP` gate with the reason (exit 3) in `gate_full` |
++| visual and physical parity (`tools/gate_v026.sh --with-visual`) | needs a hardware GPU, the ten-minute matched `--stats --perf` run and the read-only `target_look` references | named as **not run** in the `gate_full` ledger |
++| audio playback | no audio device (or no audible assertion even when one exists) | named as **not run** in the `gate_full` ledger |
+ 
+ ## 7. Maintenance
+ 
+@@ -194,9 +247,17 @@ check.
+   fails. Re-point the filter at the renamed test; do not delete the row unless the coverage
+   decision changed.
+ - **Adding coverage**: add one row per filter with the count produced by
+-  `tools/gate_quick.sh --list` plus a fresh run. Keep the total in the 155–160 band if the
+-  iteration-time budget is to stay unchanged; a different budget is a QA decision that should
+-  be recorded in this document.
++  `tools/gate_quick.sh --list` plus a fresh run. The section 7 rows fixed the
++  quick gate at 304 tests / ~99 s warm; a further change to that budget is a QA
++  decision that should be recorded in this document.
++- **A selected test is ignored**: write the row as `<passed>+<ignored>` so the
++  ignore is pinned. An ignored test is reported, never counted as a pass, and a
++  changed ignored count fails the gate.
++- **The suite total changes**: update `BASE_PASSING`/`BASE_IGNORED`/
++  `BASE_DISCOVERED` in `tools/gate_full.sh` and `FULL_SUITE_*` in
++  `tools/gate_quick.sh` together with the header of `tools/gate_quick_tests.txt`.
++  `gate_full.sh` fails when a test disappears or a new `#[ignore]` appears, so a
++  stale baseline cannot hide a shrunken suite.
+ - **Never** make a red quick gate green by ignoring, deleting, or weakening a test. If the
+   expected behaviour is unclear, confirm it with the owning coder and update the test and this
+   document together.
+diff --git a/tools/gate_full.sh b/tools/gate_full.sh
+index 8ac7fa8..acd1a99 100755
+--- a/tools/gate_full.sh
++++ b/tools/gate_full.sh
+@@ -1,34 +1,331 @@
+ #!/usr/bin/env bash
+-# GTCSA full release gate: every workspace test, unchanged.
++# GTCSA full release gate: section 7 of the v0.2.6 plan, the double offline
++# regeneration and the packaged run, as one command.
+ #
+-# This is the release gate. tools/gate_quick.sh only selects a subset for the
+-# iteration loop; nothing is removed from this command.
++# roadmaps/v0.2.6-implementation-plan.md section 7 lists the acceptance gates
++# and adds three requirements with no runnable entry point of their own:
+ #
+-# Extra arguments are passed to libtest, e.g.:
+-#   tools/gate_full.sh -- --nocapture
+-#   tools/gate_full.sh -- mesh_destruction
++#   "Run from an integrated checkout with GTCSA_REGEN_WORLD_FIXTURE unset ...
++#    --check validates the map documents; also rebuild twice offline into
++#    isolated working trees and compare digests/SVG bytes."
++#   "Fresh packaged run resolves all map inputs without source-tree paths or
++#    private reference art."
+ #
+-# GPU-dependent render tests (lavapipe / flat capture) skip themselves when no
+-# adapter is available, so a pass on a headless machine is not a visual pass.
++# This script is that single command. It runs, in order:
++#
++#   python3 tools/build_hk_metamap.py --check
++#   python3 tools/build_hk_chunks.py --check
++#   python3 tools/validate_plan_v026.py               (W0 plan validator)
++#   python3 tools/export_plan_v026_svg.py --check     (W0 graph-to-SVG exporter)
++#   python3 -m unittest discover -s tools/tests
++#   cargo fmt --all -- --check
++#   cargo test -p GTCSA --bin GTCSA city_chunks::
++#   cargo test -p GTCSA --bin GTCSA metamap::
++#   cargo test -p GTCSA --bin GTCSA lane_graph::
++#   cargo test --workspace
++#   cargo check --workspace --all-targets
++#   cargo build --locked --release -p GTCSA --bin GTCSA
++#   tools/gate_regen.sh          two offline rebuilds in isolated trees
++#   tools/gate_package.sh        packaged run from an isolated bundle
++#   tools/gate_package.sh --fresh-checkout
++#                                same run, built and staged from a pristine
++#                                `git archive HEAD` export (no untracked files,
++#                                no target_look reference art, no local cargo
++#                                mirror config)
++#
++# Three rules the gate enforces on itself:
++#
++#   * a gate fails loudly: any non-zero exit fails the run (exit 1) unless the
++#     gate reports an explicit environment skip (exit 3), which is listed as
++#     SKIP with its reason and never as a pass;
++#   * the workspace totals are asserted against the measured baseline below, so
++#     a removed test or a new `#[ignore]` fails here instead of shrinking the
++#     suite quietly;
++#   * `GTCSA_REGEN_WORLD_FIXTURE` is cleared for every child: gates run from an
++#     unmodified checkout and intentional fixture regeneration is a separate
++#     reviewed action. The committed documents are never rewritten here.
++#
++# Usage:
++#   tools/gate_full.sh                 # every gate, stop at the first failure
++#   tools/gate_full.sh --keep-going    # run every gate, then report
++#   tools/gate_full.sh --list          # print the gate commands
++#   GTCSA_GATE_OUT=/tmp/v026 tools/gate_full.sh   # evidence root
++#   CARGO=/path/to/cargo PYTHON=/path/to/python3 tools/gate_full.sh
++#
++# Exit status: 0 every gate passed or explicitly skipped by the environment,
++# 1 a gate failed, 2 the checkout or a required tool is unusable.
+ 
+ set -uo pipefail
+ 
+ ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+ CARGO="${CARGO:-cargo}"
++PYTHON="${PYTHON:-python3}"
++OUT_DIR="${GTCSA_GATE_OUT:-${TMPDIR:-/tmp}/gtcsa-gate-full}"
++
++# The live suite on this tree, measured with `cargo test --workspace`
++# (v0.2.6 Wave 1, a900c85): 689 pass, 7 are `#[ignore]`d, 696 are discovered.
++# Keep these in step with tools/gate_quick_tests.txt.
++BASE_PASSING=689
++BASE_IGNORED=7
++BASE_DISCOVERED=696
++
++KEEP_GOING=0
++LIST_ONLY=0
++ONLY_ID=""
++
++while [[ $# -gt 0 ]]; do
++    case "$1" in
++        --keep-going) KEEP_GOING=1; shift ;;
++        --list) LIST_ONLY=1; shift ;;
++        --only)
++            [[ $# -ge 2 ]] || { echo "gate_full: --only needs a gate id (see --list)" >&2; exit 2; }
++            ONLY_ID="$2"
++            shift 2
++            ;;
++        -h|--help)
++            sed -n '2,60p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
++            exit 0
++            ;;
++        *)
++            echo "gate_full: unknown argument '$1'" >&2
++            exit 2
++            ;;
++    esac
++done
++
++declare -a IDS=() DESCS=() CMDS=()
++add_gate() {
++    IDS+=("$1")
++    DESCS+=("$2")
++    CMDS+=("$3")
++}
++
++# Section 7 order. The three bin filters keep libtest's default capture off so
++# the environment-skip lines stay visible; the workspace run does the same.
++add_gate metamap-check "plan metamap document --check" \
++    "$PYTHON tools/build_hk_metamap.py --check"
++add_gate chunks-check "plan building_lots document --check" \
++    "$PYTHON tools/build_hk_chunks.py --check"
++add_gate plan-validator "W0 plan validator" \
++    "$PYTHON tools/validate_plan_v026.py"
++add_gate plan-exporter "W0 graph-to-SVG exporter --check" \
++    "$PYTHON tools/export_plan_v026_svg.py --check"
++add_gate python-tests "tools/tests unit suite" \
++    "$PYTHON -m unittest discover -s tools/tests"
++add_gate rust-fmt "rustfmt check" \
++    "$CARGO fmt --all -- --check"
++add_gate test-city-chunks "cargo test -p GTCSA --bin GTCSA city_chunks::" \
++    "$CARGO test -p GTCSA --bin GTCSA city_chunks:: -- --nocapture"
++add_gate test-metamap "cargo test -p GTCSA --bin GTCSA metamap::" \
++    "$CARGO test -p GTCSA --bin GTCSA metamap:: -- --nocapture"
++add_gate test-lane-graph "cargo test -p GTCSA --bin GTCSA lane_graph::" \
++    "$CARGO test -p GTCSA --bin GTCSA lane_graph:: -- --nocapture"
++add_gate workspace-tests "cargo test --workspace (suite totals asserted)" \
++    "$CARGO test --workspace -- --nocapture"
++add_gate check-all-targets "cargo check --workspace --all-targets" \
++    "$CARGO check --workspace --all-targets"
++add_gate release-build "cargo build --locked --release -p GTCSA --bin GTCSA" \
++    "$CARGO build --locked --release -p GTCSA --bin GTCSA"
++add_gate regen "two offline rebuilds in isolated trees (digests + SVG bytes)" \
++    "tools/gate_regen.sh"
++add_gate package "packaged run resolves every map input" \
++    "tools/gate_package.sh"
++add_gate package-fresh "fresh-checkout packaged run (git archive HEAD)" \
++    "tools/gate_package.sh --fresh-checkout"
++
++if [[ $LIST_ONLY -eq 1 ]]; then
++    echo "gate_full: GTCSA v0.2.6 section 7 + determinism + packaging, in order"
++    for i in "${!IDS[@]}"; do
++        printf '  %-18s %-58s %s\n' "${IDS[$i]}" "${DESCS[$i]}" "${CMDS[$i]}"
++    done
++    echo
++    echo "gate_full: workspace baseline asserted: ${BASE_PASSING} passing," \
++        "${BASE_IGNORED} ignored, ${BASE_DISCOVERED} discovered"
++    exit 0
++fi
+ 
+ if ! command -v "$CARGO" >/dev/null 2>&1; then
+     echo "gate_full: '$CARGO' not found on PATH (set CARGO=/path/to/cargo)" >&2
+     exit 2
+ fi
++if ! command -v "$PYTHON" >/dev/null 2>&1; then
++    echo "gate_full: '$PYTHON' not found on PATH (set PYTHON=/path/to/python3)" >&2
++    exit 2
++fi
++for script in tools/gate_regen.sh tools/gate_package.sh; do
++    if [[ ! -x "$ROOT_DIR/$script" ]]; then
++        echo "gate_full: $script is missing or not executable" >&2
++        exit 2
++    fi
++done
+ 
+ cd "$ROOT_DIR" || exit 2
++mkdir -p "$OUT_DIR/logs"
++echo "gate_full: GTCSA v0.2.6 section 7 gate (${#IDS[@]} gates, logs: $OUT_DIR/logs)"
++
++# Section 7: gates run from an integrated checkout with fixture regeneration
++# off. Clear the switch so a developer shell cannot change what is asserted.
++if [[ -n "${GTCSA_REGEN_WORLD_FIXTURE:-}" ]]; then
++    echo "gate_full: clearing GTCSA_REGEN_WORLD_FIXTURE=${GTCSA_REGEN_WORLD_FIXTURE} (gates never regenerate the fixture)"
++fi
++unset GTCSA_REGEN_WORLD_FIXTURE
++unset GTCSA_ASSET_ROOT
++
++PASSED=0
++FAILED=0
++SKIPPED=0
++declare -a LEDGER=() SKIP_REASONS=() ENV_SKIPS=()
++
++record_env_skips() {
++    local id=$1
++    local log=$2
++    local line name
++    while IFS= read -r line; do
++        [[ -z "$line" ]] && continue
++        name="${line#skip }"
++        name="${name%%:*}"
++        ENV_SKIPS+=("$id|$name|${line#*: }")
++    done < <(grep -E '^skip [A-Za-z0-9_:]+: ' "$log" 2>/dev/null || true)
++}
++
++run_gate() {
++    local id=$1
++    local desc=$2
++    local cmd=$3
++    local log="$OUT_DIR/logs/$id.log"
++    local started status elapsed passed ignored
++
++    echo "== $id: $desc"
++    started=$(date +%s%3N)
++    # Fixed commands from the literal list above; no user input reaches this
++    # shell.
++    bash -c "$cmd" >"$log" 2>&1
++    status=$?
++    elapsed=$(( $(date +%s%3N) - started ))
++
++    passed=$(sed -nE 's/^test result: [A-Za-z]+\. ([0-9]+) passed;.*/\1/p' "$log" \
++        | awk '{ total += $1 } END { print total + 0 }')
++    ignored=$(sed -nE 's/^test result: [A-Za-z]+\. [0-9]+ passed; [0-9]+ failed; ([0-9]+) ignored;.*/\1/p' "$log" \
++        | awk '{ total += $1 } END { print total + 0 }')
++    passed="${passed:-0}"
++    ignored="${ignored:-0}"
++
++    if [[ $status -eq 3 ]]; then
++        SKIPPED=$((SKIPPED + 1))
++        local reason
++        reason="$(grep -m1 -E 'SKIP|skip' "$log" 2>/dev/null || true)"
++        reason="${reason#gate_}"
++        printf '   SKIP  %6d ms  %s (%s)\n' "$elapsed" "$desc" "${reason:-exit 3}"
++        LEDGER+=("SKIP|$id|$desc|${elapsed}ms|${reason:-exit 3}")
++        SKIP_REASONS+=("$id|${reason:-exit 3}")
++        return 0
++    fi
++
++    if [[ $status -ne 0 ]]; then
++        FAILED=$((FAILED + 1))
++        printf '   FAIL  %6d ms  %s (exit %d)  log=%s\n' "$elapsed" "$desc" "$status" "$log"
++        tail -n 25 "$log" | sed 's/^/         /'
++        LEDGER+=("FAIL|$id|$desc|${elapsed}ms|exit $status")
++        return 0
++    fi
+ 
+-echo "gate_full: cargo test --workspace (526 tests at a74ae3f)"
+-echo
++    record_env_skips "$id" "$log"
++    PASSED=$((PASSED + 1))
++    if [[ $passed -gt 0 || $ignored -gt 0 ]]; then
++        printf '   PASS  %6d ms  %s (tests=%s, ignored=%s)\n' "$elapsed" "$desc" "$passed" "$ignored"
++    else
++        printf '   PASS  %6d ms  %s\n' "$elapsed" "$desc"
++    fi
++    LEDGER+=("PASS|$id|$desc|${elapsed}ms|tests=$passed ignored=$ignored")
++}
+ 
+-start=$SECONDS
+-"$CARGO" test --workspace "$@"
+-status=$?
+-echo
+-echo "gate_full: finished in $((SECONDS - start))s (exit $status)"
+-exit "$status"
++# The workspace run is the only gate whose totals are part of the contract: a
++# smaller suite means tests were deleted, a larger ignored count means coverage
++# was hidden behind `#[ignore]`.
++check_workspace_baseline() {
++    local log="$OUT_DIR/logs/workspace-tests.log"
++    local passed ignored discovered
++    passed=$(sed -nE 's/^test result: [A-Za-z]+\. ([0-9]+) passed;.*/\1/p' "$log" \
++        | awk '{ total += $1 } END { print total + 0 }')
++    ignored=$(sed -nE 's/^test result: [A-Za-z]+\. [0-9]+ passed; [0-9]+ failed; ([0-9]+) ignored;.*/\1/p' "$log" \
++        | awk '{ total += $1 } END { print total + 0 }')
++    passed="${passed:-0}"
++    ignored="${ignored:-0}"
++    discovered=$((passed + ignored))
++    echo "   suite ${passed} passing + ${ignored} ignored = ${discovered} discovered" \
++        "(baseline ${BASE_PASSING} + ${BASE_IGNORED} = ${BASE_DISCOVERED})"
++
++    if [[ $ignored -gt $BASE_IGNORED ]]; then
++        echo "   FAIL  $((ignored - BASE_IGNORED)) test(s) were newly ignored; a gate must never hide coverage" >&2
++        return 1
++    fi
++    if [[ $passed -lt $BASE_PASSING ]]; then
++        echo "   FAIL  $((BASE_PASSING - passed)) test(s) disappeared from the suite; restore them" \
++            "and update the baseline in tools/gate_full.sh and tools/gate_quick_tests.txt" >&2
++        return 1
++    fi
++    if [[ $passed -gt $BASE_PASSING ]]; then
++        echo "   note  +$((passed - BASE_PASSING)) test(s) added since the baseline:" \
++            "raise BASE_PASSING/BASE_DISCOVERED here and the manifest denominator"
++    fi
++    return 0
++}
++
++for i in "${!IDS[@]}"; do
++    id="${IDS[$i]}"
++    if [[ -n "$ONLY_ID" && "$id" != "$ONLY_ID" ]]; then
++        continue
++    fi
++    run_gate "$id" "${DESCS[$i]}" "${CMDS[$i]}"
++    if [[ "$id" == "workspace-tests" && $FAILED -eq 0 ]]; then
++        if ! check_workspace_baseline; then
++            FAILED=$((FAILED + 1))
++            LEDGER[${#LEDGER[@]}-1]="FAIL|workspace-tests|${DESCS[$i]}|-|suite totals drifted"
++        fi
++    fi
++    echo
++    if [[ $FAILED -gt 0 && $KEEP_GOING -eq 0 ]]; then
++        echo "gate_full: FAIL - stopped at $id; rerun with --keep-going for the full report" >&2
++        exit 1
++    fi
++done
++
++# Environment skips are recorded, never counted as passes.
++if [[ ${#ENV_SKIPS[@]} -gt 0 ]]; then
++    echo "gate_full: environment-skipped tests (not evidence of a pass):"
++    for entry in "${ENV_SKIPS[@]}"; do
++        IFS='|' read -r skip_id skip_name skip_reason <<< "$entry"
++        printf '   SKIP  %-18s %-52s %s\n' "$skip_id" "$skip_name" "$skip_reason"
++    done
++    echo
++fi
++
++{
++    echo "gate_full: ledger"
++    for line in "${LEDGER[@]}"; do
++        echo "  $line"
++    done
++    echo
++    echo "gate_full: $PASSED passed, $FAILED failed, $SKIPPED gate(s) environment-skipped," \
++        "${#ENV_SKIPS[@]} test(s) environment-skipped"
++    echo "gate_full: not run by this gate (named, never implied):"
++    echo "  visual and physical parity  needs a hardware GPU, the ten-minute matched"
++    echo "                              --stats --perf run and the read-only target_look"
++    echo "                              references; tools/gate_v026.sh --with-visual covers"
++    echo "                              fixed poses on a lavapipe host"
++    if [[ -e /dev/snd ]]; then
++        echo "  audio playback              an audio device exists on this host, but no gate"
++        echo "                              asserts audible output; engine_audio coverage is"
++        echo "                              structural only"
++    else
++        echo "  audio playback              no audio device on this host (/dev/snd absent);"
++        echo "                              engine_audio coverage is structural only"
++    fi
++} | tee "$OUT_DIR/gate.log"
++
++if [[ $FAILED -gt 0 ]]; then
++    echo "gate_full: FAIL - $FAILED gate(s) failed, $SKIPPED skipped; logs in $OUT_DIR/logs"
++    exit 1
++fi
++echo "gate_full: PASS - $PASSED gate(s) passed, $SKIPPED environment-skipped; logs in $OUT_DIR/logs"
++exit 0
+diff --git a/tools/gate_package.sh b/tools/gate_package.sh
+index 817fbbb..db4a618 100755
+--- a/tools/gate_package.sh
++++ b/tools/gate_package.sh
+@@ -11,7 +11,9 @@
+ # with GTCSA_ASSET_ROOT cleared. The only resolver rule that can win is
+ # `<exe_dir>/assets`, so a build that still leans on the checkout (or on the
+ # development fallback) fails here instead of on a player machine. The
+-# reference-only target_look/ tree is refused, never staged.
++# reference-only target_look/ tree is never staged: --fresh-checkout strips it
++# from the export before the build and re-runs the W0 plan validator inside that
++# stripped tree.
+ #
+ # Evidence captured from the run log:
+ #   * [assets] root=<bundle> source=exe/assets (never dev-fallback)
+@@ -31,6 +33,15 @@
+ #   tools/gate_package.sh --binary target/release/GTCSA
+ #   tools/gate_package.sh --keep                # keep the staged bundle + log
+ #   tools/gate_package.sh --require-gpu         # a missing adapter fails
++#   tools/gate_package.sh --fresh-checkout      # export `git archive HEAD` to a
++#                                               # pristine tree, build there and
++#                                               # stage from that tree only
++#
++# --fresh-checkout is the plan's "fresh packaged run": nothing untracked can
++# reach the build (no local target/, no editor scratch files, no target_look/
++# reference art, no .cargo mirror config), so a map input that only exists on
++# the developer's disk fails here. It refuses a working tree with uncommitted
++# tracked changes, so the run always corresponds to a commit.
+ #
+ # Exit status: 0 resolved, 1 broken packaged layout or run, 2 unusable tool,
+ # 3 skipped because no Vulkan adapter is installed.
+@@ -39,9 +50,11 @@ set -uo pipefail
+ 
+ ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+ CARGO="${CARGO:-cargo}"
++PYTHON="${PYTHON:-python3}"
+ BINARY=""
+ KEEP=0
+ REQUIRE_GPU=0
++FRESH_CHECKOUT=0
+ TIMEOUT_S="${GTCSA_GATE_TIMEOUT:-300}"
+ 
+ while [[ $# -gt 0 ]]; do
+@@ -53,8 +66,9 @@ while [[ $# -gt 0 ]]; do
+             ;;
+         --keep) KEEP=1; shift ;;
+         --require-gpu) REQUIRE_GPU=1; shift ;;
++        --fresh-checkout) FRESH_CHECKOUT=1; shift ;;
+         -h|--help)
+-            sed -n '2,40p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
++            sed -n '2,45p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+             exit 0
+             ;;
+         *)
+@@ -68,40 +82,24 @@ if ! command -v "$CARGO" >/dev/null 2>&1; then
+     echo "gate_package: '$CARGO' not found on PATH (set CARGO=/path/to/cargo)" >&2
+     exit 2
+ fi
+-
+-cd "$ROOT_DIR" || exit 2
+-
+-if [[ -z "$BINARY" ]]; then
+-    BINARY="target/release/GTCSA"
+-fi
+-if [[ ! -x "$BINARY" ]]; then
+-    echo "gate_package: $BINARY is missing; building it with --locked"
+-    if ! "$CARGO" build --locked --release -p GTCSA --bin GTCSA; then
+-        echo "gate_package: FAIL - the release binary did not build" >&2
+-        exit 1
+-    fi
++if [[ $FRESH_CHECKOUT -eq 1 ]] && ! command -v "$PYTHON" >/dev/null 2>&1; then
++    echo "gate_package: --fresh-checkout needs '$PYTHON' (set PYTHON=/path/to/python3)" >&2
++    exit 2
+ fi
+-BINARY_ABS="$(cd "$(dirname "$BINARY")" && pwd -P)/$(basename "$BINARY")"
+ 
+-for required in \
+-    assets/maps/hk_downtown/metamap.json \
+-    assets/maps/hk_downtown/building_lots.json \
+-    assets/maps/hk_downtown/v024_world_fixture.json \
+-    assets/characters; do
+-    if [[ ! -e "$required" ]]; then
+-        echo "gate_package: FAIL - packaged input missing from the checkout: $required" >&2
+-        exit 1
+-    fi
+-done
++cd "$ROOT_DIR" || exit 2
+ 
+ # A missing window server is not a missing GPU: re-enter under xvfb-run when it
+-# is installed, then keep the same bundle here.
++# is installed, then keep the same checkout and options here. This happens
++# before the export/build so a headless host without xvfb skips in seconds.
+ if [[ -z "${DISPLAY:-}" && -z "${WAYLAND_DISPLAY:-}" && -z "${GTCSA_GATE_XVFB:-}" ]]; then
+     if command -v xvfb-run >/dev/null 2>&1; then
+         echo "gate_package: no display; re-running under xvfb-run"
+-        reexec=(--binary "$BINARY_ABS")
++        reexec=()
++        [[ -n "$BINARY" ]] && reexec+=(--binary "$BINARY")
+         [[ $KEEP -eq 1 ]] && reexec+=(--keep)
+         [[ $REQUIRE_GPU -eq 1 ]] && reexec+=(--require-gpu)
++        [[ $FRESH_CHECKOUT -eq 1 ]] && reexec+=(--fresh-checkout)
+         exec env GTCSA_GATE_XVFB=1 xvfb-run -a --server-args="-screen 0 1280x720x24" \
+             "$0" "${reexec[@]}"
+     fi
+@@ -134,6 +132,92 @@ if [[ -z "$ICD" ]]; then
+     ICD="${any_icd[0]}"
+ fi
+ 
++# Fresh-checkout mode: build and stage from a pristine `git archive HEAD`
++# export, so nothing untracked (a local target/ tree, editor scratch files,
++# target_look/ reference art, a local cargo mirror config) can reach the build.
++STAGE_ROOT="$ROOT_DIR"
++FRESH_DIR=""
++if [[ $FRESH_CHECKOUT -eq 1 ]]; then
++    if ! command -v git >/dev/null 2>&1; then
++        echo "gate_package: --fresh-checkout needs git on PATH" >&2
++        exit 2
++    fi
++    if [[ -n "$(git -C "$ROOT_DIR" status --porcelain --untracked-files=no)" ]]; then
++        echo "gate_package: FAIL - --fresh-checkout requires a clean tracked working tree" >&2
++        echo "gate_package: commit or stash first; the run must correspond to a commit" >&2
++        git -C "$ROOT_DIR" status --short --untracked-files=no | sed 's/^/         /' >&2
++        exit 1
++    fi
++    FRESH_DIR="$(mktemp -d "${TMPDIR:-/tmp}/gtcsa-fresh.XXXXXX")" || {
++        echo "gate_package: cannot create the fresh export directory" >&2
++        exit 2
++    }
++    echo "gate_package: exporting git archive HEAD to $FRESH_DIR"
++    if ! git -C "$ROOT_DIR" archive --format=tar HEAD | tar -x -C "$FRESH_DIR"; then
++        echo "gate_package: FAIL - git archive HEAD failed" >&2
++        exit 1
++    fi
++    for absent in .git .cargo/config.toml .cargo/config; do
++        if [[ -e "$FRESH_DIR/$absent" ]]; then
++            echo "gate_package: FAIL - the fresh export contains '$absent'" >&2
++            case "$absent" in
++                .cargo/*) echo "gate_package: local cargo mirror configuration must never be committed" >&2 ;;
++            esac
++            exit 1
++        fi
++    done
++    # The W0 validator is the authority on "the map documents need no private
++    # reference art": it checks the reference protocol (each file present with
++    # its recorded digest), rejects embedded binaries and third-party authority
++    # claims. Run it in the pristine export first, then strip target_look/ and
++    # build: if anything in the build or the packaged run needed those images,
++    # the run below fails.
++    plan_report="$(mktemp)"
++    if ! "$PYTHON" "$FRESH_DIR/tools/validate_plan_v026.py" >"$plan_report" 2>&1; then
++        echo "gate_package: FAIL - the W0 plan validator rejects the fresh export" >&2
++        tail -n 20 "$plan_report" | sed 's/^/         /' >&2
++        rm -f "$plan_report"
++        exit 1
++    fi
++    rm -f "$plan_report"
++    echo "gate_package: W0 plan validator passes on the pristine export"
++    if [[ -d "$FRESH_DIR/target_look" ]]; then
++        echo "gate_package: stripping target_look/ before the build (review-only reference art)"
++        rm -rf "$FRESH_DIR/target_look"
++    fi
++    echo "gate_package: building the release binary from the fresh export"
++    if ! ( cd "$FRESH_DIR" && CARGO_TARGET_DIR="$ROOT_DIR/target" \
++        "$CARGO" build --locked --release -p GTCSA --bin GTCSA ); then
++        echo "gate_package: FAIL - the fresh export did not build with --locked" >&2
++        exit 1
++    fi
++    STAGE_ROOT="$FRESH_DIR"
++    BINARY="$ROOT_DIR/target/release/GTCSA"
++fi
++
++if [[ -z "$BINARY" ]]; then
++    BINARY="target/release/GTCSA"
++fi
++if [[ ! -x "$BINARY" ]]; then
++    echo "gate_package: $BINARY is missing; building it with --locked"
++    if ! "$CARGO" build --locked --release -p GTCSA --bin GTCSA; then
++        echo "gate_package: FAIL - the release binary did not build" >&2
++        exit 1
++    fi
++fi
++BINARY_ABS="$(cd "$(dirname "$BINARY")" && pwd -P)/$(basename "$BINARY")"
++
++for required in \
++    assets/maps/hk_downtown/metamap.json \
++    assets/maps/hk_downtown/building_lots.json \
++    assets/maps/hk_downtown/v024_world_fixture.json \
++    assets/characters; do
++    if [[ ! -e "$STAGE_ROOT/$required" ]]; then
++        echo "gate_package: FAIL - packaged input missing from ${STAGE_ROOT#"$ROOT_DIR"/}: $required" >&2
++        exit 1
++    fi
++done
++
+ mkdir -p "$ROOT_DIR/target"
+ WORK="$(mktemp -d "$ROOT_DIR/target/gate-package.XXXXXX")" || {
+     echo "gate_package: cannot create a staging directory under target/" >&2
+@@ -142,8 +226,10 @@ WORK="$(mktemp -d "$ROOT_DIR/target/gate-package.XXXXXX")" || {
+ cleanup() {
+     if [[ $KEEP -eq 1 ]]; then
+         echo "gate_package: kept bundle under $WORK"
++        [[ -n "$FRESH_DIR" ]] && echo "gate_package: kept fresh export under $FRESH_DIR"
+     else
+         rm -rf "$WORK"
++        [[ -n "$FRESH_DIR" ]] && rm -rf "$FRESH_DIR"
+     fi
+ }
+ trap cleanup EXIT
+@@ -153,9 +239,12 @@ mkdir -p "$BUNDLE" "$WORK/run" || exit 2
+ cp "$BINARY_ABS" "$BUNDLE/GTCSA" || exit 2
+ chmod +x "$BUNDLE/GTCSA"
+ # Hard links keep the 455 MB asset tree cheap; fall back to a copy when the
+-# temporary directory is on another filesystem.
+-if ! cp -al "$ROOT_DIR/assets" "$BUNDLE/assets" 2>/dev/null; then
+-    cp -a "$ROOT_DIR/assets" "$BUNDLE/assets" || exit 2
++# staging directory is on another filesystem (the fresh export lives in /tmp).
++# The partial destination has to go before the copy, otherwise `cp -a src dst`
++# with an existing dst nests the tree as dst/src.
++if ! cp -al "$STAGE_ROOT/assets" "$BUNDLE/assets" 2>/dev/null; then
++    rm -rf "$BUNDLE/assets"
++    cp -a "$STAGE_ROOT/assets" "$BUNDLE/assets" || exit 2
+ fi
+ 
+ CANONICAL_BUNDLE="$(cd "$BUNDLE" && pwd -P)"
+@@ -230,6 +319,34 @@ else
+     check 0 "captured a non-empty frame" "missing $SCREENSHOT"
+ fi
+ 
++# Source-tree independence: the run must not name the checkout, the fresh
++# export or the private reference tree anywhere in its log. The bundle and the
++# screenshot path we pass on the command line live under the checkout's target/,
++# so those two are filtered out first; anything else under the checkout is a
++# real source-tree dependency.
++if [[ -n "$FRESH_DIR" ]]; then
++    if grep -qF "$FRESH_DIR" "$LOG"; then
++        check 0 "no path to the fresh export in the run log" "$(grep -m1F "$FRESH_DIR" "$LOG")"
++    else
++        check 1 "no path to the fresh export in the run log"
++    fi
++fi
++source_paths="$(grep -vF "$CANONICAL_BUNDLE" "$LOG" \
++    | grep -vF "$SCREENSHOT" \
++    | grep -vF "$WORK" \
++    | grep -F "$ROOT_DIR/" || true)"
++if [[ -n "$source_paths" ]]; then
++    check 0 "no path to the source checkout in the run log" \
++        "$(printf '%s\n' "$source_paths" | head -n 1)"
++else
++    check 1 "no path to the source checkout in the run log"
++fi
++if grep -qi 'target_look' "$LOG"; then
++    check 0 "no private reference art referenced" "$(grep -m1i 'target_look' "$LOG")"
++else
++    check 1 "no private reference art referenced"
++fi
++
+ echo
+ if [[ $failures -ne 0 ]]; then
+     echo "gate_package: FAIL - $failures packaged-path check(s) failed; log follows"
+diff --git a/tools/gate_quick.sh b/tools/gate_quick.sh
+index b45188b..4146ec0 100755
+--- a/tools/gate_quick.sh
++++ b/tools/gate_quick.sh
+@@ -1,22 +1,39 @@
+ #!/usr/bin/env bash
+-# GTCSA quick incremental QA gate.
++# GTCSA quick incremental QA gate: the plan's section 7 fast commands plus the
++# risk-ranked test selection from tools/gate_quick_tests.txt.
+ #
+-# Runs the risk-ranked subset of the workspace tests listed in
+-# tools/gate_quick_tests.txt (~26% of the 696-test full suite) and fails on the
+-# first semantic problem it finds: a failing test, a filter that matches fewer
+-# tests than it was selected for, or a filter that matches nothing at all.
++# Section 7 of roadmaps/v0.2.6-implementation-plan.md is one gate list. This
++# script owns the part of it that is cheap enough for the iteration loop, so a
++# single `tools/gate_quick.sh` answers "did I break a plan gate?" before a
++# commit:
+ #
+-# This is the iteration gate only. The release gate is tools/gate_full.sh
+-# (`cargo test --workspace`); the full suite is never reduced by this script.
++#   * python3 tools/build_hk_metamap.py --check
++#   * python3 tools/build_hk_chunks.py --check
++#   * python3 tools/validate_plan_v026.py            (W0 plan validator)
++#   * python3 tools/export_plan_v026_svg.py --check  (W0 graph-to-SVG exporter)
++#   * cargo fmt --all -- --check
++#   * the three plan bin filters -- city_chunks::, metamap:: and lane_graph:: --
++#     run below as manifest rows, which is the same test binary and filter the
++#     plan's `cargo test -p GTCSA --bin GTCSA <filter>` invocation selects
++#   * the risk-ranked selection from tools/gate_quick_tests.txt
++#
++# The expensive section 7 commands (`python3 -m unittest discover -s tools/tests`,
++# the full workspace suite, `--all-targets`, the locked release build), the double
++# offline regeneration and the packaged/fresh-checkout run belong to
++# tools/gate_full.sh. This script prints that split at the end so a green quick
++# gate is never mistaken for the release result.
+ #
+ # The workspace is built once with `cargo test --no-run`, then each manifest row
+ # runs the matching test binary directly. That keeps the fixed cost of the gate
+ # at one build instead of one `cargo` process per filter.
+ #
++# Ignored tests are counted, never folded into "passed": a manifest row may pin
++# `<passed>+<ignored>` and the row fails when either number drifts.
++#
+ # Usage:
+ #   tools/gate_quick.sh              # build, run the selection, print the count
+ #   tools/gate_quick.sh --list       # print the selection without building
+-#   CARGO=/path/to/cargo tools/gate_quick.sh
++#   CARGO=/path/to/cargo PYTHON=/path/to/python3 tools/gate_quick.sh
+ #
+ # Exit status: 0 all selected tests passed, 1 a test or selection check failed,
+ # 2 the manifest, the toolchain or the target layout is unusable.
+@@ -26,9 +43,14 @@ set -uo pipefail
+ ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+ MANIFEST="$ROOT_DIR/tools/gate_quick_tests.txt"
+ CARGO="${CARGO:-cargo}"
+-# Denominator for the coverage line. Keep it in step with `cargo test
+-# --workspace`: the quick gate reports what share of the real suite it ran.
+-FULL_SUITE=696
++PYTHON="${PYTHON:-python3}"
++# Denominators for the coverage line, measured on this tree with
++# `cargo test --workspace` (v0.2.6 Wave 1, a900c85): 689 tests pass and 7 are
++# `#[ignore]`d, so 696 are discovered. tools/gate_full.sh asserts both numbers,
++# so a stale baseline fails the release gate instead of skewing the percentage.
++FULL_SUITE_DISCOVERED=696
++FULL_SUITE_PASSING=689
++FULL_SUITE_IGNORED=7
+ 
+ LIST_ONLY=0
+ if [[ "${1:-}" == "--list" ]]; then
+@@ -46,6 +68,10 @@ if ! command -v "$CARGO" >/dev/null 2>&1; then
+     echo "gate_quick: '$CARGO' not found on PATH (set CARGO=/path/to/cargo)" >&2
+     exit 2
+ fi
++if ! command -v "$PYTHON" >/dev/null 2>&1; then
++    echo "gate_quick: '$PYTHON' not found on PATH (set PYTHON=/path/to/python3)" >&2
++    exit 2
++fi
+ 
+ cd "$ROOT_DIR" || exit 2
+ 
+@@ -56,7 +82,7 @@ trim() {
+     printf '%s' "$value"
+ }
+ 
+-declare -a P_PKG=() P_TARGET=() P_FILTER=() P_EXPECTED=() P_NOTE=()
++declare -a P_PKG=() P_TARGET=() P_FILTER=() P_EXPECTED=() P_IGNORED=() P_NOTE=()
+ while IFS='|' read -r raw_pkg raw_target raw_filter raw_expected raw_note; do
+     case "$(trim "$raw_pkg")" in
+         '' | '#'*) continue ;;
+@@ -64,10 +90,14 @@ while IFS='|' read -r raw_pkg raw_target raw_filter raw_expected raw_note; do
+     pkg="$(trim "$raw_pkg")"
+     target="$(trim "$raw_target")"
+     expected="$(trim "$raw_expected")"
+-    if ! [[ "$expected" =~ ^[0-9]+$ ]]; then
++    # `<passed>` or `<passed>+<ignored>`. The second form pins the ignored tests
++    # too, so adding `#[ignore]` to a selected test cannot look like a pass.
++    if [[ ! "$expected" =~ ^([0-9]+)(\+([0-9]+))?$ ]]; then
+         echo "gate_quick: bad expected count '$expected' in: $raw_pkg|$raw_target|$raw_filter" >&2
+         exit 2
+     fi
++    passed_expected="${BASH_REMATCH[1]}"
++    ignored_expected="${BASH_REMATCH[3]:-0}"
+     case "$target" in
+         lib | bin:* | test:*) ;;
+         *)
+@@ -78,7 +108,8 @@ while IFS='|' read -r raw_pkg raw_target raw_filter raw_expected raw_note; do
+     P_PKG+=("$pkg")
+     P_TARGET+=("$target")
+     P_FILTER+=("$(trim "$raw_filter")")
+-    P_EXPECTED+=("$expected")
++    P_EXPECTED+=("$passed_expected")
++    P_IGNORED+=("$ignored_expected")
+     P_NOTE+=("$(trim "$raw_note")")
+ done < "$MANIFEST"
+ 
+@@ -88,23 +119,75 @@ if [[ ${#P_PKG[@]} -eq 0 ]]; then
+ fi
+ 
+ expected_total=0
+-for count in "${P_EXPECTED[@]}"; do
+-    expected_total=$((expected_total + count))
++ignored_total=0
++for i in "${!P_EXPECTED[@]}"; do
++    expected_total=$((expected_total + P_EXPECTED[i]))
++    ignored_total=$((ignored_total + P_IGNORED[i]))
+ done
+ 
+ if [[ $LIST_ONLY -eq 1 ]]; then
+     echo "gate_quick: selection from tools/gate_quick_tests.txt"
+     echo
+     for i in "${!P_PKG[@]}"; do
+-        printf '  %-22s %-14s %-72s %3s  %s\n' \
++        printf '  %-22s %-14s %-72s %3s%s  %s\n' \
+             "${P_PKG[$i]}" "${P_TARGET[$i]}" "${P_FILTER[$i]:-(all)}" \
+-            "${P_EXPECTED[$i]}" "${P_NOTE[$i]}"
++            "${P_EXPECTED[$i]}" \
++            "$( ((P_IGNORED[i])) && printf '+%s' "${P_IGNORED[$i]}")" \
++            "${P_NOTE[$i]}"
+     done
+     echo
+-    echo "gate_quick: ${expected_total} tests selected in ${#P_PKG[@]} filtered runs (full suite: $FULL_SUITE)"
++    echo "gate_quick: ${expected_total} tests selected in ${#P_PKG[@]} filtered runs" \
++        "(${ignored_total} pinned ignored; full suite: $FULL_SUITE_PASSING passing of" \
++        "$FULL_SUITE_DISCOVERED discovered, $FULL_SUITE_IGNORED ignored)"
++    echo "gate_quick: section 7 static checks run before the selection:" \
++        "metamap --check, chunks --check, validate_plan_v026.py," \
++        "export_plan_v026_svg.py --check, cargo fmt --all -- --check"
+     exit 0
+ fi
+ 
++# Section 7 static commands that are cheap enough for the iteration loop. They
++# run before the workspace build so a broken plan document or unformatted source
++# fails in seconds instead of after a compile.
++echo "gate_quick: section 7 static checks (plan documents, vectors, formatting)"
++static_failures=0
++run_static() {
++    local label=$1
++    shift
++    local started status elapsed
++    started=$(date +%s%3N)
++    local output
++    output=$("$@" 2>&1)
++    status=$?
++    elapsed=$(( $(date +%s%3N) - started ))
++    if [[ $status -eq 0 ]]; then
++        printf '   PASS  %6d ms  %s\n' "$elapsed" "$label"
++    else
++        static_failures=$((static_failures + 1))
++        printf '   FAIL  %6d ms  %s\n' "$elapsed" "$label"
++        printf '%s\n' "$output" | tail -n 20 | sed 's/^/         /'
++    fi
++}
++
++run_static "python3 tools/build_hk_metamap.py --check" "$PYTHON" tools/build_hk_metamap.py --check
++run_static "python3 tools/build_hk_chunks.py --check" "$PYTHON" tools/build_hk_chunks.py --check
++run_static "python3 tools/validate_plan_v026.py" "$PYTHON" tools/validate_plan_v026.py
++run_static "python3 tools/export_plan_v026_svg.py --check" "$PYTHON" tools/export_plan_v026_svg.py --check
++run_static "cargo fmt --all -- --check" "$CARGO" fmt --all -- --check
++
++if [[ $static_failures -gt 0 ]]; then
++    echo "gate_quick: FAIL - $static_failures section 7 static check(s) failed" >&2
++    exit 1
++fi
++echo
++
++# The plan runs every gate with fixture regeneration off: with the switch set,
++# `committed_fixture_matches_the_compiler_output` rewrites the fixture instead of
++# asserting it. Clear it so a developer shell cannot weaken the selection below.
++if [[ -n "${GTCSA_REGEN_WORLD_FIXTURE:-}" ]]; then
++    echo "gate_quick: clearing GTCSA_REGEN_WORLD_FIXTURE=${GTCSA_REGEN_WORLD_FIXTURE} (gates never regenerate the fixture)"
++    unset GTCSA_REGEN_WORLD_FIXTURE
++fi
++
+ echo "gate_quick: GTCSA incremental gate (manifest: tools/gate_quick_tests.txt)"
+ echo "gate_quick: building the workspace test binaries once"
+ 
+@@ -148,15 +231,19 @@ done < "$build_json"
+ echo
+ 
+ selected=0
++selected_ignored=0
++selected_skipped=0
+ failed_rows=0
+ drift_rows=0
+ declare -a failure_log=()
++declare -a env_skip_log=()
+ 
+ for i in "${!P_PKG[@]}"; do
+     pkg="${P_PKG[$i]}"
+     target="${P_TARGET[$i]}"
+     filter="${P_FILTER[$i]}"
+     expected="${P_EXPECTED[$i]}"
++    expected_ignored="${P_IGNORED[$i]}"
+ 
+     case "$target" in
+         lib) key="$pkg|lib|${LIB_NAME[$pkg]:-}" ;;
+@@ -171,10 +258,13 @@ for i in "${!P_PKG[@]}"; do
+     fi
+ 
+     start_ms=$(date +%s%3N)
++    # --nocapture keeps the self-skip lines ("skip <test>: no software adapter")
++    # visible: libtest counts a self-skipped test as passed, and an environment
++    # skip must never be reported as evidence.
+     if [[ -n "$filter" ]]; then
+-        output="$("$exe" "$filter" 2>&1)"
++        output="$("$exe" "$filter" --nocapture 2>&1)"
+     else
+-        output="$("$exe" 2>&1)"
++        output="$("$exe" --nocapture 2>&1)"
+     fi
+     status=$?
+     elapsed_ms=$(( $(date +%s%3N) - start_ms ))
+@@ -182,10 +272,26 @@ for i in "${!P_PKG[@]}"; do
+     summary="$(printf '%s\n' "$output" | grep -E '^test result:' | tail -n 1)"
+     passed="$(printf '%s\n' "$summary" | sed -nE 's/^test result: [A-Za-z]+\. ([0-9]+) passed;.*/\1/p')"
+     failed="$(printf '%s\n' "$summary" | sed -nE 's/^test result: [A-Za-z]+\. [0-9]+ passed; ([0-9]+) failed;.*/\1/p')"
++    ignored="$(printf '%s\n' "$summary" | sed -nE 's/^test result: [A-Za-z]+\. [0-9]+ passed; [0-9]+ failed; ([0-9]+) ignored;.*/\1/p')"
+     passed="${passed:-0}"
+     failed="${failed:-0}"
++    ignored="${ignored:-0}"
++    env_skip_lines="$(printf '%s\n' "$output" | grep -E '^skip [A-Za-z0-9_:]+: ' || true)"
++    env_skips=0
++    if [[ -n "$env_skip_lines" ]]; then
++        env_skips="$(printf '%s\n' "$env_skip_lines" | grep -c .)"
++    fi
+ 
+-    selected=$((selected + passed))
++    # A self-skipped test is never coverage: subtract it from the selection and
++    # report it in the environment-skip ledger instead.
++    selected=$((selected + passed - env_skips))
++    selected_ignored=$((selected_ignored + ignored))
++    selected_skipped=$((selected_skipped + env_skips))
++    if [[ -n "$env_skip_lines" ]]; then
++        while IFS= read -r skip_line; do
++            env_skip_log+=("$pkg|$skip_line")
++        done <<< "$env_skip_lines"
++    fi
+ 
+     verdict="ok"
+     if [[ $status -ne 0 || $failed -ne 0 ]]; then
+@@ -200,12 +306,20 @@ for i in "${!P_PKG[@]}"; do
+     elif [[ $passed -lt $expected ]]; then
+         verdict="DRIFT (expected $expected)"
+         drift_rows=$((drift_rows + 1))
++    elif [[ $ignored -ne $expected_ignored ]]; then
++        # An ignored test is not a pass. Pinning the count catches a new
++        # `#[ignore]` that silently removes coverage, and a restored test.
++        verdict="IGNORED DRIFT (expected $expected_ignored, got $ignored)"
++        drift_rows=$((drift_rows + 1))
+     elif [[ $passed -gt $expected ]]; then
+         verdict="+$((passed - expected)) newly selected"
+     fi
+ 
+-    printf '  %-22s %-14s %-72s %3d/%3d %6d ms  %s\n' \
+-        "$pkg" "$target" "${filter:-(all)}" "$passed" "$expected" "$elapsed_ms" "$verdict"
++    printf '  %-22s %-14s %-72s %3d/%3d%s %6d ms  %s%s\n' \
++        "$pkg" "$target" "${filter:-(all)}" "$passed" "$expected" \
++        "$( ((expected_ignored)) && printf '+%s' "$expected_ignored")" \
++        "$elapsed_ms" "$verdict" \
++        "$( ((env_skips)) && printf '  [%d env-skipped]' "$env_skips")"
+ 
+     if [[ "$verdict" == "FAIL" ]]; then
+         printf '%s\n' "$output" | grep -E '^(test .* FAILED|test result:)' | sed 's/^/      /'
+@@ -221,8 +335,18 @@ if [[ $failed_rows -gt 0 ]]; then
+     echo
+ fi
+ 
+-pct="$(awk -v a="$selected" -v b="$FULL_SUITE" 'BEGIN { printf "%.1f", (a / b) * 100 }')"
+-echo "gate_quick: selected $selected tests (manifest expects at least $expected_total) = ${pct}% of the ${FULL_SUITE}-test full suite"
++pct="$(awk -v a="$selected" -v b="$FULL_SUITE_PASSING" 'BEGIN { printf "%.1f", (a / b) * 100 }')"
++echo "gate_quick: selected $selected executed tests (manifest expects at least $expected_total)" \
++    "= ${pct}% of the ${FULL_SUITE_PASSING}-test runnable full suite"
++echo "gate_quick: $selected_ignored selected test(s) reported as ignored (never counted as passed);" \
++    "full suite discovers ${FULL_SUITE_DISCOVERED} tests, $FULL_SUITE_IGNORED of them ignored"
++
++if [[ $selected_skipped -gt 0 ]]; then
++    echo "gate_quick: $selected_skipped selected test(s) environment-skipped, never counted as passed:"
++    for entry in "${env_skip_log[@]}"; do
++        printf '            %-22s %s\n' "${entry%%|*}" "${entry#*|}"
++    done
++fi
+ 
+ if [[ $failed_rows -gt 0 || $drift_rows -gt 0 ]]; then
+     echo "gate_quick: FAIL - $failed_rows failing group(s), $drift_rows selection drift(s)"
+@@ -231,5 +355,7 @@ if [[ $failed_rows -gt 0 || $drift_rows -gt 0 ]]; then
+ fi
+ 
+ echo "gate_quick: PASS"
+-echo "gate_quick: the release gate is still tools/gate_full.sh (cargo test --workspace)"
++echo "gate_quick: deferred to tools/gate_full.sh: python3 -m unittest discover -s tools/tests,"
++echo "            cargo test --workspace, cargo check --workspace --all-targets,"
++echo "            cargo build --locked --release, the double regeneration and the packaged run"
+ exit 0
+diff --git a/tools/gate_quick_tests.txt b/tools/gate_quick_tests.txt
+index 50e7df8..7c266a7 100644
+--- a/tools/gate_quick_tests.txt
++++ b/tools/gate_quick_tests.txt
+@@ -7,15 +7,29 @@
+ #   <target>   lib, bin:<name> or test:<name>
+ #   <filter>   libtest substring match against the full test path
+ #              (empty = every test in that target)
+-#   <expected> number of tests the filter matched when the row was added.
+-#              Fewer matches than expected fails the gate (a rename or removal
+-#              silently dropped coverage); more is reported as newly absorbed
+-#              tests, not a failure.
++#   <expected> `N` = number of tests the filter must pass, or `N+I` = N passing
++#              plus I `#[ignore]`d tests. Fewer matches than expected fails the
++#              gate (a rename or removal silently dropped coverage); more is
++#              reported as newly absorbed tests, not a failure. The `+I` form
++#              pins ignored tests too, so a new `#[ignore]` fails the gate
++#              instead of shrinking the selection quietly.
+ #
+ # Nothing here deletes, renames or ignores a test. `cargo test --workspace`
+-# (526 tests) stays the release gate; this file only picks a ~30% subset for
+-# the iteration loop. Rationale and the deferred list live in
++# stays the release gate; this file only picks a subset for the iteration loop.
++# Live suite on the v0.2.6 Wave 1 base (a900c85): 696 tests discovered,
++# 689 passing, 7 ignored (6 intentionally red W2 specs from 0135b40 plus the V
++# repro harness). tools/gate_full.sh asserts those totals, so this header cannot
++# drift away from the suite again. Rationale and the deferred list live in
+ # docs/gate-test-selection.md.
++#
++# Rows for `city_chunks::`, `metamap::` and `lane_graph::` are the plan's
++# section 7 bin filters (roadmaps/v0.2.6-implementation-plan.md):
++#   cargo test -p GTCSA --bin GTCSA city_chunks::
++#   cargo test -p GTCSA --bin GTCSA metamap::
++#   cargo test -p GTCSA --bin GTCSA lane_graph::
++# The broader `city_chunks::` row subsumes the former
++# `city_chunks::district_plan::tests::` row (16 tests at v0.2.4); no test left
++# the selection when it was widened to the plan's filter.
+ 
+ # --- 1. Asset path resolution and the fallback character -------------------
+ # The shipped-layout resolver is the first thing a packaged build gets wrong,
+@@ -42,8 +56,8 @@ GTCSA | bin:GTCSA | authored_glb_heights_and_17_bone_contract_are_unchanged | 1
+ # Vehicles are the most physics-coupled gameplay feature; the registry and the
+ # per-corner suspension numbers are what break when the hull or wheel mounts
+ # move.
+-GTCSA | bin:GTCSA | vehicles::registry::tests:: | 7 | every kind drivable, parked/police anchors enterable, GLBs load, slot budget, despawn/return
+-GTCSA | bin:GTCSA | vehicles::tests:: | 15 | suspension clamp/travel, static contact, drive prompt, GLB contact patch, driving, carjack heat, scrape/explosion damage, render pose
++GTCSA | bin:GTCSA | vehicles::registry::tests:: | 13+2 | every kind drivable, parked/police anchors enterable, GLBs load, slot budget, despawn/return; 1 intentionally red W2 spec and the V repro harness stay ignored
++GTCSA | bin:GTCSA | vehicles::tests:: | 16 | suspension clamp/travel, static contact, drive prompt, GLB contact patch, driving, carjack heat, scrape/explosion damage, render pose
+ 
+ # --- 4. GTA vitals: 420 HP / 420 armor and respawn -------------------------
+ # The 420/420 contract is a gameplay rule that has already regressed once, and
+@@ -59,7 +73,11 @@ GTCSA | bin:GTCSA | test_health_override_scales_body_and_survives_respawn | 1 |
+ # --- 5. Map seams, colliders and anchors, deterministic regeneration ------
+ # Seams, collider tops and anchor lookups are the map failures that block
+ # traversal; the determinism rows prove two compiles are byte-identical.
+-GTCSA | bin:GTCSA | city_chunks::district_plan::tests:: | 16 | seam reconfiguration, collider tops vs ground query, two-layer bridges, routes, stops, parking, legacy ids, byte-identical compiles, fixture match
++# The three broad filters below are the plan's section 7 gate commands for the
++# v0.2.6 city compiler, so the new district/plan modules cannot land untested.
++GTCSA | bin:GTCSA | city_chunks:: | 105 | section 7 filter: chunk grid, seams, collider tops, two-layer bridges, routes, stops, parking, legacy ids, byte-identical compiles, fixture match
++GTCSA | bin:GTCSA | metamap:: | 39+4 | section 7 filter: spatial index, traffic AI, schema; 4 intentionally red W2 specs stay ignored, never passed
++GTCSA | bin:GTCSA | lane_graph:: | 10+1 | section 7 filter: lane graph and deck-aware routing; 1 intentionally red W2 spec stays ignored, never passed
+ GTCSA | bin:GTCSA | city_document_is_a_contiguous_ten_by_six_chunk_grid | 1 | 10x6 chunk grid with no gaps
+ GTCSA | bin:GTCSA | hero_block_rows_are_byte_identical_to_the_shipped_fixture | 1 | hero rows byte-identical to the committed fixture
+ GTCSA | bin:GTCSA | v022_gta_anchors_resolve_inside_the_city | 1 | every GTA anchor resolves inside the city
+diff --git a/tools/gate_release.sh b/tools/gate_release.sh
+index a6be8d8..9c4f439 100755
+--- a/tools/gate_release.sh
++++ b/tools/gate_release.sh
+@@ -1,35 +1,12 @@
+ #!/usr/bin/env bash
+-# GTCSA v0.2.6 section 7: one release gate over the plan's acceptance commands.
++# GTCSA v0.2.6 release gate: compatibility entry point for tools/gate_full.sh.
+ #
+-# The roadmap lists these commands as the integrated-checkout gate:
+-#
+-#   python3 tools/build_hk_metamap.py --check
+-#   python3 tools/build_hk_chunks.py --check
+-#   python3 tools/validate_plan_v026.py
+-#   python3 tools/export_plan_v026_svg.py --check
+-#   python3 -m unittest discover -s tools/tests
+-#   cargo fmt --all -- --check
+-#   cargo test -p GTCSA --bin GTCSA city_chunks::
+-#   cargo test -p GTCSA --bin GTCSA metamap::
+-#   cargo test -p GTCSA --bin GTCSA lane_graph::
+-#   cargo test --workspace
+-#   cargo check --workspace --all-targets
+-#   cargo build --locked --release -p GTCSA --bin GTCSA
+-#
+-# and two extra requirements that had no runnable entry point:
+-#
+-#   tools/gate_regen.sh     two offline regenerations in isolated trees,
+-#                           compared by digest and by SVG bytes
+-#   tools/gate_package.sh   fresh packaged run resolves every map input
+-#
+-# The gate tiers stay distinct:
+-#   * tools/gate_quick.sh  -- iteration selection, never the release result
+-#   * tools/gate_full.sh   -- the full workspace test suite (called here)
+-#   * tools/gate_release.sh -- this script: section 7 plus the two extensions
+-#
+-# GTCSA_REGEN_WORLD_FIXTURE is cleared for every child: the plan runs gates from
+-# an unmodified checkout, and intentional fixture regeneration is a separate
+-# reviewed action.
++# This file used to hold its own copy of the section 7 command list. Since
++# tools/gate_full.sh now runs section 7, the double offline regeneration and the
++# packaged/fresh-checkout runs itself, keeping a second copy here would execute
++# those gates twice per run. It is therefore a thin alias: CI and any existing
++# script can keep calling tools/gate_release.sh and get exactly one execution of
++# every gate.
+ #
+ # Usage:
+ #   tools/gate_release.sh                # every gate, stop at the first failure
+@@ -37,123 +14,16 @@
+ #   tools/gate_release.sh --list         # print the gate commands
+ #   CARGO=/path/to/cargo tools/gate_release.sh
+ #
+-# Exit status: 0 all gates passed (skips are reported), 1 a gate failed,
+-# 2 the checkout or a required tool is unusable.
++# Exit status: same as tools/gate_full.sh -- 0 every gate passed or explicitly
++# environment-skipped, 1 a gate failed, 2 the checkout or a tool is unusable.
+ 
+ set -uo pipefail
+ 
+ ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+-CARGO="${CARGO:-cargo}"
+-KEEP_GOING=0
+-LIST_ONLY=0
+-
+-while [[ $# -gt 0 ]]; do
+-    case "$1" in
+-        --keep-going) KEEP_GOING=1; shift ;;
+-        --list) LIST_ONLY=1; shift ;;
+-        -h|--help)
+-            sed -n '2,46p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+-            exit 0
+-            ;;
+-        *)
+-            echo "gate_release: unknown argument '$1'" >&2
+-            exit 2
+-            ;;
+-    esac
+-done
+-
+-cd "$ROOT_DIR" || exit 2
+-
+-# The exact section 7 order, then the two extension gates that need the release
+-# binary and the generators.
+-GATES=(
+-    "python3 tools/build_hk_metamap.py --check"
+-    "python3 tools/build_hk_chunks.py --check"
+-    "python3 tools/validate_plan_v026.py"
+-    "python3 tools/export_plan_v026_svg.py --check"
+-    "python3 -m unittest discover -s tools/tests"
+-    "cargo fmt --all -- --check"
+-    "cargo test -p GTCSA --bin GTCSA city_chunks::"
+-    "cargo test -p GTCSA --bin GTCSA metamap::"
+-    "cargo test -p GTCSA --bin GTCSA lane_graph::"
+-    "tools/gate_full.sh"
+-    "cargo check --workspace --all-targets"
+-    "cargo build --locked --release -p GTCSA --bin GTCSA"
+-    "tools/gate_regen.sh"
+-    "tools/gate_package.sh"
+-)
+-
+-if [[ $LIST_ONLY -eq 1 ]]; then
+-    echo "gate_release: GTCSA v0.2.6 section 7 gates (in order)"
+-    for gate in "${GATES[@]}"; do
+-        printf '  %s\n' "$gate"
+-    done
+-    exit 0
+-fi
+ 
+-if ! command -v python3 >/dev/null 2>&1; then
+-    echo "gate_release: python3 not found on PATH" >&2
+-    exit 2
+-fi
+-if ! command -v "$CARGO" >/dev/null 2>&1; then
+-    echo "gate_release: '$CARGO' not found on PATH (set CARGO=/path/to/cargo)" >&2
++if [[ ! -x "$ROOT_DIR/tools/gate_full.sh" ]]; then
++    echo "gate_release: tools/gate_full.sh is missing or not executable" >&2
+     exit 2
+ fi
+-for script in tools/gate_full.sh tools/gate_regen.sh tools/gate_package.sh; do
+-    if [[ ! -x "$script" ]]; then
+-        echo "gate_release: $script is missing or not executable" >&2
+-        exit 2
+-    fi
+-done
+-
+-# Section 7: gates run from an integrated checkout with fixture regeneration
+-# off. Clear both switches so a developer shell cannot change what is asserted.
+-if [[ -n "${GTCSA_REGEN_WORLD_FIXTURE:-}" ]]; then
+-    echo "gate_release: clearing GTCSA_REGEN_WORLD_FIXTURE=${GTCSA_REGEN_WORLD_FIXTURE} (gates must not regenerate the fixture)"
+-fi
+-unset GTCSA_REGEN_WORLD_FIXTURE
+-unset GTCSA_ASSET_ROOT
+ 
+-# Cargo invocations inside a gate always want the configured cargo binary.
+-export CARGO
+-
+-echo "gate_release: GTCSA v0.2.6 section 7 (${#GATES[@]} gates)"
+-echo
+-
+-failed=0
+-skipped=0
+-index=0
+-for gate in "${GATES[@]}"; do
+-    index=$((index + 1))
+-    printf 'gate_release: [%d/%d] %s\n' "$index" "${#GATES[@]}" "$gate"
+-    start=$SECONDS
+-    # Fixed literal commands from GATES; no user input reaches this shell.
+-    bash -c "$gate"
+-    status=$?
+-    elapsed=$((SECONDS - start))
+-    if [[ $status -eq 3 ]]; then
+-        skipped=$((skipped + 1))
+-        printf 'gate_release: [%d/%d] SKIP (exit 3, %ss)\n\n' "$index" "${#GATES[@]}" "$elapsed"
+-        continue
+-    fi
+-    if [[ $status -ne 0 ]]; then
+-        failed=$((failed + 1))
+-        printf 'gate_release: [%d/%d] FAIL (exit %d, %ss)\n\n' "$index" "${#GATES[@]}" "$status" "$elapsed"
+-        if [[ $KEEP_GOING -eq 0 ]]; then
+-            echo "gate_release: FAIL - stopped at gate $index; rerun with --keep-going for the full report" >&2
+-            exit 1
+-        fi
+-        continue
+-    fi
+-    printf 'gate_release: [%d/%d] PASS (%ss)\n\n' "$index" "${#GATES[@]}" "$elapsed"
+-done
+-
+-echo "gate_release: checks not runnable on this host remain named in their gate output"
+-echo "              (gate_package needs a Vulkan adapter; visual parity still needs a real"
+-echo "              GPU and the read-only target_look references, which are review inputs"
+-echo "              rather than automated checks)"
+-if [[ $failed -ne 0 ]]; then
+-    echo "gate_release: FAIL - $failed gate(s) failed, $skipped skipped" >&2
+-    exit 1
+-fi
+-echo "gate_release: PASS - ${#GATES[@]} gates ran, $skipped skipped"
++exec "$ROOT_DIR/tools/gate_full.sh" "$@"
+-- 
+2.47.3
+
