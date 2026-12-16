@@ -73,6 +73,11 @@ pub struct ArchetypeRow {
 #[derive(Clone, Debug, Deserialize)]
 pub struct LotRow {
     pub id: u32,
+    /// v0.2.4 editor identity for a placed building (`editor_overrides.json`
+    /// record ID). Generated base parcels leave it absent and use the
+    /// `lot:<cx>:<cz>:<id>` form instead.
+    #[serde(default)]
+    pub lot_id: Option<String>,
     pub archetype: String,
     pub center: [f32; 2],
     pub size: [f32; 2],

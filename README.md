@@ -127,6 +127,45 @@ This document covers the **v0.2.3** release line, which builds on the v0.2.2 ico
 
 `F5` is intentionally context-sensitive: it restarts the single-player HUNT contract, while inside the multiplayer lobby it selects the `COOP_SIEGE` room mode. `F6` restarts the local raid in game and selects `DEATHMATCH` in the lobby; `F7` only exists in the lobby and joins the protocol-3 RAID room.
 
+### Level editor (`--editor`, v0.2.4 E)
+
+```bash
+cargo run -p GTCSA -- --editor
+cargo run -p GTCSA -- --editor --editor-focus lot:0:1:0
+```
+
+`--editor` launches the Hammer-style editor on the flat-lit `RenderPath::FlatEditor`
+(no shadows, GI, volumetrics or post-processing). It loads the committed
+`assets/maps/hk_downtown/metamap.json` + `building_lots.json`, applies the pending
+records in `assets/maps/hk_downtown/editor_overrides.json` (stale revisions are
+rejected, never applied) and edits buildings, walkways, roadways, parked cars and GTA
+cohort anchors.
+
+| Action | Key / Input |
+|---|---|
+| Free-fly camera | `W` `A` `S` `D` · `Space` / `C` up/down · `Shift` boost · mouse look |
+| Top-down orthographic | `O` |
+| Pick / select | `Left Mouse` (screen-centre crosshair) · `Tab` cycles |
+| Place / delete | `P` · `Delete` |
+| Placement kind | `1` building · `2` walkway · `3` roadway · `4` parked car · `5` cohort anchor |
+| Next palette archetype | `X` |
+| Nudge selection | `Ctrl` + `W` `A` `S` `D` (`Q` / `E` up/down) |
+| Rotate / scale selection | `Ctrl` + `R` / `F` · `Ctrl` + `+` / `-` |
+| Grid snap on/off (0.5 m / 15°) | `G` |
+| Undo / redo | `Ctrl` + `Z` / `Y` |
+| Save + regenerate metamap/lots | `F5` |
+| Reload compiled documents | `F6` · regenerate without saving `F8` |
+| Leave editor | `F1` / `Esc` |
+
+Saving writes the canonical v1 patch (one resolved record per entity ID, deletes as
+tombstones) and then runs `tools/build_hk_metamap.py --overrides …` followed by
+`tools/build_hk_chunks.py --overrides …`, re-stamping `base_layout_revision` between
+the two compilers. The result (revision, applied record count or the failing
+validation reason) is shown in the editor HUD. `--editor-output <path>` writes the
+patch somewhere else; regeneration needs the Python tools (a packaged build reports
+the manual command instead). `F1` only toggles the editor in a process started with
+`--editor`/`--editor-focus`; otherwise it keeps the in-game time-of-day hotkey.
+
 ---
 
 ## Build & Run

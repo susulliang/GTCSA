@@ -11,6 +11,10 @@
 //! `-0.0` written as `0.0`; absent optional members omitted.
 #![allow(dead_code)] // consumers land with the E (editor) and D (compiler) merges
 
+pub mod regen;
+pub mod runtime;
+pub mod world;
+
 use crate::metamap::schema::{DistrictId, RoadClass};
 use serde::de::{self, Deserializer};
 use serde::{Deserialize, Serialize, Serializer};
@@ -465,7 +469,7 @@ impl EditorOverrides {
             if !seen.insert(op.id.as_str()) {
                 errors.push(OverrideError::DuplicateId { id: op.id.clone() });
             }
-            if op.op != EditVerb::Place && !base.ids.contains(&op.id) {
+            if op.op != EditVerb::Place && op.op != EditVerb::Delete && !base.ids.contains(&op.id) {
                 errors.push(OverrideError::UnknownTarget {
                     id: op.id.clone(),
                     target: op.id.clone(),
@@ -487,6 +491,26 @@ impl EditorOverrides {
             Err(errors)
         }
     }
+}
+
+/// Writes `text` to `path` through a temporary file and an atomic rename,
+/// keeping the previous contents as `<path>.bak`.
+///
+/// An installed build may sit on a read-only bundle; the caller surfaces the
+/// error instead of silently dropping the edit.
+pub fn atomic_write(path: &Path, text: &str) -> Result<(), String> {
+    let temp = path.with_extension("json.tmp");
+    std::fs::write(&temp, text)
+        .map_err(|err| format!("{} is not writable: {err}", temp.display()))?;
+    if path.exists() {
+        let backup = path.with_extension("json.bak");
+        std::fs::copy(path, &backup)
+            .map_err(|err| format!("{} recovery copy failed: {err}", backup.display()))?;
+    }
+    std::fs::rename(&temp, path).map_err(|err| {
+        let _ = std::fs::remove_file(&temp);
+        format!("{} atomic replace failed: {err}", path.display())
+    })
 }
 
 #[cfg(test)]

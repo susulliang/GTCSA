@@ -219,11 +219,169 @@ class EditorOverridesCheckTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertIn("editor_overrides.json OK", result.stdout)
 
-    def test_regeneration_refuses_to_ignore_an_explicit_patch(self) -> None:
-        for script in ("build_hk_chunks.py", "build_hk_metamap.py"):
-            result = run_tool(script, "--overrides", str(FIXTURES / "unsorted_ops.json"))
-            self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
-            self.assertIn("lands with workstream E", result.stderr)
+    def test_regeneration_applies_a_building_move_deterministically(self) -> None:
+        _metamap, lots = load_documents()
+        chunk, lot = self._movable_lot(lots)
+        origin = [lot["center"][0], 0.0, lot["center"][1]]
+        move = {
+            "id": f"lot:{chunk['cx']}:{chunk['cz']}:{lot['id']}",
+            "op": "move",
+            "kind": "building",
+            "archetype": lot["archetype"],
+            "pos": [origin[0] + 1.0, 0.0, origin[2]],
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            patch = Path(temp) / "editor_overrides.json"
+            patch.write_text(
+                json.dumps(valid_patch([move]), indent=1, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
+            outputs = []
+            for name in ("first", "second"):
+                out = Path(temp) / f"{name}.json"
+                result = run_tool("build_hk_chunks.py", "--overrides", str(patch), "--out", str(out))
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn("applied 1 building record", result.stdout)
+                outputs.append(out.read_bytes())
+            self.assertEqual(outputs[0], outputs[1], "two runs are byte-identical")
+
+            regenerated = json.loads(outputs[0])
+            moved = next(
+                row
+                for row in next(
+                    chunk_row
+                    for chunk_row in regenerated["chunks"]
+                    if (chunk_row["cx"], chunk_row["cz"]) == (chunk["cx"], chunk["cz"])
+                )["lots"]
+                if row["id"] == lot["id"]
+            )
+            self.assertAlmostEqual(moved["center"][0], origin[0] + 1.0, places=4)
+
+    def test_tombstone_deletion_removes_the_lot(self) -> None:
+        _metamap, lots = load_documents()
+        chunk = next(
+            chunk for chunk in lots["chunks"] if not chunk["authored"] and len(chunk["lots"]) > 1
+        )
+        victim = chunk["lots"][0]
+        delete = {
+            "id": f"lot:{chunk['cx']}:{chunk['cz']}:{victim['id']}",
+            "op": "delete",
+            "kind": "building",
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            patch = Path(temp) / "editor_overrides.json"
+            patch.write_text(json.dumps(valid_patch([delete])), encoding="utf-8")
+            out = Path(temp) / "lots.json"
+            result = run_tool("build_hk_chunks.py", "--overrides", str(patch), "--out", str(out))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            regenerated = json.loads(out.read_text(encoding="utf-8"))
+            remaining = [
+                lot
+                for row in regenerated["chunks"]
+                if (row["cx"], row["cz"]) == (chunk["cx"], chunk["cz"])
+                for lot in row["lots"]
+            ]
+            self.assertNotIn(victim["id"], {lot["id"] for lot in remaining})
+            self.assertEqual(len(remaining), len(chunk["lots"]) - 1)
+
+    def test_regeneration_applies_a_parked_slot_move(self) -> None:
+        metamap, _lots = load_documents()
+        slot = next(
+            (row for row in metamap["parked_vehicles"] if row.get("slot_id")), None
+        )
+        if slot is None:
+            self.skipTest("regenerate metamap.json once to assign slot ids")
+        move = {
+            "id": f"car:{slot['slot_id']}",
+            "op": "move",
+            "kind": "parked_car",
+            "archetype": slot["allowed_archetypes"][0],
+            "pos": [slot["pos"][0] + 1.0, slot["pos"][1], slot["pos"][2]],
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            patch = Path(temp) / "editor_overrides.json"
+            patch.write_text(json.dumps(valid_patch([move])), encoding="utf-8")
+            out = Path(temp) / "metamap.json"
+            result = run_tool("build_hk_metamap.py", "--overrides", str(patch), "--out", str(out))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            regenerated = json.loads(out.read_text(encoding="utf-8"))
+            moved = next(
+                row for row in regenerated["parked_vehicles"] if row["slot_id"] == slot["slot_id"]
+            )
+            self.assertAlmostEqual(moved["pos"][0], slot["pos"][0] + 1.0, places=4)
+
+    def test_placed_building_keeps_its_patch_id_across_regeneration(self) -> None:
+        _metamap, lots = load_documents()
+        chunk = next(
+            row
+            for row in lots["chunks"]
+            if not row["authored"] and row["building_lots"] and (row["cx"], row["cz"]) == (1, 0)
+        )
+        place = {
+            "id": "new_bldg_0001",
+            "op": "place",
+            "kind": "building",
+            "archetype": "tong_lau_shophouse",
+            "district": "central",
+            "pos": [chunk["cx"] * 128.0 + 64.0, 0.0, chunk["cz"] * 128.0 + 64.0],
+            "yaw_rad": 0.0,
+            "scale": [1.0, 1.0, 1.0],
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            patch = Path(temp) / "editor_overrides.json"
+            patch.write_text(json.dumps(valid_patch([place])), encoding="utf-8")
+            out = Path(temp) / "lots.json"
+            result = run_tool("build_hk_chunks.py", "--overrides", str(patch), "--out", str(out))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            regenerated = json.loads(out.read_text(encoding="utf-8"))
+            target = next(
+                row for row in regenerated["chunks"] if (row["cx"], row["cz"]) == (1, 0)
+            )
+            placed = [lot for lot in target["lots"] if lot.get("lot_id") == "new_bldg_0001"]
+            self.assertEqual(len(placed), 1, "the placed parcel keeps the patch ID")
+            self.assertEqual(placed[0]["archetype"], "tong_lau_shophouse")
+
+    def test_regeneration_rejects_a_stale_base_revision(self) -> None:
+        _metamap, lots = load_documents()
+        chunk, lot = self._movable_lot(lots)
+        patch = valid_patch(
+            [
+                {
+                    "id": f"lot:{chunk['cx']}:{chunk['cz']}:{lot['id']}",
+                    "op": "move",
+                    "kind": "building",
+                    "archetype": lot["archetype"],
+                    "pos": [lot["center"][0] + 1.0, 0.0, lot["center"][1]],
+                }
+            ]
+        )
+        patch["base_layout_revision"] = "layout-0000000000000000"
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "editor_overrides.json"
+            path.write_text(json.dumps(patch), encoding="utf-8")
+            out = Path(temp) / "lots.json"
+            result = run_tool("build_hk_chunks.py", "--overrides", str(path), "--out", str(out))
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("does not match the compiled layout", result.stderr)
+            self.assertFalse(out.exists(), "a rejected patch writes nothing")
+
+    @staticmethod
+    def _movable_lot(lots: dict) -> tuple[dict, dict]:
+        for chunk in lots["chunks"]:
+            if chunk["authored"]:
+                continue
+            origin_x = chunk["cx"] * lots["chunk_size_m"]
+            for lot in chunk["lots"]:
+                if lot["center"][0] + lot["size"][0] * 0.5 + 1.5 < origin_x + lots["chunk_size_m"]:
+                    return chunk, lot
+        raise AssertionError("no movable generated lot")
+
+    def test_layout_revision_is_the_cross_language_golden(self) -> None:
+        # editor/world.rs asserts the same constant from the Rust canonicalizer.
+        self.assertEqual(
+            hk_editor_overrides.layout_revision(*load_documents()),
+            "layout-d09a03c43854901e",
+        )
 
     def test_layout_revision_is_deterministic_and_content_bound(self) -> None:
         metamap, lots = load_documents()

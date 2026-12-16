@@ -5227,7 +5227,7 @@
       "footprint_pct": 9.061
     }
   ],
-  "digest": "31bd5d6d38c7d1bf",
+  "digest": "d6470f6cde26c25e",
   "exceptions": [
     "chunk(-3,-2): building footprint 13.8% is outside the 20-45% target",
     "chunk(-3,-1): building footprint 15.4% is outside the 20-45% target",
@@ -8474,7 +8474,7 @@
       ],
       "id": "v023/lot/0,1/0",
       "pos": [
-        66.8,
+        69.8,
         0.0,
         167.1
       ],

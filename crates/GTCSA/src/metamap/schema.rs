@@ -138,6 +138,19 @@ impl DistrictId {
             Self::MidLevels => "Mid-Levels",
         }
     }
+
+    /// Parses the snake_case wire id (`sheung_wan`, `central`, …). Used by the
+    /// v0.2.4 editor to map the lot document's district string.
+    pub fn from_wire(value: &str) -> Option<Self> {
+        match value {
+            "sheung_wan" => Some(Self::SheungWan),
+            "central" => Some(Self::Central),
+            "admiralty" => Some(Self::Admiralty),
+            "wan_chai" => Some(Self::WanChai),
+            "mid_levels" => Some(Self::MidLevels),
+            _ => None,
+        }
+    }
 }
 
 /// Road taxonomy; drives speed, lane counts and the traffic mix.
@@ -167,6 +180,19 @@ impl RoadClass {
             Self::SideStreet => "side_street",
             Self::SteepAlley => "steep_alley",
             Self::ElevatedFlyover => "elevated_flyover",
+        }
+    }
+
+    /// Parses the snake_case wire id (`side_street`, …).
+    pub fn from_wire(value: &str) -> Option<Self> {
+        match value {
+            "waterfront_highway" => Some(Self::WaterfrontHighway),
+            "tram_arterial" => Some(Self::TramArterial),
+            "urban_main" => Some(Self::UrbanMain),
+            "side_street" => Some(Self::SideStreet),
+            "steep_alley" => Some(Self::SteepAlley),
+            "elevated_flyover" => Some(Self::ElevatedFlyover),
+            _ => None,
         }
     }
 
@@ -417,6 +443,11 @@ impl MetaIntersection {
 /// Kerbside parked-vehicle anchor owned by the drivable-vehicle workstream.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ParkedVehicleSpawn {
+    /// Stable slot identity assigned once by the metamap compiler. Editor
+    /// overrides target this ID, so it must not be derived from the position or
+    /// the array index.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slot_id: Option<String>,
     pub pos: [f32; 3],
     pub yaw_rad: f32,
     /// Archetype ids from `assets/vehicles/*` (`hk_taxi`, `cyber_coupe`, …).

@@ -1275,8 +1275,15 @@ def main(argv: list[str] | None = None) -> int:
         "--overrides",
         type=Path,
         default=None,
-        help="editor overrides patch validated by --check "
+        help="editor overrides patch applied before writing "
         f"(default: {hk_editor_overrides.DEFAULT_OVERRIDES.relative_to(ROOT)})",
+    )
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="write the regenerated document here instead of the committed path "
+        "(used by the editor/QA determinism tests)",
     )
     args = parser.parse_args(argv)
 
@@ -1302,24 +1309,54 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         return 0
 
-    if args.overrides is not None:
-        print(
-            "[city] applying --overrides during regeneration lands with workstream E; "
-            "--overrides is currently validated by --check only",
-            file=sys.stderr,
-        )
-        return 2
-
     document = build(args.allow_synthetic)
+    # Workstream E: parked slots get a stable identity in the pristine build so
+    # the editor can persist `car:<slot_id>` records across regenerations.
+    hk_editor_overrides.assign_parked_slot_ids(document)
     problems = check(document)
     if problems:
         print(f"[city] {len(problems)} problem(s):", file=sys.stderr)
         for problem in problems[:40]:
             print("  - " + problem, file=sys.stderr)
         return 1
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_text(json.dumps(document, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"[city] wrote {OUTPUT} ({OUTPUT.stat().st_size / 1024:.0f} KiB)")
+
+    # Workstream E: the patch was authored against the committed documents, so
+    # validate it against those (never against the document we are about to
+    # write) and then apply the absolute operations to the fresh build.
+    if overrides.exists() or args.overrides is not None:
+        current_metamap = (
+            json.loads(OUTPUT.read_text(encoding="utf-8")) if OUTPUT.exists() else document
+        )
+        current_lots = json.loads(LOTS.read_text(encoding="utf-8")) if LOTS.exists() else None
+        if not hk_editor_overrides.check_and_report(
+            overrides,
+            current_metamap,
+            current_lots,
+            explicit=args.overrides is not None,
+        ):
+            return 1
+        if overrides.exists():
+            patch = hk_editor_overrides.load_json(overrides)
+            try:
+                notes = hk_editor_overrides.apply_to_metamap(document, patch)
+            except hk_editor_overrides.OverrideApplyError as exc:
+                print(f"[editor] cannot apply overrides: {exc}", file=sys.stderr)
+                return 1
+            print(
+                f"[editor] applied {len(patch['ops'])} op(s) to the metamap "
+                f"({sum(1 for note in notes if 'editor-only' in note)} editor-only marker(s))"
+            )
+
+    problems = check(document)
+    if problems:
+        print(f"[city] {len(problems)} problem(s) after overrides:", file=sys.stderr)
+        for problem in problems[:40]:
+            print("  - " + problem, file=sys.stderr)
+        return 1
+    output = args.out or OUTPUT
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(document, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"[city] wrote {output} ({output.stat().st_size / 1024:.0f} KiB)")
     print("[city] " + census(document))
     return 0
 

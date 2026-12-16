@@ -23050,7 +23050,8 @@
    "allowed_archetypes": [
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0000"
   },
   {
    "pos": [
@@ -23061,7 +23062,8 @@
    "yaw_rad": 0.0,
    "allowed_archetypes": [
     "cyber_coupe"
-   ]
+   ],
+   "slot_id": "slot_0001"
   },
   {
    "pos": [
@@ -23073,7 +23075,8 @@
    "allowed_archetypes": [
     "minibus_red",
     "hk_taxi"
-   ]
+   ],
+   "slot_id": "slot_0002"
   },
   {
    "pos": [
@@ -23086,7 +23089,8 @@
     "hk_taxi",
     "delivery_van",
     "minibus_red"
-   ]
+   ],
+   "slot_id": "slot_0003"
   },
   {
    "pos": [
@@ -23099,7 +23103,8 @@
     "hk_taxi",
     "delivery_van",
     "minibus_red"
-   ]
+   ],
+   "slot_id": "slot_0004"
   },
   {
    "pos": [
@@ -23112,7 +23117,8 @@
     "hk_taxi",
     "delivery_van",
     "minibus_red"
-   ]
+   ],
+   "slot_id": "slot_0005"
   },
   {
    "pos": [
@@ -23125,7 +23131,8 @@
     "hk_taxi",
     "delivery_van",
     "minibus_red"
-   ]
+   ],
+   "slot_id": "slot_0006"
   },
   {
    "pos": [
@@ -23138,7 +23145,8 @@
     "hk_taxi",
     "delivery_van",
     "minibus_red"
-   ]
+   ],
+   "slot_id": "slot_0007"
   },
   {
    "pos": [
@@ -23151,7 +23159,8 @@
     "hk_taxi",
     "delivery_van",
     "minibus_red"
-   ]
+   ],
+   "slot_id": "slot_0008"
   },
   {
    "pos": [
@@ -23164,7 +23173,8 @@
     "hk_taxi",
     "cyber_coupe",
     "police_car"
-   ]
+   ],
+   "slot_id": "slot_0009"
   },
   {
    "pos": [
@@ -23177,7 +23187,8 @@
     "hk_taxi",
     "cyber_coupe",
     "police_car"
-   ]
+   ],
+   "slot_id": "slot_0010"
   },
   {
    "pos": [
@@ -23190,7 +23201,8 @@
     "hk_taxi",
     "cyber_coupe",
     "police_car"
-   ]
+   ],
+   "slot_id": "slot_0011"
   },
   {
    "pos": [
@@ -23203,7 +23215,8 @@
     "hk_taxi",
     "cyber_coupe",
     "police_car"
-   ]
+   ],
+   "slot_id": "slot_0012"
   },
   {
    "pos": [
@@ -23216,7 +23229,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0013"
   },
   {
    "pos": [
@@ -23229,7 +23243,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0014"
   },
   {
    "pos": [
@@ -23242,7 +23257,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0015"
   },
   {
    "pos": [
@@ -23255,7 +23271,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0016"
   },
   {
    "pos": [
@@ -23268,7 +23285,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0017"
   },
   {
    "pos": [
@@ -23281,7 +23299,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0018"
   },
   {
    "pos": [
@@ -23294,7 +23313,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0019"
   },
   {
    "pos": [
@@ -23307,7 +23327,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0020"
   },
   {
    "pos": [
@@ -23320,7 +23341,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0021"
   },
   {
    "pos": [
@@ -23333,7 +23355,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0022"
   },
   {
    "pos": [
@@ -23346,7 +23369,8 @@
     "hk_taxi",
     "delivery_van",
     "minibus_red"
-   ]
+   ],
+   "slot_id": "slot_0023"
   },
   {
    "pos": [
@@ -23359,7 +23383,8 @@
     "hk_taxi",
     "delivery_van",
     "minibus_red"
-   ]
+   ],
+   "slot_id": "slot_0024"
   },
   {
    "pos": [
@@ -23372,7 +23397,8 @@
     "hk_taxi",
     "delivery_van",
     "minibus_red"
-   ]
+   ],
+   "slot_id": "slot_0025"
   },
   {
    "pos": [
@@ -23385,7 +23411,8 @@
     "hk_taxi",
     "delivery_van",
     "minibus_red"
-   ]
+   ],
+   "slot_id": "slot_0026"
   },
   {
    "pos": [
@@ -23398,7 +23425,8 @@
     "hk_taxi",
     "delivery_van",
     "minibus_red"
-   ]
+   ],
+   "slot_id": "slot_0027"
   },
   {
    "pos": [
@@ -23411,7 +23439,8 @@
     "hk_taxi",
     "delivery_van",
     "minibus_red"
-   ]
+   ],
+   "slot_id": "slot_0028"
   },
   {
    "pos": [
@@ -23424,7 +23453,8 @@
     "hk_taxi",
     "cyber_coupe",
     "police_car"
-   ]
+   ],
+   "slot_id": "slot_0029"
   },
   {
    "pos": [
@@ -23437,7 +23467,8 @@
     "hk_taxi",
     "cyber_coupe",
     "police_car"
-   ]
+   ],
+   "slot_id": "slot_0030"
   },
   {
    "pos": [
@@ -23450,7 +23481,8 @@
     "hk_taxi",
     "cyber_coupe",
     "police_car"
-   ]
+   ],
+   "slot_id": "slot_0031"
   },
   {
    "pos": [
@@ -23463,7 +23495,8 @@
     "hk_taxi",
     "cyber_coupe",
     "police_car"
-   ]
+   ],
+   "slot_id": "slot_0032"
   },
   {
    "pos": [
@@ -23476,7 +23509,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0033"
   },
   {
    "pos": [
@@ -23489,7 +23523,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0034"
   },
   {
    "pos": [
@@ -23502,7 +23537,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0035"
   },
   {
    "pos": [
@@ -23515,7 +23551,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0036"
   },
   {
    "pos": [
@@ -23528,7 +23565,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0037"
   },
   {
    "pos": [
@@ -23541,7 +23579,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0038"
   },
   {
    "pos": [
@@ -23554,7 +23593,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0039"
   },
   {
    "pos": [
@@ -23567,7 +23607,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0040"
   },
   {
    "pos": [
@@ -23580,7 +23621,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0041"
   },
   {
    "pos": [
@@ -23593,7 +23635,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0042"
   },
   {
    "pos": [
@@ -23606,7 +23649,8 @@
     "hk_taxi",
     "delivery_van",
     "minibus_red"
-   ]
+   ],
+   "slot_id": "slot_0043"
   },
   {
    "pos": [
@@ -23619,7 +23663,8 @@
     "hk_taxi",
     "delivery_van",
     "minibus_red"
-   ]
+   ],
+   "slot_id": "slot_0044"
   },
   {
    "pos": [
@@ -23632,7 +23677,8 @@
     "hk_taxi",
     "delivery_van",
     "minibus_red"
-   ]
+   ],
+   "slot_id": "slot_0045"
   },
   {
    "pos": [
@@ -23645,7 +23691,8 @@
     "hk_taxi",
     "delivery_van",
     "minibus_red"
-   ]
+   ],
+   "slot_id": "slot_0046"
   },
   {
    "pos": [
@@ -23658,7 +23705,8 @@
     "hk_taxi",
     "delivery_van",
     "minibus_red"
-   ]
+   ],
+   "slot_id": "slot_0047"
   },
   {
    "pos": [
@@ -23671,7 +23719,8 @@
     "hk_taxi",
     "delivery_van",
     "minibus_red"
-   ]
+   ],
+   "slot_id": "slot_0048"
   },
   {
    "pos": [
@@ -23684,7 +23733,8 @@
     "hk_taxi",
     "cyber_coupe",
     "police_car"
-   ]
+   ],
+   "slot_id": "slot_0049"
   },
   {
    "pos": [
@@ -23697,7 +23747,8 @@
     "hk_taxi",
     "cyber_coupe",
     "police_car"
-   ]
+   ],
+   "slot_id": "slot_0050"
   },
   {
    "pos": [
@@ -23710,7 +23761,8 @@
     "hk_taxi",
     "cyber_coupe",
     "police_car"
-   ]
+   ],
+   "slot_id": "slot_0051"
   },
   {
    "pos": [
@@ -23723,7 +23775,8 @@
     "hk_taxi",
     "cyber_coupe",
     "police_car"
-   ]
+   ],
+   "slot_id": "slot_0052"
   },
   {
    "pos": [
@@ -23736,7 +23789,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0053"
   },
   {
    "pos": [
@@ -23749,7 +23803,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0054"
   },
   {
    "pos": [
@@ -23762,7 +23817,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0055"
   },
   {
    "pos": [
@@ -23775,7 +23831,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0056"
   },
   {
    "pos": [
@@ -23788,7 +23845,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0057"
   },
   {
    "pos": [
@@ -23801,7 +23859,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0058"
   },
   {
    "pos": [
@@ -23814,7 +23873,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0059"
   },
   {
    "pos": [
@@ -23827,7 +23887,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0060"
   },
   {
    "pos": [
@@ -23840,7 +23901,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0061"
   },
   {
    "pos": [
@@ -23853,7 +23915,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0062"
   },
   {
    "pos": [
@@ -23866,7 +23929,8 @@
     "hk_taxi",
     "delivery_van",
     "minibus_red"
-   ]
+   ],
+   "slot_id": "slot_0063"
   },
   {
    "pos": [
@@ -23879,7 +23943,8 @@
     "hk_taxi",
     "delivery_van",
     "minibus_red"
-   ]
+   ],
+   "slot_id": "slot_0064"
   },
   {
    "pos": [
@@ -23892,7 +23957,8 @@
     "hk_taxi",
     "delivery_van",
     "minibus_red"
-   ]
+   ],
+   "slot_id": "slot_0065"
   },
   {
    "pos": [
@@ -23905,7 +23971,8 @@
     "hk_taxi",
     "delivery_van",
     "minibus_red"
-   ]
+   ],
+   "slot_id": "slot_0066"
   },
   {
    "pos": [
@@ -23918,7 +23985,8 @@
     "hk_taxi",
     "delivery_van",
     "minibus_red"
-   ]
+   ],
+   "slot_id": "slot_0067"
   },
   {
    "pos": [
@@ -23931,7 +23999,8 @@
     "hk_taxi",
     "delivery_van",
     "minibus_red"
-   ]
+   ],
+   "slot_id": "slot_0068"
   },
   {
    "pos": [
@@ -23944,7 +24013,8 @@
     "hk_taxi",
     "cyber_coupe",
     "police_car"
-   ]
+   ],
+   "slot_id": "slot_0069"
   },
   {
    "pos": [
@@ -23957,7 +24027,8 @@
     "hk_taxi",
     "cyber_coupe",
     "police_car"
-   ]
+   ],
+   "slot_id": "slot_0070"
   },
   {
    "pos": [
@@ -23970,7 +24041,8 @@
     "hk_taxi",
     "cyber_coupe",
     "police_car"
-   ]
+   ],
+   "slot_id": "slot_0071"
   },
   {
    "pos": [
@@ -23983,7 +24055,8 @@
     "hk_taxi",
     "cyber_coupe",
     "police_car"
-   ]
+   ],
+   "slot_id": "slot_0072"
   },
   {
    "pos": [
@@ -23996,7 +24069,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0073"
   },
   {
    "pos": [
@@ -24009,7 +24083,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0074"
   },
   {
    "pos": [
@@ -24022,7 +24097,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0075"
   },
   {
    "pos": [
@@ -24035,7 +24111,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0076"
   },
   {
    "pos": [
@@ -24048,7 +24125,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0077"
   },
   {
    "pos": [
@@ -24061,7 +24139,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0078"
   },
   {
    "pos": [
@@ -24074,7 +24153,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0079"
   },
   {
    "pos": [
@@ -24087,7 +24167,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0080"
   },
   {
    "pos": [
@@ -24100,7 +24181,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0081"
   },
   {
    "pos": [
@@ -24113,7 +24195,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0082"
   },
   {
    "pos": [
@@ -24126,7 +24209,8 @@
     "hk_taxi",
     "cyber_coupe",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0083"
   },
   {
    "pos": [
@@ -24139,7 +24223,8 @@
     "hk_taxi",
     "cyber_coupe",
     "police_car"
-   ]
+   ],
+   "slot_id": "slot_0084"
   },
   {
    "pos": [
@@ -24152,7 +24237,8 @@
     "minibus_red",
     "hk_taxi",
     "delivery_van"
-   ]
+   ],
+   "slot_id": "slot_0085"
   },
   {
    "pos": [
@@ -24165,7 +24251,8 @@
     "hk_taxi",
     "delivery_van",
     "minibus_red"
-   ]
+   ],
+   "slot_id": "slot_0086"
   }
  ]
 }

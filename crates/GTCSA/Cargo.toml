@@ -9,6 +9,8 @@ glam.workspace = true
 gltf.workspace = true
 image.workspace = true
 rand.workspace = true
+# SHA-256 for the editor layout revision (already in the lock via rustls/ring).
+ring = "0.17"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 serde.workspace = true
 serde_json.workspace = true

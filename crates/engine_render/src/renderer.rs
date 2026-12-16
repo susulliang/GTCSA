@@ -1250,6 +1250,29 @@ impl Renderer {
             shadow_draws: 0,
             viewmodel_draws: 0,
         };
+        // Editor HUD (v0.2.4 E): the inspector, snap/save state and command help
+        // are ordinary 2D HUD vertices, drawn in their own load pass after the
+        // flat content. No HDR/post resource is involved.
+        if self.hud.vertex_count() > 0 {
+            self.hud.flush_text(&self.ctx.queue);
+            let mut hud_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("flat_hud_pass"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: &color_view,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Load,
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                depth_stencil_attachment: None,
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+            self.hud.render(&self.ctx.queue, &mut hud_pass, (w, h));
+        }
         self.ctx.queue.submit(std::iter::once(encoder.finish()));
 
         if let Some(ctex) = capture_tex {

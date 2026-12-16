@@ -303,10 +303,30 @@ mod tests {
             fixture.intersections[..],
             "v0.2.2 hero intersections changed"
         );
+        // v0.2.4 E added the stable `slot_id` identity to every parked slot, so
+        // compare the authored hero columns rather than the new bookkeeping.
+        let hero_parked = &city.parked_vehicles[..fixture.parked_vehicles.len()];
         assert_eq!(
-            city.parked_vehicles[..fixture.parked_vehicles.len()],
-            fixture.parked_vehicles[..],
+            hero_parked
+                .iter()
+                .map(|slot| (slot.pos, slot.yaw_rad, slot.allowed_archetypes.clone()))
+                .collect::<Vec<_>>(),
+            fixture
+                .parked_vehicles
+                .iter()
+                .map(|slot| (slot.pos, slot.yaw_rad, slot.allowed_archetypes.clone()))
+                .collect::<Vec<_>>(),
             "v0.2.2 hero parked spawns changed"
+        );
+        let ids: std::collections::BTreeSet<_> = city
+            .parked_vehicles
+            .iter()
+            .filter_map(|slot| slot.slot_id.clone())
+            .collect();
+        assert_eq!(
+            ids.len(),
+            city.parked_vehicles.len(),
+            "every parked slot carries a unique stable slot_id"
         );
         // The district/lane census of the four hero chunks is re-derived, but the
         // chunks stay authored as Central and own no generated building lots.

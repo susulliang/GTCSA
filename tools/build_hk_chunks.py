@@ -518,8 +518,15 @@ def main() -> int:
         "--overrides",
         type=Path,
         default=None,
-        help="editor overrides patch validated by --check "
+        help="editor overrides patch applied before writing "
         f"(default: {hk_editor_overrides.DEFAULT_OVERRIDES.relative_to(ROOT)})",
+    )
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="write the regenerated document here instead of the committed path "
+        "(used by the editor/QA determinism tests)",
     )
     args = parser.parse_args()
 
@@ -544,21 +551,38 @@ def main() -> int:
             return 1
         return 0
 
-    if args.overrides is not None:
-        print(
-            "applying --overrides during regeneration lands with workstream E; "
-            "--overrides is currently validated by --check only",
-            file=sys.stderr,
-        )
-        return 2
-
     document = build_document()
     validate_document(document, metamap, geo)
-    write_document(document)
+
+    # Workstream E: validate the patch against the committed pair the editor
+    # saved against, then apply the absolute building records to the fresh
+    # deterministic parcel layout.
+    if overrides.exists() or args.overrides is not None:
+        current_lots = json.loads(OUTPUT.read_text(encoding="utf-8")) if OUTPUT.exists() else None
+        if not hk_editor_overrides.check_and_report(
+            overrides,
+            metamap,
+            current_lots if current_lots is not None else document,
+            explicit=args.overrides is not None,
+        ):
+            return 1
+        if overrides.exists():
+            patch = hk_editor_overrides.load_json(overrides)
+            try:
+                notes = hk_editor_overrides.apply_to_lots(document, patch)
+            except hk_editor_overrides.OverrideApplyError as exc:
+                print(f"[editor] cannot apply overrides: {exc}", file=sys.stderr)
+                return 1
+            print(f"[editor] applied {len(notes)} building record(s) to the lots")
+
+    validate_document(document, metamap, geo)
+    output = args.out or OUTPUT
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(document, indent=1) + "\n", encoding="utf-8")
     total = sum(len(chunk["lots"]) for chunk in document["chunks"])
     authored = sum(1 for chunk in document["chunks"] if chunk["authored"])
     print(
-        f"building_lots: wrote {OUTPUT.relative_to(ROOT)} "
+        f"building_lots: wrote {output} "
         f"({len(document['chunks'])} chunks, {authored} authored hero, {total} lots)"
     )
     return 0
