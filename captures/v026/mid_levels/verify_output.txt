@@ -289,8 +289,7 @@ PASS  crossing direction present road owner_to_neighbour
 PASS  crossing direction passes road owner_to_neighbour
 PASS  crossing direction keeps the ports.json stations road owner_to_neighbour
 PASS  crossing direction keeps the ports.json approach/exit road owner_to_neighbour
-PASS  crossing run matches the station span road owner_to_neighbour :: run=24.0 span=24.0000
-PASS  district crossing run is positive road owner_to_neighbour :: run=24.0
+PASS  crossing run is positive and equals the station span road owner_to_neighbour :: run=24.0 span=24.0000
 PASS  crossing stations stay within 12 m of the port road owner_to_neighbour
 PASS  crossing direction starts in the right district road owner_to_neighbour
 PASS  crossing direction is the reciprocal of its mirror road owner_to_neighbour
@@ -299,8 +298,7 @@ PASS  crossing direction present road neighbour_to_owner
 PASS  crossing direction passes road neighbour_to_owner
 PASS  crossing direction keeps the ports.json stations road neighbour_to_owner
 PASS  crossing direction keeps the ports.json approach/exit road neighbour_to_owner
-PASS  crossing run matches the station span road neighbour_to_owner :: run=24.0 span=24.0000
-PASS  district crossing run is positive road neighbour_to_owner :: run=24.0
+PASS  crossing run is positive and equals the station span road neighbour_to_owner :: run=24.0 span=24.0000
 PASS  crossing stations stay within 12 m of the port road neighbour_to_owner
 PASS  crossing direction starts in the right district road neighbour_to_owner
 PASS  crossing direction is the reciprocal of its mirror road neighbour_to_owner
@@ -313,7 +311,7 @@ PASS  crossing direction present walk-alternate owner_to_neighbour
 PASS  crossing direction passes walk-alternate owner_to_neighbour
 PASS  crossing direction keeps the ports.json stations walk-alternate owner_to_neighbour
 PASS  crossing direction keeps the ports.json approach/exit walk-alternate owner_to_neighbour
-PASS  crossing run matches the station span walk-alternate owner_to_neighbour :: run=24.0 span=24.0000
+PASS  crossing run is positive and equals the station span walk-alternate owner_to_neighbour :: run=24.0 span=24.0000
 PASS  crossing stations stay within 12 m of the port walk-alternate owner_to_neighbour
 PASS  crossing direction starts in the right district walk-alternate owner_to_neighbour
 PASS  crossing direction is the reciprocal of its mirror walk-alternate owner_to_neighbour
@@ -321,7 +319,7 @@ PASS  crossing direction present walk-alternate neighbour_to_owner
 PASS  crossing direction passes walk-alternate neighbour_to_owner
 PASS  crossing direction keeps the ports.json stations walk-alternate neighbour_to_owner
 PASS  crossing direction keeps the ports.json approach/exit walk-alternate neighbour_to_owner
-PASS  crossing run matches the station span walk-alternate neighbour_to_owner :: run=-24.0 span=24.0000
+PASS  crossing run is positive and equals the station span walk-alternate neighbour_to_owner :: run=24.0 span=24.0000
 PASS  crossing stations stay within 12 m of the port walk-alternate neighbour_to_owner
 PASS  crossing direction starts in the right district walk-alternate neighbour_to_owner
 PASS  crossing direction is the reciprocal of its mirror walk-alternate neighbour_to_owner
@@ -333,7 +331,7 @@ PASS  crossing direction present walk-primary owner_to_neighbour
 PASS  crossing direction passes walk-primary owner_to_neighbour
 PASS  crossing direction keeps the ports.json stations walk-primary owner_to_neighbour
 PASS  crossing direction keeps the ports.json approach/exit walk-primary owner_to_neighbour
-PASS  crossing run matches the station span walk-primary owner_to_neighbour :: run=24.0 span=24.0000
+PASS  crossing run is positive and equals the station span walk-primary owner_to_neighbour :: run=24.0 span=24.0000
 PASS  crossing stations stay within 12 m of the port walk-primary owner_to_neighbour
 PASS  crossing direction starts in the right district walk-primary owner_to_neighbour
 PASS  crossing direction is the reciprocal of its mirror walk-primary owner_to_neighbour
@@ -341,7 +339,7 @@ PASS  crossing direction present walk-primary neighbour_to_owner
 PASS  crossing direction passes walk-primary neighbour_to_owner
 PASS  crossing direction keeps the ports.json stations walk-primary neighbour_to_owner
 PASS  crossing direction keeps the ports.json approach/exit walk-primary neighbour_to_owner
-PASS  crossing run matches the station span walk-primary neighbour_to_owner :: run=-24.0 span=24.0000
+PASS  crossing run is positive and equals the station span walk-primary neighbour_to_owner :: run=24.0 span=24.0000
 PASS  crossing stations stay within 12 m of the port walk-primary neighbour_to_owner
 PASS  crossing direction starts in the right district walk-primary neighbour_to_owner
 PASS  crossing direction is the reciprocal of its mirror walk-primary neighbour_to_owner
@@ -352,8 +350,7 @@ PASS  crossing direction present walk-alternate owner_to_neighbour
 PASS  crossing direction passes walk-alternate owner_to_neighbour
 PASS  crossing direction keeps the ports.json stations walk-alternate owner_to_neighbour
 PASS  crossing direction keeps the ports.json approach/exit walk-alternate owner_to_neighbour
-PASS  crossing run matches the station span walk-alternate owner_to_neighbour :: run=24.0 span=24.0000
-PASS  district crossing run is positive walk-alternate owner_to_neighbour :: run=24.0
+PASS  crossing run is positive and equals the station span walk-alternate owner_to_neighbour :: run=24.0 span=24.0000
 PASS  crossing stations stay within 12 m of the port walk-alternate owner_to_neighbour
 PASS  crossing direction is the reciprocal of its mirror walk-alternate owner_to_neighbour
 PASS  ports.json crossing evidence covers both districts walk-alternate owner_to_neighbour
@@ -361,8 +358,7 @@ PASS  crossing direction present walk-alternate neighbour_to_owner
 PASS  crossing direction passes walk-alternate neighbour_to_owner
 PASS  crossing direction keeps the ports.json stations walk-alternate neighbour_to_owner
 PASS  crossing direction keeps the ports.json approach/exit walk-alternate neighbour_to_owner
-PASS  crossing run matches the station span walk-alternate neighbour_to_owner :: run=24.0 span=24.0000
-PASS  district crossing run is positive walk-alternate neighbour_to_owner :: run=24.0
+PASS  crossing run is positive and equals the station span walk-alternate neighbour_to_owner :: run=24.0 span=24.0000
 PASS  crossing stations stay within 12 m of the port walk-alternate neighbour_to_owner
 PASS  crossing direction is the reciprocal of its mirror walk-alternate neighbour_to_owner
 PASS  ports.json crossing evidence covers both districts walk-alternate neighbour_to_owner
@@ -374,8 +370,7 @@ PASS  crossing direction present walk-primary owner_to_neighbour
 PASS  crossing direction passes walk-primary owner_to_neighbour
 PASS  crossing direction keeps the ports.json stations walk-primary owner_to_neighbour
 PASS  crossing direction keeps the ports.json approach/exit walk-primary owner_to_neighbour
-PASS  crossing run matches the station span walk-primary owner_to_neighbour :: run=24.0 span=24.0000
-PASS  district crossing run is positive walk-primary owner_to_neighbour :: run=24.0
+PASS  crossing run is positive and equals the station span walk-primary owner_to_neighbour :: run=24.0 span=24.0000
 PASS  crossing stations stay within 12 m of the port walk-primary owner_to_neighbour
 PASS  crossing direction starts in the right district walk-primary owner_to_neighbour
 PASS  crossing direction is the reciprocal of its mirror walk-primary owner_to_neighbour
@@ -384,8 +379,7 @@ PASS  crossing direction present walk-primary neighbour_to_owner
 PASS  crossing direction passes walk-primary neighbour_to_owner
 PASS  crossing direction keeps the ports.json stations walk-primary neighbour_to_owner
 PASS  crossing direction keeps the ports.json approach/exit walk-primary neighbour_to_owner
-PASS  crossing run matches the station span walk-primary neighbour_to_owner :: run=24.0 span=24.0000
-PASS  district crossing run is positive walk-primary neighbour_to_owner :: run=24.0
+PASS  crossing run is positive and equals the station span walk-primary neighbour_to_owner :: run=24.0 span=24.0000
 PASS  crossing stations stay within 12 m of the port walk-primary neighbour_to_owner
 PASS  crossing direction starts in the right district walk-primary neighbour_to_owner
 PASS  crossing direction is the reciprocal of its mirror walk-primary neighbour_to_owner
@@ -398,8 +392,7 @@ PASS  crossing direction present road owner_to_neighbour
 PASS  crossing direction passes road owner_to_neighbour
 PASS  crossing direction keeps the ports.json stations road owner_to_neighbour
 PASS  crossing direction keeps the ports.json approach/exit road owner_to_neighbour
-PASS  crossing run matches the station span road owner_to_neighbour :: run=24.0 span=24.0000
-PASS  district crossing run is positive road owner_to_neighbour :: run=24.0
+PASS  crossing run is positive and equals the station span road owner_to_neighbour :: run=24.0 span=24.0000
 PASS  crossing stations stay within 12 m of the port road owner_to_neighbour
 PASS  crossing direction starts in the right district road owner_to_neighbour
 PASS  crossing direction is the reciprocal of its mirror road owner_to_neighbour
@@ -408,8 +401,7 @@ PASS  crossing direction present road neighbour_to_owner
 PASS  crossing direction passes road neighbour_to_owner
 PASS  crossing direction keeps the ports.json stations road neighbour_to_owner
 PASS  crossing direction keeps the ports.json approach/exit road neighbour_to_owner
-PASS  crossing run matches the station span road neighbour_to_owner :: run=24.0 span=24.0000
-PASS  district crossing run is positive road neighbour_to_owner :: run=24.0
+PASS  crossing run is positive and equals the station span road neighbour_to_owner :: run=24.0 span=24.0000
 PASS  crossing stations stay within 12 m of the port road neighbour_to_owner
 PASS  crossing direction starts in the right district road neighbour_to_owner
 PASS  crossing direction is the reciprocal of its mirror road neighbour_to_owner
@@ -422,7 +414,7 @@ PASS  crossing direction present walk-alternate owner_to_neighbour
 PASS  crossing direction passes walk-alternate owner_to_neighbour
 PASS  crossing direction keeps the ports.json stations walk-alternate owner_to_neighbour
 PASS  crossing direction keeps the ports.json approach/exit walk-alternate owner_to_neighbour
-PASS  crossing run matches the station span walk-alternate owner_to_neighbour :: run=24.0 span=24.0000
+PASS  crossing run is positive and equals the station span walk-alternate owner_to_neighbour :: run=24.0 span=24.0000
 PASS  crossing stations stay within 12 m of the port walk-alternate owner_to_neighbour
 PASS  crossing direction starts in the right district walk-alternate owner_to_neighbour
 PASS  crossing direction is the reciprocal of its mirror walk-alternate owner_to_neighbour
@@ -430,7 +422,7 @@ PASS  crossing direction present walk-alternate neighbour_to_owner
 PASS  crossing direction passes walk-alternate neighbour_to_owner
 PASS  crossing direction keeps the ports.json stations walk-alternate neighbour_to_owner
 PASS  crossing direction keeps the ports.json approach/exit walk-alternate neighbour_to_owner
-PASS  crossing run matches the station span walk-alternate neighbour_to_owner :: run=-24.0 span=24.0000
+PASS  crossing run is positive and equals the station span walk-alternate neighbour_to_owner :: run=24.0 span=24.0000
 PASS  crossing stations stay within 12 m of the port walk-alternate neighbour_to_owner
 PASS  crossing direction starts in the right district walk-alternate neighbour_to_owner
 PASS  crossing direction is the reciprocal of its mirror walk-alternate neighbour_to_owner
@@ -442,7 +434,7 @@ PASS  crossing direction present walk-primary owner_to_neighbour
 PASS  crossing direction passes walk-primary owner_to_neighbour
 PASS  crossing direction keeps the ports.json stations walk-primary owner_to_neighbour
 PASS  crossing direction keeps the ports.json approach/exit walk-primary owner_to_neighbour
-PASS  crossing run matches the station span walk-primary owner_to_neighbour :: run=24.0 span=24.0000
+PASS  crossing run is positive and equals the station span walk-primary owner_to_neighbour :: run=24.0 span=24.0000
 PASS  crossing stations stay within 12 m of the port walk-primary owner_to_neighbour
 PASS  crossing direction starts in the right district walk-primary owner_to_neighbour
 PASS  crossing direction is the reciprocal of its mirror walk-primary owner_to_neighbour
@@ -450,7 +442,7 @@ PASS  crossing direction present walk-primary neighbour_to_owner
 PASS  crossing direction passes walk-primary neighbour_to_owner
 PASS  crossing direction keeps the ports.json stations walk-primary neighbour_to_owner
 PASS  crossing direction keeps the ports.json approach/exit walk-primary neighbour_to_owner
-PASS  crossing run matches the station span walk-primary neighbour_to_owner :: run=-24.0 span=24.0000
+PASS  crossing run is positive and equals the station span walk-primary neighbour_to_owner :: run=24.0 span=24.0000
 PASS  crossing stations stay within 12 m of the port walk-primary neighbour_to_owner
 PASS  crossing direction starts in the right district walk-primary neighbour_to_owner
 PASS  crossing direction is the reciprocal of its mirror walk-primary neighbour_to_owner
@@ -462,8 +454,7 @@ PASS  crossing direction present road owner_to_neighbour
 PASS  crossing direction passes road owner_to_neighbour
 PASS  crossing direction keeps the ports.json stations road owner_to_neighbour
 PASS  crossing direction keeps the ports.json approach/exit road owner_to_neighbour
-PASS  crossing run matches the station span road owner_to_neighbour :: run=24.0 span=24.0000
-PASS  district crossing run is positive road owner_to_neighbour :: run=24.0
+PASS  crossing run is positive and equals the station span road owner_to_neighbour :: run=24.0 span=24.0000
 PASS  crossing stations stay within 12 m of the port road owner_to_neighbour
 PASS  crossing direction starts in the right district road owner_to_neighbour
 PASS  crossing direction is the reciprocal of its mirror road owner_to_neighbour
@@ -472,8 +463,7 @@ PASS  crossing direction present road neighbour_to_owner
 PASS  crossing direction passes road neighbour_to_owner
 PASS  crossing direction keeps the ports.json stations road neighbour_to_owner
 PASS  crossing direction keeps the ports.json approach/exit road neighbour_to_owner
-PASS  crossing run matches the station span road neighbour_to_owner :: run=24.0 span=24.0000
-PASS  district crossing run is positive road neighbour_to_owner :: run=24.0
+PASS  crossing run is positive and equals the station span road neighbour_to_owner :: run=24.0 span=24.0000
 PASS  crossing stations stay within 12 m of the port road neighbour_to_owner
 PASS  crossing direction starts in the right district road neighbour_to_owner
 PASS  crossing direction is the reciprocal of its mirror road neighbour_to_owner
@@ -486,7 +476,7 @@ PASS  crossing direction present walk-alternate owner_to_neighbour
 PASS  crossing direction passes walk-alternate owner_to_neighbour
 PASS  crossing direction keeps the ports.json stations walk-alternate owner_to_neighbour
 PASS  crossing direction keeps the ports.json approach/exit walk-alternate owner_to_neighbour
-PASS  crossing run matches the station span walk-alternate owner_to_neighbour :: run=24.0 span=24.0000
+PASS  crossing run is positive and equals the station span walk-alternate owner_to_neighbour :: run=24.0 span=24.0000
 PASS  crossing stations stay within 12 m of the port walk-alternate owner_to_neighbour
 PASS  crossing direction starts in the right district walk-alternate owner_to_neighbour
 PASS  crossing direction is the reciprocal of its mirror walk-alternate owner_to_neighbour
@@ -494,7 +484,7 @@ PASS  crossing direction present walk-alternate neighbour_to_owner
 PASS  crossing direction passes walk-alternate neighbour_to_owner
 PASS  crossing direction keeps the ports.json stations walk-alternate neighbour_to_owner
 PASS  crossing direction keeps the ports.json approach/exit walk-alternate neighbour_to_owner
-PASS  crossing run matches the station span walk-alternate neighbour_to_owner :: run=-24.0 span=24.0000
+PASS  crossing run is positive and equals the station span walk-alternate neighbour_to_owner :: run=24.0 span=24.0000
 PASS  crossing stations stay within 12 m of the port walk-alternate neighbour_to_owner
 PASS  crossing direction starts in the right district walk-alternate neighbour_to_owner
 PASS  crossing direction is the reciprocal of its mirror walk-alternate neighbour_to_owner
@@ -505,8 +495,7 @@ PASS  crossing direction present walk-primary owner_to_neighbour
 PASS  crossing direction passes walk-primary owner_to_neighbour
 PASS  crossing direction keeps the ports.json stations walk-primary owner_to_neighbour
 PASS  crossing direction keeps the ports.json approach/exit walk-primary owner_to_neighbour
-PASS  crossing run matches the station span walk-primary owner_to_neighbour :: run=24.0 span=24.0000
-PASS  district crossing run is positive walk-primary owner_to_neighbour :: run=24.0
+PASS  crossing run is positive and equals the station span walk-primary owner_to_neighbour :: run=24.0 span=24.0000
 PASS  crossing stations stay within 12 m of the port walk-primary owner_to_neighbour
 PASS  crossing direction is the reciprocal of its mirror walk-primary owner_to_neighbour
 PASS  ports.json crossing evidence covers both districts walk-primary owner_to_neighbour
@@ -514,8 +503,7 @@ PASS  crossing direction present walk-primary neighbour_to_owner
 PASS  crossing direction passes walk-primary neighbour_to_owner
 PASS  crossing direction keeps the ports.json stations walk-primary neighbour_to_owner
 PASS  crossing direction keeps the ports.json approach/exit walk-primary neighbour_to_owner
-PASS  crossing run matches the station span walk-primary neighbour_to_owner :: run=24.0 span=24.0000
-PASS  district crossing run is positive walk-primary neighbour_to_owner :: run=24.0
+PASS  crossing run is positive and equals the station span walk-primary neighbour_to_owner :: run=24.0 span=24.0000
 PASS  crossing stations stay within 12 m of the port walk-primary neighbour_to_owner
 PASS  crossing direction is the reciprocal of its mirror walk-primary neighbour_to_owner
 PASS  ports.json crossing evidence covers both districts walk-primary neighbour_to_owner
@@ -804,4 +792,4 @@ PASS  evidence file exists environment_skip.md :: captures/v026/mid_levels/envir
 PASS  evidence file exists verify_output.txt :: captures/v026/mid_levels/verify_output.txt
 PASS  evidence file exists overlay_detail.svg :: captures/v026/mid_levels/overlay_detail.svg
 
-mid_levels: 805 checks, 0 failed
+mid_levels: 793 checks, 0 failed
