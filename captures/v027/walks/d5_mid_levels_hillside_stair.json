@@ -1,0 +1,1209 @@
+{
+  "blocked_detail": [
+    "no retaining-wall joint or gutter section mesh",
+    "the upper terrace link is a provisional connector",
+    "P3 stair and R4 terrace recipes are declared but not proven consumed"
+  ],
+  "blocked_gates": [
+    "retaining-wall joints and gutters"
+  ],
+  "blocked_reasons": [
+    "section meshes for the compared canopy/soffit/retaining-wall detail are absent",
+    "no executed-recipe ledger proves the named recipe is consumed",
+    "named vista exclusions are absent, so blank frontage cannot be excused",
+    "pick/overlay ownership proof is GPU-only and skipped here"
+  ],
+  "capture_poses": [
+    {
+      "cam_pos": [
+        32.0,
+        1.8,
+        224.0
+      ],
+      "chunk": [
+        0,
+        1
+      ],
+      "command": "./target/release/GTCSA --gta --quality performance --warmup 120 --tod 18 --weather clear --screenshot-size 1280x720 --cam-pos 32.0,1.8,224.0 --cam-yaw 2.8387 --cam-pitch -0.1745 --screenshot captures/v027/walks/d5_mid_levels_hillside_stair_start.png",
+      "name": "d5_mid_levels_hillside_stair_start",
+      "note": "fixed pose; not captured on this host (GPU evidence skipped)",
+      "pitch_rad": -0.1745,
+      "preset": "performance",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "start",
+      "yaw_rad": 2.8387
+    },
+    {
+      "cam_pos": [
+        -1.276,
+        4.386,
+        268.714
+      ],
+      "chunk": [
+        -1,
+        2
+      ],
+      "command": "./target/release/GTCSA --gta --quality performance --warmup 120 --tod 18 --weather clear --screenshot-size 1280x720 --cam-pos -1.276,4.386,268.714 --cam-yaw -3.1224 --cam-pitch -0.1745 --screenshot captures/v027/walks/d5_mid_levels_hillside_stair_mid.png",
+      "name": "d5_mid_levels_hillside_stair_mid",
+      "note": "fixed pose; not captured on this host (GPU evidence skipped)",
+      "pitch_rad": -0.1745,
+      "preset": "performance",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "mid",
+      "yaw_rad": -3.1224
+    },
+    {
+      "cam_pos": [
+        -216.949,
+        7.7,
+        437.706
+      ],
+      "chunk": [
+        -2,
+        3
+      ],
+      "command": "./target/release/GTCSA --gta --quality performance --warmup 120 --tod 18 --weather clear --screenshot-size 1280x720 --cam-pos -216.949,7.7,437.706 --cam-yaw -1.8717 --cam-pitch -0.1745 --screenshot captures/v027/walks/d5_mid_levels_hillside_stair_end.png",
+      "name": "d5_mid_levels_hillside_stair_end",
+      "note": "fixed pose; not captured on this host (GPU evidence skipped)",
+      "pitch_rad": -0.1745,
+      "preset": "performance",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "end",
+      "yaw_rad": -1.8717
+    },
+    {
+      "cam_pos": [
+        -1.276,
+        4.386,
+        268.714
+      ],
+      "chunk": [
+        -1,
+        2
+      ],
+      "command": "./target/release/GTCSA --gta --quality performance --warmup 120 --tod 18 --weather clear --screenshot-size 1280x720 --cam-pos -1.276,4.386,268.714 --cam-yaw 0.0192 --cam-pitch -0.1745 --screenshot captures/v027/walks/d5_mid_levels_hillside_stair_reverse.png",
+      "name": "d5_mid_levels_hillside_stair_reverse",
+      "note": "unflattering reverse/service view; not captured on this host (GPU evidence skipped)",
+      "pitch_rad": -0.1745,
+      "preset": "performance",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "reverse",
+      "yaw_rad": 0.0192
+    }
+  ],
+  "capture_status": "not_run_on_this_host",
+  "comparison_targets": [
+    {
+      "target": "retaining-wall joints and gutters",
+      "where": "P3 stair and R4 ridge stations"
+    }
+  ],
+  "data_requirements": {
+    "frontage_audit": {
+      "audited_chunks": 7,
+      "buildable_frontage_m": 3320.0,
+      "detail": "7 of 7 walk chunks have a frontage row",
+      "status": "partial",
+      "walk_chunks": 7
+    },
+    "named_vista": {
+      "detail": "no named vista polygons exist in v024_world_fixture; frontage exclusions cannot be separated from generic voids",
+      "status": "missing"
+    },
+    "pick_overlay": {
+      "detail": "GPU-only pick/overlay probe is absent on this host",
+      "status": "skipped"
+    },
+    "recipe_consumption": {
+      "detail": "parcel.recipe strings exist, but there is no executed-recipe or baked-material ledger to prove consumption",
+      "status": "missing"
+    },
+    "reference_image": {
+      "path": "target_look/targetlook4.tiff",
+      "status": "present"
+    },
+    "section_meshes": {
+      "detail": "no canopy, soffit, retaining-wall section or joint geometry is exported by the v0.2.6 fixture",
+      "status": "missing"
+    },
+    "surface_ownership": {
+      "detail": "district parcels name recipes and doors, but no per-cell rendered owner, material or UV for walk cells",
+      "parcels_on_walk_chunks": 5,
+      "status": "partial"
+    }
+  },
+  "district": "mid_levels",
+  "gate_thresholds": {
+    "blank_frontage_warn_m": 25.0,
+    "minimap_tolerance_m": 1.0,
+    "wrong_level_delta_m": 1.0
+  },
+  "hero_control_ref": "captures/v027/baseline/pose_manifest.json#hero_edge",
+  "partial_gates": [
+    "enclosure"
+  ],
+  "proves": [
+    "uphill entrance",
+    "different exit elevation",
+    "long return grade",
+    "circular landmark reappears"
+  ],
+  "ready_gates": [
+    "surface_coverage",
+    "road_agreement"
+  ],
+  "reference": {
+    "image": "target_look/targetlook4.tiff",
+    "kind": "backlit low-angle capture"
+  },
+  "schema": "gtcsa/v027-district-walk/1",
+  "stations": [
+    {
+      "chunk": [
+        0,
+        1
+      ],
+      "edge_id": "hk026:edge:P3",
+      "index": 0,
+      "note": "hillside stair",
+      "pitch_rad": 0.0552,
+      "station_m": 0.0,
+      "surface": "stair",
+      "xyz": [
+        32.0,
+        0.1,
+        224.0
+      ],
+      "yaw_rad": 2.8387
+    },
+    {
+      "chunk": [
+        0,
+        1
+      ],
+      "edge_id": "hk026:edge:P3",
+      "index": 1,
+      "note": "hillside stair",
+      "pitch_rad": 0.0552,
+      "station_m": 10.0,
+      "surface": "stair",
+      "xyz": [
+        29.017,
+        0.652,
+        233.545
+      ],
+      "yaw_rad": 2.8387
+    },
+    {
+      "chunk": [
+        0,
+        1
+      ],
+      "edge_id": "hk026:edge:P3",
+      "index": 2,
+      "note": "hillside stair",
+      "pitch_rad": 0.0552,
+      "station_m": 20.0,
+      "surface": "stair",
+      "xyz": [
+        26.035,
+        1.204,
+        243.09
+      ],
+      "yaw_rad": 2.8387
+    },
+    {
+      "chunk": [
+        0,
+        1
+      ],
+      "edge_id": "hk026:edge:P3",
+      "index": 3,
+      "note": "hillside stair",
+      "pitch_rad": 0.0552,
+      "station_m": 30.0,
+      "surface": "stair",
+      "xyz": [
+        23.052,
+        1.756,
+        252.634
+      ],
+      "yaw_rad": 2.8387
+    },
+    {
+      "chunk": [
+        0,
+        2
+      ],
+      "edge_id": "hk026:edge:P3",
+      "index": 4,
+      "note": "hillside stair",
+      "pitch_rad": 0.0275,
+      "station_m": 40.0,
+      "surface": "stair",
+      "xyz": [
+        16.215,
+        2.132,
+        259.133
+      ],
+      "yaw_rad": 2.0672
+    },
+    {
+      "chunk": [
+        0,
+        2
+      ],
+      "edge_id": "hk026:edge:P3",
+      "index": 5,
+      "note": "hillside stair",
+      "pitch_rad": 0.0275,
+      "station_m": 50.0,
+      "surface": "stair",
+      "xyz": [
+        7.422,
+        2.408,
+        263.896
+      ],
+      "yaw_rad": 2.0672
+    },
+    {
+      "chunk": [
+        -1,
+        2
+      ],
+      "edge_id": "hk026:edge:P3",
+      "index": 6,
+      "note": "hillside stair",
+      "pitch_rad": 0.0578,
+      "station_m": 60.0,
+      "surface": "stair",
+      "xyz": [
+        -1.276,
+        2.686,
+        268.714
+      ],
+      "yaw_rad": -3.1224
+    },
+    {
+      "chunk": [
+        0,
+        2
+      ],
+      "edge_id": "hk026:edge:P3",
+      "index": 7,
+      "note": "hillside stair",
+      "pitch_rad": 0.0447,
+      "station_m": 70.0,
+      "surface": "stair",
+      "xyz": [
+        4.32,
+        3.15,
+        276.724
+      ],
+      "yaw_rad": -2.4559
+    },
+    {
+      "chunk": [
+        0,
+        2
+      ],
+      "edge_id": "hk026:edge:P3",
+      "index": 8,
+      "note": "hillside stair",
+      "pitch_rad": 0.0251,
+      "station_m": 80.0,
+      "surface": "stair",
+      "xyz": [
+        1.12,
+        3.503,
+        282.838
+      ],
+      "yaw_rad": 2.0206
+    },
+    {
+      "chunk": [
+        -1,
+        2
+      ],
+      "edge_id": "hk026:edge:P3",
+      "index": 9,
+      "note": "hillside stair",
+      "pitch_rad": 0.0251,
+      "station_m": 90.0,
+      "surface": "stair",
+      "xyz": [
+        -7.885,
+        3.755,
+        287.186
+      ],
+      "yaw_rad": 2.0206
+    },
+    {
+      "chunk": [
+        -1,
+        2
+      ],
+      "edge_id": "hk026:edge:P3",
+      "index": 10,
+      "note": "hillside stair",
+      "pitch_rad": 0.0251,
+      "station_m": 100.0,
+      "surface": "stair",
+      "xyz": [
+        -16.891,
+        4.006,
+        291.533
+      ],
+      "yaw_rad": 2.0206
+    },
+    {
+      "chunk": [
+        -1,
+        2
+      ],
+      "edge_id": "hk026:edge:P3",
+      "index": 11,
+      "note": "hillside stair",
+      "pitch_rad": 0.0387,
+      "station_m": 110.0,
+      "surface": "stair",
+      "xyz": [
+        -18.176,
+        4.348,
+        297.442
+      ],
+      "yaw_rad": -2.3036
+    },
+    {
+      "chunk": [
+        -1,
+        2
+      ],
+      "edge_id": "hk026:edge:P3",
+      "index": 12,
+      "note": "hillside stair",
+      "pitch_rad": 0.0375,
+      "station_m": 120.0,
+      "surface": "stair",
+      "xyz": [
+        -13.746,
+        4.756,
+        304.487
+      ],
+      "yaw_rad": 2.2764
+    },
+    {
+      "chunk": [
+        -1,
+        2
+      ],
+      "edge_id": "hk026:edge:P3",
+      "index": 13,
+      "note": "hillside stair",
+      "pitch_rad": 0.0375,
+      "station_m": 130.0,
+      "surface": "stair",
+      "xyz": [
+        -21.358,
+        5.131,
+        310.972
+      ],
+      "yaw_rad": 2.2764
+    },
+    {
+      "chunk": [
+        -1,
+        2
+      ],
+      "edge_id": "hk026:edge:P3",
+      "index": 14,
+      "note": "hillside stair",
+      "pitch_rad": 0.0375,
+      "station_m": 140.0,
+      "surface": "stair",
+      "xyz": [
+        -28.97,
+        5.506,
+        317.456
+      ],
+      "yaw_rad": 2.2764
+    },
+    {
+      "chunk": [
+        -1,
+        2
+      ],
+      "edge_id": "hk026:edge:P3",
+      "index": 15,
+      "note": "hillside stair",
+      "pitch_rad": 0.0375,
+      "station_m": 150.0,
+      "surface": "stair",
+      "xyz": [
+        -36.583,
+        5.881,
+        323.941
+      ],
+      "yaw_rad": 2.2764
+    },
+    {
+      "chunk": [
+        -1,
+        2
+      ],
+      "edge_id": null,
+      "index": 16,
+      "note": "provisional terrace link",
+      "pitch_rad": -0.0097,
+      "station_m": 160.0,
+      "surface": "terrace",
+      "xyz": [
+        -45.695,
+        5.934,
+        324.677
+      ],
+      "yaw_rad": 1.3758
+    },
+    {
+      "chunk": [
+        -1,
+        2
+      ],
+      "edge_id": null,
+      "index": 17,
+      "note": "provisional terrace link",
+      "pitch_rad": -0.0097,
+      "station_m": 170.0,
+      "surface": "terrace",
+      "xyz": [
+        -55.506,
+        5.837,
+        322.74
+      ],
+      "yaw_rad": 1.3758
+    },
+    {
+      "chunk": [
+        -1,
+        2
+      ],
+      "edge_id": null,
+      "index": 18,
+      "note": "provisional terrace link",
+      "pitch_rad": -0.0097,
+      "station_m": 180.0,
+      "surface": "terrace",
+      "xyz": [
+        -65.316,
+        5.74,
+        320.802
+      ],
+      "yaw_rad": 1.3758
+    },
+    {
+      "chunk": [
+        -1,
+        2
+      ],
+      "edge_id": null,
+      "index": 19,
+      "note": "provisional terrace link",
+      "pitch_rad": -0.0097,
+      "station_m": 190.0,
+      "surface": "terrace",
+      "xyz": [
+        -75.127,
+        5.643,
+        318.864
+      ],
+      "yaw_rad": 1.3758
+    },
+    {
+      "chunk": [
+        -1,
+        2
+      ],
+      "edge_id": null,
+      "index": 20,
+      "note": "provisional terrace link",
+      "pitch_rad": -0.0097,
+      "station_m": 200.0,
+      "surface": "terrace",
+      "xyz": [
+        -84.937,
+        5.546,
+        316.926
+      ],
+      "yaw_rad": 1.3758
+    },
+    {
+      "chunk": [
+        -1,
+        2
+      ],
+      "edge_id": null,
+      "index": 21,
+      "note": "provisional terrace link",
+      "pitch_rad": -0.0097,
+      "station_m": 210.0,
+      "surface": "terrace",
+      "xyz": [
+        -94.748,
+        5.449,
+        314.988
+      ],
+      "yaw_rad": 1.3758
+    },
+    {
+      "chunk": [
+        -1,
+        2
+      ],
+      "edge_id": null,
+      "index": 22,
+      "note": "provisional terrace link",
+      "pitch_rad": -0.0097,
+      "station_m": 220.0,
+      "surface": "terrace",
+      "xyz": [
+        -104.558,
+        5.353,
+        313.05
+      ],
+      "yaw_rad": 1.3758
+    },
+    {
+      "chunk": [
+        -1,
+        2
+      ],
+      "edge_id": null,
+      "index": 23,
+      "note": "provisional terrace link",
+      "pitch_rad": -0.0097,
+      "station_m": 230.0,
+      "surface": "terrace",
+      "xyz": [
+        -114.369,
+        5.256,
+        311.112
+      ],
+      "yaw_rad": 1.3758
+    },
+    {
+      "chunk": [
+        -1,
+        2
+      ],
+      "edge_id": null,
+      "index": 24,
+      "note": "provisional terrace link",
+      "pitch_rad": -0.0087,
+      "station_m": 240.0,
+      "surface": "terrace",
+      "xyz": [
+        -124.129,
+        5.163,
+        308.952
+      ],
+      "yaw_rad": 1.3223
+    },
+    {
+      "chunk": [
+        -2,
+        2
+      ],
+      "edge_id": null,
+      "index": 25,
+      "note": "provisional terrace link",
+      "pitch_rad": -0.0087,
+      "station_m": 250.0,
+      "surface": "terrace",
+      "xyz": [
+        -133.822,
+        5.076,
+        306.493
+      ],
+      "yaw_rad": 1.3223
+    },
+    {
+      "chunk": [
+        -2,
+        2
+      ],
+      "edge_id": null,
+      "index": 26,
+      "note": "provisional terrace link",
+      "pitch_rad": -0.0087,
+      "station_m": 260.0,
+      "surface": "terrace",
+      "xyz": [
+        -143.515,
+        4.989,
+        304.034
+      ],
+      "yaw_rad": 1.3223
+    },
+    {
+      "chunk": [
+        -2,
+        2
+      ],
+      "edge_id": null,
+      "index": 27,
+      "note": "provisional terrace link",
+      "pitch_rad": -0.0087,
+      "station_m": 270.0,
+      "surface": "terrace",
+      "xyz": [
+        -153.207,
+        4.903,
+        301.574
+      ],
+      "yaw_rad": 1.3223
+    },
+    {
+      "chunk": [
+        -2,
+        2
+      ],
+      "edge_id": null,
+      "index": 28,
+      "note": "provisional terrace link",
+      "pitch_rad": -0.0087,
+      "station_m": 280.0,
+      "surface": "terrace",
+      "xyz": [
+        -162.9,
+        4.816,
+        299.115
+      ],
+      "yaw_rad": 1.3223
+    },
+    {
+      "chunk": [
+        -2,
+        2
+      ],
+      "edge_id": null,
+      "index": 29,
+      "note": "provisional terrace link",
+      "pitch_rad": -0.0087,
+      "station_m": 290.0,
+      "surface": "terrace",
+      "xyz": [
+        -172.593,
+        4.729,
+        296.655
+      ],
+      "yaw_rad": 1.3223
+    },
+    {
+      "chunk": [
+        -2,
+        2
+      ],
+      "edge_id": null,
+      "index": 30,
+      "note": "provisional terrace link",
+      "pitch_rad": -0.0087,
+      "station_m": 300.0,
+      "surface": "terrace",
+      "xyz": [
+        -182.286,
+        4.642,
+        294.196
+      ],
+      "yaw_rad": 1.3223
+    },
+    {
+      "chunk": [
+        -2,
+        2
+      ],
+      "edge_id": "hk026:edge:R4",
+      "index": 31,
+      "note": "ridge return grade",
+      "pitch_rad": 0.0426,
+      "station_m": 310.0,
+      "surface": "terrace_asphalt",
+      "xyz": [
+        -183.887,
+        4.771,
+        297.086
+      ],
+      "yaw_rad": -2.4905
+    },
+    {
+      "chunk": [
+        -2,
+        2
+      ],
+      "edge_id": "hk026:edge:R4",
+      "index": 32,
+      "note": "ridge return grade",
+      "pitch_rad": 0.0426,
+      "station_m": 320.0,
+      "surface": "terrace_asphalt",
+      "xyz": [
+        -177.827,
+        5.198,
+        305.04
+      ],
+      "yaw_rad": -2.4905
+    },
+    {
+      "chunk": [
+        -2,
+        2
+      ],
+      "edge_id": "hk026:edge:R4",
+      "index": 33,
+      "note": "ridge return grade",
+      "pitch_rad": 0.0428,
+      "station_m": 330.0,
+      "surface": "terrace_asphalt",
+      "xyz": [
+        -171.771,
+        5.624,
+        312.998
+      ],
+      "yaw_rad": -2.4984
+    },
+    {
+      "chunk": [
+        -2,
+        2
+      ],
+      "edge_id": "hk026:edge:R4",
+      "index": 34,
+      "note": "ridge return grade",
+      "pitch_rad": 0.0036,
+      "station_m": 340.0,
+      "surface": "terrace_asphalt",
+      "xyz": [
+        -179.068,
+        5.709,
+        317.402
+      ],
+      "yaw_rad": 1.9699
+    },
+    {
+      "chunk": [
+        -2,
+        2
+      ],
+      "edge_id": "hk026:edge:R4",
+      "index": 35,
+      "note": "ridge return grade",
+      "pitch_rad": 0.0036,
+      "station_m": 350.0,
+      "surface": "terrace_asphalt",
+      "xyz": [
+        -188.282,
+        5.745,
+        321.288
+      ],
+      "yaw_rad": 1.9699
+    },
+    {
+      "chunk": [
+        -2,
+        2
+      ],
+      "edge_id": "hk026:edge:R4",
+      "index": 36,
+      "note": "ridge return grade",
+      "pitch_rad": 0.0036,
+      "station_m": 360.0,
+      "surface": "terrace_asphalt",
+      "xyz": [
+        -197.496,
+        5.781,
+        325.173
+      ],
+      "yaw_rad": 1.9699
+    },
+    {
+      "chunk": [
+        -2,
+        2
+      ],
+      "edge_id": "hk026:edge:R4",
+      "index": 37,
+      "note": "ridge return grade",
+      "pitch_rad": 0.0036,
+      "station_m": 370.0,
+      "surface": "terrace_asphalt",
+      "xyz": [
+        -206.711,
+        5.817,
+        329.059
+      ],
+      "yaw_rad": 1.9699
+    },
+    {
+      "chunk": [
+        -2,
+        2
+      ],
+      "edge_id": "hk026:edge:R4",
+      "index": 38,
+      "note": "ridge return grade",
+      "pitch_rad": 0.0036,
+      "station_m": 380.0,
+      "surface": "terrace_asphalt",
+      "xyz": [
+        -215.925,
+        5.852,
+        332.944
+      ],
+      "yaw_rad": 1.9699
+    },
+    {
+      "chunk": [
+        -2,
+        2
+      ],
+      "edge_id": "hk026:edge:R4",
+      "index": 39,
+      "note": "ridge return grade",
+      "pitch_rad": 0.0036,
+      "station_m": 390.0,
+      "surface": "terrace_asphalt",
+      "xyz": [
+        -225.139,
+        5.888,
+        336.83
+      ],
+      "yaw_rad": 1.9699
+    },
+    {
+      "chunk": [
+        -2,
+        2
+      ],
+      "edge_id": "hk026:edge:R4",
+      "index": 40,
+      "note": "ridge return grade",
+      "pitch_rad": 0.0036,
+      "station_m": 400.0,
+      "surface": "terrace_asphalt",
+      "xyz": [
+        -234.353,
+        5.924,
+        340.715
+      ],
+      "yaw_rad": 1.9699
+    },
+    {
+      "chunk": [
+        -2,
+        2
+      ],
+      "edge_id": "hk026:edge:R4",
+      "index": 41,
+      "note": "ridge return grade",
+      "pitch_rad": 0.0036,
+      "station_m": 410.0,
+      "surface": "terrace_asphalt",
+      "xyz": [
+        -243.568,
+        5.96,
+        344.601
+      ],
+      "yaw_rad": 1.9699
+    },
+    {
+      "chunk": [
+        -2,
+        2
+      ],
+      "edge_id": "hk026:edge:R4",
+      "index": 42,
+      "note": "ridge return grade",
+      "pitch_rad": 0.0036,
+      "station_m": 420.0,
+      "surface": "terrace_asphalt",
+      "xyz": [
+        -252.782,
+        5.995,
+        348.486
+      ],
+      "yaw_rad": 1.9699
+    },
+    {
+      "chunk": [
+        -3,
+        2
+      ],
+      "edge_id": "hk026:edge:R4",
+      "index": 43,
+      "note": "ridge return grade",
+      "pitch_rad": 0.0,
+      "station_m": 430.0,
+      "surface": "terrace_asphalt",
+      "xyz": [
+        -256.227,
+        6.0,
+        357.412
+      ],
+      "yaw_rad": 2.8828
+    },
+    {
+      "chunk": [
+        -3,
+        2
+      ],
+      "edge_id": "hk026:edge:R4",
+      "index": 44,
+      "note": "ridge return grade",
+      "pitch_rad": 0.0,
+      "station_m": 440.0,
+      "surface": "terrace_asphalt",
+      "xyz": [
+        -258.786,
+        6.0,
+        367.079
+      ],
+      "yaw_rad": 2.8828
+    },
+    {
+      "chunk": [
+        -3,
+        2
+      ],
+      "edge_id": "hk026:edge:R4",
+      "index": 45,
+      "note": "ridge return grade",
+      "pitch_rad": 0.0,
+      "station_m": 450.0,
+      "surface": "terrace_asphalt",
+      "xyz": [
+        -261.345,
+        6.0,
+        376.746
+      ],
+      "yaw_rad": 2.8828
+    },
+    {
+      "chunk": [
+        -3,
+        3
+      ],
+      "edge_id": "hk026:edge:R4",
+      "index": 46,
+      "note": "ridge return grade",
+      "pitch_rad": 0.0,
+      "station_m": 460.0,
+      "surface": "terrace_asphalt",
+      "xyz": [
+        -261.679,
+        6.0,
+        386.375
+      ],
+      "yaw_rad": -2.7686
+    },
+    {
+      "chunk": [
+        -3,
+        3
+      ],
+      "edge_id": "hk026:edge:R4",
+      "index": 47,
+      "note": "ridge return grade",
+      "pitch_rad": 0.0,
+      "station_m": 470.0,
+      "surface": "terrace_asphalt",
+      "xyz": [
+        -258.035,
+        6.0,
+        395.687
+      ],
+      "yaw_rad": -2.7686
+    },
+    {
+      "chunk": [
+        -2,
+        3
+      ],
+      "edge_id": "hk026:edge:R4",
+      "index": 48,
+      "note": "ridge return grade",
+      "pitch_rad": 0.0,
+      "station_m": 480.0,
+      "surface": "terrace_asphalt",
+      "xyz": [
+        -254.391,
+        6.0,
+        405.0
+      ],
+      "yaw_rad": -2.7686
+    },
+    {
+      "chunk": [
+        -2,
+        3
+      ],
+      "edge_id": "hk026:edge:R4",
+      "index": 49,
+      "note": "ridge return grade",
+      "pitch_rad": 0.0,
+      "station_m": 490.0,
+      "surface": "terrace_asphalt",
+      "xyz": [
+        -250.747,
+        6.0,
+        414.312
+      ],
+      "yaw_rad": -2.7686
+    },
+    {
+      "chunk": [
+        -2,
+        3
+      ],
+      "edge_id": "hk026:edge:R4",
+      "index": 50,
+      "note": "ridge return grade",
+      "pitch_rad": 0.0,
+      "station_m": 500.0,
+      "surface": "terrace_asphalt",
+      "xyz": [
+        -247.103,
+        6.0,
+        423.624
+      ],
+      "yaw_rad": -2.7686
+    },
+    {
+      "chunk": [
+        -2,
+        3
+      ],
+      "edge_id": "hk026:edge:R4",
+      "index": 51,
+      "note": "ridge return grade",
+      "pitch_rad": 0.0,
+      "station_m": 510.0,
+      "surface": "terrace_asphalt",
+      "xyz": [
+        -240.801,
+        6.0,
+        430.303
+      ],
+      "yaw_rad": -1.8717
+    },
+    {
+      "chunk": [
+        -2,
+        3
+      ],
+      "edge_id": "hk026:edge:R4",
+      "index": 52,
+      "note": "ridge return grade",
+      "pitch_rad": 0.0,
+      "station_m": 520.0,
+      "surface": "terrace_asphalt",
+      "xyz": [
+        -231.25,
+        6.0,
+        433.267
+      ],
+      "yaw_rad": -1.8717
+    },
+    {
+      "chunk": [
+        -2,
+        3
+      ],
+      "edge_id": "hk026:edge:R4",
+      "index": 53,
+      "note": "ridge return grade",
+      "pitch_rad": 0.0,
+      "station_m": 530.0,
+      "surface": "terrace_asphalt",
+      "xyz": [
+        -221.699,
+        6.0,
+        436.231
+      ],
+      "yaw_rad": -1.8717
+    },
+    {
+      "chunk": [
+        -2,
+        3
+      ],
+      "edge_id": "hk026:edge:R4",
+      "index": 54,
+      "note": "ridge return grade",
+      "pitch_rad": 0.0,
+      "station_m": 534.97,
+      "surface": "terrace_asphalt",
+      "xyz": [
+        -216.949,
+        6.0,
+        437.706
+      ],
+      "yaw_rad": -1.8717
+    }
+  ],
+  "status": "blocked",
+  "surface_summary": {
+    "covered_frontage_m": 690.0,
+    "eligible_frontage_m": 3320.0,
+    "named_negative_voids": {
+      "foundation": 5,
+      "retaining_wall": 5
+    },
+    "named_vista_exclusions": [],
+    "parcels_on_walk_chunks": 5,
+    "served_pct": 20.78
+  },
+  "title": "P3 hillside stair -> upper terrace -> R4 ridge return",
+  "walk_chunks": [
+    [
+      -3,
+      2
+    ],
+    [
+      -3,
+      3
+    ],
+    [
+      -2,
+      2
+    ],
+    [
+      -2,
+      3
+    ],
+    [
+      -1,
+      2
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      2
+    ]
+  ],
+  "walk_id": "d5_mid_levels_hillside_stair",
+  "walk_length_m": 534.97
+}

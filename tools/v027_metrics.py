@@ -21,6 +21,9 @@ Usage:
   python3 tools/v027_metrics.py --check         # recompute and diff the committed JSON
   python3 tools/v027_metrics.py --out DIR       # write elsewhere
   python3 tools/v027_metrics.py --poses         # add the capture pose census
+  python3 tools/v027_metrics.py --build-walks   # write the five district walk manifests
+  python3 tools/v027_metrics.py --walks         # measure section 6 gates on those walks
+  python3 tools/v027_metrics.py --check-walks   # require byte-identical manifests and metrics
 
 The output is deterministic: sorted keys, fixed rounding, no timestamps.
 """
@@ -34,6 +37,7 @@ import json
 import math
 import re
 import sys
+import tempfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -476,8 +480,146 @@ def classify_point(world: World, x: float, z: float, chunk_lots, chunk_facilitie
 
 
 # ---------------------------------------------------------------------------
-# measurements
+# district walk manifests (plan section 5) and gate measurement (section 6)
 # ---------------------------------------------------------------------------
+
+WALK_DIR = ROOT / "captures/v027/walks"
+
+# The v0.2.7 section 5 text is not committed to this checkout; these specs encode
+# the five D1-D5 walks from the v0.2.6 district briefs plus the sequence and
+# comparison vocabulary in the Wave 0 brief.  Every station is anchored to a
+# committed plan edge or an explicitly named connector; a connector is never
+# presented as a released surface.
+WALK_SPECS = {
+    "d1_sheung_wan_market_aisle": {
+        "district": "sheung_wan",
+        "title": "Collector frontage -> market aisle -> return collector",
+        "proves": ["collector to tram frontage", "market aisle continuity", "return by another way"],
+        "reference": {"image": "target_look/targetlook1.tiff", "kind": "high-angle market capture"},
+        "comparison_targets": [
+            {"target": "paving boundary", "where": "P2 aisle stations 3-5"},
+        ],
+        "capture_pitch": -12.0,
+        "capture_mid": [-238.0, -66.0],
+        "blocked_detail": [
+            "P2 aisle paving has no material/UV boundary mesh in the fixture",
+            "no market canopy or drainage section geometry",
+            "aisle recipe is declared but not proven consumed",
+        ],
+        "segments": [
+            {"edge": "hk026:edge:T1", "from": [-300.0, 36.0], "to": [-278.0, 36.0], "surface": "asphalt", "note": "tram/collector frontage"},
+            {"connector": [[-278.0, 0.2, 36.0], [-278.0, 0.1, 0.0], [-268.0, 0.1, -57.0]], "surface": "sidewalk", "note": "frontage to R2 bend"},
+            {"edge": "hk026:edge:R2", "from": [-268.0, -57.0], "to": [-191.0, -38.0], "surface": "asphalt", "note": "collector bend"},
+            {"edge": "hk026:edge:P2", "from": [-191.0, -38.0], "to": [-278.0, -109.0], "surface": "sidewalk", "note": "market aisle, reverse direction"},
+            {"connector": [[-278.0, 0.1, -109.0], [-268.0, 0.1, -57.0]], "surface": "sidewalk", "note": "aisle exit"},
+            {"edge": "hk026:edge:R2", "from": [-268.0, -57.0], "to": [-152.0, -9.0], "surface": "asphalt", "note": "return collector"},
+        ],
+    },
+    "d2_central_hotel_bend": {
+        "district": "central",
+        "title": "Hero block -> hotel bend -> service lane -> R2",
+        "proves": ["hero exit into hotel street", "hotel bend", "service door/lane", "return to R2"],
+        "reference": {"image": "target.tiff", "kind": "axial hotel street capture"},
+        "comparison_targets": [
+            {"target": "canopy drainage", "where": "hotel bend stations"},
+            {"target": "hotel glass vs stone plinth", "where": "hotel frontage stations"},
+            {"target": "service asphalt", "where": "service connector stations"},
+        ],
+        "capture_pitch": -8.0,
+        "capture_mid": [-12.0, 55.0],
+        "blocked_detail": [
+            "hotel glass and stone plinth materials are not in the fixture",
+            "no canopy/drainage section geometry",
+            "the service lane is a provisional connector, not a plan edge",
+            "hotel recipe is declared but not proven consumed",
+        ],
+        "segments": [
+            {"connector": [[-120.0, 0.1, -12.0], [-128.0, 0.1, -12.0]], "surface": "sidewalk", "note": "hero edge to R2"},
+            {"edge": "hk026:edge:R2", "from": [-128.0, -12.0], "to": [-12.0, 55.0], "surface": "asphalt", "note": "hotel bend"},
+            {"connector": [[-12.0, 0.1, 55.0], [-12.0, 0.1, 95.0], [66.0, 0.1, 95.0], [66.0, 0.1, 30.0]], "surface": "service_asphalt", "note": "provisional service lane; not a plan edge"},
+            {"edge": "hk026:edge:R2", "from": [66.0, 30.0], "to": [130.0, -5.0], "surface": "asphalt", "note": "return to R2"},
+        ],
+    },
+    "d3_admiralty_arcade_deck": {
+        "district": "admiralty",
+        "title": "U1 deck -> P1 arcade -> X1 asphalt / soffit crossing",
+        "proves": ["upper deck", "stacked arcade below deck", "lower X1 crossing", "sidewalk level change"],
+        "reference": {"image": "target_look/targetlook2.tiff", "kind": "shaded-to-sunlit crossing capture"},
+        "comparison_targets": [
+            {"target": "asphalt vs deck soffit vs sidewalk", "where": "X1 station below U1 at 236,96"},
+        ],
+        "capture_pitch": -6.0,
+        "capture_mid": [236.0, 96.0],
+        "blocked_detail": [
+            "no U1 deck soffit mesh or material",
+            "no P1 arcade ceiling/sidewalk section",
+            "no X1 sidewalk/curb section at the stacked crossing",
+            "arcade recipe is declared but not proven consumed",
+        ],
+        "segments": [
+            {"edge": "hk026:edge:u1_ramp_west", "from": [40.0, 200.0], "to": [148.0, 151.0], "surface": "deck_ramp", "note": "ascend to deck"},
+            {"edge": "hk026:edge:U1", "from": [148.0, 151.0], "to": [236.0, 96.0], "surface": "deck", "note": "upper deck over X1"},
+            {"edge": "hk026:edge:P1", "from": [236.0, 96.0], "to": [281.0, 136.0], "surface": "arcade", "note": "arcade 7.0 m below deck"},
+            {"edge": "hk026:edge:p1_stair_east", "from": [281.0, 136.0], "to": [300.0, 158.0], "surface": "stair", "note": "arcade to street"},
+            {"connector": [[300.0, 0.1, 158.0], [281.0, 0.1, 136.0]], "surface": "sidewalk", "note": "street return"},
+            {"edge": "hk026:edge:x1_freight", "from": [281.0, 136.0], "to": [148.0, 151.0], "surface": "asphalt", "note": "lower X1 crossing, reverse direction"},
+        ],
+    },
+    "d4_wan_chai_curved_approach": {
+        "district": "wan_chai",
+        "title": "Curved R2 approach -> under U1 -> R5 valley",
+        "proves": ["curved approach", "car stays on asphalt", "cross under U1", "long tower valley"],
+        "reference": {"image": "target_look/targetlook3.tiff", "kind": "oblique guideway capture"},
+        "comparison_targets": [
+            {"target": "service asphalt", "where": "R5 lower service stations"},
+            {"target": "valley framing", "where": "R5 688,32 to 688,108"},
+        ],
+        "capture_pitch": -5.0,
+        "capture_mid": [610.0, -34.0],
+        "blocked_detail": [
+            "no tower sections to measure valley framing",
+            "R5 service asphalt has no separate owner/material from the arterial",
+            "no named vista polygon to excuse the valley opening",
+            "curved-approach recipe is declared but not proven consumed",
+        ],
+        "segments": [
+            {"edge": "hk026:edge:R2", "from": [436.0, -29.0], "to": [610.0, -34.0], "surface": "asphalt", "note": "curved approach west"},
+            {"edge": "hk026:edge:R2", "from": [610.0, -34.0], "to": [833.0, 21.0], "surface": "asphalt", "note": "curved approach east"},
+            {"connector": [[833.0, 0.1, 21.0], [760.0, 0.1, 44.0], [688.0, 0.1, 32.0]], "surface": "service_asphalt", "note": "provisional service link"},
+            {"edge": "hk026:edge:R5", "from": [688.0, 32.0], "to": [688.0, 108.0], "surface": "service_asphalt", "note": "valley service road"},
+        ],
+    },
+    "d5_mid_levels_hillside_stair": {
+        "district": "mid_levels",
+        "title": "P3 hillside stair -> upper terrace -> R4 ridge return",
+        "proves": ["uphill entrance", "different exit elevation", "long return grade", "circular landmark reappears"],
+        "reference": {"image": "target_look/targetlook4.tiff", "kind": "backlit low-angle capture"},
+        "comparison_targets": [
+            {"target": "retaining-wall joints and gutters", "where": "P3 stair and R4 ridge stations"},
+        ],
+        "capture_pitch": -10.0,
+        "capture_mid": [-2.0, 269.0],
+        "blocked_detail": [
+            "no retaining-wall joint or gutter section mesh",
+            "the upper terrace link is a provisional connector",
+            "P3 stair and R4 terrace recipes are declared but not proven consumed",
+        ],
+        "segments": [
+            {"edge": "hk026:edge:P3", "from": [32.0, 224.0], "to": [-39.0, 326.0], "surface": "stair", "note": "hillside stair"},
+            {"connector": [[-39.0, 6.0, 326.0], [-120.0, 5.2, 310.0], [-187.0, 4.6, 293.0]], "surface": "terrace", "note": "provisional terrace link"},
+            {"edge": "hk026:edge:R4", "from": [-187.0, 293.0], "to": [-216.0, 438.0], "surface": "terrace_asphalt", "note": "ridge return grade"},
+        ],
+    },
+}
+
+DATA_REQUIREMENTS = {
+    "surface_ownership": "district parcels name recipes and doors, but no per-cell rendered owner, material or UV for walk cells",
+    "section_meshes": "no canopy, soffit, retaining-wall section or joint geometry is exported by the v0.2.6 fixture",
+    "recipe_consumption": "parcel.recipe strings exist, but there is no executed-recipe or baked-material ledger to prove consumption",
+    "pick_overlay": "GPU-only pick/overlay probe is absent on this host",
+    "named_vista": "no named vista polygons exist in v024_world_fixture; frontage exclusions cannot be separated from generic voids",
+}
+
 
 
 def verify_source_constants() -> list:
@@ -1299,6 +1441,509 @@ def measure_hlod(world: World):
     }
 
 
+def edge_by_id(world: World, edge_id: str):
+    for edge in world.spines["edges"]:
+        if edge["id"] == edge_id:
+            return edge
+    raise KeyError(edge_id)
+
+
+def station_for_point(edge, x: float, z: float) -> float:
+    best = (1e18, 0.0)
+    length = edge_length(edge)
+    station = 0.0
+    while station <= length:
+        px, _py, pz = edge_point_at(edge, station)
+        distance = math.hypot(px - x, pz - z)
+        if distance < best[0]:
+            best = (distance, station)
+        station += 1.0
+    return best[1]
+
+
+def walk_points(world: World, segments):
+    """Flatten edge ranges and explicit connectors into an ordered 3D polyline."""
+    points = []
+    for segment in segments:
+        if "edge" in segment:
+            edge = edge_by_id(world, segment["edge"])
+            start = station_for_point(edge, *segment["from"])
+            end = station_for_point(edge, *segment["to"])
+            low, high = sorted((start, end))
+            stations = [low + offset for offset in range(0, int(high - low) + 1, 2)]
+            if stations[-1] < high:
+                stations.append(high)
+            if end < start:
+                stations.reverse()
+            for station in stations:
+                x, y, z = edge_point_at(edge, station)
+                points.append({
+                    "x": x, "y": y, "z": z, "surface": segment["surface"],
+                    "edge_id": segment["edge"], "note": segment["note"],
+                })
+        else:
+            for x, y, z in segment["connector"]:
+                points.append({
+                    "x": x, "y": y, "z": z, "surface": segment["surface"],
+                    "edge_id": None, "note": segment["note"],
+                })
+    deduped = []
+    for point in points:
+        if not deduped or math.hypot(point["x"] - deduped[-1]["x"], point["z"] - deduped[-1]["z"]) > 0.05:
+            deduped.append(point)
+    return deduped
+
+
+def resample_walk(points, step_m: float):
+    out = []
+    distance = 0.0
+    next_station = 0.0
+    for a, b in zip(points, points[1:]):
+        length = math.hypot(b["x"] - a["x"], b["z"] - a["z"])
+        if length < 1e-9:
+            continue
+        while next_station <= distance + length + 1e-9:
+            t = max(0.0, min(1.0, (next_station - distance) / length))
+            out.append({
+                "x": a["x"] + (b["x"] - a["x"]) * t,
+                "y": a["y"] + (b["y"] - a["y"]) * t,
+                "z": a["z"] + (b["z"] - a["z"]) * t,
+                "s": next_station,
+                "surface": b["surface"], "edge_id": b["edge_id"], "note": b["note"],
+                "dx": b["x"] - a["x"], "dz": b["z"] - a["z"], "dy": b["y"] - a["y"],
+            })
+            next_station += step_m
+        distance += length
+    if not out:
+        point = points[0]
+        out.append({**point, "s": 0.0, "dx": 0.0, "dz": 0.0, "dy": 0.0})
+    elif out[-1]["s"] < distance - 0.01:
+        point = points[-1]
+        previous = points[-2] if len(points) > 1 else points[-1]
+        out.append({
+            **point, "s": distance,
+            "dx": point["x"] - previous["x"], "dz": point["z"] - previous["z"],
+            "dy": point["y"] - previous["y"],
+        })
+    return out
+
+
+def station_payload(world: World, point) -> dict:
+    horizontal = math.hypot(point["dx"], point["dz"])
+    yaw = math.atan2(-point["dx"], -point["dz"]) if horizontal > 1e-9 else 0.0
+    pitch = math.atan2(point.get("dy", 0.0), max(horizontal, 1e-9))
+    return {
+        "chunk": [math.floor(point["x"] / CHUNK_M), math.floor(point["z"] / CHUNK_M)],
+        "xyz": [round(point["x"], 3), round(point["y"], 3), round(point["z"], 3)],
+        "yaw_rad": round(yaw, 4),
+        "pitch_rad": round(pitch, 4),
+        "surface": point["surface"],
+        "edge_id": point["edge_id"],
+        "note": point["note"],
+    }
+
+
+def write_walk_manifests(world: World, out_dir: Path) -> None:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    frontage_by_chunk = {tuple(row["chunk"]): row for row in world.fixture["frontage"]}
+    parcels_by_chunk = defaultdict(list)
+    for parcel in world.fixture["districts"]["parcels"]:
+        parcels_by_chunk[tuple(parcel["chunk"])].append(parcel)
+    for walk_id, spec in WALK_SPECS.items():
+        points = walk_points(world, spec["segments"])
+        stations = []
+        for index, point in enumerate(resample_walk(points, 10.0)):
+            payload = station_payload(world, point)
+            payload["index"] = index
+            payload["station_m"] = round(point["s"], 2)
+            stations.append(payload)
+        total = stations[-1]["station_m"] if stations else 0.0
+        capture_stations = [
+            ("start", stations[0]),
+            ("mid", min(stations, key=lambda station: math.hypot(
+                station["xyz"][0] - spec["capture_mid"][0],
+                station["xyz"][2] - spec["capture_mid"][1],
+            ))),
+            ("end", stations[-1]),
+        ]
+        capture_poses = []
+        for role, station in capture_stations:
+            pose = {
+                "role": role,
+                "name": f"{walk_id}_{role}",
+                "cam_pos": [station["xyz"][0], round(station["xyz"][1] + 1.7, 3), station["xyz"][2]],
+                "yaw_rad": station["yaw_rad"],
+                "pitch_rad": round(math.radians(spec["capture_pitch"]), 4),
+                "chunk": station["chunk"],
+                "note": "fixed pose; not captured on this host (GPU evidence skipped)",
+                "preset": "performance",
+                "resolution": [1280, 720],
+            }
+            pose["command"] = (
+                f"./target/release/GTCSA --gta --quality performance --warmup 120 "
+                f"--tod 18 --weather clear --screenshot-size 1280x720 "
+                f"--cam-pos {pose['cam_pos'][0]},{pose['cam_pos'][1]},{pose['cam_pos'][2]} "
+                f"--cam-yaw {pose['yaw_rad']} --cam-pitch {pose['pitch_rad']} "
+                f"--screenshot captures/v027/walks/{pose['name']}.png"
+            )
+            capture_poses.append(pose)
+        mid = capture_poses[1]
+        reverse_yaw = mid["yaw_rad"] + math.pi
+        while reverse_yaw > math.pi:
+            reverse_yaw -= 2.0 * math.pi
+        reverse = {
+            **mid,
+            "role": "reverse",
+            "name": f"{walk_id}_reverse",
+            "yaw_rad": round(reverse_yaw, 4),
+            "note": "unflattering reverse/service view; not captured on this host (GPU evidence skipped)",
+        }
+        reverse["command"] = (
+            f"./target/release/GTCSA --gta --quality performance --warmup 120 "
+            f"--tod 18 --weather clear --screenshot-size 1280x720 "
+            f"--cam-pos {reverse['cam_pos'][0]},{reverse['cam_pos'][1]},{reverse['cam_pos'][2]} "
+            f"--cam-yaw {reverse['yaw_rad']} --cam-pitch {reverse['pitch_rad']} "
+            f"--screenshot captures/v027/walks/{reverse['name']}.png"
+        )
+        capture_poses.append(reverse)
+
+        chunks = sorted({tuple(station["chunk"]) for station in stations})
+        walk_parcels = [parcel for chunk in chunks for parcel in parcels_by_chunk.get(chunk, [])]
+        frontage_rows = [frontage_by_chunk[chunk] for chunk in chunks if chunk in frontage_by_chunk]
+        buildable = sum(row["buildable_frontage_m"] for row in frontage_rows)
+        covered = sum(row["covered_frontage_m"] for row in frontage_rows)
+        void_kinds = Counter()
+        for coord in chunks:
+            for void in world.voids:
+                if void["bbox"][2] >= coord[0] * CHUNK_M and void["bbox"][0] <= (coord[0] + 1) * CHUNK_M \
+                        and void["bbox"][3] >= coord[1] * CHUNK_M and void["bbox"][1] <= (coord[1] + 1) * CHUNK_M:
+                    void_kinds[void["kind"]] += 1
+        surface_status = "partial" if walk_parcels else "missing"
+        enclosure_status = "partial" if buildable > 0 else "missing"
+        data_requirements = {
+            "surface_ownership": {
+                "status": surface_status,
+                "parcels_on_walk_chunks": len(walk_parcels),
+                "detail": DATA_REQUIREMENTS["surface_ownership"],
+            },
+            "frontage_audit": {
+                "status": enclosure_status,
+                "buildable_frontage_m": round(buildable, 2),
+                "audited_chunks": len(frontage_rows),
+                "walk_chunks": len(chunks),
+                "detail": "the compiled audit covers generated chunks only; hero-adjacent Central chunks have no row"
+                if buildable == 0 else f"{len(frontage_rows)} of {len(chunks)} walk chunks have a frontage row",
+            },
+            "section_meshes": {"status": "missing", "detail": DATA_REQUIREMENTS["section_meshes"]},
+            "recipe_consumption": {"status": "missing", "detail": DATA_REQUIREMENTS["recipe_consumption"]},
+            "pick_overlay": {"status": "skipped", "detail": DATA_REQUIREMENTS["pick_overlay"]},
+            "named_vista": {"status": "missing", "detail": DATA_REQUIREMENTS["named_vista"]},
+            "reference_image": {
+                "status": "present" if (ROOT / spec["reference"]["image"]).exists() else "missing",
+                "path": spec["reference"]["image"],
+            },
+        }
+        blocked = []
+        if data_requirements["section_meshes"]["status"] != "ready":
+            blocked.append("section meshes for the compared canopy/soffit/retaining-wall detail are absent")
+        if data_requirements["recipe_consumption"]["status"] != "ready":
+            blocked.append("no executed-recipe ledger proves the named recipe is consumed")
+        if data_requirements["named_vista"]["status"] != "ready":
+            blocked.append("named vista exclusions are absent, so blank frontage cannot be excused")
+        if data_requirements["pick_overlay"]["status"] != "ready":
+            blocked.append("pick/overlay ownership proof is GPU-only and skipped here")
+        if enclosure_status == "missing":
+            blocked.append("no frontage audit covers the walk chunks")
+        manifest = {
+            "schema": "gtcsa/v027-district-walk/1",
+            "walk_id": walk_id,
+            "district": spec["district"],
+            "title": spec["title"],
+            "proves": spec["proves"],
+            "reference": spec["reference"],
+            "comparison_targets": spec["comparison_targets"],
+            "status": "blocked" if blocked else "ready",
+            "ready_gates": ["surface_coverage", "road_agreement"],
+            "partial_gates": ["enclosure"] if enclosure_status == "partial" else [],
+            "blocked_gates": [target["target"] for target in spec["comparison_targets"]]
+            + (["enclosure"] if enclosure_status == "missing" else []),
+            "blocked_reasons": blocked,
+            "blocked_detail": spec["blocked_detail"],
+            "hero_control_ref": "captures/v027/baseline/pose_manifest.json#hero_edge",
+            "data_requirements": data_requirements,
+            "walk_chunks": [list(chunk) for chunk in chunks],
+            "walk_length_m": round(total, 2),
+            "surface_summary": {
+                "eligible_frontage_m": round(buildable, 2),
+                "covered_frontage_m": round(covered, 2),
+                "served_pct": pct(covered, buildable),
+                "parcels_on_walk_chunks": len(walk_parcels),
+                "named_negative_voids": dict(sorted(void_kinds.items())),
+                "named_vista_exclusions": [],
+            },
+            "stations": stations,
+            "capture_poses": capture_poses,
+            "capture_status": "not_run_on_this_host",
+            "gate_thresholds": {
+                "minimap_tolerance_m": 1.0,
+                "wrong_level_delta_m": 1.0,
+                "blank_frontage_warn_m": 25.0,
+            },
+        }
+        (out_dir / f"{walk_id}.json").write_text(
+            json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
+
+
+def point_polyline_distance(x: float, z: float, poly):
+    best = 1e18
+    for a, b in zip(poly, poly[1:] + poly[:1]):
+        distance, _t = point_segment(x, z, a[0], a[1], b[0], b[1])
+        best = min(best, distance)
+    return best
+
+
+def chunk_walk_context(world: World, coord):
+    building_by_chunk = defaultdict(list)
+    for lot in world.buildings:
+        building_by_chunk[lot["chunk"]].append(lot)
+    facility_by_chunk = defaultdict(list)
+    for lot in world.facilities:
+        facility_by_chunk[lot["chunk"]].append(lot)
+    chunk_lots = [
+        (lot, BUILDING_APRON_M, "building_footprint", "parcel_apron", lot_bbox(lot, BUILDING_APRON_M))
+        for lot in building_by_chunk.get(coord, [])
+    ]
+    parcels = []
+    for parcel_id in world.chunk_parcels.get(coord, []):
+        parcel = world.parcels.get(parcel_id)
+        if parcel is not None:
+            polys = [(p[0], p[1]) for p in parcel["polygon_xz"]]
+            parcel = dict(parcel)
+            parcel["bbox"] = bbox_of_poly(polys)
+            parcel["polygon_xz"] = polys
+            parcels.append(parcel)
+    voids = []
+    for void in world.voids:
+        bbox = void["bbox"]
+        if bbox[2] >= coord[0] * CHUNK_M and bbox[0] <= (coord[0] + 1) * CHUNK_M \
+                and bbox[3] >= coord[1] * CHUNK_M and bbox[1] <= (coord[1] + 1) * CHUNK_M:
+            voids.append(void)
+    return chunk_lots, facility_by_chunk.get(coord, []), parcels, voids
+
+
+def measure_walks(world: World, walks_dir: Path):
+    manifests = []
+    for path in sorted(walks_dir.glob("d*.json")):
+        manifests.append(load_json(path))
+    frontage_by_chunk = {tuple(row["chunk"]): row for row in world.fixture["frontage"]}
+    results = []
+    for manifest in manifests:
+        points = [
+            {"x": station["xyz"][0], "y": station["xyz"][1], "z": station["xyz"][2],
+             "surface": station["surface"], "edge_id": station["edge_id"], "note": station["note"]}
+            for station in manifest["stations"]
+        ]
+        samples = resample_walk(points, 2.0)
+        cell_owner_counts = Counter()
+        served = 0
+        blank = 0
+        named_void = 0
+        coverage_cells = 0
+        within_1m_all = 0
+        within_1m_minimap = 0
+        road_samples = 0
+        wrong_level = 0
+        contexts = {}
+        chunks = sorted({(math.floor(sample["x"] / CHUNK_M), math.floor(sample["z"] / CHUNK_M)) for sample in samples})
+        for sample in samples:
+            coord = (math.floor(sample["x"] / CHUNK_M), math.floor(sample["z"] / CHUNK_M))
+            if coord not in contexts:
+                contexts[coord] = chunk_walk_context(world, coord)
+            chunk_lots, facilities, parcels, voids = contexts[coord]
+            _owner, flags = classify_point(world, sample["x"], sample["z"], chunk_lots, facilities, parcels, voids)
+            if "named_recess" in flags:
+                named_void += 1
+            length = math.hypot(sample["dx"], sample["dz"])
+            nx, nz = (-sample["dz"] / length, sample["dx"] / length) if length > 1e-9 else (1.0, 0.0)
+            for offset in (-4, -3, -2, -1, 0, 1, 2, 3, 4):
+                cell_x = sample["x"] + nx * offset
+                cell_z = sample["z"] + nz * offset
+                cell_coord = (math.floor(cell_x / CHUNK_M), math.floor(cell_z / CHUNK_M))
+                if cell_coord not in contexts:
+                    contexts[cell_coord] = chunk_walk_context(world, cell_coord)
+                cell_lots, cell_facilities, cell_parcels, cell_voids = contexts[cell_coord]
+                cell_owner, cell_flags = classify_point(
+                    world, cell_x, cell_z, cell_lots, cell_facilities, cell_parcels, cell_voids
+                )
+                cell_owner_counts[cell_owner] += 1
+                coverage_cells += 1
+                if "named_recess" in cell_flags:
+                    named_void += 1
+            nearest = world.nearest_lane(sample["x"], sample["z"], 60.0)
+            nearest_minimap = world.nearest_lane(sample["x"], sample["z"], 60.0, exclude_junction=True)
+            road_surface = sample["surface"] in (
+                "asphalt", "deck", "deck_ramp", "service_asphalt", "terrace_asphalt"
+            )
+            if road_surface and nearest is not None:
+                road_samples += 1
+                if nearest[0] <= 1.0:
+                    within_1m_all += 1
+                if abs(nearest[2] - sample["y"]) > 1.0:
+                    wrong_level += 1
+                if nearest_minimap is not None and nearest_minimap[0] <= 1.0:
+                    within_1m_minimap += 1
+            best_parcel = None
+            best_distance = 1e18
+            for parcel in parcels:
+                distance = point_polyline_distance(sample["x"], sample["z"], parcel["polygon_xz"])
+                if distance < best_distance:
+                    best_distance = distance
+                    best_parcel = parcel
+            if best_parcel is not None and best_distance <= 12.0 \
+                    and best_parcel["frontage_condition"] in ("active", "arcade", "mixed") \
+                    and best_parcel["doors"] > 0:
+                served += 1
+            else:
+                blank += 1
+        frontage_rows = [frontage_by_chunk[chunk] for chunk in chunks if chunk in frontage_by_chunk]
+        buildable = sum(row["buildable_frontage_m"] for row in frontage_rows)
+        covered = sum(row["covered_frontage_m"] for row in frontage_rows)
+        excluded_reasons = sorted({
+            reason for row in frontage_rows for reason in row.get("excluded_reasons", [])
+        })
+        result = {
+            "walk_id": manifest["walk_id"],
+            "district": manifest["district"],
+            "status": manifest["status"],
+            "walk_length_m": round(samples[-1]["s"], 2) if samples else 0.0,
+            "samples_2m": len(samples),
+            "walk_chunks": [list(chunk) for chunk in chunks],
+            "surface_coverage": {
+                "cells_1m": coverage_cells,
+                "owner_pct": {name: pct(cell_owner_counts[name], coverage_cells) for name in OWNER_ORDER},
+                "fallback_pct": pct(
+                    cell_owner_counts["residual_fallback"]
+                    + cell_owner_counts["named_recess"]
+                    + cell_owner_counts["plan_parcel_ground"],
+                    coverage_cells,
+                ),
+                "named_void_cells": named_void,
+            },
+            "enclosure": {
+                "buildable_frontage_m": round(buildable, 2),
+                "covered_frontage_m": round(covered, 2),
+                "served_pct": pct(covered, buildable),
+                "longest_blank_m": max((row["longest_blank_m"] for row in frontage_rows), default=0.0),
+                "chunks_blank_over_25m": sum(1 for row in frontage_rows if row["longest_blank_m"] > 25.0),
+                "samples_served_pct": pct(served, len(samples)),
+                "samples_blank_pct": pct(blank, len(samples)),
+                "excluded_reasons": excluded_reasons,
+                "named_vista_exclusions": manifest["surface_summary"]["named_vista_exclusions"],
+                "named_vista_status": manifest["data_requirements"]["named_vista"]["status"],
+                "status": manifest["data_requirements"]["frontage_audit"]["status"],
+            },
+            "road_agreement": {
+                "samples_with_lane": road_samples,
+                "within_1m_all_pct": pct(within_1m_all, road_samples),
+                "within_1m_minimap_pct": pct(within_1m_minimap, road_samples),
+                "wrong_level_samples": wrong_level,
+                "minimap_tolerance_m": 1.0,
+                "wrong_level_delta_m": 1.0,
+                "minimap_tolerance_pass": pct(within_1m_minimap, road_samples) >= 99.0,
+                "wrong_level_pass": wrong_level == 0,
+            },
+            "ready_gates": manifest["ready_gates"],
+            "partial_gates": manifest.get("partial_gates", []),
+            "blocked_gates": manifest["blocked_gates"],
+            "blocked_reasons": manifest["blocked_reasons"],
+        }
+        results.append(result)
+    summary = {
+        "schema": "gtcsa/v027-district-walk-metrics/1",
+        "walks": results,
+        "districts": {
+            result["district"]: {
+                "walk_id": result["walk_id"],
+                "status": result["status"],
+                "ready_gates": result["ready_gates"],
+                "partial_gates": result["partial_gates"],
+                "blocked_gates": result["blocked_gates"],
+                "blocked_reasons": result["blocked_reasons"],
+            }
+            for result in results
+        },
+    }
+    return summary
+
+
+def write_walk_report(metrics: dict, out_dir: Path) -> None:
+    lines = [
+        "# v0.2.7 district walk manifests — gate readiness",
+        "",
+        "Generated by `tools/v027_metrics.py --walks`. Status is `blocked` wherever a section mesh,",
+        "recipe-consumption ledger, named vista exclusion or pick/overlay proof is missing; the",
+        "measurable gates are still reported and are not promoted to passed GPU evidence.",
+        "",
+        "| district | walk | status | ready gates | partial gates | blocked comparisons |",
+        "|---|---|---|---|---|---|",
+    ]
+    for district, row in sorted(metrics["districts"].items()):
+        lines.append(
+            f"| {district} | `{row['walk_id']}` | **{row['status']}** | "
+            f"{', '.join(row['ready_gates'])} | {', '.join(row['partial_gates'])} | "
+            f"{', '.join(row['blocked_gates'])} |"
+        )
+    lines.append("")
+    lines.append("| walk | length | samples | cells 1 m | fallback | served frontage | longest blank | road within 1 m | minimap within 1 m | wrong level | minimap pass | level pass |")
+    lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|")
+    for row in metrics["walks"]:
+        lines.append(
+            f"| `{row['walk_id']}` | {row['walk_length_m']:.1f} m | {row['samples_2m']} | "
+            f"{row['surface_coverage']['cells_1m']} | {row['surface_coverage']['fallback_pct']:.2f}% | "
+            f"{row['enclosure']['served_pct']:.2f}% | "
+            f"{row['enclosure']['longest_blank_m']:.1f} m | {row['road_agreement']['within_1m_all_pct']:.2f}% | "
+            f"{row['road_agreement']['within_1m_minimap_pct']:.2f}% | {row['road_agreement']['wrong_level_samples']} | "
+            f"{row['road_agreement']['minimap_tolerance_pass']} | {row['road_agreement']['wrong_level_pass']} |"
+        )
+    lines.append("")
+    lines.append("## Missing data by district")
+    lines.append("")
+    lines.append("| district | surface ownership | frontage audit | section meshes | recipe consumption | pick/overlay | named vista |")
+    lines.append("|---|---|---|---|---|---|---|")
+    for manifest_path in sorted(out_dir.glob("d*.json")):
+        manifest = load_json(manifest_path)
+        req = manifest["data_requirements"]
+        frontage = req["frontage_audit"]
+        lines.append(
+            f"| {manifest['district']} | {req['surface_ownership']['status']} | "
+            f"{frontage['status']} ({frontage['audited_chunks']}/{frontage['walk_chunks']}) | "
+            f"{req['section_meshes']['status']} | {req['recipe_consumption']['status']} | "
+            f"{req['pick_overlay']['status']} | {req['named_vista']['status']} |"
+        )
+    lines.append("")
+    lines.append("## District-specific blockers")
+    lines.append("")
+    for manifest_path in sorted(out_dir.glob("d*.json")):
+        manifest = load_json(manifest_path)
+        lines.append(f"- **{manifest['district']}** (`{manifest['walk_id']}`): " + "; ".join(manifest["blocked_detail"]))
+    lines.append("")
+    lines.append("The hero control stays separate: `captures/v027/baseline/pose_manifest.json` "
+                 "`hero_edge` is the unchanged control and is not one of these five district walks.")
+    lines.append("")
+    (out_dir / "walk_report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    with (out_dir / "blocked_ready.csv").open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle, lineterminator="\n")
+        writer.writerow(["district", "walk_id", "status", "ready_gates", "partial_gates", "blocked_gates", "blocked_reasons"])
+        for district, row in sorted(metrics["districts"].items()):
+            writer.writerow([
+                district, row["walk_id"], row["status"],
+                ";".join(row["ready_gates"]), ";".join(row["partial_gates"]),
+                ";".join(row["blocked_gates"]), ";".join(row["blocked_reasons"]),
+            ])
+
+
+
 def pose_census(world: World, pose_manifest_path: Path):
     if not pose_manifest_path.exists():
         return None
@@ -1637,8 +2282,52 @@ def main(argv) -> int:
                         help="recompute and compare with the committed metrics.json")
     parser.add_argument("--poses", action="store_true",
                         help="include captures/v027/baseline/pose_manifest.json in the census")
+    parser.add_argument("--build-walks", action="store_true",
+                        help="write the five district walk manifests under captures/v027/walks")
+    parser.add_argument("--walks", action="store_true",
+                        help="measure the district walk manifests and write walk_metrics.json / walk_report.md")
+    parser.add_argument("--check-walks", action="store_true",
+                        help="rebuild manifests and walk metrics, then require byte-identical output")
+    parser.add_argument("--walks-dir", type=Path, default=WALK_DIR)
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
+
+    if args.build_walks or args.walks or args.check_walks:
+        world = World()
+        if args.build_walks:
+            write_walk_manifests(world, args.walks_dir)
+            if not args.quiet:
+                print(f"wrote {len(WALK_SPECS)} walk manifests to {args.walks_dir}")
+        if args.walks:
+            summary = measure_walks(world, args.walks_dir)
+            (args.walks_dir / "walk_metrics.json").write_text(
+                json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+            )
+            write_walk_report(summary, args.walks_dir)
+            if not args.quiet:
+                for district, row in sorted(summary["districts"].items()):
+                    print(f"{district}: {row['status']} ready={','.join(row['ready_gates'])}")
+        if args.check_walks:
+            with tempfile.TemporaryDirectory() as temp:
+                temp_path = Path(temp)
+                write_walk_manifests(world, temp_path)
+                for expected in sorted(args.walks_dir.glob("d*.json")):
+                    actual = temp_path / expected.name
+                    if not actual.exists() or actual.read_bytes() != expected.read_bytes():
+                        print(f"manifest mismatch: {expected}", file=sys.stderr)
+                        return 1
+                summary = measure_walks(world, args.walks_dir)
+                committed = args.walks_dir / "walk_metrics.json"
+                if not committed.exists():
+                    print(f"missing {committed}", file=sys.stderr)
+                    return 2
+                if json.dumps(json.loads(committed.read_text(encoding="utf-8")), sort_keys=True) \
+                        != json.dumps(summary, sort_keys=True):
+                    print("walk metrics differ from the committed baseline", file=sys.stderr)
+                    return 1
+            print("walk manifests and metrics reproduce byte-for-byte", file=sys.stderr)
+            return 0
+        return 0
 
     world = World()
     metrics = build_metrics(world)
