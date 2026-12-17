@@ -1,0 +1,632 @@
+{
+  "buildings": {
+    "apron_extra_m2": 36175.7,
+    "footprint_m2": 128458.6,
+    "generated_lots": 453
+  },
+  "chunks": {
+    "authored": 4,
+    "generated": 56,
+    "total": 60
+  },
+  "frontage": {
+    "definition": "nearest lane face within 12 m of a face centre (metamap lane polyline)",
+    "frontage_lots": 134,
+    "median_nearest_face_distance_m": 10.2,
+    "nearest_face_histogram": {
+      "+x": 38,
+      "+z": 35,
+      "-x": 30,
+      "-z": 31
+    },
+    "nearest_face_is_plus_z": 35,
+    "per_district": {
+      "admiralty": {
+        "assumed_ok": 10,
+        "frontage": 17,
+        "lots": 40
+      },
+      "central": {
+        "assumed_ok": 5,
+        "frontage": 8,
+        "lots": 27
+      },
+      "mid_levels": {
+        "assumed_ok": 18,
+        "frontage": 27,
+        "lots": 208
+      },
+      "sheung_wan": {
+        "assumed_ok": 29,
+        "frontage": 48,
+        "lots": 69
+      },
+      "wan_chai": {
+        "assumed_ok": 24,
+        "frontage": 34,
+        "lots": 109
+      }
+    },
+    "renderer_assumed_plus_z_faces_the_lane": 86,
+    "share_assumed_face_correct": 0.6418
+  },
+  "hlod_detail": {
+    "chunks": [
+      {
+        "chunk": [
+          -3,
+          -2
+        ],
+        "detailed_by_order": 7,
+        "detailed_that_touch_a_lane": 5,
+        "district": "sheung_wan",
+        "lots": 7
+      },
+      {
+        "chunk": [
+          -2,
+          -2
+        ],
+        "detailed_by_order": 7,
+        "detailed_that_touch_a_lane": 7,
+        "district": "sheung_wan",
+        "lots": 7
+      },
+      {
+        "chunk": [
+          -1,
+          -2
+        ],
+        "detailed_by_order": 6,
+        "detailed_that_touch_a_lane": 2,
+        "district": "central",
+        "lots": 6
+      },
+      {
+        "chunk": [
+          0,
+          -2
+        ],
+        "detailed_by_order": 6,
+        "detailed_that_touch_a_lane": 2,
+        "district": "central",
+        "lots": 6
+      },
+      {
+        "chunk": [
+          1,
+          -2
+        ],
+        "detailed_by_order": 6,
+        "detailed_that_touch_a_lane": 1,
+        "district": "admiralty",
+        "lots": 6
+      },
+      {
+        "chunk": [
+          2,
+          -2
+        ],
+        "detailed_by_order": 0,
+        "detailed_that_touch_a_lane": 0,
+        "district": "admiralty",
+        "lots": 0
+      },
+      {
+        "chunk": [
+          3,
+          -2
+        ],
+        "detailed_by_order": 0,
+        "detailed_that_touch_a_lane": 0,
+        "district": "wan_chai",
+        "lots": 0
+      },
+      {
+        "chunk": [
+          4,
+          -2
+        ],
+        "detailed_by_order": 0,
+        "detailed_that_touch_a_lane": 0,
+        "district": "wan_chai",
+        "lots": 0
+      },
+      {
+        "chunk": [
+          5,
+          -2
+        ],
+        "detailed_by_order": 0,
+        "detailed_that_touch_a_lane": 0,
+        "district": "wan_chai",
+        "lots": 0
+      },
+      {
+        "chunk": [
+          6,
+          -2
+        ],
+        "detailed_by_order": 0,
+        "detailed_that_touch_a_lane": 0,
+        "district": "wan_chai",
+        "lots": 0
+      },
+      {
+        "chunk": [
+          -3,
+          -1
+        ],
+        "detailed_by_order": 10,
+        "detailed_that_touch_a_lane": 5,
+        "district": "sheung_wan",
+        "lots": 10
+      },
+      {
+        "chunk": [
+          -2,
+          -1
+        ],
+        "detailed_by_order": 9,
+        "detailed_that_touch_a_lane": 6,
+        "district": "sheung_wan",
+        "lots": 9
+      },
+      {
+        "chunk": [
+          1,
+          -1
+        ],
+        "detailed_by_order": 5,
+        "detailed_that_touch_a_lane": 3,
+        "district": "admiralty",
+        "lots": 5
+      },
+      {
+        "chunk": [
+          2,
+          -1
+        ],
+        "detailed_by_order": 5,
+        "detailed_that_touch_a_lane": 3,
+        "district": "admiralty",
+        "lots": 5
+      },
+      {
+        "chunk": [
+          3,
+          -1
+        ],
+        "detailed_by_order": 0,
+        "detailed_that_touch_a_lane": 0,
+        "district": "wan_chai",
+        "lots": 0
+      },
+      {
+        "chunk": [
+          4,
+          -1
+        ],
+        "detailed_by_order": 0,
+        "detailed_that_touch_a_lane": 0,
+        "district": "wan_chai",
+        "lots": 0
+      },
+      {
+        "chunk": [
+          5,
+          -1
+        ],
+        "detailed_by_order": 6,
+        "detailed_that_touch_a_lane": 3,
+        "district": "wan_chai",
+        "lots": 6
+      },
+      {
+        "chunk": [
+          6,
+          -1
+        ],
+        "detailed_by_order": 7,
+        "detailed_that_touch_a_lane": 2,
+        "district": "wan_chai",
+        "lots": 7
+      },
+      {
+        "chunk": [
+          -3,
+          0
+        ],
+        "detailed_by_order": 10,
+        "detailed_that_touch_a_lane": 7,
+        "district": "sheung_wan",
+        "lots": 10
+      },
+      {
+        "chunk": [
+          -2,
+          0
+        ],
+        "detailed_by_order": 10,
+        "detailed_that_touch_a_lane": 7,
+        "district": "sheung_wan",
+        "lots": 11
+      },
+      {
+        "chunk": [
+          1,
+          0
+        ],
+        "detailed_by_order": 5,
+        "detailed_that_touch_a_lane": 3,
+        "district": "admiralty",
+        "lots": 5
+      },
+      {
+        "chunk": [
+          2,
+          0
+        ],
+        "detailed_by_order": 7,
+        "detailed_that_touch_a_lane": 2,
+        "district": "admiralty",
+        "lots": 7
+      },
+      {
+        "chunk": [
+          3,
+          0
+        ],
+        "detailed_by_order": 9,
+        "detailed_that_touch_a_lane": 2,
+        "district": "wan_chai",
+        "lots": 9
+      },
+      {
+        "chunk": [
+          4,
+          0
+        ],
+        "detailed_by_order": 6,
+        "detailed_that_touch_a_lane": 3,
+        "district": "wan_chai",
+        "lots": 6
+      },
+      {
+        "chunk": [
+          5,
+          0
+        ],
+        "detailed_by_order": 8,
+        "detailed_that_touch_a_lane": 1,
+        "district": "wan_chai",
+        "lots": 8
+      },
+      {
+        "chunk": [
+          6,
+          0
+        ],
+        "detailed_by_order": 7,
+        "detailed_that_touch_a_lane": 3,
+        "district": "wan_chai",
+        "lots": 7
+      },
+      {
+        "chunk": [
+          -3,
+          1
+        ],
+        "detailed_by_order": 7,
+        "detailed_that_touch_a_lane": 6,
+        "district": "sheung_wan",
+        "lots": 7
+      },
+      {
+        "chunk": [
+          -2,
+          1
+        ],
+        "detailed_by_order": 8,
+        "detailed_that_touch_a_lane": 5,
+        "district": "sheung_wan",
+        "lots": 8
+      },
+      {
+        "chunk": [
+          -1,
+          1
+        ],
+        "detailed_by_order": 7,
+        "detailed_that_touch_a_lane": 3,
+        "district": "central",
+        "lots": 7
+      },
+      {
+        "chunk": [
+          0,
+          1
+        ],
+        "detailed_by_order": 8,
+        "detailed_that_touch_a_lane": 1,
+        "district": "central",
+        "lots": 8
+      },
+      {
+        "chunk": [
+          1,
+          1
+        ],
+        "detailed_by_order": 6,
+        "detailed_that_touch_a_lane": 3,
+        "district": "admiralty",
+        "lots": 6
+      },
+      {
+        "chunk": [
+          2,
+          1
+        ],
+        "detailed_by_order": 6,
+        "detailed_that_touch_a_lane": 2,
+        "district": "admiralty",
+        "lots": 6
+      },
+      {
+        "chunk": [
+          3,
+          1
+        ],
+        "detailed_by_order": 8,
+        "detailed_that_touch_a_lane": 1,
+        "district": "wan_chai",
+        "lots": 8
+      },
+      {
+        "chunk": [
+          4,
+          1
+        ],
+        "detailed_by_order": 6,
+        "detailed_that_touch_a_lane": 3,
+        "district": "wan_chai",
+        "lots": 6
+      },
+      {
+        "chunk": [
+          5,
+          1
+        ],
+        "detailed_by_order": 7,
+        "detailed_that_touch_a_lane": 1,
+        "district": "wan_chai",
+        "lots": 7
+      },
+      {
+        "chunk": [
+          6,
+          1
+        ],
+        "detailed_by_order": 7,
+        "detailed_that_touch_a_lane": 2,
+        "district": "wan_chai",
+        "lots": 7
+      },
+      {
+        "chunk": [
+          -3,
+          2
+        ],
+        "detailed_by_order": 10,
+        "detailed_that_touch_a_lane": 2,
+        "district": "mid_levels",
+        "lots": 12
+      },
+      {
+        "chunk": [
+          -2,
+          2
+        ],
+        "detailed_by_order": 10,
+        "detailed_that_touch_a_lane": 1,
+        "district": "mid_levels",
+        "lots": 11
+      },
+      {
+        "chunk": [
+          -1,
+          2
+        ],
+        "detailed_by_order": 10,
+        "detailed_that_touch_a_lane": 0,
+        "district": "mid_levels",
+        "lots": 17
+      },
+      {
+        "chunk": [
+          0,
+          2
+        ],
+        "detailed_by_order": 10,
+        "detailed_that_touch_a_lane": 0,
+        "district": "mid_levels",
+        "lots": 16
+      },
+      {
+        "chunk": [
+          1,
+          2
+        ],
+        "detailed_by_order": 10,
+        "detailed_that_touch_a_lane": 0,
+        "district": "mid_levels",
+        "lots": 16
+      },
+      {
+        "chunk": [
+          2,
+          2
+        ],
+        "detailed_by_order": 10,
+        "detailed_that_touch_a_lane": 1,
+        "district": "mid_levels",
+        "lots": 13
+      },
+      {
+        "chunk": [
+          3,
+          2
+        ],
+        "detailed_by_order": 10,
+        "detailed_that_touch_a_lane": 1,
+        "district": "wan_chai",
+        "lots": 10
+      },
+      {
+        "chunk": [
+          4,
+          2
+        ],
+        "detailed_by_order": 10,
+        "detailed_that_touch_a_lane": 5,
+        "district": "wan_chai",
+        "lots": 11
+      },
+      {
+        "chunk": [
+          5,
+          2
+        ],
+        "detailed_by_order": 8,
+        "detailed_that_touch_a_lane": 5,
+        "district": "wan_chai",
+        "lots": 8
+      },
+      {
+        "chunk": [
+          6,
+          2
+        ],
+        "detailed_by_order": 9,
+        "detailed_that_touch_a_lane": 2,
+        "district": "wan_chai",
+        "lots": 9
+      },
+      {
+        "chunk": [
+          -3,
+          3
+        ],
+        "detailed_by_order": 10,
+        "detailed_that_touch_a_lane": 2,
+        "district": "mid_levels",
+        "lots": 12
+      },
+      {
+        "chunk": [
+          -2,
+          3
+        ],
+        "detailed_by_order": 10,
+        "detailed_that_touch_a_lane": 2,
+        "district": "mid_levels",
+        "lots": 12
+      },
+      {
+        "chunk": [
+          -1,
+          3
+        ],
+        "detailed_by_order": 10,
+        "detailed_that_touch_a_lane": 0,
+        "district": "mid_levels",
+        "lots": 17
+      },
+      {
+        "chunk": [
+          0,
+          3
+        ],
+        "detailed_by_order": 10,
+        "detailed_that_touch_a_lane": 0,
+        "district": "mid_levels",
+        "lots": 13
+      },
+      {
+        "chunk": [
+          1,
+          3
+        ],
+        "detailed_by_order": 10,
+        "detailed_that_touch_a_lane": 2,
+        "district": "mid_levels",
+        "lots": 14
+      },
+      {
+        "chunk": [
+          2,
+          3
+        ],
+        "detailed_by_order": 10,
+        "detailed_that_touch_a_lane": 2,
+        "district": "mid_levels",
+        "lots": 11
+      },
+      {
+        "chunk": [
+          3,
+          3
+        ],
+        "detailed_by_order": 10,
+        "detailed_that_touch_a_lane": 3,
+        "district": "mid_levels",
+        "lots": 12
+      },
+      {
+        "chunk": [
+          4,
+          3
+        ],
+        "detailed_by_order": 10,
+        "detailed_that_touch_a_lane": 5,
+        "district": "mid_levels",
+        "lots": 10
+      },
+      {
+        "chunk": [
+          5,
+          3
+        ],
+        "detailed_by_order": 10,
+        "detailed_that_touch_a_lane": 5,
+        "district": "mid_levels",
+        "lots": 10
+      },
+      {
+        "chunk": [
+          6,
+          3
+        ],
+        "detailed_by_order": 10,
+        "detailed_that_touch_a_lane": 2,
+        "district": "mid_levels",
+        "lots": 12
+      }
+    ],
+    "detailed_lots": 403,
+    "detailed_lots_touching_a_lane": 134,
+    "rule": "archetypes.rs paint_hlod_lot(detail = index < HLOD_DETAILED_LOTS=10)",
+    "share_detailed_that_are_public_faces": 0.3325
+  },
+  "party_walls": {
+    "median_gap_m": 5.2,
+    "pairs": 453,
+    "share_within_0_6_m": 0.0883,
+    "within_0_6_m": 40
+  },
+  "source": {
+    "lots": "assets/maps/hk_downtown/building_lots.json",
+    "metamap": "assets/maps/hk_downtown/metamap.json",
+    "schema_version": 2
+  }
+}
