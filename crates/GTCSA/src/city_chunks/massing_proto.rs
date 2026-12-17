@@ -909,7 +909,7 @@ impl ProtoBuilder {
         let xf = |local: Vec3| center + rot * local;
         let mut face = |p: [Vec3; 4], n: Vec3, base: [Vec2; 4], extent: Vec2| {
             let normal = rot * n;
-            let uvs = base.map(|b| uv_point(mode, b, extent));
+            let uvs = base.map(|b| uv_point(mode, b, extent, material.metres_per_repeat_uv()));
             self.quad(material, p.map(xf), uvs, normal);
         };
         // +X / -X
@@ -1045,21 +1045,25 @@ impl ProtoBuilder {
                     mode,
                     Vec2::new(station - perimeter * 0.5, y0 - mid_y),
                     extent,
+                    material.metres_per_repeat_uv(),
                 ),
                 uv_point(
                     mode,
                     Vec2::new(station + len - perimeter * 0.5, y0 - mid_y),
                     extent,
+                    material.metres_per_repeat_uv(),
                 ),
                 uv_point(
                     mode,
                     Vec2::new(station + len - perimeter * 0.5, y1 - mid_y),
                     extent,
+                    material.metres_per_repeat_uv(),
                 ),
                 uv_point(
                     mode,
                     Vec2::new(station - perimeter * 0.5, y1 - mid_y),
                     extent,
+                    material.metres_per_repeat_uv(),
                 ),
             ];
             self.quad(
@@ -1091,7 +1095,8 @@ impl ProtoBuilder {
         let normal = if top { Vec3::Y } else { Vec3::NEG_Y };
         for i in 1..poly.len().saturating_sub(1) {
             let pts = [poly[0], poly[i], poly[i + 1]];
-            let uvs = pts.map(|p| uv_point(mode, p - centre, extent));
+            let uvs =
+                pts.map(|p| uv_point(mode, p - centre, extent, material.metres_per_repeat_uv()));
             self.tri(material, pts.map(|p| Vec3::new(p.x, y, p.y)), uvs, normal);
         }
     }
@@ -1122,10 +1127,30 @@ impl ProtoBuilder {
             let ib = b - outward * thickness;
             let uv_band = |s0: f32, s1: f32, y0: f32, y1: f32| {
                 [
-                    uv_point(mode, Vec2::new(s0, y0), extent),
-                    uv_point(mode, Vec2::new(s1, y0), extent),
-                    uv_point(mode, Vec2::new(s1, y1), extent),
-                    uv_point(mode, Vec2::new(s0, y1), extent),
+                    uv_point(
+                        mode,
+                        Vec2::new(s0, y0),
+                        extent,
+                        material.metres_per_repeat_uv(),
+                    ),
+                    uv_point(
+                        mode,
+                        Vec2::new(s1, y0),
+                        extent,
+                        material.metres_per_repeat_uv(),
+                    ),
+                    uv_point(
+                        mode,
+                        Vec2::new(s1, y1),
+                        extent,
+                        material.metres_per_repeat_uv(),
+                    ),
+                    uv_point(
+                        mode,
+                        Vec2::new(s0, y1),
+                        extent,
+                        material.metres_per_repeat_uv(),
+                    ),
                 ]
             };
             let band = uv_band(station, station + len, 0.0, height);
@@ -1194,7 +1219,7 @@ impl ProtoBuilder {
         if lod == ProtoLod::Far {
             // Silhouette only: one recessed plane closes the arcade without
             // doors, floor, soffit or jamb detail at far distance.
-            let uv = wall_span_uvs(0.0, street.len, 0.0, height, street.len, mode);
+            let uv = wall_span_uvs(0.0, street.len, 0.0, height, street.len, mode, kit.shell);
             self.quad(
                 kit.shell,
                 [
@@ -1210,7 +1235,7 @@ impl ProtoBuilder {
         }
 
         // Floor and soffit of the public aisle.
-        let uv_floor = quad_uvs(a, b, ia, mode);
+        let uv_floor = quad_uvs(a, b, ia, mode, kit.shell);
         self.quad(
             kit.floor,
             [
@@ -1237,10 +1262,30 @@ impl ProtoBuilder {
         // End jambs close the recess at both ends of the street face.
         let jamb_extent = Vec2::new(depth.max(0.01), height.max(0.01));
         let uv_jamb = [
-            uv_point(mode, Vec2::new(0.0, 0.0), jamb_extent),
-            uv_point(mode, Vec2::new(depth, 0.0), jamb_extent),
-            uv_point(mode, Vec2::new(depth, height), jamb_extent),
-            uv_point(mode, Vec2::new(0.0, height), jamb_extent),
+            uv_point(
+                mode,
+                Vec2::new(0.0, 0.0),
+                jamb_extent,
+                kit.shell.metres_per_repeat_uv(),
+            ),
+            uv_point(
+                mode,
+                Vec2::new(depth, 0.0),
+                jamb_extent,
+                kit.shell.metres_per_repeat_uv(),
+            ),
+            uv_point(
+                mode,
+                Vec2::new(depth, height),
+                jamb_extent,
+                kit.shell.metres_per_repeat_uv(),
+            ),
+            uv_point(
+                mode,
+                Vec2::new(0.0, height),
+                jamb_extent,
+                kit.shell.metres_per_repeat_uv(),
+            ),
         ];
         self.quad(
             kit.shell,
@@ -1286,7 +1331,15 @@ impl ProtoBuilder {
             // Lintel above the opening.
             let p0 = ia + t * *left;
             let p1 = ia + t * *right;
-            let uv = wall_span_uvs(*left, *right, *door_height, height, street.len, mode);
+            let uv = wall_span_uvs(
+                *left,
+                *right,
+                *door_height,
+                height,
+                street.len,
+                mode,
+                kit.shell,
+            );
             self.quad(
                 kit.shell,
                 [
@@ -1307,7 +1360,14 @@ impl ProtoBuilder {
                 Vec2::new(socket.width_m * 0.5, *door_height),
                 Vec2::new(-socket.width_m * 0.5, *door_height),
             ]
-            .map(|uv| uv_point(mode, uv, Vec2::new(socket.width_m, door_height.max(0.01))));
+            .map(|uv| {
+                uv_point(
+                    mode,
+                    uv,
+                    Vec2::new(socket.width_m, door_height.max(0.01)),
+                    kit.opening.metres_per_repeat_uv(),
+                )
+            });
             self.quad(
                 kit.opening,
                 [
@@ -1366,7 +1426,7 @@ impl ProtoBuilder {
         }
         let p0 = ia + street.tangent * s0;
         let p1 = ia + street.tangent * s1;
-        let uv = wall_span_uvs(s0, s1, 0.0, height, street.len, mode);
+        let uv = wall_span_uvs(s0, s1, 0.0, height, street.len, mode, kit.shell);
         self.quad(
             kit.shell,
             [
@@ -1398,7 +1458,7 @@ impl ProtoBuilder {
     ) {
         let a = street.a - street.outward * depth;
         let b = street.b - street.outward * depth;
-        let uv = wall_span_uvs(0.0, street.len, y0, y1, street.len, mode);
+        let uv = wall_span_uvs(0.0, street.len, y0, y1, street.len, mode, material);
         let normal = Vec3::new(street.outward.x, 0.0, street.outward.y);
         self.quad(
             material,
@@ -1434,7 +1494,14 @@ impl ProtoBuilder {
                     Vec2::new(depth, 1.0),
                     Vec2::new(0.0, 1.0),
                 ]
-                .map(|uv| uv_point(mode, uv, Vec2::new(depth, y1 - y0))),
+                .map(|uv| {
+                    uv_point(
+                        mode,
+                        uv,
+                        Vec2::new(depth, y1 - y0),
+                        material.metres_per_repeat_uv(),
+                    )
+                }),
                 n,
             );
         }
@@ -1586,7 +1653,14 @@ impl ProtoBuilder {
                 Vec2::new(0.9, 0.35),
                 Vec2::new(-0.9, 0.35),
             ]
-            .map(|uv| uv_point(mode, uv, Vec2::new(1.8, 0.7)));
+            .map(|uv| {
+                uv_point(
+                    mode,
+                    uv,
+                    Vec2::new(1.8, 0.7),
+                    kit.opening.metres_per_repeat_uv(),
+                )
+            });
             self.quad(
                 kit.opening,
                 [
@@ -1669,7 +1743,8 @@ impl ProtoBuilder {
         fascia: FacadeMaterial,
     ) {
         let bottom = top.map(|p| p + down);
-        let uv = |p: Vec3| uv_point(mode, Vec2::new(p.x + p.z, p.y), Vec2::new(4.0, 4.0));
+        let repeat = slab.metres_per_repeat_uv();
+        let uv = |p: Vec3| uv_point(mode, Vec2::new(p.x + p.z, p.y), Vec2::new(4.0, 4.0), repeat);
         self.quad(slab, *top, top.map(uv), Vec3::Y);
         self.quad(fascia, bottom, bottom.map(uv), Vec3::NEG_Y);
         for i in 0..4 {
@@ -1696,11 +1771,13 @@ impl ProtoBuilder {
         let normal = Vec3::new(outward.x, 0.0, outward.y);
         let up = Vec3::Y * height;
         let p = [edge[0], edge[1], edge[1] + up, edge[0] + up];
+        let repeat = material.metres_per_repeat_uv();
         let uv = |p: Vec3| {
             uv_point(
                 mode,
                 Vec2::new(p.x + p.z, p.y),
                 Vec2::new(4.0, height.max(0.01)),
+                repeat,
             )
         };
         self.quad(material, p, p.map(uv), normal);
@@ -2015,26 +2092,56 @@ fn yaw_for_x(dir: Vec2) -> f32 {
     (-dir.y).atan2(dir.x)
 }
 
-fn wall_span_uvs(s0: f32, s1: f32, y0: f32, y1: f32, face_len: f32, mode: UvMode) -> [Vec2; 4] {
+fn wall_span_uvs(
+    s0: f32,
+    s1: f32,
+    y0: f32,
+    y1: f32,
+    face_len: f32,
+    mode: UvMode,
+    material: FacadeMaterial,
+) -> [Vec2; 4] {
+    let repeat = material.metres_per_repeat_uv();
     let extent = Vec2::new(face_len.max(0.01), (y1 - y0).max(0.01));
     let mid_y = (y0 + y1) * 0.5;
     [
-        uv_point(mode, Vec2::new(s0 - face_len * 0.5, y0 - mid_y), extent),
-        uv_point(mode, Vec2::new(s1 - face_len * 0.5, y0 - mid_y), extent),
-        uv_point(mode, Vec2::new(s1 - face_len * 0.5, y1 - mid_y), extent),
-        uv_point(mode, Vec2::new(s0 - face_len * 0.5, y1 - mid_y), extent),
+        uv_point(
+            mode,
+            Vec2::new(s0 - face_len * 0.5, y0 - mid_y),
+            extent,
+            repeat,
+        ),
+        uv_point(
+            mode,
+            Vec2::new(s1 - face_len * 0.5, y0 - mid_y),
+            extent,
+            repeat,
+        ),
+        uv_point(
+            mode,
+            Vec2::new(s1 - face_len * 0.5, y1 - mid_y),
+            extent,
+            repeat,
+        ),
+        uv_point(
+            mode,
+            Vec2::new(s0 - face_len * 0.5, y1 - mid_y),
+            extent,
+            repeat,
+        ),
     ]
 }
 
-fn quad_uvs(a: Vec2, b: Vec2, ia: Vec2, mode: UvMode) -> [Vec2; 4] {
+fn quad_uvs(a: Vec2, b: Vec2, ia: Vec2, mode: UvMode, material: FacadeMaterial) -> [Vec2; 4] {
+    let repeat = material.metres_per_repeat_uv();
     let width = (b - a).length().max(0.01);
     let depth = (ia - a).length().max(0.01);
     let extent = Vec2::new(width, depth);
     [
-        uv_point(mode, Vec2::new(-width * 0.5, -depth * 0.5), extent),
-        uv_point(mode, Vec2::new(width * 0.5, -depth * 0.5), extent),
-        uv_point(mode, Vec2::new(width * 0.5, depth * 0.5), extent),
-        uv_point(mode, Vec2::new(-width * 0.5, depth * 0.5), extent),
+        uv_point(mode, Vec2::new(-width * 0.5, -depth * 0.5), extent, repeat),
+        uv_point(mode, Vec2::new(width * 0.5, -depth * 0.5), extent, repeat),
+        uv_point(mode, Vec2::new(width * 0.5, depth * 0.5), extent, repeat),
+        uv_point(mode, Vec2::new(-width * 0.5, depth * 0.5), extent, repeat),
     ]
 }
 

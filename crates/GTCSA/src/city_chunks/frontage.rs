@@ -435,6 +435,7 @@ impl KitBuilder {
             Vec3::new(half_along, half_up, half_out),
             self.frame.yaw,
             UvMode::Tiled,
+            material,
         );
     }
 
@@ -539,7 +540,8 @@ fn emit_sign_boards(kit: &mut KitBuilder, signs: &SignPlan, _lod: KitLod) {
             board.center,
             board.half,
             board.yaw,
-            UvMode::Tiled,
+            UvMode::Fitted,
+            board.material,
         );
     }
 }

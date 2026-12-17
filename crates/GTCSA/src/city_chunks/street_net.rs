@@ -27,6 +27,7 @@
 use engine_render::mesh::{CpuMesh, Vertex};
 use glam::{Quat, Vec2, Vec3};
 
+use crate::city_chunks::archetypes::FacadeMaterial;
 use crate::city_chunks::district_plan::FLYOVER_DECK_THICKNESS_M;
 
 /// Standard curb rise (metres).
@@ -45,14 +46,16 @@ pub const PARCEL_CLEARANCE_M: f32 = 0.5;
 pub const MIN_TURN_RADIUS_M: f32 = 12.0;
 /// Ribbon tessellation step (metres).
 pub const RIBBON_STEP_M: f32 = 2.0;
-/// One texture repeat, in metres, on every street-derived surface.
+/// Physical repeat of a street surface family, in metres.
 ///
-/// v0.2.7 A2: the carriageway already used a 4 m repeat on both axes, the curb
-/// face used raw metres (a 4:1 stretch on a 0.12 m face) and `push_deck` mapped
-/// one whole repeat across every deck face. One named repeat replaces the three
-/// different schemes so a stone reads the same size along the street, up the
-/// curb and on the deck.
-pub const STREET_UV_REPEAT_M: f32 = 4.0;
+/// v0.2.7 W1: street UVs read the same `metres_per_repeat_uv` the facades use,
+/// so a stone is one size along the street, up the curb and on the deck.  The
+/// previous single `STREET_UV_REPEAT_M = 4` was a second, independent guess and
+/// made the footway disagree with the ground plate about how big a paver is.
+#[inline]
+fn street_repeat(material: FacadeMaterial) -> Vec2 {
+    material.metres_per_repeat_uv()
+}
 /// Collider step on a ramp: `0.5 m` at 1:12 stays inside the 3 cm tolerance.
 pub const RAMP_STEP_M: f32 = 0.5;
 /// Chaikin corner-cut passes applied to the authored centreline.
@@ -731,8 +734,15 @@ impl Street {
             let crown_p1 = self.road_height_at_station(s1, half_carriage);
             let w0 = self.walk_height_at_station(s0);
             let w1 = self.walk_height_at_station(s1);
-            let u0 = s0 / 4.0;
-            let u1 = s1 / 4.0;
+            let asphalt_repeat = street_repeat(FacadeMaterial::WetHkAsphalt);
+            let paving_repeat = street_repeat(FacadeMaterial::SidewalkPavingBlocks);
+            let curb_repeat = street_repeat(FacadeMaterial::GraniteRetainingWall);
+            let u_a0 = s0 / asphalt_repeat.x;
+            let u_a1 = s1 / asphalt_repeat.x;
+            let u_p0 = s0 / paving_repeat.x;
+            let u_p1 = s1 / paving_repeat.x;
+            let u_c0 = s0 / curb_repeat.x;
+            let u_c1 = s1 / curb_repeat.x;
 
             // Carriageway, crowned when the section carries a crossfall.
             asphalt.quad(
@@ -743,10 +753,10 @@ impl Street {
                     world(f0, half_carriage, crown_p0),
                 ],
                 [
-                    Vec2::new(u0, 0.0),
-                    Vec2::new(u1, 0.0),
-                    Vec2::new(u1, half_carriage * 2.0 / STREET_UV_REPEAT_M),
-                    Vec2::new(u0, half_carriage * 2.0 / STREET_UV_REPEAT_M),
+                    Vec2::new(u_a0, 0.0),
+                    Vec2::new(u_a1, 0.0),
+                    Vec2::new(u_a1, half_carriage * 2.0 / asphalt_repeat.y),
+                    Vec2::new(u_a0, half_carriage * 2.0 / asphalt_repeat.y),
                 ],
                 Vec3::Y,
                 Vec3::new(f0.dir.x, 0.0, f0.dir.y),
@@ -761,7 +771,7 @@ impl Street {
                 let outer = side * walk_outer;
                 let bay = side * bay_outer;
                 let v0 = 0.0;
-                let v1 = self.spec.walk_m / 2.0;
+                let v1 = self.spec.walk_m / paving_repeat.y;
                 // Road edge under this kerb, crossfall included.
                 let e0 = self.road_height_at_station(s0, inner);
                 let e1 = self.road_height_at_station(s1, inner);
@@ -774,10 +784,10 @@ impl Street {
                         world(f0, outer, w0),
                     ],
                     [
-                        Vec2::new(u0, v0),
-                        Vec2::new(u1, v0),
-                        Vec2::new(u1, v1),
-                        Vec2::new(u0, v1),
+                        Vec2::new(u_p0, v0),
+                        Vec2::new(u_p1, v0),
+                        Vec2::new(u_p1, v1),
+                        Vec2::new(u_p0, v1),
                     ],
                     Vec3::Y,
                     Vec3::new(f0.dir.x, 0.0, f0.dir.y),
@@ -792,10 +802,10 @@ impl Street {
                         world(f0, bay, w0),
                     ],
                     [
-                        Vec2::new(u0, v1),
-                        Vec2::new(u1, v1),
-                        Vec2::new(u1, v1 + self.spec.bay_m / 2.0),
-                        Vec2::new(u0, v1 + self.spec.bay_m / 2.0),
+                        Vec2::new(u_p0, v1),
+                        Vec2::new(u_p1, v1),
+                        Vec2::new(u_p1, v1 + self.spec.bay_m / paving_repeat.y),
+                        Vec2::new(u_p0, v1 + self.spec.bay_m / paving_repeat.y),
                     ],
                     Vec3::Y,
                     Vec3::new(f0.dir.x, 0.0, f0.dir.y),
@@ -812,10 +822,10 @@ impl Street {
                         world(f0, inner, w0),
                     ],
                     [
-                        Vec2::new(u0, 0.0),
-                        Vec2::new(u1, 0.0),
-                        Vec2::new(u1, face / STREET_UV_REPEAT_M),
-                        Vec2::new(u0, face / STREET_UV_REPEAT_M),
+                        Vec2::new(u_c0, 0.0),
+                        Vec2::new(u_c1, 0.0),
+                        Vec2::new(u_c1, face / curb_repeat.y),
+                        Vec2::new(u_c0, face / curb_repeat.y),
                     ],
                     Vec3::new(f0.normal.x, 0.0, f0.normal.y) * side,
                     Vec3::new(f0.dir.x, 0.0, f0.dir.y),
@@ -989,7 +999,7 @@ impl MeshAcc {
 /// Axis-aligned box used for deck and pier visuals.
 ///
 /// UVs are metre-based on every face: a face of `2 * u` by `2 * v` metres spans
-/// `2u / STREET_UV_REPEAT_M` repeats on each axis. The old code mapped one whole
+/// `2u / metres_per_repeat` repeats on each axis. The old code mapped one whole
 /// repeat across any face, so a 56 m deck carried a single 4 m stone.
 fn push_deck(out: &mut MeshAcc, center: Vec3, half: Vec3, yaw: Quat) {
     for axis in 0..3 {
@@ -1020,8 +1030,9 @@ fn push_deck(out: &mut MeshAcc, center: Vec3, half: Vec3, yaw: Quat) {
                 center + yaw * (a - u + v),
             ];
             let n = yaw * n;
-            let u_span = 2.0 * u.length() / STREET_UV_REPEAT_M;
-            let v_span = 2.0 * v.length() / STREET_UV_REPEAT_M;
+            let repeat = street_repeat(FacadeMaterial::CorrugatedRollShutter);
+            let u_span = 2.0 * u.length() / repeat.x;
+            let v_span = 2.0 * v.length() / repeat.y;
             let uv = [
                 Vec2::new(0.0, 0.0),
                 Vec2::new(u_span, 0.0),
@@ -1108,8 +1119,18 @@ pub fn build_lane_meshes(lanes: &[LanePath<'_>]) -> StreetMeshes {
             let along = Vec3::new(dir.x, 0.0, dir.y);
             let y0 = a.y + lane.surface_offset_m;
             let y1 = b.y + lane.surface_offset_m;
-            let u0 = station / STREET_UV_REPEAT_M;
-            let u1 = (station + length) / STREET_UV_REPEAT_M;
+            let asphalt_repeat = street_repeat(FacadeMaterial::WetHkAsphalt);
+            let paving_repeat = street_repeat(FacadeMaterial::SidewalkPavingBlocks);
+            let curb_repeat = street_repeat(FacadeMaterial::GraniteRetainingWall);
+            let deck_repeat = street_repeat(FacadeMaterial::CorrugatedRollShutter);
+            let u_a0 = station / asphalt_repeat.x;
+            let u_a1 = (station + length) / asphalt_repeat.x;
+            let u_p0 = station / paving_repeat.x;
+            let u_p1 = (station + length) / paving_repeat.x;
+            let u_c0 = station / curb_repeat.x;
+            let u_c1 = (station + length) / curb_repeat.x;
+            let u_d0 = station / deck_repeat.x;
+            let u_d1 = (station + length) / deck_repeat.x;
             let at = |point: Vec3, lateral: f32, y: f32| {
                 Vec3::new(
                     point.x + normal.x * lateral,
@@ -1126,10 +1147,10 @@ pub fn build_lane_meshes(lanes: &[LanePath<'_>]) -> StreetMeshes {
                     at(a, half, y0),
                 ],
                 [
-                    Vec2::new(u0, 0.0),
-                    Vec2::new(u1, 0.0),
-                    Vec2::new(u1, half * 2.0 / STREET_UV_REPEAT_M),
-                    Vec2::new(u0, half * 2.0 / STREET_UV_REPEAT_M),
+                    Vec2::new(u_a0, 0.0),
+                    Vec2::new(u_a1, 0.0),
+                    Vec2::new(u_a1, half * 2.0 / asphalt_repeat.y),
+                    Vec2::new(u_a0, half * 2.0 / asphalt_repeat.y),
                 ],
                 Vec3::Y,
                 along,
@@ -1146,10 +1167,10 @@ pub fn build_lane_meshes(lanes: &[LanePath<'_>]) -> StreetMeshes {
                             at(a, side * half, y0 - underside),
                         ],
                         [
-                            Vec2::new(u0, 0.0),
-                            Vec2::new(u1, 0.0),
-                            Vec2::new(u1, underside / STREET_UV_REPEAT_M),
-                            Vec2::new(u0, underside / STREET_UV_REPEAT_M),
+                            Vec2::new(u_d0, 0.0),
+                            Vec2::new(u_d1, 0.0),
+                            Vec2::new(u_d1, underside / deck_repeat.y),
+                            Vec2::new(u_d0, underside / deck_repeat.y),
                         ],
                         normal * side,
                         along,
@@ -1164,10 +1185,10 @@ pub fn build_lane_meshes(lanes: &[LanePath<'_>]) -> StreetMeshes {
                         at(a, -half, y0 - underside),
                     ],
                     [
-                        Vec2::new(u0, 0.0),
-                        Vec2::new(u1, 0.0),
-                        Vec2::new(u1, half * 2.0 / STREET_UV_REPEAT_M),
-                        Vec2::new(u0, half * 2.0 / STREET_UV_REPEAT_M),
+                        Vec2::new(u_d0, 0.0),
+                        Vec2::new(u_d1, 0.0),
+                        Vec2::new(u_d1, half * 2.0 / deck_repeat.y),
+                        Vec2::new(u_d0, half * 2.0 / deck_repeat.y),
                     ],
                     Vec3::NEG_Y,
                     along,
@@ -1199,10 +1220,10 @@ pub fn build_lane_meshes(lanes: &[LanePath<'_>]) -> StreetMeshes {
                             at(a, side * curb_x, y0 + CURB_HEIGHT_M),
                         ],
                         [
-                            Vec2::new(u0, 0.0),
-                            Vec2::new(u1, 0.0),
-                            Vec2::new(u1, CURB_HEIGHT_M / STREET_UV_REPEAT_M),
-                            Vec2::new(u0, CURB_HEIGHT_M / STREET_UV_REPEAT_M),
+                            Vec2::new(u_c0, 0.0),
+                            Vec2::new(u_c1, 0.0),
+                            Vec2::new(u_c1, CURB_HEIGHT_M / curb_repeat.y),
+                            Vec2::new(u_c0, CURB_HEIGHT_M / curb_repeat.y),
                         ],
                         normal * side,
                         along,
@@ -1220,10 +1241,10 @@ pub fn build_lane_meshes(lanes: &[LanePath<'_>]) -> StreetMeshes {
                             at(a, side * walk_outer, y0 + CURB_HEIGHT_M),
                         ],
                         [
-                            Vec2::new(u0, 0.0),
-                            Vec2::new(u1, 0.0),
-                            Vec2::new(u1, WALK_WIDTH_M * 0.5),
-                            Vec2::new(u0, WALK_WIDTH_M * 0.5),
+                            Vec2::new(u_p0, 0.0),
+                            Vec2::new(u_p1, 0.0),
+                            Vec2::new(u_p1, WALK_WIDTH_M / paving_repeat.y),
+                            Vec2::new(u_p0, WALK_WIDTH_M / paving_repeat.y),
                         ],
                         Vec3::Y,
                         along,
@@ -1258,6 +1279,11 @@ pub fn build_lane_meshes(lanes: &[LanePath<'_>]) -> StreetMeshes {
                     center.z + bisector.y * u + across.y * v,
                 )
             };
+            // The wedge is a local patch, so its UVs are metres over the family
+            // repeat measured from the corner rather than from station 0.
+            let asphalt_repeat = street_repeat(FacadeMaterial::WetHkAsphalt);
+            let span_u = half * 2.0 / asphalt_repeat.x;
+            let span_v = half * 2.0 / asphalt_repeat.y;
             asphalt.quad(
                 [
                     corner(half, -half),
@@ -1267,13 +1293,13 @@ pub fn build_lane_meshes(lanes: &[LanePath<'_>]) -> StreetMeshes {
                 ],
                 [
                     Vec2::new(0.0, 0.0),
-                    Vec2::new(half * 0.5, 0.0),
-                    Vec2::new(half * 0.5, half * 0.5),
-                    Vec2::new(0.0, half * 0.5),
+                    Vec2::new(0.0, span_v),
+                    Vec2::new(span_u, span_v),
+                    Vec2::new(span_u, 0.0),
                 ],
                 Vec3::Y,
-                Vec3::new(bisector.x, 0.0, bisector.y),
                 Vec3::new(across.x, 0.0, across.y),
+                Vec3::new(bisector.x, 0.0, bisector.y),
             );
         }
     }
@@ -1496,8 +1522,15 @@ mod tests {
             max_u = max_u.max(vertex.uv[0]);
         }
         assert!(min_u >= 0.0);
-        // u = station / 4 m, so the ribbon spans (end - start) / 4.
-        assert!((max_u - min_u - street.kept_length_m() / 4.0).abs() < 0.6);
+        // u = station / asphalt repeat, so the ribbon spans (end - start) / repeat.
+        let repeat = street_repeat(FacadeMaterial::WetHkAsphalt);
+        assert!(
+            (max_u - min_u - street.kept_length_m() / repeat.x).abs() < 0.6,
+            "run of {} m spans {} asphalt repeats, expected {}",
+            street.kept_length_m(),
+            max_u - min_u,
+            street.kept_length_m() / repeat.x
+        );
         for vertex in &meshes.asphalt.verts {
             assert!(Vec3::from(vertex.normal).y > 0.9, "road normal is not up");
         }
@@ -1786,11 +1819,13 @@ mod tests {
             .map(|vertex| vertex.uv[1])
             .fold(f32::NEG_INFINITY, f32::max);
         let span = v_max - v_min;
-        let expected = CURB_HEIGHT_M / STREET_UV_REPEAT_M;
+        let repeat = street_repeat(FacadeMaterial::GraniteRetainingWall);
+        let expected = CURB_HEIGHT_M / repeat.y;
         assert!(
             (span - expected).abs() < 1e-4,
             "curb V spans {span} across a {CURB_HEIGHT_M} m face; expected {expected} \
-             for a {STREET_UV_REPEAT_M} m repeat"
+             for a {} m repeat",
+            repeat.y
         );
     }
 
@@ -1819,17 +1854,56 @@ mod tests {
                 .iter()
                 .map(|vertex| vertex.uv[1])
                 .fold(f32::INFINITY, f32::min);
+        let repeat = street_repeat(FacadeMaterial::CorrugatedRollShutter);
         assert!(
-            (u_span - (2.0 * half.x) / STREET_UV_REPEAT_M).abs() < 1e-4,
+            (u_span - (2.0 * half.x) / repeat.x).abs() < 1e-4,
             "deck U spans {u_span}; a {} m deck needs {} repeats",
             2.0 * half.x,
-            (2.0 * half.x) / STREET_UV_REPEAT_M
+            (2.0 * half.x) / repeat.x
         );
         assert!(
-            (v_span - (2.0 * half.z) / STREET_UV_REPEAT_M).abs() < 1e-4,
+            (v_span - (2.0 * half.z) / repeat.y).abs() < 1e-4,
             "deck V spans {v_span}; a {} m deck depth needs {} repeats",
             2.0 * half.z,
-            (2.0 * half.z) / STREET_UV_REPEAT_M
+            (2.0 * half.z) / repeat.y
+        );
+    }
+
+    /// The footway and the 122 m plate are the same family, so they must resolve
+    /// the same paver.  v0.2.7 W1: the walk was 4 x 2 m and the plate 3.6 x 3.6 m.
+    #[test]
+    fn walk_paving_uses_the_family_extent_not_a_local_repeat() {
+        let points = [Vec3::new(0.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 40.0)];
+        let meshes = lane_ribbon(&points, false);
+        let repeat = street_repeat(FacadeMaterial::SidewalkPavingBlocks);
+        let u_span = meshes
+            .paving
+            .verts
+            .iter()
+            .map(|vertex| vertex.uv[0])
+            .fold(f32::NEG_INFINITY, f32::max)
+            - meshes
+                .paving
+                .verts
+                .iter()
+                .map(|vertex| vertex.uv[0])
+                .fold(f32::INFINITY, f32::min);
+        assert!(
+            (u_span - 40.0 / repeat.x).abs() < 1e-3,
+            "a 40 m walk spans {u_span} paver repeats, expected {}",
+            40.0 / repeat.x
+        );
+        // Pavers are square: the across-walk repeat and the along-walk repeat
+        // imply the same 300 mm block.
+        let module_along = repeat.x / 12.0;
+        let module_across = repeat.y / 7.0;
+        assert!(
+            (module_along - module_across).abs() < 0.01,
+            "paver is {module_along} m along the run but {module_across} m across it"
+        );
+        assert!(
+            (module_along - 0.30).abs() < 0.02,
+            "paver unit is {module_along} m, expected the 0.30 m HyD block"
         );
     }
 }

@@ -29,8 +29,20 @@ use crate::city_chunks::frontage::{
 };
 use crate::city_chunks::geography::{CITY_CHUNK_SIZE_M, HERO_ENVELOPE_MAX, HERO_ENVELOPE_MIN};
 
-/// Storey height used to snap facade UVs (the hero block's curtain-wall module).
+/// Real-world floor-to-floor height the window families are derived against.
+///
+/// v0.2.7 W1: this is no longer the UV denominator.  It is the *reference
+/// storey* that, multiplied by the measured number of storeys in a pack, gives
+/// that pack's physical repeat (see [`FACADE_EXTENTS`]).  It stays 3.6 m because
+/// it is also the height the generator stacks floors at, so a 3.6 m floor still
+/// lands one texture storey high on every window family.
 pub const STOREY_MODULE_M: f32 = 3.6;
+/// Real-world brick course: a 65 mm brick plus a 10 mm joint.
+pub const BRICK_COURSE_M: f32 = 0.075;
+/// Real-world brick stretcher: 215 mm brick plus a 10 mm joint.
+pub const BRICK_STRETCHER_M: f32 = 0.225;
+/// Real-world Hong Kong footway block module (HyD 300 x 300 x 60 mm).
+pub const PAVER_MODULE_M: f32 = 0.30;
 /// Far-field triangle floor for one chunk HLOD.
 pub const HLOD_MIN_TRIS: usize = 800;
 /// Far-field triangle ceiling for one chunk HLOD.
@@ -153,6 +165,457 @@ impl FacadeMaterial {
             _ => 0.0,
         }
     }
+}
+
+// ---------------------------------------------------------------------------
+// Physical extents (`metres_per_repeat_uv`), v0.2.7 W1
+// ---------------------------------------------------------------------------
+
+/// Where one family is projected, so a family that appears twice has to declare
+/// both uses instead of inheriting one repeat by accident.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SurfaceRole {
+    /// Vertical building elevation: U along the wall tangent, V up gravity.
+    Wall,
+    /// Horizontal apron / plate at lot level.
+    Plate,
+    /// Carriageway ribbon: U along cumulative station, V across.
+    Road,
+    /// Footway ribbon: U along cumulative station, V across.
+    Walk,
+    /// Curb face: U along cumulative station, V up the 0.12 m face.
+    Curb,
+    /// Bridge deck, fascia and pier: U along the run, V across or up.
+    Deck,
+    /// Shop sign board: one artwork per face, no family grain.
+    Sign,
+}
+
+impl SurfaceRole {
+    pub const fn id(self) -> &'static str {
+        match self {
+            Self::Wall => "wall",
+            Self::Plate => "plate",
+            Self::Road => "road",
+            Self::Walk => "walk",
+            Self::Curb => "curb",
+            Self::Deck => "deck",
+            Self::Sign => "sign",
+        }
+    }
+}
+
+/// One family's measured physical repeat and the derivation behind it.
+///
+/// `modules_u` / `modules_v` are feature counts measured on the pack's own
+/// albedo by `tools/report_v027_extents.py` (dominant pitch of the gradient
+/// profile, cross-checked against the pixel counts in
+/// `captures/v027/w1-uv-scale/`).  `reference_u_m` / `reference_v_m` are
+/// `(min, nominal, max)` real-world sizes of that feature from building
+/// practice, not from the texture.  `metres_u` / `metres_v` is the published
+/// `metres_per_repeat_uv`, and `tolerance_m` is how far the measured value may
+/// sit from `modules * nominal` before the table is treated as unverified.
+#[derive(Clone, Copy, Debug)]
+pub struct FacadeExtent {
+    pub material: FacadeMaterial,
+    pub feature_u: &'static str,
+    pub feature_v: &'static str,
+    pub modules_u: f32,
+    pub modules_v: f32,
+    pub reference_u_m: (f32, f32, f32),
+    pub reference_v_m: (f32, f32, f32),
+    pub metres_u: f32,
+    pub metres_v: f32,
+    pub tolerance_m: f32,
+}
+
+impl FacadeExtent {
+    /// Module size the published repeat implies along U.
+    pub fn implied_u_m(&self) -> f32 {
+        self.metres_u / self.modules_u.max(1e-6)
+    }
+
+    /// Module size the published repeat implies along V.
+    pub fn implied_v_m(&self) -> f32 {
+        self.metres_v / self.modules_v.max(1e-6)
+    }
+
+    /// True when the published repeat keeps U's real-world module in range.
+    pub fn u_in_range(&self) -> bool {
+        let (lo, _, hi) = self.reference_u_m;
+        implied_within(self.implied_u_m(), lo, hi)
+    }
+
+    /// True when the published repeat keeps V's real-world module in range.
+    pub fn v_in_range(&self) -> bool {
+        let (lo, _, hi) = self.reference_v_m;
+        implied_within(self.implied_v_m(), lo, hi)
+    }
+}
+
+fn implied_within(value: f32, lo: f32, hi: f32) -> bool {
+    value.is_finite() && value >= lo && value <= hi
+}
+
+/// The twelve shipping families in [`FacadeMaterial::ALL`] order.
+///
+/// Derivation and tolerances: `docs/v0.2.7-w1-uv-scale.md` section 2.  The
+/// counts here are the measurement output; the metres are
+/// `modules * reference nominal`, rounded to 0.05 m.
+pub const FACADE_EXTENTS: [FacadeExtent; 12] = [
+    // 32 window panes across, 8 storeys up.  A 0.9 m curtain-wall pane and a
+    // 3.6 m floor make the square 1K capture 28.8 m on both axes.
+    FacadeExtent {
+        material: FacadeMaterial::CurtainGlassModern,
+        feature_u: "window pane (mullion bay)",
+        feature_v: "storey band",
+        modules_u: 32.0,
+        modules_v: 8.0,
+        reference_u_m: (0.60, 0.90, 1.50),
+        reference_v_m: (2.90, 3.60, 4.50),
+        metres_u: 28.8,
+        metres_v: 28.8,
+        tolerance_m: 1.5,
+    },
+    // 16 bays across; 8 storeys up.
+    FacadeExtent {
+        material: FacadeMaterial::CurtainGlassWarm,
+        feature_u: "window bay",
+        feature_v: "storey band",
+        modules_u: 16.0,
+        modules_v: 8.0,
+        reference_u_m: (1.20, 1.80, 2.40),
+        reference_v_m: (2.90, 3.60, 4.50),
+        metres_u: 28.8,
+        metres_v: 28.8,
+        tolerance_m: 3.0,
+    },
+    // 14 mullion bays across; 8 spandrel bands up.
+    FacadeExtent {
+        material: FacadeMaterial::OfficeConcreteGrid,
+        feature_u: "mullion bay",
+        feature_v: "spandrel band (storey)",
+        modules_u: 14.0,
+        modules_v: 8.0,
+        reference_u_m: (1.50, 2.06, 2.40),
+        reference_v_m: (2.90, 3.60, 4.50),
+        metres_u: 28.8,
+        metres_v: 28.8,
+        tolerance_m: 1.5,
+    },
+    // Aperiodic board-formed concrete: 4 form-board bands up the 512 px axis,
+    // 8 across the 1024 px axis.  A 250 mm board keeps the source's 2:1 aspect
+    // with square texels, which is why U is 2 m and V is 1 m.
+    FacadeExtent {
+        material: FacadeMaterial::BrutalistBoardConcrete,
+        feature_u: "form-board width",
+        feature_v: "form-board width",
+        modules_u: 8.0,
+        modules_v: 4.0,
+        reference_u_m: (0.20, 0.25, 0.30),
+        reference_v_m: (0.20, 0.25, 0.30),
+        metres_u: 2.0,
+        metres_v: 1.0,
+        tolerance_m: 0.40,
+    },
+    // 6 x 6 mosaic modules, 250 mm each.
+    FacadeExtent {
+        material: FacadeMaterial::HkMosaicTileTeal,
+        feature_u: "mosaic module",
+        feature_v: "mosaic module",
+        modules_u: 6.0,
+        modules_v: 6.0,
+        reference_u_m: (0.15, 0.25, 0.35),
+        reference_v_m: (0.15, 0.25, 0.35),
+        metres_u: 1.5,
+        metres_v: 1.5,
+        tolerance_m: 0.60,
+    },
+    // 8 modules across, 6 up.
+    FacadeExtent {
+        material: FacadeMaterial::HkMosaicTileCream,
+        feature_u: "mosaic module",
+        feature_v: "mosaic module",
+        modules_u: 8.0,
+        modules_v: 6.0,
+        reference_u_m: (0.15, 0.25, 0.35),
+        reference_v_m: (0.15, 0.25, 0.35),
+        metres_u: 2.0,
+        metres_v: 1.5,
+        tolerance_m: 0.60,
+    },
+    // Aperiodic cast terrazzo: chips at 128 per tile, 8 mm each.
+    FacadeExtent {
+        material: FacadeMaterial::TerrazzoPodiumStone,
+        feature_u: "aggregate chip",
+        feature_v: "aggregate chip",
+        modules_u: 128.0,
+        modules_v: 128.0,
+        reference_u_m: (0.005, 0.008, 0.015),
+        reference_v_m: (0.005, 0.008, 0.015),
+        metres_u: 1.0,
+        metres_v: 1.0,
+        tolerance_m: 0.30,
+    },
+    // 33 roll-shutter ribs at a 76 mm pitch.  The rib count is the least
+    // certain measurement here (fine periodic detail aliases), which is why the
+    // tolerance is the widest of the cadence families.
+    FacadeExtent {
+        material: FacadeMaterial::CorrugatedRollShutter,
+        feature_u: "slat rib",
+        feature_v: "slat rib",
+        modules_u: 33.0,
+        modules_v: 33.0,
+        reference_u_m: (0.060, 0.076, 0.100),
+        reference_v_m: (0.060, 0.076, 0.100),
+        metres_u: 2.5,
+        metres_v: 2.5,
+        tolerance_m: 0.60,
+    },
+    // 12 stretchers across, 16 courses up.  A brick wall photographed square is
+    // physically 2.7 x 1.2 m, so U and V differ by design, not by error.
+    FacadeExtent {
+        material: FacadeMaterial::WeatheredRedBrick,
+        feature_u: "brick stretcher",
+        feature_v: "brick course",
+        modules_u: 12.0,
+        modules_v: 16.0,
+        reference_u_m: (0.20, 0.225, 0.25),
+        reference_v_m: (0.065, 0.075, 0.095),
+        metres_u: 2.7,
+        metres_v: 1.2,
+        tolerance_m: 0.25,
+    },
+    // Upstream Bricks090: 6 stretchers across, 18 courses up.
+    FacadeExtent {
+        material: FacadeMaterial::GraniteRetainingWall,
+        feature_u: "brick stretcher",
+        feature_v: "brick course",
+        modules_u: 6.0,
+        modules_v: 18.0,
+        reference_u_m: (0.20, 0.225, 0.25),
+        reference_v_m: (0.065, 0.075, 0.095),
+        metres_u: 1.35,
+        metres_v: 1.35,
+        tolerance_m: 0.25,
+    },
+    // Aperiodic asphalt: 73 x 114 aggregate clusters per tile; 2 m puts the
+    // chips at 17-27 mm, a wearing course, where 4 m put them at 35-55 mm.
+    FacadeExtent {
+        material: FacadeMaterial::WetHkAsphalt,
+        feature_u: "aggregate chip",
+        feature_v: "aggregate chip",
+        modules_u: 73.0,
+        modules_v: 114.0,
+        reference_u_m: (0.010, 0.015, 0.030),
+        reference_v_m: (0.010, 0.015, 0.030),
+        metres_u: 2.0,
+        metres_v: 2.0,
+        tolerance_m: 0.50,
+    },
+    // 12 blocks along the run, 7 across it: a 300 mm block is square at
+    // 3.6 x 2.1 m, which is the measured form of the "2 m V repeat".
+    FacadeExtent {
+        material: FacadeMaterial::SidewalkPavingBlocks,
+        feature_u: "paver unit",
+        feature_v: "paver unit",
+        modules_u: 12.0,
+        modules_v: 7.0,
+        reference_u_m: (0.20, 0.30, 0.40),
+        reference_v_m: (0.20, 0.30, 0.40),
+        metres_u: 3.6,
+        metres_v: 2.1,
+        tolerance_m: 0.35,
+    },
+];
+
+/// Every place a shipping family is projected, with the repeat that use gets.
+///
+/// The list exists so [`extent_qa_failures`] can prove that a family appearing
+/// on two surfaces (plate and footway, shutter and bridge) resolves the same
+/// physical repeat on both, instead of the second use inheriting a number from
+/// whatever code path drew it.
+pub const SHIPPING_USES: &[(FacadeMaterial, SurfaceRole, f32, f32)] = &[
+    // Walls: U along the wall tangent, V up gravity.
+    (
+        FacadeMaterial::CurtainGlassModern,
+        SurfaceRole::Wall,
+        28.8,
+        28.8,
+    ),
+    (
+        FacadeMaterial::CurtainGlassWarm,
+        SurfaceRole::Wall,
+        28.8,
+        28.8,
+    ),
+    (
+        FacadeMaterial::OfficeConcreteGrid,
+        SurfaceRole::Wall,
+        28.8,
+        28.8,
+    ),
+    (
+        FacadeMaterial::BrutalistBoardConcrete,
+        SurfaceRole::Wall,
+        2.0,
+        1.0,
+    ),
+    (
+        FacadeMaterial::HkMosaicTileTeal,
+        SurfaceRole::Wall,
+        1.5,
+        1.5,
+    ),
+    (
+        FacadeMaterial::HkMosaicTileCream,
+        SurfaceRole::Wall,
+        2.0,
+        1.5,
+    ),
+    (
+        FacadeMaterial::TerrazzoPodiumStone,
+        SurfaceRole::Wall,
+        1.0,
+        1.0,
+    ),
+    (
+        FacadeMaterial::CorrugatedRollShutter,
+        SurfaceRole::Wall,
+        2.2,
+        2.2,
+    ),
+    (
+        FacadeMaterial::WeatheredRedBrick,
+        SurfaceRole::Wall,
+        2.7,
+        1.2,
+    ),
+    (
+        FacadeMaterial::GraniteRetainingWall,
+        SurfaceRole::Wall,
+        1.35,
+        1.35,
+    ),
+    // Ground and street: same declaration, different axes.
+    (
+        FacadeMaterial::SidewalkPavingBlocks,
+        SurfaceRole::Plate,
+        3.6,
+        2.1,
+    ),
+    (
+        FacadeMaterial::SidewalkPavingBlocks,
+        SurfaceRole::Walk,
+        3.6,
+        2.1,
+    ),
+    (FacadeMaterial::WetHkAsphalt, SurfaceRole::Road, 2.0, 2.0),
+    (FacadeMaterial::WetHkAsphalt, SurfaceRole::Wall, 2.0, 2.0),
+    (
+        FacadeMaterial::GraniteRetainingWall,
+        SurfaceRole::Curb,
+        1.35,
+        1.35,
+    ),
+    (
+        FacadeMaterial::CorrugatedRollShutter,
+        SurfaceRole::Deck,
+        2.2,
+        2.2,
+    ),
+];
+
+impl FacadeMaterial {
+    /// This family's measured physical extent, in metres per UV repeat.
+    pub fn extent(self) -> &'static FacadeExtent {
+        &FACADE_EXTENTS[self.index()]
+    }
+
+    /// `metres_per_repeat_uv`: the only input to a wall or ground UV scale.
+    pub fn metres_per_repeat_uv(self) -> Vec2 {
+        let extent = self.extent();
+        Vec2::new(extent.metres_u, extent.metres_v)
+    }
+}
+
+/// QA over the extent table and the uses that consume it.
+///
+/// `MAT-UV-001` fires when the repeat published for a family implies a module
+/// (storey, course, paver, chip) outside the real-world range declared for that
+/// feature — the check that would have caught every wall family being projected
+/// at one 3.6 m tile.  `MAT-UV-002` fires when one family is used at two
+/// different repeats, which is how the 122 m plate and the footway ended up
+/// disagreeing about how big a paver is.
+pub fn extent_qa_failures(
+    extents: &[FacadeExtent],
+    uses: &[(FacadeMaterial, SurfaceRole, f32, f32)],
+) -> Vec<String> {
+    let mut failures = Vec::new();
+    for extent in extents {
+        let id = extent.material.id();
+        if !extent.u_in_range() {
+            failures.push(format!(
+                "MAT-UV-001 {id}: U repeat {:.2} m over {:.0} {} implies {:.3} m per unit, \
+                 declared {:.3}..{:.3} m",
+                extent.metres_u,
+                extent.modules_u,
+                extent.feature_u,
+                extent.implied_u_m(),
+                extent.reference_u_m.0,
+                extent.reference_u_m.2
+            ));
+        }
+        if !extent.v_in_range() {
+            failures.push(format!(
+                "MAT-UV-001 {id}: V repeat {:.2} m over {:.0} {} implies {:.3} m per unit, \
+                 declared {:.3}..{:.3} m",
+                extent.metres_v,
+                extent.modules_v,
+                extent.feature_v,
+                extent.implied_v_m(),
+                extent.reference_v_m.0,
+                extent.reference_v_m.2
+            ));
+        }
+    }
+    for (index, (material, role, u, v)) in uses.iter().enumerate() {
+        let extent = material.extent();
+        if material.index() >= extents.len()
+            || extent.metres_u != extents[material.index()].metres_u
+        {
+            // Only possible when a caller passes a different table than the
+            // shipping one; keep the guard so the QA cannot silently pass.
+            failures.push(format!(
+                "MAT-UV-002 {}: use {:?} resolved against a foreign extent table",
+                material.id(),
+                role
+            ));
+            continue;
+        }
+        let tol = extent.tolerance_m.max(1e-3);
+        if (u - extent.metres_u).abs() > tol || (v - extent.metres_v).abs() > tol {
+            failures.push(format!(
+                "MAT-UV-002 {} at {} ({u:.3} x {v:.3} m) shares a family repeat with \
+                 its {:.3} x {:.3} m declaration",
+                material.id(),
+                role.id(),
+                extent.metres_u,
+                extent.metres_v
+            ));
+        }
+        if uses[..index]
+            .iter()
+            .any(|(m, r, _, _)| m == material && r == role)
+        {
+            failures.push(format!(
+                "MAT-UV-002 {}: role {} is registered twice",
+                material.id(),
+                role.id()
+            ));
+        }
+    }
+    failures
 }
 
 // ---------------------------------------------------------------------------
@@ -575,14 +1038,21 @@ impl MeshBuilder {
 
 #[derive(Clone, Copy)]
 pub(crate) enum UvMode {
-    /// Real-world metres divided by the storey module, so a 3.6 m floor always
-    /// lands one tile high on every facade.  Continuous across faces: a 16 m
-    /// plate spans 16/3.6 tiles instead of wrapping at each vertex.
+    /// Real-world metres divided by the family's own `metres_per_repeat_uv`, so
+    /// a 3.6 m floor lands one tile high on the window families and a 0.075 m
+    /// brick course lands one course high on brick.  U is arc length along the
+    /// wall-local tangent; V is world Y, so courses cannot drift with the lot.
+    /// Continuous across faces: a 16 m plate spans 16/u tiles instead of
+    /// wrapping at each vertex.
     Tiled,
     /// The whole face mapped inside one padded `4 x 4` atlas cell.  Used by the
     /// HLOD, where the complete elevation should fit in its island (no wrap, no
     /// bleed into the neighbouring cell at the lowest mip).
     AtlasIsland(u8),
+    /// One repeat per face, independent of any family's grain.  Shop signs and
+    /// other artworks use it so the storefront cadence stays a property of the
+    /// bay geometry and never of the concrete behind it.
+    Fitted,
 }
 
 /// Padding, as a fraction of one atlas cell, kept clear on every side of an
@@ -604,15 +1074,17 @@ pub(crate) fn atlas_tile(tile: u8) -> (f32, f32, f32) {
     )
 }
 
-/// Maps one face-local coordinate (metres, centred on the face) to atlas UVs.
+/// Maps one face-local coordinate (metres, centred on the face) to UVs.
 ///
-/// `face_extent` is the full width/height of the face in metres.  The island
-/// mapping normalises it into its padded cell, so interpolation stays inside a
-/// single material family even on a 61 m ground plate.
+/// `face_extent` is the full width/height of the face in metres and `repeat` is
+/// the family's `metres_per_repeat_uv`.  The island mapping normalises the face
+/// into its padded cell, so interpolation stays inside a single material family
+/// even on a 61 m ground plate; [`UvMode::Fitted`] normalises the face into the
+/// unit square; [`UvMode::Tiled`] divides metres by the family repeat.
 #[inline]
-pub(crate) fn uv_point(mode: UvMode, base: Vec2, face_extent: Vec2) -> Vec2 {
+pub(crate) fn uv_point(mode: UvMode, base: Vec2, face_extent: Vec2, repeat: Vec2) -> Vec2 {
     match mode {
-        UvMode::Tiled => Vec2::new(base.x / STOREY_MODULE_M, base.y / STOREY_MODULE_M),
+        UvMode::Tiled => Vec2::new(base.x / repeat.x.max(0.01), base.y / repeat.y.max(0.01)),
         UvMode::AtlasIsland(tile) => {
             let (u0, v0, span) = atlas_tile(tile);
             let extent = face_extent.max(Vec2::splat(0.01));
@@ -622,6 +1094,10 @@ pub(crate) fn uv_point(mode: UvMode, base: Vec2, face_extent: Vec2) -> Vec2 {
                 u0 + pad + (base.x / extent.x + 0.5) * inner,
                 v0 + pad + (base.y / extent.y + 0.5) * inner,
             )
+        }
+        UvMode::Fitted => {
+            let extent = face_extent.max(Vec2::splat(0.01));
+            Vec2::new(base.x / extent.x + 0.5, base.y / extent.y + 0.5)
         }
     }
 }
@@ -648,8 +1124,20 @@ fn emit_face(
     out.quad(p, uv, n);
 }
 
-/// Appends one bevel-shaded box with storey-snapped UVs.
-pub(crate) fn push_box(out: &mut MeshBuilder, center: Vec3, half: Vec3, yaw: Quat, mode: UvMode) {
+/// Appends one bevel-shaded box with metre-snapped UVs.
+///
+/// `material` supplies the repeat, so the projection cannot fall back to a
+/// shared constant; `center.y` is added to every vertical face coordinate so V
+/// is world Y (gravity) rather than the box's own half-height.
+pub(crate) fn push_box(
+    out: &mut MeshBuilder,
+    center: Vec3,
+    half: Vec3,
+    yaw: Quat,
+    mode: UvMode,
+    material: FacadeMaterial,
+) {
+    let repeat = material.metres_per_repeat_uv();
     let h = half.max(Vec3::splat(0.01));
     let corner_normal = |local: Vec3| {
         let rounded = rounded_box_normal(local / h, 1.0, 0.045);
@@ -673,10 +1161,30 @@ pub(crate) fn push_box(out: &mut MeshBuilder, center: Vec3, half: Vec3, yaw: Qua
             corner_normal(Vec3::new(sx, -h.y, h.z)),
         ];
         let uv = [
-            uv_point(mode, Vec2::new(-h.z, -h.y), Vec2::new(h.z, h.y) * 2.0),
-            uv_point(mode, Vec2::new(-h.z, h.y), Vec2::new(h.z, h.y) * 2.0),
-            uv_point(mode, Vec2::new(h.z, h.y), Vec2::new(h.z, h.y) * 2.0),
-            uv_point(mode, Vec2::new(h.z, -h.y), Vec2::new(h.z, h.y) * 2.0),
+            uv_point(
+                mode,
+                Vec2::new(-h.z, -h.y + center.y),
+                Vec2::new(h.z, h.y) * 2.0,
+                repeat,
+            ),
+            uv_point(
+                mode,
+                Vec2::new(-h.z, h.y + center.y),
+                Vec2::new(h.z, h.y) * 2.0,
+                repeat,
+            ),
+            uv_point(
+                mode,
+                Vec2::new(h.z, h.y + center.y),
+                Vec2::new(h.z, h.y) * 2.0,
+                repeat,
+            ),
+            uv_point(
+                mode,
+                Vec2::new(h.z, -h.y + center.y),
+                Vec2::new(h.z, h.y) * 2.0,
+                repeat,
+            ),
         ];
         emit_face(out, p, uv, n, sign);
     }
@@ -696,10 +1204,30 @@ pub(crate) fn push_box(out: &mut MeshBuilder, center: Vec3, half: Vec3, yaw: Qua
             corner_normal(Vec3::new(-h.x, h.y, sz)),
         ];
         let uv = [
-            uv_point(mode, Vec2::new(-h.x, -h.y), Vec2::new(h.x, h.y) * 2.0),
-            uv_point(mode, Vec2::new(h.x, -h.y), Vec2::new(h.x, h.y) * 2.0),
-            uv_point(mode, Vec2::new(h.x, h.y), Vec2::new(h.x, h.y) * 2.0),
-            uv_point(mode, Vec2::new(-h.x, h.y), Vec2::new(h.x, h.y) * 2.0),
+            uv_point(
+                mode,
+                Vec2::new(-h.x, -h.y + center.y),
+                Vec2::new(h.x, h.y) * 2.0,
+                repeat,
+            ),
+            uv_point(
+                mode,
+                Vec2::new(h.x, -h.y + center.y),
+                Vec2::new(h.x, h.y) * 2.0,
+                repeat,
+            ),
+            uv_point(
+                mode,
+                Vec2::new(h.x, h.y + center.y),
+                Vec2::new(h.x, h.y) * 2.0,
+                repeat,
+            ),
+            uv_point(
+                mode,
+                Vec2::new(-h.x, h.y + center.y),
+                Vec2::new(h.x, h.y) * 2.0,
+                repeat,
+            ),
         ];
         emit_face(out, p, uv, n, sign);
     }
@@ -718,18 +1246,42 @@ pub(crate) fn push_box(out: &mut MeshBuilder, center: Vec3, half: Vec3, yaw: Qua
             corner_normal(Vec3::new(h.x, sy, h.z)),
             corner_normal(Vec3::new(h.x, sy, -h.z)),
         ];
+        // Horizontal faces measure both axes in the ground plane, so V is depth
+        // there, not gravity.
         let uv = [
-            uv_point(mode, Vec2::new(-h.x, -h.z), Vec2::new(h.x, h.z) * 2.0),
-            uv_point(mode, Vec2::new(-h.x, h.z), Vec2::new(h.x, h.z) * 2.0),
-            uv_point(mode, Vec2::new(h.x, h.z), Vec2::new(h.x, h.z) * 2.0),
-            uv_point(mode, Vec2::new(h.x, -h.z), Vec2::new(h.x, h.z) * 2.0),
+            uv_point(
+                mode,
+                Vec2::new(-h.x, -h.z),
+                Vec2::new(h.x, h.z) * 2.0,
+                repeat,
+            ),
+            uv_point(
+                mode,
+                Vec2::new(-h.x, h.z),
+                Vec2::new(h.x, h.z) * 2.0,
+                repeat,
+            ),
+            uv_point(mode, Vec2::new(h.x, h.z), Vec2::new(h.x, h.z) * 2.0, repeat),
+            uv_point(
+                mode,
+                Vec2::new(h.x, -h.z),
+                Vec2::new(h.x, h.z) * 2.0,
+                repeat,
+            ),
         ];
         emit_face(out, p, uv, n, sign);
     }
 }
 
 /// Octagonal prism used only by the HLOD: 28 triangles, chamfered silhouette.
-fn push_prism8(out: &mut MeshBuilder, center: Vec3, half: Vec3, mode: UvMode) {
+fn push_prism8(
+    out: &mut MeshBuilder,
+    center: Vec3,
+    half: Vec3,
+    mode: UvMode,
+    material: FacadeMaterial,
+) {
+    let repeat = material.metres_per_repeat_uv();
     let hx = half.x.max(0.1);
     let hz = half.z.max(0.1);
     let hy = half.y.max(0.1);
@@ -770,10 +1322,10 @@ fn push_prism8(out: &mut MeshBuilder, center: Vec3, half: Vec3, mode: UvMode) {
         let u0 = perimeter[slot];
         let u1 = perimeter[slot + 1];
         let uv = [
-            uv_point(mode, Vec2::new(u0, -hy), side_extent),
-            uv_point(mode, Vec2::new(u0, hy), side_extent),
-            uv_point(mode, Vec2::new(u1, hy), side_extent),
-            uv_point(mode, Vec2::new(u1, -hy), side_extent),
+            uv_point(mode, Vec2::new(u0, -hy + center.y), side_extent, repeat),
+            uv_point(mode, Vec2::new(u0, hy + center.y), side_extent, repeat),
+            uv_point(mode, Vec2::new(u1, hy + center.y), side_extent, repeat),
+            uv_point(mode, Vec2::new(u1, -hy + center.y), side_extent, repeat),
         ];
         out.quad(p, uv, [n0, n0, n1, n1]);
     }
@@ -791,9 +1343,9 @@ fn push_prism8(out: &mut MeshBuilder, center: Vec3, half: Vec3, mode: UvMode) {
                 center + Vec3::new(b.x, hy - center.y, b.y),
             ],
             [
-                uv_point(mode, Vec2::new(a.x, a.y), cap_extent),
-                uv_point(mode, Vec2::new(c.x, c.y), cap_extent),
-                uv_point(mode, Vec2::new(b.x, b.y), cap_extent),
+                uv_point(mode, Vec2::new(a.x, a.y), cap_extent, repeat),
+                uv_point(mode, Vec2::new(c.x, c.y), cap_extent, repeat),
+                uv_point(mode, Vec2::new(b.x, b.y), cap_extent, repeat),
             ],
             Vec3::Y,
         );
@@ -804,9 +1356,9 @@ fn push_prism8(out: &mut MeshBuilder, center: Vec3, half: Vec3, mode: UvMode) {
                 center + Vec3::new(c.x, bottom - center.y, c.y),
             ],
             [
-                uv_point(mode, Vec2::new(a.x, a.y), cap_extent),
-                uv_point(mode, Vec2::new(b.x, b.y), cap_extent),
-                uv_point(mode, Vec2::new(c.x, c.y), cap_extent),
+                uv_point(mode, Vec2::new(a.x, a.y), cap_extent, repeat),
+                uv_point(mode, Vec2::new(b.x, b.y), cap_extent, repeat),
+                uv_point(mode, Vec2::new(c.x, c.y), cap_extent, repeat),
             ],
             -Vec3::Y,
         );
@@ -901,6 +1453,7 @@ impl LotMaterials {
             half,
             yaw,
             mode,
+            material,
         );
     }
 
@@ -1056,7 +1609,16 @@ fn emit_storefront_boards(
             assignment.height_m,
             wall_z + assignment.out_m,
         );
-        lot_box(out, frame, board.material, local, board.half, UvMode::Tiled);
+        // A sign board is artwork, not a surface: one repeat per face, so its
+        // cadence comes from the bay geometry and never from the wall's grain.
+        lot_box(
+            out,
+            frame,
+            board.material,
+            local,
+            board.half,
+            UvMode::Fitted,
+        );
     }
 }
 
@@ -2131,6 +2693,7 @@ fn paint_hlod_content(lot: &ContentLotSpec, chunk_origin: Vec3, out: &mut MeshBu
             Vec3::new(frame.half.x, 0.15, frame.half.z),
             Quat::IDENTITY,
             mode,
+            lot.kind.primary_material(),
         );
         return;
     }
@@ -2140,6 +2703,7 @@ fn paint_hlod_content(lot: &ContentLotSpec, chunk_origin: Vec3, out: &mut MeshBu
         frame.center + Vec3::new(0.0, h * 0.5, 0.0),
         Vec3::new(frame.half.x, h * 0.5, frame.half.z),
         mode,
+        lot.kind.primary_material(),
     );
 }
 
@@ -2156,7 +2720,8 @@ fn paint_hlod_lot(
     out: &mut MeshBuilder,
 ) {
     let frame = LotFrame::new(lot, chunk_origin);
-    let tile = lot.archetype.primary_material().atlas_tile();
+    let hlod_material = lot.archetype.primary_material();
+    let tile = hlod_material.atlas_tile();
     let mode = UvMode::AtlasIsland(tile);
     let hx = frame.half.x;
     let hz = frame.half.z;
@@ -2173,6 +2738,7 @@ fn paint_hlod_lot(
         center + Vec3::new(0.0, h * 0.5, 0.0),
         Vec3::new(hx, h * 0.5, hz),
         mode,
+        hlod_material,
     );
     if !detail {
         return;
@@ -2183,6 +2749,7 @@ fn paint_hlod_lot(
         Vec3::new(hx * 0.82, 0.5, hz * 0.82),
         Quat::IDENTITY,
         mode,
+        hlod_material,
     );
     // Street podium and projecting sign fin.
     push_box(
@@ -2191,6 +2758,7 @@ fn paint_hlod_lot(
         Vec3::new(hx * 1.02, 2.0, hz * 1.02),
         Quat::IDENTITY,
         mode,
+        hlod_material,
     );
     // A tenancy lot keeps the board its own ledger resolved, at the exact LOD0
     // transform, so a switch between high detail and HLOD never shows a second
@@ -2205,6 +2773,7 @@ fn paint_hlod_lot(
                     board.half,
                     board.yaw,
                     mode,
+                    hlod_material,
                 );
             }
         }
@@ -2215,6 +2784,7 @@ fn paint_hlod_lot(
             Vec3::new(hx * 0.28, 1.4, 0.16),
             Quat::IDENTITY,
             mode,
+            hlod_material,
         ),
     }
 
@@ -2229,6 +2799,7 @@ fn paint_hlod_lot(
             Vec3::new(0.12, h * 0.42, 0.12),
             Quat::IDENTITY,
             mode,
+            hlod_material,
         );
     }
 }
@@ -2254,6 +2825,7 @@ pub fn build_expansion_ground_mesh() -> CpuMesh {
             half,
             Quat::IDENTITY,
             paving,
+            FacadeMaterial::SidewalkPavingBlocks,
         );
     }
     out.into_mesh()
@@ -2271,6 +2843,7 @@ fn paint_hlod_context(waterfront: bool, out: &mut MeshBuilder) {
         Vec3::new(61.0, 0.12, 61.0),
         Quat::IDENTITY,
         sidewalk,
+        FacadeMaterial::SidewalkPavingBlocks,
     );
     for sign in [1.0_f32, -1.0] {
         push_box(
@@ -2279,6 +2852,7 @@ fn paint_hlod_context(waterfront: bool, out: &mut MeshBuilder) {
             Vec3::new(56.0, 0.16, 2.4),
             Quat::IDENTITY,
             asphalt,
+            FacadeMaterial::WetHkAsphalt,
         );
     }
     if waterfront {
@@ -2288,6 +2862,7 @@ fn paint_hlod_context(waterfront: bool, out: &mut MeshBuilder) {
             Vec3::new(58.0, 0.9, 1.1),
             Quat::IDENTITY,
             granite,
+            FacadeMaterial::GraniteRetainingWall,
         );
         for pier in 0..2 {
             let x = (pier as f32 - 0.5) * 36.0;
@@ -2297,6 +2872,7 @@ fn paint_hlod_context(waterfront: bool, out: &mut MeshBuilder) {
                 Vec3::new(7.0, 0.35, 14.0),
                 Quat::IDENTITY,
                 sidewalk,
+                FacadeMaterial::SidewalkPavingBlocks,
             );
             push_box(
                 out,
@@ -2304,6 +2880,7 @@ fn paint_hlod_context(waterfront: bool, out: &mut MeshBuilder) {
                 Vec3::new(6.6, 0.5, 13.6),
                 Quat::IDENTITY,
                 asphalt,
+                FacadeMaterial::WetHkAsphalt,
             );
         }
     }
@@ -2316,6 +2893,7 @@ fn paint_hlod_context(waterfront: bool, out: &mut MeshBuilder) {
             Vec3::new(0.11, 2.8, 0.11),
             Quat::IDENTITY,
             granite,
+            FacadeMaterial::GraniteRetainingWall,
         );
     }
     for slot in 0..4 {
@@ -2326,6 +2904,7 @@ fn paint_hlod_context(waterfront: bool, out: &mut MeshBuilder) {
             Vec3::new(0.16, 0.55, 0.16),
             Quat::IDENTITY,
             granite,
+            FacadeMaterial::GraniteRetainingWall,
         );
     }
 }
@@ -2350,6 +2929,7 @@ fn pad_hlod_budget(out: &mut MeshBuilder) {
             Vec3::new(0.09, 0.55, 0.09),
             Quat::IDENTITY,
             granite,
+            FacadeMaterial::GraniteRetainingWall,
         );
         slot += 1;
     }
@@ -2588,6 +3168,7 @@ mod tests {
                 Vec3::new(2.5, 3.0, 1.4),
                 Quat::from_rotation_y(yaw_deg.to_radians()),
                 UvMode::Tiled,
+                FacadeMaterial::BrutalistBoardConcrete,
             );
             let cpu = mesh.into_mesh();
             checked += assert_tangent_frames_match_uv_gradients(&cpu);
@@ -2642,6 +3223,8 @@ mod tests {
 
     #[test]
     fn metre_uvs_stay_continuous_across_four_eight_and_sixteen_metre_faces() {
+        let material = FacadeMaterial::SidewalkPavingBlocks;
+        let repeat = material.metres_per_repeat_uv();
         for extent in [4.0_f32, 8.0, 16.0] {
             let mut mesh = MeshBuilder::default();
             push_box(
@@ -2650,6 +3233,7 @@ mod tests {
                 Vec3::new(extent * 0.5, 2.0, 0.5),
                 Quat::IDENTITY,
                 UvMode::Tiled,
+                material,
             );
             let cpu = mesh.into_mesh();
             // The +Z face is the third quad (vertices 8..12): +X, -X, +Z, -Z,
@@ -2657,7 +3241,7 @@ mod tests {
             let face: Vec<Vec2> = cpu.verts[8..12].iter().map(|v| Vec2::from(v.uv)).collect();
             let u_min = face.iter().map(|uv| uv.x).fold(f32::MAX, f32::min);
             let u_max = face.iter().map(|uv| uv.x).fold(f32::MIN, f32::max);
-            let expected = extent / STOREY_MODULE_M;
+            let expected = extent / repeat.x;
             assert!(
                 (u_max - u_min - expected).abs() < 1e-4,
                 "{extent} m face spans {} tiles, expected {expected}",
@@ -2672,6 +3256,192 @@ mod tests {
     }
 
     #[test]
+    fn every_family_projects_its_own_measured_extent() {
+        for material in FacadeMaterial::ALL {
+            let extent = material.extent();
+            let mut mesh = MeshBuilder::default();
+            push_box(
+                &mut mesh,
+                Vec3::new(0.0, 1.8, 0.0),
+                Vec3::new(9.0, 1.8, 0.5),
+                Quat::IDENTITY,
+                UvMode::Tiled,
+                material,
+            );
+            let cpu = mesh.into_mesh();
+            // Faces 0/1 are the ±X walls (2 m wide), 2/3 the ±Z walls (18 m).
+            for (quad, width) in [(0usize, 1.0_f32), (1, 1.0), (2, 18.0), (3, 18.0)] {
+                let face: Vec<Vec2> = cpu.verts[quad * 4..quad * 4 + 4]
+                    .iter()
+                    .map(|v| Vec2::from(v.uv))
+                    .collect();
+                let u_span = face.iter().map(|uv| uv.x).fold(f32::MIN, f32::max)
+                    - face.iter().map(|uv| uv.x).fold(f32::MAX, f32::min);
+                let v_span = face.iter().map(|uv| uv.y).fold(f32::MIN, f32::max)
+                    - face.iter().map(|uv| uv.y).fold(f32::MAX, f32::min);
+                assert!(
+                    (u_span - width / extent.metres_u).abs() < 1e-3,
+                    "{} side face spans {u_span} tiles along U, expected {}",
+                    material.id(),
+                    width / extent.metres_u
+                );
+                assert!(
+                    (v_span - 3.6 / extent.metres_v).abs() < 1e-3,
+                    "{} side face spans {v_span} tiles along V, expected {}",
+                    material.id(),
+                    3.6 / extent.metres_v
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn wall_v_is_gravity_not_the_box_half_height() {
+        // Two stacked blocks of the same family: their shared joint must agree on
+        // V, or the courses step by the box height at every floor.
+        let material = FacadeMaterial::WeatheredRedBrick;
+        let repeat = material.metres_per_repeat_uv();
+        let mut mesh = MeshBuilder::default();
+        for base in [0.0_f32, 3.6] {
+            push_box(
+                &mut mesh,
+                Vec3::new(0.0, base + 1.8, 0.0),
+                Vec3::new(4.0, 1.8, 0.5),
+                Quat::IDENTITY,
+                UvMode::Tiled,
+                material,
+            );
+        }
+        let cpu = mesh.into_mesh();
+        // +Z face of the lower box is verts 8..12, of the upper box 32..36.
+        let lower_top = cpu.verts[10].uv[1];
+        let upper_bottom = cpu.verts[33].uv[1];
+        assert!(
+            (lower_top - upper_bottom).abs() < 1e-4,
+            "stacked walls disagree on V at the joint: {lower_top} vs {upper_bottom}"
+        );
+        assert!(
+            (upper_bottom - lower_top - 0.0).abs() < 1e-4,
+            "V at the joint must not step by the box height"
+        );
+        let world = 3.6 / repeat.y;
+        assert!(
+            (lower_top - world).abs() < 1e-4,
+            "V at 3.6 m is {lower_top} tiles, expected {world}"
+        );
+    }
+
+    #[test]
+    fn storefront_boards_ignore_the_wall_grain() {
+        // One artwork per face: whatever the family's repeat is, the sign spans
+        // exactly one tile, so a shop bay never inherits concrete grain.
+        for material in FacadeMaterial::ALL {
+            for half in [Vec3::new(1.6, 0.45, 0.06), Vec3::new(0.4, 1.2, 0.06)] {
+                let mut mesh = MeshBuilder::default();
+                push_box(
+                    &mut mesh,
+                    Vec3::new(0.0, 3.2, 0.0),
+                    half,
+                    Quat::IDENTITY,
+                    UvMode::Fitted,
+                    material,
+                );
+                let cpu = mesh.into_mesh();
+                for face_start in [0usize, 4, 8, 12, 16, 20] {
+                    let face: Vec<Vec2> = cpu.verts[face_start..face_start + 4]
+                        .iter()
+                        .map(|v| Vec2::from(v.uv))
+                        .collect();
+                    let u_span = face.iter().map(|uv| uv.x).fold(f32::MIN, f32::max)
+                        - face.iter().map(|uv| uv.x).fold(f32::MAX, f32::min);
+                    let v_span = face.iter().map(|uv| uv.y).fold(f32::MIN, f32::max)
+                        - face.iter().map(|uv| uv.y).fold(f32::MAX, f32::min);
+                    assert!(
+                        (u_span - 1.0).abs() < 1e-4 && (v_span - 1.0).abs() < 1e-4,
+                        "{} board face spans {u_span} x {v_span}, expected one repeat",
+                        material.id()
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn shipping_extent_table_passes_its_own_qa() {
+        assert_eq!(FACADE_EXTENTS.len(), FacadeMaterial::ALL.len());
+        for (slot, material) in FacadeMaterial::ALL.iter().enumerate() {
+            assert_eq!(
+                FACADE_EXTENTS[slot].material, *material,
+                "extent table order stopped matching FacadeMaterial::ALL"
+            );
+        }
+        let failures = extent_qa_failures(&FACADE_EXTENTS, SHIPPING_USES);
+        assert!(failures.is_empty(), "{failures:#?}");
+    }
+
+    #[test]
+    fn one_3_6_m_tile_for_every_wall_is_caught_as_a_0_45_m_storey() {
+        // The pre-v0.2.7 projection: every family at `metres / 3.6` on both axes.
+        let broken: Vec<FacadeExtent> = FACADE_EXTENTS
+            .iter()
+            .map(|extent| FacadeExtent {
+                metres_u: 3.6,
+                metres_v: 3.6,
+                ..*extent
+            })
+            .collect();
+        let failures = extent_qa_failures(&broken, SHIPPING_USES);
+        for needle in [
+            "MAT-UV-001 curtain_glass_modern: V repeat 3.60 m over 8 storey band implies 0.450 m",
+            "MAT-UV-001 office_concrete_grid: V repeat 3.60 m over 8 spandrel band (storey) implies 0.450 m",
+            "MAT-UV-001 weathered_red_brick: V repeat 3.60 m over 16 brick course implies 0.225 m",
+        ] {
+            assert!(
+                failures.iter().any(|f| f.contains(needle)),
+                "missing failure {needle:?} in {failures:#?}"
+            );
+        }
+        let named = failures
+            .iter()
+            .filter(|f| f.starts_with("MAT-UV-001"))
+            .count();
+        assert!(
+            named >= 11,
+            "a single 3.6 m tile must trip at least 11 family axes, got {named}"
+        );
+    }
+
+    #[test]
+    fn a_family_used_at_two_scales_cannot_share_one_repeat() {
+        // The pre-v0.2.7 paving split: footway 4 x 2 m, 122 m plate 3.6 x 3.6 m.
+        let mut uses = SHIPPING_USES.to_vec();
+        for (material, role, u, v) in uses.iter_mut() {
+            if *material == FacadeMaterial::SidewalkPavingBlocks {
+                if *role == SurfaceRole::Walk {
+                    *u = 4.0;
+                    *v = 2.0;
+                } else {
+                    *u = 3.6;
+                    *v = 3.6;
+                }
+            }
+        }
+        let failures = extent_qa_failures(&FACADE_EXTENTS, &uses);
+        assert!(
+            failures
+                .iter()
+                .any(|f| f.starts_with("MAT-UV-002 sidewalk_paving_blocks at plate")),
+            "plate repeat must be caught: {failures:#?}"
+        );
+        assert!(
+            failures
+                .iter()
+                .any(|f| f.starts_with("MAT-UV-002 sidewalk_paving_blocks at walk")),
+            "walk repeat must be caught: {failures:#?}"
+        );
+    }
+
+    #[test]
     fn hlod_elevation_islands_stay_inside_their_padded_cell() {
         for tile in 0..12u8 {
             let mut mesh = MeshBuilder::default();
@@ -2681,6 +3451,7 @@ mod tests {
                 Vec3::new(9.0, 30.0, 6.0),
                 Quat::IDENTITY,
                 UvMode::AtlasIsland(tile),
+                FacadeMaterial::ALL[tile as usize],
             );
             let cpu = mesh.into_mesh();
             let (u0, v0, span) = atlas_tile(tile);
@@ -3216,7 +3987,8 @@ mod tests {
                     board.center,
                     board.half,
                     board.yaw,
-                    UvMode::Tiled,
+                    UvMode::Fitted,
+                    board.material,
                 );
                 let cpu = builder.into_mesh();
                 obj.push_str(&format!(

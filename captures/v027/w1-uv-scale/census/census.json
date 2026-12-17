@@ -1,0 +1,2079 @@
+{
+  "schema_version": 1,
+  "generated_by": "tools/report_v027_materials.py",
+  "branch_point": "v0.2.6 643e01c",
+  "namespace": "read-only; no asset, binding or UV change",
+  "contract": {
+    "metres_per_repeat_uv": {
+      "curtain_glass_modern": [
+        28.8,
+        28.8
+      ],
+      "curtain_glass_warm": [
+        28.8,
+        28.8
+      ],
+      "office_concrete_grid": [
+        28.8,
+        28.8
+      ],
+      "brutalist_board_concrete": [
+        2.0,
+        1.0
+      ],
+      "hk_mosaic_tile_teal": [
+        1.5,
+        1.5
+      ],
+      "hk_mosaic_tile_cream": [
+        2.0,
+        1.5
+      ],
+      "terrazzo_podium_stone": [
+        1.0,
+        1.0
+      ],
+      "corrugated_roll_shutter": [
+        2.5,
+        2.5
+      ],
+      "weathered_red_brick": [
+        2.7,
+        1.2
+      ],
+      "granite_retaining_wall": [
+        1.35,
+        1.35
+      ],
+      "wet_hk_asphalt": [
+        2.0,
+        2.0
+      ],
+      "sidewalk_paving_blocks": [
+        3.6,
+        2.1
+      ]
+    },
+    "wall_repeat_m": [
+      3.6,
+      3.6
+    ],
+    "road_repeat_m": [
+      4.0,
+      4.0
+    ],
+    "paving_repeat_m": [
+      4.0,
+      2.0
+    ],
+    "curb_repeat_m": [
+      4.0,
+      1.0
+    ],
+    "plate_repeat_m": [
+      3.6,
+      3.6
+    ]
+  },
+  "facade_packs": [
+    {
+      "id": "brutalist_board_concrete",
+      "namespace": "assets/textures/hk_facades",
+      "runtime_role": "financial tower, flyover pylons, podiums",
+      "alt_role": null,
+      "albedo": {
+        "file": "albedo.jpg",
+        "size": [
+          1024,
+          512
+        ],
+        "mode": "RGB",
+        "sha256": "8ceb9186d990b31f",
+        "contrast": {
+          "mean": 184.32,
+          "std": 5.55,
+          "min": 89,
+          "max": 211
+        },
+        "alpha_min": 255,
+        "uploaded_format": "Rgba8UnormSrgb"
+      },
+      "normal": {
+        "file": "normal.jpg",
+        "size": [
+          1024,
+          512
+        ],
+        "declared_convention": "OpenGL +Y (green up), tangent space, linear data",
+        "verified": "declared only: handedness cannot be proved without a GPU render"
+      },
+      "arm": {
+        "packed": true,
+        "size": [
+          512,
+          512
+        ],
+        "channels": {
+          "ao": {
+            "source": "absent",
+            "channel_mean": 254.3,
+            "channel_min": 242,
+            "channel_max": 255
+          },
+          "roughness": {
+            "source": "roughness.jpg",
+            "mae": 1.34,
+            "max_abs": 20,
+            "source_mean": 131.61,
+            "channel_mean": 131.51,
+            "channel_min": 122,
+            "channel_max": 181
+          },
+          "metalness": {
+            "source": "absent",
+            "channel_mean": 0.96,
+            "channel_min": 0,
+            "channel_max": 27
+          }
+        }
+      },
+      "physical_repeat": {
+        "declared": [
+          2.0,
+          1.0
+        ],
+        "declared_source": "FACADE_EXTENTS metres_per_repeat_uv (crates/GTCSA)",
+        "runtime_imposed": [
+          2.0,
+          1.0
+        ],
+        "basis": "uv_point(Tiled) = metres / the family's metres_per_repeat_uv"
+      },
+      "texels_per_metre": [
+        512.0,
+        512.0
+      ],
+      "provenance": {
+        "upstream_id": "Concrete034",
+        "upstream_url": "https://ambientcg.com/view?id=Concrete034",
+        "license": "CC0-1.0",
+        "description": "Weathered architectural concrete for podiums & flyover pillars"
+      },
+      "manifest_declared_size": "1024x1024",
+      "manifest_size_matches": false,
+      "period_probe": {
+        "x": {
+          "pitch_px": 511,
+          "features_per_repeat": 2.0,
+          "correlation": 0.721,
+          "confident": false,
+          "implied_module_m": null
+        },
+        "y": {
+          "pitch_px": 255,
+          "features_per_repeat": 2.01,
+          "correlation": 0.689,
+          "confident": false,
+          "implied_module_m": null
+        }
+      }
+    },
+    {
+      "id": "corrugated_roll_shutter",
+      "namespace": "assets/textures/hk_facades",
+      "runtime_role": "shop shutters, alley frontage, AND every bridge deck/soffit/pier",
+      "alt_role": "also every bridge deck/soffit/pier at one repeat per face",
+      "albedo": {
+        "file": "albedo.jpg",
+        "size": [
+          1024,
+          1024
+        ],
+        "mode": "RGB",
+        "sha256": "82d50f2081aa71ad",
+        "contrast": {
+          "mean": 154.69,
+          "std": 11.43,
+          "min": 74,
+          "max": 196
+        },
+        "alpha_min": 255,
+        "uploaded_format": "Rgba8UnormSrgb"
+      },
+      "normal": {
+        "file": "normal.jpg",
+        "size": [
+          1024,
+          1024
+        ],
+        "declared_convention": "OpenGL +Y (green up), tangent space, linear data",
+        "verified": "declared only: handedness cannot be proved without a GPU render"
+      },
+      "arm": {
+        "packed": true,
+        "size": [
+          512,
+          512
+        ],
+        "channels": {
+          "ao": {
+            "source": "ao.jpg",
+            "mae": 3.35,
+            "max_abs": 42,
+            "source_mean": 180.45,
+            "channel_mean": 180.83,
+            "channel_min": 97,
+            "channel_max": 255
+          },
+          "roughness": {
+            "source": "roughness.jpg",
+            "mae": 2.96,
+            "max_abs": 60,
+            "source_mean": 103.59,
+            "channel_mean": 103.58,
+            "channel_min": 48,
+            "channel_max": 230
+          },
+          "metalness": {
+            "source": "metalness.jpg",
+            "mae": 3.35,
+            "max_abs": 154,
+            "source_mean": 249.34,
+            "channel_mean": 248.74,
+            "channel_min": 89,
+            "channel_max": 255
+          }
+        }
+      },
+      "physical_repeat": {
+        "declared": [
+          2.5,
+          2.5
+        ],
+        "declared_source": "FACADE_EXTENTS metres_per_repeat_uv (crates/GTCSA)",
+        "runtime_imposed": [
+          2.5,
+          2.5
+        ],
+        "basis": "uv_point(Tiled) = metres / the family's metres_per_repeat_uv"
+      },
+      "texels_per_metre": [
+        409.6,
+        409.6
+      ],
+      "provenance": {
+        "upstream_id": "CorrugatedSteel005",
+        "upstream_url": "https://ambientcg.com/view?id=CorrugatedSteel005",
+        "license": "CC0-1.0",
+        "description": "Street-level rolled steel shop & market shutters"
+      },
+      "manifest_declared_size": "1024x1024",
+      "manifest_size_matches": true,
+      "period_probe": {
+        "x": {
+          "pitch_px": 20,
+          "features_per_repeat": 51.2,
+          "correlation": 0.833,
+          "confident": false,
+          "implied_module_m": null
+        },
+        "y": {
+          "pitch_px": 12,
+          "features_per_repeat": 85.33,
+          "correlation": 0.901,
+          "confident": false,
+          "implied_module_m": null
+        }
+      }
+    },
+    {
+      "id": "curtain_glass_modern",
+      "namespace": "assets/textures/hk_facades",
+      "runtime_role": "tower/office facades (`GlassCurtainWallTower`, `SteelGlassFootbridge`)",
+      "alt_role": null,
+      "albedo": {
+        "file": "albedo.jpg",
+        "size": [
+          1024,
+          1024
+        ],
+        "mode": "RGB",
+        "sha256": "61c1baa1312034b3",
+        "contrast": {
+          "mean": 78.21,
+          "std": 22.43,
+          "min": 0,
+          "max": 119
+        },
+        "alpha_min": 255,
+        "uploaded_format": "Rgba8UnormSrgb"
+      },
+      "normal": {
+        "file": "normal.jpg",
+        "size": [
+          1024,
+          1024
+        ],
+        "declared_convention": "OpenGL +Y (green up), tangent space, linear data",
+        "verified": "declared only: handedness cannot be proved without a GPU render"
+      },
+      "arm": {
+        "packed": true,
+        "size": [
+          512,
+          512
+        ],
+        "channels": {
+          "ao": {
+            "source": "absent",
+            "channel_mean": 254.47,
+            "channel_min": 250,
+            "channel_max": 255
+          },
+          "roughness": {
+            "source": "roughness.jpg",
+            "mae": 6.25,
+            "max_abs": 32,
+            "source_mean": 14.64,
+            "channel_mean": 14.58,
+            "channel_min": 0,
+            "channel_max": 52
+          },
+          "metalness": {
+            "source": "metalness.jpg",
+            "mae": 25.06,
+            "max_abs": 128,
+            "source_mean": 222.21,
+            "channel_mean": 224.76,
+            "channel_min": 93,
+            "channel_max": 255
+          }
+        }
+      },
+      "physical_repeat": {
+        "declared": [
+          28.8,
+          28.8
+        ],
+        "declared_source": "FACADE_EXTENTS metres_per_repeat_uv (crates/GTCSA)",
+        "runtime_imposed": [
+          28.8,
+          28.8
+        ],
+        "basis": "uv_point(Tiled) = metres / the family's metres_per_repeat_uv"
+      },
+      "texels_per_metre": [
+        35.6,
+        35.6
+      ],
+      "provenance": {
+        "upstream_id": "Facade005",
+        "upstream_url": "https://ambientcg.com/view?id=Facade005",
+        "license": "CC0-1.0",
+        "description": "Modern HK reflective blue-green glass office curtain wall"
+      },
+      "manifest_declared_size": "1024x1024",
+      "manifest_size_matches": true,
+      "period_probe": {
+        "x": {
+          "pitch_px": 320,
+          "features_per_repeat": 3.2,
+          "correlation": 0.993,
+          "confident": true,
+          "implied_module_m": 9.0
+        },
+        "y": {
+          "pitch_px": 128,
+          "features_per_repeat": 8.0,
+          "correlation": 0.995,
+          "confident": true,
+          "implied_module_m": 3.6
+        }
+      }
+    },
+    {
+      "id": "curtain_glass_warm",
+      "namespace": "assets/textures/hk_facades",
+      "runtime_role": "arcade facades (`NeonCyberArcade`)",
+      "alt_role": null,
+      "albedo": {
+        "file": "albedo.jpg",
+        "size": [
+          1024,
+          1024
+        ],
+        "mode": "RGB",
+        "sha256": "6261ebb2cdb0511e",
+        "contrast": {
+          "mean": 15.82,
+          "std": 39.63,
+          "min": 0,
+          "max": 255
+        },
+        "alpha_min": 255,
+        "uploaded_format": "Rgba8UnormSrgb"
+      },
+      "normal": {
+        "file": "normal.jpg",
+        "size": [
+          1024,
+          1024
+        ],
+        "declared_convention": "OpenGL +Y (green up), tangent space, linear data",
+        "verified": "declared only: handedness cannot be proved without a GPU render"
+      },
+      "arm": {
+        "packed": true,
+        "size": [
+          512,
+          512
+        ],
+        "channels": {
+          "ao": {
+            "source": "absent",
+            "channel_mean": 251.52,
+            "channel_min": 219,
+            "channel_max": 255
+          },
+          "roughness": {
+            "source": "roughness.jpg",
+            "mae": 2.5,
+            "max_abs": 22,
+            "source_mean": 33.34,
+            "channel_mean": 33.36,
+            "channel_min": 0,
+            "channel_max": 132
+          },
+          "metalness": {
+            "source": "metalness.jpg",
+            "mae": 21.03,
+            "max_abs": 116,
+            "source_mean": 39.7,
+            "channel_mean": 37.85,
+            "channel_min": 0,
+            "channel_max": 175
+          }
+        }
+      },
+      "physical_repeat": {
+        "declared": [
+          28.8,
+          28.8
+        ],
+        "declared_source": "FACADE_EXTENTS metres_per_repeat_uv (crates/GTCSA)",
+        "runtime_imposed": [
+          28.8,
+          28.8
+        ],
+        "basis": "uv_point(Tiled) = metres / the family's metres_per_repeat_uv"
+      },
+      "texels_per_metre": [
+        35.6,
+        35.6
+      ],
+      "provenance": {
+        "upstream_id": "Facade011",
+        "upstream_url": "https://ambientcg.com/view?id=Facade011",
+        "license": "CC0-1.0",
+        "description": "Warm-lit commercial office tower window facade"
+      },
+      "manifest_declared_size": "1024x1024",
+      "manifest_size_matches": true,
+      "period_probe": {
+        "x": {
+          "pitch_px": 13,
+          "features_per_repeat": 78.77,
+          "correlation": 0.717,
+          "confident": false,
+          "implied_module_m": null
+        },
+        "y": {
+          "pitch_px": 486,
+          "features_per_repeat": 2.11,
+          "correlation": 0.579,
+          "confident": false,
+          "implied_module_m": null
+        }
+      }
+    },
+    {
+      "id": "granite_retaining_wall",
+      "namespace": "assets/textures/hk_facades",
+      "runtime_role": "retaining walls AND every street curb face (`hk_v024_street_curb`)",
+      "alt_role": "also wall cladding at 3.6 x 3.6 m",
+      "albedo": {
+        "file": "albedo.jpg",
+        "size": [
+          1024,
+          1024
+        ],
+        "mode": "RGB",
+        "sha256": "e80170133802929c",
+        "contrast": {
+          "mean": 152.95,
+          "std": 29.07,
+          "min": 38,
+          "max": 242
+        },
+        "alpha_min": 255,
+        "uploaded_format": "Rgba8UnormSrgb"
+      },
+      "normal": {
+        "file": "normal.jpg",
+        "size": [
+          1024,
+          1024
+        ],
+        "declared_convention": "OpenGL +Y (green up), tangent space, linear data",
+        "verified": "declared only: handedness cannot be proved without a GPU render"
+      },
+      "arm": {
+        "packed": true,
+        "size": [
+          512,
+          512
+        ],
+        "channels": {
+          "ao": {
+            "source": "ao.jpg",
+            "mae": 4.2,
+            "max_abs": 66,
+            "source_mean": 243.22,
+            "channel_mean": 243.3,
+            "channel_min": 88,
+            "channel_max": 255
+          },
+          "roughness": {
+            "source": "roughness.jpg",
+            "mae": 3.32,
+            "max_abs": 39,
+            "source_mean": 123.6,
+            "channel_mean": 124.55,
+            "channel_min": 72,
+            "channel_max": 187
+          },
+          "metalness": {
+            "source": "absent",
+            "channel_mean": 2.07,
+            "channel_min": 0,
+            "channel_max": 43
+          }
+        }
+      },
+      "physical_repeat": {
+        "declared": [
+          1.35,
+          1.35
+        ],
+        "declared_source": "FACADE_EXTENTS metres_per_repeat_uv (crates/GTCSA)",
+        "runtime_imposed": [
+          1.35,
+          1.35
+        ],
+        "basis": "uv_point(Tiled) = metres / the family's metres_per_repeat_uv"
+      },
+      "texels_per_metre": [
+        758.5,
+        758.5
+      ],
+      "provenance": {
+        "upstream_id": "Bricks090",
+        "upstream_url": "https://ambientcg.com/view?id=Bricks090",
+        "license": "CC0-1.0",
+        "description": "Mid-Levels sloped masonry retaining walls & stepped alleys"
+      },
+      "manifest_declared_size": "1024x1024",
+      "manifest_size_matches": true,
+      "period_probe": {
+        "x": {
+          "pitch_px": 12,
+          "features_per_repeat": 85.33,
+          "correlation": 0.655,
+          "confident": false,
+          "implied_module_m": null
+        },
+        "y": {
+          "pitch_px": 457,
+          "features_per_repeat": 2.24,
+          "correlation": 0.754,
+          "confident": false,
+          "implied_module_m": null
+        }
+      }
+    },
+    {
+      "id": "hk_mosaic_tile_cream",
+      "namespace": "assets/textures/hk_facades",
+      "runtime_role": "tong lau, alley shophouse upper floors",
+      "alt_role": null,
+      "albedo": {
+        "file": "albedo.jpg",
+        "size": [
+          1024,
+          1024
+        ],
+        "mode": "RGB",
+        "sha256": "a86ba7e3fb8dacdd",
+        "contrast": {
+          "mean": 55.49,
+          "std": 11.44,
+          "min": 20,
+          "max": 128
+        },
+        "alpha_min": 255,
+        "uploaded_format": "Rgba8UnormSrgb"
+      },
+      "normal": {
+        "file": "normal.jpg",
+        "size": [
+          1024,
+          1024
+        ],
+        "declared_convention": "OpenGL +Y (green up), tangent space, linear data",
+        "verified": "declared only: handedness cannot be proved without a GPU render"
+      },
+      "arm": {
+        "packed": true,
+        "size": [
+          512,
+          512
+        ],
+        "channels": {
+          "ao": {
+            "source": "ao.jpg",
+            "mae": 5.11,
+            "max_abs": 49,
+            "source_mean": 230.7,
+            "channel_mean": 230.97,
+            "channel_min": 102,
+            "channel_max": 255
+          },
+          "roughness": {
+            "source": "roughness.jpg",
+            "mae": 3.29,
+            "max_abs": 31,
+            "source_mean": 190.82,
+            "channel_mean": 190.83,
+            "channel_min": 86,
+            "channel_max": 242
+          },
+          "metalness": {
+            "source": "absent",
+            "channel_mean": 1.94,
+            "channel_min": 0,
+            "channel_max": 35
+          }
+        }
+      },
+      "physical_repeat": {
+        "declared": [
+          2.0,
+          1.5
+        ],
+        "declared_source": "FACADE_EXTENTS metres_per_repeat_uv (crates/GTCSA)",
+        "runtime_imposed": [
+          2.0,
+          1.5
+        ],
+        "basis": "uv_point(Tiled) = metres / the family's metres_per_repeat_uv"
+      },
+      "texels_per_metre": [
+        512.0,
+        682.7
+      ],
+      "provenance": {
+        "upstream_id": "Tiles093",
+        "upstream_url": "https://ambientcg.com/view?id=Tiles093",
+        "license": "CC0-1.0",
+        "description": "Warm ceramic Tong Lau & commercial podium mosaic tile"
+      },
+      "manifest_declared_size": "1024x1024",
+      "manifest_size_matches": true,
+      "period_probe": {
+        "x": {
+          "pitch_px": 12,
+          "features_per_repeat": 85.33,
+          "correlation": 0.716,
+          "confident": false,
+          "implied_module_m": null
+        },
+        "y": {
+          "pitch_px": 12,
+          "features_per_repeat": 85.33,
+          "correlation": 0.62,
+          "confident": false,
+          "implied_module_m": null
+        }
+      }
+    },
+    {
+      "id": "hk_mosaic_tile_teal",
+      "namespace": "assets/textures/hk_facades",
+      "runtime_role": "mid-rise residential, plaza",
+      "alt_role": null,
+      "albedo": {
+        "file": "albedo.jpg",
+        "size": [
+          1024,
+          1024
+        ],
+        "mode": "RGB",
+        "sha256": "cd7011b8c21e0ef4",
+        "contrast": {
+          "mean": 77.17,
+          "std": 60.43,
+          "min": 0,
+          "max": 186
+        },
+        "alpha_min": 255,
+        "uploaded_format": "Rgba8UnormSrgb"
+      },
+      "normal": {
+        "file": "normal.jpg",
+        "size": [
+          1024,
+          1024
+        ],
+        "declared_convention": "OpenGL +Y (green up), tangent space, linear data",
+        "verified": "declared only: handedness cannot be proved without a GPU render"
+      },
+      "arm": {
+        "packed": true,
+        "size": [
+          512,
+          512
+        ],
+        "channels": {
+          "ao": {
+            "source": "absent",
+            "channel_mean": 254.24,
+            "channel_min": 234,
+            "channel_max": 255
+          },
+          "roughness": {
+            "source": "roughness.jpg",
+            "mae": 1.6,
+            "max_abs": 19,
+            "source_mean": 22.46,
+            "channel_mean": 22.39,
+            "channel_min": 0,
+            "channel_max": 74
+          },
+          "metalness": {
+            "source": "absent",
+            "channel_mean": 0.97,
+            "channel_min": 0,
+            "channel_max": 26
+          }
+        }
+      },
+      "physical_repeat": {
+        "declared": [
+          1.5,
+          1.5
+        ],
+        "declared_source": "FACADE_EXTENTS metres_per_repeat_uv (crates/GTCSA)",
+        "runtime_imposed": [
+          1.5,
+          1.5
+        ],
+        "basis": "uv_point(Tiled) = metres / the family's metres_per_repeat_uv"
+      },
+      "texels_per_metre": [
+        682.7,
+        682.7
+      ],
+      "provenance": {
+        "upstream_id": "Tiles074",
+        "upstream_url": "https://ambientcg.com/view?id=Tiles074",
+        "license": "CC0-1.0",
+        "description": "Classic 1970s Hong Kong ceramic mosaic residential facade tile"
+      },
+      "manifest_declared_size": "1024x1024",
+      "manifest_size_matches": true,
+      "period_probe": {
+        "x": {
+          "pitch_px": 511,
+          "features_per_repeat": 2.0,
+          "correlation": 0.473,
+          "confident": false,
+          "implied_module_m": null
+        },
+        "y": {
+          "pitch_px": 12,
+          "features_per_repeat": 85.33,
+          "correlation": 0.672,
+          "confident": false,
+          "implied_module_m": null
+        }
+      }
+    },
+    {
+      "id": "office_concrete_grid",
+      "namespace": "assets/textures/hk_facades",
+      "runtime_role": "warehouse/office facades (`WaterfrontWarehouse`), police station",
+      "alt_role": null,
+      "albedo": {
+        "file": "albedo.jpg",
+        "size": [
+          1024,
+          1024
+        ],
+        "mode": "RGB",
+        "sha256": "a170d5d73cd4977f",
+        "contrast": {
+          "mean": 123.74,
+          "std": 58.7,
+          "min": 37,
+          "max": 232
+        },
+        "alpha_min": 255,
+        "uploaded_format": "Rgba8UnormSrgb"
+      },
+      "normal": {
+        "file": "normal.jpg",
+        "size": [
+          1024,
+          1024
+        ],
+        "declared_convention": "OpenGL +Y (green up), tangent space, linear data",
+        "verified": "declared only: handedness cannot be proved without a GPU render"
+      },
+      "arm": {
+        "packed": true,
+        "size": [
+          512,
+          512
+        ],
+        "channels": {
+          "ao": {
+            "source": "absent",
+            "channel_mean": 254.61,
+            "channel_min": 248,
+            "channel_max": 255
+          },
+          "roughness": {
+            "source": "roughness.jpg",
+            "mae": 2.98,
+            "max_abs": 30,
+            "source_mean": 25.59,
+            "channel_mean": 25.61,
+            "channel_min": 0,
+            "channel_max": 73
+          },
+          "metalness": {
+            "source": "metalness.jpg",
+            "mae": 10.83,
+            "max_abs": 115,
+            "source_mean": 178.04,
+            "channel_mean": 178.25,
+            "channel_min": 0,
+            "channel_max": 255
+          }
+        }
+      },
+      "physical_repeat": {
+        "declared": [
+          28.8,
+          28.8
+        ],
+        "declared_source": "FACADE_EXTENTS metres_per_repeat_uv (crates/GTCSA)",
+        "runtime_imposed": [
+          28.8,
+          28.8
+        ],
+        "basis": "uv_point(Tiled) = metres / the family's metres_per_repeat_uv"
+      },
+      "texels_per_metre": [
+        35.6,
+        35.6
+      ],
+      "provenance": {
+        "upstream_id": "Facade006",
+        "upstream_url": "https://ambientcg.com/view?id=Facade006",
+        "license": "CC0-1.0",
+        "description": "Precast concrete spandrel & recessed office window grid"
+      },
+      "manifest_declared_size": "1024x1024",
+      "manifest_size_matches": true,
+      "period_probe": {
+        "x": {
+          "pitch_px": 73,
+          "features_per_repeat": 14.03,
+          "correlation": 0.981,
+          "confident": true,
+          "implied_module_m": 2.053
+        },
+        "y": {
+          "pitch_px": 128,
+          "features_per_repeat": 8.0,
+          "correlation": 0.997,
+          "confident": true,
+          "implied_module_m": 3.6
+        }
+      }
+    },
+    {
+      "id": "sidewalk_paving_blocks",
+      "namespace": "assets/textures/hk_facades",
+      "runtime_role": "footpaths (`_paving` groups), the 122 m expansion plate and every apron",
+      "alt_role": "also the 122 m expansion plate at 3.6 x 3.6 m",
+      "albedo": {
+        "file": "albedo.jpg",
+        "size": [
+          1024,
+          1024
+        ],
+        "mode": "RGB",
+        "sha256": "10c685eae6f894d4",
+        "contrast": {
+          "mean": 143.19,
+          "std": 16.58,
+          "min": 34,
+          "max": 244
+        },
+        "alpha_min": 255,
+        "uploaded_format": "Rgba8UnormSrgb"
+      },
+      "normal": {
+        "file": "normal.jpg",
+        "size": [
+          1024,
+          1024
+        ],
+        "declared_convention": "OpenGL +Y (green up), tangent space, linear data",
+        "verified": "declared only: handedness cannot be proved without a GPU render"
+      },
+      "arm": {
+        "packed": true,
+        "size": [
+          512,
+          512
+        ],
+        "channels": {
+          "ao": {
+            "source": "ao.jpg",
+            "mae": 3.89,
+            "max_abs": 56,
+            "source_mean": 228.96,
+            "channel_mean": 229.33,
+            "channel_min": 149,
+            "channel_max": 250
+          },
+          "roughness": {
+            "source": "roughness.jpg",
+            "mae": 2.45,
+            "max_abs": 27,
+            "source_mean": 154.21,
+            "channel_mean": 154.15,
+            "channel_min": 139,
+            "channel_max": 199
+          },
+          "metalness": {
+            "source": "absent",
+            "channel_mean": 1.18,
+            "channel_min": 0,
+            "channel_max": 14
+          }
+        }
+      },
+      "physical_repeat": {
+        "declared": [
+          3.6,
+          2.1
+        ],
+        "declared_source": "FACADE_EXTENTS metres_per_repeat_uv (crates/GTCSA)",
+        "runtime_imposed": [
+          3.6,
+          2.1
+        ],
+        "basis": "uv_point(Tiled) = metres / the family's metres_per_repeat_uv"
+      },
+      "texels_per_metre": [
+        284.4,
+        487.6
+      ],
+      "provenance": {
+        "upstream_id": "PavingStones130",
+        "upstream_url": "https://ambientcg.com/view?id=PavingStones130",
+        "license": "CC0-1.0",
+        "description": "Iconic Hong Kong interlocking brick pedestrian pavement"
+      },
+      "manifest_declared_size": "1024x1024",
+      "manifest_size_matches": true,
+      "period_probe": {
+        "x": {
+          "pitch_px": 256,
+          "features_per_repeat": 4.0,
+          "correlation": 0.817,
+          "confident": true,
+          "implied_module_m": 0.9
+        },
+        "y": {
+          "pitch_px": 146,
+          "features_per_repeat": 7.01,
+          "correlation": 0.619,
+          "confident": false,
+          "implied_module_m": null
+        }
+      }
+    },
+    {
+      "id": "terrazzo_podium_stone",
+      "namespace": "assets/textures/hk_facades",
+      "runtime_role": "bank colonnade, pier promenade",
+      "alt_role": null,
+      "albedo": {
+        "file": "albedo.jpg",
+        "size": [
+          1024,
+          1024
+        ],
+        "mode": "RGB",
+        "sha256": "d29e7faed63ea349",
+        "contrast": {
+          "mean": 205.14,
+          "std": 57.54,
+          "min": 0,
+          "max": 255
+        },
+        "alpha_min": 255,
+        "uploaded_format": "Rgba8UnormSrgb"
+      },
+      "normal": {
+        "file": "normal.jpg",
+        "size": [
+          1024,
+          1024
+        ],
+        "declared_convention": "OpenGL +Y (green up), tangent space, linear data",
+        "verified": "declared only: handedness cannot be proved without a GPU render"
+      },
+      "arm": {
+        "packed": true,
+        "size": [
+          512,
+          512
+        ],
+        "channels": {
+          "ao": {
+            "source": "absent",
+            "channel_mean": 253.97,
+            "channel_min": 227,
+            "channel_max": 255
+          },
+          "roughness": {
+            "source": "roughness.jpg",
+            "mae": 1.99,
+            "max_abs": 23,
+            "source_mean": 56.98,
+            "channel_mean": 57.02,
+            "channel_min": 7,
+            "channel_max": 92
+          },
+          "metalness": {
+            "source": "absent",
+            "channel_mean": 1.21,
+            "channel_min": 0,
+            "channel_max": 19
+          }
+        }
+      },
+      "physical_repeat": {
+        "declared": [
+          1.0,
+          1.0
+        ],
+        "declared_source": "FACADE_EXTENTS metres_per_repeat_uv (crates/GTCSA)",
+        "runtime_imposed": [
+          1.0,
+          1.0
+        ],
+        "basis": "uv_point(Tiled) = metres / the family's metres_per_repeat_uv"
+      },
+      "texels_per_metre": [
+        1024.0,
+        1024.0
+      ],
+      "provenance": {
+        "upstream_id": "Terrazzo013",
+        "upstream_url": "https://ambientcg.com/view?id=Terrazzo013",
+        "license": "CC0-1.0",
+        "description": "Polished terrazzo stone for bank arcades & lobby columns"
+      },
+      "manifest_declared_size": "1024x1024",
+      "manifest_size_matches": true,
+      "period_probe": {
+        "x": {
+          "pitch_px": 460,
+          "features_per_repeat": 2.23,
+          "correlation": 0.385,
+          "confident": false,
+          "implied_module_m": null
+        },
+        "y": {
+          "pitch_px": 12,
+          "features_per_repeat": 85.33,
+          "correlation": 0.303,
+          "confident": false,
+          "implied_module_m": null
+        }
+      }
+    },
+    {
+      "id": "weathered_red_brick",
+      "namespace": "assets/textures/hk_facades",
+      "runtime_role": "colonial bank, fire station",
+      "alt_role": null,
+      "albedo": {
+        "file": "albedo.jpg",
+        "size": [
+          1024,
+          1024
+        ],
+        "mode": "RGB",
+        "sha256": "ab9cb9f407b23bb6",
+        "contrast": {
+          "mean": 107.72,
+          "std": 37.62,
+          "min": 7,
+          "max": 240
+        },
+        "alpha_min": 255,
+        "uploaded_format": "Rgba8UnormSrgb"
+      },
+      "normal": {
+        "file": "normal.jpg",
+        "size": [
+          1024,
+          1024
+        ],
+        "declared_convention": "OpenGL +Y (green up), tangent space, linear data",
+        "verified": "declared only: handedness cannot be proved without a GPU render"
+      },
+      "arm": {
+        "packed": true,
+        "size": [
+          512,
+          512
+        ],
+        "channels": {
+          "ao": {
+            "source": "ao.jpg",
+            "mae": 5.04,
+            "max_abs": 42,
+            "source_mean": 231.44,
+            "channel_mean": 231.75,
+            "channel_min": 91,
+            "channel_max": 255
+          },
+          "roughness": {
+            "source": "roughness.jpg",
+            "mae": 3.31,
+            "max_abs": 26,
+            "source_mean": 146.05,
+            "channel_mean": 146.04,
+            "channel_min": 21,
+            "channel_max": 255
+          },
+          "metalness": {
+            "source": "absent",
+            "channel_mean": 2.27,
+            "channel_min": 0,
+            "channel_max": 40
+          }
+        }
+      },
+      "physical_repeat": {
+        "declared": [
+          2.7,
+          1.2
+        ],
+        "declared_source": "FACADE_EXTENTS metres_per_repeat_uv (crates/GTCSA)",
+        "runtime_imposed": [
+          2.7,
+          1.2
+        ],
+        "basis": "uv_point(Tiled) = metres / the family's metres_per_repeat_uv"
+      },
+      "texels_per_metre": [
+        379.3,
+        853.3
+      ],
+      "provenance": {
+        "upstream_id": "Bricks055",
+        "upstream_url": "https://ambientcg.com/view?id=Bricks055",
+        "license": "CC0-1.0",
+        "description": "Colonial Sheung Wan / Western Market heritage brick masonry"
+      },
+      "manifest_declared_size": "1024x1024",
+      "manifest_size_matches": true,
+      "period_probe": {
+        "x": {
+          "pitch_px": 511,
+          "features_per_repeat": 2.0,
+          "correlation": 0.918,
+          "confident": true,
+          "implied_module_m": 1.347
+        },
+        "y": {
+          "pitch_px": 64,
+          "features_per_repeat": 16.0,
+          "correlation": 0.978,
+          "confident": true,
+          "implied_module_m": 0.075
+        }
+      }
+    },
+    {
+      "id": "wet_hk_asphalt",
+      "namespace": "assets/textures/hk_facades",
+      "runtime_role": "every carriageway ribbon (`hk_v024_street_asphalt`, `hk_v025_roads_asphalt`)",
+      "alt_role": "lane ribbons and the hero street both use station / 4 m",
+      "albedo": {
+        "file": "albedo.jpg",
+        "size": [
+          1024,
+          1024
+        ],
+        "mode": "RGB",
+        "sha256": "c7a142a1c12f5170",
+        "contrast": {
+          "mean": 67.97,
+          "std": 10.14,
+          "min": 35,
+          "max": 134
+        },
+        "alpha_min": 255,
+        "uploaded_format": "Rgba8UnormSrgb"
+      },
+      "normal": {
+        "file": "normal.jpg",
+        "size": [
+          1024,
+          1024
+        ],
+        "declared_convention": "OpenGL +Y (green up), tangent space, linear data",
+        "verified": "declared only: handedness cannot be proved without a GPU render"
+      },
+      "arm": {
+        "packed": true,
+        "size": [
+          512,
+          512
+        ],
+        "channels": {
+          "ao": {
+            "source": "absent",
+            "channel_mean": 252.82,
+            "channel_min": 224,
+            "channel_max": 255
+          },
+          "roughness": {
+            "source": "roughness.jpg",
+            "mae": 3.83,
+            "max_abs": 24,
+            "source_mean": 205.26,
+            "channel_mean": 205.28,
+            "channel_min": 145,
+            "channel_max": 244
+          },
+          "metalness": {
+            "source": "absent",
+            "channel_mean": 2.45,
+            "channel_min": 0,
+            "channel_max": 24
+          }
+        }
+      },
+      "physical_repeat": {
+        "declared": [
+          2.0,
+          2.0
+        ],
+        "declared_source": "FACADE_EXTENTS metres_per_repeat_uv (crates/GTCSA)",
+        "runtime_imposed": [
+          2.0,
+          2.0
+        ],
+        "basis": "uv_point(Tiled) = metres / the family's metres_per_repeat_uv"
+      },
+      "texels_per_metre": [
+        512.0,
+        512.0
+      ],
+      "provenance": {
+        "upstream_id": "Asphalt012",
+        "upstream_url": "https://ambientcg.com/view?id=Asphalt012",
+        "license": "CC0-1.0",
+        "description": "Downtown HK carriageway tarmac with aggregate detail"
+      },
+      "manifest_declared_size": "1024x1024",
+      "manifest_size_matches": true,
+      "period_probe": {
+        "x": {
+          "pitch_px": 13,
+          "features_per_repeat": 78.77,
+          "correlation": 0.577,
+          "confident": false,
+          "implied_module_m": null
+        },
+        "y": {
+          "pitch_px": 12,
+          "features_per_repeat": 85.33,
+          "correlation": 0.525,
+          "confident": false,
+          "implied_module_m": null
+        }
+      }
+    }
+  ],
+  "derived_surfaces": [
+    {
+      "id": "stained_soffit",
+      "namespace": "assets/textures/hk_surfaces",
+      "upstream_id": "Concrete036",
+      "upstream_url": "https://ambientcg.com/view?id=Concrete036",
+      "license": "CC0-1.0",
+      "use": "soffit / canopy underside under the market approach, drip-stained",
+      "albedo_size": [
+        1024,
+        1024
+      ],
+      "contrast": {
+        "mean": 147.57,
+        "std": 13.51,
+        "min": 97,
+        "max": 228
+      },
+      "declared_metres_per_tile": 2.5,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "runtime_reference": "none: no Rust file opens this namespace",
+      "hash_verified": true
+    },
+    {
+      "id": "asphalt_repair",
+      "namespace": "assets/textures/hk_surfaces",
+      "upstream_id": "Asphalt031",
+      "upstream_url": "https://ambientcg.com/view?id=Asphalt031",
+      "license": "CC0-1.0",
+      "use": "trench repairs and utility cuts across the tram lane",
+      "albedo_size": [
+        1024,
+        1024
+      ],
+      "contrast": {
+        "mean": 120.16,
+        "std": 19.82,
+        "min": 28,
+        "max": 224
+      },
+      "declared_metres_per_tile": 2.0,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "runtime_reference": "none: no Rust file opens this namespace",
+      "hash_verified": true
+    },
+    {
+      "id": "aged_enamel",
+      "namespace": "assets/textures/hk_surfaces",
+      "upstream_id": "PaintedMetal004",
+      "upstream_url": "https://ambientcg.com/view?id=PaintedMetal004",
+      "license": "CC0-1.0",
+      "use": "sign housings, brackets, meter cabinets, enamel posts",
+      "albedo_size": [
+        1024,
+        1024
+      ],
+      "contrast": {
+        "mean": 116.27,
+        "std": 26.69,
+        "min": 80,
+        "max": 242
+      },
+      "declared_metres_per_tile": 1.0,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "runtime_reference": "none: no Rust file opens this namespace",
+      "hash_verified": true
+    }
+  ],
+  "atlas": {
+    "file": "assets/textures/hk_facades/atlas/albedo.jpg",
+    "size": [
+      1024,
+      1024
+    ],
+    "grid": "4x4",
+    "cell_px": [
+      256,
+      256
+    ],
+    "used_cells": 12,
+    "placeholder_rgb": [
+      52,
+      58,
+      64
+    ],
+    "island_pad_ratio": 0.03,
+    "island_pad_px": 7.68,
+    "gutters_survive_to_mip": 2,
+    "gutters_survive_to_cell_px": 64,
+    "bound_channels": [
+      "albedo"
+    ],
+    "solid_channels": [
+      "normal (flat)",
+      "ARM (rough 0.62 / metal 0.18)"
+    ],
+    "cells": [
+      {
+        "cell": 0,
+        "declared": "curtain_glass_modern",
+        "nearest": "curtain_glass_modern",
+        "distance_rgb": 0.11,
+        "mean_rgb": [
+          69.4,
+          81.9,
+          82.7
+        ],
+        "std": 15.7,
+        "matches": true
+      },
+      {
+        "cell": 1,
+        "declared": "curtain_glass_warm",
+        "nearest": "curtain_glass_warm",
+        "distance_rgb": 0.47,
+        "mean_rgb": [
+          15.6,
+          17.2,
+          13.7
+        ],
+        "std": 35.62,
+        "matches": true
+      },
+      {
+        "cell": 2,
+        "declared": "office_concrete_grid",
+        "nearest": "office_concrete_grid",
+        "distance_rgb": 0.23,
+        "mean_rgb": [
+          116.7,
+          126.7,
+          126.9
+        ],
+        "std": 59.57,
+        "matches": true
+      },
+      {
+        "cell": 3,
+        "declared": "brutalist_board_concrete",
+        "nearest": "brutalist_board_concrete",
+        "distance_rgb": 0.01,
+        "mean_rgb": [
+          184.3,
+          184.3,
+          184.3
+        ],
+        "std": 4.09,
+        "matches": true
+      },
+      {
+        "cell": 4,
+        "declared": "hk_mosaic_tile_teal",
+        "nearest": "hk_mosaic_tile_teal",
+        "distance_rgb": 0.14,
+        "mean_rgb": [
+          85.0,
+          75.2,
+          67.4
+        ],
+        "std": 67.61,
+        "matches": true
+      },
+      {
+        "cell": 5,
+        "declared": "hk_mosaic_tile_cream",
+        "nearest": "hk_mosaic_tile_cream",
+        "distance_rgb": 0.2,
+        "mean_rgb": [
+          57.0,
+          55.2,
+          52.8
+        ],
+        "std": 11.48,
+        "matches": true
+      },
+      {
+        "cell": 6,
+        "declared": "terrazzo_podium_stone",
+        "nearest": "terrazzo_podium_stone",
+        "distance_rgb": 0.22,
+        "mean_rgb": [
+          209.2,
+          204.6,
+          198.5
+        ],
+        "std": 54.85,
+        "matches": true
+      },
+      {
+        "cell": 7,
+        "declared": "corrugated_roll_shutter",
+        "nearest": "corrugated_roll_shutter",
+        "distance_rgb": 0.16,
+        "mean_rgb": [
+          153.5,
+          154.9,
+          157.6
+        ],
+        "std": 10.24,
+        "matches": true
+      },
+      {
+        "cell": 8,
+        "declared": "weathered_red_brick",
+        "nearest": "weathered_red_brick",
+        "distance_rgb": 0.12,
+        "mean_rgb": [
+          114.1,
+          107.3,
+          93.3
+        ],
+        "std": 35.74,
+        "matches": true
+      },
+      {
+        "cell": 9,
+        "declared": "granite_retaining_wall",
+        "nearest": "granite_retaining_wall",
+        "distance_rgb": 0.04,
+        "mean_rgb": [
+          180.7,
+          145.9,
+          116.1
+        ],
+        "std": 15.87,
+        "matches": true
+      },
+      {
+        "cell": 10,
+        "declared": "wet_hk_asphalt",
+        "nearest": "wet_hk_asphalt",
+        "distance_rgb": 0.29,
+        "mean_rgb": [
+          69.3,
+          67.6,
+          67.4
+        ],
+        "std": 5.72,
+        "matches": true
+      },
+      {
+        "cell": 11,
+        "declared": "sidewalk_paving_blocks",
+        "nearest": "sidewalk_paving_blocks",
+        "distance_rgb": 0.12,
+        "mean_rgb": [
+          157.4,
+          139.7,
+          124.2
+        ],
+        "std": 6.78,
+        "matches": true
+      },
+      {
+        "cell": 12,
+        "declared": "(placeholder)",
+        "nearest": null,
+        "distance_rgb": null,
+        "mean_rgb": [
+          52.0,
+          56.0,
+          65.0
+        ],
+        "std": 0.0,
+        "matches": true
+      },
+      {
+        "cell": 13,
+        "declared": "(placeholder)",
+        "nearest": null,
+        "distance_rgb": null,
+        "mean_rgb": [
+          52.0,
+          56.0,
+          65.0
+        ],
+        "std": 0.0,
+        "matches": true
+      },
+      {
+        "cell": 14,
+        "declared": "(placeholder)",
+        "nearest": null,
+        "distance_rgb": null,
+        "mean_rgb": [
+          52.0,
+          56.0,
+          65.0
+        ],
+        "std": 0.0,
+        "matches": true
+      },
+      {
+        "cell": 15,
+        "declared": "(placeholder)",
+        "nearest": null,
+        "distance_rgb": null,
+        "mean_rgb": [
+          52.0,
+          56.0,
+          65.0
+        ],
+        "std": 0.0,
+        "matches": true
+      }
+    ]
+  },
+  "loader": {
+    "streaming_high": {
+      "candidates": [
+        "albedo.jpg|albedo.png",
+        "normal.jpg|normal.png",
+        "rough.jpg|rough.png"
+      ],
+      "sizes": {
+        "standard": 1024,
+        "performance": 512,
+        "low": 128
+      },
+      "square_resize": true,
+      "resolved": {
+        "albedo.jpg": "checked per material",
+        "normal.jpg": "checked per material",
+        "rough.jpg": "checked per material"
+      }
+    },
+    "initial_low": {
+      "candidates": [
+        "albedo.jpg|albedo.png",
+        "normal.jpg|normal.png",
+        "rough.jpg|rough.png",
+        "surface_mask.png"
+      ],
+      "max_size": 128,
+      "square_resize": false,
+      "resolved": {
+        "albedo.jpg": "checked per material",
+        "normal.jpg": "checked per material",
+        "rough.jpg": "checked per material",
+        "surface_mask.png": "checked per material"
+      }
+    },
+    "far_atlas": {
+      "dir": "assets/textures/hk_facades/atlas",
+      "candidates": [
+        "albedo.jpg|albedo.png",
+        "normal.jpg|normal.png",
+        "rough.jpg|rough.png",
+        "surface_mask.png"
+      ],
+      "max_size": null,
+      "resolved": {
+        "albedo.jpg": true,
+        "normal.jpg": false,
+        "rough.jpg": false,
+        "surface_mask.png": false
+      }
+    }
+  },
+  "bindings": [
+    {
+      "id": "brutalist_board_concrete",
+      "path": "near/streaming",
+      "albedo": "bound",
+      "normal": "bound",
+      "arm": "bound"
+    },
+    {
+      "id": "corrugated_roll_shutter",
+      "path": "near/streaming",
+      "albedo": "bound",
+      "normal": "bound",
+      "arm": "bound"
+    },
+    {
+      "id": "curtain_glass_modern",
+      "path": "near/streaming",
+      "albedo": "bound",
+      "normal": "bound",
+      "arm": "bound"
+    },
+    {
+      "id": "curtain_glass_warm",
+      "path": "near/streaming",
+      "albedo": "bound",
+      "normal": "bound",
+      "arm": "bound"
+    },
+    {
+      "id": "granite_retaining_wall",
+      "path": "near/streaming",
+      "albedo": "bound",
+      "normal": "bound",
+      "arm": "bound"
+    },
+    {
+      "id": "hk_mosaic_tile_cream",
+      "path": "near/streaming",
+      "albedo": "bound",
+      "normal": "bound",
+      "arm": "bound"
+    },
+    {
+      "id": "hk_mosaic_tile_teal",
+      "path": "near/streaming",
+      "albedo": "bound",
+      "normal": "bound",
+      "arm": "bound"
+    },
+    {
+      "id": "office_concrete_grid",
+      "path": "near/streaming",
+      "albedo": "bound",
+      "normal": "bound",
+      "arm": "bound"
+    },
+    {
+      "id": "sidewalk_paving_blocks",
+      "path": "near/streaming",
+      "albedo": "bound",
+      "normal": "bound",
+      "arm": "bound"
+    },
+    {
+      "id": "terrazzo_podium_stone",
+      "path": "near/streaming",
+      "albedo": "bound",
+      "normal": "bound",
+      "arm": "bound"
+    },
+    {
+      "id": "weathered_red_brick",
+      "path": "near/streaming",
+      "albedo": "bound",
+      "normal": "bound",
+      "arm": "bound"
+    },
+    {
+      "id": "wet_hk_asphalt",
+      "path": "near/streaming",
+      "albedo": "bound",
+      "normal": "bound",
+      "arm": "bound"
+    },
+    {
+      "id": "facade_atlas (far HLOD >130 m)",
+      "path": "far/atlas",
+      "albedo": "bound (1024 atlas, 256 px per family)",
+      "normal": "SOLID FALLBACK (flat 128,128,255)",
+      "arm": "SOLID FALLBACK (rough 0.62 / metal 0.18 for every family)"
+    }
+  ],
+  "orphan_files": {
+    "albedo_low.jpg": [
+      "assets/textures/hk_facades/brutalist_board_concrete/albedo_low.jpg",
+      "assets/textures/hk_facades/corrugated_roll_shutter/albedo_low.jpg",
+      "assets/textures/hk_facades/curtain_glass_modern/albedo_low.jpg",
+      "assets/textures/hk_facades/curtain_glass_warm/albedo_low.jpg",
+      "assets/textures/hk_facades/granite_retaining_wall/albedo_low.jpg",
+      "assets/textures/hk_facades/hk_mosaic_tile_cream/albedo_low.jpg",
+      "assets/textures/hk_facades/hk_mosaic_tile_teal/albedo_low.jpg",
+      "assets/textures/hk_facades/office_concrete_grid/albedo_low.jpg",
+      "assets/textures/hk_facades/sidewalk_paving_blocks/albedo_low.jpg",
+      "assets/textures/hk_facades/terrazzo_podium_stone/albedo_low.jpg",
+      "assets/textures/hk_facades/weathered_red_brick/albedo_low.jpg",
+      "assets/textures/hk_facades/wet_hk_asphalt/albedo_low.jpg",
+      "assets/textures/hk_surfaces/aged_enamel/albedo_low.jpg",
+      "assets/textures/hk_surfaces/asphalt_repair/albedo_low.jpg",
+      "assets/textures/hk_surfaces/stained_soffit/albedo_low.jpg"
+    ],
+    "ao.jpg": [
+      "assets/textures/hk_facades/corrugated_roll_shutter/ao.jpg",
+      "assets/textures/hk_facades/granite_retaining_wall/ao.jpg",
+      "assets/textures/hk_facades/hk_mosaic_tile_cream/ao.jpg",
+      "assets/textures/hk_facades/sidewalk_paving_blocks/ao.jpg",
+      "assets/textures/hk_facades/weathered_red_brick/ao.jpg"
+    ],
+    "emission.jpg": [
+      "assets/textures/hk_facades/curtain_glass_warm/emission.jpg"
+    ],
+    "metalness.jpg": [
+      "assets/textures/hk_facades/corrugated_roll_shutter/metalness.jpg",
+      "assets/textures/hk_facades/curtain_glass_modern/metalness.jpg",
+      "assets/textures/hk_facades/curtain_glass_warm/metalness.jpg",
+      "assets/textures/hk_facades/office_concrete_grid/metalness.jpg"
+    ],
+    "normal_low.jpg": [
+      "assets/textures/hk_facades/brutalist_board_concrete/normal_low.jpg",
+      "assets/textures/hk_facades/corrugated_roll_shutter/normal_low.jpg",
+      "assets/textures/hk_facades/curtain_glass_modern/normal_low.jpg",
+      "assets/textures/hk_facades/curtain_glass_warm/normal_low.jpg",
+      "assets/textures/hk_facades/granite_retaining_wall/normal_low.jpg",
+      "assets/textures/hk_facades/hk_mosaic_tile_cream/normal_low.jpg",
+      "assets/textures/hk_facades/hk_mosaic_tile_teal/normal_low.jpg",
+      "assets/textures/hk_facades/office_concrete_grid/normal_low.jpg",
+      "assets/textures/hk_facades/sidewalk_paving_blocks/normal_low.jpg",
+      "assets/textures/hk_facades/terrazzo_podium_stone/normal_low.jpg",
+      "assets/textures/hk_facades/weathered_red_brick/normal_low.jpg",
+      "assets/textures/hk_facades/wet_hk_asphalt/normal_low.jpg",
+      "assets/textures/hk_surfaces/aged_enamel/normal_low.jpg",
+      "assets/textures/hk_surfaces/asphalt_repair/normal_low.jpg",
+      "assets/textures/hk_surfaces/stained_soffit/normal_low.jpg"
+    ],
+    "rough_low.jpg": [
+      "assets/textures/hk_facades/brutalist_board_concrete/rough_low.jpg",
+      "assets/textures/hk_facades/corrugated_roll_shutter/rough_low.jpg",
+      "assets/textures/hk_facades/curtain_glass_modern/rough_low.jpg",
+      "assets/textures/hk_facades/curtain_glass_warm/rough_low.jpg",
+      "assets/textures/hk_facades/granite_retaining_wall/rough_low.jpg",
+      "assets/textures/hk_facades/hk_mosaic_tile_cream/rough_low.jpg",
+      "assets/textures/hk_facades/hk_mosaic_tile_teal/rough_low.jpg",
+      "assets/textures/hk_facades/office_concrete_grid/rough_low.jpg",
+      "assets/textures/hk_facades/sidewalk_paving_blocks/rough_low.jpg",
+      "assets/textures/hk_facades/terrazzo_podium_stone/rough_low.jpg",
+      "assets/textures/hk_facades/weathered_red_brick/rough_low.jpg",
+      "assets/textures/hk_facades/wet_hk_asphalt/rough_low.jpg",
+      "assets/textures/hk_surfaces/aged_enamel/rough_low.jpg",
+      "assets/textures/hk_surfaces/asphalt_repair/rough_low.jpg",
+      "assets/textures/hk_surfaces/stained_soffit/rough_low.jpg"
+    ],
+    "roughness.jpg": [
+      "assets/textures/hk_facades/brutalist_board_concrete/roughness.jpg",
+      "assets/textures/hk_facades/corrugated_roll_shutter/roughness.jpg",
+      "assets/textures/hk_facades/curtain_glass_modern/roughness.jpg",
+      "assets/textures/hk_facades/curtain_glass_warm/roughness.jpg",
+      "assets/textures/hk_facades/granite_retaining_wall/roughness.jpg",
+      "assets/textures/hk_facades/hk_mosaic_tile_cream/roughness.jpg",
+      "assets/textures/hk_facades/hk_mosaic_tile_teal/roughness.jpg",
+      "assets/textures/hk_facades/office_concrete_grid/roughness.jpg",
+      "assets/textures/hk_facades/sidewalk_paving_blocks/roughness.jpg",
+      "assets/textures/hk_facades/terrazzo_podium_stone/roughness.jpg",
+      "assets/textures/hk_facades/weathered_red_brick/roughness.jpg",
+      "assets/textures/hk_facades/wet_hk_asphalt/roughness.jpg",
+      "assets/textures/hk_surfaces/aged_enamel/roughness.jpg",
+      "assets/textures/hk_surfaces/asphalt_repair/roughness.jpg",
+      "assets/textures/hk_surfaces/stained_soffit/roughness.jpg"
+    ]
+  },
+  "board": [
+    {
+      "row": "asphalt with aggregate and repairs",
+      "source": "wet_hk_asphalt",
+      "status": "PARTIAL",
+      "note": "aggregate only; `hk_surfaces/asphalt_repair` exists but no Rust path opens it"
+    },
+    {
+      "row": "jointed granite curb",
+      "source": "granite_retaining_wall",
+      "status": "SUBSTITUTED",
+      "note": "curb faces are bound to Bricks090 (brick masonry), not granite"
+    },
+    {
+      "row": "directional pavers with drain edge",
+      "source": "sidewalk_paving_blocks",
+      "status": "PARTIAL",
+      "note": "generic paving; no directional bond, no drain or channel edge"
+    },
+    {
+      "row": "rough service concrete",
+      "source": null,
+      "status": "MISSING",
+      "note": "no service-grade concrete family; nearest is the near-flat Concrete034"
+    },
+    {
+      "row": "glazed tile",
+      "source": "hk_mosaic_tile_cream",
+      "status": "PARTIAL",
+      "note": "small-format ceramic mosaic, not a glazed wall tile"
+    },
+    {
+      "row": "board-formed concrete",
+      "source": "brutalist_board_concrete",
+      "status": "PARTIAL",
+      "note": "Concrete034 has no board impressions and only 2.2% albedo contrast"
+    },
+    {
+      "row": "shop glass/metal",
+      "source": "curtain_glass_warm",
+      "status": "PARTIAL",
+      "note": "`emission.jpg` is never bound; no aluminium shopfront frame family"
+    },
+    {
+      "row": "soffit",
+      "source": "hk_surfaces/stained_soffit",
+      "status": "DISK ONLY",
+      "note": "derived pack exists on disk; the bridge soffit is drawn with the shutter map"
+    }
+  ],
+  "checks": [
+    {
+      "id": "C01",
+      "status": "PASS",
+      "message": "always-resident mip edge (crates/engine_render/src/streaming.rs:25)"
+    },
+    {
+      "id": "C02",
+      "status": "PASS",
+      "message": "Standard/Ultra promotion edge (crates/engine_render/src/streaming.rs:27)"
+    },
+    {
+      "id": "C03",
+      "status": "PASS",
+      "message": "Performance promotion edge (crates/engine_render/src/streaming.rs:29)"
+    },
+    {
+      "id": "C04",
+      "status": "PASS",
+      "message": "packed ARM is the only roughness source the streamer reads (crates/engine_render/src/streaming.rs:221)"
+    },
+    {
+      "id": "C05",
+      "status": "PASS",
+      "message": "promotion fits inside max_edge and keeps the source aspect (v0.2.7 W1) (crates/engine_render/src/streaming.rs:272)"
+    },
+    {
+      "id": "C06",
+      "status": "PASS",
+      "message": "initial low-mip albedo candidate list (crates/engine_render/src/material.rs:184)"
+    },
+    {
+      "id": "C07",
+      "status": "PASS",
+      "message": "basin/cover/emission mask name (crates/engine_render/src/material.rs:36)"
+    },
+    {
+      "id": "C08",
+      "status": "PASS",
+      "message": "single wall UV denominator (crates/GTCSA/src/city_chunks/archetypes.rs:39)"
+    },
+    {
+      "id": "C09",
+      "status": "PASS",
+      "message": "wall UV projection divides by the family's own repeat (crates/GTCSA/src/city_chunks/archetypes.rs:1087)"
+    },
+    {
+      "id": "C10",
+      "status": "PASS",
+      "message": "road U = cumulative station / the asphalt family repeat (crates/GTCSA/src/city_chunks/street_net.rs:1126)"
+    },
+    {
+      "id": "C11",
+      "status": "PASS",
+      "message": "curb V = face height / the granite family repeat (crates/GTCSA/src/city_chunks/street_net.rs:1225)"
+    },
+    {
+      "id": "C12",
+      "status": "PASS",
+      "message": "paving V = width / the paving family repeat (crates/GTCSA/src/city_chunks/street_net.rs:1246)"
+    },
+    {
+      "id": "C13",
+      "status": "PASS",
+      "message": "street ribbons no longer hardcode a +X tangent (fixed in 035b92e) (crates/GTCSA/src/city_chunks/street_net.rs)"
+    },
+    {
+      "id": "C14",
+      "status": "PASS",
+      "message": "expansion plate and every apron share one paving material (crates/GTCSA/src/city_chunks/mod.rs:1006)"
+    },
+    {
+      "id": "C15",
+      "status": "PASS",
+      "message": "far path binds the atlas directory (crates/GTCSA/src/city_chunks/mod.rs:767)"
+    },
+    {
+      "id": "C16",
+      "status": "PASS",
+      "message": "shader samples one packed ARM texture (assets/shaders/pbr.wgsl:336)"
+    },
+    {
+      "id": "C17",
+      "status": "PASS",
+      "message": "no emissive texture binding exists in the PBR shader (assets/shaders/pbr.wgsl)"
+    },
+    {
+      "id": "C18",
+      "status": "PASS",
+      "message": "the atlas squeezes every family into a square 256 cell (tools/build_hk_chunks.py:1240)"
+    },
+    {
+      "id": "C19",
+      "status": "PASS",
+      "message": "per-family metres_per_repeat_uv table (v0.2.7 W1) (crates/GTCSA/src/city_chunks/archetypes.rs:265)"
+    },
+    {
+      "id": "C20",
+      "status": "PASS",
+      "message": "extent QA: implied module range and one-repeat-per-family (crates/GTCSA/src/city_chunks/archetypes.rs:550)"
+    },
+    {
+      "id": "A01",
+      "status": "PASS",
+      "message": "12 facade packs on disk, 12 declared in the manifest"
+    },
+    {
+      "id": "A02",
+      "status": "PASS",
+      "message": "manifest/disk id drift: []"
+    },
+    {
+      "id": "A03",
+      "status": "FAIL",
+      "message": "packs whose albedo is not the declared 1024x1024: ['brutalist_board_concrete']"
+    },
+    {
+      "id": "A04",
+      "status": "PASS",
+      "message": "packs with no declared physical repeat: 0/12 (declared in FACADE_EXTENTS since v0.2.7 W1; the manifest still omits it)"
+    },
+    {
+      "id": "A05",
+      "status": "PASS",
+      "message": "packed ARM disagrees with its sources: []"
+    },
+    {
+      "id": "A06",
+      "status": "PASS",
+      "message": "atlas cell order matches FacadeMaterial::ALL"
+    },
+    {
+      "id": "A07",
+      "status": "FAIL",
+      "message": "atlas island gutter survives minification only to mip 2 (cell 64 px)"
+    },
+    {
+      "id": "A08",
+      "status": "FAIL",
+      "message": "surface_mask.png packs: 0 (basin/cover/emission mask path is dead without one)"
+    },
+    {
+      "id": "A09",
+      "status": "PASS",
+      "message": "no albedo alpha below the 0.45 discard threshold"
+    },
+    {
+      "id": "A10",
+      "status": "FAIL",
+      "message": "3 derived surface packs are hash-verified; unbound ones ship as nothing: ['stained_soffit', 'asphalt_repair', 'aged_enamel']"
+    },
+    {
+      "id": "A11",
+      "status": "FAIL",
+      "message": "far atlas directory ships albedo only; v0.2.7 W1 composes normal/ARM from the LowMip companions at bind time, so the on-disk gap stays open here"
+    }
+  ]
+}

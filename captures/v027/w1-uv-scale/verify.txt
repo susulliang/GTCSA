@@ -1,0 +1,71 @@
+v0.2.7 W1 extent census (structural; no GPU, no rendering claim)
+table: crates/GTCSA/src/city_chunks/archetypes.rs
+
+family                        U m    V m  mods U  mods V  implied U  implied V   meas U   meas V    dU%    dV%
+CurtainGlassModern          28.80  28.80      32       8      0.900      3.600    32.00     8.00    0.0    0.0
+CurtainGlassWarm            28.80  28.80      16       8      1.800      3.600    16.00     8.00    0.0    0.0
+OfficeConcreteGrid          28.80  28.80      14       8      2.057      3.600    14.03     8.00    0.2    0.0
+BrutalistBoardConcrete       2.00   1.00       8       4      0.250      0.250     8.26     4.03    3.2    0.8
+HkMosaicTileTeal             1.50   1.50       6       6      0.250      0.250     5.99     5.99    0.2    0.2
+HkMosaicTileCream            2.00   1.50       8       6      0.250      0.250     7.82     6.02    2.2    0.3
+TerrazzoPodiumStone          1.00   1.00     128     128      0.008      0.008   128.00   128.00    0.0    0.0
+CorrugatedRollShutter        2.50   2.50      33      33      0.076      0.076    36.57     7.59   10.8   77.0
+WeatheredRedBrick            2.70   1.20      12      16      0.225      0.075    12.05    16.00    0.4    0.0
+GraniteRetainingWall         1.35   1.35       6      18      0.225      0.075     6.69    17.96   11.5    0.2
+WetHkAsphalt                 2.00   2.00      73     114      0.027      0.018    73.14   113.78    0.2    0.2
+SidewalkPavingBlocks         3.60   2.10      12       7      0.300      0.300    12.05     7.01    0.4    0.1
+
+PASS E01: 12 extent rows for 12 families
+PASS E02: extent rows keep declaration order (checked by family id below)
+PASS E03 curtain_glass_modern: declared 32x8 features, nearest measured 32.00 (gradient) x 8.00 (gradient), delta 0.0%/0.0% (allowed 20%)
+PASS E04 curtain_glass_modern: window pane (mullion bay) 0.900 m in (0.6, 0.9, 1.5), storey band 3.600 m in (2.9, 3.6, 4.5)
+PASS E05 curtain_glass_modern: declared 28.80x28.80 m vs 28.80x28.80 m from modules x nominal (tol 1.50, cadence family)
+PASS E06 curtain_glass_modern: family is not projected at the old single 3.6 m tile
+PASS E03 curtain_glass_warm: declared 16x8 features, nearest measured 16.00 (gradient) x 8.00 (gradient), delta 0.0%/0.0% (allowed 20%)
+PASS E04 curtain_glass_warm: window bay 1.800 m in (1.2, 1.8, 2.4), storey band 3.600 m in (2.9, 3.6, 4.5)
+PASS E05 curtain_glass_warm: declared 28.80x28.80 m vs 28.80x28.80 m from modules x nominal (tol 3.00, cadence family)
+PASS E06 curtain_glass_warm: family is not projected at the old single 3.6 m tile
+PASS E03 office_concrete_grid: declared 14x8 features, nearest measured 14.03 (gradient) x 8.00 (gradient), delta 0.2%/0.0% (allowed 20%)
+PASS E04 office_concrete_grid: mullion bay 2.057 m in (1.5, 2.06, 2.4), spandrel band (storey) 3.600 m in (2.9, 3.6, 4.5)
+PASS E05 office_concrete_grid: declared 28.80x28.80 m vs 28.84x28.80 m from modules x nominal (tol 1.50, cadence family)
+PASS E06 office_concrete_grid: family is not projected at the old single 3.6 m tile
+PASS E03 brutalist_board_concrete: declared 8x4 features, nearest measured 8.26 (luminance) x 4.03 (luminance), delta 3.2%/0.8% (allowed 20%)
+PASS E04 brutalist_board_concrete: form-board width 0.250 m in (0.2, 0.25, 0.3), form-board width 0.250 m in (0.2, 0.25, 0.3)
+PASS E05 brutalist_board_concrete: declared 2.00x1.00 m vs 2.00x1.00 m from modules x nominal (tol 0.40, grain family)
+PASS E06 brutalist_board_concrete: family is not projected at the old single 3.6 m tile
+PASS E03 hk_mosaic_tile_teal: declared 6x6 features, nearest measured 5.99 (gradient) x 5.99 (gradient), delta 0.2%/0.2% (allowed 20%)
+PASS E04 hk_mosaic_tile_teal: mosaic module 0.250 m in (0.15, 0.25, 0.35), mosaic module 0.250 m in (0.15, 0.25, 0.35)
+PASS E05 hk_mosaic_tile_teal: declared 1.50x1.50 m vs 1.50x1.50 m from modules x nominal (tol 0.60, cadence family)
+PASS E06 hk_mosaic_tile_teal: family is not projected at the old single 3.6 m tile
+PASS E03 hk_mosaic_tile_cream: declared 8x6 features, nearest measured 7.82 (luminance) x 6.02 (luminance), delta 2.2%/0.3% (allowed 20%)
+PASS E04 hk_mosaic_tile_cream: mosaic module 0.250 m in (0.15, 0.25, 0.35), mosaic module 0.250 m in (0.15, 0.25, 0.35)
+PASS E05 hk_mosaic_tile_cream: declared 2.00x1.50 m vs 2.00x1.50 m from modules x nominal (tol 0.60, cadence family)
+PASS E06 hk_mosaic_tile_cream: family is not projected at the old single 3.6 m tile
+PASS E03 terrazzo_podium_stone: declared 128x128 features, nearest measured 128.00 (grain) x 128.00 (grain), delta 0.0%/0.0% (allowed 15%)
+PASS E04 terrazzo_podium_stone: aggregate chip 0.008 m in (0.005, 0.008, 0.015), aggregate chip 0.008 m in (0.005, 0.008, 0.015)
+PASS E05 terrazzo_podium_stone: declared 1.00x1.00 m vs 1.02x1.02 m from modules x nominal (tol 0.30, grain family)
+PASS E06 terrazzo_podium_stone: family is not projected at the old single 3.6 m tile
+PASS E03 corrugated_roll_shutter: declared 33x33 features, nearest measured 36.57 (luminance) x 7.59 (luminance), delta 10.8%/77.0% (allowed 15%); V carries no cadence, repeat inherited from the 1:1 source
+PASS E04 corrugated_roll_shutter: slat rib 0.076 m in (0.06, 0.076, 0.1), slat rib 0.076 m in (0.06, 0.076, 0.1)
+PASS E05 corrugated_roll_shutter: declared 2.50x2.50 m vs 2.51x2.51 m from modules x nominal (tol 0.60, cadence family)
+PASS E06 corrugated_roll_shutter: family is not projected at the old single 3.6 m tile
+PASS E03 weathered_red_brick: declared 12x16 features, nearest measured 12.05 (gradient) x 16.00 (gradient), delta 0.4%/0.0% (allowed 8%)
+PASS E04 weathered_red_brick: brick stretcher 0.225 m in (0.2, 0.225, 0.25), brick course 0.075 m in (0.065, 0.075, 0.095)
+PASS E05 weathered_red_brick: declared 2.70x1.20 m vs 2.70x1.20 m from modules x nominal (tol 0.25, cadence family)
+PASS E06 weathered_red_brick: family is not projected at the old single 3.6 m tile
+PASS E03 granite_retaining_wall: declared 6x18 features, nearest measured 6.69 (gradient) x 17.96 (gradient), delta 11.5%/0.2% (allowed 20%)
+PASS E04 granite_retaining_wall: brick stretcher 0.225 m in (0.2, 0.225, 0.25), brick course 0.075 m in (0.065, 0.075, 0.095)
+PASS E05 granite_retaining_wall: declared 1.35x1.35 m vs 1.35x1.35 m from modules x nominal (tol 0.25, cadence family)
+PASS E06 granite_retaining_wall: family is not projected at the old single 3.6 m tile
+PASS E03 wet_hk_asphalt: declared 73x114 features, nearest measured 73.14 (luminance) x 113.78 (luminance), delta 0.2%/0.2% (allowed 15%)
+PASS E04 wet_hk_asphalt: aggregate chip 0.027 m in (0.01, 0.015, 0.03), aggregate chip 0.018 m in (0.01, 0.015, 0.03)
+PASS E05 wet_hk_asphalt: declared 2.00x2.00 m vs 1.09x1.71 m from modules x nominal (tol 0.50, grain family)
+PASS E06 wet_hk_asphalt: family is not projected at the old single 3.6 m tile
+PASS E03 sidewalk_paving_blocks: declared 12x7 features, nearest measured 12.05 (gradient) x 7.01 (gradient), delta 0.4%/0.1% (allowed 20%)
+PASS E04 sidewalk_paving_blocks: paver unit 0.300 m in (0.2, 0.3, 0.4), paver unit 0.300 m in (0.2, 0.3, 0.4)
+PASS E05 sidewalk_paving_blocks: declared 3.60x2.10 m vs 3.60x2.10 m from modules x nominal (tol 0.35, cadence family)
+PASS E06 sidewalk_paving_blocks: family is not projected at the old single 3.6 m tile
+PASS E07 WetHkAsphalt/Road: use 2.00x2.00 m agrees with the 2.00x2.00 m declaration
+PASS E07 WetHkAsphalt/Wall: use 2.00x2.00 m agrees with the 2.00x2.00 m declaration
+
+52 pass, 0 fail

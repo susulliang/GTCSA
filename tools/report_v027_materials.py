@@ -63,8 +63,8 @@ CONTRACT = [
      '&["rough.jpg", "rough.png"]', True,
      "packed ARM is the only roughness source the streamer reads"),
     ("C05", "crates/engine_render/src/streaming.rs",
-     "let (w, h, data) = if w != size || h != size {", True,
-     "non-square source is resized to a square at promotion"),
+     "fn fit_edge(", True,
+     "promotion fits inside max_edge and keeps the source aspect (v0.2.7 W1)"),
     ("C06", "crates/engine_render/src/material.rs",
      '&[d.join("albedo.jpg"), d.join("albedo.png")]', True,
      "initial low-mip albedo candidate list"),
@@ -75,19 +75,20 @@ CONTRACT = [
      "pub const STOREY_MODULE_M: f32 = 3.6;", True,
      "single wall UV denominator"),
     ("C09", "crates/GTCSA/src/city_chunks/archetypes.rs",
-     "UvMode::Tiled => Vec2::new(base.x / STOREY_MODULE_M, base.y / STOREY_MODULE_M),",
-     True, "wall UV projection is metres / 3.6 on both axes"),
+     "base.x / repeat.x.max(0.01),", True,
+     "wall UV projection divides by the family's own repeat"),
     ("C10", "crates/GTCSA/src/city_chunks/street_net.rs",
-     "let u0 = station / 4.0;", True, "road U = cumulative station / 4 m"),
+     "let u_a0 = station / asphalt_repeat.x;", True,
+     "road U = cumulative station / the asphalt family repeat"),
     ("C11", "crates/GTCSA/src/city_chunks/street_net.rs",
-     "Vec2::new(u1, CURB_HEIGHT_M),", True,
-     "curb V is raw metres, not station / 4"),
+     "Vec2::new(u_c1, CURB_HEIGHT_M / curb_repeat.y),", True,
+     "curb V = face height / the granite family repeat"),
     ("C12", "crates/GTCSA/src/city_chunks/street_net.rs",
-     "Vec2::new(u1, WALK_WIDTH_M * 0.5),", True,
-     "paving V = width / 2 m"),
+     "Vec2::new(u_p1, WALK_WIDTH_M / paving_repeat.y),", True,
+     "paving V = width / the paving family repeat"),
     ("C13", "crates/GTCSA/src/city_chunks/street_net.rs",
-     "tangent: [1.0, 0.0, 0.0, 1.0],", True,
-     "street ribbons hardcode a +X tangent"),
+     "tangent: [1.0, 0.0, 0.0, 1.0],", False,
+     "street ribbons no longer hardcode a +X tangent (fixed in 035b92e)"),
     ("C14", "crates/GTCSA/src/city_chunks/mod.rs",
      "let ground_material = facade_materials[FacadeMaterial::SidewalkPavingBlocks.index()];",
      True, "expansion plate and every apron share one paving material"),
@@ -101,11 +102,40 @@ CONTRACT = [
      "no emissive texture binding exists in the PBR shader"),
     ("C18", "tools/build_hk_chunks.py", "scale=256:256", True,
      "the atlas squeezes every family into a square 256 cell"),
+    ("C19", "crates/GTCSA/src/city_chunks/archetypes.rs",
+     "pub const FACADE_EXTENTS: [FacadeExtent; 12] = [", True,
+     "per-family metres_per_repeat_uv table (v0.2.7 W1)"),
+    ("C20", "crates/GTCSA/src/city_chunks/archetypes.rs",
+     "pub fn extent_qa_failures(", True,
+     "extent QA: implied module range and one-repeat-per-family"),
 ]
 
 #: Surface families the twelve packs were declared to cover, and the physical
 #: repeat the release UV projection imposes on each. `None` means "no declared
 #: physical extent exists anywhere in the repository".
+def parse_facade_repeats() -> dict:
+    """`metres_per_repeat_uv` per family, read from the Rust table."""
+    try:
+        source = open(
+            os.path.join(ROOT, "crates/GTCSA/src/city_chunks/archetypes.rs"),
+            encoding="utf-8",
+        ).read()
+        block = source[source.index("pub const FACADE_EXTENTS"):]
+        block = block[: block.index("\n];")]
+    except (OSError, ValueError):
+        return {}
+    repeats = {}
+    for chunk in block.split("FacadeExtent {")[1:]:
+        name = re.search(r"material:\s*FacadeMaterial::(\w+)", chunk)
+        metres_u = re.search(r"metres_u:\s*([0-9.]+)", chunk)
+        metres_v = re.search(r"metres_v:\s*([0-9.]+)", chunk)
+        if name and metres_u and metres_v:
+            key = re.sub(r"(?<!^)(?=[A-Z])", "_", name.group(1)).lower()
+            repeats[key] = (float(metres_u.group(1)), float(metres_v.group(1)))
+    return repeats
+
+
+REPEATS = parse_facade_repeats()
 WALL_REPEAT = (3.6, 3.6)
 ROAD_REPEAT = (4.0, 4.0)
 PAVING_REPEAT = (4.0, 2.0)
@@ -323,6 +353,7 @@ def facade_census(manifest: dict) -> list[dict]:
         rgba = albedo.convert("RGBA")
         alpha_min = rgba.split()[3].getextrema()[0]
         role, repeat = ROLES.get(directory, ("unassigned", WALL_REPEAT))
+        repeat = REPEATS.get(directory, repeat)
         entry = declared.get(directory, {})
         normal = Image.open(os.path.join(path, "normal.jpg")) if os.path.isfile(
             os.path.join(path, "normal.jpg")) else None
@@ -349,9 +380,13 @@ def facade_census(manifest: dict) -> list[dict]:
             },
             "arm": arm,
             "physical_repeat": {
-                "declared": entry.get("metres_per_tile"),
+                "declared": entry.get("metres_per_tile") or (
+                    list(REPEATS[directory]) if directory in REPEATS else None),
+                "declared_source": (
+                    "manifest metres_per_tile" if entry.get("metres_per_tile")
+                    else "FACADE_EXTENTS metres_per_repeat_uv (crates/GTCSA)"),
                 "runtime_imposed": list(repeat),
-                "basis": "uv_point(Tiled) = metres / STOREY_MODULE_M; street_net uses station/4",
+                "basis": "uv_point(Tiled) = metres / the family's metres_per_repeat_uv",
             },
             "texels_per_metre": list(texels_per_metre(albedo.size, repeat)),
             "provenance": {
@@ -649,7 +684,7 @@ def board_sheet(board_rows: list[dict], panel: int) -> Image.Image:
             draw.text((10, label_top + 36), "no Rust path binds it", fill=(200, 200, 200))
         elif source:
             path = os.path.join(ROOT, FACADES, source, "albedo.jpg")
-            repeat = tuple(ROLES.get(source, ("", WALL_REPEAT))[1])
+            repeat = tuple(REPEATS.get(source) or ROLES.get(source, ("", WALL_REPEAT))[1])
             tile = with_metre_grid(Image.open(path), repeat, panel)
             sheet.paste(tile, (6, label_top))
         else:
@@ -720,7 +755,7 @@ def main() -> int:
                   if row["physical_repeat"]["declared"] is None]
     record("A04", not undeclared,
            f"packs with no declared physical repeat: {len(undeclared)}/12 "
-           f"(A4's ±10% metre gate has no reference value without them)")
+           f"(declared in FACADE_EXTENTS since v0.2.7 W1; the manifest still omits it)")
 
     bad_arm = []
     for row in facade_rows:
@@ -757,7 +792,8 @@ def main() -> int:
            f"{len(surfaces)} derived surface packs are hash-verified; unbound ones ship "
            f"as nothing: {[s['id'] for s in surfaces if s['runtime_reference'].startswith('none')]}")
     record("A11", atlas["solid_channels"] == [],
-           "far atlas binds all three PBR channels")
+           "far atlas directory ships albedo only; v0.2.7 W1 composes normal/ARM from "
+           "the LowMip companions at bind time, so the on-disk gap stays open here")
 
     # --- JSON --------------------------------------------------------------
     census = {
@@ -766,6 +802,7 @@ def main() -> int:
         "branch_point": "v0.2.6 643e01c",
         "namespace": "read-only; no asset, binding or UV change",
         "contract": {
+            "metres_per_repeat_uv": REPEATS,
             "wall_repeat_m": WALL_REPEAT,
             "road_repeat_m": ROAD_REPEAT,
             "paving_repeat_m": PAVING_REPEAT,

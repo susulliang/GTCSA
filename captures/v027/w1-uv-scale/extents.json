@@ -1,0 +1,2675 @@
+{
+ "tool": "tools/report_v027_extents.py",
+ "table": [
+  {
+   "material": "CurtainGlassModern",
+   "feature_u": "window pane (mullion bay)",
+   "feature_v": "storey band",
+   "modules_u": 32.0,
+   "modules_v": 8.0,
+   "reference_u_m": [
+    0.6,
+    0.9,
+    1.5
+   ],
+   "reference_v_m": [
+    2.9,
+    3.6,
+    4.5
+   ],
+   "metres_u": 28.8,
+   "metres_v": 28.8,
+   "tolerance_m": 1.5
+  },
+  {
+   "material": "CurtainGlassWarm",
+   "feature_u": "window bay",
+   "feature_v": "storey band",
+   "modules_u": 16.0,
+   "modules_v": 8.0,
+   "reference_u_m": [
+    1.2,
+    1.8,
+    2.4
+   ],
+   "reference_v_m": [
+    2.9,
+    3.6,
+    4.5
+   ],
+   "metres_u": 28.8,
+   "metres_v": 28.8,
+   "tolerance_m": 3.0
+  },
+  {
+   "material": "OfficeConcreteGrid",
+   "feature_u": "mullion bay",
+   "feature_v": "spandrel band (storey)",
+   "modules_u": 14.0,
+   "modules_v": 8.0,
+   "reference_u_m": [
+    1.5,
+    2.06,
+    2.4
+   ],
+   "reference_v_m": [
+    2.9,
+    3.6,
+    4.5
+   ],
+   "metres_u": 28.8,
+   "metres_v": 28.8,
+   "tolerance_m": 1.5
+  },
+  {
+   "material": "BrutalistBoardConcrete",
+   "feature_u": "form-board width",
+   "feature_v": "form-board width",
+   "modules_u": 8.0,
+   "modules_v": 4.0,
+   "reference_u_m": [
+    0.2,
+    0.25,
+    0.3
+   ],
+   "reference_v_m": [
+    0.2,
+    0.25,
+    0.3
+   ],
+   "metres_u": 2.0,
+   "metres_v": 1.0,
+   "tolerance_m": 0.4
+  },
+  {
+   "material": "HkMosaicTileTeal",
+   "feature_u": "mosaic module",
+   "feature_v": "mosaic module",
+   "modules_u": 6.0,
+   "modules_v": 6.0,
+   "reference_u_m": [
+    0.15,
+    0.25,
+    0.35
+   ],
+   "reference_v_m": [
+    0.15,
+    0.25,
+    0.35
+   ],
+   "metres_u": 1.5,
+   "metres_v": 1.5,
+   "tolerance_m": 0.6
+  },
+  {
+   "material": "HkMosaicTileCream",
+   "feature_u": "mosaic module",
+   "feature_v": "mosaic module",
+   "modules_u": 8.0,
+   "modules_v": 6.0,
+   "reference_u_m": [
+    0.15,
+    0.25,
+    0.35
+   ],
+   "reference_v_m": [
+    0.15,
+    0.25,
+    0.35
+   ],
+   "metres_u": 2.0,
+   "metres_v": 1.5,
+   "tolerance_m": 0.6
+  },
+  {
+   "material": "TerrazzoPodiumStone",
+   "feature_u": "aggregate chip",
+   "feature_v": "aggregate chip",
+   "modules_u": 128.0,
+   "modules_v": 128.0,
+   "reference_u_m": [
+    0.005,
+    0.008,
+    0.015
+   ],
+   "reference_v_m": [
+    0.005,
+    0.008,
+    0.015
+   ],
+   "metres_u": 1.0,
+   "metres_v": 1.0,
+   "tolerance_m": 0.3
+  },
+  {
+   "material": "CorrugatedRollShutter",
+   "feature_u": "slat rib",
+   "feature_v": "slat rib",
+   "modules_u": 33.0,
+   "modules_v": 33.0,
+   "reference_u_m": [
+    0.06,
+    0.076,
+    0.1
+   ],
+   "reference_v_m": [
+    0.06,
+    0.076,
+    0.1
+   ],
+   "metres_u": 2.5,
+   "metres_v": 2.5,
+   "tolerance_m": 0.6
+  },
+  {
+   "material": "WeatheredRedBrick",
+   "feature_u": "brick stretcher",
+   "feature_v": "brick course",
+   "modules_u": 12.0,
+   "modules_v": 16.0,
+   "reference_u_m": [
+    0.2,
+    0.225,
+    0.25
+   ],
+   "reference_v_m": [
+    0.065,
+    0.075,
+    0.095
+   ],
+   "metres_u": 2.7,
+   "metres_v": 1.2,
+   "tolerance_m": 0.25
+  },
+  {
+   "material": "GraniteRetainingWall",
+   "feature_u": "brick stretcher",
+   "feature_v": "brick course",
+   "modules_u": 6.0,
+   "modules_v": 18.0,
+   "reference_u_m": [
+    0.2,
+    0.225,
+    0.25
+   ],
+   "reference_v_m": [
+    0.065,
+    0.075,
+    0.095
+   ],
+   "metres_u": 1.35,
+   "metres_v": 1.35,
+   "tolerance_m": 0.25
+  },
+  {
+   "material": "WetHkAsphalt",
+   "feature_u": "aggregate chip",
+   "feature_v": "aggregate chip",
+   "modules_u": 73.0,
+   "modules_v": 114.0,
+   "reference_u_m": [
+    0.01,
+    0.015,
+    0.03
+   ],
+   "reference_v_m": [
+    0.01,
+    0.015,
+    0.03
+   ],
+   "metres_u": 2.0,
+   "metres_v": 2.0,
+   "tolerance_m": 0.5
+  },
+  {
+   "material": "SidewalkPavingBlocks",
+   "feature_u": "paver unit",
+   "feature_v": "paver unit",
+   "modules_u": 12.0,
+   "modules_v": 7.0,
+   "reference_u_m": [
+    0.2,
+    0.3,
+    0.4
+   ],
+   "reference_v_m": [
+    0.2,
+    0.3,
+    0.4
+   ],
+   "metres_u": 3.6,
+   "metres_v": 2.1,
+   "tolerance_m": 0.35
+  }
+ ],
+ "measured": [
+  {
+   "material": "CurtainGlassModern",
+   "feature_u": "window pane (mullion bay)",
+   "feature_v": "storey band",
+   "modules_u": 32.0,
+   "modules_v": 8.0,
+   "reference_u_m": [
+    0.6,
+    0.9,
+    1.5
+   ],
+   "reference_v_m": [
+    2.9,
+    3.6,
+    4.5
+   ],
+   "metres_u": 28.8,
+   "metres_v": 28.8,
+   "tolerance_m": 1.5,
+   "implied_u_m": 0.9,
+   "implied_v_m": 3.6,
+   "measured_u": {
+    "count": 32.0,
+    "from": "gradient",
+    "strength": 0.972
+   },
+   "measured_v": {
+    "count": 8.0,
+    "from": "gradient",
+    "strength": 0.876
+   },
+   "u_count_delta": 0.0,
+   "v_count_delta": 0.0,
+   "source": [
+    1024,
+    1024
+   ],
+   "albedo_sha256": "61c1baa1312034b3644377c0ae442020109e918b57de6421bea0f2edff312dc0",
+   "u_candidates": [
+    {
+     "count": 32.0,
+     "from": "gradient",
+     "strength": 0.972
+    },
+    {
+     "count": 16.0,
+     "from": "gradient",
+     "strength": 0.942
+    },
+    {
+     "count": 10.67,
+     "from": "gradient",
+     "strength": 0.912
+    },
+    {
+     "count": 8.0,
+     "from": "gradient",
+     "strength": 0.879
+    },
+    {
+     "count": 6.4,
+     "from": "gradient",
+     "strength": 0.847
+    },
+    {
+     "count": 5.33,
+     "from": "gradient",
+     "strength": 0.816
+    },
+    {
+     "count": 32.0,
+     "from": "luminance",
+     "strength": 0.958
+    },
+    {
+     "count": 16.0,
+     "from": "luminance",
+     "strength": 0.93
+    },
+    {
+     "count": 10.67,
+     "from": "luminance",
+     "strength": 0.897
+    },
+    {
+     "count": 8.0,
+     "from": "luminance",
+     "strength": 0.868
+    },
+    {
+     "count": 6.4,
+     "from": "luminance",
+     "strength": 0.836
+    },
+    {
+     "count": 5.33,
+     "from": "luminance",
+     "strength": 0.803
+    },
+    {
+     "count": 32.0,
+     "from": "joints",
+     "strength": 0.0
+    },
+    {
+     "count": 256.0,
+     "from": "grain",
+     "strength": 0.0
+    }
+   ],
+   "v_candidates": [
+    {
+     "count": 8.0,
+     "from": "gradient",
+     "strength": 0.876
+    },
+    {
+     "count": 23.81,
+     "from": "gradient",
+     "strength": 0.844
+    },
+    {
+     "count": 12.05,
+     "from": "gradient",
+     "strength": 0.81
+    },
+    {
+     "count": 4.0,
+     "from": "gradient",
+     "strength": 0.75
+    },
+    {
+     "count": 5.99,
+     "from": "gradient",
+     "strength": 0.734
+    },
+    {
+     "count": 4.81,
+     "from": "gradient",
+     "strength": 0.7
+    },
+    {
+     "count": 23.81,
+     "from": "luminance",
+     "strength": 0.899
+    },
+    {
+     "count": 12.05,
+     "from": "luminance",
+     "strength": 0.878
+    },
+    {
+     "count": 8.0,
+     "from": "luminance",
+     "strength": 0.871
+    },
+    {
+     "count": 5.99,
+     "from": "luminance",
+     "strength": 0.78
+    },
+    {
+     "count": 4.81,
+     "from": "luminance",
+     "strength": 0.76
+    },
+    {
+     "count": 4.0,
+     "from": "luminance",
+     "strength": 0.744
+    },
+    {
+     "count": 24.0,
+     "from": "joints",
+     "strength": 0.0
+    },
+    {
+     "count": 256.0,
+     "from": "grain",
+     "strength": 0.0
+    }
+   ]
+  },
+  {
+   "material": "CurtainGlassWarm",
+   "feature_u": "window bay",
+   "feature_v": "storey band",
+   "modules_u": 16.0,
+   "modules_v": 8.0,
+   "reference_u_m": [
+    1.2,
+    1.8,
+    2.4
+   ],
+   "reference_v_m": [
+    2.9,
+    3.6,
+    4.5
+   ],
+   "metres_u": 28.8,
+   "metres_v": 28.8,
+   "tolerance_m": 3.0,
+   "implied_u_m": 1.8,
+   "implied_v_m": 3.6,
+   "measured_u": {
+    "count": 16.0,
+    "from": "gradient",
+    "strength": 0.736
+   },
+   "measured_v": {
+    "count": 8.0,
+    "from": "gradient",
+    "strength": 0.64
+   },
+   "u_count_delta": 0.0,
+   "v_count_delta": 0.0,
+   "source": [
+    1024,
+    1024
+   ],
+   "albedo_sha256": "6261ebb2cdb0511ed6c0c0ba0374a1b018931ea2e289537c374f9b08c2e0c731",
+   "u_candidates": [
+    {
+     "count": 78.77,
+     "from": "gradient",
+     "strength": 0.755
+    },
+    {
+     "count": 16.0,
+     "from": "gradient",
+     "strength": 0.736
+    },
+    {
+     "count": 20.08,
+     "from": "gradient",
+     "strength": 0.658
+    },
+    {
+     "count": 8.0,
+     "from": "gradient",
+     "strength": 0.637
+    },
+    {
+     "count": 5.33,
+     "from": "gradient",
+     "strength": 0.632
+    },
+    {
+     "count": 13.3,
+     "from": "gradient",
+     "strength": 0.603
+    },
+    {
+     "count": 78.77,
+     "from": "luminance",
+     "strength": 0.714
+    },
+    {
+     "count": 341.33,
+     "from": "luminance",
+     "strength": 0.624
+    },
+    {
+     "count": 204.8,
+     "from": "luminance",
+     "strength": 0.621
+    },
+    {
+     "count": 39.38,
+     "from": "luminance",
+     "strength": 0.426
+    },
+    {
+     "count": 64.0,
+     "from": "luminance",
+     "strength": 0.372
+    },
+    {
+     "count": 5.0,
+     "from": "luminance",
+     "strength": 0.332
+    },
+    {
+     "count": 78.0,
+     "from": "joints",
+     "strength": 0.0
+    },
+    {
+     "count": 46.55,
+     "from": "grain",
+     "strength": 0.0
+    }
+   ],
+   "v_candidates": [
+    {
+     "count": 13.3,
+     "from": "gradient",
+     "strength": 0.654
+    },
+    {
+     "count": 8.0,
+     "from": "gradient",
+     "strength": 0.64
+    },
+    {
+     "count": 4.0,
+     "from": "gradient",
+     "strength": 0.565
+    },
+    {
+     "count": 20.08,
+     "from": "gradient",
+     "strength": 0.559
+    },
+    {
+     "count": 6.65,
+     "from": "gradient",
+     "strength": 0.551
+    },
+    {
+     "count": 5.0,
+     "from": "gradient",
+     "strength": 0.541
+    },
+    {
+     "count": 6.65,
+     "from": "luminance",
+     "strength": 0.489
+    },
+    {
+     "count": 8.0,
+     "from": "luminance",
+     "strength": 0.465
+    },
+    {
+     "count": 13.3,
+     "from": "luminance",
+     "strength": 0.439
+    },
+    {
+     "count": 5.0,
+     "from": "luminance",
+     "strength": 0.38
+    },
+    {
+     "count": 4.0,
+     "from": "luminance",
+     "strength": 0.379
+    },
+    {
+     "count": 3.63,
+     "from": "luminance",
+     "strength": 0.374
+    },
+    {
+     "count": 39.0,
+     "from": "joints",
+     "strength": 0.0
+    },
+    {
+     "count": 170.67,
+     "from": "grain",
+     "strength": 0.0
+    }
+   ]
+  },
+  {
+   "material": "OfficeConcreteGrid",
+   "feature_u": "mullion bay",
+   "feature_v": "spandrel band (storey)",
+   "modules_u": 14.0,
+   "modules_v": 8.0,
+   "reference_u_m": [
+    1.5,
+    2.06,
+    2.4
+   ],
+   "reference_v_m": [
+    2.9,
+    3.6,
+    4.5
+   ],
+   "metres_u": 28.8,
+   "metres_v": 28.8,
+   "tolerance_m": 1.5,
+   "implied_u_m": 2.0571428571428574,
+   "implied_v_m": 3.6,
+   "measured_u": {
+    "count": 14.03,
+    "from": "gradient",
+    "strength": 0.902
+   },
+   "measured_v": {
+    "count": 8.0,
+    "from": "gradient",
+    "strength": 0.873
+   },
+   "u_count_delta": 0.0021,
+   "v_count_delta": 0.0,
+   "source": [
+    1024,
+    1024
+   ],
+   "albedo_sha256": "a170d5d73cd4977fefa276bb85d2a14147db0abe6022dd13afddb09f1abc3c00",
+   "u_candidates": [
+    {
+     "count": 14.03,
+     "from": "gradient",
+     "strength": 0.902
+    },
+    {
+     "count": 7.01,
+     "from": "gradient",
+     "strength": 0.778
+    },
+    {
+     "count": 4.68,
+     "from": "gradient",
+     "strength": 0.643
+    },
+    {
+     "count": 3.49,
+     "from": "gradient",
+     "strength": 0.601
+    },
+    {
+     "count": 15.28,
+     "from": "gradient",
+     "strength": 0.449
+    },
+    {
+     "count": 170.67,
+     "from": "gradient",
+     "strength": 0.434
+    },
+    {
+     "count": 14.03,
+     "from": "luminance",
+     "strength": 0.911
+    },
+    {
+     "count": 7.01,
+     "from": "luminance",
+     "strength": 0.837
+    },
+    {
+     "count": 4.68,
+     "from": "luminance",
+     "strength": 0.759
+    },
+    {
+     "count": 3.49,
+     "from": "luminance",
+     "strength": 0.682
+    },
+    {
+     "count": 4.0,
+     "from": "luminance",
+     "strength": -0.031
+    },
+    {
+     "count": 5.6,
+     "from": "luminance",
+     "strength": -0.035
+    },
+    {
+     "count": 16.0,
+     "from": "joints",
+     "strength": 0.0
+    },
+    {
+     "count": 170.67,
+     "from": "grain",
+     "strength": 0.0
+    }
+   ],
+   "v_candidates": [
+    {
+     "count": 8.0,
+     "from": "gradient",
+     "strength": 0.873
+    },
+    {
+     "count": 4.0,
+     "from": "gradient",
+     "strength": 0.744
+    },
+    {
+     "count": 10.34,
+     "from": "gradient",
+     "strength": 0.391
+    },
+    {
+     "count": 4.51,
+     "from": "gradient",
+     "strength": 0.342
+    },
+    {
+     "count": 35.31,
+     "from": "gradient",
+     "strength": 0.34
+    },
+    {
+     "count": 6.52,
+     "from": "gradient",
+     "strength": 0.289
+    },
+    {
+     "count": 8.0,
+     "from": "luminance",
+     "strength": 0.873
+    },
+    {
+     "count": 4.0,
+     "from": "luminance",
+     "strength": 0.743
+    },
+    {
+     "count": 5.57,
+     "from": "luminance",
+     "strength": -0.216
+    },
+    {
+     "count": 17.66,
+     "from": "luminance",
+     "strength": -0.25
+    },
+    {
+     "count": 17.0,
+     "from": "joints",
+     "strength": 0.0
+    },
+    {
+     "count": 256.0,
+     "from": "grain",
+     "strength": 0.0
+    }
+   ]
+  },
+  {
+   "material": "BrutalistBoardConcrete",
+   "feature_u": "form-board width",
+   "feature_v": "form-board width",
+   "modules_u": 8.0,
+   "modules_v": 4.0,
+   "reference_u_m": [
+    0.2,
+    0.25,
+    0.3
+   ],
+   "reference_v_m": [
+    0.2,
+    0.25,
+    0.3
+   ],
+   "metres_u": 2.0,
+   "metres_v": 1.0,
+   "tolerance_m": 0.4,
+   "implied_u_m": 0.25,
+   "implied_v_m": 0.25,
+   "measured_u": {
+    "count": 8.26,
+    "from": "luminance",
+    "strength": -0.041
+   },
+   "measured_v": {
+    "count": 4.03,
+    "from": "luminance",
+    "strength": 0.2
+   },
+   "u_count_delta": 0.0325,
+   "v_count_delta": 0.0075,
+   "source": [
+    1024,
+    512
+   ],
+   "albedo_sha256": "8ceb9186d990b31fce785e06fdc6974c160f1d27c43f6160266f164deba713aa",
+   "u_candidates": [
+    {
+     "count": 5.99,
+     "from": "gradient",
+     "strength": 0.122
+    },
+    {
+     "count": 60.24,
+     "from": "gradient",
+     "strength": 0.101
+    },
+    {
+     "count": 26.95,
+     "from": "gradient",
+     "strength": 0.087
+    },
+    {
+     "count": 102.4,
+     "from": "gradient",
+     "strength": 0.079
+    },
+    {
+     "count": 24.38,
+     "from": "gradient",
+     "strength": 0.078
+    },
+    {
+     "count": 21.33,
+     "from": "gradient",
+     "strength": 0.073
+    },
+    {
+     "count": 5.17,
+     "from": "luminance",
+     "strength": -0.034
+    },
+    {
+     "count": 8.26,
+     "from": "luminance",
+     "strength": -0.041
+    },
+    {
+     "count": 6.78,
+     "from": "luminance",
+     "strength": -0.041
+    },
+    {
+     "count": 6.97,
+     "from": "luminance",
+     "strength": -0.043
+    },
+    {
+     "count": 7.21,
+     "from": "luminance",
+     "strength": -0.047
+    },
+    {
+     "count": 6.06,
+     "from": "luminance",
+     "strength": -0.05
+    },
+    {
+     "count": 73.0,
+     "from": "joints",
+     "strength": 0.0
+    },
+    {
+     "count": 256.0,
+     "from": "grain",
+     "strength": 0.0
+    }
+   ],
+   "v_candidates": [
+    {
+     "count": 21.33,
+     "from": "gradient",
+     "strength": 0.186
+    },
+    {
+     "count": 128.0,
+     "from": "gradient",
+     "strength": 0.11
+    },
+    {
+     "count": 3.41,
+     "from": "gradient",
+     "strength": 0.109
+    },
+    {
+     "count": 56.89,
+     "from": "gradient",
+     "strength": 0.1
+    },
+    {
+     "count": 4.83,
+     "from": "gradient",
+     "strength": 0.096
+    },
+    {
+     "count": 4.27,
+     "from": "gradient",
+     "strength": 0.082
+    },
+    {
+     "count": 4.03,
+     "from": "luminance",
+     "strength": 0.2
+    },
+    {
+     "count": 4.2,
+     "from": "luminance",
+     "strength": 0.182
+    },
+    {
+     "count": 2.65,
+     "from": "luminance",
+     "strength": 0.09
+    },
+    {
+     "count": 2.72,
+     "from": "luminance",
+     "strength": 0.077
+    },
+    {
+     "count": 2.28,
+     "from": "luminance",
+     "strength": 0.051
+    },
+    {
+     "count": 2.24,
+     "from": "luminance",
+     "strength": 0.046
+    },
+    {
+     "count": 34.0,
+     "from": "joints",
+     "strength": 0.0
+    },
+    {
+     "count": 128.0,
+     "from": "grain",
+     "strength": 0.0
+    }
+   ]
+  },
+  {
+   "material": "HkMosaicTileTeal",
+   "feature_u": "mosaic module",
+   "feature_v": "mosaic module",
+   "modules_u": 6.0,
+   "modules_v": 6.0,
+   "reference_u_m": [
+    0.15,
+    0.25,
+    0.35
+   ],
+   "reference_v_m": [
+    0.15,
+    0.25,
+    0.35
+   ],
+   "metres_u": 1.5,
+   "metres_v": 1.5,
+   "tolerance_m": 0.6,
+   "implied_u_m": 0.25,
+   "implied_v_m": 0.25,
+   "measured_u": {
+    "count": 5.99,
+    "from": "gradient",
+    "strength": 0.621
+   },
+   "measured_v": {
+    "count": 5.99,
+    "from": "gradient",
+    "strength": 0.573
+   },
+   "u_count_delta": 0.0017,
+   "v_count_delta": 0.0017,
+   "source": [
+    1024,
+    1024
+   ],
+   "albedo_sha256": "cd7011b8c21e0ef4b8ee979ea2ff1a89c5b07b19f570a6dfc5ad26b3bca24857",
+   "u_candidates": [
+    {
+     "count": 5.99,
+     "from": "gradient",
+     "strength": 0.621
+    },
+    {
+     "count": 7.11,
+     "from": "gradient",
+     "strength": 0.008
+    },
+    {
+     "count": 4.7,
+     "from": "gradient",
+     "strength": 0.008
+    },
+    {
+     "count": 5.6,
+     "from": "gradient",
+     "strength": 0.008
+    },
+    {
+     "count": 8.33,
+     "from": "gradient",
+     "strength": 0.008
+    },
+    {
+     "count": 3.62,
+     "from": "gradient",
+     "strength": 0.006
+    },
+    {
+     "count": 7.7,
+     "from": "luminance",
+     "strength": 0.106
+    },
+    {
+     "count": 3.76,
+     "from": "luminance",
+     "strength": 0.101
+    },
+    {
+     "count": 3.71,
+     "from": "luminance",
+     "strength": 0.092
+    },
+    {
+     "count": 8.0,
+     "from": "luminance",
+     "strength": 0.08
+    },
+    {
+     "count": 3.86,
+     "from": "luminance",
+     "strength": 0.078
+    },
+    {
+     "count": 3.91,
+     "from": "luminance",
+     "strength": 0.069
+    },
+    {
+     "count": 8.0,
+     "from": "joints",
+     "strength": 0.0
+    },
+    {
+     "count": 256.0,
+     "from": "grain",
+     "strength": 0.0
+    }
+   ],
+   "v_candidates": [
+    {
+     "count": 5.99,
+     "from": "gradient",
+     "strength": 0.573
+    },
+    {
+     "count": 4.85,
+     "from": "gradient",
+     "strength": 0.014
+    },
+    {
+     "count": 8.39,
+     "from": "gradient",
+     "strength": 0.013
+    },
+    {
+     "count": 25.6,
+     "from": "gradient",
+     "strength": 0.011
+    },
+    {
+     "count": 4.81,
+     "from": "gradient",
+     "strength": 0.011
+    },
+    {
+     "count": 8.53,
+     "from": "gradient",
+     "strength": 0.009
+    },
+    {
+     "count": 11.01,
+     "from": "luminance",
+     "strength": 0.212
+    },
+    {
+     "count": 11.38,
+     "from": "luminance",
+     "strength": 0.206
+    },
+    {
+     "count": 18.29,
+     "from": "luminance",
+     "strength": 0.204
+    },
+    {
+     "count": 15.06,
+     "from": "luminance",
+     "strength": 0.186
+    },
+    {
+     "count": 16.0,
+     "from": "luminance",
+     "strength": 0.182
+    },
+    {
+     "count": 14.42,
+     "from": "luminance",
+     "strength": 0.178
+    },
+    {
+     "count": 19.0,
+     "from": "joints",
+     "strength": 0.0
+    },
+    {
+     "count": 256.0,
+     "from": "grain",
+     "strength": 0.0
+    }
+   ]
+  },
+  {
+   "material": "HkMosaicTileCream",
+   "feature_u": "mosaic module",
+   "feature_v": "mosaic module",
+   "modules_u": 8.0,
+   "modules_v": 6.0,
+   "reference_u_m": [
+    0.15,
+    0.25,
+    0.35
+   ],
+   "reference_v_m": [
+    0.15,
+    0.25,
+    0.35
+   ],
+   "metres_u": 2.0,
+   "metres_v": 1.5,
+   "tolerance_m": 0.6,
+   "implied_u_m": 0.25,
+   "implied_v_m": 0.25,
+   "measured_u": {
+    "count": 7.82,
+    "from": "luminance",
+    "strength": 0.009
+   },
+   "measured_v": {
+    "count": 6.02,
+    "from": "luminance",
+    "strength": 0.012
+   },
+   "u_count_delta": 0.0225,
+   "v_count_delta": 0.0033,
+   "source": [
+    1024,
+    1024
+   ],
+   "albedo_sha256": "a86ba7e3fb8dacdda45fbe132fdae14bf6a1af9cc53b6fba2dfd434b5367ca0f",
+   "u_candidates": [
+    {
+     "count": 68.27,
+     "from": "gradient",
+     "strength": 0.088
+    },
+    {
+     "count": 4.61,
+     "from": "gradient",
+     "strength": 0.076
+    },
+    {
+     "count": 48.76,
+     "from": "gradient",
+     "strength": 0.069
+    },
+    {
+     "count": 9.39,
+     "from": "gradient",
+     "strength": 0.067
+    },
+    {
+     "count": 19.69,
+     "from": "gradient",
+     "strength": 0.066
+    },
+    {
+     "count": 4.65,
+     "from": "gradient",
+     "strength": 0.065
+    },
+    {
+     "count": 8.75,
+     "from": "luminance",
+     "strength": 0.037
+    },
+    {
+     "count": 9.31,
+     "from": "luminance",
+     "strength": 0.032
+    },
+    {
+     "count": 7.26,
+     "from": "luminance",
+     "strength": 0.013
+    },
+    {
+     "count": 7.82,
+     "from": "luminance",
+     "strength": 0.009
+    },
+    {
+     "count": 5.2,
+     "from": "luminance",
+     "strength": -0.25
+    },
+    {
+     "count": 5.0,
+     "from": "luminance",
+     "strength": -0.25
+    },
+    {
+     "count": 70.0,
+     "from": "joints",
+     "strength": 0.0
+    },
+    {
+     "count": 256.0,
+     "from": "grain",
+     "strength": 0.0
+    }
+   ],
+   "v_candidates": [
+    {
+     "count": 256.0,
+     "from": "gradient",
+     "strength": 0.074
+    },
+    {
+     "count": 7.16,
+     "from": "gradient",
+     "strength": 0.071
+    },
+    {
+     "count": 7.7,
+     "from": "gradient",
+     "strength": 0.07
+    },
+    {
+     "count": 7.06,
+     "from": "gradient",
+     "strength": 0.07
+    },
+    {
+     "count": 36.57,
+     "from": "gradient",
+     "strength": 0.067
+    },
+    {
+     "count": 3.88,
+     "from": "gradient",
+     "strength": 0.065
+    },
+    {
+     "count": 5.6,
+     "from": "luminance",
+     "strength": 0.023
+    },
+    {
+     "count": 4.02,
+     "from": "luminance",
+     "strength": 0.022
+    },
+    {
+     "count": 4.05,
+     "from": "luminance",
+     "strength": 0.021
+    },
+    {
+     "count": 6.02,
+     "from": "luminance",
+     "strength": 0.012
+    },
+    {
+     "count": 13.13,
+     "from": "luminance",
+     "strength": -0.016
+    },
+    {
+     "count": 12.8,
+     "from": "luminance",
+     "strength": -0.017
+    },
+    {
+     "count": 72.0,
+     "from": "joints",
+     "strength": 0.0
+    },
+    {
+     "count": 256.0,
+     "from": "grain",
+     "strength": 0.0
+    }
+   ]
+  },
+  {
+   "material": "TerrazzoPodiumStone",
+   "feature_u": "aggregate chip",
+   "feature_v": "aggregate chip",
+   "modules_u": 128.0,
+   "modules_v": 128.0,
+   "reference_u_m": [
+    0.005,
+    0.008,
+    0.015
+   ],
+   "reference_v_m": [
+    0.005,
+    0.008,
+    0.015
+   ],
+   "metres_u": 1.0,
+   "metres_v": 1.0,
+   "tolerance_m": 0.3,
+   "implied_u_m": 0.0078125,
+   "implied_v_m": 0.0078125,
+   "measured_u": {
+    "count": 128.0,
+    "from": "grain",
+    "strength": 0.0
+   },
+   "measured_v": {
+    "count": 128.0,
+    "from": "grain",
+    "strength": 0.0
+   },
+   "u_count_delta": 0.0,
+   "v_count_delta": 0.0,
+   "source": [
+    1024,
+    1024
+   ],
+   "albedo_sha256": "d29e7faed63ea349ecaf61666dbb2ddfe90b34fa112b924b4e4e756ac496a3fa",
+   "u_candidates": [
+    {
+     "count": 34.13,
+     "from": "gradient",
+     "strength": 0.088
+    },
+    {
+     "count": 5.99,
+     "from": "gradient",
+     "strength": 0.085
+    },
+    {
+     "count": 20.08,
+     "from": "gradient",
+     "strength": 0.079
+    },
+    {
+     "count": 7.37,
+     "from": "gradient",
+     "strength": 0.073
+    },
+    {
+     "count": 4.79,
+     "from": "gradient",
+     "strength": 0.071
+    },
+    {
+     "count": 93.09,
+     "from": "gradient",
+     "strength": 0.066
+    },
+    {
+     "count": 3.72,
+     "from": "luminance",
+     "strength": 0.139
+    },
+    {
+     "count": 9.31,
+     "from": "luminance",
+     "strength": 0.105
+    },
+    {
+     "count": 6.24,
+     "from": "luminance",
+     "strength": 0.022
+    },
+    {
+     "count": 4.15,
+     "from": "luminance",
+     "strength": 0.009
+    },
+    {
+     "count": 11.38,
+     "from": "luminance",
+     "strength": -0.0
+    },
+    {
+     "count": 4.61,
+     "from": "luminance",
+     "strength": -0.006
+    },
+    {
+     "count": 65.0,
+     "from": "joints",
+     "strength": 0.0
+    },
+    {
+     "count": 128.0,
+     "from": "grain",
+     "strength": 0.0
+    }
+   ],
+   "v_candidates": [
+    {
+     "count": 20.48,
+     "from": "gradient",
+     "strength": 0.099
+    },
+    {
+     "count": 46.55,
+     "from": "gradient",
+     "strength": 0.07
+    },
+    {
+     "count": 9.23,
+     "from": "gradient",
+     "strength": 0.062
+    },
+    {
+     "count": 22.26,
+     "from": "gradient",
+     "strength": 0.059
+    },
+    {
+     "count": 5.2,
+     "from": "gradient",
+     "strength": 0.057
+    },
+    {
+     "count": 4.76,
+     "from": "gradient",
+     "strength": 0.056
+    },
+    {
+     "count": 8.9,
+     "from": "luminance",
+     "strength": 0.169
+    },
+    {
+     "count": 15.06,
+     "from": "luminance",
+     "strength": 0.086
+    },
+    {
+     "count": 4.9,
+     "from": "luminance",
+     "strength": 0.063
+    },
+    {
+     "count": 5.72,
+     "from": "luminance",
+     "strength": 0.063
+    },
+    {
+     "count": 4.05,
+     "from": "luminance",
+     "strength": -0.015
+    },
+    {
+     "count": 65.0,
+     "from": "joints",
+     "strength": 0.0
+    },
+    {
+     "count": 128.0,
+     "from": "grain",
+     "strength": 0.0
+    }
+   ]
+  },
+  {
+   "material": "CorrugatedRollShutter",
+   "feature_u": "slat rib",
+   "feature_v": "slat rib",
+   "modules_u": 33.0,
+   "modules_v": 33.0,
+   "reference_u_m": [
+    0.06,
+    0.076,
+    0.1
+   ],
+   "reference_v_m": [
+    0.06,
+    0.076,
+    0.1
+   ],
+   "metres_u": 2.5,
+   "metres_v": 2.5,
+   "tolerance_m": 0.6,
+   "implied_u_m": 0.07575757575757576,
+   "implied_v_m": 0.07575757575757576,
+   "measured_u": {
+    "count": 36.57,
+    "from": "luminance",
+    "strength": 0.789
+   },
+   "measured_v": {
+    "count": 7.59,
+    "from": "luminance",
+    "strength": 0.075
+   },
+   "u_count_delta": 0.1082,
+   "v_count_delta": 0.77,
+   "source": [
+    1024,
+    1024
+   ],
+   "albedo_sha256": "82d50f2081aa71ad6bbfe5733e94eeac228e9e9ddc8df1a9e3c801fa30342ca2",
+   "u_candidates": [
+    {
+     "count": 5.0,
+     "from": "gradient",
+     "strength": 0.389
+    },
+    {
+     "count": 10.04,
+     "from": "gradient",
+     "strength": 0.313
+    },
+    {
+     "count": 4.03,
+     "from": "gradient",
+     "strength": 0.313
+    },
+    {
+     "count": 3.97,
+     "from": "gradient",
+     "strength": 0.287
+    },
+    {
+     "count": 4.55,
+     "from": "gradient",
+     "strength": 0.267
+    },
+    {
+     "count": 20.08,
+     "from": "gradient",
+     "strength": 0.264
+    },
+    {
+     "count": 51.2,
+     "from": "luminance",
+     "strength": 0.818
+    },
+    {
+     "count": 36.57,
+     "from": "luminance",
+     "strength": 0.789
+    },
+    {
+     "count": 20.9,
+     "from": "luminance",
+     "strength": 0.683
+    },
+    {
+     "count": 19.32,
+     "from": "luminance",
+     "strength": 0.653
+    },
+    {
+     "count": 15.06,
+     "from": "luminance",
+     "strength": 0.519
+    },
+    {
+     "count": 12.49,
+     "from": "luminance",
+     "strength": 0.448
+    },
+    {
+     "count": 37.0,
+     "from": "joints",
+     "strength": 0.0
+    },
+    {
+     "count": 256.0,
+     "from": "grain",
+     "strength": 0.0
+    }
+   ],
+   "v_candidates": [
+    {
+     "count": 5.0,
+     "from": "gradient",
+     "strength": 0.211
+    },
+    {
+     "count": 128.0,
+     "from": "gradient",
+     "strength": 0.11
+    },
+    {
+     "count": 5.2,
+     "from": "gradient",
+     "strength": 0.095
+    },
+    {
+     "count": 5.07,
+     "from": "gradient",
+     "strength": 0.08
+    },
+    {
+     "count": 3.72,
+     "from": "gradient",
+     "strength": 0.08
+    },
+    {
+     "count": 7.16,
+     "from": "gradient",
+     "strength": 0.064
+    },
+    {
+     "count": 4.51,
+     "from": "luminance",
+     "strength": 0.225
+    },
+    {
+     "count": 4.97,
+     "from": "luminance",
+     "strength": 0.215
+    },
+    {
+     "count": 3.79,
+     "from": "luminance",
+     "strength": 0.213
+    },
+    {
+     "count": 4.1,
+     "from": "luminance",
+     "strength": 0.202
+    },
+    {
+     "count": 7.47,
+     "from": "luminance",
+     "strength": 0.075
+    },
+    {
+     "count": 7.59,
+     "from": "luminance",
+     "strength": 0.075
+    },
+    {
+     "count": 68.0,
+     "from": "joints",
+     "strength": 0.0
+    },
+    {
+     "count": 256.0,
+     "from": "grain",
+     "strength": 0.0
+    }
+   ]
+  },
+  {
+   "material": "WeatheredRedBrick",
+   "feature_u": "brick stretcher",
+   "feature_v": "brick course",
+   "modules_u": 12.0,
+   "modules_v": 16.0,
+   "reference_u_m": [
+    0.2,
+    0.225,
+    0.25
+   ],
+   "reference_v_m": [
+    0.065,
+    0.075,
+    0.095
+   ],
+   "metres_u": 2.7,
+   "metres_v": 1.2,
+   "tolerance_m": 0.25,
+   "implied_u_m": 0.225,
+   "implied_v_m": 0.075,
+   "measured_u": {
+    "count": 12.05,
+    "from": "gradient",
+    "strength": 0.58
+   },
+   "measured_v": {
+    "count": 16.0,
+    "from": "gradient",
+    "strength": 0.862
+   },
+   "u_count_delta": 0.0042,
+   "v_count_delta": 0.0,
+   "source": [
+    1024,
+    1024
+   ],
+   "albedo_sha256": "ab9cb9f407b23bb6c48515b753eb125d73c7285539cf51708d7253454f5bab53",
+   "u_candidates": [
+    {
+     "count": 12.05,
+     "from": "gradient",
+     "strength": 0.58
+    },
+    {
+     "count": 5.99,
+     "from": "gradient",
+     "strength": 0.549
+    },
+    {
+     "count": 4.0,
+     "from": "gradient",
+     "strength": 0.469
+    },
+    {
+     "count": 14.42,
+     "from": "gradient",
+     "strength": 0.233
+    },
+    {
+     "count": 73.14,
+     "from": "gradient",
+     "strength": 0.226
+    },
+    {
+     "count": 6.52,
+     "from": "gradient",
+     "strength": 0.22
+    },
+    {
+     "count": 12.05,
+     "from": "luminance",
+     "strength": 0.819
+    },
+    {
+     "count": 6.02,
+     "from": "luminance",
+     "strength": 0.761
+    },
+    {
+     "count": 4.0,
+     "from": "luminance",
+     "strength": 0.666
+    },
+    {
+     "count": 3.52,
+     "from": "luminance",
+     "strength": -0.186
+    },
+    {
+     "count": 4.63,
+     "from": "luminance",
+     "strength": -0.213
+    },
+    {
+     "count": 4.95,
+     "from": "luminance",
+     "strength": -0.22
+    },
+    {
+     "count": 27.0,
+     "from": "joints",
+     "strength": 0.0
+    },
+    {
+     "count": 256.0,
+     "from": "grain",
+     "strength": 0.0
+    }
+   ],
+   "v_candidates": [
+    {
+     "count": 16.0,
+     "from": "gradient",
+     "strength": 0.862
+    },
+    {
+     "count": 8.0,
+     "from": "gradient",
+     "strength": 0.794
+    },
+    {
+     "count": 5.33,
+     "from": "gradient",
+     "strength": 0.749
+    },
+    {
+     "count": 4.0,
+     "from": "gradient",
+     "strength": 0.689
+    },
+    {
+     "count": 18.96,
+     "from": "gradient",
+     "strength": 0.362
+    },
+    {
+     "count": 102.4,
+     "from": "gradient",
+     "strength": 0.348
+    },
+    {
+     "count": 16.0,
+     "from": "luminance",
+     "strength": 0.917
+    },
+    {
+     "count": 8.0,
+     "from": "luminance",
+     "strength": 0.848
+    },
+    {
+     "count": 5.33,
+     "from": "luminance",
+     "strength": 0.782
+    },
+    {
+     "count": 4.0,
+     "from": "luminance",
+     "strength": 0.72
+    },
+    {
+     "count": 33.0,
+     "from": "joints",
+     "strength": 0.0
+    },
+    {
+     "count": 256.0,
+     "from": "grain",
+     "strength": 0.0
+    }
+   ]
+  },
+  {
+   "material": "GraniteRetainingWall",
+   "feature_u": "brick stretcher",
+   "feature_v": "brick course",
+   "modules_u": 6.0,
+   "modules_v": 18.0,
+   "reference_u_m": [
+    0.2,
+    0.225,
+    0.25
+   ],
+   "reference_v_m": [
+    0.065,
+    0.075,
+    0.095
+   ],
+   "metres_u": 1.35,
+   "metres_v": 1.35,
+   "tolerance_m": 0.25,
+   "implied_u_m": 0.225,
+   "implied_v_m": 0.07500000000000001,
+   "measured_u": {
+    "count": 6.69,
+    "from": "gradient",
+    "strength": 0.07
+   },
+   "measured_v": {
+    "count": 17.96,
+    "from": "gradient",
+    "strength": 0.303
+   },
+   "u_count_delta": 0.115,
+   "v_count_delta": 0.0022,
+   "source": [
+    1024,
+    1024
+   ],
+   "albedo_sha256": "e80170133802929c34d1ddd70037aca79b01051748d9b41b4a549782d90223aa",
+   "u_candidates": [
+    {
+     "count": 113.78,
+     "from": "gradient",
+     "strength": 0.095
+    },
+    {
+     "count": 64.0,
+     "from": "gradient",
+     "strength": 0.09
+    },
+    {
+     "count": 6.78,
+     "from": "gradient",
+     "strength": 0.078
+    },
+    {
+     "count": 3.94,
+     "from": "gradient",
+     "strength": 0.073
+    },
+    {
+     "count": 6.69,
+     "from": "gradient",
+     "strength": 0.07
+    },
+    {
+     "count": 85.33,
+     "from": "gradient",
+     "strength": 0.064
+    },
+    {
+     "count": 4.1,
+     "from": "luminance",
+     "strength": 0.198
+    },
+    {
+     "count": 3.45,
+     "from": "luminance",
+     "strength": 0.105
+    },
+    {
+     "count": 8.39,
+     "from": "luminance",
+     "strength": -0.273
+    },
+    {
+     "count": 66.0,
+     "from": "joints",
+     "strength": 0.0
+    },
+    {
+     "count": 170.67,
+     "from": "grain",
+     "strength": 0.0
+    }
+   ],
+   "v_candidates": [
+    {
+     "count": 8.75,
+     "from": "gradient",
+     "strength": 0.307
+    },
+    {
+     "count": 17.96,
+     "from": "gradient",
+     "strength": 0.303
+    },
+    {
+     "count": 5.85,
+     "from": "gradient",
+     "strength": 0.258
+    },
+    {
+     "count": 3.63,
+     "from": "gradient",
+     "strength": 0.23
+    },
+    {
+     "count": 4.57,
+     "from": "gradient",
+     "strength": 0.219
+    },
+    {
+     "count": 23.81,
+     "from": "gradient",
+     "strength": 0.193
+    },
+    {
+     "count": 18.29,
+     "from": "luminance",
+     "strength": 0.631
+    },
+    {
+     "count": 8.83,
+     "from": "luminance",
+     "strength": 0.608
+    },
+    {
+     "count": 5.92,
+     "from": "luminance",
+     "strength": 0.548
+    },
+    {
+     "count": 4.47,
+     "from": "luminance",
+     "strength": 0.481
+    },
+    {
+     "count": 3.59,
+     "from": "luminance",
+     "strength": 0.443
+    },
+    {
+     "count": 37.0,
+     "from": "joints",
+     "strength": 0.0
+    },
+    {
+     "count": 170.67,
+     "from": "grain",
+     "strength": 0.0
+    }
+   ]
+  },
+  {
+   "material": "WetHkAsphalt",
+   "feature_u": "aggregate chip",
+   "feature_v": "aggregate chip",
+   "modules_u": 73.0,
+   "modules_v": 114.0,
+   "reference_u_m": [
+    0.01,
+    0.015,
+    0.03
+   ],
+   "reference_v_m": [
+    0.01,
+    0.015,
+    0.03
+   ],
+   "metres_u": 2.0,
+   "metres_v": 2.0,
+   "tolerance_m": 0.5,
+   "implied_u_m": 0.0273972602739726,
+   "implied_v_m": 0.017543859649122806,
+   "measured_u": {
+    "count": 73.14,
+    "from": "luminance",
+    "strength": 0.684
+   },
+   "measured_v": {
+    "count": 113.78,
+    "from": "luminance",
+    "strength": 0.637
+   },
+   "u_count_delta": 0.0019,
+   "v_count_delta": 0.0019,
+   "source": [
+    1024,
+    1024
+   ],
+   "albedo_sha256": "c7a142a1c12f517024d1b4c92472c700af86cfe3bfc12263c4260e414d4c2c59",
+   "u_candidates": [
+    {
+     "count": 78.77,
+     "from": "gradient",
+     "strength": 0.092
+    },
+    {
+     "count": 6.92,
+     "from": "gradient",
+     "strength": 0.084
+    },
+    {
+     "count": 17.96,
+     "from": "gradient",
+     "strength": 0.082
+    },
+    {
+     "count": 9.85,
+     "from": "gradient",
+     "strength": 0.071
+    },
+    {
+     "count": 15.52,
+     "from": "gradient",
+     "strength": 0.07
+    },
+    {
+     "count": 5.39,
+     "from": "gradient",
+     "strength": 0.066
+    },
+    {
+     "count": 73.14,
+     "from": "luminance",
+     "strength": 0.684
+    },
+    {
+     "count": 42.67,
+     "from": "luminance",
+     "strength": 0.594
+    },
+    {
+     "count": 28.44,
+     "from": "luminance",
+     "strength": 0.51
+    },
+    {
+     "count": 26.26,
+     "from": "luminance",
+     "strength": 0.503
+    },
+    {
+     "count": 6.06,
+     "from": "luminance",
+     "strength": 0.33
+    },
+    {
+     "count": 16.79,
+     "from": "luminance",
+     "strength": 0.328
+    },
+    {
+     "count": 77.0,
+     "from": "joints",
+     "strength": 0.0
+    },
+    {
+     "count": 256.0,
+     "from": "grain",
+     "strength": 0.0
+    }
+   ],
+   "v_candidates": [
+    {
+     "count": 3.53,
+     "from": "gradient",
+     "strength": 0.08
+    },
+    {
+     "count": 5.0,
+     "from": "gradient",
+     "strength": 0.076
+    },
+    {
+     "count": 17.07,
+     "from": "gradient",
+     "strength": 0.074
+    },
+    {
+     "count": 4.32,
+     "from": "gradient",
+     "strength": 0.07
+    },
+    {
+     "count": 12.49,
+     "from": "gradient",
+     "strength": 0.07
+    },
+    {
+     "count": 3.74,
+     "from": "gradient",
+     "strength": 0.065
+    },
+    {
+     "count": 113.78,
+     "from": "luminance",
+     "strength": 0.637
+    },
+    {
+     "count": 39.38,
+     "from": "luminance",
+     "strength": 0.462
+    },
+    {
+     "count": 33.03,
+     "from": "luminance",
+     "strength": 0.445
+    },
+    {
+     "count": 26.95,
+     "from": "luminance",
+     "strength": 0.414
+    },
+    {
+     "count": 22.76,
+     "from": "luminance",
+     "strength": 0.374
+    },
+    {
+     "count": 18.62,
+     "from": "luminance",
+     "strength": 0.302
+    },
+    {
+     "count": 72.0,
+     "from": "joints",
+     "strength": 0.0
+    },
+    {
+     "count": 256.0,
+     "from": "grain",
+     "strength": 0.0
+    }
+   ]
+  },
+  {
+   "material": "SidewalkPavingBlocks",
+   "feature_u": "paver unit",
+   "feature_v": "paver unit",
+   "modules_u": 12.0,
+   "modules_v": 7.0,
+   "reference_u_m": [
+    0.2,
+    0.3,
+    0.4
+   ],
+   "reference_v_m": [
+    0.2,
+    0.3,
+    0.4
+   ],
+   "metres_u": 3.6,
+   "metres_v": 2.1,
+   "tolerance_m": 0.35,
+   "implied_u_m": 0.3,
+   "implied_v_m": 0.3,
+   "measured_u": {
+    "count": 12.05,
+    "from": "gradient",
+    "strength": 0.654
+   },
+   "measured_v": {
+    "count": 7.01,
+    "from": "gradient",
+    "strength": 0.279
+   },
+   "u_count_delta": 0.0042,
+   "v_count_delta": 0.0014,
+   "source": [
+    1024,
+    1024
+   ],
+   "albedo_sha256": "10c685eae6f894d47d287962633de0102133057c840edef49a62c0bc8bd9d816",
+   "u_candidates": [
+    {
+     "count": 12.05,
+     "from": "gradient",
+     "strength": 0.654
+    },
+    {
+     "count": 5.99,
+     "from": "gradient",
+     "strength": 0.596
+    },
+    {
+     "count": 4.0,
+     "from": "gradient",
+     "strength": 0.544
+    },
+    {
+     "count": 23.81,
+     "from": "gradient",
+     "strength": 0.479
+    },
+    {
+     "count": 8.0,
+     "from": "gradient",
+     "strength": 0.444
+    },
+    {
+     "count": 4.79,
+     "from": "gradient",
+     "strength": 0.386
+    },
+    {
+     "count": 12.05,
+     "from": "luminance",
+     "strength": 0.773
+    },
+    {
+     "count": 5.99,
+     "from": "luminance",
+     "strength": 0.68
+    },
+    {
+     "count": 23.81,
+     "from": "luminance",
+     "strength": 0.667
+    },
+    {
+     "count": 4.0,
+     "from": "luminance",
+     "strength": 0.633
+    },
+    {
+     "count": 8.0,
+     "from": "luminance",
+     "strength": 0.581
+    },
+    {
+     "count": 4.81,
+     "from": "luminance",
+     "strength": 0.502
+    },
+    {
+     "count": 31.0,
+     "from": "joints",
+     "strength": 0.0
+    },
+    {
+     "count": 256.0,
+     "from": "grain",
+     "strength": 0.0
+    }
+   ],
+   "v_candidates": [
+    {
+     "count": 7.01,
+     "from": "gradient",
+     "strength": 0.279
+    },
+    {
+     "count": 6.92,
+     "from": "gradient",
+     "strength": 0.083
+    },
+    {
+     "count": 3.52,
+     "from": "gradient",
+     "strength": 0.082
+    },
+    {
+     "count": 5.25,
+     "from": "gradient",
+     "strength": 0.081
+    },
+    {
+     "count": 73.14,
+     "from": "gradient",
+     "strength": 0.079
+    },
+    {
+     "count": 42.67,
+     "from": "gradient",
+     "strength": 0.069
+    },
+    {
+     "count": 7.01,
+     "from": "luminance",
+     "strength": 0.606
+    },
+    {
+     "count": 3.49,
+     "from": "luminance",
+     "strength": 0.414
+    },
+    {
+     "count": 128.0,
+     "from": "luminance",
+     "strength": 0.289
+    },
+    {
+     "count": 93.09,
+     "from": "luminance",
+     "strength": 0.264
+    },
+    {
+     "count": 60.24,
+     "from": "luminance",
+     "strength": 0.192
+    },
+    {
+     "count": 6.52,
+     "from": "luminance",
+     "strength": 0.189
+    },
+    {
+     "count": 76.0,
+     "from": "joints",
+     "strength": 0.0
+    },
+    {
+     "count": 256.0,
+     "from": "grain",
+     "strength": 0.0
+    }
+   ]
+  }
+ ],
+ "uses": [
+  {
+   "material": "WetHkAsphalt",
+   "role": "Road",
+   "metres_u": 2.0,
+   "metres_v": 2.0
+  },
+  {
+   "material": "WetHkAsphalt",
+   "role": "Wall",
+   "metres_u": 2.0,
+   "metres_v": 2.0
+  }
+ ],
+ "checks": [
+  {
+   "id": "E01",
+   "ok": true,
+   "note": "12 extent rows for 12 families"
+  },
+  {
+   "id": "E02",
+   "ok": true,
+   "note": "extent rows keep declaration order (checked by family id below)"
+  },
+  {
+   "id": "E03 curtain_glass_modern",
+   "ok": true,
+   "note": "declared 32x8 features, nearest measured 32.00 (gradient) x 8.00 (gradient), delta 0.0%/0.0% (allowed 20%)"
+  },
+  {
+   "id": "E04 curtain_glass_modern",
+   "ok": true,
+   "note": "window pane (mullion bay) 0.900 m in (0.6, 0.9, 1.5), storey band 3.600 m in (2.9, 3.6, 4.5)"
+  },
+  {
+   "id": "E05 curtain_glass_modern",
+   "ok": true,
+   "note": "declared 28.80x28.80 m vs 28.80x28.80 m from modules x nominal (tol 1.50, cadence family)"
+  },
+  {
+   "id": "E06 curtain_glass_modern",
+   "ok": true,
+   "note": "family is not projected at the old single 3.6 m tile"
+  },
+  {
+   "id": "E03 curtain_glass_warm",
+   "ok": true,
+   "note": "declared 16x8 features, nearest measured 16.00 (gradient) x 8.00 (gradient), delta 0.0%/0.0% (allowed 20%)"
+  },
+  {
+   "id": "E04 curtain_glass_warm",
+   "ok": true,
+   "note": "window bay 1.800 m in (1.2, 1.8, 2.4), storey band 3.600 m in (2.9, 3.6, 4.5)"
+  },
+  {
+   "id": "E05 curtain_glass_warm",
+   "ok": true,
+   "note": "declared 28.80x28.80 m vs 28.80x28.80 m from modules x nominal (tol 3.00, cadence family)"
+  },
+  {
+   "id": "E06 curtain_glass_warm",
+   "ok": true,
+   "note": "family is not projected at the old single 3.6 m tile"
+  },
+  {
+   "id": "E03 office_concrete_grid",
+   "ok": true,
+   "note": "declared 14x8 features, nearest measured 14.03 (gradient) x 8.00 (gradient), delta 0.2%/0.0% (allowed 20%)"
+  },
+  {
+   "id": "E04 office_concrete_grid",
+   "ok": true,
+   "note": "mullion bay 2.057 m in (1.5, 2.06, 2.4), spandrel band (storey) 3.600 m in (2.9, 3.6, 4.5)"
+  },
+  {
+   "id": "E05 office_concrete_grid",
+   "ok": true,
+   "note": "declared 28.80x28.80 m vs 28.84x28.80 m from modules x nominal (tol 1.50, cadence family)"
+  },
+  {
+   "id": "E06 office_concrete_grid",
+   "ok": true,
+   "note": "family is not projected at the old single 3.6 m tile"
+  },
+  {
+   "id": "E03 brutalist_board_concrete",
+   "ok": true,
+   "note": "declared 8x4 features, nearest measured 8.26 (luminance) x 4.03 (luminance), delta 3.2%/0.8% (allowed 20%)"
+  },
+  {
+   "id": "E04 brutalist_board_concrete",
+   "ok": true,
+   "note": "form-board width 0.250 m in (0.2, 0.25, 0.3), form-board width 0.250 m in (0.2, 0.25, 0.3)"
+  },
+  {
+   "id": "E05 brutalist_board_concrete",
+   "ok": true,
+   "note": "declared 2.00x1.00 m vs 2.00x1.00 m from modules x nominal (tol 0.40, grain family)"
+  },
+  {
+   "id": "E06 brutalist_board_concrete",
+   "ok": true,
+   "note": "family is not projected at the old single 3.6 m tile"
+  },
+  {
+   "id": "E03 hk_mosaic_tile_teal",
+   "ok": true,
+   "note": "declared 6x6 features, nearest measured 5.99 (gradient) x 5.99 (gradient), delta 0.2%/0.2% (allowed 20%)"
+  },
+  {
+   "id": "E04 hk_mosaic_tile_teal",
+   "ok": true,
+   "note": "mosaic module 0.250 m in (0.15, 0.25, 0.35), mosaic module 0.250 m in (0.15, 0.25, 0.35)"
+  },
+  {
+   "id": "E05 hk_mosaic_tile_teal",
+   "ok": true,
+   "note": "declared 1.50x1.50 m vs 1.50x1.50 m from modules x nominal (tol 0.60, cadence family)"
+  },
+  {
+   "id": "E06 hk_mosaic_tile_teal",
+   "ok": true,
+   "note": "family is not projected at the old single 3.6 m tile"
+  },
+  {
+   "id": "E03 hk_mosaic_tile_cream",
+   "ok": true,
+   "note": "declared 8x6 features, nearest measured 7.82 (luminance) x 6.02 (luminance), delta 2.2%/0.3% (allowed 20%)"
+  },
+  {
+   "id": "E04 hk_mosaic_tile_cream",
+   "ok": true,
+   "note": "mosaic module 0.250 m in (0.15, 0.25, 0.35), mosaic module 0.250 m in (0.15, 0.25, 0.35)"
+  },
+  {
+   "id": "E05 hk_mosaic_tile_cream",
+   "ok": true,
+   "note": "declared 2.00x1.50 m vs 2.00x1.50 m from modules x nominal (tol 0.60, cadence family)"
+  },
+  {
+   "id": "E06 hk_mosaic_tile_cream",
+   "ok": true,
+   "note": "family is not projected at the old single 3.6 m tile"
+  },
+  {
+   "id": "E03 terrazzo_podium_stone",
+   "ok": true,
+   "note": "declared 128x128 features, nearest measured 128.00 (grain) x 128.00 (grain), delta 0.0%/0.0% (allowed 15%)"
+  },
+  {
+   "id": "E04 terrazzo_podium_stone",
+   "ok": true,
+   "note": "aggregate chip 0.008 m in (0.005, 0.008, 0.015), aggregate chip 0.008 m in (0.005, 0.008, 0.015)"
+  },
+  {
+   "id": "E05 terrazzo_podium_stone",
+   "ok": true,
+   "note": "declared 1.00x1.00 m vs 1.02x1.02 m from modules x nominal (tol 0.30, grain family)"
+  },
+  {
+   "id": "E06 terrazzo_podium_stone",
+   "ok": true,
+   "note": "family is not projected at the old single 3.6 m tile"
+  },
+  {
+   "id": "E03 corrugated_roll_shutter",
+   "ok": true,
+   "note": "declared 33x33 features, nearest measured 36.57 (luminance) x 7.59 (luminance), delta 10.8%/77.0% (allowed 15%); V carries no cadence, repeat inherited from the 1:1 source"
+  },
+  {
+   "id": "E04 corrugated_roll_shutter",
+   "ok": true,
+   "note": "slat rib 0.076 m in (0.06, 0.076, 0.1), slat rib 0.076 m in (0.06, 0.076, 0.1)"
+  },
+  {
+   "id": "E05 corrugated_roll_shutter",
+   "ok": true,
+   "note": "declared 2.50x2.50 m vs 2.51x2.51 m from modules x nominal (tol 0.60, cadence family)"
+  },
+  {
+   "id": "E06 corrugated_roll_shutter",
+   "ok": true,
+   "note": "family is not projected at the old single 3.6 m tile"
+  },
+  {
+   "id": "E03 weathered_red_brick",
+   "ok": true,
+   "note": "declared 12x16 features, nearest measured 12.05 (gradient) x 16.00 (gradient), delta 0.4%/0.0% (allowed 8%)"
+  },
+  {
+   "id": "E04 weathered_red_brick",
+   "ok": true,
+   "note": "brick stretcher 0.225 m in (0.2, 0.225, 0.25), brick course 0.075 m in (0.065, 0.075, 0.095)"
+  },
+  {
+   "id": "E05 weathered_red_brick",
+   "ok": true,
+   "note": "declared 2.70x1.20 m vs 2.70x1.20 m from modules x nominal (tol 0.25, cadence family)"
+  },
+  {
+   "id": "E06 weathered_red_brick",
+   "ok": true,
+   "note": "family is not projected at the old single 3.6 m tile"
+  },
+  {
+   "id": "E03 granite_retaining_wall",
+   "ok": true,
+   "note": "declared 6x18 features, nearest measured 6.69 (gradient) x 17.96 (gradient), delta 11.5%/0.2% (allowed 20%)"
+  },
+  {
+   "id": "E04 granite_retaining_wall",
+   "ok": true,
+   "note": "brick stretcher 0.225 m in (0.2, 0.225, 0.25), brick course 0.075 m in (0.065, 0.075, 0.095)"
+  },
+  {
+   "id": "E05 granite_retaining_wall",
+   "ok": true,
+   "note": "declared 1.35x1.35 m vs 1.35x1.35 m from modules x nominal (tol 0.25, cadence family)"
+  },
+  {
+   "id": "E06 granite_retaining_wall",
+   "ok": true,
+   "note": "family is not projected at the old single 3.6 m tile"
+  },
+  {
+   "id": "E03 wet_hk_asphalt",
+   "ok": true,
+   "note": "declared 73x114 features, nearest measured 73.14 (luminance) x 113.78 (luminance), delta 0.2%/0.2% (allowed 15%)"
+  },
+  {
+   "id": "E04 wet_hk_asphalt",
+   "ok": true,
+   "note": "aggregate chip 0.027 m in (0.01, 0.015, 0.03), aggregate chip 0.018 m in (0.01, 0.015, 0.03)"
+  },
+  {
+   "id": "E05 wet_hk_asphalt",
+   "ok": true,
+   "note": "declared 2.00x2.00 m vs 1.09x1.71 m from modules x nominal (tol 0.50, grain family)"
+  },
+  {
+   "id": "E06 wet_hk_asphalt",
+   "ok": true,
+   "note": "family is not projected at the old single 3.6 m tile"
+  },
+  {
+   "id": "E03 sidewalk_paving_blocks",
+   "ok": true,
+   "note": "declared 12x7 features, nearest measured 12.05 (gradient) x 7.01 (gradient), delta 0.4%/0.1% (allowed 20%)"
+  },
+  {
+   "id": "E04 sidewalk_paving_blocks",
+   "ok": true,
+   "note": "paver unit 0.300 m in (0.2, 0.3, 0.4), paver unit 0.300 m in (0.2, 0.3, 0.4)"
+  },
+  {
+   "id": "E05 sidewalk_paving_blocks",
+   "ok": true,
+   "note": "declared 3.60x2.10 m vs 3.60x2.10 m from modules x nominal (tol 0.35, cadence family)"
+  },
+  {
+   "id": "E06 sidewalk_paving_blocks",
+   "ok": true,
+   "note": "family is not projected at the old single 3.6 m tile"
+  },
+  {
+   "id": "E07 WetHkAsphalt/Road",
+   "ok": true,
+   "note": "use 2.00x2.00 m agrees with the 2.00x2.00 m declaration"
+  },
+  {
+   "id": "E07 WetHkAsphalt/Wall",
+   "ok": true,
+   "note": "use 2.00x2.00 m agrees with the 2.00x2.00 m declaration"
+  }
+ ],
+ "failed": 0
+}

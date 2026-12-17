@@ -688,6 +688,7 @@ impl ParcelBuilder {
             Vec3::new(half_along, half_up, half_out),
             self.frame.yaw * spin,
             UvMode::Tiled,
+            material,
         );
     }
 
@@ -1354,7 +1355,8 @@ impl ParcelBuilder {
                 center,
                 half,
                 self.frame.yaw,
-                UvMode::Tiled,
+                UvMode::Fitted,
+                assignment.material,
             );
             // A bracket arm from the wall to the board: the billboard is a
             // volume in front of the facade, never a flat pasted image.
@@ -1438,6 +1440,7 @@ impl ParcelBuilder {
             Vec3::new(half_along, half_up, half_out),
             self.frame.yaw,
             UvMode::AtlasIsland(material.atlas_tile()),
+            material,
         );
     }
 
