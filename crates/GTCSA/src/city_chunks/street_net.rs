@@ -1015,7 +1015,12 @@ pub fn build_lane_meshes(lanes: &[LanePath<'_>]) -> StreetMeshes {
     let mut paving = MeshAcc::default();
     let mut curb = MeshAcc::default();
     let mut bridge = MeshAcc::default();
-    let mut occupancy: HashMap<(i32, i32), Vec<usize>> = HashMap::new();
+    // v0.2.7 C2: a cell is only occupied by another lane when that lane is on the
+    // *same surface level*.  A deck above a street may overlap it in plan; the
+    // walk under the deck still belongs to the street.  The old check keyed the
+    // cell alone, so 27% of the walk band was suppressed by a lane at a
+    // different elevation.
+    let mut occupancy: HashMap<(i32, i32), Vec<(usize, f32)>> = HashMap::new();
     let cell = |point: Vec3| {
         (
             (point.x / 2.0).floor() as i32,
@@ -1027,14 +1032,19 @@ pub fn build_lane_meshes(lanes: &[LanePath<'_>]) -> StreetMeshes {
             let steps = (pair[0].distance(pair[1]) / 2.0).ceil().max(1.0) as usize;
             for step in 0..=steps {
                 let point = pair[0].lerp(pair[1], step as f32 / steps as f32);
-                occupancy.entry(cell(point)).or_default().push(index);
+                occupancy
+                    .entry(cell(point))
+                    .or_default()
+                    .push((index, point.y + lane.surface_offset_m));
             }
         }
     }
-    let blocked_by_other = |point: Vec3, index: usize| {
-        occupancy
-            .get(&cell(point))
-            .is_some_and(|owners| owners.iter().any(|owner| *owner != index))
+    let blocked_by_other = |point: Vec3, surface_y: f32, index: usize| {
+        occupancy.get(&cell(point)).is_some_and(|owners| {
+            owners.iter().any(|(owner, level_y)| {
+                *owner != index && (*level_y - surface_y).abs() <= SURFACE_LEVEL_TOLERANCE_M
+            })
+        })
     };
 
     for (index, lane) in lanes.iter().enumerate() {
@@ -1157,7 +1167,7 @@ pub fn build_lane_meshes(lanes: &[LanePath<'_>]) -> StreetMeshes {
                         normal * side,
                     );
                     let walk_mid = at((a + b) * 0.5, side * (curb_x + WALK_WIDTH_M * 0.5), 0.0);
-                    if blocked_by_other(walk_mid, index) {
+                    if blocked_by_other(walk_mid, y0, index) {
                         continue;
                     }
                     paving.quad(
@@ -1227,6 +1237,1644 @@ pub fn build_lane_meshes(lanes: &[LanePath<'_>]) -> StreetMeshes {
         paving: paving.into_mesh(),
         curb: curb.into_mesh(),
         bridge: bridge.into_mesh(),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// v0.2.7 C2 — one sampled section per corridor (Wan Chai R5/service slice)
+// ---------------------------------------------------------------------------
+//
+// A corridor is sampled **once** into stations, and every derived surface
+// (directed lanes, carriageway envelope, sidewalk bands, curb faces, the
+// junction mouth, minimap polyline and QA geometry) is read from that one run.
+// The slice fixture below is the compiled mirror of Wave 0's surface contract
+// (`plan_v026/surfaces/surfaces.json`, branch `v027/w0-surfaces`, sha
+// `3c8f4e7`); W0's JSON stays canonical, and the table exists so this lane can
+// compile, test and export the section without editing plan data.
+//
+// The contract's plan view is rectilinear, so the collector is sampled as two
+// abutting reaches of one cross-section template: the bend is carried by the
+// junction mouth instead of a second kerb pair drawn across it.  R5 itself
+// stays **staged** — the section publishes its geometry for reuse but never
+// activates the edge as a released road.
+
+/// Slice identity published by the Wave 0 surface contract.
+pub const V027_SLICE_ID: &str = "hk026:slice:wan_chai:r5_service_east";
+/// Frozen curved collector for the slice.
+pub const V027_COLLECTOR_EDGE_ID: &str = "hk026:edge:R5";
+/// Six-metre service street between the two facing parcels.
+pub const V027_SERVICE_EDGE_ID: &str = "hk026:edge:wan_chai:service_lane_east";
+/// +7.0 m door-to-door walk link over the service street (staged, walk only).
+pub const V027_LINK_EDGE_ID: &str = "hk026:edge:wan_chai:valley_link";
+/// Junction that owns the one apron.
+pub const V027_JUNCTION_ID: &str = "hk026:junction:wan_chai:r5_service_east";
+/// The single junction apron.
+pub const V027_APRON_ID: &str = "hk026:apron:wan_chai:r5_service_junction";
+/// Generated chunks the slice touches.
+pub const V027_SLICE_CHUNKS: [(i16, i16); 2] = [(4, 1), (5, 1)];
+/// Station spacing used by the one sampled run.
+pub const V027_SAMPLE_STEP_M: f32 = 1.0;
+/// Two surfaces within this vertical band share one level and may not overlap.
+pub const SURFACE_LEVEL_TOLERANCE_M: f32 = 0.35;
+/// Thickness the far-context ground sits above its authored level.
+pub const V027_HLOD_GROUND_LIFT_M: f32 = 0.02;
+
+/// One elevation band.  Distinct levels may overlap in plan; the same level
+/// may not have two exposed owners.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SectionLevel {
+    Ground,
+    Terrace,
+}
+
+impl SectionLevel {
+    pub const fn y_m(self) -> f32 {
+        match self {
+            Self::Ground => 0.1,
+            Self::Terrace => 7.0,
+        }
+    }
+
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Ground => "ground",
+            Self::Terrace => "terrace",
+        }
+    }
+}
+
+/// The seven owned surface kinds of the slice block.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SectionSurfaceKind {
+    Carriageway,
+    Sidewalk,
+    CurbFace,
+    Threshold,
+    ServiceYard,
+    PublicOpenSpace,
+    ResidualTerrain,
+}
+
+impl SectionSurfaceKind {
+    pub const ALL: [Self; 7] = [
+        Self::Carriageway,
+        Self::Sidewalk,
+        Self::CurbFace,
+        Self::Threshold,
+        Self::ServiceYard,
+        Self::PublicOpenSpace,
+        Self::ResidualTerrain,
+    ];
+
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Carriageway => "carriageway",
+            Self::Sidewalk => "sidewalk",
+            Self::CurbFace => "curb_face",
+            Self::Threshold => "threshold",
+            Self::ServiceYard => "service_yard",
+            Self::PublicOpenSpace => "public_open_space",
+            Self::ResidualTerrain => "residual_terrain",
+        }
+    }
+
+    /// Canonical material family (`material_families.json#kind_to_family`).
+    pub const fn material_family(self) -> &'static str {
+        match self {
+            Self::Carriageway => "asphalt_aggregate_repair",
+            Self::Sidewalk | Self::PublicOpenSpace => "paver_drain_edge",
+            Self::CurbFace | Self::Threshold => "granite_curb_jointed",
+            Self::ServiceYard => "service_concrete_rough",
+            Self::ResidualTerrain => "residual_granular",
+        }
+    }
+
+    /// Street space: everything except unclaimed, physically safe terrain.
+    /// Far ground and aprons may never cover it anonymously.
+    pub const fn is_street(self) -> bool {
+        !matches!(self, Self::ResidualTerrain)
+    }
+}
+
+/// One owned surface of the slice block (plan rectangle at one level).
+#[derive(Clone, Copy, Debug)]
+pub struct SliceSurface {
+    pub id: &'static str,
+    pub kind: SectionSurfaceKind,
+    pub level: SectionLevel,
+    pub level_y_m: f32,
+    /// `[min_x, min_z, max_x, max_z]` in metres.
+    pub rect: [f32; 4],
+}
+
+impl SliceSurface {
+    pub fn min(&self) -> Vec2 {
+        Vec2::new(self.rect[0], self.rect[1])
+    }
+
+    pub fn max(&self) -> Vec2 {
+        Vec2::new(self.rect[2], self.rect[3])
+    }
+
+    pub fn contains(&self, point: Vec2) -> bool {
+        point.x >= self.rect[0]
+            && point.x <= self.rect[2]
+            && point.y >= self.rect[1]
+            && point.y <= self.rect[3]
+    }
+
+    /// The part of this surface inside one generated chunk's 128 m rectangle.
+    pub fn clipped_to_chunk(&self, cx: i16, cz: i16) -> Option<[f32; 4]> {
+        let origin = Vec2::new(cx as f32 * 128.0, cz as f32 * 128.0);
+        let min = self.min().max(origin);
+        let max = self.max().min(origin + Vec2::splat(128.0));
+        if max.x - min.x < 0.01 || max.y - min.y < 0.01 {
+            return None;
+        }
+        Some([min.x, min.y, max.x, max.y])
+    }
+}
+
+/// The cross-section swept along a corridor: carriageway, kerb and footpath.
+#[derive(Clone, Copy, Debug)]
+pub struct CrossSection {
+    pub carriageway_half_m: f32,
+    /// Kerb stone width (the slice authors a 1 m granite band).
+    pub curb_width_m: f32,
+    pub curb_height_m: f32,
+    /// Footpath width on the `+normal` side.
+    pub walk_left_m: f32,
+    /// Footpath width on the `-normal` side.
+    pub walk_right_m: f32,
+}
+
+impl CrossSection {
+    pub fn walk_width_m(&self, side: usize) -> f32 {
+        if side == 0 {
+            self.walk_left_m
+        } else {
+            self.walk_right_m
+        }
+    }
+
+    /// Inner edge of the footpath, measured from the centreline.
+    pub fn walk_inner_offset_m(&self, _side: usize) -> f32 {
+        self.carriageway_half_m + self.curb_width_m
+    }
+
+    /// Outer edge of the footpath, measured from the centreline.
+    pub fn walk_outer_offset_m(&self, side: usize) -> f32 {
+        self.walk_inner_offset_m(side) + self.walk_width_m(side)
+    }
+
+    /// Directed lane centres: the two halves of the carriageway, travelling in
+    /// opposite directions along the run.
+    pub fn lane_offsets_m(&self) -> [f32; 2] {
+        let quarter = self.carriageway_half_m * 0.5;
+        [quarter, -quarter]
+    }
+}
+
+/// One station of the sampled run.  `pos.y` is the carriageway surface.
+#[derive(Clone, Copy, Debug)]
+pub struct SectionStation {
+    pub station_m: f32,
+    pub pos: Vec3,
+    pub dir: Vec2,
+    pub normal: Vec2,
+}
+
+impl SectionStation {
+    pub fn plan(&self) -> Vec2 {
+        Vec2::new(self.pos.x, self.pos.z)
+    }
+
+    pub fn offset(&self, lateral: f32) -> Vec2 {
+        self.plan() + self.normal * lateral
+    }
+
+    pub fn offset_at(&self, lateral: f32, y: f32) -> Vec3 {
+        Vec3::new(
+            self.pos.x + self.normal.x * lateral,
+            y,
+            self.pos.z + self.normal.y * lateral,
+        )
+    }
+}
+
+/// A corridor sampled once.  Every derived surface reads these stations.
+#[derive(Clone, Debug)]
+pub struct SectionRun {
+    pub edge_id: &'static str,
+    pub level: SectionLevel,
+    pub section: CrossSection,
+    pub stations: Vec<SectionStation>,
+    pub length_m: f32,
+    /// Footpath station ranges per side (`0` = left/`+normal`, `1` = right).
+    pub walk_spans_m: [[f32; 2]; 2],
+    /// Kerb station ranges per side.
+    pub curb_spans_m: [[f32; 2]; 2],
+    /// Directed lane centre polylines: `[left, right]`.
+    pub lane_centres: [Vec<Vec2>; 2],
+}
+
+impl SectionRun {
+    pub fn carriageway_polygon(&self) -> Vec<Vec2> {
+        let mut out: Vec<Vec2> = self
+            .stations
+            .iter()
+            .map(|station| station.offset(self.section.carriageway_half_m))
+            .collect();
+        out.extend(
+            self.stations
+                .iter()
+                .rev()
+                .map(|station| station.offset(-self.section.carriageway_half_m)),
+        );
+        out
+    }
+
+    fn span_contains(&self, spans: &[[f32; 2]; 2], side: usize, station_m: f32) -> bool {
+        let [a, b] = spans[side];
+        station_m >= a && station_m <= b
+    }
+}
+
+/// Samples one centreline into stations; the grade is read from the level, so
+/// lanes, walks, kerbs and the junction all share the same vertical datum.
+pub fn sample_section_run(
+    edge_id: &'static str,
+    level: SectionLevel,
+    section: CrossSection,
+    controls: &[(f32, f32)],
+    walk_spans_m: [[f32; 2]; 2],
+    curb_spans_m: [[f32; 2]; 2],
+) -> SectionRun {
+    assert!(controls.len() >= 2, "a section run needs two controls");
+    let mut cum = Vec::with_capacity(controls.len());
+    let mut total = 0.0_f32;
+    cum.push(total);
+    for pair in controls.windows(2) {
+        total += Vec2::new(pair[0].0, pair[0].1).distance(Vec2::new(pair[1].0, pair[1].1));
+        cum.push(total);
+    }
+    let length_m = total;
+    let steps = (length_m / V027_SAMPLE_STEP_M).ceil().max(1.0) as usize;
+    let mut stations = Vec::with_capacity(steps + 1);
+    for index in 0..=steps {
+        let station_m = (index as f32 * V027_SAMPLE_STEP_M).min(length_m);
+        let mut seg = 0usize;
+        while seg + 2 < cum.len() && station_m > cum[seg + 1] {
+            seg += 1;
+        }
+        let a = Vec2::new(controls[seg].0, controls[seg].1);
+        let b = Vec2::new(controls[seg + 1].0, controls[seg + 1].1);
+        let span = (cum[seg + 1] - cum[seg]).max(1e-4);
+        let t = ((station_m - cum[seg]) / span).clamp(0.0, 1.0);
+        let pos = a + (b - a) * t;
+        let dir = (b - a).normalize_or_zero();
+        stations.push(SectionStation {
+            station_m,
+            pos: Vec3::new(pos.x, level.y_m(), pos.y),
+            dir,
+            normal: Vec2::new(-dir.y, dir.x),
+        });
+    }
+    let lane_offsets = section.lane_offsets_m();
+    let lane_centres = [
+        stations
+            .iter()
+            .map(|station| station.offset(lane_offsets[0]))
+            .collect(),
+        stations
+            .iter()
+            .map(|station| station.offset(lane_offsets[1]))
+            .collect(),
+    ];
+    SectionRun {
+        edge_id,
+        level,
+        section,
+        stations,
+        length_m,
+        walk_spans_m,
+        curb_spans_m,
+        lane_centres,
+    }
+}
+
+/// A kerb return that joins a footpath edge to the next street's kerb line.
+#[derive(Clone, Debug)]
+pub struct CurbReturn {
+    pub id: &'static str,
+    pub from_surface: &'static str,
+    pub to_surface: &'static str,
+    /// Sampled arc from the stem kerb to the collector kerb.
+    pub points: Vec<Vec2>,
+    pub level: SectionLevel,
+}
+
+/// A pedestrian crossing: a walkable band across the carriageway with a
+/// dropped kerb at each end.  It is a surface with two resolved ends, not an
+/// XZ overlap of two rectangles.
+#[derive(Clone, Debug)]
+pub struct CrossingRamp {
+    pub id: &'static str,
+    pub band: [Vec2; 4],
+    pub from_surface: &'static str,
+    pub to_surface: &'static str,
+    pub level: SectionLevel,
+    pub from_curb_m: f32,
+    pub to_curb_m: f32,
+}
+
+/// Declared movement through the junction.  A plan crossing on its own is not a
+/// turn: the pair must also be at the same level.
+#[derive(Clone, Copy, Debug)]
+pub struct PermittedTurn {
+    pub from_edge: &'static str,
+    pub to_edge: &'static str,
+    pub movement: &'static str,
+}
+
+/// The one junction mouth of the slice.
+#[derive(Clone, Debug)]
+pub struct JunctionMouth {
+    pub junction_id: &'static str,
+    pub apron_id: &'static str,
+    pub level: SectionLevel,
+    pub apron: [Vec2; 4],
+    /// Number of apron surfaces authored for this intersection (must be 1).
+    pub apron_instances: usize,
+    pub curb_returns: Vec<CurbReturn>,
+    pub crossings: Vec<CrossingRamp>,
+    pub permitted_turns: Vec<PermittedTurn>,
+}
+
+impl JunctionMouth {
+    /// A turn is legal only for a declared pair **and** only at one level, so a
+    /// deck-to-street "turn" through the junction is rejected.
+    pub fn permits_turn(
+        &self,
+        from_edge: &str,
+        from_level: SectionLevel,
+        to_edge: &str,
+        to_level: SectionLevel,
+    ) -> bool {
+        from_level == to_level
+            && self
+                .permitted_turns
+                .iter()
+                .any(|turn| turn.from_edge == from_edge && turn.to_edge == to_edge)
+    }
+}
+
+/// One exported routing edge.  `status` keeps R5 and the +7 m link staged.
+#[derive(Clone, Debug)]
+pub struct RoutingEdge {
+    pub id: &'static str,
+    pub from_surface: &'static str,
+    pub to_surface: &'static str,
+    pub level: SectionLevel,
+    pub mode: &'static str,
+    pub status: &'static str,
+    pub points: Vec<Vec2>,
+}
+
+/// One far-context ground quad derived from an owned surface polygon.
+#[derive(Clone, Copy, Debug)]
+pub struct HlodGroundQuad {
+    pub surface_id: &'static str,
+    pub kind: SectionSurfaceKind,
+    pub min: Vec2,
+    pub max: Vec2,
+    pub y_top_m: f32,
+}
+
+/// The compiled slice: one sampled run per reach plus the mouth and exports.
+pub struct SliceSection {
+    pub id: &'static str,
+    pub block_id: &'static str,
+    pub chunks: [(i16, i16); 2],
+    pub collector_edge_id: &'static str,
+    pub service_edge_id: &'static str,
+    pub link_edge_id: &'static str,
+    pub junction_id: &'static str,
+    pub apron_id: &'static str,
+    pub collector: Vec<SectionRun>,
+    pub service: SectionRun,
+    pub mouth: JunctionMouth,
+    pub surfaces: Vec<SliceSurface>,
+    pub routing: Vec<RoutingEdge>,
+}
+
+impl SliceSection {
+    pub fn is_slice_chunk(&self, cx: i16, cz: i16) -> bool {
+        self.chunks.contains(&(cx, cz))
+    }
+
+    /// Surface owner at a plan position on one level (`None` outside the block).
+    pub fn surface_at(&self, x: f32, z: f32, level: SectionLevel) -> Option<&SliceSurface> {
+        let point = Vec2::new(x, z);
+        self.surfaces
+            .iter()
+            .find(|surface| surface.level == level && surface.contains(point))
+    }
+
+    /// Level-aware conflict: a height band is claimed when any owned street
+    /// surface sits within [`SURFACE_LEVEL_TOLERANCE_M`] of it.
+    pub fn claims_at(&self, x: f32, z: f32, y_m: f32) -> Option<&SliceSurface> {
+        let point = Vec2::new(x, z);
+        self.surfaces.iter().find(|surface| {
+            surface.kind.is_street()
+                && (surface.level_y_m - y_m).abs() <= SURFACE_LEVEL_TOLERANCE_M
+                && surface.contains(point)
+        })
+    }
+
+    /// The minimap polyline is the sampled collector centreline, in order.
+    pub fn minimap_polyline(&self) -> Vec<Vec2> {
+        let mut out = Vec::new();
+        for run in &self.collector {
+            for station in &run.stations {
+                if out
+                    .last()
+                    .is_none_or(|last: &Vec2| last.distance(station.plan()) > 0.05)
+                {
+                    out.push(station.plan());
+                }
+            }
+        }
+        out
+    }
+
+    /// Far-context ground for one chunk, derived from the owned surfaces.
+    /// Residual terrain is deliberately left to the eternal ground plate.
+    pub fn hlod_ground(&self, cx: i16, cz: i16) -> Option<Vec<HlodGroundQuad>> {
+        if !self.is_slice_chunk(cx, cz) {
+            return None;
+        }
+        let mut out = Vec::new();
+        for surface in &self.surfaces {
+            if !surface.kind.is_street() {
+                continue;
+            }
+            let Some(rect) = surface.clipped_to_chunk(cx, cz) else {
+                continue;
+            };
+            out.push(HlodGroundQuad {
+                surface_id: surface.id,
+                kind: surface.kind,
+                min: Vec2::new(rect[0], rect[1]),
+                max: Vec2::new(rect[2], rect[3]),
+                y_top_m: surface.level_y_m + V027_HLOD_GROUND_LIFT_M,
+            });
+        }
+        Some(out)
+    }
+
+    /// True when a parcel apron would cover street space of this slice on the
+    /// same level, so the parcel must not paint an apron there.
+    pub fn apron_is_clipped(&self, center: Vec2, half: Vec2, yaw_rad: f32) -> bool {
+        let cx = (center.x / 128.0).floor() as i16;
+        let cz = (center.y / 128.0).floor() as i16;
+        if !self.is_slice_chunk(cx, cz) {
+            return false;
+        }
+        self.surfaces
+            .iter()
+            .filter(|surface| surface.kind.is_street() && surface.level == SectionLevel::Ground)
+            .any(|surface| obb_meets_rect(center, half, yaw_rad, surface.min(), surface.max()))
+    }
+
+    /// Every sampled surface, in one export.
+    pub fn qa_json(&self) -> String {
+        use serde_json::json;
+        let q = |v: f32| ((v as f64) * 1000.0).round() / 1000.0;
+        let point = |p: &Vec2| json!([q(p.x), q(p.y)]);
+        let run_json = |run: &SectionRun| {
+            json!({
+                "edge_id": run.edge_id,
+                "level": run.level.label(),
+                "level_y_m": q(run.level.y_m()),
+                "sample_step_m": q(V027_SAMPLE_STEP_M),
+                "length_m": q(run.length_m),
+                "cross_section": {
+                    "carriageway_half_m": q(run.section.carriageway_half_m),
+                    "curb_width_m": q(run.section.curb_width_m),
+                    "curb_height_m": q(run.section.curb_height_m),
+                    "walk_left_m": q(run.section.walk_left_m),
+                    "walk_right_m": q(run.section.walk_right_m),
+                    "lane_offsets_m": run.section.lane_offsets_m().map(q),
+                },
+                "stations": run.stations.iter().map(|s| json!([
+                    q(s.station_m), q(s.pos.x), q(s.pos.y), q(s.pos.z)
+                ])).collect::<Vec<_>>(),
+                "lane_centres": run.lane_centres.iter()
+                    .map(|lane| lane.iter().map(point).collect::<Vec<_>>())
+                    .collect::<Vec<_>>(),
+                "carriageway_envelope": run.carriageway_polygon().iter().map(point).collect::<Vec<_>>(),
+                "walk_spans_m": run.walk_spans_m,
+                "curb_spans_m": run.curb_spans_m,
+            })
+        };
+        let surfaces: Vec<_> = self
+            .surfaces
+            .iter()
+            .map(|surface| {
+                json!({
+                    "id": surface.id,
+                    "kind": surface.kind.label(),
+                    "material_family": surface.kind.material_family(),
+                    "level": surface.level.label(),
+                    "level_y_m": q(surface.level_y_m),
+                    "rect_xz": surface.rect.map(q),
+                })
+            })
+            .collect();
+        let mouth = &self.mouth;
+        json!({
+            "doc": "v027_slice_section_qa",
+            "schema_version": 1,
+            "slice": {
+                "id": self.id,
+                "block_id": self.block_id,
+                "chunks": self.chunks.iter().map(|(cx, cz)| json!([cx, cz])).collect::<Vec<_>>(),
+                "collector_edge_id": self.collector_edge_id,
+                "service_edge_id": self.service_edge_id,
+                "link_edge_id": self.link_edge_id,
+                "junction_id": self.junction_id,
+                "apron_id": self.apron_id,
+            },
+            "collector": self.collector.iter().map(&run_json).collect::<Vec<_>>(),
+            "service": run_json(&self.service),
+            "junction": {
+                "junction_id": mouth.junction_id,
+                "apron_id": mouth.apron_id,
+                "level": mouth.level.label(),
+                "apron_polygon": mouth.apron.iter().map(point).collect::<Vec<_>>(),
+                "apron_instances": mouth.apron_instances,
+                "curb_returns": mouth.curb_returns.iter().map(|ret| json!({
+                    "id": ret.id,
+                    "from_surface": ret.from_surface,
+                    "to_surface": ret.to_surface,
+                    "level": ret.level.label(),
+                    "points": ret.points.iter().map(point).collect::<Vec<_>>(),
+                })).collect::<Vec<_>>(),
+                "crossings": mouth.crossings.iter().map(|crossing| json!({
+                    "id": crossing.id,
+                    "from_surface": crossing.from_surface,
+                    "to_surface": crossing.to_surface,
+                    "level": crossing.level.label(),
+                    "band": crossing.band.iter().map(point).collect::<Vec<_>>(),
+                    "from_curb_m": q(crossing.from_curb_m),
+                    "to_curb_m": q(crossing.to_curb_m),
+                })).collect::<Vec<_>>(),
+                "permitted_turns": mouth.permitted_turns.iter().map(|turn| json!({
+                    "from_edge": turn.from_edge,
+                    "to_edge": turn.to_edge,
+                    "movement": turn.movement,
+                })).collect::<Vec<_>>(),
+            },
+            "surfaces": surfaces,
+            "minimap_polyline": self.minimap_polyline().iter().map(point).collect::<Vec<_>>(),
+            "routing_edges": self.routing.iter().map(|edge| json!({
+                "id": edge.id,
+                "from_surface": edge.from_surface,
+                "to_surface": edge.to_surface,
+                "level": edge.level.label(),
+                "mode": edge.mode,
+                "status": edge.status,
+                "points": edge.points.iter().map(point).collect::<Vec<_>>(),
+            })).collect::<Vec<_>>(),
+            "hlod_ground": self.chunks.iter().map(|(cx, cz)| json!({
+                "chunk": [cx, cz],
+                "quads": self.hlod_ground(*cx, *cz).unwrap_or_default().iter().map(|quad| json!({
+                    "surface_id": quad.surface_id,
+                    "kind": quad.kind.label(),
+                    "min": point(&quad.min),
+                    "max": point(&quad.max),
+                    "y_top_m": q(quad.y_top_m),
+                })).collect::<Vec<_>>(),
+            })).collect::<Vec<_>>(),
+        })
+        .to_string()
+    }
+}
+
+/// 2D separating-axis test between an oriented box and an axis-aligned rect.
+fn obb_meets_rect(center: Vec2, half: Vec2, yaw_rad: f32, min: Vec2, max: Vec2) -> bool {
+    let (sin, cos) = yaw_rad.sin_cos();
+    let u = Vec2::new(cos, sin);
+    let v = Vec2::new(-sin, cos);
+    for axis in [Vec2::X, Vec2::Y, u, v] {
+        let projected = center.dot(axis);
+        let radius = half.x * u.dot(axis).abs() + half.y * v.dot(axis).abs();
+        let a = min.dot(axis);
+        let b = max.dot(axis);
+        let (lo, hi) = if a <= b { (a, b) } else { (b, a) };
+        if projected + radius < lo || projected - radius > hi {
+            return false;
+        }
+    }
+    true
+}
+
+/// Builds the one compiled slice.  Kept behind a `OnceLock` so every consumer
+/// (mesh, ownership, HLOD, routing, QA) reads the same sampled run.
+fn build_slice_section() -> SliceSection {
+    // Collector, west reach: 7 m carriageway, 1 m granite kerb, 5 m walk on the
+    // junction side and 4 m on the outer side.
+    let west_section = CrossSection {
+        carriageway_half_m: 3.5,
+        curb_width_m: 1.0,
+        curb_height_m: CURB_HEIGHT_M,
+        walk_left_m: 5.0,
+        walk_right_m: 4.0,
+    };
+    // South reach: same carriageway, the junction-side walk narrows to 3 m.
+    let south_section = CrossSection {
+        carriageway_half_m: 3.5,
+        curb_width_m: 1.0,
+        curb_height_m: CURB_HEIGHT_M,
+        walk_left_m: 4.0,
+        walk_right_m: 3.0,
+    };
+    // Service street: 6 m carriageway; the north walk belongs to the collector,
+    // so only the 2 m workshop-side walk is emitted here.
+    let service_section = CrossSection {
+        carriageway_half_m: 3.0,
+        curb_width_m: 0.0,
+        curb_height_m: 0.0,
+        walk_left_m: 2.0,
+        walk_right_m: 0.0,
+    };
+    let collector = vec![
+        sample_section_run(
+            V027_COLLECTOR_EDGE_ID,
+            SectionLevel::Ground,
+            west_section,
+            &[(600.0, 148.5), (649.0, 148.5)],
+            [[0.0, 40.0], [0.0, 49.0]],
+            [[0.0, 49.0], [0.0, 49.0]],
+        ),
+        sample_section_run(
+            V027_COLLECTOR_EDGE_ID,
+            SectionLevel::Ground,
+            south_section,
+            &[(652.5, 144.0), (652.5, 208.0)],
+            [[20.0, 64.0], [0.0, 64.0]],
+            [[20.0, 64.0], [0.0, 64.0]],
+        ),
+    ];
+    let service = sample_section_run(
+        V027_SERVICE_EDGE_ID,
+        SectionLevel::Ground,
+        service_section,
+        &[(600.0, 161.0), (640.0, 161.0)],
+        [[0.0, 40.0], [0.0, 0.0]],
+        [[0.0, 0.0], [0.0, 0.0]],
+    );
+    let surfaces = slice_surfaces();
+    // The mouth reports how many apron surfaces the block authored; the test
+    // pins this at one so a second kerb pair can never be added silently.
+    let apron_instances = surfaces
+        .iter()
+        .filter(|surface| {
+            surface.kind == SectionSurfaceKind::Carriageway && surface.id.contains("apron")
+        })
+        .count();
+    let mouth = JunctionMouth {
+        junction_id: V027_JUNCTION_ID,
+        apron_id: V027_APRON_ID,
+        level: SectionLevel::Ground,
+        apron: [
+            Vec2::new(640.0, 153.0),
+            Vec2::new(649.0, 153.0),
+            Vec2::new(649.0, 164.0),
+            Vec2::new(640.0, 164.0),
+        ],
+        apron_instances,
+        curb_returns: vec![
+            CurbReturn {
+                id: "hk026:curb_return:wan_chai:r5_service_north",
+                from_surface: "hk026:surface:wan_chai:sidewalk_south",
+                to_surface: "hk026:surface:wan_chai:curb_south",
+                points: quadratic_arc(
+                    Vec2::new(640.0, 158.0),
+                    Vec2::new(648.5, 158.0),
+                    Vec2::new(649.0, 153.0),
+                    6,
+                ),
+                level: SectionLevel::Ground,
+            },
+            CurbReturn {
+                id: "hk026:curb_return:wan_chai:r5_service_south",
+                from_surface: "hk026:surface:wan_chai:sidewalk_workshop_front",
+                to_surface: "hk026:surface:wan_chai:sidewalk_west_vertical",
+                points: quadratic_arc(
+                    Vec2::new(640.0, 164.0),
+                    Vec2::new(642.0, 164.6),
+                    Vec2::new(644.0, 164.0),
+                    4,
+                ),
+                level: SectionLevel::Ground,
+            },
+        ],
+        crossings: vec![CrossingRamp {
+            id: "hk026:crossing:wan_chai:r5_service_east",
+            band: [
+                Vec2::new(633.0, 158.0),
+                Vec2::new(637.0, 158.0),
+                Vec2::new(637.0, 164.0),
+                Vec2::new(633.0, 164.0),
+            ],
+            from_surface: "hk026:surface:wan_chai:sidewalk_south",
+            to_surface: "hk026:surface:wan_chai:sidewalk_workshop_front",
+            level: SectionLevel::Ground,
+            from_curb_m: DROPPED_CURB_M,
+            to_curb_m: DROPPED_CURB_M,
+        }],
+        permitted_turns: vec![
+            PermittedTurn {
+                from_edge: V027_COLLECTOR_EDGE_ID,
+                to_edge: V027_SERVICE_EDGE_ID,
+                movement: "right",
+            },
+            PermittedTurn {
+                from_edge: V027_SERVICE_EDGE_ID,
+                to_edge: V027_COLLECTOR_EDGE_ID,
+                movement: "right",
+            },
+        ],
+    };
+    let routing = vec![
+        RoutingEdge {
+            id: "road:hk026:edge:R5#slice_west",
+            from_surface: "hk026:surface:wan_chai:carriageway_r5_west",
+            to_surface: "hk026:surface:wan_chai:junction_apron_r5_service",
+            level: SectionLevel::Ground,
+            mode: "road",
+            status: "staged",
+            points: collector[0]
+                .stations
+                .iter()
+                .map(SectionStation::plan)
+                .collect(),
+        },
+        RoutingEdge {
+            id: "road:hk026:edge:R5#slice_south",
+            from_surface: "hk026:surface:wan_chai:junction_apron_r5_service",
+            to_surface: "hk026:surface:wan_chai:carriageway_r5_east",
+            level: SectionLevel::Ground,
+            mode: "road",
+            status: "staged",
+            points: collector[1]
+                .stations
+                .iter()
+                .map(SectionStation::plan)
+                .collect(),
+        },
+        RoutingEdge {
+            id: "road:hk026:edge:wan_chai:service_lane_east",
+            from_surface: "hk026:surface:wan_chai:service_lane_east",
+            to_surface: "hk026:surface:wan_chai:junction_apron_r5_service",
+            level: SectionLevel::Ground,
+            mode: "service",
+            status: "slice_owned",
+            points: service.stations.iter().map(SectionStation::plan).collect(),
+        },
+        RoutingEdge {
+            id: "walk:hk026:crossing:wan_chai:r5_service_east",
+            from_surface: "hk026:surface:wan_chai:sidewalk_south",
+            to_surface: "hk026:surface:wan_chai:sidewalk_workshop_front",
+            level: SectionLevel::Ground,
+            mode: "walk",
+            status: "slice_owned",
+            points: vec![Vec2::new(635.0, 158.0), Vec2::new(635.0, 164.0)],
+        },
+        RoutingEdge {
+            id: "walk:hk026:edge:wan_chai:valley_link",
+            from_surface: "hk026:surface:wan_chai:upper_sidewalk_west",
+            to_surface: "hk026:surface:wan_chai:upper_sidewalk_east",
+            level: SectionLevel::Terrace,
+            mode: "walk",
+            status: "staged",
+            points: vec![Vec2::new(620.0, 162.0), Vec2::new(648.0, 162.0)],
+        },
+    ];
+    SliceSection {
+        id: V027_SLICE_ID,
+        block_id: "hk026:block:wan_chai:r5_service_east",
+        chunks: V027_SLICE_CHUNKS,
+        collector_edge_id: V027_COLLECTOR_EDGE_ID,
+        service_edge_id: V027_SERVICE_EDGE_ID,
+        link_edge_id: V027_LINK_EDGE_ID,
+        junction_id: V027_JUNCTION_ID,
+        apron_id: V027_APRON_ID,
+        collector,
+        service,
+        mouth,
+        surfaces,
+        routing,
+    }
+}
+
+fn quadratic_arc(a: Vec2, control: Vec2, b: Vec2, segments: usize) -> Vec<Vec2> {
+    (0..=segments)
+        .map(|index| {
+            let t = index as f32 / segments as f32;
+            let one = 1.0 - t;
+            a * (one * one) + control * (2.0 * one * t) + b * (t * t)
+        })
+        .collect()
+}
+
+/// The 31 owned surfaces of the slice block.
+///
+/// Mirrors the Wave 0 contract row for row (id, kind, level, level height,
+/// plan rectangle).  W0's JSON remains the canonical document; a build that
+/// loads it will replace this table rather than re-deriving it.
+fn slice_surfaces() -> Vec<SliceSurface> {
+    vec![
+        SliceSurface {
+            id: "hk026:surface:wan_chai:carriageway_r5_east",
+            kind: SectionSurfaceKind::Carriageway,
+            level: SectionLevel::Ground,
+            level_y_m: 0.10,
+            rect: [649.0, 144.0, 656.0, 208.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:carriageway_r5_west",
+            kind: SectionSurfaceKind::Carriageway,
+            level: SectionLevel::Ground,
+            level_y_m: 0.10,
+            rect: [600.0, 145.0, 649.0, 152.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:curb_east_vertical",
+            kind: SectionSurfaceKind::CurbFace,
+            level: SectionLevel::Ground,
+            level_y_m: 0.10,
+            rect: [656.0, 144.0, 657.0, 208.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:curb_north",
+            kind: SectionSurfaceKind::CurbFace,
+            level: SectionLevel::Ground,
+            level_y_m: 0.10,
+            rect: [600.0, 144.0, 649.0, 145.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:curb_south",
+            kind: SectionSurfaceKind::CurbFace,
+            level: SectionLevel::Ground,
+            level_y_m: 0.10,
+            rect: [600.0, 152.0, 649.0, 153.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:curb_west_vertical",
+            kind: SectionSurfaceKind::CurbFace,
+            level: SectionLevel::Ground,
+            level_y_m: 0.10,
+            rect: [648.0, 164.0, 649.0, 208.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:junction_apron_r5_service",
+            kind: SectionSurfaceKind::Carriageway,
+            level: SectionLevel::Ground,
+            level_y_m: 0.10,
+            rect: [640.0, 153.0, 649.0, 164.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:megablock_north_residual",
+            kind: SectionSurfaceKind::ResidualTerrain,
+            level: SectionLevel::Ground,
+            level_y_m: 0.10,
+            rect: [600.0, 128.0, 664.0, 138.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:megablock_north_residual_e",
+            kind: SectionSurfaceKind::ResidualTerrain,
+            level: SectionLevel::Ground,
+            level_y_m: 0.10,
+            rect: [633.0, 138.0, 664.0, 140.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:megablock_north_residual_w",
+            kind: SectionSurfaceKind::ResidualTerrain,
+            level: SectionLevel::Ground,
+            level_y_m: 0.10,
+            rect: [600.0, 138.0, 627.0, 140.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:megablock_north_threshold",
+            kind: SectionSurfaceKind::Threshold,
+            level: SectionLevel::Ground,
+            level_y_m: 0.10,
+            rect: [627.0, 138.0, 633.0, 140.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:residual_east",
+            kind: SectionSurfaceKind::ResidualTerrain,
+            level: SectionLevel::Ground,
+            level_y_m: 0.10,
+            rect: [660.0, 144.0, 688.0, 208.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:residual_north_east",
+            kind: SectionSurfaceKind::ResidualTerrain,
+            level: SectionLevel::Ground,
+            level_y_m: 0.10,
+            rect: [664.0, 128.0, 688.0, 144.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:residual_south",
+            kind: SectionSurfaceKind::ResidualTerrain,
+            level: SectionLevel::Ground,
+            level_y_m: 0.10,
+            rect: [600.0, 196.0, 640.0, 208.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:residual_west_gap",
+            kind: SectionSurfaceKind::ResidualTerrain,
+            level: SectionLevel::Ground,
+            level_y_m: 0.10,
+            rect: [640.0, 164.0, 644.0, 208.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:service_lane_east",
+            kind: SectionSurfaceKind::Carriageway,
+            level: SectionLevel::Ground,
+            level_y_m: 0.10,
+            rect: [600.0, 158.0, 640.0, 164.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:sidewalk_east_vertical",
+            kind: SectionSurfaceKind::Sidewalk,
+            level: SectionLevel::Ground,
+            level_y_m: 0.10,
+            rect: [657.0, 144.0, 660.0, 208.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:sidewalk_north",
+            kind: SectionSurfaceKind::Sidewalk,
+            level: SectionLevel::Ground,
+            level_y_m: 0.10,
+            rect: [600.0, 140.0, 664.0, 144.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:sidewalk_south",
+            kind: SectionSurfaceKind::Sidewalk,
+            level: SectionLevel::Ground,
+            level_y_m: 0.10,
+            rect: [600.0, 153.0, 640.0, 158.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:sidewalk_west_vertical",
+            kind: SectionSurfaceKind::Sidewalk,
+            level: SectionLevel::Ground,
+            level_y_m: 0.10,
+            rect: [644.0, 164.0, 648.0, 208.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:sidewalk_workshop_front",
+            kind: SectionSurfaceKind::Sidewalk,
+            level: SectionLevel::Ground,
+            level_y_m: 0.10,
+            rect: [600.0, 164.0, 640.0, 166.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:upper_sidewalk_east",
+            kind: SectionSurfaceKind::Sidewalk,
+            level: SectionLevel::Terrace,
+            level_y_m: 7.00,
+            rect: [648.0, 160.0, 656.0, 164.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:upper_sidewalk_west",
+            kind: SectionSurfaceKind::Sidewalk,
+            level: SectionLevel::Terrace,
+            level_y_m: 7.00,
+            rect: [620.0, 160.0, 646.0, 164.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:upper_threshold_east",
+            kind: SectionSurfaceKind::Threshold,
+            level: SectionLevel::Terrace,
+            level_y_m: 7.00,
+            rect: [646.0, 160.0, 648.0, 164.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:valley_edge_open_space",
+            kind: SectionSurfaceKind::PublicOpenSpace,
+            level: SectionLevel::Ground,
+            level_y_m: 0.10,
+            rect: [592.0, 128.0, 600.0, 208.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:workshop_ground_threshold",
+            kind: SectionSurfaceKind::Threshold,
+            level: SectionLevel::Ground,
+            level_y_m: 0.10,
+            rect: [617.0, 166.0, 623.0, 168.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:workshop_residual_north",
+            kind: SectionSurfaceKind::ResidualTerrain,
+            level: SectionLevel::Ground,
+            level_y_m: 0.10,
+            rect: [600.0, 168.0, 640.0, 186.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:workshop_residual_se",
+            kind: SectionSurfaceKind::ResidualTerrain,
+            level: SectionLevel::Ground,
+            level_y_m: 0.10,
+            rect: [610.0, 186.0, 640.0, 196.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:workshop_residual_threshold_e",
+            kind: SectionSurfaceKind::ResidualTerrain,
+            level: SectionLevel::Ground,
+            level_y_m: 0.10,
+            rect: [623.0, 166.0, 640.0, 168.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:workshop_residual_threshold_w",
+            kind: SectionSurfaceKind::ResidualTerrain,
+            level: SectionLevel::Ground,
+            level_y_m: 0.10,
+            rect: [600.0, 166.0, 617.0, 168.0],
+        },
+        SliceSurface {
+            id: "hk026:surface:wan_chai:workshop_service_yard",
+            kind: SectionSurfaceKind::ServiceYard,
+            level: SectionLevel::Ground,
+            level_y_m: 0.10,
+            rect: [600.0, 186.0, 610.0, 196.0],
+        },
+    ]
+}
+
+/// The compiled slice (built once).
+pub fn v027_slice() -> &'static SliceSection {
+    static SLICE: std::sync::OnceLock<SliceSection> = std::sync::OnceLock::new();
+    SLICE.get_or_init(build_slice_section)
+}
+
+/// Meshes generated from the one sampled run: carriageway, footpaths, kerbs,
+/// one junction apron and the crossing.  Staged: W0 adds these to the road draw
+/// group when it retires the per-lane ribbons inside the slice envelope.
+pub fn v027_slice_meshes() -> StreetMeshes {
+    let slice = v027_slice();
+    let mut asphalt = MeshAcc::default();
+    let mut paving = MeshAcc::default();
+    let mut curb = MeshAcc::default();
+    for run in slice
+        .collector
+        .iter()
+        .chain(std::iter::once(&slice.service))
+    {
+        let y = run.level.y_m() + 0.001;
+        for pair in run.stations.windows(2) {
+            let (a, b) = (pair[0], pair[1]);
+            emit_section_band(
+                &mut asphalt,
+                a,
+                b,
+                -run.section.carriageway_half_m,
+                run.section.carriageway_half_m,
+                y,
+                y,
+                6.0,
+            );
+            for side in 0..2 {
+                if !run.span_contains(&run.walk_spans_m, side, a.station_m)
+                    || !run.span_contains(&run.walk_spans_m, side, b.station_m)
+                {
+                    continue;
+                }
+                let sign = if side == 0 { 1.0 } else { -1.0 };
+                let inner = run.section.walk_inner_offset_m(side) * sign;
+                let outer = run.section.walk_outer_offset_m(side) * sign;
+                let top = y + run.section.curb_height_m;
+                emit_section_band(&mut paving, a, b, inner, outer, top, top, 3.0);
+            }
+            for side in 0..2 {
+                if !run.span_contains(&run.curb_spans_m, side, a.station_m)
+                    || !run.span_contains(&run.curb_spans_m, side, b.station_m)
+                    || run.section.curb_width_m <= 0.0
+                {
+                    continue;
+                }
+                let sign = if side == 0 { 1.0 } else { -1.0 };
+                let inner = run.section.carriageway_half_m * sign;
+                let outer = run.section.walk_inner_offset_m(side) * sign;
+                let top = y + run.section.curb_height_m;
+                emit_section_band(&mut curb, a, b, inner, outer, top, top, 2.0);
+                let face = [
+                    a.offset_at(inner, y),
+                    b.offset_at(inner, y),
+                    b.offset_at(inner, top),
+                    a.offset_at(inner, top),
+                ];
+                curb.quad(
+                    face,
+                    [
+                        Vec2::new(a.station_m / 2.0, 0.0),
+                        Vec2::new(b.station_m / 2.0, 0.0),
+                        Vec2::new(b.station_m / 2.0, run.section.curb_height_m),
+                        Vec2::new(a.station_m / 2.0, run.section.curb_height_m),
+                    ],
+                    Vec3::new(
+                        -run.stations[0].normal.x * sign,
+                        0.0,
+                        -run.stations[0].normal.y * sign,
+                    ),
+                );
+            }
+        }
+    }
+    // Junction apron: triangulated exactly once from the mouth polygon.
+    let apron = slice.mouth.apron;
+    let apron_y = slice.mouth.level.y_m() + 0.001;
+    asphalt.quad(
+        [
+            Vec3::new(apron[0].x, apron_y, apron[0].y),
+            Vec3::new(apron[1].x, apron_y, apron[1].y),
+            Vec3::new(apron[2].x, apron_y, apron[2].y),
+            Vec3::new(apron[3].x, apron_y, apron[3].y),
+        ],
+        [
+            Vec2::new(apron[0].x / 6.0, apron[0].y / 6.0),
+            Vec2::new(apron[1].x / 6.0, apron[1].y / 6.0),
+            Vec2::new(apron[2].x / 6.0, apron[2].y / 6.0),
+            Vec2::new(apron[3].x / 6.0, apron[3].y / 6.0),
+        ],
+        Vec3::Y,
+    );
+    // Curb returns are kerb-top strips at walk height.
+    let return_y = slice.mouth.level.y_m() + CURB_HEIGHT_M + 0.001;
+    for ret in &slice.mouth.curb_returns {
+        emit_polyline_strip(&mut curb, &ret.points, 0.5, return_y, 2.0);
+    }
+    // The crossing is a dropped-kerb paving band at road level.
+    for crossing in &slice.mouth.crossings {
+        let band = crossing.band;
+        let y = slice.mouth.level.y_m() + DROPPED_CURB_M + 0.001;
+        paving.quad(
+            [
+                Vec3::new(band[0].x, y, band[0].y),
+                Vec3::new(band[1].x, y, band[1].y),
+                Vec3::new(band[2].x, y, band[2].y),
+                Vec3::new(band[3].x, y, band[3].y),
+            ],
+            [
+                Vec2::new(band[0].x / 3.0, band[0].y / 3.0),
+                Vec2::new(band[1].x / 3.0, band[1].y / 3.0),
+                Vec2::new(band[2].x / 3.0, band[2].y / 3.0),
+                Vec2::new(band[3].x / 3.0, band[3].y / 3.0),
+            ],
+            Vec3::Y,
+        );
+    }
+    StreetMeshes {
+        asphalt: asphalt.into_mesh(),
+        paving: paving.into_mesh(),
+        curb: curb.into_mesh(),
+        bridge: CpuMesh {
+            verts: Vec::new(),
+            indices: Vec::new(),
+        },
+    }
+}
+
+fn emit_section_band(
+    acc: &mut MeshAcc,
+    a: SectionStation,
+    b: SectionStation,
+    inner: f32,
+    outer: f32,
+    y_a: f32,
+    y_b: f32,
+    uv_scale: f32,
+) {
+    acc.quad(
+        [
+            a.offset_at(inner, y_a),
+            b.offset_at(inner, y_b),
+            b.offset_at(outer, y_b),
+            a.offset_at(outer, y_a),
+        ],
+        [
+            Vec2::new(a.station_m / uv_scale, inner / uv_scale),
+            Vec2::new(b.station_m / uv_scale, inner / uv_scale),
+            Vec2::new(b.station_m / uv_scale, outer / uv_scale),
+            Vec2::new(a.station_m / uv_scale, outer / uv_scale),
+        ],
+        Vec3::Y,
+    );
+}
+
+fn emit_polyline_strip(acc: &mut MeshAcc, points: &[Vec2], half: f32, y: f32, uv_scale: f32) {
+    for pair in points.windows(2) {
+        let dir = (pair[1] - pair[0]).normalize_or_zero();
+        let normal = Vec2::new(-dir.y, dir.x);
+        let a = pair[0];
+        let b = pair[1];
+        acc.quad(
+            [
+                Vec3::new(a.x + normal.x * half, y, a.y + normal.y * half),
+                Vec3::new(b.x + normal.x * half, y, b.y + normal.y * half),
+                Vec3::new(b.x - normal.x * half, y, b.y - normal.y * half),
+                Vec3::new(a.x - normal.x * half, y, a.y - normal.y * half),
+            ],
+            [
+                Vec2::new(0.0, 0.0),
+                Vec2::new(a.distance(b) / uv_scale, 0.0),
+                Vec2::new(a.distance(b) / uv_scale, 1.0),
+                Vec2::new(0.0, 1.0),
+            ],
+            Vec3::Y,
+        );
+    }
+}
+
+#[cfg(test)]
+mod v027_section_tests {
+    use super::*;
+
+    fn upward_triangles(mesh: &CpuMesh) -> Vec<[Vec3; 3]> {
+        mesh.indices
+            .chunks_exact(3)
+            .filter_map(|tri| {
+                let p = [
+                    Vec3::from(mesh.verts[tri[0] as usize].pos),
+                    Vec3::from(mesh.verts[tri[1] as usize].pos),
+                    Vec3::from(mesh.verts[tri[2] as usize].pos),
+                ];
+                let cross = (p[1] - p[0]).cross(p[2] - p[0]);
+                // Generated ground quads wind either way depending on the run
+                // direction; both windings are horizontal surfaces.
+                (cross.y.abs() > 1e-6).then_some(p)
+            })
+            .collect()
+    }
+
+    fn covers(quad: [Vec3; 3], x: f32, z: f32) -> bool {
+        let a = Vec2::new(quad[0].x, quad[0].z);
+        let b = Vec2::new(quad[1].x, quad[1].z);
+        let c = Vec2::new(quad[2].x, quad[2].z);
+        let v0 = c - a;
+        let v1 = b - a;
+        let v2 = Vec2::new(x, z) - a;
+        let den = v0.x * v1.y - v1.x * v0.y;
+        if den.abs() < 1e-9 {
+            return false;
+        }
+        let u = (v2.x * v1.y - v1.x * v2.y) / den;
+        let v = (v0.x * v2.y - v2.x * v0.y) / den;
+        u >= -0.02 && v >= -0.02 && u + v <= 1.02
+    }
+
+    #[test]
+    fn slice_contract_has_one_owner_per_same_level_cell_and_one_apron() {
+        let slice = v027_slice();
+        assert_eq!(slice.surfaces.len(), 31, "published surface rows");
+        let ids: std::collections::HashSet<_> =
+            slice.surfaces.iter().map(|surface| surface.id).collect();
+        assert_eq!(ids.len(), 31, "surface ids are unique");
+        let kinds: std::collections::HashSet<_> =
+            slice.surfaces.iter().map(|surface| surface.kind).collect();
+        assert_eq!(kinds.len(), 7, "all seven kinds are represented");
+        for kind in SectionSurfaceKind::ALL {
+            assert!(
+                slice.surfaces.iter().any(|surface| surface.kind == kind),
+                "{} has no surface row",
+                kind.label()
+            );
+        }
+        // One apron for the intersection, no second kerb pair dressed as one.
+        assert_eq!(slice.mouth.apron_instances, 1);
+        assert_eq!(
+            slice
+                .surfaces
+                .iter()
+                .filter(|surface| surface.id.contains("apron"))
+                .count(),
+            1
+        );
+        // Same level may not have two exposed owners; a different level may.
+        let street: Vec<_> = slice
+            .surfaces
+            .iter()
+            .filter(|surface| surface.kind.is_street())
+            .collect();
+        for (index, a) in street.iter().enumerate() {
+            for b in street.iter().skip(index + 1) {
+                if a.level != b.level {
+                    continue;
+                }
+                let overlap_x = a.max().x.min(b.max().x) - a.min().x.max(b.min().x);
+                let overlap_z = a.max().y.min(b.max().y) - a.min().y.max(b.min().y);
+                assert!(
+                    overlap_x <= 1e-4 || overlap_z <= 1e-4,
+                    "{} and {} share level {} plan cells",
+                    a.id,
+                    b.id,
+                    a.level.label()
+                );
+            }
+        }
+        // The +7 m deck and the service street do overlap in plan.
+        let ground = slice
+            .surface_at(646.0, 162.0, SectionLevel::Ground)
+            .expect("ground owner under the deck");
+        let terrace = slice
+            .surface_at(646.0, 162.0, SectionLevel::Terrace)
+            .expect("terrace owner over the street");
+        assert_eq!(ground.kind, SectionSurfaceKind::Carriageway);
+        assert_eq!(terrace.kind, SectionSurfaceKind::Sidewalk);
+        assert_ne!(ground.level, terrace.level);
+    }
+
+    #[test]
+    fn lane_centres_sit_on_the_supported_carriageway() {
+        let slice = v027_slice();
+        let meshes = v027_slice_meshes();
+        let asphalt = upward_triangles(&meshes.asphalt);
+        let mut checked = 0usize;
+        for run in slice
+            .collector
+            .iter()
+            .chain(std::iter::once(&slice.service))
+        {
+            for lane in &run.lane_centres {
+                for point in lane {
+                    let owner = slice
+                        .surface_at(point.x, point.y, SectionLevel::Ground)
+                        .unwrap_or_else(|| {
+                            panic!("{} lane centre {point:?} has no surface", run.edge_id)
+                        });
+                    assert_eq!(
+                        owner.kind,
+                        SectionSurfaceKind::Carriageway,
+                        "{} lane centre {point:?} is owned by {}",
+                        run.edge_id,
+                        owner.id
+                    );
+                    let claimed = slice
+                        .claims_at(point.x, point.y, run.level.y_m())
+                        .expect("lane centre has a same-level street owner");
+                    assert!(claimed.kind.is_street());
+                    assert!(
+                        asphalt.iter().any(|tri| covers(*tri, point.x, point.y)),
+                        "{} lane centre {point:?} is not on a generated carriageway triangle",
+                        run.edge_id
+                    );
+                    checked += 1;
+                }
+            }
+        }
+        assert!(checked > 200, "checked only {checked} lane centre samples");
+    }
+
+    #[test]
+    fn crossing_is_a_complete_supported_walk_not_an_xz_intersection() {
+        let slice = v027_slice();
+        assert_eq!(slice.mouth.crossings.len(), 1, "one crossing at the mouth");
+        let crossing = &slice.mouth.crossings[0];
+        // Both ends resolve to a named footpath at the crossing's level.
+        let from = slice
+            .surfaces
+            .iter()
+            .find(|surface| surface.id == crossing.from_surface)
+            .expect("crossing start surface");
+        let to = slice
+            .surfaces
+            .iter()
+            .find(|surface| surface.id == crossing.to_surface)
+            .expect("crossing end surface");
+        assert_eq!(from.kind, SectionSurfaceKind::Sidewalk);
+        assert_eq!(to.kind, SectionSurfaceKind::Sidewalk);
+        assert_eq!(from.level, crossing.level);
+        assert_eq!(to.level, crossing.level);
+        // Dropped kerbs on both ends, not a 0.12 m step into a carriageway.
+        assert!((crossing.from_curb_m - DROPPED_CURB_M).abs() < 1e-6);
+        assert!((crossing.to_curb_m - DROPPED_CURB_M).abs() < 1e-6);
+        // Walking the band is supported at every sample: this is a route, not a
+        // plan overlap of two rectangles.
+        let x = 635.0;
+        let mut z = 157.5_f32;
+        while z <= 164.5 {
+            let owner = slice
+                .surface_at(x, z, SectionLevel::Ground)
+                .unwrap_or_else(|| panic!("crossing gap at z={z}"));
+            assert!(
+                matches!(
+                    owner.kind,
+                    SectionSurfaceKind::Sidewalk | SectionSurfaceKind::Carriageway
+                ),
+                "crossing sample z={z} lands on {}",
+                owner.id
+            );
+            z += 0.25;
+        }
+        let start = slice.surface_at(x, 157.5, SectionLevel::Ground).unwrap();
+        let end = slice.surface_at(x, 164.5, SectionLevel::Ground).unwrap();
+        assert_eq!(start.id, crossing.from_surface);
+        assert_eq!(end.id, crossing.to_surface);
+        // The routing graph carries the same connection at the same level.
+        let edge = slice
+            .routing
+            .iter()
+            .find(|edge| edge.id.ends_with(crossing.id))
+            .expect("crossing routing edge");
+        assert_eq!(edge.from_surface, crossing.from_surface);
+        assert_eq!(edge.to_surface, crossing.to_surface);
+        assert_eq!(edge.level, SectionLevel::Ground);
+    }
+
+    #[test]
+    fn false_cross_deck_turn_is_rejected() {
+        let mouth = &v027_slice().mouth;
+        assert!(mouth.permits_turn(
+            V027_SERVICE_EDGE_ID,
+            SectionLevel::Ground,
+            V027_COLLECTOR_EDGE_ID,
+            SectionLevel::Ground
+        ));
+        assert!(mouth.permits_turn(
+            V027_COLLECTOR_EDGE_ID,
+            SectionLevel::Ground,
+            V027_SERVICE_EDGE_ID,
+            SectionLevel::Ground
+        ));
+        // The +7.0 m link crosses the service street in plan; turning onto it
+        // from the street (or off it) is a cross-deck movement and is illegal.
+        assert!(!mouth.permits_turn(
+            V027_LINK_EDGE_ID,
+            SectionLevel::Terrace,
+            V027_SERVICE_EDGE_ID,
+            SectionLevel::Ground
+        ));
+        assert!(!mouth.permits_turn(
+            V027_SERVICE_EDGE_ID,
+            SectionLevel::Ground,
+            V027_LINK_EDGE_ID,
+            SectionLevel::Terrace
+        ));
+        // Same edge, one level up, is not a declared movement either.
+        assert!(!mouth.permits_turn(
+            V027_COLLECTOR_EDGE_ID,
+            SectionLevel::Terrace,
+            V027_SERVICE_EDGE_ID,
+            SectionLevel::Ground
+        ));
+        assert!(!mouth.permits_turn(
+            V027_COLLECTOR_EDGE_ID,
+            SectionLevel::Ground,
+            V027_COLLECTOR_EDGE_ID,
+            SectionLevel::Ground
+        ));
+    }
+
+    #[test]
+    fn junction_apron_is_triangulated_exactly_once() {
+        let slice = v027_slice();
+        let meshes = v027_slice_meshes();
+        let apron = slice.mouth.apron;
+        let inside = |p: Vec2| {
+            p.x >= 640.0 - 0.01 && p.x <= 649.0 + 0.01 && p.y >= 153.0 - 0.01 && p.y <= 164.0 + 0.01
+        };
+        let apron_tris: Vec<_> = upward_triangles(&meshes.asphalt)
+            .into_iter()
+            .filter(|tri| tri.iter().all(|p| inside(Vec2::new(p.x, p.z))))
+            .collect();
+        assert_eq!(
+            apron_tris.len(),
+            2,
+            "the apron must be one triangulated quad, found {}",
+            apron_tris.len()
+        );
+        assert_eq!(apron.len(), 4);
+        assert!(inside(apron[0]) && inside(apron[2]));
+        // The apron is counted once in the ownership table as well.
+        assert_eq!(slice.mouth.apron_instances, 1);
+        assert_eq!(slice.mouth.apron_id, V027_APRON_ID);
+    }
+
+    #[test]
+    fn minimap_and_routing_are_exported_from_the_same_sampled_run() {
+        let slice = v027_slice();
+        let polyline = slice.minimap_polyline();
+        assert!(polyline.len() > 100, "minimap polyline too short");
+        for point in &polyline {
+            let nearest = slice
+                .collector
+                .iter()
+                .flat_map(|run| run.stations.iter())
+                .map(|station| station.plan().distance(*point))
+                .fold(f32::MAX, f32::min);
+            assert!(
+                nearest <= 1.0,
+                "minimap point {point:?} is {nearest:.2} m off the sampled run"
+            );
+        }
+        let west = &slice.routing[0];
+        let south = &slice.routing[1];
+        assert_eq!(
+            west.points,
+            slice.collector[0]
+                .stations
+                .iter()
+                .map(SectionStation::plan)
+                .collect::<Vec<_>>()
+        );
+        assert_eq!(
+            south.points,
+            slice.collector[1]
+                .stations
+                .iter()
+                .map(SectionStation::plan)
+                .collect::<Vec<_>>()
+        );
+        // R5 and the +7 m link stay staged; the service street is slice-owned.
+        assert!(
+            slice
+                .routing
+                .iter()
+                .filter(|edge| edge.id.contains("R5"))
+                .all(|edge| edge.status == "staged")
+        );
+        let link = slice
+            .routing
+            .iter()
+            .find(|edge| edge.level == SectionLevel::Terrace)
+            .expect("staged terrace link");
+        assert_eq!(link.status, "staged");
+        assert_eq!(link.mode, "walk");
+    }
+
+    #[test]
+    fn same_level_walks_are_suppressed_and_cross_level_walks_survive() {
+        // Two lanes crossing at the same level keep the 2 m conflict guard.
+        let flat = [
+            LanePath {
+                points: &[Vec3::new(600.0, 0.1, 158.0), Vec3::new(620.0, 0.1, 158.0)],
+                width_m: 4.0,
+                elevated: false,
+                surface_offset_m: 0.001,
+            },
+            LanePath {
+                points: &[Vec3::new(610.0, 0.1, 148.0), Vec3::new(610.0, 0.1, 168.0)],
+                width_m: 4.0,
+                elevated: false,
+                surface_offset_m: 0.002,
+            },
+        ];
+        let flat_meshes = build_lane_meshes(&flat);
+        // A deck 7 m above the street must not suppress the street's walk.
+        let deck = [
+            LanePath {
+                points: &[Vec3::new(600.0, 0.1, 158.0), Vec3::new(620.0, 0.1, 158.0)],
+                width_m: 4.0,
+                elevated: false,
+                surface_offset_m: 0.001,
+            },
+            LanePath {
+                points: &[Vec3::new(610.0, 7.0, 158.0), Vec3::new(610.0, 7.0, 178.0)],
+                width_m: 4.0,
+                elevated: true,
+                surface_offset_m: 0.002,
+            },
+        ];
+        let deck_meshes = build_lane_meshes(&deck);
+        assert!(
+            deck_meshes.paving.verts.len() > flat_meshes.paving.verts.len(),
+            "a deck at +7 m still suppressed the street footpath: {} vs {}",
+            deck_meshes.paving.verts.len(),
+            flat_meshes.paving.verts.len()
+        );
+        assert!(
+            deck_meshes.asphalt.verts.len() == flat_meshes.asphalt.verts.len(),
+            "asphalt must not change with the level guard"
+        );
+    }
+
+    #[test]
+    fn qa_geometry_exports_one_sampled_run() {
+        let json = v027_slice().qa_json();
+        let value: serde_json::Value = serde_json::from_str(&json).expect("QA export parses");
+        assert_eq!(value["slice"]["id"], V027_SLICE_ID);
+        assert_eq!(value["surfaces"].as_array().unwrap().len(), 31);
+        assert_eq!(value["junction"]["apron_instances"], 1);
+        assert_eq!(value["collector"].as_array().unwrap().len(), 2);
+        assert!(value["minimap_polyline"].as_array().unwrap().len() > 100);
+        assert_eq!(value["hlod_ground"].as_array().unwrap().len(), 2);
+        // Print for the shared-disk bundle when run with --nocapture.
+        println!("{json}");
     }
 }
 
