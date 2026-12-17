@@ -4655,8 +4655,9 @@ mod city_generate_tests {
         assert_eq!(city.blocks.len(), 34);
         for block in &city.blocks {
             if block.owners == 0 {
-                // A plot whose whole area is a released carriageway cannot be
-                // built; the census names it rather than silently skipping it.
+                // A plot-limit defect (Johnston Road's carriageway bisects or
+                // abuts the plot and removes the buildable owned frontage)
+                // cannot be built; the census names it rather than skipping it.
                 assert_eq!(
                     block.planned, 0,
                     "{} planned owners but built none",
