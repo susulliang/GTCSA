@@ -1,0 +1,45 @@
+{
+ "checks": [
+  {
+   "name": "index.json invariants",
+   "ok": true,
+   "detail": "10 checks"
+  },
+  {
+   "name": "traffic lanes = 783",
+   "ok": true,
+   "detail": "783"
+  },
+  {
+   "name": "minimap lane lines = 421",
+   "ok": true,
+   "detail": "421"
+  },
+  {
+   "name": "compiled runs = 778",
+   "ok": true,
+   "detail": "778"
+  },
+  {
+   "name": "district lane rows sum to 783",
+   "ok": true,
+   "detail": "783"
+  },
+  {
+   "name": "district run rows sum to 778",
+   "ok": true,
+   "detail": "778"
+  },
+  {
+   "name": "SVG coordinates invert to data XZ",
+   "ok": true,
+   "detail": "6 sheets, 0 mismatches"
+  },
+  {
+   "name": "byte-identical regeneration",
+   "ok": true,
+   "detail": "12 files; differing=[]"
+  }
+ ],
+ "ok": true
+}
