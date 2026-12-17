@@ -8649,7 +8649,7 @@
     },
     "waterfront_exception": "building_lots == 0 chunks keep a quay and receive pier/park facilities instead of buildings"
   },
-  "digest": "d7bfce570a788960",
+  "digest": "260db3be87213efb",
   "districts": {
     "accepted": [
       "sheung_wan",
@@ -9927,6 +9927,272 @@
         "surface_id": "hk026:edge:P1"
       },
       {
+        "clear_width_m": 0.0,
+        "district": "central",
+        "id": "hk026:door:central:arcade_north_d1",
+        "kind": "",
+        "level": "",
+        "parcel": "",
+        "pos": [
+          12.0,
+          0.1,
+          186.0
+        ],
+        "surface_id": ""
+      },
+      {
+        "clear_width_m": 0.0,
+        "district": "central",
+        "id": "hk026:door:central:arcade_north_d2",
+        "kind": "",
+        "level": "",
+        "parcel": "",
+        "pos": [
+          20.0,
+          0.1,
+          186.0
+        ],
+        "surface_id": ""
+      },
+      {
+        "clear_width_m": 0.0,
+        "district": "central",
+        "id": "hk026:door:central:arcade_north_d3",
+        "kind": "",
+        "level": "",
+        "parcel": "",
+        "pos": [
+          30.0,
+          0.1,
+          186.0
+        ],
+        "surface_id": ""
+      },
+      {
+        "clear_width_m": 0.0,
+        "district": "central",
+        "id": "hk026:door:central:arcade_north_d4",
+        "kind": "",
+        "level": "",
+        "parcel": "",
+        "pos": [
+          40.0,
+          0.1,
+          186.0
+        ],
+        "surface_id": ""
+      },
+      {
+        "clear_width_m": 0.0,
+        "district": "central",
+        "id": "hk026:door:central:arcade_north_d5",
+        "kind": "",
+        "level": "",
+        "parcel": "",
+        "pos": [
+          46.0,
+          0.1,
+          186.0
+        ],
+        "surface_id": ""
+      },
+      {
+        "clear_width_m": 0.0,
+        "district": "central",
+        "id": "hk026:door:central:hotel_east_d1",
+        "kind": "",
+        "level": "",
+        "parcel": "",
+        "pos": [
+          -50.0,
+          0.1,
+          136.0
+        ],
+        "surface_id": ""
+      },
+      {
+        "clear_width_m": 0.0,
+        "district": "central",
+        "id": "hk026:door:central:hotel_east_d2",
+        "kind": "",
+        "level": "",
+        "parcel": "",
+        "pos": [
+          -50.0,
+          0.1,
+          148.0
+        ],
+        "surface_id": ""
+      },
+      {
+        "clear_width_m": 0.0,
+        "district": "central",
+        "id": "hk026:door:central:hotel_east_d3",
+        "kind": "",
+        "level": "",
+        "parcel": "",
+        "pos": [
+          -50.0,
+          0.1,
+          160.0
+        ],
+        "surface_id": ""
+      },
+      {
+        "clear_width_m": 0.0,
+        "district": "central",
+        "id": "hk026:door:central:hotel_east_d4",
+        "kind": "",
+        "level": "",
+        "parcel": "",
+        "pos": [
+          -50.0,
+          0.1,
+          172.0
+        ],
+        "surface_id": ""
+      },
+      {
+        "clear_width_m": 0.0,
+        "district": "central",
+        "id": "hk026:door:central:hotel_west_d1",
+        "kind": "",
+        "level": "",
+        "parcel": "",
+        "pos": [
+          -60.0,
+          0.1,
+          136.0
+        ],
+        "surface_id": ""
+      },
+      {
+        "clear_width_m": 0.0,
+        "district": "central",
+        "id": "hk026:door:central:hotel_west_d2",
+        "kind": "",
+        "level": "",
+        "parcel": "",
+        "pos": [
+          -60.0,
+          0.1,
+          146.0
+        ],
+        "surface_id": ""
+      },
+      {
+        "clear_width_m": 0.0,
+        "district": "central",
+        "id": "hk026:door:central:hotel_west_d3",
+        "kind": "",
+        "level": "",
+        "parcel": "",
+        "pos": [
+          -60.0,
+          0.1,
+          156.0
+        ],
+        "surface_id": ""
+      },
+      {
+        "clear_width_m": 0.0,
+        "district": "central",
+        "id": "hk026:door:central:r1_podium_d1",
+        "kind": "",
+        "level": "",
+        "parcel": "",
+        "pos": [
+          -88.0,
+          0.1,
+          -136.0
+        ],
+        "surface_id": ""
+      },
+      {
+        "clear_width_m": 0.0,
+        "district": "central",
+        "id": "hk026:door:central:r1_podium_d2",
+        "kind": "",
+        "level": "",
+        "parcel": "",
+        "pos": [
+          -60.0,
+          0.1,
+          -136.0
+        ],
+        "surface_id": ""
+      },
+      {
+        "clear_width_m": 0.0,
+        "district": "central",
+        "id": "hk026:door:central:r1_podium_d3",
+        "kind": "",
+        "level": "",
+        "parcel": "",
+        "pos": [
+          -32.0,
+          0.1,
+          -136.0
+        ],
+        "surface_id": ""
+      },
+      {
+        "clear_width_m": 0.0,
+        "district": "central",
+        "id": "hk026:door:central:service_block_loading_1",
+        "kind": "",
+        "level": "",
+        "parcel": "",
+        "pos": [
+          -102.0,
+          0.1,
+          140.0
+        ],
+        "surface_id": ""
+      },
+      {
+        "clear_width_m": 0.0,
+        "district": "central",
+        "id": "hk026:door:central:service_block_loading_2",
+        "kind": "",
+        "level": "",
+        "parcel": "",
+        "pos": [
+          -102.0,
+          0.1,
+          152.0
+        ],
+        "surface_id": ""
+      },
+      {
+        "clear_width_m": 0.0,
+        "district": "central",
+        "id": "hk026:door:central:service_yard_1",
+        "kind": "",
+        "level": "",
+        "parcel": "",
+        "pos": [
+          -100.0,
+          0.1,
+          -210.0
+        ],
+        "surface_id": ""
+      },
+      {
+        "clear_width_m": 0.0,
+        "district": "central",
+        "id": "hk026:door:central:service_yard_2",
+        "kind": "",
+        "level": "",
+        "parcel": "",
+        "pos": [
+          -60.0,
+          0.1,
+          -210.0
+        ],
+        "surface_id": ""
+      },
+      {
         "clear_width_m": 2.0,
         "district": "sheung_wan",
         "id": "hk026:door:sheung_wan:bay_north:e1",
@@ -9938,7 +10204,7 @@
           0.1,
           -110.0
         ],
-        "surface_id": "hk026:surface:recessed_service_base"
+        "surface_id": "hk026:surface:sheung_wan:-2_-2:sidewalk:1"
       },
       {
         "clear_width_m": 2.4,
@@ -9952,7 +10218,7 @@
           0.1,
           -100.0
         ],
-        "surface_id": "hk026:surface:recessed_service_base"
+        "surface_id": "hk026:surface:sheung_wan:-2_-2:sidewalk:1"
       },
       {
         "clear_width_m": 2.4,
@@ -9966,7 +10232,7 @@
           0.1,
           -96.0
         ],
-        "surface_id": "hk026:surface:P2"
+        "surface_id": "hk026:surface:sheung_wan:-3_-1:sidewalk:3"
       },
       {
         "clear_width_m": 2.4,
@@ -9980,7 +10246,7 @@
           0.1,
           -96.0
         ],
-        "surface_id": "hk026:surface:P2"
+        "surface_id": "hk026:surface:sheung_wan:-3_-1:sidewalk:3"
       },
       {
         "clear_width_m": 2.4,
@@ -9994,7 +10260,7 @@
           0.1,
           -96.0
         ],
-        "surface_id": "hk026:surface:P2"
+        "surface_id": "hk026:surface:sheung_wan:-2_-1:sidewalk:2"
       },
       {
         "clear_width_m": 2.4,
@@ -10008,7 +10274,7 @@
           0.1,
           -96.0
         ],
-        "surface_id": "hk026:surface:P2"
+        "surface_id": "hk026:surface:sheung_wan:-2_-1:sidewalk:4"
       },
       {
         "clear_width_m": 2.4,
@@ -10022,7 +10288,7 @@
           0.1,
           -118.0
         ],
-        "surface_id": "hk026:surface:P2"
+        "surface_id": "hk026:surface:sheung_wan:-3_-1:sidewalk:1"
       },
       {
         "clear_width_m": 2.4,
@@ -10036,7 +10302,7 @@
           0.1,
           -104.0
         ],
-        "surface_id": "hk026:surface:P2"
+        "surface_id": "hk026:surface:sheung_wan:-3_-1:sidewalk:3"
       },
       {
         "clear_width_m": 2.0,
@@ -10050,7 +10316,7 @@
           0.1,
           -75.0
         ],
-        "surface_id": "hk026:surface:recessed_service_base"
+        "surface_id": "hk026:surface:sheung_wan:-2_-1:sidewalk:4"
       },
       {
         "clear_width_m": 2.4,
@@ -10064,7 +10330,7 @@
           0.1,
           -68.0
         ],
-        "surface_id": "hk026:surface:recessed_service_base"
+        "surface_id": "hk026:surface:sheung_wan:-2_-1:sidewalk:4"
       },
       {
         "clear_width_m": 2.4,
@@ -10078,7 +10344,7 @@
           0.1,
           -66.0
         ],
-        "surface_id": "hk026:surface:R2"
+        "surface_id": "hk026:surface:sheung_wan:-2_-1:sidewalk:4"
       },
       {
         "clear_width_m": 2.4,
@@ -10092,7 +10358,7 @@
           0.1,
           -66.0
         ],
-        "surface_id": "hk026:surface:R2"
+        "surface_id": "hk026:surface:sheung_wan:-2_-1:sidewalk:4"
       },
       {
         "clear_width_m": 2.4,
@@ -10106,7 +10372,7 @@
           0.1,
           -82.0
         ],
-        "surface_id": "hk026:surface:P2"
+        "surface_id": "hk026:surface:sheung_wan:-2_-1:sidewalk:4"
       },
       {
         "clear_width_m": 2.4,
@@ -10120,7 +10386,7 @@
           0.1,
           -75.0
         ],
-        "surface_id": "hk026:surface:P2"
+        "surface_id": "hk026:surface:sheung_wan:-2_-1:sidewalk:4"
       },
       {
         "clear_width_m": 3.0,
@@ -10134,7 +10400,7 @@
           0.1,
           54.0
         ],
-        "surface_id": "hk026:surface:walk_sw_central_market"
+        "surface_id": "hk026:surface:sheung_wan:-2_0:sidewalk:4"
       },
       {
         "clear_width_m": 3.0,
@@ -10148,7 +10414,7 @@
           0.1,
           68.0
         ],
-        "surface_id": "hk026:surface:walk_sw_central_market"
+        "surface_id": "hk026:surface:sheung_wan:-2_0:sidewalk:4"
       },
       {
         "clear_width_m": 3.0,
@@ -10162,7 +10428,7 @@
           0.1,
           82.0
         ],
-        "surface_id": "hk026:surface:walk_sw_central_market"
+        "surface_id": "hk026:surface:sheung_wan:-2_0:sidewalk:4"
       },
       {
         "clear_width_m": 2.0,
@@ -10176,7 +10442,7 @@
           0.1,
           96.0
         ],
-        "surface_id": "hk026:surface:walk_sw_central_market"
+        "surface_id": "hk026:surface:sheung_wan:-2_0:sidewalk:4"
       },
       {
         "clear_width_m": 3.0,
@@ -10190,7 +10456,7 @@
           0.1,
           192.0
         ],
-        "surface_id": "hk026:surface:R3"
+        "surface_id": "hk026:surface:sheung_wan:-3_1:sidewalk:1"
       },
       {
         "clear_width_m": 2.4,
@@ -10204,7 +10470,7 @@
           0.1,
           220.0
         ],
-        "surface_id": "hk026:surface:R3"
+        "surface_id": "hk026:surface:sheung_wan:-3_1:sidewalk:6"
       },
       {
         "clear_width_m": 2.4,
@@ -10218,7 +10484,7 @@
           0.1,
           174.0
         ],
-        "surface_id": "hk026:surface:R3"
+        "surface_id": "hk026:surface:sheung_wan:-2_1:sidewalk:3"
       },
       {
         "clear_width_m": 2.4,
@@ -10232,7 +10498,7 @@
           0.1,
           174.0
         ],
-        "surface_id": "hk026:surface:R3"
+        "surface_id": "hk026:surface:sheung_wan:-2_1:sidewalk:3"
       },
       {
         "clear_width_m": 2.0,
@@ -10246,7 +10512,7 @@
           0.1,
           173.0
         ],
-        "surface_id": "hk026:surface:R3"
+        "surface_id": "hk026:surface:sheung_wan:-2_1:sidewalk:3"
       },
       {
         "clear_width_m": 2.4,
@@ -10260,7 +10526,7 @@
           6.0,
           78.0
         ],
-        "surface_id": "hk026:surface:service_podium_a_gallery"
+        "surface_id": "hk026:void:sheung_wan:podium_a:gallery"
       },
       {
         "clear_width_m": 3.0,
@@ -10274,7 +10540,7 @@
           0.1,
           44.0
         ],
-        "surface_id": "hk026:surface:service_podium_a_arcade"
+        "surface_id": "hk026:surface:sheung_wan:-2_0:sidewalk:4"
       },
       {
         "clear_width_m": 2.4,
@@ -10288,7 +10554,7 @@
           0.1,
           60.0
         ],
-        "surface_id": "hk026:surface:R4"
+        "surface_id": "hk026:surface:sheung_wan:-3_0:sidewalk:2"
       },
       {
         "clear_width_m": 3.0,
@@ -10302,7 +10568,7 @@
           0.1,
           84.0
         ],
-        "surface_id": "hk026:surface:service_podium_b_lane"
+        "surface_id": "hk026:surface:sheung_wan:-2_0:sidewalk:4"
       },
       {
         "clear_width_m": 2.4,
@@ -10316,7 +10582,7 @@
           0.1,
           56.0
         ],
-        "surface_id": "hk026:surface:R4"
+        "surface_id": "hk026:surface:sheung_wan:-2_0:sidewalk:4"
       },
       {
         "clear_width_m": 2.4,
@@ -10344,7 +10610,7 @@
           0.1,
           -186.0
         ],
-        "surface_id": "hk026:surface:R1"
+        "surface_id": "hk026:surface:sheung_wan:-2_-2:sidewalk:5"
       },
       {
         "clear_width_m": 2.4,
@@ -10358,7 +10624,7 @@
           0.1,
           -189.0
         ],
-        "surface_id": "hk026:surface:R1"
+        "surface_id": "hk026:surface:sheung_wan:-2_-2:sidewalk:5"
       },
       {
         "clear_width_m": 2.4,
@@ -10372,7 +10638,7 @@
           0.1,
           -134.0
         ],
-        "surface_id": "hk026:surface:R1"
+        "surface_id": "hk026:surface:sheung_wan:-3_-1:sidewalk:5"
       },
       {
         "clear_width_m": 2.4,
@@ -10386,7 +10652,7 @@
           0.1,
           -138.0
         ],
-        "surface_id": "hk026:surface:R1"
+        "surface_id": "hk026:surface:sheung_wan:-3_-1:sidewalk:5"
       },
       {
         "clear_width_m": 2.4,
@@ -10400,7 +10666,7 @@
           0.1,
           -96.0
         ],
-        "surface_id": "hk026:surface:R4"
+        "surface_id": "hk026:surface:sheung_wan:-3_-1:sidewalk:5"
       },
       {
         "clear_width_m": 2.4,
@@ -10414,7 +10680,7 @@
           0.1,
           -48.0
         ],
-        "surface_id": "hk026:surface:R4"
+        "surface_id": "hk026:surface:sheung_wan:-3_-1:sidewalk:4"
       },
       {
         "clear_width_m": 3.0,
@@ -10428,7 +10694,7 @@
           0.1,
           76.0
         ],
-        "surface_id": "hk026:surface:R4"
+        "surface_id": "hk026:surface:sheung_wan:-3_0:sidewalk:3"
       },
       {
         "clear_width_m": 2.4,
@@ -10442,7 +10708,7 @@
           6.0,
           104.0
         ],
-        "surface_id": "hk026:surface:west_terrace_gallery"
+        "surface_id": "hk026:void:sheung_wan:wter:arcade"
       },
       {
         "clear_width_m": 3.0,
@@ -10466,9 +10732,9 @@
         "level": "6.0",
         "parcel": "hk026:parcel:ml_crown_east",
         "pos": [
-          448.0,
+          496.0,
           6.0,
-          400.0
+          401.5
         ],
         "surface_id": ""
       },
@@ -10494,9 +10760,9 @@
         "level": "6.0",
         "parcel": "hk026:parcel:ml_crown_podium",
         "pos": [
-          310.0,
+          329.104,
           6.0,
-          380.0
+          300.0
         ],
         "surface_id": ""
       },
@@ -10522,9 +10788,9 @@
         "level": "6.0",
         "parcel": "hk026:parcel:ml_service_base_east",
         "pos": [
-          680.0,
+          648.0,
           6.0,
-          460.0
+          461.5
         ],
         "surface_id": ""
       },
@@ -10550,9 +10816,9 @@
         "level": "6.0",
         "parcel": "hk026:parcel:ml_service_base_mid",
         "pos": [
-          560.0,
+          520.0,
           6.0,
-          392.0
+          402.0
         ],
         "surface_id": ""
       },
@@ -10578,7 +10844,7 @@
         "level": "6.0",
         "parcel": "hk026:parcel:ml_service_megablock",
         "pos": [
-          -146.0,
+          -129.5,
           6.0,
           380.0
         ],
@@ -10606,9 +10872,9 @@
         "level": "6.0",
         "parcel": "hk026:parcel:ml_terrace_arm",
         "pos": [
-          840.0,
+          880.0,
           6.0,
-          472.0
+          413.5
         ],
         "surface_id": ""
       },
@@ -10634,9 +10900,9 @@
         "level": "6.0",
         "parcel": "hk026:parcel:ml_terrace_block_east",
         "pos": [
-          312.0,
+          352.0,
           6.0,
-          400.0
+          401.5
         ],
         "surface_id": ""
       },
@@ -10662,9 +10928,9 @@
         "level": "6.0",
         "parcel": "hk026:parcel:ml_terrace_block_west",
         "pos": [
-          188.0,
+          232.0,
           6.0,
-          404.0
+          413.0
         ],
         "surface_id": ""
       },
@@ -10690,7 +10956,7 @@
         "level": "6.0",
         "parcel": "hk026:parcel:ml_terrace_perforated_west",
         "pos": [
-          -298.0,
+          -272.0,
           6.0,
           404.0
         ],
@@ -10718,7 +10984,7 @@
         "level": "6.0",
         "parcel": "hk026:parcel:ml_terrace_step_west",
         "pos": [
-          -156.0,
+          -144.0,
           6.0,
           400.0
         ],
@@ -10746,9 +11012,9 @@
         "level": "6.0",
         "parcel": "hk026:parcel:ml_two_level_podium",
         "pos": [
-          184.0,
+          182.1,
           6.0,
-          368.0
+          296.0
         ],
         "surface_id": ""
       },
@@ -10774,9 +11040,9 @@
         "level": "6.0",
         "parcel": "hk026:parcel:ml_two_level_west",
         "pos": [
-          -366.0,
+          -349.5,
           6.0,
-          380.0
+          332.0
         ],
         "surface_id": ""
       }
@@ -11014,7 +11280,7 @@
         "recipe": "crescent_podium"
       },
       {
-        "area_m2": 3120.0,
+        "area_m2": 3240.0,
         "chunk": [
           0,
           1
@@ -11038,11 +11304,11 @@
           ],
           [
             56.0,
-            184.0
+            186.0
           ],
           [
             -4.0,
-            184.0
+            186.0
           ]
         ],
         "recipe": "stepped_terrace"
@@ -11081,7 +11347,7 @@
         "recipe": "stepped_terrace"
       },
       {
-        "area_m2": 520.0,
+        "area_m2": 572.0,
         "chunk": [
           -1,
           1
@@ -11099,11 +11365,11 @@
             132.0
           ],
           [
-            -104.0,
+            -102.0,
             132.0
           ],
           [
-            -104.0,
+            -102.0,
             158.0
           ],
           [
@@ -11114,7 +11380,7 @@
         "recipe": "recessed_service_base"
       },
       {
-        "area_m2": 2880.0,
+        "area_m2": 2640.0,
         "chunk": [
           -1,
           -2
@@ -11132,11 +11398,11 @@
             -250.0
           ],
           [
-            -44.0,
+            -50.0,
             -250.0
           ],
           [
-            -44.0,
+            -50.0,
             -210.0
           ],
           [
@@ -11621,7 +11887,7 @@
         "recipe": "recessed_service_base"
       },
       {
-        "area_m2": 1792.0,
+        "area_m2": 2982.0,
         "chunk": [
           -2,
           0
@@ -11635,19 +11901,19 @@
         ],
         "polygon_xz": [
           [
-            -168.0,
-            44.0
+            -178.0,
+            29.0
           ],
           [
             -136.0,
-            44.0
+            29.0
           ],
           [
             -136.0,
             100.0
           ],
           [
-            -168.0,
+            -178.0,
             100.0
           ]
         ],
@@ -11758,7 +12024,7 @@
         "recipe": "stepped_terrace"
       },
       {
-        "area_m2": 2016.0,
+        "area_m2": 3150.0,
         "chunk": [
           -2,
           0
@@ -11774,11 +12040,11 @@
         "polygon_xz": [
           [
             -220.0,
-            56.0
+            29.0
           ],
           [
             -178.0,
-            56.0
+            29.0
           ],
           [
             -178.0,
@@ -11792,7 +12058,7 @@
         "recipe": "perforated_megablock"
       },
       {
-        "area_m2": 2176.0,
+        "area_m2": 2264.3701,
         "chunk": [
           -2,
           -2
@@ -11814,6 +12080,18 @@
           [
             -160.0,
             -224.0
+          ],
+          [
+            -152.9,
+            -199.4
+          ],
+          [
+            -142.3,
+            -199.4
+          ],
+          [
+            -142.3,
+            -192.4
           ],
           [
             -152.0,

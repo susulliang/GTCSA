@@ -980,6 +980,21 @@ check('deck-aware wrong-level samples are zero',
 
 # X1 freeze proof: every frozen record hash and the three supports.
 fz = V['x1_freeze']
+FROZEN_GEOMETRY = {
+    'hk026:crossing:X1': '24666a9d437073dbecc2c950447cc0565ef8d90e87e4fb512369c07415db8d7c',
+    'hk026:edge:x1_freight': '385d78d153aed4ab959df8281dc06f861b3fbe1d725cde841f2fc50f3062a100',
+    'hk026:edge:P1': '73b63859c01497e9e1cb315016993fb62155608aa60ccbe6e5a16746cab03146',
+    'hk026:edge:U1': 'd66db26229cceb58856f95517ab81dccec3bb39a4d3719ccf521737eefba7c0a',
+    'hk026:edge:p1_stair_west': 'a66789af77eb09730c1559af2c05293d4b5c107da90ced0b8d798a954b2009c0',
+    'hk026:edge:p1_stair_east': '7b9a4738dd608642f14c51584feb9d11325adeb05afb878b5229f1cba2bcbe55',
+    'hk026:edge:u1_ramp_west': 'fcca3a4623ca3eb741805dc6188107f74587942448c5c033facd8c6234d3f827',
+    'hk026:edge:u1_ramp_east': 'cd4ec6bc5b7be0da664d3babd978ecbaabc999e58948a22d91061e966c868921',
+}
+stored_geometry = {'hk026:crossing:X1': fz['crossing_sha256']}
+stored_geometry.update({s['edge_id']: s['sha256'] for s in fz['supports']})
+stored_geometry.update({s['edge_id']: s['sha256'] for s in fz['level_edges']})
+check('X1 geometry digests are unchanged across the W0 re-pin',
+      stored_geometry == FROZEN_GEOMETRY, '8 of 8 frozen records')
 x1_rec = next(c for c in S['crossings'] if c['id'] == 'hk026:crossing:X1')
 check('X1 freeze proof hashes the frozen crossing', fz['crossing_sha256'] == canon_sha(x1_rec))
 check('X1 freeze proof hashes the whole frozen spines file', fz['spines_sha256'] == file_sha(os.path.join(PLAN, 'spines.json')))

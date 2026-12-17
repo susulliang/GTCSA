@@ -322,11 +322,12 @@
  "schema": "gtcsa/v027-w2-d3-admiralty-compliance/1",
  "validation": {
   "base_commit": "f3c4ca411d1c57b20c4eefe9045d1708f21e6ea3",
-  "checks": 593,
+  "checks": 594,
   "command": "python3 verify.py",
   "failed": [],
   "result": "pass",
   "script": "verify.py",
+  "spines_sha256": "30039b08bf988de95a534d7ca79b18b8be9df4a0f9dfaa26e5cca756b83e9dd1",
   "wave": "v0.2.7 Wave 2"
  },
  "walk_audit": {
@@ -430,7 +431,15 @@
     ]
    }
   ],
-  "spines_sha256": "acaf1c90a18690c368721fc20abe10dd90dd472719d91701a8e3e8f6ad3f2390",
+  "repin": {
+   "fixture_bytes": 1274842,
+   "fixture_sha256": "afff9b0221f0cc32e2784702678ceb70e1eeedc8ba5dec6cfa0a79ba513a9f01",
+   "frozen_record_digests_unchanged": true,
+   "previous_spines_sha256": "acaf1c90a18690c368721fc20abe10dd90dd472719d91701a8e3e8f6ad3f2390",
+   "reason": "W0 re-pinned as_built fixture sha/bytes/digest; no spine, port, crossing or station value moved.",
+   "w0_commit": "3ff0a1d88b5584e0224db6a005fcaf17011cc4bd"
+  },
+  "spines_sha256": "30039b08bf988de95a534d7ca79b18b8be9df4a0f9dfaa26e5cca756b83e9dd1",
   "supports": [
    {
     "edge_id": "hk026:edge:x1_freight",

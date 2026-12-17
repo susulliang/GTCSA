@@ -276,7 +276,7 @@ stations in section 7 (`d3_u1_drive`) at 14.1 m.
 
 ## 12. Local verification
 
-`python3 verify.py` runs **593 checks, 0 failed**. The original 205 v0.2.6 checks still pass;
+`python3 verify.py` runs **594 checks, 0 failed**. The original 205 v0.2.6 checks still pass;
 the v0.2.7 additions assert:
 
 - every one of the 8 chunks and 5 authored parcels has a compliance row against
@@ -329,8 +329,9 @@ Full output: [verify_output.txt](../../../../../../captures/v026/admiralty/verif
 
 ## 14. Bundle
 
-v0.2.7 Wave 2 handoff: a thin bundle is created at the final branch HEAD with prerequisite
-`f3c4ca411d1c57b20c4eefe9045d1708f21e6ea3`. The bundle, its SHA-256 and the
+v0.2.7 Wave 2 handoff: an incremental bundle is created at the final branch HEAD with
+prerequisite `879301387204e762e3daa333465e135b5d6664b7` (the published D3 branch head); it
+carries the W0 metadata re-pin `ca736d8` and the verifier re-pin `dc63414`. The bundle, its SHA-256 and the
 `git bundle verify` output are handoff artifacts in `captures/v027/w2-d3-admiralty/`
 (`v027-w2-d3-admiralty.bundle`, `bundle.sha256`, `bundle-verify.txt`); they are not committed
 so the bundle cannot contain a hash of itself. The v0.2.6 W3 bundle (prerequisite
@@ -425,11 +426,17 @@ Canonical JSON SHA-256 of the frozen `spines.json` records:
 | `hk026:edge:u1_ramp_west` | `fcca3a4623ca3eb741805dc6188107f74587942448c5c033facd8c6234d3f827` | ramp | 0.10 -> 14.10 | vehicle |
 | `hk026:edge:u1_ramp_east` | `cd4ec6bc5b7be0da664d3babd978ecbaabc999e58948a22d91061e966c868921` | ramp | 14.10 -> 0.10 | vehicle |
 
-Whole-file `spines.json` SHA-256 is
-`acaf1c90a18690c368721fc20abe10dd90dd472719d91701a8e3e8f6ad3f2390`; no spine, port,
-surface or level value is edited. The 6.35 m (P1 over x1_freight), 5.80 m (U1 over P1) and
-12.80 m (U1 over x1_freight) clearances still recompute. The four level edges above are the
-only level changes; D3's walk and drive paths use them and nothing else.
+Whole-file `spines.json` SHA-256 is now
+`30039b08bf988de95a534d7ca79b18b8be9df4a0f9dfaa26e5cca756b83e9dd1` (was
+`acaf1c90a18690c368721fc20abe10dd90dd472719d91701a8e3e8f6ad3f2390`). W0 commit
+`3ff0a1d` is metadata only: it re-pins `as_built` fixture SHA-256
+`afff9b02…a9f01`, 1,274,842 bytes and digest `260db3be87213efb`, plus the derived
+`captures/v026/plan/index.json`. No spine, port, crossing or station value moved. The eight
+record digests in the table above are hard-coded in `verify.py` as `FROZEN_GEOMETRY`; the
+new check fails if any of them changes, even if the pinned whole-file hash is regenerated.
+The 6.35 m (P1 over x1_freight), 5.80 m (U1 over P1) and 12.80 m (U1 over x1_freight)
+clearances still recompute. The four level edges above are the only level changes; D3's walk
+and drive paths use them and nothing else.
 
 ### 16.5 Before / after metrics
 
@@ -479,7 +486,7 @@ the only level-changing legs are the two frozen stairs. The deck-aware recomputa
 ```sh
 python3 tools/validate_plan_v026.py          # result OK, one pre-existing grade-break warning
 python3 tools/export_plan_v026.py --check    # 11 vectors byte-identical
-python3 verify.py                            # 593 checks, 0 failed
+python3 verify.py                            # 594 checks, 0 failed
 ```
 
 No `gate_release`, tag, engine run or GPU capture is produced. `verify.py` output is stored

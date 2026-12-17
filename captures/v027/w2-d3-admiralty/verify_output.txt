@@ -191,7 +191,7 @@ PASS  precision capture present precision_walkthrough.png
 PASS  precision capture present precision_signs_on.png
 PASS  precision capture present precision_signs_off.png
 PASS  route replay present
-PASS  route replay has the walk and drive routes :: {'d3_x1_walk_loop', 'd3_u1_drive'}
+PASS  route replay has the walk and drive routes :: {'d3_u1_drive', 'd3_x1_walk_loop'}
 PASS  route replay walk crosses the +7.1 m level change
 PASS  route replay drive stays at +14.1 m
 PASS  route replay recomputes distances :: 0.0000 m
@@ -576,6 +576,7 @@ PASS  walk leg names a deck and surface d3_u1_drive/9
 PASS  same-deck walk leg has no level change d3_u1_drive/9
 PASS  walk leg edge level matches its deck d3_u1_drive/9
 PASS  deck-aware wrong-level samples are zero :: 0
+PASS  X1 geometry digests are unchanged across the W0 re-pin :: 8 of 8 frozen records
 PASS  X1 freeze proof hashes the frozen crossing
 PASS  X1 freeze proof hashes the whole frozen spines file
 PASS  X1 support is unchanged x1_freight
@@ -592,4 +593,4 @@ PASS  v027 frontage metrics match the audit
 PASS  v027 silhouette metric keeps 5 -> 10
 PASS  all 8 chunks audited and 27 same-level sockets declared
 
-admiralty: 593 checks, 0 failed
+admiralty: 594 checks, 0 failed
