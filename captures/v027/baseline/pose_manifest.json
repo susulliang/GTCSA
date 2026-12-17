@@ -1,0 +1,261 @@
+{
+  "baseline_commit": "643e01cd64eb617bfa7691e84f5e08596c2b82d5",
+  "baseline_tag": "v0.2.6",
+  "pose_source": "tools/v026_poses.txt",
+  "poses": [
+    {
+      "adapter_type": "Cpu",
+      "cam_pitch": 0.0,
+      "cam_pos": [
+        -120.0,
+        1.9,
+        -12.0
+      ],
+      "cam_yaw": -1.5708,
+      "camera_chunk": [
+        -1,
+        -1
+      ],
+      "capture_stats": "quality=PERFORMANCE hud_verts=0/65536 font_missing=0 world_draws=2047 visible_draws=1299 shadow_draws=252 viewmodel_draws=0 ambient=8 fleet=24",
+      "city_counts": [
+        "56",
+        "4",
+        "601",
+        "369",
+        "56"
+      ],
+      "fov_deg": 76.0,
+      "fov_source": "code default (not aiming); the binary does not log FOV",
+      "frame_index": 120,
+      "frame_index_source": "capture triggers when the warm-up counter >= --warmup; the exact counter is not logged",
+      "log": "logs/hero_edge.log",
+      "log_local_only": true,
+      "minimap_counts": [
+        "423",
+        "601",
+        "60",
+        "14",
+        "153"
+      ],
+      "name": "hero_edge",
+      "note": "Hero-edge control. Inside the authored playable block; must not be redesigned.",
+      "player_chunk": [
+        -1,
+        -1
+      ],
+      "player_pos": [
+        -80.0,
+        0.21999404,
+        -18.4
+      ],
+      "png": "hero_edge.png",
+      "png_sha256": "7779397dbd609198401aa7d9eef11c384cb3973b4e60be7e27495cac84ccab4e",
+      "pose_name": "hero_edge",
+      "precipitation_pct": 0,
+      "preset": "performance",
+      "render_backend": "Vulkan",
+      "renderer_adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "control",
+      "software_vulkan": true,
+      "tod_hour": 18.0,
+      "visual_parity_verdict": false,
+      "warmup_frames": 120,
+      "weather": "clear"
+    },
+    {
+      "adapter_type": "Cpu",
+      "cam_pitch": 0.0,
+      "cam_pos": [
+        -258.0,
+        1.9,
+        -120.0
+      ],
+      "cam_yaw": 3.1416,
+      "camera_chunk": [
+        -3,
+        -1
+      ],
+      "capture_stats": "quality=PERFORMANCE hud_verts=0/65536 font_missing=0 world_draws=2006 visible_draws=154 shadow_draws=18 viewmodel_draws=0 ambient=8 fleet=24",
+      "city_counts": [
+        "56",
+        "4",
+        "601",
+        "369",
+        "56"
+      ],
+      "fov_deg": 76.0,
+      "fov_source": "code default (not aiming); the binary does not log FOV",
+      "frame_index": 120,
+      "frame_index_source": "capture triggers when the warm-up counter >= --warmup; the exact counter is not logged",
+      "log": "logs/near_generated_block.log",
+      "log_local_only": true,
+      "minimap_counts": [
+        "423",
+        "601",
+        "60",
+        "14",
+        "153"
+      ],
+      "name": "near_generated_block",
+      "note": "v0.2.6 field pose used as a proxy for screenshot A's broad foreground / blank plinth pattern; not the user's exact view.",
+      "player_chunk": [
+        -1,
+        -1
+      ],
+      "player_pos": [
+        -80.0,
+        0.21999404,
+        -18.4
+      ],
+      "png": "near_generated_block.png",
+      "png_sha256": "7830ac709bc33e00fb49771131c9ec0509e1f9e60442984575cdd44a12920cb5",
+      "pose_name": "near_generated_block",
+      "precipitation_pct": 0,
+      "preset": "performance",
+      "render_backend": "Vulkan",
+      "renderer_adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "failure_pattern_A_proxy",
+      "software_vulkan": true,
+      "tod_hour": 18.0,
+      "visual_parity_verdict": false,
+      "warmup_frames": 120,
+      "weather": "clear"
+    },
+    {
+      "adapter_type": "Cpu",
+      "cam_pitch": 0.0,
+      "cam_pos": [
+        786.0,
+        1.9,
+        -37.9
+      ],
+      "cam_yaw": 1.571,
+      "camera_chunk": [
+        6,
+        -1
+      ],
+      "capture_stats": "quality=PERFORMANCE hud_verts=0/65536 font_missing=0 world_draws=1824 visible_draws=746 shadow_draws=12 viewmodel_draws=0 ambient=8 fleet=24",
+      "city_counts": [
+        "56",
+        "4",
+        "601",
+        "369",
+        "56"
+      ],
+      "fov_deg": 76.0,
+      "fov_source": "code default (not aiming); the binary does not log FOV",
+      "frame_index": 120,
+      "frame_index_source": "capture triggers when the warm-up counter >= --warmup; the exact counter is not logged",
+      "log": "logs/non_adjacent_wan_chai.log",
+      "log_local_only": true,
+      "minimap_counts": [
+        "423",
+        "601",
+        "60",
+        "14",
+        "153"
+      ],
+      "name": "non_adjacent_wan_chai",
+      "note": "v0.2.6 field pose used as a proxy for screenshot B's unarticulated walls / mapped corridor pattern; not the user's exact view.",
+      "player_chunk": [
+        -1,
+        -1
+      ],
+      "player_pos": [
+        -80.0,
+        0.21999404,
+        -18.4
+      ],
+      "png": "non_adjacent_wan_chai.png",
+      "png_sha256": "260e31ac56146e984d25c1bcebf173ebe0630ff45ac34973014a5525ee4e9e23",
+      "pose_name": "non_adjacent_wan_chai",
+      "precipitation_pct": 0,
+      "preset": "performance",
+      "render_backend": "Vulkan",
+      "renderer_adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "failure_pattern_B_proxy",
+      "software_vulkan": true,
+      "tod_hour": 18.0,
+      "visual_parity_verdict": false,
+      "warmup_frames": 120,
+      "weather": "clear"
+    },
+    {
+      "adapter_type": "Cpu",
+      "cam_pitch": 0.0,
+      "cam_pos": [
+        786.0,
+        1.9,
+        -37.9
+      ],
+      "cam_yaw": 1.571,
+      "camera_chunk": [
+        6,
+        -1
+      ],
+      "capture_stats": "quality=PERFORMANCE hud_verts=0/65536 font_missing=0 world_draws=1824 visible_draws=746 shadow_draws=12 viewmodel_draws=0 ambient=8 fleet=24",
+      "city_counts": [
+        "56",
+        "4",
+        "601",
+        "369",
+        "56"
+      ],
+      "fov_deg": 76.0,
+      "fov_source": "code default (not aiming); the binary does not log FOV",
+      "frame_index": 120,
+      "frame_index_source": "capture triggers when the warm-up counter >= --warmup; the exact counter is not logged",
+      "log": "logs/wan_chai_plan_example.log",
+      "log_local_only": true,
+      "minimap_counts": [
+        "423",
+        "601",
+        "60",
+        "14",
+        "153"
+      ],
+      "name": "wan_chai_plan_example",
+      "note": "Same camera as non_adjacent_wan_chai; the plan section 3 example pose, captured separately so the command is reproducible.",
+      "player_chunk": [
+        -1,
+        -1
+      ],
+      "player_pos": [
+        -80.0,
+        0.21999404,
+        -18.4
+      ],
+      "png": "wan_chai_plan_example.png",
+      "png_sha256": "260e31ac56146e984d25c1bcebf173ebe0630ff45ac34973014a5525ee4e9e23",
+      "pose_name": "non_adjacent_wan_chai",
+      "precipitation_pct": 0,
+      "preset": "performance",
+      "render_backend": "Vulkan",
+      "renderer_adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "plan_example_pose",
+      "software_vulkan": true,
+      "tod_hour": 18.0,
+      "visual_parity_verdict": false,
+      "warmup_frames": 120,
+      "weather": "clear"
+    }
+  ],
+  "render_note": "Software Vulkan (lavapipe/llvmpipe) has no visual-parity authority; run the same manifest on a real GPU for release evidence.",
+  "schema": "gtcsa/v027-baseline-poses/1"
+}
