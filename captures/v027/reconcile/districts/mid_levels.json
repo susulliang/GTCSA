@@ -1,0 +1,11907 @@
+{
+ "doc": "v027_road_reconciliation_district",
+ "schema_version": 1,
+ "district": "mid_levels",
+ "label": "Mid-Levels",
+ "frame": {
+  "units": "m",
+  "up_axis": "Y",
+  "svg_transform": "svg_x = margin + (x - min_x) * scale; svg_y = margin + (max_z - z) * scale; scale = 1 px/m",
+  "city_bounds_x": [
+   -384.0,
+   896.0
+  ],
+  "city_bounds_z": [
+   -256.0,
+   512.0
+  ],
+  "street_datum_y_m": 0.1
+ },
+ "summary": {
+  "id": "hk026:district:mid_levels",
+  "label": "Mid-Levels",
+  "envelopes": [
+   [
+    [
+     -384.0,
+     256.0
+    ],
+    [
+     384.0,
+     384.0
+    ]
+   ],
+   [
+    [
+     -384.0,
+     384.0
+    ],
+    [
+     896.0,
+     512.0
+    ]
+   ]
+  ],
+  "hero_control": false,
+  "generated_chunks": 16,
+  "plates": [
+   "hlod:plate:-3,2",
+   "hlod:plate:-2,2",
+   "hlod:plate:-1,2",
+   "hlod:plate:0,2",
+   "hlod:plate:1,2",
+   "hlod:plate:2,2",
+   "hlod:plate:-3,3",
+   "hlod:plate:-2,3",
+   "hlod:plate:-1,3",
+   "hlod:plate:0,3",
+   "hlod:plate:1,3",
+   "hlod:plate:2,3",
+   "hlod:plate:3,3",
+   "hlod:plate:4,3",
+   "hlod:plate:5,3",
+   "hlod:plate:6,3"
+  ],
+  "counts": {
+   "lanes_total": 32,
+   "traffic_lanes": 32,
+   "minimap_lanes": 32,
+   "mesh_runs": 32,
+   "sidewalk_quads": 4226,
+   "sidewalk_suppressed": 30,
+   "junction_stubs": 0,
+   "hero_control_lanes": 0,
+   "seam_authored": 0,
+   "matched_edge": 0,
+   "retained_old": 32,
+   "apron_buried_lanes": 4,
+   "hlod_masked_lanes": 24,
+   "directional_pairs": 10
+  },
+  "edges": [
+   {
+    "id": "hk026:edge:P3",
+    "verdict": "design_only",
+    "best_coverage": 0.0,
+    "coverage_here": 0.0,
+    "samples_here": 44,
+    "mode": "stair",
+    "level": "terrace",
+    "surface_kind": "stair",
+    "ports": [
+     {
+      "id": "hk026:port:central-mid-levels:walk-primary",
+      "kind": "signed",
+      "status": "signed",
+      "level": "terrace",
+      "mode": "stair",
+      "nearest_lane": null,
+      "nearest_lane_m": null,
+      "nearest_any_lane": 305,
+      "nearest_any_lane_m": 30.0,
+      "nearest_lane_y_m": null
+     }
+    ]
+   },
+   {
+    "id": "hk026:edge:R4",
+    "verdict": "design_only",
+    "best_coverage": 0.107,
+    "coverage_here": 0.0,
+    "samples_here": 171,
+    "mode": "road",
+    "level": "terrace",
+    "surface_kind": "ribbon",
+    "ports": [
+     {
+      "id": "hk026:port:sheung-wan-mid-levels:road",
+      "kind": "signed",
+      "status": "signed",
+      "level": "terrace",
+      "mode": "road",
+      "nearest_lane": null,
+      "nearest_lane_m": null,
+      "nearest_any_lane": 331,
+      "nearest_any_lane_m": 2.174,
+      "nearest_lane_y_m": null
+     }
+    ]
+   },
+   {
+    "id": "hk026:edge:R5",
+    "verdict": "staged",
+    "best_coverage": 0.061,
+    "coverage_here": 0.0,
+    "samples_here": 72,
+    "mode": "road",
+    "level": "terrace",
+    "surface_kind": "ribbon",
+    "ports": [
+     {
+      "id": "hk026:pending:wan-chai-mid-levels:road-east",
+      "kind": "pending",
+      "status": "pending",
+      "level": "terrace",
+      "mode": "road",
+      "nearest_lane": null,
+      "nearest_lane_m": null,
+      "nearest_any_lane": 426,
+      "nearest_any_lane_m": 10.6,
+      "nearest_lane_y_m": null
+     }
+    ]
+   },
+   {
+    "id": "hk026:edge:adm_ml_ramp",
+    "verdict": "partial",
+    "best_coverage": 0.308,
+    "coverage_here": 0.0,
+    "samples_here": 9,
+    "mode": "ramp",
+    "level": "terrace",
+    "surface_kind": "ramp",
+    "ports": [
+     {
+      "id": "hk026:port:admiralty-mid-levels:road",
+      "kind": "signed",
+      "status": "signed",
+      "level": "terrace",
+      "mode": "ramp",
+      "nearest_lane": null,
+      "nearest_lane_m": null,
+      "nearest_any_lane": 367,
+      "nearest_any_lane_m": 8.8,
+      "nearest_lane_y_m": null
+     }
+    ]
+   },
+   {
+    "id": "hk026:edge:walk_adm_ml_east_ramp",
+    "verdict": "design_only",
+    "best_coverage": 0.0,
+    "coverage_here": 0.0,
+    "samples_here": 13,
+    "mode": "ramp",
+    "level": "terrace",
+    "surface_kind": "ramp",
+    "ports": [
+     {
+      "id": "hk026:port:admiralty-mid-levels:walk-alternate",
+      "kind": "signed",
+      "status": "signed",
+      "level": "terrace",
+      "mode": "ramp",
+      "nearest_lane": null,
+      "nearest_lane_m": null,
+      "nearest_any_lane": 364,
+      "nearest_any_lane_m": 26.933,
+      "nearest_lane_y_m": null
+     }
+    ]
+   },
+   {
+    "id": "hk026:edge:walk_adm_ml_west_ramp",
+    "verdict": "design_only",
+    "best_coverage": 0.0,
+    "coverage_here": 0.0,
+    "samples_here": 12,
+    "mode": "ramp",
+    "level": "terrace",
+    "surface_kind": "ramp",
+    "ports": [
+     {
+      "id": "hk026:port:admiralty-mid-levels:walk-primary",
+      "kind": "signed",
+      "status": "signed",
+      "level": "terrace",
+      "mode": "ramp",
+      "nearest_lane": null,
+      "nearest_lane_m": null,
+      "nearest_any_lane": 304,
+      "nearest_any_lane_m": 30.0,
+      "nearest_lane_y_m": null
+     }
+    ]
+   },
+   {
+    "id": "hk026:edge:walk_central_ml_east_ramp",
+    "verdict": "design_only",
+    "best_coverage": 0.0,
+    "coverage_here": 0.0,
+    "samples_here": 14,
+    "mode": "ramp",
+    "level": "terrace",
+    "surface_kind": "ramp",
+    "ports": [
+     {
+      "id": "hk026:port:central-mid-levels:walk-alternate",
+      "kind": "signed",
+      "status": "signed",
+      "level": "terrace",
+      "mode": "ramp",
+      "nearest_lane": null,
+      "nearest_lane_m": null,
+      "nearest_any_lane": 305,
+      "nearest_any_lane_m": 30.0,
+      "nearest_lane_y_m": null
+     }
+    ]
+   },
+   {
+    "id": "hk026:edge:walk_sw_ml_gallery_stair",
+    "verdict": "design_only",
+    "best_coverage": 0.0,
+    "coverage_here": 0.0,
+    "samples_here": 12,
+    "mode": "stair",
+    "level": "terrace",
+    "surface_kind": "stair",
+    "ports": [
+     {
+      "id": "hk026:port:sheung-wan-mid-levels:walk-alternate",
+      "kind": "signed",
+      "status": "signed",
+      "level": "terrace",
+      "mode": "stair",
+      "nearest_lane": null,
+      "nearest_lane_m": null,
+      "nearest_any_lane": 311,
+      "nearest_any_lane_m": 30.0,
+      "nearest_lane_y_m": null
+     }
+    ]
+   },
+   {
+    "id": "hk026:edge:walk_sw_ml_west_stair",
+    "verdict": "design_only",
+    "best_coverage": 0.0,
+    "coverage_here": 0.0,
+    "samples_here": 10,
+    "mode": "stair",
+    "level": "terrace",
+    "surface_kind": "stair",
+    "ports": [
+     {
+      "id": "hk026:port:sheung-wan-mid-levels:walk-primary",
+      "kind": "signed",
+      "status": "signed",
+      "level": "terrace",
+      "mode": "stair",
+      "nearest_lane": null,
+      "nearest_lane_m": null,
+      "nearest_any_lane": 319,
+      "nearest_any_lane_m": 21.964,
+      "nearest_lane_y_m": null
+     }
+    ]
+   },
+   {
+    "id": "hk026:edge:walk_wc_ml_east_stair",
+    "verdict": "design_only",
+    "best_coverage": 0.0,
+    "coverage_here": 0.0,
+    "samples_here": 11,
+    "mode": "stair",
+    "level": "terrace",
+    "surface_kind": "stair",
+    "ports": [
+     {
+      "id": "hk026:port:wan-chai-mid-levels:walk-alternate",
+      "kind": "signed",
+      "status": "signed",
+      "level": "terrace",
+      "mode": "stair",
+      "nearest_lane": null,
+      "nearest_lane_m": null,
+      "nearest_any_lane": 426,
+      "nearest_any_lane_m": 18.267,
+      "nearest_lane_y_m": null
+     }
+    ]
+   },
+   {
+    "id": "hk026:edge:walk_wc_ml_west_stair",
+    "verdict": "design_only",
+    "best_coverage": 0.0,
+    "coverage_here": 0.0,
+    "samples_here": 10,
+    "mode": "stair",
+    "level": "terrace",
+    "surface_kind": "stair",
+    "ports": [
+     {
+      "id": "hk026:port:wan-chai-mid-levels:walk-primary",
+      "kind": "signed",
+      "status": "signed",
+      "level": "terrace",
+      "mode": "stair",
+      "nearest_lane": null,
+      "nearest_lane_m": null,
+      "nearest_any_lane": 400,
+      "nearest_any_lane_m": 33.267,
+      "nearest_lane_y_m": null
+     }
+    ]
+   },
+   {
+    "id": "hk026:edge:wc_ml_ramp",
+    "verdict": "design_only",
+    "best_coverage": 0.0,
+    "coverage_here": 0.0,
+    "samples_here": 8,
+    "mode": "ramp",
+    "level": "terrace",
+    "surface_kind": "ramp",
+    "ports": [
+     {
+      "id": "hk026:port:wan-chai-mid-levels:road",
+      "kind": "signed",
+      "status": "signed",
+      "level": "terrace",
+      "mode": "ramp",
+      "nearest_lane": null,
+      "nearest_lane_m": null,
+      "nearest_any_lane": 414,
+      "nearest_any_lane_m": 17.156,
+      "nearest_lane_y_m": null
+     }
+    ]
+   }
+  ],
+  "ports": [
+   {
+    "id": "hk026:port:admiralty-mid-levels:road",
+    "kind": "signed",
+    "status": "signed",
+    "pair_id": "hk026:pair:admiralty-mid-levels",
+    "edge_id": "hk026:edge:adm_ml_ramp",
+    "level": "terrace",
+    "mode": "ramp",
+    "pos": [
+     292.8,
+     3.6,
+     256.0
+    ],
+    "owner_district": "admiralty",
+    "nearest_lane": null,
+    "nearest_lane_m": null,
+    "nearest_any_lane_m": 8.8,
+    "released": false
+   },
+   {
+    "id": "hk026:port:admiralty-mid-levels:walk-alternate",
+    "kind": "signed",
+    "status": "signed",
+    "pair_id": "hk026:pair:admiralty-mid-levels",
+    "edge_id": "hk026:edge:walk_adm_ml_east_ramp",
+    "level": "terrace",
+    "mode": "ramp",
+    "pos": [
+     333.3333,
+     1.9899,
+     256.0
+    ],
+    "owner_district": "admiralty",
+    "nearest_lane": null,
+    "nearest_lane_m": null,
+    "nearest_any_lane_m": 26.933,
+    "released": false
+   },
+   {
+    "id": "hk026:port:admiralty-mid-levels:walk-primary",
+    "kind": "signed",
+    "status": "signed",
+    "pair_id": "hk026:pair:admiralty-mid-levels",
+    "edge_id": "hk026:edge:walk_adm_ml_west_ramp",
+    "level": "terrace",
+    "mode": "ramp",
+    "pos": [
+     253.0,
+     2.2262,
+     256.0
+    ],
+    "owner_district": "admiralty",
+    "nearest_lane": null,
+    "nearest_lane_m": null,
+    "nearest_any_lane_m": 30.0,
+    "released": false
+   },
+   {
+    "id": "hk026:port:central-mid-levels:walk-alternate",
+    "kind": "signed",
+    "status": "signed",
+    "pair_id": "hk026:pair:central-mid-levels",
+    "edge_id": "hk026:edge:walk_central_ml_east_ramp",
+    "level": "terrace",
+    "mode": "ramp",
+    "pos": [
+     83.0769,
+     2.2104,
+     256.0
+    ],
+    "owner_district": "central",
+    "nearest_lane": null,
+    "nearest_lane_m": null,
+    "nearest_any_lane_m": 30.0,
+    "released": false
+   },
+   {
+    "id": "hk026:port:central-mid-levels:walk-primary",
+    "kind": "signed",
+    "status": "signed",
+    "pair_id": "hk026:pair:central-mid-levels",
+    "edge_id": "hk026:edge:P3",
+    "level": "terrace",
+    "mode": "stair",
+    "pos": [
+     22.0,
+     1.951,
+     256.0
+    ],
+    "owner_district": "central",
+    "nearest_lane": null,
+    "nearest_lane_m": null,
+    "nearest_any_lane_m": 30.0,
+    "released": false
+   },
+   {
+    "id": "hk026:port:sheung-wan-mid-levels:road",
+    "kind": "signed",
+    "status": "signed",
+    "pair_id": "hk026:pair:sheung-wan-mid-levels",
+    "edge_id": "hk026:edge:R4",
+    "level": "terrace",
+    "mode": "road",
+    "pos": [
+     -256.2258,
+     2.5673,
+     256.0
+    ],
+    "owner_district": "sheung_wan",
+    "nearest_lane": null,
+    "nearest_lane_m": null,
+    "nearest_any_lane_m": 2.174,
+    "released": false
+   },
+   {
+    "id": "hk026:port:sheung-wan-mid-levels:walk-alternate",
+    "kind": "signed",
+    "status": "signed",
+    "pair_id": "hk026:pair:sheung-wan-mid-levels",
+    "edge_id": "hk026:edge:walk_sw_ml_gallery_stair",
+    "level": "terrace",
+    "mode": "stair",
+    "pos": [
+     -373.0909,
+     2.1549,
+     256.0
+    ],
+    "owner_district": "sheung_wan",
+    "nearest_lane": null,
+    "nearest_lane_m": null,
+    "nearest_any_lane_m": 30.0,
+    "released": false
+   },
+   {
+    "id": "hk026:port:sheung-wan-mid-levels:walk-primary",
+    "kind": "signed",
+    "status": "signed",
+    "pair_id": "hk026:pair:sheung-wan-mid-levels",
+    "edge_id": "hk026:edge:walk_sw_ml_west_stair",
+    "level": "terrace",
+    "mode": "stair",
+    "pos": [
+     -344.3636,
+     2.6686,
+     256.0
+    ],
+    "owner_district": "sheung_wan",
+    "nearest_lane": null,
+    "nearest_lane_m": null,
+    "nearest_any_lane_m": 21.964,
+    "released": false
+   },
+   {
+    "id": "hk026:port:wan-chai-mid-levels:road",
+    "kind": "signed",
+    "status": "signed",
+    "pair_id": "hk026:pair:wan-chai-mid-levels",
+    "edge_id": "hk026:edge:wc_ml_ramp",
+    "level": "terrace",
+    "mode": "ramp",
+    "pos": [
+     700.4444,
+     3.7778,
+     384.0
+    ],
+    "owner_district": "wan_chai",
+    "nearest_lane": null,
+    "nearest_lane_m": null,
+    "nearest_any_lane_m": 17.156,
+    "released": false
+   },
+   {
+    "id": "hk026:port:wan-chai-mid-levels:walk-alternate",
+    "kind": "signed",
+    "status": "signed",
+    "pair_id": "hk026:pair:wan-chai-mid-levels",
+    "edge_id": "hk026:edge:walk_wc_ml_east_stair",
+    "level": "terrace",
+    "mode": "stair",
+    "pos": [
+     763.3333,
+     2.4624,
+     384.0
+    ],
+    "owner_district": "wan_chai",
+    "nearest_lane": null,
+    "nearest_lane_m": null,
+    "nearest_any_lane_m": 18.267,
+    "released": false
+   },
+   {
+    "id": "hk026:port:wan-chai-mid-levels:walk-primary",
+    "kind": "signed",
+    "status": "signed",
+    "pair_id": "hk026:pair:wan-chai-mid-levels",
+    "edge_id": "hk026:edge:walk_wc_ml_west_stair",
+    "level": "terrace",
+    "mode": "stair",
+    "pos": [
+     675.6667,
+     2.6987,
+     384.0
+    ],
+    "owner_district": "wan_chai",
+    "nearest_lane": null,
+    "nearest_lane_m": null,
+    "nearest_any_lane_m": 33.267,
+    "released": false
+   },
+   {
+    "id": "hk026:pending:wan-chai-mid-levels:road-east",
+    "kind": "pending",
+    "status": "pending",
+    "pair_id": "hk026:pair:wan-chai-mid-levels",
+    "edge_id": "hk026:edge:R5",
+    "level": "terrace",
+    "mode": "road",
+    "pos": [
+     771.0,
+     6.0,
+     384.0
+    ],
+    "owner_district": "wan_chai",
+    "nearest_lane": null,
+    "nearest_lane_m": null,
+    "nearest_any_lane_m": 10.6,
+    "released": false
+   }
+  ],
+  "ownerless": [
+   {
+    "kind": "signed_port",
+    "id": "hk026:port:admiralty-mid-levels:road",
+    "reason": "signed terrace ramp seam has no metamap lane inside its declared corridor within 1 m of level",
+    "verdict": "release_missing"
+   },
+   {
+    "kind": "signed_port",
+    "id": "hk026:port:admiralty-mid-levels:walk-alternate",
+    "reason": "signed terrace ramp seam has no metamap lane inside its declared corridor within 1 m of level",
+    "verdict": "release_missing"
+   },
+   {
+    "kind": "signed_port",
+    "id": "hk026:port:admiralty-mid-levels:walk-primary",
+    "reason": "signed terrace ramp seam has no metamap lane inside its declared corridor within 1 m of level",
+    "verdict": "release_missing"
+   },
+   {
+    "kind": "signed_port",
+    "id": "hk026:port:central-mid-levels:walk-alternate",
+    "reason": "signed terrace ramp seam has no metamap lane inside its declared corridor within 1 m of level",
+    "verdict": "release_missing"
+   },
+   {
+    "kind": "signed_port",
+    "id": "hk026:port:central-mid-levels:walk-primary",
+    "reason": "signed terrace stair seam has no metamap lane inside its declared corridor within 1 m of level",
+    "verdict": "release_missing"
+   },
+   {
+    "kind": "signed_port",
+    "id": "hk026:port:sheung-wan-mid-levels:road",
+    "reason": "signed terrace road seam has no metamap lane inside its declared corridor within 1 m of level",
+    "verdict": "release_missing"
+   },
+   {
+    "kind": "signed_port",
+    "id": "hk026:port:sheung-wan-mid-levels:walk-alternate",
+    "reason": "signed terrace stair seam has no metamap lane inside its declared corridor within 1 m of level",
+    "verdict": "release_missing"
+   },
+   {
+    "kind": "signed_port",
+    "id": "hk026:port:sheung-wan-mid-levels:walk-primary",
+    "reason": "signed terrace stair seam has no metamap lane inside its declared corridor within 1 m of level",
+    "verdict": "release_missing"
+   },
+   {
+    "kind": "signed_port",
+    "id": "hk026:port:wan-chai-mid-levels:road",
+    "reason": "signed terrace ramp seam has no metamap lane inside its declared corridor within 1 m of level",
+    "verdict": "release_missing"
+   },
+   {
+    "kind": "signed_port",
+    "id": "hk026:port:wan-chai-mid-levels:walk-alternate",
+    "reason": "signed terrace stair seam has no metamap lane inside its declared corridor within 1 m of level",
+    "verdict": "release_missing"
+   },
+   {
+    "kind": "signed_port",
+    "id": "hk026:port:wan-chai-mid-levels:walk-primary",
+    "reason": "signed terrace stair seam has no metamap lane inside its declared corridor within 1 m of level",
+    "verdict": "release_missing"
+   }
+  ],
+  "lane_ids": [
+   316,
+   317,
+   318,
+   319,
+   328,
+   329,
+   330,
+   331,
+   340,
+   341,
+   342,
+   343,
+   352,
+   353,
+   354,
+   355,
+   364,
+   365,
+   366,
+   367,
+   377,
+   378,
+   389,
+   390,
+   401,
+   402,
+   413,
+   414,
+   425,
+   426,
+   432,
+   435
+  ]
+ },
+ "lanes": [
+  {
+   "id": 316,
+   "release_id": "road:316",
+   "street_name": "Hillier Street",
+   "class": "side_street",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     -317.6,
+     224.0
+    ],
+    [
+     -317.6,
+     384.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 160.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:316#r0",
+     "points": [
+      [
+       -317.6,
+       224.0
+      ],
+      [
+       -317.6,
+       226.0
+      ],
+      [
+       -317.6,
+       228.0
+      ],
+      [
+       -317.6,
+       230.0
+      ],
+      [
+       -317.6,
+       232.0
+      ],
+      [
+       -317.6,
+       234.0
+      ],
+      [
+       -317.6,
+       236.0
+      ],
+      [
+       -317.6,
+       238.0
+      ],
+      [
+       -317.6,
+       240.0
+      ],
+      [
+       -317.6,
+       242.0
+      ],
+      [
+       -317.6,
+       244.0
+      ],
+      [
+       -317.6,
+       246.0
+      ],
+      [
+       -317.6,
+       248.0
+      ],
+      [
+       -317.6,
+       250.0
+      ],
+      [
+       -317.6,
+       252.0
+      ],
+      [
+       -317.6,
+       254.0
+      ],
+      [
+       -317.6,
+       256.0
+      ],
+      [
+       -317.6,
+       258.0
+      ],
+      [
+       -317.6,
+       260.0
+      ],
+      [
+       -317.6,
+       262.0
+      ],
+      [
+       -317.6,
+       264.0
+      ],
+      [
+       -317.6,
+       266.0
+      ],
+      [
+       -317.6,
+       268.0
+      ],
+      [
+       -317.6,
+       270.0
+      ],
+      [
+       -317.6,
+       272.0
+      ],
+      [
+       -317.6,
+       274.0
+      ],
+      [
+       -317.6,
+       276.0
+      ],
+      [
+       -317.6,
+       278.0
+      ],
+      [
+       -317.6,
+       280.0
+      ],
+      [
+       -317.6,
+       282.0
+      ],
+      [
+       -317.6,
+       284.0
+      ],
+      [
+       -317.6,
+       286.0
+      ],
+      [
+       -317.6,
+       288.0
+      ],
+      [
+       -317.6,
+       290.0
+      ],
+      [
+       -317.6,
+       292.0
+      ],
+      [
+       -317.6,
+       294.0
+      ],
+      [
+       -317.6,
+       296.0
+      ],
+      [
+       -317.6,
+       298.0
+      ],
+      [
+       -317.6,
+       300.0
+      ],
+      [
+       -317.6,
+       302.0
+      ],
+      [
+       -317.6,
+       304.0
+      ],
+      [
+       -317.6,
+       306.0
+      ],
+      [
+       -317.6,
+       308.0
+      ],
+      [
+       -317.6,
+       310.0
+      ],
+      [
+       -317.6,
+       312.0
+      ],
+      [
+       -317.6,
+       314.0
+      ],
+      [
+       -317.6,
+       316.0
+      ],
+      [
+       -317.6,
+       318.0
+      ],
+      [
+       -317.6,
+       320.0
+      ],
+      [
+       -317.6,
+       322.0
+      ],
+      [
+       -317.6,
+       324.0
+      ],
+      [
+       -317.6,
+       326.0
+      ],
+      [
+       -317.6,
+       328.0
+      ],
+      [
+       -317.6,
+       330.0
+      ],
+      [
+       -317.6,
+       332.0
+      ],
+      [
+       -317.6,
+       334.0
+      ],
+      [
+       -317.6,
+       336.0
+      ],
+      [
+       -317.6,
+       338.0
+      ],
+      [
+       -317.6,
+       340.0
+      ],
+      [
+       -317.6,
+       342.0
+      ],
+      [
+       -317.6,
+       344.0
+      ],
+      [
+       -317.6,
+       346.0
+      ],
+      [
+       -317.6,
+       348.0
+      ],
+      [
+       -317.6,
+       350.0
+      ],
+      [
+       -317.6,
+       352.0
+      ],
+      [
+       -317.6,
+       354.0
+      ],
+      [
+       -317.6,
+       356.0
+      ],
+      [
+       -317.6,
+       358.0
+      ],
+      [
+       -317.6,
+       360.0
+      ],
+      [
+       -317.6,
+       362.0
+      ],
+      [
+       -317.6,
+       364.0
+      ],
+      [
+       -317.6,
+       366.0
+      ],
+      [
+       -317.6,
+       368.0
+      ],
+      [
+       -317.6,
+       370.0
+      ],
+      [
+       -317.6,
+       372.0
+      ],
+      [
+       -317.6,
+       374.0
+      ],
+      [
+       -317.6,
+       376.0
+      ],
+      [
+       -317.6,
+       378.0
+      ],
+      [
+       -317.6,
+       380.0
+      ],
+      [
+       -317.6,
+       382.0
+      ],
+      [
+       -317.6,
+       384.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "hlod_plate_masked"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": 318,
+   "apron_buried_fraction": 0.0,
+   "hlod_masked_fraction": 0.9383,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 317,
+   "release_id": "road:317",
+   "street_name": "Hillier Street",
+   "class": "side_street",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     -317.6,
+     384.0
+    ],
+    [
+     -317.6,
+     512.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 128.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:317#r0",
+     "points": [
+      [
+       -317.6,
+       384.0
+      ],
+      [
+       -317.6,
+       386.0
+      ],
+      [
+       -317.6,
+       388.0
+      ],
+      [
+       -317.6,
+       390.0
+      ],
+      [
+       -317.6,
+       392.0
+      ],
+      [
+       -317.6,
+       394.0
+      ],
+      [
+       -317.6,
+       396.0
+      ],
+      [
+       -317.6,
+       398.0
+      ],
+      [
+       -317.6,
+       400.0
+      ],
+      [
+       -317.6,
+       402.0
+      ],
+      [
+       -317.6,
+       404.0
+      ],
+      [
+       -317.6,
+       406.0
+      ],
+      [
+       -317.6,
+       408.0
+      ],
+      [
+       -317.6,
+       410.0
+      ],
+      [
+       -317.6,
+       412.0
+      ],
+      [
+       -317.6,
+       414.0
+      ],
+      [
+       -317.6,
+       416.0
+      ],
+      [
+       -317.6,
+       418.0
+      ],
+      [
+       -317.6,
+       420.0
+      ],
+      [
+       -317.6,
+       422.0
+      ],
+      [
+       -317.6,
+       424.0
+      ],
+      [
+       -317.6,
+       426.0
+      ],
+      [
+       -317.6,
+       428.0
+      ],
+      [
+       -317.6,
+       430.0
+      ],
+      [
+       -317.6,
+       432.0
+      ],
+      [
+       -317.6,
+       434.0
+      ],
+      [
+       -317.6,
+       436.0
+      ],
+      [
+       -317.6,
+       438.0
+      ],
+      [
+       -317.6,
+       440.0
+      ],
+      [
+       -317.6,
+       442.0
+      ],
+      [
+       -317.6,
+       444.0
+      ],
+      [
+       -317.6,
+       446.0
+      ],
+      [
+       -317.6,
+       448.0
+      ],
+      [
+       -317.6,
+       450.0
+      ],
+      [
+       -317.6,
+       452.0
+      ],
+      [
+       -317.6,
+       454.0
+      ],
+      [
+       -317.6,
+       456.0
+      ],
+      [
+       -317.6,
+       458.0
+      ],
+      [
+       -317.6,
+       460.0
+      ],
+      [
+       -317.6,
+       462.0
+      ],
+      [
+       -317.6,
+       464.0
+      ],
+      [
+       -317.6,
+       466.0
+      ],
+      [
+       -317.6,
+       468.0
+      ],
+      [
+       -317.6,
+       470.0
+      ],
+      [
+       -317.6,
+       472.0
+      ],
+      [
+       -317.6,
+       474.0
+      ],
+      [
+       -317.6,
+       476.0
+      ],
+      [
+       -317.6,
+       478.0
+      ],
+      [
+       -317.6,
+       480.0
+      ],
+      [
+       -317.6,
+       482.0
+      ],
+      [
+       -317.6,
+       484.0
+      ],
+      [
+       -317.6,
+       486.0
+      ],
+      [
+       -317.6,
+       488.0
+      ],
+      [
+       -317.6,
+       490.0
+      ],
+      [
+       -317.6,
+       492.0
+      ],
+      [
+       -317.6,
+       494.0
+      ],
+      [
+       -317.6,
+       496.0
+      ],
+      [
+       -317.6,
+       498.0
+      ],
+      [
+       -317.6,
+       500.0
+      ],
+      [
+       -317.6,
+       502.0
+      ],
+      [
+       -317.6,
+       504.0
+      ],
+      [
+       -317.6,
+       506.0
+      ],
+      [
+       -317.6,
+       508.0
+      ],
+      [
+       -317.6,
+       510.0
+      ],
+      [
+       -317.6,
+       512.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "apron_buried",
+    "hlod_plate_masked"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": null,
+   "apron_buried_fraction": 0.2769,
+   "hlod_masked_fraction": 0.9385,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 318,
+   "release_id": "road:318",
+   "street_name": "Hillier Street",
+   "class": "side_street",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     -322.4,
+     512.0
+    ],
+    [
+     -322.4,
+     384.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 128.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:318#r0",
+     "points": [
+      [
+       -322.4,
+       512.0
+      ],
+      [
+       -322.4,
+       510.0
+      ],
+      [
+       -322.4,
+       508.0
+      ],
+      [
+       -322.4,
+       506.0
+      ],
+      [
+       -322.4,
+       504.0
+      ],
+      [
+       -322.4,
+       502.0
+      ],
+      [
+       -322.4,
+       500.0
+      ],
+      [
+       -322.4,
+       498.0
+      ],
+      [
+       -322.4,
+       496.0
+      ],
+      [
+       -322.4,
+       494.0
+      ],
+      [
+       -322.4,
+       492.0
+      ],
+      [
+       -322.4,
+       490.0
+      ],
+      [
+       -322.4,
+       488.0
+      ],
+      [
+       -322.4,
+       486.0
+      ],
+      [
+       -322.4,
+       484.0
+      ],
+      [
+       -322.4,
+       482.0
+      ],
+      [
+       -322.4,
+       480.0
+      ],
+      [
+       -322.4,
+       478.0
+      ],
+      [
+       -322.4,
+       476.0
+      ],
+      [
+       -322.4,
+       474.0
+      ],
+      [
+       -322.4,
+       472.0
+      ],
+      [
+       -322.4,
+       470.0
+      ],
+      [
+       -322.4,
+       468.0
+      ],
+      [
+       -322.4,
+       466.0
+      ],
+      [
+       -322.4,
+       464.0
+      ],
+      [
+       -322.4,
+       462.0
+      ],
+      [
+       -322.4,
+       460.0
+      ],
+      [
+       -322.4,
+       458.0
+      ],
+      [
+       -322.4,
+       456.0
+      ],
+      [
+       -322.4,
+       454.0
+      ],
+      [
+       -322.4,
+       452.0
+      ],
+      [
+       -322.4,
+       450.0
+      ],
+      [
+       -322.4,
+       448.0
+      ],
+      [
+       -322.4,
+       446.0
+      ],
+      [
+       -322.4,
+       444.0
+      ],
+      [
+       -322.4,
+       442.0
+      ],
+      [
+       -322.4,
+       440.0
+      ],
+      [
+       -322.4,
+       438.0
+      ],
+      [
+       -322.4,
+       436.0
+      ],
+      [
+       -322.4,
+       434.0
+      ],
+      [
+       -322.4,
+       432.0
+      ],
+      [
+       -322.4,
+       430.0
+      ],
+      [
+       -322.4,
+       428.0
+      ],
+      [
+       -322.4,
+       426.0
+      ],
+      [
+       -322.4,
+       424.0
+      ],
+      [
+       -322.4,
+       422.0
+      ],
+      [
+       -322.4,
+       420.0
+      ],
+      [
+       -322.4,
+       418.0
+      ],
+      [
+       -322.4,
+       416.0
+      ],
+      [
+       -322.4,
+       414.0
+      ],
+      [
+       -322.4,
+       412.0
+      ],
+      [
+       -322.4,
+       410.0
+      ],
+      [
+       -322.4,
+       408.0
+      ],
+      [
+       -322.4,
+       406.0
+      ],
+      [
+       -322.4,
+       404.0
+      ],
+      [
+       -322.4,
+       402.0
+      ],
+      [
+       -322.4,
+       400.0
+      ],
+      [
+       -322.4,
+       398.0
+      ],
+      [
+       -322.4,
+       396.0
+      ],
+      [
+       -322.4,
+       394.0
+      ],
+      [
+       -322.4,
+       392.0
+      ],
+      [
+       -322.4,
+       390.0
+      ],
+      [
+       -322.4,
+       388.0
+      ],
+      [
+       -322.4,
+       386.0
+      ],
+      [
+       -322.4,
+       384.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "apron_buried",
+    "hlod_plate_masked"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": 316,
+   "apron_buried_fraction": 0.2769,
+   "hlod_masked_fraction": 0.9385,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 319,
+   "release_id": "road:319",
+   "street_name": "Hillier Street",
+   "class": "side_street",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     -322.4,
+     384.0
+    ],
+    [
+     -322.4,
+     224.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 160.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:319#r0",
+     "points": [
+      [
+       -322.4,
+       384.0
+      ],
+      [
+       -322.4,
+       382.0
+      ],
+      [
+       -322.4,
+       380.0
+      ],
+      [
+       -322.4,
+       378.0
+      ],
+      [
+       -322.4,
+       376.0
+      ],
+      [
+       -322.4,
+       374.0
+      ],
+      [
+       -322.4,
+       372.0
+      ],
+      [
+       -322.4,
+       370.0
+      ],
+      [
+       -322.4,
+       368.0
+      ],
+      [
+       -322.4,
+       366.0
+      ],
+      [
+       -322.4,
+       364.0
+      ],
+      [
+       -322.4,
+       362.0
+      ],
+      [
+       -322.4,
+       360.0
+      ],
+      [
+       -322.4,
+       358.0
+      ],
+      [
+       -322.4,
+       356.0
+      ],
+      [
+       -322.4,
+       354.0
+      ],
+      [
+       -322.4,
+       352.0
+      ],
+      [
+       -322.4,
+       350.0
+      ],
+      [
+       -322.4,
+       348.0
+      ],
+      [
+       -322.4,
+       346.0
+      ],
+      [
+       -322.4,
+       344.0
+      ],
+      [
+       -322.4,
+       342.0
+      ],
+      [
+       -322.4,
+       340.0
+      ],
+      [
+       -322.4,
+       338.0
+      ],
+      [
+       -322.4,
+       336.0
+      ],
+      [
+       -322.4,
+       334.0
+      ],
+      [
+       -322.4,
+       332.0
+      ],
+      [
+       -322.4,
+       330.0
+      ],
+      [
+       -322.4,
+       328.0
+      ],
+      [
+       -322.4,
+       326.0
+      ],
+      [
+       -322.4,
+       324.0
+      ],
+      [
+       -322.4,
+       322.0
+      ],
+      [
+       -322.4,
+       320.0
+      ],
+      [
+       -322.4,
+       318.0
+      ],
+      [
+       -322.4,
+       316.0
+      ],
+      [
+       -322.4,
+       314.0
+      ],
+      [
+       -322.4,
+       312.0
+      ],
+      [
+       -322.4,
+       310.0
+      ],
+      [
+       -322.4,
+       308.0
+      ],
+      [
+       -322.4,
+       306.0
+      ],
+      [
+       -322.4,
+       304.0
+      ],
+      [
+       -322.4,
+       302.0
+      ],
+      [
+       -322.4,
+       300.0
+      ],
+      [
+       -322.4,
+       298.0
+      ],
+      [
+       -322.4,
+       296.0
+      ],
+      [
+       -322.4,
+       294.0
+      ],
+      [
+       -322.4,
+       292.0
+      ],
+      [
+       -322.4,
+       290.0
+      ],
+      [
+       -322.4,
+       288.0
+      ],
+      [
+       -322.4,
+       286.0
+      ],
+      [
+       -322.4,
+       284.0
+      ],
+      [
+       -322.4,
+       282.0
+      ],
+      [
+       -322.4,
+       280.0
+      ],
+      [
+       -322.4,
+       278.0
+      ],
+      [
+       -322.4,
+       276.0
+      ],
+      [
+       -322.4,
+       274.0
+      ],
+      [
+       -322.4,
+       272.0
+      ],
+      [
+       -322.4,
+       270.0
+      ],
+      [
+       -322.4,
+       268.0
+      ],
+      [
+       -322.4,
+       266.0
+      ],
+      [
+       -322.4,
+       264.0
+      ],
+      [
+       -322.4,
+       262.0
+      ],
+      [
+       -322.4,
+       260.0
+      ],
+      [
+       -322.4,
+       258.0
+      ],
+      [
+       -322.4,
+       256.0
+      ],
+      [
+       -322.4,
+       254.0
+      ],
+      [
+       -322.4,
+       252.0
+      ],
+      [
+       -322.4,
+       250.0
+      ],
+      [
+       -322.4,
+       248.0
+      ],
+      [
+       -322.4,
+       246.0
+      ],
+      [
+       -322.4,
+       244.0
+      ],
+      [
+       -322.4,
+       242.0
+      ],
+      [
+       -322.4,
+       240.0
+      ],
+      [
+       -322.4,
+       238.0
+      ],
+      [
+       -322.4,
+       236.0
+      ],
+      [
+       -322.4,
+       234.0
+      ],
+      [
+       -322.4,
+       232.0
+      ],
+      [
+       -322.4,
+       230.0
+      ],
+      [
+       -322.4,
+       228.0
+      ],
+      [
+       -322.4,
+       226.0
+      ],
+      [
+       -322.4,
+       224.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "hlod_plate_masked"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": 488,
+   "apron_buried_fraction": 0.0,
+   "hlod_masked_fraction": 0.9383,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 328,
+   "release_id": "road:328",
+   "street_name": "Rumsey Street",
+   "class": "urban_main",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     -253.6,
+     224.0
+    ],
+    [
+     -253.6,
+     384.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 160.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:328#r0",
+     "points": [
+      [
+       -253.6,
+       224.0
+      ],
+      [
+       -253.6,
+       226.0
+      ],
+      [
+       -253.6,
+       228.0
+      ],
+      [
+       -253.6,
+       230.0
+      ],
+      [
+       -253.6,
+       232.0
+      ],
+      [
+       -253.6,
+       234.0
+      ],
+      [
+       -253.6,
+       236.0
+      ],
+      [
+       -253.6,
+       238.0
+      ],
+      [
+       -253.6,
+       240.0
+      ],
+      [
+       -253.6,
+       242.0
+      ],
+      [
+       -253.6,
+       244.0
+      ],
+      [
+       -253.6,
+       246.0
+      ],
+      [
+       -253.6,
+       248.0
+      ],
+      [
+       -253.6,
+       250.0
+      ],
+      [
+       -253.6,
+       252.0
+      ],
+      [
+       -253.6,
+       254.0
+      ],
+      [
+       -253.6,
+       256.0
+      ],
+      [
+       -253.6,
+       258.0
+      ],
+      [
+       -253.6,
+       260.0
+      ],
+      [
+       -253.6,
+       262.0
+      ],
+      [
+       -253.6,
+       264.0
+      ],
+      [
+       -253.6,
+       266.0
+      ],
+      [
+       -253.6,
+       268.0
+      ],
+      [
+       -253.6,
+       270.0
+      ],
+      [
+       -253.6,
+       272.0
+      ],
+      [
+       -253.6,
+       274.0
+      ],
+      [
+       -253.6,
+       276.0
+      ],
+      [
+       -253.6,
+       278.0
+      ],
+      [
+       -253.6,
+       280.0
+      ],
+      [
+       -253.6,
+       282.0
+      ],
+      [
+       -253.6,
+       284.0
+      ],
+      [
+       -253.6,
+       286.0
+      ],
+      [
+       -253.6,
+       288.0
+      ],
+      [
+       -253.6,
+       290.0
+      ],
+      [
+       -253.6,
+       292.0
+      ],
+      [
+       -253.6,
+       294.0
+      ],
+      [
+       -253.6,
+       296.0
+      ],
+      [
+       -253.6,
+       298.0
+      ],
+      [
+       -253.6,
+       300.0
+      ],
+      [
+       -253.6,
+       302.0
+      ],
+      [
+       -253.6,
+       304.0
+      ],
+      [
+       -253.6,
+       306.0
+      ],
+      [
+       -253.6,
+       308.0
+      ],
+      [
+       -253.6,
+       310.0
+      ],
+      [
+       -253.6,
+       312.0
+      ],
+      [
+       -253.6,
+       314.0
+      ],
+      [
+       -253.6,
+       316.0
+      ],
+      [
+       -253.6,
+       318.0
+      ],
+      [
+       -253.6,
+       320.0
+      ],
+      [
+       -253.6,
+       322.0
+      ],
+      [
+       -253.6,
+       324.0
+      ],
+      [
+       -253.6,
+       326.0
+      ],
+      [
+       -253.6,
+       328.0
+      ],
+      [
+       -253.6,
+       330.0
+      ],
+      [
+       -253.6,
+       332.0
+      ],
+      [
+       -253.6,
+       334.0
+      ],
+      [
+       -253.6,
+       336.0
+      ],
+      [
+       -253.6,
+       338.0
+      ],
+      [
+       -253.6,
+       340.0
+      ],
+      [
+       -253.6,
+       342.0
+      ],
+      [
+       -253.6,
+       344.0
+      ],
+      [
+       -253.6,
+       346.0
+      ],
+      [
+       -253.6,
+       348.0
+      ],
+      [
+       -253.6,
+       350.0
+      ],
+      [
+       -253.6,
+       352.0
+      ],
+      [
+       -253.6,
+       354.0
+      ],
+      [
+       -253.6,
+       356.0
+      ],
+      [
+       -253.6,
+       358.0
+      ],
+      [
+       -253.6,
+       360.0
+      ],
+      [
+       -253.6,
+       362.0
+      ],
+      [
+       -253.6,
+       364.0
+      ],
+      [
+       -253.6,
+       366.0
+      ],
+      [
+       -253.6,
+       368.0
+      ],
+      [
+       -253.6,
+       370.0
+      ],
+      [
+       -253.6,
+       372.0
+      ],
+      [
+       -253.6,
+       374.0
+      ],
+      [
+       -253.6,
+       376.0
+      ],
+      [
+       -253.6,
+       378.0
+      ],
+      [
+       -253.6,
+       380.0
+      ],
+      [
+       -253.6,
+       382.0
+      ],
+      [
+       -253.6,
+       384.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "chunk_gap_corridor"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": 330,
+   "apron_buried_fraction": 0.0,
+   "hlod_masked_fraction": 0.0,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 329,
+   "release_id": "road:329",
+   "street_name": "Rumsey Street",
+   "class": "urban_main",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     -253.6,
+     384.0
+    ],
+    [
+     -253.6,
+     512.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 128.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:329#r0",
+     "points": [
+      [
+       -253.6,
+       384.0
+      ],
+      [
+       -253.6,
+       386.0
+      ],
+      [
+       -253.6,
+       388.0
+      ],
+      [
+       -253.6,
+       390.0
+      ],
+      [
+       -253.6,
+       392.0
+      ],
+      [
+       -253.6,
+       394.0
+      ],
+      [
+       -253.6,
+       396.0
+      ],
+      [
+       -253.6,
+       398.0
+      ],
+      [
+       -253.6,
+       400.0
+      ],
+      [
+       -253.6,
+       402.0
+      ],
+      [
+       -253.6,
+       404.0
+      ],
+      [
+       -253.6,
+       406.0
+      ],
+      [
+       -253.6,
+       408.0
+      ],
+      [
+       -253.6,
+       410.0
+      ],
+      [
+       -253.6,
+       412.0
+      ],
+      [
+       -253.6,
+       414.0
+      ],
+      [
+       -253.6,
+       416.0
+      ],
+      [
+       -253.6,
+       418.0
+      ],
+      [
+       -253.6,
+       420.0
+      ],
+      [
+       -253.6,
+       422.0
+      ],
+      [
+       -253.6,
+       424.0
+      ],
+      [
+       -253.6,
+       426.0
+      ],
+      [
+       -253.6,
+       428.0
+      ],
+      [
+       -253.6,
+       430.0
+      ],
+      [
+       -253.6,
+       432.0
+      ],
+      [
+       -253.6,
+       434.0
+      ],
+      [
+       -253.6,
+       436.0
+      ],
+      [
+       -253.6,
+       438.0
+      ],
+      [
+       -253.6,
+       440.0
+      ],
+      [
+       -253.6,
+       442.0
+      ],
+      [
+       -253.6,
+       444.0
+      ],
+      [
+       -253.6,
+       446.0
+      ],
+      [
+       -253.6,
+       448.0
+      ],
+      [
+       -253.6,
+       450.0
+      ],
+      [
+       -253.6,
+       452.0
+      ],
+      [
+       -253.6,
+       454.0
+      ],
+      [
+       -253.6,
+       456.0
+      ],
+      [
+       -253.6,
+       458.0
+      ],
+      [
+       -253.6,
+       460.0
+      ],
+      [
+       -253.6,
+       462.0
+      ],
+      [
+       -253.6,
+       464.0
+      ],
+      [
+       -253.6,
+       466.0
+      ],
+      [
+       -253.6,
+       468.0
+      ],
+      [
+       -253.6,
+       470.0
+      ],
+      [
+       -253.6,
+       472.0
+      ],
+      [
+       -253.6,
+       474.0
+      ],
+      [
+       -253.6,
+       476.0
+      ],
+      [
+       -253.6,
+       478.0
+      ],
+      [
+       -253.6,
+       480.0
+      ],
+      [
+       -253.6,
+       482.0
+      ],
+      [
+       -253.6,
+       484.0
+      ],
+      [
+       -253.6,
+       486.0
+      ],
+      [
+       -253.6,
+       488.0
+      ],
+      [
+       -253.6,
+       490.0
+      ],
+      [
+       -253.6,
+       492.0
+      ],
+      [
+       -253.6,
+       494.0
+      ],
+      [
+       -253.6,
+       496.0
+      ],
+      [
+       -253.6,
+       498.0
+      ],
+      [
+       -253.6,
+       500.0
+      ],
+      [
+       -253.6,
+       502.0
+      ],
+      [
+       -253.6,
+       504.0
+      ],
+      [
+       -253.6,
+       506.0
+      ],
+      [
+       -253.6,
+       508.0
+      ],
+      [
+       -253.6,
+       510.0
+      ],
+      [
+       -253.6,
+       512.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "chunk_gap_corridor"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": null,
+   "apron_buried_fraction": 0.0,
+   "hlod_masked_fraction": 0.0,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 330,
+   "release_id": "road:330",
+   "street_name": "Rumsey Street",
+   "class": "urban_main",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     -258.4,
+     512.0
+    ],
+    [
+     -258.4,
+     384.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 128.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:330#r0",
+     "points": [
+      [
+       -258.4,
+       512.0
+      ],
+      [
+       -258.4,
+       510.0
+      ],
+      [
+       -258.4,
+       508.0
+      ],
+      [
+       -258.4,
+       506.0
+      ],
+      [
+       -258.4,
+       504.0
+      ],
+      [
+       -258.4,
+       502.0
+      ],
+      [
+       -258.4,
+       500.0
+      ],
+      [
+       -258.4,
+       498.0
+      ],
+      [
+       -258.4,
+       496.0
+      ],
+      [
+       -258.4,
+       494.0
+      ],
+      [
+       -258.4,
+       492.0
+      ],
+      [
+       -258.4,
+       490.0
+      ],
+      [
+       -258.4,
+       488.0
+      ],
+      [
+       -258.4,
+       486.0
+      ],
+      [
+       -258.4,
+       484.0
+      ],
+      [
+       -258.4,
+       482.0
+      ],
+      [
+       -258.4,
+       480.0
+      ],
+      [
+       -258.4,
+       478.0
+      ],
+      [
+       -258.4,
+       476.0
+      ],
+      [
+       -258.4,
+       474.0
+      ],
+      [
+       -258.4,
+       472.0
+      ],
+      [
+       -258.4,
+       470.0
+      ],
+      [
+       -258.4,
+       468.0
+      ],
+      [
+       -258.4,
+       466.0
+      ],
+      [
+       -258.4,
+       464.0
+      ],
+      [
+       -258.4,
+       462.0
+      ],
+      [
+       -258.4,
+       460.0
+      ],
+      [
+       -258.4,
+       458.0
+      ],
+      [
+       -258.4,
+       456.0
+      ],
+      [
+       -258.4,
+       454.0
+      ],
+      [
+       -258.4,
+       452.0
+      ],
+      [
+       -258.4,
+       450.0
+      ],
+      [
+       -258.4,
+       448.0
+      ],
+      [
+       -258.4,
+       446.0
+      ],
+      [
+       -258.4,
+       444.0
+      ],
+      [
+       -258.4,
+       442.0
+      ],
+      [
+       -258.4,
+       440.0
+      ],
+      [
+       -258.4,
+       438.0
+      ],
+      [
+       -258.4,
+       436.0
+      ],
+      [
+       -258.4,
+       434.0
+      ],
+      [
+       -258.4,
+       432.0
+      ],
+      [
+       -258.4,
+       430.0
+      ],
+      [
+       -258.4,
+       428.0
+      ],
+      [
+       -258.4,
+       426.0
+      ],
+      [
+       -258.4,
+       424.0
+      ],
+      [
+       -258.4,
+       422.0
+      ],
+      [
+       -258.4,
+       420.0
+      ],
+      [
+       -258.4,
+       418.0
+      ],
+      [
+       -258.4,
+       416.0
+      ],
+      [
+       -258.4,
+       414.0
+      ],
+      [
+       -258.4,
+       412.0
+      ],
+      [
+       -258.4,
+       410.0
+      ],
+      [
+       -258.4,
+       408.0
+      ],
+      [
+       -258.4,
+       406.0
+      ],
+      [
+       -258.4,
+       404.0
+      ],
+      [
+       -258.4,
+       402.0
+      ],
+      [
+       -258.4,
+       400.0
+      ],
+      [
+       -258.4,
+       398.0
+      ],
+      [
+       -258.4,
+       396.0
+      ],
+      [
+       -258.4,
+       394.0
+      ],
+      [
+       -258.4,
+       392.0
+      ],
+      [
+       -258.4,
+       390.0
+      ],
+      [
+       -258.4,
+       388.0
+      ],
+      [
+       -258.4,
+       386.0
+      ],
+      [
+       -258.4,
+       384.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "chunk_gap_corridor"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": 328,
+   "apron_buried_fraction": 0.0,
+   "hlod_masked_fraction": 0.0,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 331,
+   "release_id": "road:331",
+   "street_name": "Rumsey Street",
+   "class": "urban_main",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     -258.4,
+     384.0
+    ],
+    [
+     -258.4,
+     224.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 160.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:331#r0",
+     "points": [
+      [
+       -258.4,
+       384.0
+      ],
+      [
+       -258.4,
+       382.0
+      ],
+      [
+       -258.4,
+       380.0
+      ],
+      [
+       -258.4,
+       378.0
+      ],
+      [
+       -258.4,
+       376.0
+      ],
+      [
+       -258.4,
+       374.0
+      ],
+      [
+       -258.4,
+       372.0
+      ],
+      [
+       -258.4,
+       370.0
+      ],
+      [
+       -258.4,
+       368.0
+      ],
+      [
+       -258.4,
+       366.0
+      ],
+      [
+       -258.4,
+       364.0
+      ],
+      [
+       -258.4,
+       362.0
+      ],
+      [
+       -258.4,
+       360.0
+      ],
+      [
+       -258.4,
+       358.0
+      ],
+      [
+       -258.4,
+       356.0
+      ],
+      [
+       -258.4,
+       354.0
+      ],
+      [
+       -258.4,
+       352.0
+      ],
+      [
+       -258.4,
+       350.0
+      ],
+      [
+       -258.4,
+       348.0
+      ],
+      [
+       -258.4,
+       346.0
+      ],
+      [
+       -258.4,
+       344.0
+      ],
+      [
+       -258.4,
+       342.0
+      ],
+      [
+       -258.4,
+       340.0
+      ],
+      [
+       -258.4,
+       338.0
+      ],
+      [
+       -258.4,
+       336.0
+      ],
+      [
+       -258.4,
+       334.0
+      ],
+      [
+       -258.4,
+       332.0
+      ],
+      [
+       -258.4,
+       330.0
+      ],
+      [
+       -258.4,
+       328.0
+      ],
+      [
+       -258.4,
+       326.0
+      ],
+      [
+       -258.4,
+       324.0
+      ],
+      [
+       -258.4,
+       322.0
+      ],
+      [
+       -258.4,
+       320.0
+      ],
+      [
+       -258.4,
+       318.0
+      ],
+      [
+       -258.4,
+       316.0
+      ],
+      [
+       -258.4,
+       314.0
+      ],
+      [
+       -258.4,
+       312.0
+      ],
+      [
+       -258.4,
+       310.0
+      ],
+      [
+       -258.4,
+       308.0
+      ],
+      [
+       -258.4,
+       306.0
+      ],
+      [
+       -258.4,
+       304.0
+      ],
+      [
+       -258.4,
+       302.0
+      ],
+      [
+       -258.4,
+       300.0
+      ],
+      [
+       -258.4,
+       298.0
+      ],
+      [
+       -258.4,
+       296.0
+      ],
+      [
+       -258.4,
+       294.0
+      ],
+      [
+       -258.4,
+       292.0
+      ],
+      [
+       -258.4,
+       290.0
+      ],
+      [
+       -258.4,
+       288.0
+      ],
+      [
+       -258.4,
+       286.0
+      ],
+      [
+       -258.4,
+       284.0
+      ],
+      [
+       -258.4,
+       282.0
+      ],
+      [
+       -258.4,
+       280.0
+      ],
+      [
+       -258.4,
+       278.0
+      ],
+      [
+       -258.4,
+       276.0
+      ],
+      [
+       -258.4,
+       274.0
+      ],
+      [
+       -258.4,
+       272.0
+      ],
+      [
+       -258.4,
+       270.0
+      ],
+      [
+       -258.4,
+       268.0
+      ],
+      [
+       -258.4,
+       266.0
+      ],
+      [
+       -258.4,
+       264.0
+      ],
+      [
+       -258.4,
+       262.0
+      ],
+      [
+       -258.4,
+       260.0
+      ],
+      [
+       -258.4,
+       258.0
+      ],
+      [
+       -258.4,
+       256.0
+      ],
+      [
+       -258.4,
+       254.0
+      ],
+      [
+       -258.4,
+       252.0
+      ],
+      [
+       -258.4,
+       250.0
+      ],
+      [
+       -258.4,
+       248.0
+      ],
+      [
+       -258.4,
+       246.0
+      ],
+      [
+       -258.4,
+       244.0
+      ],
+      [
+       -258.4,
+       242.0
+      ],
+      [
+       -258.4,
+       240.0
+      ],
+      [
+       -258.4,
+       238.0
+      ],
+      [
+       -258.4,
+       236.0
+      ],
+      [
+       -258.4,
+       234.0
+      ],
+      [
+       -258.4,
+       232.0
+      ],
+      [
+       -258.4,
+       230.0
+      ],
+      [
+       -258.4,
+       228.0
+      ],
+      [
+       -258.4,
+       226.0
+      ],
+      [
+       -258.4,
+       224.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "chunk_gap_corridor"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": 520,
+   "apron_buried_fraction": 0.0,
+   "hlod_masked_fraction": 0.0,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 340,
+   "release_id": "road:340",
+   "street_name": "Wyndham Street",
+   "class": "side_street",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     -173.6,
+     224.0
+    ],
+    [
+     -173.6,
+     384.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 160.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:340#r0",
+     "points": [
+      [
+       -173.6,
+       224.0
+      ],
+      [
+       -173.6,
+       226.0
+      ],
+      [
+       -173.6,
+       228.0
+      ],
+      [
+       -173.6,
+       230.0
+      ],
+      [
+       -173.6,
+       232.0
+      ],
+      [
+       -173.6,
+       234.0
+      ],
+      [
+       -173.6,
+       236.0
+      ],
+      [
+       -173.6,
+       238.0
+      ],
+      [
+       -173.6,
+       240.0
+      ],
+      [
+       -173.6,
+       242.0
+      ],
+      [
+       -173.6,
+       244.0
+      ],
+      [
+       -173.6,
+       246.0
+      ],
+      [
+       -173.6,
+       248.0
+      ],
+      [
+       -173.6,
+       250.0
+      ],
+      [
+       -173.6,
+       252.0
+      ],
+      [
+       -173.6,
+       254.0
+      ],
+      [
+       -173.6,
+       256.0
+      ],
+      [
+       -173.6,
+       258.0
+      ],
+      [
+       -173.6,
+       260.0
+      ],
+      [
+       -173.6,
+       262.0
+      ],
+      [
+       -173.6,
+       264.0
+      ],
+      [
+       -173.6,
+       266.0
+      ],
+      [
+       -173.6,
+       268.0
+      ],
+      [
+       -173.6,
+       270.0
+      ],
+      [
+       -173.6,
+       272.0
+      ],
+      [
+       -173.6,
+       274.0
+      ],
+      [
+       -173.6,
+       276.0
+      ],
+      [
+       -173.6,
+       278.0
+      ],
+      [
+       -173.6,
+       280.0
+      ],
+      [
+       -173.6,
+       282.0
+      ],
+      [
+       -173.6,
+       284.0
+      ],
+      [
+       -173.6,
+       286.0
+      ],
+      [
+       -173.6,
+       288.0
+      ],
+      [
+       -173.6,
+       290.0
+      ],
+      [
+       -173.6,
+       292.0
+      ],
+      [
+       -173.6,
+       294.0
+      ],
+      [
+       -173.6,
+       296.0
+      ],
+      [
+       -173.6,
+       298.0
+      ],
+      [
+       -173.6,
+       300.0
+      ],
+      [
+       -173.6,
+       302.0
+      ],
+      [
+       -173.6,
+       304.0
+      ],
+      [
+       -173.6,
+       306.0
+      ],
+      [
+       -173.6,
+       308.0
+      ],
+      [
+       -173.6,
+       310.0
+      ],
+      [
+       -173.6,
+       312.0
+      ],
+      [
+       -173.6,
+       314.0
+      ],
+      [
+       -173.6,
+       316.0
+      ],
+      [
+       -173.6,
+       318.0
+      ],
+      [
+       -173.6,
+       320.0
+      ],
+      [
+       -173.6,
+       322.0
+      ],
+      [
+       -173.6,
+       324.0
+      ],
+      [
+       -173.6,
+       326.0
+      ],
+      [
+       -173.6,
+       328.0
+      ],
+      [
+       -173.6,
+       330.0
+      ],
+      [
+       -173.6,
+       332.0
+      ],
+      [
+       -173.6,
+       334.0
+      ],
+      [
+       -173.6,
+       336.0
+      ],
+      [
+       -173.6,
+       338.0
+      ],
+      [
+       -173.6,
+       340.0
+      ],
+      [
+       -173.6,
+       342.0
+      ],
+      [
+       -173.6,
+       344.0
+      ],
+      [
+       -173.6,
+       346.0
+      ],
+      [
+       -173.6,
+       348.0
+      ],
+      [
+       -173.6,
+       350.0
+      ],
+      [
+       -173.6,
+       352.0
+      ],
+      [
+       -173.6,
+       354.0
+      ],
+      [
+       -173.6,
+       356.0
+      ],
+      [
+       -173.6,
+       358.0
+      ],
+      [
+       -173.6,
+       360.0
+      ],
+      [
+       -173.6,
+       362.0
+      ],
+      [
+       -173.6,
+       364.0
+      ],
+      [
+       -173.6,
+       366.0
+      ],
+      [
+       -173.6,
+       368.0
+      ],
+      [
+       -173.6,
+       370.0
+      ],
+      [
+       -173.6,
+       372.0
+      ],
+      [
+       -173.6,
+       374.0
+      ],
+      [
+       -173.6,
+       376.0
+      ],
+      [
+       -173.6,
+       378.0
+      ],
+      [
+       -173.6,
+       380.0
+      ],
+      [
+       -173.6,
+       382.0
+      ],
+      [
+       -173.6,
+       384.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "hlod_plate_masked"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": 342,
+   "apron_buried_fraction": 0.0,
+   "hlod_masked_fraction": 0.9383,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 341,
+   "release_id": "road:341",
+   "street_name": "Wyndham Street",
+   "class": "side_street",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     -173.6,
+     384.0
+    ],
+    [
+     -173.6,
+     512.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 128.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:341#r0",
+     "points": [
+      [
+       -173.6,
+       384.0
+      ],
+      [
+       -173.6,
+       386.0
+      ],
+      [
+       -173.6,
+       388.0
+      ],
+      [
+       -173.6,
+       390.0
+      ],
+      [
+       -173.6,
+       392.0
+      ],
+      [
+       -173.6,
+       394.0
+      ],
+      [
+       -173.6,
+       396.0
+      ],
+      [
+       -173.6,
+       398.0
+      ],
+      [
+       -173.6,
+       400.0
+      ],
+      [
+       -173.6,
+       402.0
+      ],
+      [
+       -173.6,
+       404.0
+      ],
+      [
+       -173.6,
+       406.0
+      ],
+      [
+       -173.6,
+       408.0
+      ],
+      [
+       -173.6,
+       410.0
+      ],
+      [
+       -173.6,
+       412.0
+      ],
+      [
+       -173.6,
+       414.0
+      ],
+      [
+       -173.6,
+       416.0
+      ],
+      [
+       -173.6,
+       418.0
+      ],
+      [
+       -173.6,
+       420.0
+      ],
+      [
+       -173.6,
+       422.0
+      ],
+      [
+       -173.6,
+       424.0
+      ],
+      [
+       -173.6,
+       426.0
+      ],
+      [
+       -173.6,
+       428.0
+      ],
+      [
+       -173.6,
+       430.0
+      ],
+      [
+       -173.6,
+       432.0
+      ],
+      [
+       -173.6,
+       434.0
+      ],
+      [
+       -173.6,
+       436.0
+      ],
+      [
+       -173.6,
+       438.0
+      ],
+      [
+       -173.6,
+       440.0
+      ],
+      [
+       -173.6,
+       442.0
+      ],
+      [
+       -173.6,
+       444.0
+      ],
+      [
+       -173.6,
+       446.0
+      ],
+      [
+       -173.6,
+       448.0
+      ],
+      [
+       -173.6,
+       450.0
+      ],
+      [
+       -173.6,
+       452.0
+      ],
+      [
+       -173.6,
+       454.0
+      ],
+      [
+       -173.6,
+       456.0
+      ],
+      [
+       -173.6,
+       458.0
+      ],
+      [
+       -173.6,
+       460.0
+      ],
+      [
+       -173.6,
+       462.0
+      ],
+      [
+       -173.6,
+       464.0
+      ],
+      [
+       -173.6,
+       466.0
+      ],
+      [
+       -173.6,
+       468.0
+      ],
+      [
+       -173.6,
+       470.0
+      ],
+      [
+       -173.6,
+       472.0
+      ],
+      [
+       -173.6,
+       474.0
+      ],
+      [
+       -173.6,
+       476.0
+      ],
+      [
+       -173.6,
+       478.0
+      ],
+      [
+       -173.6,
+       480.0
+      ],
+      [
+       -173.6,
+       482.0
+      ],
+      [
+       -173.6,
+       484.0
+      ],
+      [
+       -173.6,
+       486.0
+      ],
+      [
+       -173.6,
+       488.0
+      ],
+      [
+       -173.6,
+       490.0
+      ],
+      [
+       -173.6,
+       492.0
+      ],
+      [
+       -173.6,
+       494.0
+      ],
+      [
+       -173.6,
+       496.0
+      ],
+      [
+       -173.6,
+       498.0
+      ],
+      [
+       -173.6,
+       500.0
+      ],
+      [
+       -173.6,
+       502.0
+      ],
+      [
+       -173.6,
+       504.0
+      ],
+      [
+       -173.6,
+       506.0
+      ],
+      [
+       -173.6,
+       508.0
+      ],
+      [
+       -173.6,
+       510.0
+      ],
+      [
+       -173.6,
+       512.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "hlod_plate_masked"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": null,
+   "apron_buried_fraction": 0.1846,
+   "hlod_masked_fraction": 0.9385,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 342,
+   "release_id": "road:342",
+   "street_name": "Wyndham Street",
+   "class": "side_street",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     -178.4,
+     512.0
+    ],
+    [
+     -178.4,
+     384.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 128.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:342#r0",
+     "points": [
+      [
+       -178.4,
+       512.0
+      ],
+      [
+       -178.4,
+       510.0
+      ],
+      [
+       -178.4,
+       508.0
+      ],
+      [
+       -178.4,
+       506.0
+      ],
+      [
+       -178.4,
+       504.0
+      ],
+      [
+       -178.4,
+       502.0
+      ],
+      [
+       -178.4,
+       500.0
+      ],
+      [
+       -178.4,
+       498.0
+      ],
+      [
+       -178.4,
+       496.0
+      ],
+      [
+       -178.4,
+       494.0
+      ],
+      [
+       -178.4,
+       492.0
+      ],
+      [
+       -178.4,
+       490.0
+      ],
+      [
+       -178.4,
+       488.0
+      ],
+      [
+       -178.4,
+       486.0
+      ],
+      [
+       -178.4,
+       484.0
+      ],
+      [
+       -178.4,
+       482.0
+      ],
+      [
+       -178.4,
+       480.0
+      ],
+      [
+       -178.4,
+       478.0
+      ],
+      [
+       -178.4,
+       476.0
+      ],
+      [
+       -178.4,
+       474.0
+      ],
+      [
+       -178.4,
+       472.0
+      ],
+      [
+       -178.4,
+       470.0
+      ],
+      [
+       -178.4,
+       468.0
+      ],
+      [
+       -178.4,
+       466.0
+      ],
+      [
+       -178.4,
+       464.0
+      ],
+      [
+       -178.4,
+       462.0
+      ],
+      [
+       -178.4,
+       460.0
+      ],
+      [
+       -178.4,
+       458.0
+      ],
+      [
+       -178.4,
+       456.0
+      ],
+      [
+       -178.4,
+       454.0
+      ],
+      [
+       -178.4,
+       452.0
+      ],
+      [
+       -178.4,
+       450.0
+      ],
+      [
+       -178.4,
+       448.0
+      ],
+      [
+       -178.4,
+       446.0
+      ],
+      [
+       -178.4,
+       444.0
+      ],
+      [
+       -178.4,
+       442.0
+      ],
+      [
+       -178.4,
+       440.0
+      ],
+      [
+       -178.4,
+       438.0
+      ],
+      [
+       -178.4,
+       436.0
+      ],
+      [
+       -178.4,
+       434.0
+      ],
+      [
+       -178.4,
+       432.0
+      ],
+      [
+       -178.4,
+       430.0
+      ],
+      [
+       -178.4,
+       428.0
+      ],
+      [
+       -178.4,
+       426.0
+      ],
+      [
+       -178.4,
+       424.0
+      ],
+      [
+       -178.4,
+       422.0
+      ],
+      [
+       -178.4,
+       420.0
+      ],
+      [
+       -178.4,
+       418.0
+      ],
+      [
+       -178.4,
+       416.0
+      ],
+      [
+       -178.4,
+       414.0
+      ],
+      [
+       -178.4,
+       412.0
+      ],
+      [
+       -178.4,
+       410.0
+      ],
+      [
+       -178.4,
+       408.0
+      ],
+      [
+       -178.4,
+       406.0
+      ],
+      [
+       -178.4,
+       404.0
+      ],
+      [
+       -178.4,
+       402.0
+      ],
+      [
+       -178.4,
+       400.0
+      ],
+      [
+       -178.4,
+       398.0
+      ],
+      [
+       -178.4,
+       396.0
+      ],
+      [
+       -178.4,
+       394.0
+      ],
+      [
+       -178.4,
+       392.0
+      ],
+      [
+       -178.4,
+       390.0
+      ],
+      [
+       -178.4,
+       388.0
+      ],
+      [
+       -178.4,
+       386.0
+      ],
+      [
+       -178.4,
+       384.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "hlod_plate_masked"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": 340,
+   "apron_buried_fraction": 0.1846,
+   "hlod_masked_fraction": 0.9385,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 343,
+   "release_id": "road:343",
+   "street_name": "Wyndham Street",
+   "class": "side_street",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     -178.4,
+     384.0
+    ],
+    [
+     -178.4,
+     224.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 160.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:343#r0",
+     "points": [
+      [
+       -178.4,
+       384.0
+      ],
+      [
+       -178.4,
+       382.0
+      ],
+      [
+       -178.4,
+       380.0
+      ],
+      [
+       -178.4,
+       378.0
+      ],
+      [
+       -178.4,
+       376.0
+      ],
+      [
+       -178.4,
+       374.0
+      ],
+      [
+       -178.4,
+       372.0
+      ],
+      [
+       -178.4,
+       370.0
+      ],
+      [
+       -178.4,
+       368.0
+      ],
+      [
+       -178.4,
+       366.0
+      ],
+      [
+       -178.4,
+       364.0
+      ],
+      [
+       -178.4,
+       362.0
+      ],
+      [
+       -178.4,
+       360.0
+      ],
+      [
+       -178.4,
+       358.0
+      ],
+      [
+       -178.4,
+       356.0
+      ],
+      [
+       -178.4,
+       354.0
+      ],
+      [
+       -178.4,
+       352.0
+      ],
+      [
+       -178.4,
+       350.0
+      ],
+      [
+       -178.4,
+       348.0
+      ],
+      [
+       -178.4,
+       346.0
+      ],
+      [
+       -178.4,
+       344.0
+      ],
+      [
+       -178.4,
+       342.0
+      ],
+      [
+       -178.4,
+       340.0
+      ],
+      [
+       -178.4,
+       338.0
+      ],
+      [
+       -178.4,
+       336.0
+      ],
+      [
+       -178.4,
+       334.0
+      ],
+      [
+       -178.4,
+       332.0
+      ],
+      [
+       -178.4,
+       330.0
+      ],
+      [
+       -178.4,
+       328.0
+      ],
+      [
+       -178.4,
+       326.0
+      ],
+      [
+       -178.4,
+       324.0
+      ],
+      [
+       -178.4,
+       322.0
+      ],
+      [
+       -178.4,
+       320.0
+      ],
+      [
+       -178.4,
+       318.0
+      ],
+      [
+       -178.4,
+       316.0
+      ],
+      [
+       -178.4,
+       314.0
+      ],
+      [
+       -178.4,
+       312.0
+      ],
+      [
+       -178.4,
+       310.0
+      ],
+      [
+       -178.4,
+       308.0
+      ],
+      [
+       -178.4,
+       306.0
+      ],
+      [
+       -178.4,
+       304.0
+      ],
+      [
+       -178.4,
+       302.0
+      ],
+      [
+       -178.4,
+       300.0
+      ],
+      [
+       -178.4,
+       298.0
+      ],
+      [
+       -178.4,
+       296.0
+      ],
+      [
+       -178.4,
+       294.0
+      ],
+      [
+       -178.4,
+       292.0
+      ],
+      [
+       -178.4,
+       290.0
+      ],
+      [
+       -178.4,
+       288.0
+      ],
+      [
+       -178.4,
+       286.0
+      ],
+      [
+       -178.4,
+       284.0
+      ],
+      [
+       -178.4,
+       282.0
+      ],
+      [
+       -178.4,
+       280.0
+      ],
+      [
+       -178.4,
+       278.0
+      ],
+      [
+       -178.4,
+       276.0
+      ],
+      [
+       -178.4,
+       274.0
+      ],
+      [
+       -178.4,
+       272.0
+      ],
+      [
+       -178.4,
+       270.0
+      ],
+      [
+       -178.4,
+       268.0
+      ],
+      [
+       -178.4,
+       266.0
+      ],
+      [
+       -178.4,
+       264.0
+      ],
+      [
+       -178.4,
+       262.0
+      ],
+      [
+       -178.4,
+       260.0
+      ],
+      [
+       -178.4,
+       258.0
+      ],
+      [
+       -178.4,
+       256.0
+      ],
+      [
+       -178.4,
+       254.0
+      ],
+      [
+       -178.4,
+       252.0
+      ],
+      [
+       -178.4,
+       250.0
+      ],
+      [
+       -178.4,
+       248.0
+      ],
+      [
+       -178.4,
+       246.0
+      ],
+      [
+       -178.4,
+       244.0
+      ],
+      [
+       -178.4,
+       242.0
+      ],
+      [
+       -178.4,
+       240.0
+      ],
+      [
+       -178.4,
+       238.0
+      ],
+      [
+       -178.4,
+       236.0
+      ],
+      [
+       -178.4,
+       234.0
+      ],
+      [
+       -178.4,
+       232.0
+      ],
+      [
+       -178.4,
+       230.0
+      ],
+      [
+       -178.4,
+       228.0
+      ],
+      [
+       -178.4,
+       226.0
+      ],
+      [
+       -178.4,
+       224.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "hlod_plate_masked"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": 552,
+   "apron_buried_fraction": 0.0,
+   "hlod_masked_fraction": 0.9383,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 352,
+   "release_id": "road:352",
+   "street_name": "Murray Road",
+   "class": "urban_main",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     178.4,
+     224.0
+    ],
+    [
+     178.4,
+     384.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 160.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:352#r0",
+     "points": [
+      [
+       178.4,
+       224.0
+      ],
+      [
+       178.4,
+       226.0
+      ],
+      [
+       178.4,
+       228.0
+      ],
+      [
+       178.4,
+       230.0
+      ],
+      [
+       178.4,
+       232.0
+      ],
+      [
+       178.4,
+       234.0
+      ],
+      [
+       178.4,
+       236.0
+      ],
+      [
+       178.4,
+       238.0
+      ],
+      [
+       178.4,
+       240.0
+      ],
+      [
+       178.4,
+       242.0
+      ],
+      [
+       178.4,
+       244.0
+      ],
+      [
+       178.4,
+       246.0
+      ],
+      [
+       178.4,
+       248.0
+      ],
+      [
+       178.4,
+       250.0
+      ],
+      [
+       178.4,
+       252.0
+      ],
+      [
+       178.4,
+       254.0
+      ],
+      [
+       178.4,
+       256.0
+      ],
+      [
+       178.4,
+       258.0
+      ],
+      [
+       178.4,
+       260.0
+      ],
+      [
+       178.4,
+       262.0
+      ],
+      [
+       178.4,
+       264.0
+      ],
+      [
+       178.4,
+       266.0
+      ],
+      [
+       178.4,
+       268.0
+      ],
+      [
+       178.4,
+       270.0
+      ],
+      [
+       178.4,
+       272.0
+      ],
+      [
+       178.4,
+       274.0
+      ],
+      [
+       178.4,
+       276.0
+      ],
+      [
+       178.4,
+       278.0
+      ],
+      [
+       178.4,
+       280.0
+      ],
+      [
+       178.4,
+       282.0
+      ],
+      [
+       178.4,
+       284.0
+      ],
+      [
+       178.4,
+       286.0
+      ],
+      [
+       178.4,
+       288.0
+      ],
+      [
+       178.4,
+       290.0
+      ],
+      [
+       178.4,
+       292.0
+      ],
+      [
+       178.4,
+       294.0
+      ],
+      [
+       178.4,
+       296.0
+      ],
+      [
+       178.4,
+       298.0
+      ],
+      [
+       178.4,
+       300.0
+      ],
+      [
+       178.4,
+       302.0
+      ],
+      [
+       178.4,
+       304.0
+      ],
+      [
+       178.4,
+       306.0
+      ],
+      [
+       178.4,
+       308.0
+      ],
+      [
+       178.4,
+       310.0
+      ],
+      [
+       178.4,
+       312.0
+      ],
+      [
+       178.4,
+       314.0
+      ],
+      [
+       178.4,
+       316.0
+      ],
+      [
+       178.4,
+       318.0
+      ],
+      [
+       178.4,
+       320.0
+      ],
+      [
+       178.4,
+       322.0
+      ],
+      [
+       178.4,
+       324.0
+      ],
+      [
+       178.4,
+       326.0
+      ],
+      [
+       178.4,
+       328.0
+      ],
+      [
+       178.4,
+       330.0
+      ],
+      [
+       178.4,
+       332.0
+      ],
+      [
+       178.4,
+       334.0
+      ],
+      [
+       178.4,
+       336.0
+      ],
+      [
+       178.4,
+       338.0
+      ],
+      [
+       178.4,
+       340.0
+      ],
+      [
+       178.4,
+       342.0
+      ],
+      [
+       178.4,
+       344.0
+      ],
+      [
+       178.4,
+       346.0
+      ],
+      [
+       178.4,
+       348.0
+      ],
+      [
+       178.4,
+       350.0
+      ],
+      [
+       178.4,
+       352.0
+      ],
+      [
+       178.4,
+       354.0
+      ],
+      [
+       178.4,
+       356.0
+      ],
+      [
+       178.4,
+       358.0
+      ],
+      [
+       178.4,
+       360.0
+      ],
+      [
+       178.4,
+       362.0
+      ],
+      [
+       178.4,
+       364.0
+      ],
+      [
+       178.4,
+       366.0
+      ],
+      [
+       178.4,
+       368.0
+      ],
+      [
+       178.4,
+       370.0
+      ],
+      [
+       178.4,
+       372.0
+      ],
+      [
+       178.4,
+       374.0
+      ],
+      [
+       178.4,
+       376.0
+      ],
+      [
+       178.4,
+       378.0
+      ],
+      [
+       178.4,
+       380.0
+      ],
+      [
+       178.4,
+       382.0
+      ],
+      [
+       178.4,
+       384.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "hlod_plate_masked"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": 354,
+   "apron_buried_fraction": 0.0,
+   "hlod_masked_fraction": 0.9383,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 353,
+   "release_id": "road:353",
+   "street_name": "Murray Road",
+   "class": "urban_main",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     178.4,
+     384.0
+    ],
+    [
+     178.4,
+     512.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 128.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:353#r0",
+     "points": [
+      [
+       178.4,
+       384.0
+      ],
+      [
+       178.4,
+       386.0
+      ],
+      [
+       178.4,
+       388.0
+      ],
+      [
+       178.4,
+       390.0
+      ],
+      [
+       178.4,
+       392.0
+      ],
+      [
+       178.4,
+       394.0
+      ],
+      [
+       178.4,
+       396.0
+      ],
+      [
+       178.4,
+       398.0
+      ],
+      [
+       178.4,
+       400.0
+      ],
+      [
+       178.4,
+       402.0
+      ],
+      [
+       178.4,
+       404.0
+      ],
+      [
+       178.4,
+       406.0
+      ],
+      [
+       178.4,
+       408.0
+      ],
+      [
+       178.4,
+       410.0
+      ],
+      [
+       178.4,
+       412.0
+      ],
+      [
+       178.4,
+       414.0
+      ],
+      [
+       178.4,
+       416.0
+      ],
+      [
+       178.4,
+       418.0
+      ],
+      [
+       178.4,
+       420.0
+      ],
+      [
+       178.4,
+       422.0
+      ],
+      [
+       178.4,
+       424.0
+      ],
+      [
+       178.4,
+       426.0
+      ],
+      [
+       178.4,
+       428.0
+      ],
+      [
+       178.4,
+       430.0
+      ],
+      [
+       178.4,
+       432.0
+      ],
+      [
+       178.4,
+       434.0
+      ],
+      [
+       178.4,
+       436.0
+      ],
+      [
+       178.4,
+       438.0
+      ],
+      [
+       178.4,
+       440.0
+      ],
+      [
+       178.4,
+       442.0
+      ],
+      [
+       178.4,
+       444.0
+      ],
+      [
+       178.4,
+       446.0
+      ],
+      [
+       178.4,
+       448.0
+      ],
+      [
+       178.4,
+       450.0
+      ],
+      [
+       178.4,
+       452.0
+      ],
+      [
+       178.4,
+       454.0
+      ],
+      [
+       178.4,
+       456.0
+      ],
+      [
+       178.4,
+       458.0
+      ],
+      [
+       178.4,
+       460.0
+      ],
+      [
+       178.4,
+       462.0
+      ],
+      [
+       178.4,
+       464.0
+      ],
+      [
+       178.4,
+       466.0
+      ],
+      [
+       178.4,
+       468.0
+      ],
+      [
+       178.4,
+       470.0
+      ],
+      [
+       178.4,
+       472.0
+      ],
+      [
+       178.4,
+       474.0
+      ],
+      [
+       178.4,
+       476.0
+      ],
+      [
+       178.4,
+       478.0
+      ],
+      [
+       178.4,
+       480.0
+      ],
+      [
+       178.4,
+       482.0
+      ],
+      [
+       178.4,
+       484.0
+      ],
+      [
+       178.4,
+       486.0
+      ],
+      [
+       178.4,
+       488.0
+      ],
+      [
+       178.4,
+       490.0
+      ],
+      [
+       178.4,
+       492.0
+      ],
+      [
+       178.4,
+       494.0
+      ],
+      [
+       178.4,
+       496.0
+      ],
+      [
+       178.4,
+       498.0
+      ],
+      [
+       178.4,
+       500.0
+      ],
+      [
+       178.4,
+       502.0
+      ],
+      [
+       178.4,
+       504.0
+      ],
+      [
+       178.4,
+       506.0
+      ],
+      [
+       178.4,
+       508.0
+      ],
+      [
+       178.4,
+       510.0
+      ],
+      [
+       178.4,
+       512.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "hlod_plate_masked"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": null,
+   "apron_buried_fraction": 0.1077,
+   "hlod_masked_fraction": 0.9385,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 354,
+   "release_id": "road:354",
+   "street_name": "Murray Road",
+   "class": "urban_main",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     173.6,
+     512.0
+    ],
+    [
+     173.6,
+     384.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 128.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:354#r0",
+     "points": [
+      [
+       173.6,
+       512.0
+      ],
+      [
+       173.6,
+       510.0
+      ],
+      [
+       173.6,
+       508.0
+      ],
+      [
+       173.6,
+       506.0
+      ],
+      [
+       173.6,
+       504.0
+      ],
+      [
+       173.6,
+       502.0
+      ],
+      [
+       173.6,
+       500.0
+      ],
+      [
+       173.6,
+       498.0
+      ],
+      [
+       173.6,
+       496.0
+      ],
+      [
+       173.6,
+       494.0
+      ],
+      [
+       173.6,
+       492.0
+      ],
+      [
+       173.6,
+       490.0
+      ],
+      [
+       173.6,
+       488.0
+      ],
+      [
+       173.6,
+       486.0
+      ],
+      [
+       173.6,
+       484.0
+      ],
+      [
+       173.6,
+       482.0
+      ],
+      [
+       173.6,
+       480.0
+      ],
+      [
+       173.6,
+       478.0
+      ],
+      [
+       173.6,
+       476.0
+      ],
+      [
+       173.6,
+       474.0
+      ],
+      [
+       173.6,
+       472.0
+      ],
+      [
+       173.6,
+       470.0
+      ],
+      [
+       173.6,
+       468.0
+      ],
+      [
+       173.6,
+       466.0
+      ],
+      [
+       173.6,
+       464.0
+      ],
+      [
+       173.6,
+       462.0
+      ],
+      [
+       173.6,
+       460.0
+      ],
+      [
+       173.6,
+       458.0
+      ],
+      [
+       173.6,
+       456.0
+      ],
+      [
+       173.6,
+       454.0
+      ],
+      [
+       173.6,
+       452.0
+      ],
+      [
+       173.6,
+       450.0
+      ],
+      [
+       173.6,
+       448.0
+      ],
+      [
+       173.6,
+       446.0
+      ],
+      [
+       173.6,
+       444.0
+      ],
+      [
+       173.6,
+       442.0
+      ],
+      [
+       173.6,
+       440.0
+      ],
+      [
+       173.6,
+       438.0
+      ],
+      [
+       173.6,
+       436.0
+      ],
+      [
+       173.6,
+       434.0
+      ],
+      [
+       173.6,
+       432.0
+      ],
+      [
+       173.6,
+       430.0
+      ],
+      [
+       173.6,
+       428.0
+      ],
+      [
+       173.6,
+       426.0
+      ],
+      [
+       173.6,
+       424.0
+      ],
+      [
+       173.6,
+       422.0
+      ],
+      [
+       173.6,
+       420.0
+      ],
+      [
+       173.6,
+       418.0
+      ],
+      [
+       173.6,
+       416.0
+      ],
+      [
+       173.6,
+       414.0
+      ],
+      [
+       173.6,
+       412.0
+      ],
+      [
+       173.6,
+       410.0
+      ],
+      [
+       173.6,
+       408.0
+      ],
+      [
+       173.6,
+       406.0
+      ],
+      [
+       173.6,
+       404.0
+      ],
+      [
+       173.6,
+       402.0
+      ],
+      [
+       173.6,
+       400.0
+      ],
+      [
+       173.6,
+       398.0
+      ],
+      [
+       173.6,
+       396.0
+      ],
+      [
+       173.6,
+       394.0
+      ],
+      [
+       173.6,
+       392.0
+      ],
+      [
+       173.6,
+       390.0
+      ],
+      [
+       173.6,
+       388.0
+      ],
+      [
+       173.6,
+       386.0
+      ],
+      [
+       173.6,
+       384.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "hlod_plate_masked"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": 352,
+   "apron_buried_fraction": 0.1077,
+   "hlod_masked_fraction": 0.9385,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 355,
+   "release_id": "road:355",
+   "street_name": "Murray Road",
+   "class": "urban_main",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     173.6,
+     384.0
+    ],
+    [
+     173.6,
+     224.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 160.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:355#r0",
+     "points": [
+      [
+       173.6,
+       384.0
+      ],
+      [
+       173.6,
+       382.0
+      ],
+      [
+       173.6,
+       380.0
+      ],
+      [
+       173.6,
+       378.0
+      ],
+      [
+       173.6,
+       376.0
+      ],
+      [
+       173.6,
+       374.0
+      ],
+      [
+       173.6,
+       372.0
+      ],
+      [
+       173.6,
+       370.0
+      ],
+      [
+       173.6,
+       368.0
+      ],
+      [
+       173.6,
+       366.0
+      ],
+      [
+       173.6,
+       364.0
+      ],
+      [
+       173.6,
+       362.0
+      ],
+      [
+       173.6,
+       360.0
+      ],
+      [
+       173.6,
+       358.0
+      ],
+      [
+       173.6,
+       356.0
+      ],
+      [
+       173.6,
+       354.0
+      ],
+      [
+       173.6,
+       352.0
+      ],
+      [
+       173.6,
+       350.0
+      ],
+      [
+       173.6,
+       348.0
+      ],
+      [
+       173.6,
+       346.0
+      ],
+      [
+       173.6,
+       344.0
+      ],
+      [
+       173.6,
+       342.0
+      ],
+      [
+       173.6,
+       340.0
+      ],
+      [
+       173.6,
+       338.0
+      ],
+      [
+       173.6,
+       336.0
+      ],
+      [
+       173.6,
+       334.0
+      ],
+      [
+       173.6,
+       332.0
+      ],
+      [
+       173.6,
+       330.0
+      ],
+      [
+       173.6,
+       328.0
+      ],
+      [
+       173.6,
+       326.0
+      ],
+      [
+       173.6,
+       324.0
+      ],
+      [
+       173.6,
+       322.0
+      ],
+      [
+       173.6,
+       320.0
+      ],
+      [
+       173.6,
+       318.0
+      ],
+      [
+       173.6,
+       316.0
+      ],
+      [
+       173.6,
+       314.0
+      ],
+      [
+       173.6,
+       312.0
+      ],
+      [
+       173.6,
+       310.0
+      ],
+      [
+       173.6,
+       308.0
+      ],
+      [
+       173.6,
+       306.0
+      ],
+      [
+       173.6,
+       304.0
+      ],
+      [
+       173.6,
+       302.0
+      ],
+      [
+       173.6,
+       300.0
+      ],
+      [
+       173.6,
+       298.0
+      ],
+      [
+       173.6,
+       296.0
+      ],
+      [
+       173.6,
+       294.0
+      ],
+      [
+       173.6,
+       292.0
+      ],
+      [
+       173.6,
+       290.0
+      ],
+      [
+       173.6,
+       288.0
+      ],
+      [
+       173.6,
+       286.0
+      ],
+      [
+       173.6,
+       284.0
+      ],
+      [
+       173.6,
+       282.0
+      ],
+      [
+       173.6,
+       280.0
+      ],
+      [
+       173.6,
+       278.0
+      ],
+      [
+       173.6,
+       276.0
+      ],
+      [
+       173.6,
+       274.0
+      ],
+      [
+       173.6,
+       272.0
+      ],
+      [
+       173.6,
+       270.0
+      ],
+      [
+       173.6,
+       268.0
+      ],
+      [
+       173.6,
+       266.0
+      ],
+      [
+       173.6,
+       264.0
+      ],
+      [
+       173.6,
+       262.0
+      ],
+      [
+       173.6,
+       260.0
+      ],
+      [
+       173.6,
+       258.0
+      ],
+      [
+       173.6,
+       256.0
+      ],
+      [
+       173.6,
+       254.0
+      ],
+      [
+       173.6,
+       252.0
+      ],
+      [
+       173.6,
+       250.0
+      ],
+      [
+       173.6,
+       248.0
+      ],
+      [
+       173.6,
+       246.0
+      ],
+      [
+       173.6,
+       244.0
+      ],
+      [
+       173.6,
+       242.0
+      ],
+      [
+       173.6,
+       240.0
+      ],
+      [
+       173.6,
+       238.0
+      ],
+      [
+       173.6,
+       236.0
+      ],
+      [
+       173.6,
+       234.0
+      ],
+      [
+       173.6,
+       232.0
+      ],
+      [
+       173.6,
+       230.0
+      ],
+      [
+       173.6,
+       228.0
+      ],
+      [
+       173.6,
+       226.0
+      ],
+      [
+       173.6,
+       224.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "hlod_plate_masked"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": 584,
+   "apron_buried_fraction": 0.0,
+   "hlod_masked_fraction": 0.9383,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 364,
+   "release_id": "road:364",
+   "street_name": "Tim Wa Avenue",
+   "class": "urban_main",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     306.4,
+     224.0
+    ],
+    [
+     306.4,
+     384.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 160.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:364#r0",
+     "points": [
+      [
+       306.4,
+       224.0
+      ],
+      [
+       306.4,
+       226.0
+      ],
+      [
+       306.4,
+       228.0
+      ],
+      [
+       306.4,
+       230.0
+      ],
+      [
+       306.4,
+       232.0
+      ],
+      [
+       306.4,
+       234.0
+      ],
+      [
+       306.4,
+       236.0
+      ],
+      [
+       306.4,
+       238.0
+      ],
+      [
+       306.4,
+       240.0
+      ],
+      [
+       306.4,
+       242.0
+      ],
+      [
+       306.4,
+       244.0
+      ],
+      [
+       306.4,
+       246.0
+      ],
+      [
+       306.4,
+       248.0
+      ],
+      [
+       306.4,
+       250.0
+      ],
+      [
+       306.4,
+       252.0
+      ],
+      [
+       306.4,
+       254.0
+      ],
+      [
+       306.4,
+       256.0
+      ],
+      [
+       306.4,
+       258.0
+      ],
+      [
+       306.4,
+       260.0
+      ],
+      [
+       306.4,
+       262.0
+      ],
+      [
+       306.4,
+       264.0
+      ],
+      [
+       306.4,
+       266.0
+      ],
+      [
+       306.4,
+       268.0
+      ],
+      [
+       306.4,
+       270.0
+      ],
+      [
+       306.4,
+       272.0
+      ],
+      [
+       306.4,
+       274.0
+      ],
+      [
+       306.4,
+       276.0
+      ],
+      [
+       306.4,
+       278.0
+      ],
+      [
+       306.4,
+       280.0
+      ],
+      [
+       306.4,
+       282.0
+      ],
+      [
+       306.4,
+       284.0
+      ],
+      [
+       306.4,
+       286.0
+      ],
+      [
+       306.4,
+       288.0
+      ],
+      [
+       306.4,
+       290.0
+      ],
+      [
+       306.4,
+       292.0
+      ],
+      [
+       306.4,
+       294.0
+      ],
+      [
+       306.4,
+       296.0
+      ],
+      [
+       306.4,
+       298.0
+      ],
+      [
+       306.4,
+       300.0
+      ],
+      [
+       306.4,
+       302.0
+      ],
+      [
+       306.4,
+       304.0
+      ],
+      [
+       306.4,
+       306.0
+      ],
+      [
+       306.4,
+       308.0
+      ],
+      [
+       306.4,
+       310.0
+      ],
+      [
+       306.4,
+       312.0
+      ],
+      [
+       306.4,
+       314.0
+      ],
+      [
+       306.4,
+       316.0
+      ],
+      [
+       306.4,
+       318.0
+      ],
+      [
+       306.4,
+       320.0
+      ],
+      [
+       306.4,
+       322.0
+      ],
+      [
+       306.4,
+       324.0
+      ],
+      [
+       306.4,
+       326.0
+      ],
+      [
+       306.4,
+       328.0
+      ],
+      [
+       306.4,
+       330.0
+      ],
+      [
+       306.4,
+       332.0
+      ],
+      [
+       306.4,
+       334.0
+      ],
+      [
+       306.4,
+       336.0
+      ],
+      [
+       306.4,
+       338.0
+      ],
+      [
+       306.4,
+       340.0
+      ],
+      [
+       306.4,
+       342.0
+      ],
+      [
+       306.4,
+       344.0
+      ],
+      [
+       306.4,
+       346.0
+      ],
+      [
+       306.4,
+       348.0
+      ],
+      [
+       306.4,
+       350.0
+      ],
+      [
+       306.4,
+       352.0
+      ],
+      [
+       306.4,
+       354.0
+      ],
+      [
+       306.4,
+       356.0
+      ],
+      [
+       306.4,
+       358.0
+      ],
+      [
+       306.4,
+       360.0
+      ],
+      [
+       306.4,
+       362.0
+      ],
+      [
+       306.4,
+       364.0
+      ],
+      [
+       306.4,
+       366.0
+      ],
+      [
+       306.4,
+       368.0
+      ],
+      [
+       306.4,
+       370.0
+      ],
+      [
+       306.4,
+       372.0
+      ],
+      [
+       306.4,
+       374.0
+      ],
+      [
+       306.4,
+       376.0
+      ],
+      [
+       306.4,
+       378.0
+      ],
+      [
+       306.4,
+       380.0
+      ],
+      [
+       306.4,
+       382.0
+      ],
+      [
+       306.4,
+       384.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "hlod_plate_masked"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.049,
+   "partner": 366,
+   "apron_buried_fraction": 0.1605,
+   "hlod_masked_fraction": 0.9383,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 365,
+   "release_id": "road:365",
+   "street_name": "Tim Wa Avenue",
+   "class": "urban_main",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     306.4,
+     384.0
+    ],
+    [
+     306.4,
+     512.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 128.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:365#r0",
+     "points": [
+      [
+       306.4,
+       384.0
+      ],
+      [
+       306.4,
+       386.0
+      ],
+      [
+       306.4,
+       388.0
+      ],
+      [
+       306.4,
+       390.0
+      ],
+      [
+       306.4,
+       392.0
+      ],
+      [
+       306.4,
+       394.0
+      ],
+      [
+       306.4,
+       396.0
+      ],
+      [
+       306.4,
+       398.0
+      ],
+      [
+       306.4,
+       400.0
+      ],
+      [
+       306.4,
+       402.0
+      ],
+      [
+       306.4,
+       404.0
+      ],
+      [
+       306.4,
+       406.0
+      ],
+      [
+       306.4,
+       408.0
+      ],
+      [
+       306.4,
+       410.0
+      ],
+      [
+       306.4,
+       412.0
+      ],
+      [
+       306.4,
+       414.0
+      ],
+      [
+       306.4,
+       416.0
+      ],
+      [
+       306.4,
+       418.0
+      ],
+      [
+       306.4,
+       420.0
+      ],
+      [
+       306.4,
+       422.0
+      ],
+      [
+       306.4,
+       424.0
+      ],
+      [
+       306.4,
+       426.0
+      ],
+      [
+       306.4,
+       428.0
+      ],
+      [
+       306.4,
+       430.0
+      ],
+      [
+       306.4,
+       432.0
+      ],
+      [
+       306.4,
+       434.0
+      ],
+      [
+       306.4,
+       436.0
+      ],
+      [
+       306.4,
+       438.0
+      ],
+      [
+       306.4,
+       440.0
+      ],
+      [
+       306.4,
+       442.0
+      ],
+      [
+       306.4,
+       444.0
+      ],
+      [
+       306.4,
+       446.0
+      ],
+      [
+       306.4,
+       448.0
+      ],
+      [
+       306.4,
+       450.0
+      ],
+      [
+       306.4,
+       452.0
+      ],
+      [
+       306.4,
+       454.0
+      ],
+      [
+       306.4,
+       456.0
+      ],
+      [
+       306.4,
+       458.0
+      ],
+      [
+       306.4,
+       460.0
+      ],
+      [
+       306.4,
+       462.0
+      ],
+      [
+       306.4,
+       464.0
+      ],
+      [
+       306.4,
+       466.0
+      ],
+      [
+       306.4,
+       468.0
+      ],
+      [
+       306.4,
+       470.0
+      ],
+      [
+       306.4,
+       472.0
+      ],
+      [
+       306.4,
+       474.0
+      ],
+      [
+       306.4,
+       476.0
+      ],
+      [
+       306.4,
+       478.0
+      ],
+      [
+       306.4,
+       480.0
+      ],
+      [
+       306.4,
+       482.0
+      ],
+      [
+       306.4,
+       484.0
+      ],
+      [
+       306.4,
+       486.0
+      ],
+      [
+       306.4,
+       488.0
+      ],
+      [
+       306.4,
+       490.0
+      ],
+      [
+       306.4,
+       492.0
+      ],
+      [
+       306.4,
+       494.0
+      ],
+      [
+       306.4,
+       496.0
+      ],
+      [
+       306.4,
+       498.0
+      ],
+      [
+       306.4,
+       500.0
+      ],
+      [
+       306.4,
+       502.0
+      ],
+      [
+       306.4,
+       504.0
+      ],
+      [
+       306.4,
+       506.0
+      ],
+      [
+       306.4,
+       508.0
+      ],
+      [
+       306.4,
+       510.0
+      ],
+      [
+       306.4,
+       512.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "hlod_plate_masked"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": null,
+   "apron_buried_fraction": 0.0923,
+   "hlod_masked_fraction": 0.9385,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 366,
+   "release_id": "road:366",
+   "street_name": "Tim Wa Avenue",
+   "class": "urban_main",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     301.6,
+     512.0
+    ],
+    [
+     301.6,
+     384.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 128.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:366#r0",
+     "points": [
+      [
+       301.6,
+       512.0
+      ],
+      [
+       301.6,
+       510.0
+      ],
+      [
+       301.6,
+       508.0
+      ],
+      [
+       301.6,
+       506.0
+      ],
+      [
+       301.6,
+       504.0
+      ],
+      [
+       301.6,
+       502.0
+      ],
+      [
+       301.6,
+       500.0
+      ],
+      [
+       301.6,
+       498.0
+      ],
+      [
+       301.6,
+       496.0
+      ],
+      [
+       301.6,
+       494.0
+      ],
+      [
+       301.6,
+       492.0
+      ],
+      [
+       301.6,
+       490.0
+      ],
+      [
+       301.6,
+       488.0
+      ],
+      [
+       301.6,
+       486.0
+      ],
+      [
+       301.6,
+       484.0
+      ],
+      [
+       301.6,
+       482.0
+      ],
+      [
+       301.6,
+       480.0
+      ],
+      [
+       301.6,
+       478.0
+      ],
+      [
+       301.6,
+       476.0
+      ],
+      [
+       301.6,
+       474.0
+      ],
+      [
+       301.6,
+       472.0
+      ],
+      [
+       301.6,
+       470.0
+      ],
+      [
+       301.6,
+       468.0
+      ],
+      [
+       301.6,
+       466.0
+      ],
+      [
+       301.6,
+       464.0
+      ],
+      [
+       301.6,
+       462.0
+      ],
+      [
+       301.6,
+       460.0
+      ],
+      [
+       301.6,
+       458.0
+      ],
+      [
+       301.6,
+       456.0
+      ],
+      [
+       301.6,
+       454.0
+      ],
+      [
+       301.6,
+       452.0
+      ],
+      [
+       301.6,
+       450.0
+      ],
+      [
+       301.6,
+       448.0
+      ],
+      [
+       301.6,
+       446.0
+      ],
+      [
+       301.6,
+       444.0
+      ],
+      [
+       301.6,
+       442.0
+      ],
+      [
+       301.6,
+       440.0
+      ],
+      [
+       301.6,
+       438.0
+      ],
+      [
+       301.6,
+       436.0
+      ],
+      [
+       301.6,
+       434.0
+      ],
+      [
+       301.6,
+       432.0
+      ],
+      [
+       301.6,
+       430.0
+      ],
+      [
+       301.6,
+       428.0
+      ],
+      [
+       301.6,
+       426.0
+      ],
+      [
+       301.6,
+       424.0
+      ],
+      [
+       301.6,
+       422.0
+      ],
+      [
+       301.6,
+       420.0
+      ],
+      [
+       301.6,
+       418.0
+      ],
+      [
+       301.6,
+       416.0
+      ],
+      [
+       301.6,
+       414.0
+      ],
+      [
+       301.6,
+       412.0
+      ],
+      [
+       301.6,
+       410.0
+      ],
+      [
+       301.6,
+       408.0
+      ],
+      [
+       301.6,
+       406.0
+      ],
+      [
+       301.6,
+       404.0
+      ],
+      [
+       301.6,
+       402.0
+      ],
+      [
+       301.6,
+       400.0
+      ],
+      [
+       301.6,
+       398.0
+      ],
+      [
+       301.6,
+       396.0
+      ],
+      [
+       301.6,
+       394.0
+      ],
+      [
+       301.6,
+       392.0
+      ],
+      [
+       301.6,
+       390.0
+      ],
+      [
+       301.6,
+       388.0
+      ],
+      [
+       301.6,
+       386.0
+      ],
+      [
+       301.6,
+       384.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "hlod_plate_masked"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": 364,
+   "apron_buried_fraction": 0.0923,
+   "hlod_masked_fraction": 0.9385,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 367,
+   "release_id": "road:367",
+   "street_name": "Tim Wa Avenue",
+   "class": "urban_main",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     301.6,
+     384.0
+    ],
+    [
+     301.6,
+     224.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 160.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:367#r0",
+     "points": [
+      [
+       301.6,
+       384.0
+      ],
+      [
+       301.6,
+       382.0
+      ],
+      [
+       301.6,
+       380.0
+      ],
+      [
+       301.6,
+       378.0
+      ],
+      [
+       301.6,
+       376.0
+      ],
+      [
+       301.6,
+       374.0
+      ],
+      [
+       301.6,
+       372.0
+      ],
+      [
+       301.6,
+       370.0
+      ],
+      [
+       301.6,
+       368.0
+      ],
+      [
+       301.6,
+       366.0
+      ],
+      [
+       301.6,
+       364.0
+      ],
+      [
+       301.6,
+       362.0
+      ],
+      [
+       301.6,
+       360.0
+      ],
+      [
+       301.6,
+       358.0
+      ],
+      [
+       301.6,
+       356.0
+      ],
+      [
+       301.6,
+       354.0
+      ],
+      [
+       301.6,
+       352.0
+      ],
+      [
+       301.6,
+       350.0
+      ],
+      [
+       301.6,
+       348.0
+      ],
+      [
+       301.6,
+       346.0
+      ],
+      [
+       301.6,
+       344.0
+      ],
+      [
+       301.6,
+       342.0
+      ],
+      [
+       301.6,
+       340.0
+      ],
+      [
+       301.6,
+       338.0
+      ],
+      [
+       301.6,
+       336.0
+      ],
+      [
+       301.6,
+       334.0
+      ],
+      [
+       301.6,
+       332.0
+      ],
+      [
+       301.6,
+       330.0
+      ],
+      [
+       301.6,
+       328.0
+      ],
+      [
+       301.6,
+       326.0
+      ],
+      [
+       301.6,
+       324.0
+      ],
+      [
+       301.6,
+       322.0
+      ],
+      [
+       301.6,
+       320.0
+      ],
+      [
+       301.6,
+       318.0
+      ],
+      [
+       301.6,
+       316.0
+      ],
+      [
+       301.6,
+       314.0
+      ],
+      [
+       301.6,
+       312.0
+      ],
+      [
+       301.6,
+       310.0
+      ],
+      [
+       301.6,
+       308.0
+      ],
+      [
+       301.6,
+       306.0
+      ],
+      [
+       301.6,
+       304.0
+      ],
+      [
+       301.6,
+       302.0
+      ],
+      [
+       301.6,
+       300.0
+      ],
+      [
+       301.6,
+       298.0
+      ],
+      [
+       301.6,
+       296.0
+      ],
+      [
+       301.6,
+       294.0
+      ],
+      [
+       301.6,
+       292.0
+      ],
+      [
+       301.6,
+       290.0
+      ],
+      [
+       301.6,
+       288.0
+      ],
+      [
+       301.6,
+       286.0
+      ],
+      [
+       301.6,
+       284.0
+      ],
+      [
+       301.6,
+       282.0
+      ],
+      [
+       301.6,
+       280.0
+      ],
+      [
+       301.6,
+       278.0
+      ],
+      [
+       301.6,
+       276.0
+      ],
+      [
+       301.6,
+       274.0
+      ],
+      [
+       301.6,
+       272.0
+      ],
+      [
+       301.6,
+       270.0
+      ],
+      [
+       301.6,
+       268.0
+      ],
+      [
+       301.6,
+       266.0
+      ],
+      [
+       301.6,
+       264.0
+      ],
+      [
+       301.6,
+       262.0
+      ],
+      [
+       301.6,
+       260.0
+      ],
+      [
+       301.6,
+       258.0
+      ],
+      [
+       301.6,
+       256.0
+      ],
+      [
+       301.6,
+       254.0
+      ],
+      [
+       301.6,
+       252.0
+      ],
+      [
+       301.6,
+       250.0
+      ],
+      [
+       301.6,
+       248.0
+      ],
+      [
+       301.6,
+       246.0
+      ],
+      [
+       301.6,
+       244.0
+      ],
+      [
+       301.6,
+       242.0
+      ],
+      [
+       301.6,
+       240.0
+      ],
+      [
+       301.6,
+       238.0
+      ],
+      [
+       301.6,
+       236.0
+      ],
+      [
+       301.6,
+       234.0
+      ],
+      [
+       301.6,
+       232.0
+      ],
+      [
+       301.6,
+       230.0
+      ],
+      [
+       301.6,
+       228.0
+      ],
+      [
+       301.6,
+       226.0
+      ],
+      [
+       301.6,
+       224.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "hlod_plate_masked"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": 616,
+   "apron_buried_fraction": 0.1605,
+   "hlod_masked_fraction": 0.9383,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 377,
+   "release_id": "road:377",
+   "street_name": "Lung Hop Street",
+   "class": "urban_main",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     482.4,
+     384.0
+    ],
+    [
+     482.4,
+     512.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 128.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:377#r0",
+     "points": [
+      [
+       482.4,
+       384.0
+      ],
+      [
+       482.4,
+       386.0
+      ],
+      [
+       482.4,
+       388.0
+      ],
+      [
+       482.4,
+       390.0
+      ],
+      [
+       482.4,
+       392.0
+      ],
+      [
+       482.4,
+       394.0
+      ],
+      [
+       482.4,
+       396.0
+      ],
+      [
+       482.4,
+       398.0
+      ],
+      [
+       482.4,
+       400.0
+      ],
+      [
+       482.4,
+       402.0
+      ],
+      [
+       482.4,
+       404.0
+      ],
+      [
+       482.4,
+       406.0
+      ],
+      [
+       482.4,
+       408.0
+      ],
+      [
+       482.4,
+       410.0
+      ],
+      [
+       482.4,
+       412.0
+      ],
+      [
+       482.4,
+       414.0
+      ],
+      [
+       482.4,
+       416.0
+      ],
+      [
+       482.4,
+       418.0
+      ],
+      [
+       482.4,
+       420.0
+      ],
+      [
+       482.4,
+       422.0
+      ],
+      [
+       482.4,
+       424.0
+      ],
+      [
+       482.4,
+       426.0
+      ],
+      [
+       482.4,
+       428.0
+      ],
+      [
+       482.4,
+       430.0
+      ],
+      [
+       482.4,
+       432.0
+      ],
+      [
+       482.4,
+       434.0
+      ],
+      [
+       482.4,
+       436.0
+      ],
+      [
+       482.4,
+       438.0
+      ],
+      [
+       482.4,
+       440.0
+      ],
+      [
+       482.4,
+       442.0
+      ],
+      [
+       482.4,
+       444.0
+      ],
+      [
+       482.4,
+       446.0
+      ],
+      [
+       482.4,
+       448.0
+      ],
+      [
+       482.4,
+       450.0
+      ],
+      [
+       482.4,
+       452.0
+      ],
+      [
+       482.4,
+       454.0
+      ],
+      [
+       482.4,
+       456.0
+      ],
+      [
+       482.4,
+       458.0
+      ],
+      [
+       482.4,
+       460.0
+      ],
+      [
+       482.4,
+       462.0
+      ],
+      [
+       482.4,
+       464.0
+      ],
+      [
+       482.4,
+       466.0
+      ],
+      [
+       482.4,
+       468.0
+      ],
+      [
+       482.4,
+       470.0
+      ],
+      [
+       482.4,
+       472.0
+      ],
+      [
+       482.4,
+       474.0
+      ],
+      [
+       482.4,
+       476.0
+      ],
+      [
+       482.4,
+       478.0
+      ],
+      [
+       482.4,
+       480.0
+      ],
+      [
+       482.4,
+       482.0
+      ],
+      [
+       482.4,
+       484.0
+      ],
+      [
+       482.4,
+       486.0
+      ],
+      [
+       482.4,
+       488.0
+      ],
+      [
+       482.4,
+       490.0
+      ],
+      [
+       482.4,
+       492.0
+      ],
+      [
+       482.4,
+       494.0
+      ],
+      [
+       482.4,
+       496.0
+      ],
+      [
+       482.4,
+       498.0
+      ],
+      [
+       482.4,
+       500.0
+      ],
+      [
+       482.4,
+       502.0
+      ],
+      [
+       482.4,
+       504.0
+      ],
+      [
+       482.4,
+       506.0
+      ],
+      [
+       482.4,
+       508.0
+      ],
+      [
+       482.4,
+       510.0
+      ],
+      [
+       482.4,
+       512.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "hlod_plate_masked"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": null,
+   "apron_buried_fraction": 0.2462,
+   "hlod_masked_fraction": 0.9385,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 378,
+   "release_id": "road:378",
+   "street_name": "Lung Hop Street",
+   "class": "urban_main",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     477.6,
+     512.0
+    ],
+    [
+     477.6,
+     384.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 128.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:378#r0",
+     "points": [
+      [
+       477.6,
+       512.0
+      ],
+      [
+       477.6,
+       510.0
+      ],
+      [
+       477.6,
+       508.0
+      ],
+      [
+       477.6,
+       506.0
+      ],
+      [
+       477.6,
+       504.0
+      ],
+      [
+       477.6,
+       502.0
+      ],
+      [
+       477.6,
+       500.0
+      ],
+      [
+       477.6,
+       498.0
+      ],
+      [
+       477.6,
+       496.0
+      ],
+      [
+       477.6,
+       494.0
+      ],
+      [
+       477.6,
+       492.0
+      ],
+      [
+       477.6,
+       490.0
+      ],
+      [
+       477.6,
+       488.0
+      ],
+      [
+       477.6,
+       486.0
+      ],
+      [
+       477.6,
+       484.0
+      ],
+      [
+       477.6,
+       482.0
+      ],
+      [
+       477.6,
+       480.0
+      ],
+      [
+       477.6,
+       478.0
+      ],
+      [
+       477.6,
+       476.0
+      ],
+      [
+       477.6,
+       474.0
+      ],
+      [
+       477.6,
+       472.0
+      ],
+      [
+       477.6,
+       470.0
+      ],
+      [
+       477.6,
+       468.0
+      ],
+      [
+       477.6,
+       466.0
+      ],
+      [
+       477.6,
+       464.0
+      ],
+      [
+       477.6,
+       462.0
+      ],
+      [
+       477.6,
+       460.0
+      ],
+      [
+       477.6,
+       458.0
+      ],
+      [
+       477.6,
+       456.0
+      ],
+      [
+       477.6,
+       454.0
+      ],
+      [
+       477.6,
+       452.0
+      ],
+      [
+       477.6,
+       450.0
+      ],
+      [
+       477.6,
+       448.0
+      ],
+      [
+       477.6,
+       446.0
+      ],
+      [
+       477.6,
+       444.0
+      ],
+      [
+       477.6,
+       442.0
+      ],
+      [
+       477.6,
+       440.0
+      ],
+      [
+       477.6,
+       438.0
+      ],
+      [
+       477.6,
+       436.0
+      ],
+      [
+       477.6,
+       434.0
+      ],
+      [
+       477.6,
+       432.0
+      ],
+      [
+       477.6,
+       430.0
+      ],
+      [
+       477.6,
+       428.0
+      ],
+      [
+       477.6,
+       426.0
+      ],
+      [
+       477.6,
+       424.0
+      ],
+      [
+       477.6,
+       422.0
+      ],
+      [
+       477.6,
+       420.0
+      ],
+      [
+       477.6,
+       418.0
+      ],
+      [
+       477.6,
+       416.0
+      ],
+      [
+       477.6,
+       414.0
+      ],
+      [
+       477.6,
+       412.0
+      ],
+      [
+       477.6,
+       410.0
+      ],
+      [
+       477.6,
+       408.0
+      ],
+      [
+       477.6,
+       406.0
+      ],
+      [
+       477.6,
+       404.0
+      ],
+      [
+       477.6,
+       402.0
+      ],
+      [
+       477.6,
+       400.0
+      ],
+      [
+       477.6,
+       398.0
+      ],
+      [
+       477.6,
+       396.0
+      ],
+      [
+       477.6,
+       394.0
+      ],
+      [
+       477.6,
+       392.0
+      ],
+      [
+       477.6,
+       390.0
+      ],
+      [
+       477.6,
+       388.0
+      ],
+      [
+       477.6,
+       386.0
+      ],
+      [
+       477.6,
+       384.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "hlod_plate_masked"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": 376,
+   "apron_buried_fraction": 0.0923,
+   "hlod_masked_fraction": 0.9385,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 389,
+   "release_id": "road:389",
+   "street_name": "Fenwick Street",
+   "class": "side_street",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     578.4,
+     384.0
+    ],
+    [
+     578.4,
+     512.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 128.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:389#r0",
+     "points": [
+      [
+       578.4,
+       384.0
+      ],
+      [
+       578.4,
+       386.0
+      ],
+      [
+       578.4,
+       388.0
+      ],
+      [
+       578.4,
+       390.0
+      ],
+      [
+       578.4,
+       392.0
+      ],
+      [
+       578.4,
+       394.0
+      ],
+      [
+       578.4,
+       396.0
+      ],
+      [
+       578.4,
+       398.0
+      ],
+      [
+       578.4,
+       400.0
+      ],
+      [
+       578.4,
+       402.0
+      ],
+      [
+       578.4,
+       404.0
+      ],
+      [
+       578.4,
+       406.0
+      ],
+      [
+       578.4,
+       408.0
+      ],
+      [
+       578.4,
+       410.0
+      ],
+      [
+       578.4,
+       412.0
+      ],
+      [
+       578.4,
+       414.0
+      ],
+      [
+       578.4,
+       416.0
+      ],
+      [
+       578.4,
+       418.0
+      ],
+      [
+       578.4,
+       420.0
+      ],
+      [
+       578.4,
+       422.0
+      ],
+      [
+       578.4,
+       424.0
+      ],
+      [
+       578.4,
+       426.0
+      ],
+      [
+       578.4,
+       428.0
+      ],
+      [
+       578.4,
+       430.0
+      ],
+      [
+       578.4,
+       432.0
+      ],
+      [
+       578.4,
+       434.0
+      ],
+      [
+       578.4,
+       436.0
+      ],
+      [
+       578.4,
+       438.0
+      ],
+      [
+       578.4,
+       440.0
+      ],
+      [
+       578.4,
+       442.0
+      ],
+      [
+       578.4,
+       444.0
+      ],
+      [
+       578.4,
+       446.0
+      ],
+      [
+       578.4,
+       448.0
+      ],
+      [
+       578.4,
+       450.0
+      ],
+      [
+       578.4,
+       452.0
+      ],
+      [
+       578.4,
+       454.0
+      ],
+      [
+       578.4,
+       456.0
+      ],
+      [
+       578.4,
+       458.0
+      ],
+      [
+       578.4,
+       460.0
+      ],
+      [
+       578.4,
+       462.0
+      ],
+      [
+       578.4,
+       464.0
+      ],
+      [
+       578.4,
+       466.0
+      ],
+      [
+       578.4,
+       468.0
+      ],
+      [
+       578.4,
+       470.0
+      ],
+      [
+       578.4,
+       472.0
+      ],
+      [
+       578.4,
+       474.0
+      ],
+      [
+       578.4,
+       476.0
+      ],
+      [
+       578.4,
+       478.0
+      ],
+      [
+       578.4,
+       480.0
+      ],
+      [
+       578.4,
+       482.0
+      ],
+      [
+       578.4,
+       484.0
+      ],
+      [
+       578.4,
+       486.0
+      ],
+      [
+       578.4,
+       488.0
+      ],
+      [
+       578.4,
+       490.0
+      ],
+      [
+       578.4,
+       492.0
+      ],
+      [
+       578.4,
+       494.0
+      ],
+      [
+       578.4,
+       496.0
+      ],
+      [
+       578.4,
+       498.0
+      ],
+      [
+       578.4,
+       500.0
+      ],
+      [
+       578.4,
+       502.0
+      ],
+      [
+       578.4,
+       504.0
+      ],
+      [
+       578.4,
+       506.0
+      ],
+      [
+       578.4,
+       508.0
+      ],
+      [
+       578.4,
+       510.0
+      ],
+      [
+       578.4,
+       512.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "hlod_plate_masked"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": null,
+   "apron_buried_fraction": 0.1846,
+   "hlod_masked_fraction": 0.9385,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 390,
+   "release_id": "road:390",
+   "street_name": "Fenwick Street",
+   "class": "side_street",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     573.6,
+     512.0
+    ],
+    [
+     573.6,
+     384.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 128.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:390#r0",
+     "points": [
+      [
+       573.6,
+       512.0
+      ],
+      [
+       573.6,
+       510.0
+      ],
+      [
+       573.6,
+       508.0
+      ],
+      [
+       573.6,
+       506.0
+      ],
+      [
+       573.6,
+       504.0
+      ],
+      [
+       573.6,
+       502.0
+      ],
+      [
+       573.6,
+       500.0
+      ],
+      [
+       573.6,
+       498.0
+      ],
+      [
+       573.6,
+       496.0
+      ],
+      [
+       573.6,
+       494.0
+      ],
+      [
+       573.6,
+       492.0
+      ],
+      [
+       573.6,
+       490.0
+      ],
+      [
+       573.6,
+       488.0
+      ],
+      [
+       573.6,
+       486.0
+      ],
+      [
+       573.6,
+       484.0
+      ],
+      [
+       573.6,
+       482.0
+      ],
+      [
+       573.6,
+       480.0
+      ],
+      [
+       573.6,
+       478.0
+      ],
+      [
+       573.6,
+       476.0
+      ],
+      [
+       573.6,
+       474.0
+      ],
+      [
+       573.6,
+       472.0
+      ],
+      [
+       573.6,
+       470.0
+      ],
+      [
+       573.6,
+       468.0
+      ],
+      [
+       573.6,
+       466.0
+      ],
+      [
+       573.6,
+       464.0
+      ],
+      [
+       573.6,
+       462.0
+      ],
+      [
+       573.6,
+       460.0
+      ],
+      [
+       573.6,
+       458.0
+      ],
+      [
+       573.6,
+       456.0
+      ],
+      [
+       573.6,
+       454.0
+      ],
+      [
+       573.6,
+       452.0
+      ],
+      [
+       573.6,
+       450.0
+      ],
+      [
+       573.6,
+       448.0
+      ],
+      [
+       573.6,
+       446.0
+      ],
+      [
+       573.6,
+       444.0
+      ],
+      [
+       573.6,
+       442.0
+      ],
+      [
+       573.6,
+       440.0
+      ],
+      [
+       573.6,
+       438.0
+      ],
+      [
+       573.6,
+       436.0
+      ],
+      [
+       573.6,
+       434.0
+      ],
+      [
+       573.6,
+       432.0
+      ],
+      [
+       573.6,
+       430.0
+      ],
+      [
+       573.6,
+       428.0
+      ],
+      [
+       573.6,
+       426.0
+      ],
+      [
+       573.6,
+       424.0
+      ],
+      [
+       573.6,
+       422.0
+      ],
+      [
+       573.6,
+       420.0
+      ],
+      [
+       573.6,
+       418.0
+      ],
+      [
+       573.6,
+       416.0
+      ],
+      [
+       573.6,
+       414.0
+      ],
+      [
+       573.6,
+       412.0
+      ],
+      [
+       573.6,
+       410.0
+      ],
+      [
+       573.6,
+       408.0
+      ],
+      [
+       573.6,
+       406.0
+      ],
+      [
+       573.6,
+       404.0
+      ],
+      [
+       573.6,
+       402.0
+      ],
+      [
+       573.6,
+       400.0
+      ],
+      [
+       573.6,
+       398.0
+      ],
+      [
+       573.6,
+       396.0
+      ],
+      [
+       573.6,
+       394.0
+      ],
+      [
+       573.6,
+       392.0
+      ],
+      [
+       573.6,
+       390.0
+      ],
+      [
+       573.6,
+       388.0
+      ],
+      [
+       573.6,
+       386.0
+      ],
+      [
+       573.6,
+       384.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "apron_buried",
+    "hlod_plate_masked"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": 388,
+   "apron_buried_fraction": 0.3385,
+   "hlod_masked_fraction": 0.9385,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 401,
+   "release_id": "road:401",
+   "street_name": "Luard Road",
+   "class": "side_street",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     642.4,
+     384.0
+    ],
+    [
+     642.4,
+     512.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 128.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:401#r0",
+     "points": [
+      [
+       642.4,
+       384.0
+      ],
+      [
+       642.4,
+       386.0
+      ],
+      [
+       642.4,
+       388.0
+      ],
+      [
+       642.4,
+       390.0
+      ],
+      [
+       642.4,
+       392.0
+      ],
+      [
+       642.4,
+       394.0
+      ],
+      [
+       642.4,
+       396.0
+      ],
+      [
+       642.4,
+       398.0
+      ],
+      [
+       642.4,
+       400.0
+      ],
+      [
+       642.4,
+       402.0
+      ],
+      [
+       642.4,
+       404.0
+      ],
+      [
+       642.4,
+       406.0
+      ],
+      [
+       642.4,
+       408.0
+      ],
+      [
+       642.4,
+       410.0
+      ],
+      [
+       642.4,
+       412.0
+      ],
+      [
+       642.4,
+       414.0
+      ],
+      [
+       642.4,
+       416.0
+      ],
+      [
+       642.4,
+       418.0
+      ],
+      [
+       642.4,
+       420.0
+      ],
+      [
+       642.4,
+       422.0
+      ],
+      [
+       642.4,
+       424.0
+      ],
+      [
+       642.4,
+       426.0
+      ],
+      [
+       642.4,
+       428.0
+      ],
+      [
+       642.4,
+       430.0
+      ],
+      [
+       642.4,
+       432.0
+      ],
+      [
+       642.4,
+       434.0
+      ],
+      [
+       642.4,
+       436.0
+      ],
+      [
+       642.4,
+       438.0
+      ],
+      [
+       642.4,
+       440.0
+      ],
+      [
+       642.4,
+       442.0
+      ],
+      [
+       642.4,
+       444.0
+      ],
+      [
+       642.4,
+       446.0
+      ],
+      [
+       642.4,
+       448.0
+      ],
+      [
+       642.4,
+       450.0
+      ],
+      [
+       642.4,
+       452.0
+      ],
+      [
+       642.4,
+       454.0
+      ],
+      [
+       642.4,
+       456.0
+      ],
+      [
+       642.4,
+       458.0
+      ],
+      [
+       642.4,
+       460.0
+      ],
+      [
+       642.4,
+       462.0
+      ],
+      [
+       642.4,
+       464.0
+      ],
+      [
+       642.4,
+       466.0
+      ],
+      [
+       642.4,
+       468.0
+      ],
+      [
+       642.4,
+       470.0
+      ],
+      [
+       642.4,
+       472.0
+      ],
+      [
+       642.4,
+       474.0
+      ],
+      [
+       642.4,
+       476.0
+      ],
+      [
+       642.4,
+       478.0
+      ],
+      [
+       642.4,
+       480.0
+      ],
+      [
+       642.4,
+       482.0
+      ],
+      [
+       642.4,
+       484.0
+      ],
+      [
+       642.4,
+       486.0
+      ],
+      [
+       642.4,
+       488.0
+      ],
+      [
+       642.4,
+       490.0
+      ],
+      [
+       642.4,
+       492.0
+      ],
+      [
+       642.4,
+       494.0
+      ],
+      [
+       642.4,
+       496.0
+      ],
+      [
+       642.4,
+       498.0
+      ],
+      [
+       642.4,
+       500.0
+      ],
+      [
+       642.4,
+       502.0
+      ],
+      [
+       642.4,
+       504.0
+      ],
+      [
+       642.4,
+       506.0
+      ],
+      [
+       642.4,
+       508.0
+      ],
+      [
+       642.4,
+       510.0
+      ],
+      [
+       642.4,
+       512.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "chunk_gap_corridor"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": null,
+   "apron_buried_fraction": 0.1077,
+   "hlod_masked_fraction": 0.0,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 402,
+   "release_id": "road:402",
+   "street_name": "Luard Road",
+   "class": "side_street",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     637.6,
+     512.0
+    ],
+    [
+     637.6,
+     384.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 128.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:402#r0",
+     "points": [
+      [
+       637.6,
+       512.0
+      ],
+      [
+       637.6,
+       510.0
+      ],
+      [
+       637.6,
+       508.0
+      ],
+      [
+       637.6,
+       506.0
+      ],
+      [
+       637.6,
+       504.0
+      ],
+      [
+       637.6,
+       502.0
+      ],
+      [
+       637.6,
+       500.0
+      ],
+      [
+       637.6,
+       498.0
+      ],
+      [
+       637.6,
+       496.0
+      ],
+      [
+       637.6,
+       494.0
+      ],
+      [
+       637.6,
+       492.0
+      ],
+      [
+       637.6,
+       490.0
+      ],
+      [
+       637.6,
+       488.0
+      ],
+      [
+       637.6,
+       486.0
+      ],
+      [
+       637.6,
+       484.0
+      ],
+      [
+       637.6,
+       482.0
+      ],
+      [
+       637.6,
+       480.0
+      ],
+      [
+       637.6,
+       478.0
+      ],
+      [
+       637.6,
+       476.0
+      ],
+      [
+       637.6,
+       474.0
+      ],
+      [
+       637.6,
+       472.0
+      ],
+      [
+       637.6,
+       470.0
+      ],
+      [
+       637.6,
+       468.0
+      ],
+      [
+       637.6,
+       466.0
+      ],
+      [
+       637.6,
+       464.0
+      ],
+      [
+       637.6,
+       462.0
+      ],
+      [
+       637.6,
+       460.0
+      ],
+      [
+       637.6,
+       458.0
+      ],
+      [
+       637.6,
+       456.0
+      ],
+      [
+       637.6,
+       454.0
+      ],
+      [
+       637.6,
+       452.0
+      ],
+      [
+       637.6,
+       450.0
+      ],
+      [
+       637.6,
+       448.0
+      ],
+      [
+       637.6,
+       446.0
+      ],
+      [
+       637.6,
+       444.0
+      ],
+      [
+       637.6,
+       442.0
+      ],
+      [
+       637.6,
+       440.0
+      ],
+      [
+       637.6,
+       438.0
+      ],
+      [
+       637.6,
+       436.0
+      ],
+      [
+       637.6,
+       434.0
+      ],
+      [
+       637.6,
+       432.0
+      ],
+      [
+       637.6,
+       430.0
+      ],
+      [
+       637.6,
+       428.0
+      ],
+      [
+       637.6,
+       426.0
+      ],
+      [
+       637.6,
+       424.0
+      ],
+      [
+       637.6,
+       422.0
+      ],
+      [
+       637.6,
+       420.0
+      ],
+      [
+       637.6,
+       418.0
+      ],
+      [
+       637.6,
+       416.0
+      ],
+      [
+       637.6,
+       414.0
+      ],
+      [
+       637.6,
+       412.0
+      ],
+      [
+       637.6,
+       410.0
+      ],
+      [
+       637.6,
+       408.0
+      ],
+      [
+       637.6,
+       406.0
+      ],
+      [
+       637.6,
+       404.0
+      ],
+      [
+       637.6,
+       402.0
+      ],
+      [
+       637.6,
+       400.0
+      ],
+      [
+       637.6,
+       398.0
+      ],
+      [
+       637.6,
+       396.0
+      ],
+      [
+       637.6,
+       394.0
+      ],
+      [
+       637.6,
+       392.0
+      ],
+      [
+       637.6,
+       390.0
+      ],
+      [
+       637.6,
+       388.0
+      ],
+      [
+       637.6,
+       386.0
+      ],
+      [
+       637.6,
+       384.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "chunk_gap_corridor"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": 400,
+   "apron_buried_fraction": 0.1077,
+   "hlod_masked_fraction": 0.0,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 413,
+   "release_id": "road:413",
+   "street_name": "O'Brien Road",
+   "class": "side_street",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     722.4,
+     384.0
+    ],
+    [
+     722.4,
+     512.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 128.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:413#r0",
+     "points": [
+      [
+       722.4,
+       384.0
+      ],
+      [
+       722.4,
+       386.0
+      ],
+      [
+       722.4,
+       388.0
+      ],
+      [
+       722.4,
+       390.0
+      ],
+      [
+       722.4,
+       392.0
+      ],
+      [
+       722.4,
+       394.0
+      ],
+      [
+       722.4,
+       396.0
+      ],
+      [
+       722.4,
+       398.0
+      ],
+      [
+       722.4,
+       400.0
+      ],
+      [
+       722.4,
+       402.0
+      ],
+      [
+       722.4,
+       404.0
+      ],
+      [
+       722.4,
+       406.0
+      ],
+      [
+       722.4,
+       408.0
+      ],
+      [
+       722.4,
+       410.0
+      ],
+      [
+       722.4,
+       412.0
+      ],
+      [
+       722.4,
+       414.0
+      ],
+      [
+       722.4,
+       416.0
+      ],
+      [
+       722.4,
+       418.0
+      ],
+      [
+       722.4,
+       420.0
+      ],
+      [
+       722.4,
+       422.0
+      ],
+      [
+       722.4,
+       424.0
+      ],
+      [
+       722.4,
+       426.0
+      ],
+      [
+       722.4,
+       428.0
+      ],
+      [
+       722.4,
+       430.0
+      ],
+      [
+       722.4,
+       432.0
+      ],
+      [
+       722.4,
+       434.0
+      ],
+      [
+       722.4,
+       436.0
+      ],
+      [
+       722.4,
+       438.0
+      ],
+      [
+       722.4,
+       440.0
+      ],
+      [
+       722.4,
+       442.0
+      ],
+      [
+       722.4,
+       444.0
+      ],
+      [
+       722.4,
+       446.0
+      ],
+      [
+       722.4,
+       448.0
+      ],
+      [
+       722.4,
+       450.0
+      ],
+      [
+       722.4,
+       452.0
+      ],
+      [
+       722.4,
+       454.0
+      ],
+      [
+       722.4,
+       456.0
+      ],
+      [
+       722.4,
+       458.0
+      ],
+      [
+       722.4,
+       460.0
+      ],
+      [
+       722.4,
+       462.0
+      ],
+      [
+       722.4,
+       464.0
+      ],
+      [
+       722.4,
+       466.0
+      ],
+      [
+       722.4,
+       468.0
+      ],
+      [
+       722.4,
+       470.0
+      ],
+      [
+       722.4,
+       472.0
+      ],
+      [
+       722.4,
+       474.0
+      ],
+      [
+       722.4,
+       476.0
+      ],
+      [
+       722.4,
+       478.0
+      ],
+      [
+       722.4,
+       480.0
+      ],
+      [
+       722.4,
+       482.0
+      ],
+      [
+       722.4,
+       484.0
+      ],
+      [
+       722.4,
+       486.0
+      ],
+      [
+       722.4,
+       488.0
+      ],
+      [
+       722.4,
+       490.0
+      ],
+      [
+       722.4,
+       492.0
+      ],
+      [
+       722.4,
+       494.0
+      ],
+      [
+       722.4,
+       496.0
+      ],
+      [
+       722.4,
+       498.0
+      ],
+      [
+       722.4,
+       500.0
+      ],
+      [
+       722.4,
+       502.0
+      ],
+      [
+       722.4,
+       504.0
+      ],
+      [
+       722.4,
+       506.0
+      ],
+      [
+       722.4,
+       508.0
+      ],
+      [
+       722.4,
+       510.0
+      ],
+      [
+       722.4,
+       512.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "apron_buried",
+    "hlod_plate_masked"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": null,
+   "apron_buried_fraction": 0.3077,
+   "hlod_masked_fraction": 0.9385,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 414,
+   "release_id": "road:414",
+   "street_name": "O'Brien Road",
+   "class": "side_street",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     717.6,
+     512.0
+    ],
+    [
+     717.6,
+     384.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 128.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:414#r0",
+     "points": [
+      [
+       717.6,
+       512.0
+      ],
+      [
+       717.6,
+       510.0
+      ],
+      [
+       717.6,
+       508.0
+      ],
+      [
+       717.6,
+       506.0
+      ],
+      [
+       717.6,
+       504.0
+      ],
+      [
+       717.6,
+       502.0
+      ],
+      [
+       717.6,
+       500.0
+      ],
+      [
+       717.6,
+       498.0
+      ],
+      [
+       717.6,
+       496.0
+      ],
+      [
+       717.6,
+       494.0
+      ],
+      [
+       717.6,
+       492.0
+      ],
+      [
+       717.6,
+       490.0
+      ],
+      [
+       717.6,
+       488.0
+      ],
+      [
+       717.6,
+       486.0
+      ],
+      [
+       717.6,
+       484.0
+      ],
+      [
+       717.6,
+       482.0
+      ],
+      [
+       717.6,
+       480.0
+      ],
+      [
+       717.6,
+       478.0
+      ],
+      [
+       717.6,
+       476.0
+      ],
+      [
+       717.6,
+       474.0
+      ],
+      [
+       717.6,
+       472.0
+      ],
+      [
+       717.6,
+       470.0
+      ],
+      [
+       717.6,
+       468.0
+      ],
+      [
+       717.6,
+       466.0
+      ],
+      [
+       717.6,
+       464.0
+      ],
+      [
+       717.6,
+       462.0
+      ],
+      [
+       717.6,
+       460.0
+      ],
+      [
+       717.6,
+       458.0
+      ],
+      [
+       717.6,
+       456.0
+      ],
+      [
+       717.6,
+       454.0
+      ],
+      [
+       717.6,
+       452.0
+      ],
+      [
+       717.6,
+       450.0
+      ],
+      [
+       717.6,
+       448.0
+      ],
+      [
+       717.6,
+       446.0
+      ],
+      [
+       717.6,
+       444.0
+      ],
+      [
+       717.6,
+       442.0
+      ],
+      [
+       717.6,
+       440.0
+      ],
+      [
+       717.6,
+       438.0
+      ],
+      [
+       717.6,
+       436.0
+      ],
+      [
+       717.6,
+       434.0
+      ],
+      [
+       717.6,
+       432.0
+      ],
+      [
+       717.6,
+       430.0
+      ],
+      [
+       717.6,
+       428.0
+      ],
+      [
+       717.6,
+       426.0
+      ],
+      [
+       717.6,
+       424.0
+      ],
+      [
+       717.6,
+       422.0
+      ],
+      [
+       717.6,
+       420.0
+      ],
+      [
+       717.6,
+       418.0
+      ],
+      [
+       717.6,
+       416.0
+      ],
+      [
+       717.6,
+       414.0
+      ],
+      [
+       717.6,
+       412.0
+      ],
+      [
+       717.6,
+       410.0
+      ],
+      [
+       717.6,
+       408.0
+      ],
+      [
+       717.6,
+       406.0
+      ],
+      [
+       717.6,
+       404.0
+      ],
+      [
+       717.6,
+       402.0
+      ],
+      [
+       717.6,
+       400.0
+      ],
+      [
+       717.6,
+       398.0
+      ],
+      [
+       717.6,
+       396.0
+      ],
+      [
+       717.6,
+       394.0
+      ],
+      [
+       717.6,
+       392.0
+      ],
+      [
+       717.6,
+       390.0
+      ],
+      [
+       717.6,
+       388.0
+      ],
+      [
+       717.6,
+       386.0
+      ],
+      [
+       717.6,
+       384.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "hlod_plate_masked"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": 412,
+   "apron_buried_fraction": 0.1385,
+   "hlod_masked_fraction": 0.9385,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 425,
+   "release_id": "road:425",
+   "street_name": "Fleming Road",
+   "class": "urban_main",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     786.4,
+     384.0
+    ],
+    [
+     786.4,
+     512.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 128.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:425#r0",
+     "points": [
+      [
+       786.4,
+       384.0
+      ],
+      [
+       786.4,
+       386.0
+      ],
+      [
+       786.4,
+       388.0
+      ],
+      [
+       786.4,
+       390.0
+      ],
+      [
+       786.4,
+       392.0
+      ],
+      [
+       786.4,
+       394.0
+      ],
+      [
+       786.4,
+       396.0
+      ],
+      [
+       786.4,
+       398.0
+      ],
+      [
+       786.4,
+       400.0
+      ],
+      [
+       786.4,
+       402.0
+      ],
+      [
+       786.4,
+       404.0
+      ],
+      [
+       786.4,
+       406.0
+      ],
+      [
+       786.4,
+       408.0
+      ],
+      [
+       786.4,
+       410.0
+      ],
+      [
+       786.4,
+       412.0
+      ],
+      [
+       786.4,
+       414.0
+      ],
+      [
+       786.4,
+       416.0
+      ],
+      [
+       786.4,
+       418.0
+      ],
+      [
+       786.4,
+       420.0
+      ],
+      [
+       786.4,
+       422.0
+      ],
+      [
+       786.4,
+       424.0
+      ],
+      [
+       786.4,
+       426.0
+      ],
+      [
+       786.4,
+       428.0
+      ],
+      [
+       786.4,
+       430.0
+      ],
+      [
+       786.4,
+       432.0
+      ],
+      [
+       786.4,
+       434.0
+      ],
+      [
+       786.4,
+       436.0
+      ],
+      [
+       786.4,
+       438.0
+      ],
+      [
+       786.4,
+       440.0
+      ],
+      [
+       786.4,
+       442.0
+      ],
+      [
+       786.4,
+       444.0
+      ],
+      [
+       786.4,
+       446.0
+      ],
+      [
+       786.4,
+       448.0
+      ],
+      [
+       786.4,
+       450.0
+      ],
+      [
+       786.4,
+       452.0
+      ],
+      [
+       786.4,
+       454.0
+      ],
+      [
+       786.4,
+       456.0
+      ],
+      [
+       786.4,
+       458.0
+      ],
+      [
+       786.4,
+       460.0
+      ],
+      [
+       786.4,
+       462.0
+      ],
+      [
+       786.4,
+       464.0
+      ],
+      [
+       786.4,
+       466.0
+      ],
+      [
+       786.4,
+       468.0
+      ],
+      [
+       786.4,
+       470.0
+      ],
+      [
+       786.4,
+       472.0
+      ],
+      [
+       786.4,
+       474.0
+      ],
+      [
+       786.4,
+       476.0
+      ],
+      [
+       786.4,
+       478.0
+      ],
+      [
+       786.4,
+       480.0
+      ],
+      [
+       786.4,
+       482.0
+      ],
+      [
+       786.4,
+       484.0
+      ],
+      [
+       786.4,
+       486.0
+      ],
+      [
+       786.4,
+       488.0
+      ],
+      [
+       786.4,
+       490.0
+      ],
+      [
+       786.4,
+       492.0
+      ],
+      [
+       786.4,
+       494.0
+      ],
+      [
+       786.4,
+       496.0
+      ],
+      [
+       786.4,
+       498.0
+      ],
+      [
+       786.4,
+       500.0
+      ],
+      [
+       786.4,
+       502.0
+      ],
+      [
+       786.4,
+       504.0
+      ],
+      [
+       786.4,
+       506.0
+      ],
+      [
+       786.4,
+       508.0
+      ],
+      [
+       786.4,
+       510.0
+      ],
+      [
+       786.4,
+       512.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "hlod_plate_masked"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": null,
+   "apron_buried_fraction": 0.0,
+   "hlod_masked_fraction": 0.9385,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 426,
+   "release_id": "road:426",
+   "street_name": "Fleming Road",
+   "class": "urban_main",
+   "lane_kind": "road",
+   "width_m": 4.0,
+   "points": [
+    [
+     781.6,
+     512.0
+    ],
+    [
+     781.6,
+     384.0
+    ]
+   ],
+   "y_m": [
+    0.1,
+    0.1
+   ],
+   "length_m": 128.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:426#r0",
+     "points": [
+      [
+       781.6,
+       512.0
+      ],
+      [
+       781.6,
+       510.0
+      ],
+      [
+       781.6,
+       508.0
+      ],
+      [
+       781.6,
+       506.0
+      ],
+      [
+       781.6,
+       504.0
+      ],
+      [
+       781.6,
+       502.0
+      ],
+      [
+       781.6,
+       500.0
+      ],
+      [
+       781.6,
+       498.0
+      ],
+      [
+       781.6,
+       496.0
+      ],
+      [
+       781.6,
+       494.0
+      ],
+      [
+       781.6,
+       492.0
+      ],
+      [
+       781.6,
+       490.0
+      ],
+      [
+       781.6,
+       488.0
+      ],
+      [
+       781.6,
+       486.0
+      ],
+      [
+       781.6,
+       484.0
+      ],
+      [
+       781.6,
+       482.0
+      ],
+      [
+       781.6,
+       480.0
+      ],
+      [
+       781.6,
+       478.0
+      ],
+      [
+       781.6,
+       476.0
+      ],
+      [
+       781.6,
+       474.0
+      ],
+      [
+       781.6,
+       472.0
+      ],
+      [
+       781.6,
+       470.0
+      ],
+      [
+       781.6,
+       468.0
+      ],
+      [
+       781.6,
+       466.0
+      ],
+      [
+       781.6,
+       464.0
+      ],
+      [
+       781.6,
+       462.0
+      ],
+      [
+       781.6,
+       460.0
+      ],
+      [
+       781.6,
+       458.0
+      ],
+      [
+       781.6,
+       456.0
+      ],
+      [
+       781.6,
+       454.0
+      ],
+      [
+       781.6,
+       452.0
+      ],
+      [
+       781.6,
+       450.0
+      ],
+      [
+       781.6,
+       448.0
+      ],
+      [
+       781.6,
+       446.0
+      ],
+      [
+       781.6,
+       444.0
+      ],
+      [
+       781.6,
+       442.0
+      ],
+      [
+       781.6,
+       440.0
+      ],
+      [
+       781.6,
+       438.0
+      ],
+      [
+       781.6,
+       436.0
+      ],
+      [
+       781.6,
+       434.0
+      ],
+      [
+       781.6,
+       432.0
+      ],
+      [
+       781.6,
+       430.0
+      ],
+      [
+       781.6,
+       428.0
+      ],
+      [
+       781.6,
+       426.0
+      ],
+      [
+       781.6,
+       424.0
+      ],
+      [
+       781.6,
+       422.0
+      ],
+      [
+       781.6,
+       420.0
+      ],
+      [
+       781.6,
+       418.0
+      ],
+      [
+       781.6,
+       416.0
+      ],
+      [
+       781.6,
+       414.0
+      ],
+      [
+       781.6,
+       412.0
+      ],
+      [
+       781.6,
+       410.0
+      ],
+      [
+       781.6,
+       408.0
+      ],
+      [
+       781.6,
+       406.0
+      ],
+      [
+       781.6,
+       404.0
+      ],
+      [
+       781.6,
+       402.0
+      ],
+      [
+       781.6,
+       400.0
+      ],
+      [
+       781.6,
+       398.0
+      ],
+      [
+       781.6,
+       396.0
+      ],
+      [
+       781.6,
+       394.0
+      ],
+      [
+       781.6,
+       392.0
+      ],
+      [
+       781.6,
+       390.0
+      ],
+      [
+       781.6,
+       388.0
+      ],
+      [
+       781.6,
+       386.0
+      ],
+      [
+       781.6,
+       384.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [
+    "hlod_plate_masked"
+   ],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": 424,
+   "apron_buried_fraction": 0.0,
+   "hlod_masked_fraction": 0.9385,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 432,
+   "release_id": "road:432",
+   "street_name": "Pottinger Street",
+   "class": "steep_alley",
+   "lane_kind": "service",
+   "width_m": 2.4,
+   "points": [
+    [
+     -190.0,
+     272.0
+    ],
+    [
+     -190.0,
+     320.0
+    ]
+   ],
+   "y_m": [
+    3.05,
+    6.0
+   ],
+   "length_m": 48.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:432#r0",
+     "points": [
+      [
+       -190.0,
+       272.0
+      ],
+      [
+       -190.0,
+       274.0
+      ],
+      [
+       -190.0,
+       276.0
+      ],
+      [
+       -190.0,
+       278.0
+      ],
+      [
+       -190.0,
+       280.0
+      ],
+      [
+       -190.0,
+       282.0
+      ],
+      [
+       -190.0,
+       284.0
+      ],
+      [
+       -190.0,
+       286.0
+      ],
+      [
+       -190.0,
+       288.0
+      ],
+      [
+       -190.0,
+       290.0
+      ],
+      [
+       -190.0,
+       292.0
+      ],
+      [
+       -190.0,
+       294.0
+      ],
+      [
+       -190.0,
+       296.0
+      ],
+      [
+       -190.0,
+       298.0
+      ],
+      [
+       -190.0,
+       300.0
+      ],
+      [
+       -190.0,
+       302.0
+      ],
+      [
+       -190.0,
+       304.0
+      ],
+      [
+       -190.0,
+       306.0
+      ],
+      [
+       -190.0,
+       308.0
+      ],
+      [
+       -190.0,
+       310.0
+      ],
+      [
+       -190.0,
+       312.0
+      ],
+      [
+       -190.0,
+       314.0
+      ],
+      [
+       -190.0,
+       316.0
+      ],
+      [
+       -190.0,
+       318.0
+      ],
+      [
+       -190.0,
+       320.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": null,
+   "apron_buried_fraction": 0.0,
+   "hlod_masked_fraction": 0.0,
+   "corridor_covered_fraction": 0.0
+  },
+  {
+   "id": 435,
+   "release_id": "road:435",
+   "street_name": "Shelley Street",
+   "class": "steep_alley",
+   "lane_kind": "service",
+   "width_m": 2.4,
+   "points": [
+    [
+     -280.0,
+     272.0
+    ],
+    [
+     -280.0,
+     320.0
+    ]
+   ],
+   "y_m": [
+    3.05,
+    6.0
+   ],
+   "length_m": 48.0,
+   "minimap": true,
+   "runs": [
+    {
+     "id": "road:435#r0",
+     "points": [
+      [
+       -280.0,
+       272.0
+      ],
+      [
+       -280.0,
+       274.0
+      ],
+      [
+       -280.0,
+       276.0
+      ],
+      [
+       -280.0,
+       278.0
+      ],
+      [
+       -280.0,
+       280.0
+      ],
+      [
+       -280.0,
+       282.0
+      ],
+      [
+       -280.0,
+       284.0
+      ],
+      [
+       -280.0,
+       286.0
+      ],
+      [
+       -280.0,
+       288.0
+      ],
+      [
+       -280.0,
+       290.0
+      ],
+      [
+       -280.0,
+       292.0
+      ],
+      [
+       -280.0,
+       294.0
+      ],
+      [
+       -280.0,
+       296.0
+      ],
+      [
+       -280.0,
+       298.0
+      ],
+      [
+       -280.0,
+       300.0
+      ],
+      [
+       -280.0,
+       302.0
+      ],
+      [
+       -280.0,
+       304.0
+      ],
+      [
+       -280.0,
+       306.0
+      ],
+      [
+       -280.0,
+       308.0
+      ],
+      [
+       -280.0,
+       310.0
+      ],
+      [
+       -280.0,
+       312.0
+      ],
+      [
+       -280.0,
+       314.0
+      ],
+      [
+       -280.0,
+       316.0
+      ],
+      [
+       -280.0,
+       318.0
+      ],
+      [
+       -280.0,
+       320.0
+      ]
+     ]
+    }
+   ],
+   "classification": "retained_old",
+   "visibility": [],
+   "edge_alias": null,
+   "edge_alias_fraction": 0.0,
+   "partner": null,
+   "apron_buried_fraction": 0.0,
+   "hlod_masked_fraction": 0.0,
+   "corridor_covered_fraction": 0.0
+  }
+ ],
+ "edges": [
+  {
+   "id": "hk026:edge:P3",
+   "verdict": "design_only",
+   "best_coverage": 0.0,
+   "coverage_here": 0.0,
+   "samples_here": 44,
+   "mode": "stair",
+   "level": "terrace",
+   "surface_kind": "stair",
+   "ports": [
+    {
+     "id": "hk026:port:central-mid-levels:walk-primary",
+     "kind": "signed",
+     "status": "signed",
+     "level": "terrace",
+     "mode": "stair",
+     "nearest_lane": null,
+     "nearest_lane_m": null,
+     "nearest_any_lane": 305,
+     "nearest_any_lane_m": 30.0,
+     "nearest_lane_y_m": null
+    }
+   ]
+  },
+  {
+   "id": "hk026:edge:R4",
+   "verdict": "design_only",
+   "best_coverage": 0.107,
+   "coverage_here": 0.0,
+   "samples_here": 171,
+   "mode": "road",
+   "level": "terrace",
+   "surface_kind": "ribbon",
+   "ports": [
+    {
+     "id": "hk026:port:sheung-wan-mid-levels:road",
+     "kind": "signed",
+     "status": "signed",
+     "level": "terrace",
+     "mode": "road",
+     "nearest_lane": null,
+     "nearest_lane_m": null,
+     "nearest_any_lane": 331,
+     "nearest_any_lane_m": 2.174,
+     "nearest_lane_y_m": null
+    }
+   ]
+  },
+  {
+   "id": "hk026:edge:R5",
+   "verdict": "staged",
+   "best_coverage": 0.061,
+   "coverage_here": 0.0,
+   "samples_here": 72,
+   "mode": "road",
+   "level": "terrace",
+   "surface_kind": "ribbon",
+   "ports": [
+    {
+     "id": "hk026:pending:wan-chai-mid-levels:road-east",
+     "kind": "pending",
+     "status": "pending",
+     "level": "terrace",
+     "mode": "road",
+     "nearest_lane": null,
+     "nearest_lane_m": null,
+     "nearest_any_lane": 426,
+     "nearest_any_lane_m": 10.6,
+     "nearest_lane_y_m": null
+    }
+   ]
+  },
+  {
+   "id": "hk026:edge:adm_ml_ramp",
+   "verdict": "partial",
+   "best_coverage": 0.308,
+   "coverage_here": 0.0,
+   "samples_here": 9,
+   "mode": "ramp",
+   "level": "terrace",
+   "surface_kind": "ramp",
+   "ports": [
+    {
+     "id": "hk026:port:admiralty-mid-levels:road",
+     "kind": "signed",
+     "status": "signed",
+     "level": "terrace",
+     "mode": "ramp",
+     "nearest_lane": null,
+     "nearest_lane_m": null,
+     "nearest_any_lane": 367,
+     "nearest_any_lane_m": 8.8,
+     "nearest_lane_y_m": null
+    }
+   ]
+  },
+  {
+   "id": "hk026:edge:walk_adm_ml_east_ramp",
+   "verdict": "design_only",
+   "best_coverage": 0.0,
+   "coverage_here": 0.0,
+   "samples_here": 13,
+   "mode": "ramp",
+   "level": "terrace",
+   "surface_kind": "ramp",
+   "ports": [
+    {
+     "id": "hk026:port:admiralty-mid-levels:walk-alternate",
+     "kind": "signed",
+     "status": "signed",
+     "level": "terrace",
+     "mode": "ramp",
+     "nearest_lane": null,
+     "nearest_lane_m": null,
+     "nearest_any_lane": 364,
+     "nearest_any_lane_m": 26.933,
+     "nearest_lane_y_m": null
+    }
+   ]
+  },
+  {
+   "id": "hk026:edge:walk_adm_ml_west_ramp",
+   "verdict": "design_only",
+   "best_coverage": 0.0,
+   "coverage_here": 0.0,
+   "samples_here": 12,
+   "mode": "ramp",
+   "level": "terrace",
+   "surface_kind": "ramp",
+   "ports": [
+    {
+     "id": "hk026:port:admiralty-mid-levels:walk-primary",
+     "kind": "signed",
+     "status": "signed",
+     "level": "terrace",
+     "mode": "ramp",
+     "nearest_lane": null,
+     "nearest_lane_m": null,
+     "nearest_any_lane": 304,
+     "nearest_any_lane_m": 30.0,
+     "nearest_lane_y_m": null
+    }
+   ]
+  },
+  {
+   "id": "hk026:edge:walk_central_ml_east_ramp",
+   "verdict": "design_only",
+   "best_coverage": 0.0,
+   "coverage_here": 0.0,
+   "samples_here": 14,
+   "mode": "ramp",
+   "level": "terrace",
+   "surface_kind": "ramp",
+   "ports": [
+    {
+     "id": "hk026:port:central-mid-levels:walk-alternate",
+     "kind": "signed",
+     "status": "signed",
+     "level": "terrace",
+     "mode": "ramp",
+     "nearest_lane": null,
+     "nearest_lane_m": null,
+     "nearest_any_lane": 305,
+     "nearest_any_lane_m": 30.0,
+     "nearest_lane_y_m": null
+    }
+   ]
+  },
+  {
+   "id": "hk026:edge:walk_sw_ml_gallery_stair",
+   "verdict": "design_only",
+   "best_coverage": 0.0,
+   "coverage_here": 0.0,
+   "samples_here": 12,
+   "mode": "stair",
+   "level": "terrace",
+   "surface_kind": "stair",
+   "ports": [
+    {
+     "id": "hk026:port:sheung-wan-mid-levels:walk-alternate",
+     "kind": "signed",
+     "status": "signed",
+     "level": "terrace",
+     "mode": "stair",
+     "nearest_lane": null,
+     "nearest_lane_m": null,
+     "nearest_any_lane": 311,
+     "nearest_any_lane_m": 30.0,
+     "nearest_lane_y_m": null
+    }
+   ]
+  },
+  {
+   "id": "hk026:edge:walk_sw_ml_west_stair",
+   "verdict": "design_only",
+   "best_coverage": 0.0,
+   "coverage_here": 0.0,
+   "samples_here": 10,
+   "mode": "stair",
+   "level": "terrace",
+   "surface_kind": "stair",
+   "ports": [
+    {
+     "id": "hk026:port:sheung-wan-mid-levels:walk-primary",
+     "kind": "signed",
+     "status": "signed",
+     "level": "terrace",
+     "mode": "stair",
+     "nearest_lane": null,
+     "nearest_lane_m": null,
+     "nearest_any_lane": 319,
+     "nearest_any_lane_m": 21.964,
+     "nearest_lane_y_m": null
+    }
+   ]
+  },
+  {
+   "id": "hk026:edge:walk_wc_ml_east_stair",
+   "verdict": "design_only",
+   "best_coverage": 0.0,
+   "coverage_here": 0.0,
+   "samples_here": 11,
+   "mode": "stair",
+   "level": "terrace",
+   "surface_kind": "stair",
+   "ports": [
+    {
+     "id": "hk026:port:wan-chai-mid-levels:walk-alternate",
+     "kind": "signed",
+     "status": "signed",
+     "level": "terrace",
+     "mode": "stair",
+     "nearest_lane": null,
+     "nearest_lane_m": null,
+     "nearest_any_lane": 426,
+     "nearest_any_lane_m": 18.267,
+     "nearest_lane_y_m": null
+    }
+   ]
+  },
+  {
+   "id": "hk026:edge:walk_wc_ml_west_stair",
+   "verdict": "design_only",
+   "best_coverage": 0.0,
+   "coverage_here": 0.0,
+   "samples_here": 10,
+   "mode": "stair",
+   "level": "terrace",
+   "surface_kind": "stair",
+   "ports": [
+    {
+     "id": "hk026:port:wan-chai-mid-levels:walk-primary",
+     "kind": "signed",
+     "status": "signed",
+     "level": "terrace",
+     "mode": "stair",
+     "nearest_lane": null,
+     "nearest_lane_m": null,
+     "nearest_any_lane": 400,
+     "nearest_any_lane_m": 33.267,
+     "nearest_lane_y_m": null
+    }
+   ]
+  },
+  {
+   "id": "hk026:edge:wc_ml_ramp",
+   "verdict": "design_only",
+   "best_coverage": 0.0,
+   "coverage_here": 0.0,
+   "samples_here": 8,
+   "mode": "ramp",
+   "level": "terrace",
+   "surface_kind": "ramp",
+   "ports": [
+    {
+     "id": "hk026:port:wan-chai-mid-levels:road",
+     "kind": "signed",
+     "status": "signed",
+     "level": "terrace",
+     "mode": "ramp",
+     "nearest_lane": null,
+     "nearest_lane_m": null,
+     "nearest_any_lane": 414,
+     "nearest_any_lane_m": 17.156,
+     "nearest_lane_y_m": null
+    }
+   ]
+  }
+ ],
+ "ports": [
+  {
+   "id": "hk026:port:admiralty-mid-levels:road",
+   "kind": "signed",
+   "status": "signed",
+   "pair_id": "hk026:pair:admiralty-mid-levels",
+   "edge_id": "hk026:edge:adm_ml_ramp",
+   "level": "terrace",
+   "mode": "ramp",
+   "pos": [
+    292.8,
+    3.6,
+    256.0
+   ],
+   "owner_district": "admiralty",
+   "nearest_lane": null,
+   "nearest_lane_m": null,
+   "nearest_any_lane_m": 8.8,
+   "released": false
+  },
+  {
+   "id": "hk026:port:admiralty-mid-levels:walk-alternate",
+   "kind": "signed",
+   "status": "signed",
+   "pair_id": "hk026:pair:admiralty-mid-levels",
+   "edge_id": "hk026:edge:walk_adm_ml_east_ramp",
+   "level": "terrace",
+   "mode": "ramp",
+   "pos": [
+    333.3333,
+    1.9899,
+    256.0
+   ],
+   "owner_district": "admiralty",
+   "nearest_lane": null,
+   "nearest_lane_m": null,
+   "nearest_any_lane_m": 26.933,
+   "released": false
+  },
+  {
+   "id": "hk026:port:admiralty-mid-levels:walk-primary",
+   "kind": "signed",
+   "status": "signed",
+   "pair_id": "hk026:pair:admiralty-mid-levels",
+   "edge_id": "hk026:edge:walk_adm_ml_west_ramp",
+   "level": "terrace",
+   "mode": "ramp",
+   "pos": [
+    253.0,
+    2.2262,
+    256.0
+   ],
+   "owner_district": "admiralty",
+   "nearest_lane": null,
+   "nearest_lane_m": null,
+   "nearest_any_lane_m": 30.0,
+   "released": false
+  },
+  {
+   "id": "hk026:port:central-mid-levels:walk-alternate",
+   "kind": "signed",
+   "status": "signed",
+   "pair_id": "hk026:pair:central-mid-levels",
+   "edge_id": "hk026:edge:walk_central_ml_east_ramp",
+   "level": "terrace",
+   "mode": "ramp",
+   "pos": [
+    83.0769,
+    2.2104,
+    256.0
+   ],
+   "owner_district": "central",
+   "nearest_lane": null,
+   "nearest_lane_m": null,
+   "nearest_any_lane_m": 30.0,
+   "released": false
+  },
+  {
+   "id": "hk026:port:central-mid-levels:walk-primary",
+   "kind": "signed",
+   "status": "signed",
+   "pair_id": "hk026:pair:central-mid-levels",
+   "edge_id": "hk026:edge:P3",
+   "level": "terrace",
+   "mode": "stair",
+   "pos": [
+    22.0,
+    1.951,
+    256.0
+   ],
+   "owner_district": "central",
+   "nearest_lane": null,
+   "nearest_lane_m": null,
+   "nearest_any_lane_m": 30.0,
+   "released": false
+  },
+  {
+   "id": "hk026:port:sheung-wan-mid-levels:road",
+   "kind": "signed",
+   "status": "signed",
+   "pair_id": "hk026:pair:sheung-wan-mid-levels",
+   "edge_id": "hk026:edge:R4",
+   "level": "terrace",
+   "mode": "road",
+   "pos": [
+    -256.2258,
+    2.5673,
+    256.0
+   ],
+   "owner_district": "sheung_wan",
+   "nearest_lane": null,
+   "nearest_lane_m": null,
+   "nearest_any_lane_m": 2.174,
+   "released": false
+  },
+  {
+   "id": "hk026:port:sheung-wan-mid-levels:walk-alternate",
+   "kind": "signed",
+   "status": "signed",
+   "pair_id": "hk026:pair:sheung-wan-mid-levels",
+   "edge_id": "hk026:edge:walk_sw_ml_gallery_stair",
+   "level": "terrace",
+   "mode": "stair",
+   "pos": [
+    -373.0909,
+    2.1549,
+    256.0
+   ],
+   "owner_district": "sheung_wan",
+   "nearest_lane": null,
+   "nearest_lane_m": null,
+   "nearest_any_lane_m": 30.0,
+   "released": false
+  },
+  {
+   "id": "hk026:port:sheung-wan-mid-levels:walk-primary",
+   "kind": "signed",
+   "status": "signed",
+   "pair_id": "hk026:pair:sheung-wan-mid-levels",
+   "edge_id": "hk026:edge:walk_sw_ml_west_stair",
+   "level": "terrace",
+   "mode": "stair",
+   "pos": [
+    -344.3636,
+    2.6686,
+    256.0
+   ],
+   "owner_district": "sheung_wan",
+   "nearest_lane": null,
+   "nearest_lane_m": null,
+   "nearest_any_lane_m": 21.964,
+   "released": false
+  },
+  {
+   "id": "hk026:port:wan-chai-mid-levels:road",
+   "kind": "signed",
+   "status": "signed",
+   "pair_id": "hk026:pair:wan-chai-mid-levels",
+   "edge_id": "hk026:edge:wc_ml_ramp",
+   "level": "terrace",
+   "mode": "ramp",
+   "pos": [
+    700.4444,
+    3.7778,
+    384.0
+   ],
+   "owner_district": "wan_chai",
+   "nearest_lane": null,
+   "nearest_lane_m": null,
+   "nearest_any_lane_m": 17.156,
+   "released": false
+  },
+  {
+   "id": "hk026:port:wan-chai-mid-levels:walk-alternate",
+   "kind": "signed",
+   "status": "signed",
+   "pair_id": "hk026:pair:wan-chai-mid-levels",
+   "edge_id": "hk026:edge:walk_wc_ml_east_stair",
+   "level": "terrace",
+   "mode": "stair",
+   "pos": [
+    763.3333,
+    2.4624,
+    384.0
+   ],
+   "owner_district": "wan_chai",
+   "nearest_lane": null,
+   "nearest_lane_m": null,
+   "nearest_any_lane_m": 18.267,
+   "released": false
+  },
+  {
+   "id": "hk026:port:wan-chai-mid-levels:walk-primary",
+   "kind": "signed",
+   "status": "signed",
+   "pair_id": "hk026:pair:wan-chai-mid-levels",
+   "edge_id": "hk026:edge:walk_wc_ml_west_stair",
+   "level": "terrace",
+   "mode": "stair",
+   "pos": [
+    675.6667,
+    2.6987,
+    384.0
+   ],
+   "owner_district": "wan_chai",
+   "nearest_lane": null,
+   "nearest_lane_m": null,
+   "nearest_any_lane_m": 33.267,
+   "released": false
+  },
+  {
+   "id": "hk026:pending:wan-chai-mid-levels:road-east",
+   "kind": "pending",
+   "status": "pending",
+   "pair_id": "hk026:pair:wan-chai-mid-levels",
+   "edge_id": "hk026:edge:R5",
+   "level": "terrace",
+   "mode": "road",
+   "pos": [
+    771.0,
+    6.0,
+    384.0
+   ],
+   "owner_district": "wan_chai",
+   "nearest_lane": null,
+   "nearest_lane_m": null,
+   "nearest_any_lane_m": 10.6,
+   "released": false
+  }
+ ],
+ "ownerless": [
+  {
+   "kind": "signed_port",
+   "id": "hk026:port:admiralty-mid-levels:road",
+   "reason": "signed terrace ramp seam has no metamap lane inside its declared corridor within 1 m of level",
+   "verdict": "release_missing"
+  },
+  {
+   "kind": "signed_port",
+   "id": "hk026:port:admiralty-mid-levels:walk-alternate",
+   "reason": "signed terrace ramp seam has no metamap lane inside its declared corridor within 1 m of level",
+   "verdict": "release_missing"
+  },
+  {
+   "kind": "signed_port",
+   "id": "hk026:port:admiralty-mid-levels:walk-primary",
+   "reason": "signed terrace ramp seam has no metamap lane inside its declared corridor within 1 m of level",
+   "verdict": "release_missing"
+  },
+  {
+   "kind": "signed_port",
+   "id": "hk026:port:central-mid-levels:walk-alternate",
+   "reason": "signed terrace ramp seam has no metamap lane inside its declared corridor within 1 m of level",
+   "verdict": "release_missing"
+  },
+  {
+   "kind": "signed_port",
+   "id": "hk026:port:central-mid-levels:walk-primary",
+   "reason": "signed terrace stair seam has no metamap lane inside its declared corridor within 1 m of level",
+   "verdict": "release_missing"
+  },
+  {
+   "kind": "signed_port",
+   "id": "hk026:port:sheung-wan-mid-levels:road",
+   "reason": "signed terrace road seam has no metamap lane inside its declared corridor within 1 m of level",
+   "verdict": "release_missing"
+  },
+  {
+   "kind": "signed_port",
+   "id": "hk026:port:sheung-wan-mid-levels:walk-alternate",
+   "reason": "signed terrace stair seam has no metamap lane inside its declared corridor within 1 m of level",
+   "verdict": "release_missing"
+  },
+  {
+   "kind": "signed_port",
+   "id": "hk026:port:sheung-wan-mid-levels:walk-primary",
+   "reason": "signed terrace stair seam has no metamap lane inside its declared corridor within 1 m of level",
+   "verdict": "release_missing"
+  },
+  {
+   "kind": "signed_port",
+   "id": "hk026:port:wan-chai-mid-levels:road",
+   "reason": "signed terrace ramp seam has no metamap lane inside its declared corridor within 1 m of level",
+   "verdict": "release_missing"
+  },
+  {
+   "kind": "signed_port",
+   "id": "hk026:port:wan-chai-mid-levels:walk-alternate",
+   "reason": "signed terrace stair seam has no metamap lane inside its declared corridor within 1 m of level",
+   "verdict": "release_missing"
+  },
+  {
+   "kind": "signed_port",
+   "id": "hk026:port:wan-chai-mid-levels:walk-primary",
+   "reason": "signed terrace stair seam has no metamap lane inside its declared corridor within 1 m of level",
+   "verdict": "release_missing"
+  }
+ ],
+ "plates": [
+  {
+   "id": "hlod:plate:-3,2",
+   "rect": [
+    -381.0,
+    259.0,
+    -259.0,
+    381.0
+   ],
+   "top_m": 0.24,
+   "owner": null
+  },
+  {
+   "id": "hlod:plate:-2,2",
+   "rect": [
+    -253.0,
+    259.0,
+    -131.0,
+    381.0
+   ],
+   "top_m": 0.24,
+   "owner": null
+  },
+  {
+   "id": "hlod:plate:-1,2",
+   "rect": [
+    -125.0,
+    259.0,
+    -3.0,
+    381.0
+   ],
+   "top_m": 0.24,
+   "owner": null
+  },
+  {
+   "id": "hlod:plate:0,2",
+   "rect": [
+    3.0,
+    259.0,
+    125.0,
+    381.0
+   ],
+   "top_m": 0.24,
+   "owner": null
+  },
+  {
+   "id": "hlod:plate:1,2",
+   "rect": [
+    131.0,
+    259.0,
+    253.0,
+    381.0
+   ],
+   "top_m": 0.24,
+   "owner": null
+  },
+  {
+   "id": "hlod:plate:2,2",
+   "rect": [
+    259.0,
+    259.0,
+    381.0,
+    381.0
+   ],
+   "top_m": 0.24,
+   "owner": null
+  },
+  {
+   "id": "hlod:plate:-3,3",
+   "rect": [
+    -381.0,
+    387.0,
+    -259.0,
+    509.0
+   ],
+   "top_m": 0.24,
+   "owner": null
+  },
+  {
+   "id": "hlod:plate:-2,3",
+   "rect": [
+    -253.0,
+    387.0,
+    -131.0,
+    509.0
+   ],
+   "top_m": 0.24,
+   "owner": null
+  },
+  {
+   "id": "hlod:plate:-1,3",
+   "rect": [
+    -125.0,
+    387.0,
+    -3.0,
+    509.0
+   ],
+   "top_m": 0.24,
+   "owner": null
+  },
+  {
+   "id": "hlod:plate:0,3",
+   "rect": [
+    3.0,
+    387.0,
+    125.0,
+    509.0
+   ],
+   "top_m": 0.24,
+   "owner": null
+  },
+  {
+   "id": "hlod:plate:1,3",
+   "rect": [
+    131.0,
+    387.0,
+    253.0,
+    509.0
+   ],
+   "top_m": 0.24,
+   "owner": null
+  },
+  {
+   "id": "hlod:plate:2,3",
+   "rect": [
+    259.0,
+    387.0,
+    381.0,
+    509.0
+   ],
+   "top_m": 0.24,
+   "owner": null
+  },
+  {
+   "id": "hlod:plate:3,3",
+   "rect": [
+    387.0,
+    387.0,
+    509.0,
+    509.0
+   ],
+   "top_m": 0.24,
+   "owner": null
+  },
+  {
+   "id": "hlod:plate:4,3",
+   "rect": [
+    515.0,
+    387.0,
+    637.0,
+    509.0
+   ],
+   "top_m": 0.24,
+   "owner": null
+  },
+  {
+   "id": "hlod:plate:5,3",
+   "rect": [
+    643.0,
+    387.0,
+    765.0,
+    509.0
+   ],
+   "top_m": 0.24,
+   "owner": null
+  },
+  {
+   "id": "hlod:plate:6,3",
+   "rect": [
+    771.0,
+    387.0,
+    893.0,
+    509.0
+   ],
+   "top_m": 0.24,
+   "owner": null
+  }
+ ],
+ "strips": [
+  {
+   "id": "hlod:strip:-3,2:n",
+   "center": [
+    -320.0,
+    374.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.103
+  },
+  {
+   "id": "hlod:strip:-3,2:s",
+   "center": [
+    -320.0,
+    266.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.103
+  },
+  {
+   "id": "hlod:strip:-2,2:n",
+   "center": [
+    -192.0,
+    374.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.103
+  },
+  {
+   "id": "hlod:strip:-2,2:s",
+   "center": [
+    -192.0,
+    266.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.103
+  },
+  {
+   "id": "hlod:strip:-1,2:n",
+   "center": [
+    -64.0,
+    374.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.0
+  },
+  {
+   "id": "hlod:strip:-1,2:s",
+   "center": [
+    -64.0,
+    266.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.0
+  },
+  {
+   "id": "hlod:strip:0,2:n",
+   "center": [
+    64.0,
+    374.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.0
+  },
+  {
+   "id": "hlod:strip:0,2:s",
+   "center": [
+    64.0,
+    266.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.0
+  },
+  {
+   "id": "hlod:strip:1,2:n",
+   "center": [
+    192.0,
+    374.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.103
+  },
+  {
+   "id": "hlod:strip:1,2:s",
+   "center": [
+    192.0,
+    266.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.103
+  },
+  {
+   "id": "hlod:strip:2,2:n",
+   "center": [
+    320.0,
+    374.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.103
+  },
+  {
+   "id": "hlod:strip:2,2:s",
+   "center": [
+    320.0,
+    266.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.103
+  },
+  {
+   "id": "hlod:strip:-3,3:n",
+   "center": [
+    -320.0,
+    502.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.103
+  },
+  {
+   "id": "hlod:strip:-3,3:s",
+   "center": [
+    -320.0,
+    394.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.103
+  },
+  {
+   "id": "hlod:strip:-2,3:n",
+   "center": [
+    -192.0,
+    502.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.103
+  },
+  {
+   "id": "hlod:strip:-2,3:s",
+   "center": [
+    -192.0,
+    394.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.103
+  },
+  {
+   "id": "hlod:strip:-1,3:n",
+   "center": [
+    -64.0,
+    502.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.0
+  },
+  {
+   "id": "hlod:strip:-1,3:s",
+   "center": [
+    -64.0,
+    394.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.0
+  },
+  {
+   "id": "hlod:strip:0,3:n",
+   "center": [
+    64.0,
+    502.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.0
+  },
+  {
+   "id": "hlod:strip:0,3:s",
+   "center": [
+    64.0,
+    394.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.0
+  },
+  {
+   "id": "hlod:strip:1,3:n",
+   "center": [
+    192.0,
+    502.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.103
+  },
+  {
+   "id": "hlod:strip:1,3:s",
+   "center": [
+    192.0,
+    394.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.103
+  },
+  {
+   "id": "hlod:strip:2,3:n",
+   "center": [
+    320.0,
+    502.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.103
+  },
+  {
+   "id": "hlod:strip:2,3:s",
+   "center": [
+    320.0,
+    394.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.103
+  },
+  {
+   "id": "hlod:strip:3,3:n",
+   "center": [
+    448.0,
+    502.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.103
+  },
+  {
+   "id": "hlod:strip:3,3:s",
+   "center": [
+    448.0,
+    394.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.103
+  },
+  {
+   "id": "hlod:strip:4,3:n",
+   "center": [
+    576.0,
+    502.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.103
+  },
+  {
+   "id": "hlod:strip:4,3:s",
+   "center": [
+    576.0,
+    394.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.103
+  },
+  {
+   "id": "hlod:strip:5,3:n",
+   "center": [
+    704.0,
+    502.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.103
+  },
+  {
+   "id": "hlod:strip:5,3:s",
+   "center": [
+    704.0,
+    394.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.103
+  },
+  {
+   "id": "hlod:strip:6,3:n",
+   "center": [
+    832.0,
+    502.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.103
+  },
+  {
+   "id": "hlod:strip:6,3:s",
+   "center": [
+    832.0,
+    394.0
+   ],
+   "half": [
+    56.0,
+    2.4
+   ],
+   "top_m": 0.44000000000000006,
+   "material": "WetHkAsphalt",
+   "owner": null,
+   "lane_overlap_fraction": 0.103
+  }
+ ],
+ "invariants_ok": true
+}
