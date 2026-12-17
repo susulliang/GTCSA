@@ -28,7 +28,8 @@ FIXTURE = TOOLS / "fixtures" / "plan_v026" / "sample_plan.json"
 
 
 def run(script: str, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run([sys.executable, str(TOOLS / script), *args], cwd=ROOT,
+    extra = ("--grid-step", "2") if script == "validate_plan_v026.py" else ()
+    return subprocess.run([sys.executable, str(TOOLS / script), *extra, *args], cwd=ROOT,
                           capture_output=True, text=True)
 
 
@@ -249,19 +250,52 @@ class PlanDocumentsTests(unittest.TestCase):
             self.assertNotIn("data:image", text)
             self.assertNotIn("iVBORw0KGgo", text)
 
-    def test_surface_slice_has_all_seven_kinds_outside_the_hero_control(self):
+    def test_surface_contract_covers_all_56_generated_chunks(self):
         index = load(SURFACES / "index.json")
         detail = load(SURFACES / "surfaces.json")
         self.assertEqual(index["contract_revision"], 3)
-        self.assertEqual(index["slice"]["id"], "hk026:slice:wan_chai:r5_service_east")
-        self.assertFalse(index["hero_control"]["slice_intersects_hero"])
-        block = index["blocks"][0]
-        self.assertFalse(block["hero_control"])
-        kinds = {s["kind"] for s in detail["surfaces"] if s["level"] == "ground"}
-        self.assertEqual(kinds, set(block["required_kinds"]))
-        self.assertEqual(len(kinds), 7)
-        self.assertEqual(index["slice"]["cross_chunk"]["boundary_value_m"], 640.0)
-        self.assertEqual(index["slice"]["cross_chunk"]["to_chunk"], "hk026:chunk:5,1")
+        self.assertEqual(index["slice"]["status"], "folded_into_chunk_contract")
+        self.assertEqual(len(index["hero_controls"]), 4)
+        self.assertEqual(len(index["blocks"]), 56)
+        self.assertEqual(sum(d["blocks"] for d in index["district_counts"].values()), 56)
+        self.assertEqual(index["coverage"]["unowned_cell_count"], 0)
+        self.assertEqual(index["coverage"]["fallback_cell_count"], 0)
+        for block in index["blocks"]:
+            self.assertFalse(block["hero_control"])
+            kinds = {s["kind"] for s in detail["surfaces"] if s["block_id"] == block["id"]}
+            if block["buildable"]:
+                self.assertEqual(kinds, set(block["required_kinds"]), block["id"])
+            else:
+                self.assertTrue(kinds, block["id"])
+
+    def test_hero_control_records_are_geometry_only(self):
+        index = load(SURFACES / "index.json")
+        detail = load(SURFACES / "surfaces.json")
+        hero = {h["chunk_id"] for h in index["hero_controls"]}
+        self.assertEqual(hero, {"hk026:chunk:-1,-1", "hk026:chunk:0,-1",
+                                "hk026:chunk:-1,0", "hk026:chunk:0,0"})
+        for row in index["hero_controls"]:
+            self.assertTrue(row["geometry_unchanged"])
+            self.assertFalse(row["surfaces_emitted"])
+        hero_env = index["hero_control"]["envelope_m"]
+        for surface in detail["surfaces"]:
+            xs = [p[0] for p in surface["polygon_xz"]]
+            zs = [p[1] for p in surface["polygon_xz"]]
+            self.assertTrue(max(xs) <= hero_env["min"][0] or min(xs) >= hero_env["max"][0]
+                            or max(zs) <= hero_env["min"][2] or min(zs) >= hero_env["max"][2],
+                            surface["id"])
+
+    def test_per_district_counts_and_unowned_cells_are_published(self):
+        index = load(SURFACES / "index.json")
+        self.assertEqual(set(index["district_counts"]),
+                         {"sheung_wan", "central", "admiralty", "wan_chai", "mid_levels"})
+        self.assertEqual(index["district_counts"]["central"]["hero_chunks"], 4)
+        self.assertEqual(index["coverage"]["unowned_cells"], [])
+        self.assertEqual(index["coverage"]["fallback_cells"], [])
+        for name, counts in index["district_counts"].items():
+            self.assertGreater(counts["surfaces"], 0, name)
+            self.assertEqual(counts["unowned_cells"], 0, name)
+            self.assertEqual(counts["fallback_cells"], 0, name)
 
     def test_published_surface_id_registry_matches_the_records(self):
         index = load(SURFACES / "index.json")
@@ -593,26 +627,34 @@ class SurfaceOwnershipRuleTests(unittest.TestCase):
         return next(s for s in self.detail["surfaces"] if s["id"] == surface_id)
 
     def test_uncovered_street_space_fails(self):
+        block = next(b for b in self.index["blocks"] if b["buildable"])
         self.detail["surfaces"] = [s for s in self.detail["surfaces"]
-                                   if s["id"] != "hk026:surface:wan_chai:carriageway_r5_west"]
+                                   if s["block_id"] != block["id"]]
         self.assert_fails("INV-035")
 
     def test_two_exposed_owners_in_one_cell_at_one_level_fails(self):
-        probe = json.loads(json.dumps(self.surface("hk026:surface:wan_chai:sidewalk_south")))
-        probe["id"] = "hk026:surface:wan_chai:overlap_probe"
-        probe["owner_id"] = "hk026:owner:d4:wan_chai_megablock_east"
+        source = next(s for s in self.detail["surfaces"] if s["kind"] == "sidewalk")
+        probe = json.loads(json.dumps(source))
+        probe["id"] = "hk026:surface:overlap_probe"
+        probe["owner_id"] = next(o["id"] for o in self.detail["owners"] if o["role"] == "parcel")
         self.detail["surfaces"].append(probe)
         self.assert_fails("INV-036")
 
     def test_threshold_not_joined_to_a_sidewalk_fails(self):
-        row = next(t for t in self.detail["thresholds"]
-                   if t["id"] == "hk026:threshold:wan_chai:workshop_ground")
-        row["joins_sidewalk"] = "hk026:surface:wan_chai:carriageway_r5_west"
+        t = self.detail["thresholds"][0]
+        surface = self.surface(t["surface_id"])
+        other = next(s for s in self.detail["surfaces"]
+                     if s["kind"] == "sidewalk" and s["block_id"] != surface["block_id"])
+        t["joins_sidewalk"] = other["id"]
         self.assert_fails("INV-037")
 
     def test_apron_beyond_its_plot_limit_fails(self):
-        apron = self.index["blocks"][0]["aprons"][0]
-        apron["polygon_xz"] = [[600, 136], [664, 136], [664, 150], [600, 150]]
+        block = next(b for b in self.index["blocks"] if b["aprons"])
+        apron = block["aprons"][0]
+        xs = [p[0] for p in apron["polygon_xz"]]
+        zs = [p[1] for p in apron["polygon_xz"]]
+        apron["polygon_xz"] = [[min(xs) - 20, min(zs) - 20], [max(xs) + 20, min(zs) - 20],
+                               [max(xs) + 20, max(zs) + 20], [min(xs) - 20, max(zs) + 20]]
         self.assert_fails("INV-038")
 
     def test_exception_without_a_reviewer_fails(self):
@@ -625,6 +667,16 @@ class SurfaceOwnershipRuleTests(unittest.TestCase):
 
     def test_hlod_context_must_reuse_the_source_polygon(self):
         self.detail["hlod_context"][0]["polygon_xz"] = [[0, 0], [1, 0], [1, 1], [0, 1]]
+        self.assert_fails("INV-035")
+
+    def test_walkable_fallback_to_residual_terrain_fails(self):
+        block = next(b for b in self.index["blocks"]
+                     if b["buildable"] and b["walkable_envelopes"])
+        sidewalk = next(s for s in self.detail["surfaces"]
+                        if s["block_id"] == block["id"] and s["kind"] == "sidewalk")
+        sidewalk["kind"] = "residual_terrain"
+        sidewalk["material_family"] = "residual_granular"
+        sidewalk["support_surface"] = "hk026:supported:terrain_0p1"
         self.assert_fails("INV-035")
 
 

@@ -1,22 +1,21 @@
 {
-  "doc": "v027_plan_captures",
-  "slice": "hk026:slice:wan_chai:r5_service_east",
-  "generated_by": "Game Planner (W0 A1, v0.2.7 Wave 0)",
+  "doc": "v027_all_chunk_plan_captures",
+  "generated_by": "Game Planner (W0 A1, v0.2.7 Wave 0 all-chunk)",
   "files": [
     {
-      "path": "slice-wan-chai.svg",
-      "bytes": 11398,
-      "sha256": "52a21e8bd308c7180c9871c320d3da4aed69085400c4ad1c5e6752a84716d00e"
+      "path": "districts-wan-chai-plan.svg",
+      "bytes": 263008,
+      "sha256": "fc1d7b8cf322d8b4154b4d109afdd85d916934ae491cd6b348f9f14a9ce740b7"
     },
     {
       "path": "ids.json",
-      "bytes": 9405,
-      "sha256": "e6528045730c1dde759c188d2abd2d509eef838b61010945a56822a7ab9ea0b6"
+      "bytes": 82166,
+      "sha256": "04f4b0b21a73541281cabf5a4f1fd280bec3473f234bb74d2c22f65cf11fe555"
     },
     {
       "path": "validator-output.txt",
-      "bytes": 2438,
-      "sha256": "60eb273e0ea1cd764212ab3ee6c85d679b3e53ae2494fe44463b0fed040861b4"
+      "bytes": 2540,
+      "sha256": "18d9cb348491b56fc6eade32bbc16a1da26e83c2fde3548f523e80fd5e7dd438"
     }
   ]
 }
