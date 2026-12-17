@@ -1,0 +1,111 @@
+{
+  "base": "v027/w1-integration-2 f3c4ca4",
+  "blocks_not_generated": [
+    {
+      "block": "hk026:block:sheung_wan:-2_-1",
+      "chunk": [
+        -2,
+        -1
+      ],
+      "reason": "signed Des Voeux seam: authored content and v0.2.4 re-cut parcels; R1 publishes no generated record and the seam must not be re-meshed"
+    }
+  ],
+  "districts": [
+    {
+      "blank_frontage_after_m": 0.0,
+      "blank_frontage_before_m": 528.4,
+      "blocks": 8,
+      "blocks_retained": 1,
+      "clipped_triangles": 50677,
+      "district": "sheung_wan",
+      "doors": 42,
+      "frontage_m": 720.9,
+      "frontage_owners": 42,
+      "high_tris_after": 81133,
+      "high_tris_before": 16008,
+      "hlod_tris_after": 9216,
+      "hlod_tris_before": 8720,
+      "new_owners": 71,
+      "owners_replaced": 71
+    },
+    {
+      "blank_frontage_after_m": 0.0,
+      "blank_frontage_before_m": 77.9,
+      "blocks": 3,
+      "blocks_retained": 0,
+      "clipped_triangles": 10625,
+      "district": "central",
+      "doors": 6,
+      "frontage_m": 148.0,
+      "frontage_owners": 6,
+      "high_tris_after": 16400,
+      "high_tris_before": 4500,
+      "hlod_tris_after": 3140,
+      "hlod_tris_before": 3008,
+      "new_owners": 27,
+      "owners_replaced": 27
+    },
+    {
+      "blank_frontage_after_m": 0.0,
+      "blank_frontage_before_m": 240.8,
+      "blocks": 5,
+      "blocks_retained": 0,
+      "clipped_triangles": 22489,
+      "district": "admiralty",
+      "doors": 13,
+      "frontage_m": 308.4,
+      "frontage_owners": 13,
+      "high_tris_after": 30508,
+      "high_tris_before": 6600,
+      "hlod_tris_after": 5224,
+      "hlod_tris_before": 4976,
+      "new_owners": 43,
+      "owners_replaced": 43
+    },
+    {
+      "blank_frontage_after_m": 0.0,
+      "blank_frontage_before_m": 317.7,
+      "blocks": 7,
+      "blocks_retained": 0,
+      "clipped_triangles": 15286,
+      "district": "wan_chai",
+      "doors": 16,
+      "frontage_m": 317.7,
+      "frontage_owners": 14,
+      "high_tris_after": 40505,
+      "high_tris_before": 25292,
+      "hlod_tris_after": 7922,
+      "hlod_tris_before": 7698,
+      "new_owners": 87,
+      "owners_replaced": 88
+    },
+    {
+      "blank_frontage_after_m": 0.0,
+      "blank_frontage_before_m": 295.5001,
+      "blocks": 12,
+      "blocks_retained": 0,
+      "clipped_triangles": 26234,
+      "district": "mid_levels",
+      "doors": 27,
+      "frontage_m": 372.5001,
+      "frontage_owners": 27,
+      "high_tris_after": 61753,
+      "high_tris_before": 29724,
+      "hlod_tris_after": 14004,
+      "hlod_tris_before": 14276,
+      "new_owners": 167,
+      "owners_replaced": 167
+    }
+  ],
+  "schema": "v027.w2_city_census.v1",
+  "source": "compiled output: compile_city + the patched chunk-plan replay (release path, no pilot)",
+  "totals": {
+    "blank_frontage_after_m": 0.0,
+    "blank_frontage_before_m": 1460.2998,
+    "clipped_triangles": 125311,
+    "doors": 104,
+    "frontage_m": 1867.4998,
+    "legacy_owners": 396,
+    "owners": 395
+  }
+}

@@ -1,0 +1,65 @@
+# v0.2.7 W2 — wiring patch for the city-wide frontage-record build
+#
+# Owner: W0 (shared city_chunks/mod.rs). Not applied by the W2 lane.
+# Base: v027/w1-integration-2 @ f3c4ca4.
+# Lane: v027/w2-city-generate.
+#
+# `slice_build::compile_city()` is compiled by the normal release path (no
+# cfg(test), no environment selector). It returns the frozen W1 slice owners
+# plus one owner per generated parcel of the 35 buildable blocks, and the
+# existing `apply` / `is_legacy` calls in this file already merge them and drop
+# the replaced legacy lots.
+#
+# Verified with the hunk applied: `cargo check -p GTCSA --all-targets` passes,
+# the W2 chunk-budget test passes through the real `city_chunk_plans`, and the
+# patched two slice chunks compile. Expected integration reconciliation:
+# `slice_census_is_pinned` pins the W1 whole-chunk totals 7,643/898 (4,1) and
+# 4,665/1,044 (5,1); W2 also replaces the remaining legacy lots in those two
+# buildable blocks, so re-pin them to 10,617/1,114 and 5,219/1,160 (lot counts
+# stay 11 and 14). `captures/v027/slice/slice_build.json` is owner-scoped and
+# stays byte-identical.
+#
+# Apply with:  git apply docs/v0.2.7-w2-mod-rs.patch
+diff --git a/crates/GTCSA/src/city_chunks/mod.rs b/crates/GTCSA/src/city_chunks/mod.rs
+index 1d1e51d..3e9aacb 100644
+--- a/crates/GTCSA/src/city_chunks/mod.rs
++++ b/crates/GTCSA/src/city_chunks/mod.rs
+@@ -214,11 +214,11 @@ pub fn building_lots_json() -> &'static str {
+ /// clearance checks.
+ pub fn building_lot_aabbs() -> Vec<Aabb> {
+     let world = district_plan::compile();
+-    let slice = slice_build::compile_slice(&world);
++    let slice = slice_build::compile_city();
+     let mut out = Vec::new();
+     for chunk in building_lots().generated_chunks() {
+         for lot in world.buildings_of((chunk.cx, chunk.cz)) {
+-            // v0.2.7 W1 O1: the frozen slice owners replace their legacy lots,
++            // v0.2.7 W2: the frontage-record owners replace their legacy lots,
+             // so queries see the new massing instead of a stale envelope.
+             if slice.is_legacy(&lot.stable_id) {
+                 continue;
+@@ -280,7 +280,7 @@ pub struct ExpansionCollider {
+ /// two metres so there is no moat between Central and the expansion.
+ pub fn expansion_colliders() -> Vec<ExpansionCollider> {
+     let world = district_plan::compile();
+-    let slice = slice_build::compile_slice(&world);
++    let slice = slice_build::compile_city();
+     let mut out = Vec::new();
+     for (center, half) in geography::city_ground_rects() {
+         out.push(ExpansionCollider {
+@@ -492,10 +492,11 @@ fn pilot_claims(center: Vec2) -> bool {
+ /// falls back to the unchanged v0.2.3 base document.
+ pub fn city_chunk_plans() -> Vec<CityChunkPlan> {
+     let world = district_plan::compile();
+-    // v0.2.7 W1 O1: the frozen slice owners replace their legacy generated lots
+-    // by stable id (never by overlay), so the two contract parcels stop being
+-    // drawn by the position-derived archetype path.
+-    let slice = slice_build::compile_slice(&world);
++    // v0.2.7 W2: every buildable block is built from its frontage records and
++    // the replaced legacy lots are dropped by stable id (never overlaid), so a
++    // parcel stops being drawn by the position-derived archetype path.  The
++    // signed seam and the non-buildable blocks keep their legacy geometry.
++    let slice = slice_build::compile_city();
+     // The W3 pilot is verification scaffolding compiled only by the test build:
+     // when it is present, the four kit parcels own that ground and the generated
+     // lots underneath them are suppressed instead of growing through the new

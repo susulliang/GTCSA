@@ -2005,18 +2005,24 @@ fn reserved_sidewalk(
     kit: &MassingKit,
     street: &StreetFace,
 ) -> Result<ReservedVoid, String> {
-    if street.outward.x.abs() > 0.2 {
-        return Err(format!(
-            "{}: prototype reserved footway requires a Z-facing street edge",
-            parcel.id
-        ));
-    }
-    let (min_x, max_x) = (street.a.x.min(street.b.x), street.a.x.max(street.b.x));
-    let inner_y = street.a.y - street.outward.y * kit.setback_m;
-    let (min, max) = (
-        Vec2::new(min_x, street.a.y.min(inner_y)),
-        Vec2::new(max_x, street.a.y.max(inner_y)),
+    // The reserved footway is the band between the street face and the built
+    // wall, expressed in the street's own frame.  Axis-aligned street faces
+    // (the W3/seam lots) collapse to the old X-only rectangle; a side street
+    // face keeps the same band by taking the bounds of the four band corners
+    // instead of refusing the parcel.
+    let corners = [
+        street.a,
+        street.b,
+        street.a - street.outward * kit.setback_m,
+        street.b - street.outward * kit.setback_m,
+    ];
+    let (min, max) = corners.iter().fold(
+        (Vec2::splat(f32::MAX), Vec2::splat(f32::MIN)),
+        |(min, max), point| (min.min(*point), max.max(*point)),
     );
+    if !(max.x - min.x).is_finite() || !(max.y - min.y).is_finite() {
+        return Err(format!("{}: non-finite reserved footway", parcel.id));
+    }
     Ok(ReservedVoid {
         min,
         max,

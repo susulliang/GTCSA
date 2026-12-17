@@ -25,6 +25,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use std::sync::OnceLock;
+
 use engine_render::{CpuMesh, Vertex};
 use glam::{Quat, Vec2, Vec3};
 
@@ -34,8 +36,8 @@ use super::archetypes::{
     ChunkBatch, ChunkMesh, FacadeMaterial, HLOD_MAX_TRIS, MeshBuilder, UvMode, push_box,
 };
 use super::district_plan::{
-    CompiledWorld, FROZEN_SLICE_PARCELS, FrontageRecipe, FrontageRecord, FrozenSliceParcel,
-    PlanLot, SLICE_DATUM_Y_M, SupportLevel,
+    CompiledWorld, FROZEN_SLICE_PARCELS, FrontageKind, FrontageRecipe, FrontageRecord,
+    FrontageSocketKind, FrozenSliceParcel, PlanLot, SLICE_DATUM_Y_M, SupportLevel,
 };
 use super::frontage::{KitLod, StreetFrame, build_frontage, plan_bays};
 use super::massing_proto::{
@@ -174,6 +176,10 @@ pub struct SliceBuild {
     high: BTreeMap<(i16, i16), Vec<SliceBatch>>,
     hlod: BTreeMap<(i16, i16), CpuMesh>,
     hlod_tris: BTreeMap<(i16, i16), usize>,
+    /// W1 folds every new material into the submissions the chunk already had;
+    /// W2 needs its own families, so it caps at
+    /// [`CITY_CHUNK_HIGH_BATCH_CAP`] largest families instead.
+    fold_to_base: bool,
     pub colliders: Vec<ExpansionCollider>,
 }
 
@@ -213,8 +219,13 @@ impl SliceBuild {
             0.0,
             cz as f32 * super::geography::CITY_CHUNK_SIZE_M,
         );
-        let base_count = mesh.high_batches.len();
         if let Some(batches) = self.high.get(&chunk) {
+            let base_count = mesh.high_batches.len();
+            let cap = if self.fold_to_base {
+                base_count.max(1)
+            } else {
+                usize::MAX
+            };
             let mut incoming: Vec<&SliceBatch> = batches.iter().collect();
             incoming.sort_by_key(|batch| (batch.priority, batch.material.index()));
             for batch in incoming {
@@ -227,18 +238,18 @@ impl SliceBuild {
                     append_mesh(&mut slot.mesh, &translated);
                     continue;
                 }
-                if mesh.high_batches.len() < base_count.max(1) {
+                if mesh.high_batches.len() < cap {
                     mesh.high_batches.push(ChunkBatch {
                         material: batch.material,
                         mesh: translated,
                     });
-                } else {
-                    // O1 may not raise this chunk's submission count, so a
-                    // material the chunk does not already draw is folded into
-                    // the closest family it does draw.
+                } else if !mesh.high_batches.is_empty() {
                     let slot = closest_material(batch.material, &mesh.high_batches);
                     append_mesh(&mut mesh.high_batches[slot].mesh, &translated);
                 }
+            }
+            if !self.fold_to_base {
+                trim_batches(&mut mesh.high_batches, CITY_CHUNK_HIGH_BATCH_CAP);
             }
             mesh.high_batches
                 .sort_by_key(|batch| batch.material.index());
@@ -334,6 +345,7 @@ pub fn compile_slice(world: &CompiledWorld) -> SliceBuild {
         high,
         hlod,
         hlod_tris,
+        fold_to_base: true,
         colliders,
     }
 }
@@ -939,6 +951,21 @@ fn append_mesh(dst: &mut CpuMesh, src: &CpuMesh) {
         .extend(src.indices.iter().map(|index| index + base));
 }
 
+/// Keeps the `cap` biggest material families and folds the rest into the
+/// closest surviving family, so the submission budget never costs the chunk its
+/// dominant walls, shop band or paving.
+fn trim_batches(batches: &mut Vec<ChunkBatch>, cap: usize) {
+    if batches.len() <= cap {
+        return;
+    }
+    batches.sort_by_key(|batch| std::cmp::Reverse(batch.mesh.indices.len()));
+    let rest = batches.split_off(cap);
+    for extra in rest {
+        let index = closest_material(extra.material, batches);
+        append_mesh(&mut batches[index].mesh, &extra.mesh);
+    }
+}
+
 /// Splits one material batch into chunk-local batches by triangle centroid.
 fn split_batches(
     target: &mut BTreeMap<(i16, i16), Vec<SliceBatch>>,
@@ -1285,6 +1312,786 @@ fn seed_of(id: &str) -> u64 {
         hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
     }
     hash
+}
+
+// ---------------------------------------------------------------------------
+// v0.2.7 W2 — city-wide generation from the published frontage records
+// ---------------------------------------------------------------------------
+//
+// W1 built the frozen slice (`slice_build`) from two contract records.  W2
+// applies the same pipeline to every parcel of the 35 buildable blocks the W0
+// A1 contract publishes, so the generated city is no longer built from the
+// legacy `LotSpec` position/yaw path:
+//
+// * the public face is `FrontageRecord.frontage_edge`, never the renderer's
+//   assumed local +Z;
+// * the build-to line is the plot boundary, so every high-detail vertex is
+//   clipped to the record ring and no apron crosses it;
+// * the recipe is one of the four frozen families, or the cheap mid-rise
+//   infill for interior parcels;
+// * every ground socket resolves to a door, a threshold and a same-level walk;
+// * party walls are declared: one infill owner emits the shared plane.
+//
+// The step is compiled on the shipping path (`slice_build` is a release
+// module, not `cfg(test)`), behind the call the W0-owned `mod.rs` makes.  The
+// wiring itself is published as `docs/v0.2.7-w2-mod-rs.patch` because another
+// lane owns that file.
+
+/// Committed W0 A1 surface contract.  Its `buildable` flags are the only
+/// authority for "which blocks this step converts"; the file is read, never
+/// regenerated or edited.
+pub const BUILDABLE_BLOCKS_DOCUMENT: &str =
+    include_str!("../../../../assets/maps/hk_downtown/plan_v026/surfaces/index.json");
+/// Maximum high-detail submissions a chunk may spend (plan §6 budget; the
+/// existing street draws are four of the 64).
+pub const CITY_HIGH_SUBMISSION_BUDGET: usize = 64;
+/// Largest material families one converted chunk may keep.  The 64-submission
+/// budget is screen-space: with up to nine chunks inside the 130 m high-detail
+/// radius, keeping six families per chunk measures a worst case of 60.
+pub const CITY_CHUNK_HIGH_BATCH_CAP: usize = 6;
+/// HLOD triangles the city build may add to one chunk.  The legacy chunk HLOD
+/// is padded to `HLOD_MIN_TRIS` (800), so 600 keeps the sum at or below 1,500.
+pub const CITY_HLOD_BUDGET_TRIS: usize = 600;
+/// Public walk width in front of a frontage parcel.
+pub const CITY_WALK_WIDTH_M: f32 = 2.4;
+/// Build-to setback floor and ceiling for a generated parcel.  The authored
+/// kit setback is capped by the parcel's smallest edge so a 7 m lot can still
+/// hold a recipe.
+pub const CITY_SETBACK_MIN_M: f32 = 0.35;
+pub const CITY_SETBACK_MAX_M: f32 = 3.0;
+/// Lift of the public walk above the sampled footpath datum.  The emitted walk
+/// sits 2 mm above the street ribbon's footway so two coplanar paving surfaces
+/// cannot z-fight.
+pub const CITY_WALK_LIFT_M: f32 = 0.002;
+/// Cheap mid-rise infill metrics: inset shell, plinth band, flat parapet.
+pub const CITY_INFILL_INSET_M: f32 = 0.35;
+pub const CITY_INFILL_PLINTH_M: f32 = 1.2;
+pub const CITY_INFILL_PARAPET_M: f32 = 0.8;
+pub const CITY_STOREY_M: f32 = 3.6;
+
+/// Chunks of the 35 buildable non-hero blocks, sorted, read from the committed
+/// surface contract.
+pub fn buildable_block_chunks() -> &'static [(i16, i16)] {
+    static CHUNKS: OnceLock<Vec<(i16, i16)>> = OnceLock::new();
+    CHUNKS.get_or_init(|| {
+        let document: serde_json::Value = serde_json::from_str(BUILDABLE_BLOCKS_DOCUMENT)
+            .expect("plan_v026/surfaces/index.json must stay schema-valid");
+        let mut out: Vec<(i16, i16)> = Vec::new();
+        for block in document["blocks"].as_array().into_iter().flatten() {
+            if block["buildable"] != serde_json::Value::Bool(true)
+                || block["hero_control"] == serde_json::Value::Bool(true)
+            {
+                continue;
+            }
+            for id in block["chunks"].as_array().into_iter().flatten() {
+                let Some(chunk) = id.as_str() else { continue };
+                let Some(rest) = chunk.rsplit(':').next() else {
+                    continue;
+                };
+                let mut parts = rest.split(',');
+                let (Some(cx), Some(cz)) = (parts.next(), parts.next()) else {
+                    continue;
+                };
+                let (Ok(cx), Ok(cz)) = (cx.trim().parse::<i16>(), cz.trim().parse::<i16>()) else {
+                    continue;
+                };
+                out.push((cx, cz));
+            }
+        }
+        out.sort();
+        out.dedup();
+        out
+    })
+}
+
+/// The city build, compiled once and shared by the map, collision and minimap
+/// callers.
+pub fn compile_city() -> &'static SliceBuild {
+    static CITY: OnceLock<SliceBuild> = OnceLock::new();
+    CITY.get_or_init(|| compile_city_from(&super::district_plan::compile()))
+}
+
+/// Uncached city build; tests use it to prove two compiles are byte-identical.
+pub fn compile_city_from(world: &CompiledWorld) -> SliceBuild {
+    let frozen = compile_slice(world);
+    let mut owners = frozen.owners.clone();
+    let mut errors = frozen.errors.clone();
+    let mut legacy_stable_ids = frozen.legacy_stable_ids.clone();
+    let mut high = frozen.high.clone();
+    let mut hlod = frozen.hlod.clone();
+    let mut hlod_tris = frozen.hlod_tris.clone();
+    let mut colliders = frozen.colliders.clone();
+
+    // One record per building lot of every buildable block.  The frozen slice
+    // records are skipped: `compile_slice` already owns those two parcels.
+    let mut records: Vec<FrontageRecord> = Vec::new();
+    let mut seen: BTreeSet<String> = BTreeSet::new();
+    for chunk in buildable_block_chunks() {
+        // The signed Des Voeux seam keeps its authored content and its v0.2.4
+        // re-cut parcels; R1 publishes no generated record for it and re-meshing
+        // it here would overwrite the seam the hero control depends on.
+        if *chunk == super::district_plan::SEAM_CHUNK {
+            continue;
+        }
+        for lot in world.buildings_of(*chunk) {
+            if frozen.is_legacy(&lot.stable_id) || !seen.insert(lot.stable_id.clone()) {
+                continue;
+            }
+            match world.frontage_record(&lot.stable_id) {
+                Some(record) if record.source != "slice_contract" => records.push(record.clone()),
+                Some(_) => {}
+                None => errors.push(format!("{}: no frontage record", lot.stable_id)),
+            }
+        }
+    }
+
+    // Interior parcels whose shell must honour a party wall: the infill type is
+    // the cheap shell, and only one of two touching infill owners emits the
+    // shared plane.
+    let infill_ids: BTreeSet<String> = records
+        .iter()
+        .filter(|record| {
+            record.kind == FrontageKind::Interior || record.recipe == FrontageRecipe::MidRiseInfill
+        })
+        .map(|record| record.stable_id.clone())
+        .collect();
+
+    let mut city_owners: Vec<SliceOwnerBuild> = Vec::new();
+    for record in &records {
+        match build_city_owner(record, &infill_ids) {
+            Ok(owner) => {
+                legacy_stable_ids.insert(record.stable_id.clone());
+                city_owners.push(owner);
+            }
+            Err(error) => errors.push(format!("{}: {error}", record.stable_id)),
+        }
+    }
+
+    // Attach the legacy +Z face each replaced lot used to decorate, so the
+    // census can report the before state from compiled geometry.
+    for owner in &mut city_owners {
+        let Some(chunk) = owner.chunks.first().copied() else {
+            continue;
+        };
+        for lot in world.buildings_of(chunk) {
+            if lot.stable_id == owner.stable_id {
+                let (sin, cos) = lot.yaw_rad.sin_cos();
+                owner.legacy_assumed_faces.push(Vec2::new(sin, cos));
+            }
+        }
+    }
+
+    for owner in &city_owners {
+        for (priority, batches) in [
+            (0u8, &owner.high_batches),
+            (1, &owner.frontage_batches),
+            (2, &owner.decor_batches),
+        ] {
+            for batch in batches {
+                split_batches(&mut high, batch, priority);
+            }
+        }
+        for proxy in &owner.proxies {
+            let (sin, cos) = proxy.yaw_rad.sin_cos();
+            let top = (proxy.center.y + proxy.half.y).max(1.0);
+            colliders.push(ExpansionCollider {
+                center: Vec3::new(proxy.center.x, top * 0.5, proxy.center.z),
+                half: Vec3::new(
+                    (proxy.half.x * cos.abs() + proxy.half.z * sin.abs()).max(0.25),
+                    top * 0.5,
+                    (proxy.half.x * sin.abs() + proxy.half.z * cos.abs()).max(0.25),
+                ),
+                kind: ExpansionColliderKind::Building,
+            });
+        }
+        owners.push(owner.clone());
+    }
+
+    // One HLOD arm per chunk, ranked by public frontage, inside the per-chunk
+    // budget that is left after the legacy HLOD (already padded to 800).
+    let mut per_chunk: BTreeMap<(i16, i16), Vec<&SliceOwnerBuild>> = BTreeMap::new();
+    for owner in &city_owners {
+        for chunk in &owner.chunks {
+            per_chunk.entry(*chunk).or_default().push(owner);
+        }
+    }
+    for (chunk, chunk_owners) in &per_chunk {
+        let spent = hlod_tris.get(chunk).copied().unwrap_or(0);
+        let budget = CITY_HLOD_BUDGET_TRIS.saturating_sub(spent);
+        let mesh = city_hlod_mesh(chunk_owners, budget);
+        let tris = mesh.indices.len() / 3;
+        append_mesh(hlod.entry(*chunk).or_insert_with(empty_mesh), &mesh);
+        *hlod_tris.entry(*chunk).or_insert(0) += tris;
+    }
+
+    SliceBuild {
+        owners,
+        errors,
+        legacy_stable_ids,
+        high,
+        hlod,
+        hlod_tris,
+        fold_to_base: false,
+        colliders,
+    }
+}
+
+/// One generated parcel built from its record.
+fn build_city_owner(
+    record: &FrontageRecord,
+    infill_ids: &BTreeSet<String>,
+) -> Result<SliceOwnerBuild, String> {
+    let ring: Vec<Vec2> = record
+        .polygon
+        .iter()
+        .map(|point| Vec2::new(point[0], point[1]))
+        .collect();
+    if ring.len() < 3 || polygon_area(&ring) < 1.0 {
+        return Err("degenerate plot polygon".to_string());
+    }
+    if record.kind == FrontageKind::Interior {
+        return build_infill_owner(record, &ring, infill_ids);
+    }
+
+    let edge = record
+        .frontage_edge
+        .ok_or_else(|| "no frontage edge".to_string())?;
+    if edge >= ring.len() {
+        return Err("frontage edge outside the ring".to_string());
+    }
+    let anchor = record
+        .street
+        .as_ref()
+        .ok_or_else(|| "no street anchor".to_string())?;
+    let outward = Vec2::new(anchor.outward[0], anchor.outward[1]).normalize_or_zero();
+    if outward.length_squared() < 0.5 {
+        return Err("zero street normal".to_string());
+    }
+    let a = ring[edge];
+    let b = ring[(edge + 1) % ring.len()];
+    let dir = (b - a).normalize_or_zero();
+    let edge_mid = (a + b) * 0.5;
+    let edge_len = a.distance(b);
+    if (edge_len - record.frontage_length_m).abs() > 1e-2 {
+        return Err(format!(
+            "frontage length {edge_len:.2} != record {:.2}",
+            record.frontage_length_m
+        ));
+    }
+    if edge_len < 1.65 {
+        return Err(format!("frontage {edge_len:.2} m cannot hold a door"));
+    }
+
+    // The record samples the roadway/footpath datum; the building and its walk
+    // stand on the kerb top, one step above it.
+    let datum = record.support.y_m();
+    let footpath = datum + super::street_net::CURB_HEIGHT_M;
+    let walk_level = footpath + CITY_WALK_LIFT_M;
+
+    let mut kit = MassingKit::for_recipe(recipe_id(record.recipe));
+    let min_edge = (0..ring.len())
+        .map(|index| ring[index].distance(ring[(index + 1) % ring.len()]))
+        .fold(f32::MAX, f32::min);
+    kit.setback_m = kit
+        .setback_m
+        .min((min_edge * 0.12).max(CITY_SETBACK_MIN_M))
+        .min(CITY_SETBACK_MAX_M);
+    kit.validate()?;
+
+    let parcel = Parcel {
+        id: record.stable_id.clone(),
+        polygon: ring.clone(),
+        grade_y: footpath,
+        street_dir: outward,
+        doors: record
+            .sockets
+            .iter()
+            .filter(|socket| socket.level == "ground" && socket.kind == FrontageSocketKind::Door)
+            .map(|socket| DoorSocket {
+                id: socket.id.clone(),
+                along_m: socket.along_m,
+                width_m: socket.width_m.max(1.0),
+                height_m: socket.clear_height_m.max(2.1),
+            })
+            .collect(),
+    };
+    let mass =
+        build_recipe(&parcel, &kit, ProtoLod::High).map_err(|error| format!("recipe {error}"))?;
+
+    // Shop band on the recorded frontage.  The frame's local +X is
+    // `Y x outward`, which runs from `b` toward `a` for a CCW ring; anchoring at
+    // `b` keeps every bay and socket on the recorded wall.
+    let frame = StreetFrame::new(
+        Vec3::new(b.x, footpath, b.y),
+        Vec3::new(a.x - b.x, 0.0, a.y - b.y),
+        Vec3::new(outward.x, 0.0, outward.y),
+        edge_len,
+    )
+    .ok_or_else(|| "degenerate street frame".to_string())?;
+    let bays = plan_bays(edge_len, seed_of(&record.stable_id));
+    if bays.is_empty() {
+        return Err("no frontage bays".to_string());
+    }
+    let frontage = build_frontage(&frame, &bays, KitLod::Full);
+
+    let mut clipped_triangles = 0usize;
+    let mut high_batches: Vec<ChunkBatch> = Vec::new();
+    for batch in mass.batches {
+        let (clipped, cut) = clip_mesh_to_ring(&batch.mesh, &ring);
+        clipped_triangles += cut;
+        if !clipped.indices.is_empty() {
+            high_batches.push(ChunkBatch {
+                material: batch.material,
+                mesh: clipped,
+            });
+        }
+    }
+    let apron_before_m = apron_extent(
+        frontage
+            .batches
+            .iter()
+            .map(|batch| &batch.mesh)
+            .collect::<Vec<_>>()
+            .as_slice(),
+        edge_mid,
+        outward,
+    );
+    let mut frontage_batches: Vec<ChunkBatch> = Vec::new();
+    for batch in frontage.batches {
+        let (clipped, cut) = clip_mesh_to_ring(&batch.mesh, &ring);
+        clipped_triangles += cut;
+        if !clipped.indices.is_empty() {
+            frontage_batches.push(ChunkBatch {
+                material: batch.material,
+                mesh: clipped,
+            });
+        }
+    }
+    let apron_after_m = apron_extent(
+        frontage_batches
+            .iter()
+            .map(|batch| &batch.mesh)
+            .collect::<Vec<_>>()
+            .as_slice(),
+        edge_mid,
+        outward,
+    );
+
+    // --- door -> threshold -> same-level walk ----------------------------
+    let mut decor_batches: Vec<ChunkBatch> = Vec::new();
+    let walk = strip(edge_mid, dir, edge_len * 0.5, 0.0, CITY_WALK_WIDTH_M);
+    push_strip(
+        &mut decor_batches,
+        FacadeMaterial::SidewalkPavingBlocks,
+        walk,
+        outward,
+        walk_level,
+        footpath,
+    );
+    let walk_rect = rect_of(walk, outward);
+    let walk_polygon = strip_polygon(walk, outward);
+    let mut surfaces = vec![SliceWalkSurface {
+        id: format!("{}/walk", record.owner_id),
+        role: "sidewalk",
+        material_family: FacadeMaterial::SidewalkPavingBlocks.id(),
+        support: "footpath",
+        level_y_m: walk_level,
+        area_m2: polygon_area(&walk_polygon),
+        chunks: chunks_of_rect_in(walk_rect, &record.chunks),
+        polygon: walk_polygon.clone(),
+    }];
+    let mut doors: Vec<SliceDoorBuild> = Vec::new();
+    for socket in record
+        .sockets
+        .iter()
+        .filter(|socket| socket.kind == FrontageSocketKind::Door)
+    {
+        if socket.level != "ground" {
+            return Err(format!("socket {} is not a ground opening", socket.id));
+        }
+        if socket.edge >= ring.len() {
+            return Err(format!("socket {} edge outside the ring", socket.id));
+        }
+        let sa = ring[socket.edge];
+        let sb = ring[(socket.edge + 1) % ring.len()];
+        let smid = (sa + sb) * 0.5;
+        let sdir = (sb - sa).normalize_or_zero();
+        let sout = Vec2::new(sdir.y, -sdir.x);
+        let door_xz = smid + sdir * socket.along_m + sout * socket.offset_m;
+        let door = Vec3::new(door_xz.x, walk_level, door_xz.y);
+        let out = (door_xz - edge_mid).dot(outward);
+
+        let mut threshold_polygon: Vec<Vec2> = Vec::new();
+        if out < -0.05 {
+            // A recessed opening gets a sill from the doorway to the build-to
+            // line; a door on the line already touches the walk.
+            let sill = strip(edge_mid, dir, socket.width_m * 0.5 + 0.12, out, 0.0);
+            push_strip(
+                &mut decor_batches,
+                FacadeMaterial::SidewalkPavingBlocks,
+                sill,
+                outward,
+                walk_level,
+                footpath,
+            );
+            let polygon = strip_polygon(sill, outward);
+            surfaces.push(SliceWalkSurface {
+                id: format!("{}/sill/{}", record.owner_id, socket.id),
+                role: "threshold_sill",
+                material_family: FacadeMaterial::SidewalkPavingBlocks.id(),
+                support: "footpath",
+                level_y_m: walk_level,
+                area_m2: polygon_area(&polygon),
+                chunks: chunks_of_rect_in(rect_of(sill, outward), &record.chunks),
+                polygon: polygon.clone(),
+            });
+            threshold_polygon = polygon;
+        }
+        doors.push(SliceDoorBuild {
+            id: socket.id.clone(),
+            owner_id: record.owner_id.clone(),
+            level: "ground",
+            chunk: chunk_of(door.x, door.z),
+            level_y: walk_level,
+            door,
+            threshold_y: walk_level,
+            surface_id: format!("{}/walk", record.owner_id),
+            surface_y: walk_level,
+            approach_xz: walk_rect,
+            threshold_polygon,
+            surface_polygon: walk_polygon.clone(),
+        });
+    }
+
+    let (massing_min, massing_max) = proxy_bounds(&mass.proxies);
+    let massing_xz = proxy_bounds_xz(&mass.proxies);
+    Ok(SliceOwnerBuild {
+        owner_id: record.owner_id.clone(),
+        stable_id: record.stable_id.clone(),
+        chunks: record.chunks.clone(),
+        recipe: record.recipe.id(),
+        support_y: footpath,
+        polygon: ring,
+        frontage_edge: edge,
+        outward,
+        legacy_assumed_faces: Vec::new(),
+        high_batches,
+        frontage_batches,
+        decor_batches,
+        clipped_triangles,
+        apron_before_m,
+        apron_after_m,
+        proxies: mass.proxies,
+        massing_xz,
+        massing_min,
+        massing_max,
+        hlod_xz: massing_xz,
+        doors,
+        surfaces,
+    })
+}
+
+/// Cheap mid-rise infill: party-wall shell, plinth, flat parapet, one proxy.
+fn build_infill_owner(
+    record: &FrontageRecord,
+    ring: &[Vec2],
+    infill_ids: &BTreeSet<String>,
+) -> Result<SliceOwnerBuild, String> {
+    let support = record.support.y_m();
+    if !support.is_finite() {
+        return Err("non-finite support level".to_string());
+    }
+    let inset = inset_ring_convex(ring, CITY_INFILL_INSET_M);
+    if inset.len() < 3 || polygon_area(&inset) < 4.0 {
+        return Err(format!(
+            "inset {CITY_INFILL_INSET_M:.2} m leaves no buildable shell"
+        ));
+    }
+    let storeys = 3 + (seed_of(&record.stable_id) % 4) as usize;
+    let height = CITY_STOREY_M * storeys as f32;
+    let top = support + height;
+
+    let mut batches: Vec<ChunkBatch> = Vec::new();
+    let emit = |batches: &mut Vec<ChunkBatch>,
+                material: FacadeMaterial,
+                bottom: f32,
+                top: f32,
+                proud: f32| {
+        for index in 0..inset.len() {
+            if party_skip(record, index, infill_ids) {
+                continue;
+            }
+            let a = inset[index];
+            let b = inset[(index + 1) % inset.len()];
+            let dir = (b - a).normalize_or_zero();
+            let len = a.distance(b);
+            if len < PARTY_WALL_SKIP_MIN_M {
+                continue;
+            }
+            let mut builder = MeshBuilder::default();
+            push_box(
+                &mut builder,
+                Vec3::new((a + b).x * 0.5, (bottom + top) * 0.5, (a + b).y * 0.5),
+                Vec3::new(len * 0.5, (top - bottom) * 0.5, proud),
+                yaw_for(dir),
+                UvMode::Tiled,
+                material,
+            );
+            push_batch_mesh(batches, material, builder.into_cpu());
+        }
+    };
+
+    emit(
+        &mut batches,
+        FacadeMaterial::GraniteRetainingWall,
+        support,
+        support + CITY_INFILL_PLINTH_M,
+        0.16,
+    );
+    emit(
+        &mut batches,
+        FacadeMaterial::OfficeConcreteGrid,
+        support + CITY_INFILL_PLINTH_M,
+        top,
+        0.15,
+    );
+    // Roof slab and parapet use the plan centroid so a rotated lot is covered
+    // without falling back to its world AABB.
+    let centre = centroid(&inset);
+    let edge0 = inset[1] - inset[0];
+    let half_along = edge0.length() * 0.5;
+    let half_out = (polygon_area(&inset) / edge0.length().max(1e-3)) * 0.5;
+    let yaw = (-edge0.y).atan2(edge0.x);
+    let mut roof = MeshBuilder::default();
+    push_box(
+        &mut roof,
+        Vec3::new(centre.x, top + 0.12, centre.y),
+        Vec3::new(half_along, 0.12, half_out),
+        yaw_for(edge0.normalize_or_zero()),
+        UvMode::Tiled,
+        FacadeMaterial::HkMosaicTileCream,
+    );
+    push_batch_mesh(
+        &mut batches,
+        FacadeMaterial::HkMosaicTileCream,
+        roof.into_cpu(),
+    );
+    emit(
+        &mut batches,
+        FacadeMaterial::HkMosaicTileCream,
+        top,
+        top + CITY_INFILL_PARAPET_M,
+        0.08,
+    );
+
+    let proxy = MassProxy {
+        center: Vec3::new(centre.x, support + height * 0.5, centre.y),
+        half: Vec3::new(half_along, height * 0.5, half_out),
+        yaw_rad: yaw,
+    };
+    let massing_xz = proxy_bounds_xz(std::slice::from_ref(&proxy));
+    let (massing_min, massing_max) = proxy_bounds(std::slice::from_ref(&proxy));
+    Ok(SliceOwnerBuild {
+        owner_id: record.owner_id.clone(),
+        stable_id: record.stable_id.clone(),
+        chunks: record.chunks.clone(),
+        recipe: record.recipe.id(),
+        support_y: support,
+        polygon: ring.to_vec(),
+        frontage_edge: 0,
+        outward: Vec2::ZERO,
+        legacy_assumed_faces: Vec::new(),
+        high_batches: batches,
+        frontage_batches: Vec::new(),
+        decor_batches: Vec::new(),
+        clipped_triangles: 0,
+        apron_before_m: 0.0,
+        apron_after_m: 0.0,
+        proxies: vec![proxy],
+        massing_xz,
+        massing_min,
+        massing_max,
+        hlod_xz: massing_xz,
+        doors: Vec::new(),
+        surfaces: Vec::new(),
+    })
+}
+
+/// Minimum edge length that survives the infill shell and parapet pass.
+const PARTY_WALL_SKIP_MIN_M: f32 = 0.6;
+
+/// True when the neighbouring infill owner owns the shared plane instead.
+fn party_skip(record: &FrontageRecord, edge: usize, infill_ids: &BTreeSet<String>) -> bool {
+    record.party_walls.iter().any(|wall| {
+        wall.edge == edge
+            && infill_ids.contains(&wall.neighbour)
+            && record.stable_id.as_str() > wall.neighbour.as_str()
+    })
+}
+
+fn push_batch_mesh(batches: &mut Vec<ChunkBatch>, material: FacadeMaterial, mesh: CpuMesh) {
+    match batches.iter_mut().find(|batch| batch.material == material) {
+        Some(batch) => append_mesh(&mut batch.mesh, &mesh),
+        None => batches.push(ChunkBatch { material, mesh }),
+    }
+}
+
+/// Inward offset of a convex CCW ring by `distance` metres.
+fn inset_ring_convex(ring: &[Vec2], distance: f32) -> Vec<Vec2> {
+    let n = ring.len();
+    if n < 3 || distance <= 0.0 {
+        return ring.to_vec();
+    }
+    let lines: Vec<(Vec2, Vec2)> = (0..n)
+        .map(|index| {
+            let a = ring[index];
+            let b = ring[(index + 1) % n];
+            let dir = (b - a).normalize_or_zero();
+            let outward = Vec2::new(dir.y, -dir.x);
+            (a - outward * distance, b - outward * distance)
+        })
+        .collect();
+    let mut out = Vec::with_capacity(n);
+    for index in 0..n {
+        let (a1, b1) = lines[(index + n - 1) % n];
+        let (a2, b2) = lines[index];
+        let d1 = b1 - a1;
+        let d2 = b2 - a2;
+        let denom = d1.perp_dot(d2);
+        if denom.abs() < 1e-6 {
+            out.push((a1 + b1) * 0.5);
+            continue;
+        }
+        let t = (a2 - a1).perp_dot(d2) / denom;
+        out.push(a1 + d1 * t);
+    }
+    out
+}
+
+fn centroid(ring: &[Vec2]) -> Vec2 {
+    if ring.is_empty() {
+        return Vec2::ZERO;
+    }
+    ring.iter().copied().sum::<Vec2>() / ring.len() as f32
+}
+
+/// One chunk's city HLOD arm: a mandatory collision prism per owner, the public
+/// street band for frontage owners, then crowns while the budget lasts.
+fn city_hlod_mesh(owners: &[&SliceOwnerBuild], budget: usize) -> CpuMesh {
+    let mut ordered = owners.to_vec();
+    ordered.sort_by(|a, b| {
+        frontage_span(b)
+            .total_cmp(&frontage_span(a))
+            .then(a.stable_id.cmp(&b.stable_id))
+    });
+    let mut out = empty_mesh();
+    let mut used = 0usize;
+    for owner in &ordered {
+        let min = Vec2::new(owner.massing_xz[0], owner.massing_xz[1]);
+        let max = Vec2::new(owner.massing_xz[2], owner.massing_xz[3]);
+        if max.x <= min.x || max.y <= min.y {
+            continue;
+        }
+        let prism = aabb_box(
+            (min + max) * 0.5,
+            (max - min) * 0.5,
+            owner.support_y,
+            owner.massing_max.y.max(owner.support_y + 1.0),
+            FacadeMaterial::BrutalistBoardConcrete,
+        );
+        used += prism.indices.len() / 3;
+        append_mesh(&mut out, &prism);
+        if owner.frontage_batches.is_empty() || owner.frontage_edge >= owner.polygon.len() {
+            continue;
+        }
+        let a = owner.polygon[owner.frontage_edge];
+        let b = owner.polygon[(owner.frontage_edge + 1) % owner.polygon.len()];
+        let dir = (b - a).normalize_or_zero();
+        let len = a.distance(b);
+        let band = aabb_box_rot(
+            ((a + b) * 0.5) + owner.outward * CITY_WALK_WIDTH_M * 0.5,
+            Vec2::new(len * 0.5, CITY_WALK_WIDTH_M * 0.5),
+            owner.support_y,
+            owner.support_y + 2.25,
+            -dir.y.atan2(dir.x),
+            FacadeMaterial::HkMosaicTileCream,
+        );
+        used += band.indices.len() / 3;
+        append_mesh(&mut out, &band);
+    }
+    // Crowns restore a district roofline only where the budget is left, in the
+    // same frontage order.
+    for owner in &ordered {
+        let min = Vec2::new(owner.massing_xz[0], owner.massing_xz[1]);
+        let max = Vec2::new(owner.massing_xz[2], owner.massing_xz[3]);
+        if max.x <= min.x || max.y <= min.y {
+            continue;
+        }
+        let top = owner.massing_max.y.max(owner.support_y + 1.0);
+        let crown = aabb_box_rot(
+            (min + max) * 0.5,
+            (max - min) * 0.5 * 0.82,
+            top,
+            top + 1.0,
+            0.0,
+            FacadeMaterial::TerrazzoPodiumStone,
+        );
+        let tris = crown.indices.len() / 3;
+        if used + tris > budget {
+            continue;
+        }
+        used += tris;
+        append_mesh(&mut out, &crown);
+    }
+    out
+}
+
+fn frontage_span(owner: &SliceOwnerBuild) -> f32 {
+    if owner.outward.length_squared() < 0.5 || owner.frontage_edge + 1 > owner.polygon.len() {
+        return 0.0;
+    }
+    let a = owner.polygon[owner.frontage_edge];
+    let b = owner.polygon[(owner.frontage_edge + 1) % owner.polygon.len()];
+    a.distance(b)
+}
+
+fn aabb_box_rot(
+    centre: Vec2,
+    half: Vec2,
+    bottom: f32,
+    top: f32,
+    yaw: f32,
+    material: FacadeMaterial,
+) -> CpuMesh {
+    let mut builder = MeshBuilder::default();
+    push_box(
+        &mut builder,
+        Vec3::new(centre.x, (top + bottom) * 0.5, centre.y),
+        Vec3::new(
+            half.x.max(0.5),
+            ((top - bottom) * 0.5).max(0.5),
+            half.y.max(0.5),
+        ),
+        Quat::from_rotation_y(yaw),
+        UvMode::AtlasIsland(material.atlas_tile()),
+        material,
+    );
+    builder.into_cpu()
+}
+
+/// Chunks of the parcel a plan rectangle overlaps.
+fn chunks_of_rect_in(rect: [f32; 4], chunks: &[(i16, i16)]) -> Vec<(i16, i16)> {
+    let size = super::geography::CITY_CHUNK_SIZE_M;
+    let mut out = Vec::new();
+    for chunk in chunks {
+        let origin = Vec2::new(chunk.0 as f32 * size, chunk.1 as f32 * size);
+        let min = Vec2::new(rect[0], rect[1]).max(origin);
+        let max = Vec2::new(rect[2], rect[3]).min(origin + Vec2::splat(size));
+        if max.x - min.x > 0.01 && max.y - min.y > 0.01 {
+            out.push(*chunk);
+        }
+    }
+    out
 }
 
 // ---------------------------------------------------------------------------
@@ -2385,5 +3192,688 @@ mod slice_build_tests {
                 );
             }
         }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Tests: the W2 city-wide acceptance contract
+// ---------------------------------------------------------------------------
+
+#[cfg(test)]
+mod city_generate_tests {
+    use super::*;
+    use crate::city_chunks::archetypes::{
+        Archetype, ContentLotSpec, HLOD_MAX_TRIS, HLOD_MIN_TRIS, LotSpec,
+        build_chunk_mesh_with_content, is_hero_chunk,
+    };
+    use crate::city_chunks::district_plan::{PlanLotKind, compile};
+    use crate::city_chunks::{building_lots, city_chunk_plans};
+
+    fn built() -> &'static SliceBuild {
+        compile_city()
+    }
+
+    /// Every buildable block is read from the surface contract, no hero chunk is
+    /// touched, and the authored seam is the only retained block.
+    #[test]
+    fn buildable_blocks_are_read_from_the_surface_contract() {
+        let chunks = buildable_block_chunks();
+        assert_eq!(chunks.len(), 35, "35 buildable blocks: {chunks:?}");
+        for chunk in chunks {
+            assert!(
+                !is_hero_chunk(chunk.0, chunk.1),
+                "{chunk:?} is a hero chunk"
+            );
+        }
+        for chunk in [(0, -2), (1, -2), (-1, -1), (0, -1), (6, -2), (3, 2)] {
+            assert!(
+                !chunks.contains(&chunk),
+                "{chunk:?} is not buildable and must stay legacy"
+            );
+        }
+        assert!(chunks.contains(&super::super::district_plan::SEAM_CHUNK));
+    }
+
+    #[test]
+    fn every_buildable_parcel_has_a_record_and_builds() {
+        let city = built();
+        assert!(city.errors.is_empty(), "{:?}", city.errors);
+        // 393 generated owners plus the two frozen W1 owners.
+        assert_eq!(city.owners.len(), 395, "{}", city.owners.len());
+        let world = compile();
+        let mut expected = 0usize;
+        for chunk in buildable_block_chunks() {
+            if *chunk == super::super::district_plan::SEAM_CHUNK {
+                continue;
+            }
+            for lot in world.buildings_of(*chunk) {
+                expected += 1;
+                assert!(
+                    city.is_legacy(&lot.stable_id),
+                    "{} was not replaced",
+                    lot.stable_id
+                );
+                assert!(
+                    world.frontage_record(&lot.stable_id).is_some(),
+                    "{} has no record",
+                    lot.stable_id
+                );
+            }
+        }
+        assert_eq!(expected, city.legacy_stable_ids.len());
+        assert!(city.legacy_stable_ids.len() >= expected);
+        // The seam is retained, not half-replaced.
+        let seam_lots = world.buildings_of(super::super::district_plan::SEAM_CHUNK);
+        assert!(!seam_lots.is_empty());
+        for lot in seam_lots {
+            assert!(!city.is_legacy(&lot.stable_id));
+            assert!(!city.owners.iter().any(|o| o.stable_id == lot.stable_id));
+        }
+    }
+
+    #[test]
+    fn every_frontage_owner_faces_its_recorded_street() {
+        let city = built();
+        let mut frontage = 0usize;
+        for owner in &city.owners {
+            if owner.outward.length_squared() < 0.5 {
+                continue;
+            }
+            frontage += 1;
+            let a = owner.polygon[owner.frontage_edge];
+            let b = owner.polygon[(owner.frontage_edge + 1) % owner.polygon.len()];
+            let edge_mid = (a + b) * 0.5;
+            let mut max_out = f32::MIN;
+            for batch in &owner.frontage_batches {
+                for vertex in &batch.mesh.verts {
+                    let out =
+                        (Vec2::new(vertex.pos[0], vertex.pos[2]) - edge_mid).dot(owner.outward);
+                    max_out = max_out.max(out);
+                }
+            }
+            assert!(
+                max_out <= SLICE_INSIDE_EPS_M,
+                "{} shop band crosses the build-to line by {max_out:.3} m",
+                owner.stable_id
+            );
+            // The old renderer decorated local +Z; if that was the recorded
+            // street face the record and the legacy lot agree, otherwise this
+            // owner is the reason the face moved.
+            for assumed in &owner.legacy_assumed_faces {
+                assert!(
+                    assumed.length_squared() > 0.5,
+                    "{} legacy face missing",
+                    owner.stable_id
+                );
+            }
+        }
+        assert!(frontage > 100, "only {frontage} frontage owners");
+    }
+
+    #[test]
+    fn every_high_vertex_stays_inside_the_plot() {
+        let city = built();
+        for owner in &city.owners {
+            for (label, batches) in [
+                ("recipe", &owner.high_batches),
+                ("frontage", &owner.frontage_batches),
+            ] {
+                for batch in batches {
+                    for vertex in &batch.mesh.verts {
+                        let point = Vec2::new(vertex.pos[0], vertex.pos[2]);
+                        assert!(
+                            point_in_ring(point, &owner.polygon, SLICE_INSIDE_EPS_M),
+                            "{} {label}/{} vertex {point:?} left the plot",
+                            owner.stable_id,
+                            batch.material.id()
+                        );
+                    }
+                }
+            }
+            assert!(
+                owner.apron_after_m <= SLICE_INSIDE_EPS_M,
+                "{} apron still {:.3} m past the line",
+                owner.stable_id,
+                owner.apron_after_m
+            );
+            assert!(
+                owner.apron_before_m >= owner.apron_after_m - 1e-3,
+                "{} clip moved the apron outward",
+                owner.stable_id
+            );
+        }
+    }
+
+    #[test]
+    fn every_frontage_owner_resolves_door_threshold_and_same_level_walk() {
+        let city = built();
+        let mut doors = 0usize;
+        for owner in &city.owners {
+            if owner.outward.length_squared() < 0.5 {
+                continue;
+            }
+            assert!(
+                !owner.doors.is_empty(),
+                "{} has no reachable entrance",
+                owner.stable_id
+            );
+            for door in &owner.doors {
+                doors += 1;
+                assert!(
+                    (door.level_y - door.threshold_y).abs() <= 1e-4,
+                    "{}: threshold is not at door level",
+                    door.id
+                );
+                assert!(
+                    (door.threshold_y - door.surface_y).abs() <= 1e-4,
+                    "{}: walk is not at threshold level",
+                    door.id
+                );
+                assert_eq!(
+                    chunk_of(door.door.x, door.door.z),
+                    door.chunk,
+                    "{}: chunk attribution",
+                    door.id
+                );
+                let dxz = Vec2::new(door.door.x, door.door.z);
+                let approach = [
+                    Vec2::new(door.approach_xz[0], door.approach_xz[1]),
+                    Vec2::new(door.approach_xz[2], door.approach_xz[1]),
+                    Vec2::new(door.approach_xz[2], door.approach_xz[3]),
+                    Vec2::new(door.approach_xz[0], door.approach_xz[3]),
+                ];
+                assert!(
+                    point_in_ring(dxz, &approach, SLICE_INSIDE_EPS_M),
+                    "{}: approach does not reach the opening",
+                    door.id
+                );
+                // The collision massing keeps the opening clear.
+                let head = door.door + Vec3::Y * 0.4;
+                for proxy in &owner.proxies {
+                    let (sin, cos) = proxy.yaw_rad.sin_cos();
+                    let d = head - proxy.center;
+                    let local_x = d.x * cos - d.z * sin;
+                    let local_z = d.x * sin + d.z * cos;
+                    assert!(
+                        !(local_x.abs() <= proxy.half.x + 1e-3
+                            && local_z.abs() <= proxy.half.z + 1e-3
+                            && d.y.abs() <= proxy.half.y + 1e-3),
+                        "{}: proxy seals the opening",
+                        door.id
+                    );
+                }
+            }
+        }
+        assert!(doors > 100, "only {doors} doors");
+    }
+
+    #[test]
+    fn infill_party_walls_have_exactly_one_emitter() {
+        let world = compile();
+        let city = built();
+        let infill: BTreeSet<String> = city
+            .owners
+            .iter()
+            .filter(|owner| owner.outward.length_squared() < 0.5)
+            .map(|owner| owner.stable_id.clone())
+            .collect();
+        assert!(!infill.is_empty());
+        let mut pairs = 0usize;
+        for record in &world.frontage_records {
+            if !infill.contains(&record.stable_id) {
+                continue;
+            }
+            for wall in &record.party_walls {
+                if !infill.contains(&wall.neighbour) {
+                    continue;
+                }
+                pairs += 1;
+                let expected = record.stable_id.as_str() > wall.neighbour.as_str();
+                assert_eq!(
+                    party_skip(record, wall.edge, &infill),
+                    expected,
+                    "{} / {} edge {}",
+                    record.stable_id,
+                    wall.neighbour,
+                    wall.edge
+                );
+            }
+        }
+        assert!(pairs > 0, "no touching infill pair in the compiled world");
+    }
+
+    /// One chunk's compiled geometry after the W2 build, used by the budget and
+    /// census checks.
+    struct PlanStats {
+        cx: i16,
+        cz: i16,
+        district: String,
+        lots: usize,
+        high: usize,
+        hlod: usize,
+        batches: usize,
+    }
+
+    /// Rebuilds every generated chunk exactly as the patched `mod.rs` would:
+    /// replaced legacy lots are dropped before the legacy build, then the city
+    /// owners are merged by the same `apply` path.
+    fn plans_for(build: &SliceBuild) -> Vec<PlanStats> {
+        let world = compile();
+        let mut out = Vec::new();
+        for chunk in building_lots().generated_chunks() {
+            let coord = (chunk.cx, chunk.cz);
+            let lots: Vec<LotSpec> = world
+                .buildings_of(coord)
+                .into_iter()
+                .filter(|lot| !build.is_legacy(&lot.stable_id))
+                .map(|lot| {
+                    let archetype = match lot.kind {
+                        PlanLotKind::Building(archetype) => archetype,
+                        PlanLotKind::Content(_) => Archetype::TongLauShophouse,
+                    };
+                    LotSpec {
+                        id: lot.id,
+                        archetype,
+                        center: lot.center,
+                        size: lot.size,
+                        yaw_rad: lot.yaw_rad,
+                        floors: lot.floors,
+                        height_m: lot.height_m,
+                    }
+                })
+                .collect();
+            let content: Vec<ContentLotSpec> = world
+                .content_of(coord)
+                .into_iter()
+                .filter_map(|lot| match lot.kind {
+                    PlanLotKind::Content(kind) => Some(ContentLotSpec {
+                        id: lot.id,
+                        kind,
+                        center: lot.center,
+                        size: lot.size,
+                        yaw_rad: lot.yaw_rad,
+                        rich: lot.frontage_station_m.is_some(),
+                    }),
+                    PlanLotKind::Building(_) => None,
+                })
+                .collect();
+            let mut mesh = build_chunk_mesh_with_content(
+                chunk.cx,
+                chunk.cz,
+                &lots,
+                &content,
+                chunk.building_lots == 0,
+            );
+            let owners = build.apply(&mut mesh, chunk.cx, chunk.cz);
+            out.push(PlanStats {
+                cx: chunk.cx,
+                cz: chunk.cz,
+                district: chunk.district.clone(),
+                lots: lots.len() + owners,
+                high: mesh.high_tris(),
+                hlod: mesh.hlod_tris(),
+                batches: mesh.high_batches.len(),
+            });
+        }
+        out
+    }
+
+    #[test]
+    fn chunk_budgets_hold_after_the_city_swap() {
+        let city = built();
+        let after = plans_for(city);
+        assert_eq!(after.len(), 56);
+        for plan in &after {
+            assert!(
+                plan.batches <= CITY_HIGH_SUBMISSION_BUDGET,
+                "({},{}) spends {} submissions",
+                plan.cx,
+                plan.cz,
+                plan.batches
+            );
+            assert!(
+                (HLOD_MIN_TRIS..=HLOD_MAX_TRIS).contains(&plan.hlod),
+                "({},{}) HLOD {} outside budget",
+                plan.cx,
+                plan.cz,
+                plan.hlod
+            );
+        }
+        // The base tree still compiles the same 56 chunks and keeps its own
+        // budget; W2 only moves the buildable ones.
+        let base = city_chunk_plans();
+        assert_eq!(base.len(), 56);
+        for plan in &base {
+            assert!(plan.mesh.hlod_tris() <= HLOD_MAX_TRIS);
+        }
+
+        // The 64-submission budget is screen-space: count every chunk whose
+        // 130 m probe reaches the camera, mixing W2 buildable chunks with the
+        // legacy non-buildable ones.
+        let buildable: BTreeSet<(i16, i16)> = buildable_block_chunks().iter().copied().collect();
+        let mut all: Vec<(i16, i16, usize)> = after
+            .iter()
+            .filter(|plan| buildable.contains(&(plan.cx, plan.cz)))
+            .map(|plan| (plan.cx, plan.cz, plan.batches))
+            .collect();
+        for plan in &base {
+            if !buildable.contains(&(plan.cx, plan.cz)) {
+                all.push((plan.cx, plan.cz, plan.mesh.high_batches.len()));
+            }
+        }
+        let mut worst = 0usize;
+        for probe in &all {
+            let center = Vec3::new(
+                probe.0 as f32 * 128.0 + 64.0,
+                0.0,
+                probe.1 as f32 * 128.0 + 64.0,
+            );
+            let mut submitted = 0usize;
+            for other in &all {
+                let min = Vec3::new(other.0 as f32 * 128.0, 0.0, other.1 as f32 * 128.0);
+                let max = min + Vec3::new(128.0, 40.0, 128.0);
+                if center.clamp(min, max).distance(center)
+                    <= crate::city_chunks::CITY_HIGH_DETAIL_DIST
+                {
+                    submitted += other.2;
+                }
+            }
+            worst = worst.max(submitted);
+        }
+        assert!(
+            worst <= CITY_HIGH_SUBMISSION_BUDGET,
+            "worst screen submissions = {worst}"
+        );
+    }
+
+    #[test]
+    fn the_city_build_is_deterministic() {
+        let world = compile();
+        let first = compile_city_from(world);
+        let second = compile_city_from(world);
+        assert_eq!(first.owners.len(), second.owners.len());
+        assert_eq!(first.errors, second.errors);
+        assert_eq!(first.legacy_stable_ids, second.legacy_stable_ids);
+        assert_eq!(fingerprint(&first), fingerprint(&second));
+    }
+
+    fn fingerprint(build: &SliceBuild) -> u64 {
+        fn feed(hash: &mut u64, bytes: &[u8]) {
+            for byte in bytes {
+                *hash ^= u64::from(*byte);
+                *hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+            }
+        }
+        let mut hash = 0xcbf2_9ce4_8422_2325u64;
+        for (chunk, batches) in &build.high {
+            feed(&mut hash, &chunk.0.to_le_bytes());
+            feed(&mut hash, &chunk.1.to_le_bytes());
+            for batch in batches {
+                feed(&mut hash, batch.material.id().as_bytes());
+                for vertex in &batch.mesh.verts {
+                    for value in vertex.pos {
+                        feed(&mut hash, &value.to_bits().to_le_bytes());
+                    }
+                }
+                for index in &batch.mesh.indices {
+                    feed(&mut hash, &index.to_le_bytes());
+                }
+            }
+        }
+        for (chunk, mesh) in &build.hlod {
+            feed(&mut hash, &chunk.0.to_le_bytes());
+            feed(&mut hash, &chunk.1.to_le_bytes());
+            for vertex in &mesh.verts {
+                for value in vertex.pos {
+                    feed(&mut hash, &value.to_bits().to_le_bytes());
+                }
+            }
+        }
+        hash
+    }
+
+    #[test]
+    fn city_owners_only_stand_in_buildable_chunks() {
+        let city = built();
+        let buildable: BTreeSet<(i16, i16)> = buildable_block_chunks().iter().copied().collect();
+        for chunk in city.high.keys().chain(city.hlod.keys()) {
+            assert!(
+                buildable.contains(chunk),
+                "{chunk:?} is outside the buildable contract"
+            );
+            assert!(!is_hero_chunk(chunk.0, chunk.1));
+        }
+        let world = compile();
+        for owner in &city.owners {
+            for chunk in &owner.chunks {
+                assert!(
+                    buildable.contains(chunk),
+                    "{} in {chunk:?}",
+                    owner.stable_id
+                );
+            }
+        }
+        // Non-buildable blocks keep their legacy lots and no city owner.
+        for chunk in [
+            (0, -2),
+            (1, -2),
+            (3, 2),
+            (4, 2),
+            (5, 2),
+            (6, 2),
+            (-1, 2),
+            (0, 2),
+        ] {
+            assert!(city.owners_in(chunk).is_empty(), "{chunk:?}");
+            for lot in world.buildings_of(chunk) {
+                assert!(!city.is_legacy(&lot.stable_id));
+            }
+        }
+    }
+
+    #[test]
+    fn committed_city_census_matches_the_owner_totals() {
+        let raw = include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../captures/v027/w2-city-generate/city_census.json"
+        ));
+        let committed: serde_json::Value = serde_json::from_str(raw).expect("valid census JSON");
+        let city = built();
+        let totals = &committed["totals"];
+        assert_eq!(
+            totals["owners"].as_u64().unwrap() as usize,
+            city.owners.len()
+        );
+        assert_eq!(
+            totals["doors"].as_u64().unwrap() as usize,
+            city.owners.iter().map(|o| o.doors.len()).sum::<usize>()
+        );
+        assert_eq!(
+            totals["clipped_triangles"].as_u64().unwrap() as usize,
+            city.owners
+                .iter()
+                .map(|o| o.clipped_triangles)
+                .sum::<usize>()
+        );
+        assert_eq!(
+            totals["legacy_owners"].as_u64().unwrap() as usize,
+            city.legacy_stable_ids.len()
+        );
+    }
+
+    /// Writes the per-district census from the compiled output.  Ignored by
+    /// default because it rebuilds all 56 chunks twice; run it with
+    /// `GTCSA_REGEN_W2_CENSUS=1 cargo test ... -- --ignored`.
+    #[test]
+    #[ignore = "regenerates captures/v027/w2-city-generate/city_census.json"]
+    fn regenerate_city_census() {
+        let city = built();
+        let before_build = compile_slice(compile());
+        let before = plans_for(&before_build);
+        let after = plans_for(city);
+        let census = census_json(city, &before, &after);
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../captures/v027/w2-city-generate/city_census.json");
+        std::fs::create_dir_all(path.parent().expect("census directory")).expect("mkdir");
+        std::fs::write(&path, &census).expect("write census");
+        eprintln!("wrote {}", path.display());
+    }
+
+    fn census_json(city: &SliceBuild, before: &[PlanStats], after: &[PlanStats]) -> String {
+        let world = compile();
+        let districts = [
+            "sheung_wan",
+            "central",
+            "admiralty",
+            "wan_chai",
+            "mid_levels",
+        ];
+        let buildable: BTreeSet<(i16, i16)> = buildable_block_chunks().iter().copied().collect();
+        let mut rows: Vec<serde_json::Value> = Vec::new();
+        for district in districts {
+            let chunks: BTreeSet<(i16, i16)> = before
+                .iter()
+                .filter(|plan| plan.district == district && buildable.contains(&(plan.cx, plan.cz)))
+                .map(|plan| (plan.cx, plan.cz))
+                .collect();
+            let mut new_owners = 0usize;
+            let mut owners = 0usize;
+            let mut doors = 0usize;
+            let mut clipped = 0usize;
+            let mut frontage_m = 0.0f32;
+            let mut blank_before = 0.0f32;
+            let mut blank_after = 0.0f32;
+            for owner in &city.owners {
+                if !owner.chunks.iter().any(|chunk| chunks.contains(chunk)) {
+                    continue;
+                }
+                new_owners += 1;
+                if owner.outward.length_squared() < 0.5 {
+                    continue;
+                }
+                owners += 1;
+                doors += owner.doors.len();
+                clipped += owner.clipped_triangles;
+                let (len, before_m, after_m) = blank_frontage(owner);
+                frontage_m += len;
+                blank_before += before_m;
+                blank_after += after_m;
+            }
+            let high_before: usize = before
+                .iter()
+                .filter(|p| p.district == district && buildable.contains(&(p.cx, p.cz)))
+                .map(|p| p.high)
+                .sum();
+            let high_after: usize = after
+                .iter()
+                .filter(|p| p.district == district && buildable.contains(&(p.cx, p.cz)))
+                .map(|p| p.high)
+                .sum();
+            let hlod_before: usize = before
+                .iter()
+                .filter(|p| p.district == district && buildable.contains(&(p.cx, p.cz)))
+                .map(|p| p.hlod)
+                .sum();
+            let hlod_after: usize = after
+                .iter()
+                .filter(|p| p.district == district && buildable.contains(&(p.cx, p.cz)))
+                .map(|p| p.hlod)
+                .sum();
+            let legacy: usize = chunks
+                .iter()
+                .flat_map(|chunk| world.buildings_of(*chunk))
+                .filter(|lot| city.is_legacy(&lot.stable_id))
+                .count();
+            rows.push(serde_json::json!({
+                "district": district,
+                "blocks": chunks.len(),
+                "blocks_retained": if chunks.contains(&super::super::district_plan::SEAM_CHUNK) { 1 } else { 0 },
+                "owners_replaced": legacy,
+                "new_owners": new_owners,
+                "frontage_owners": owners,
+                "high_tris_before": high_before,
+                "high_tris_after": high_after,
+                "hlod_tris_before": hlod_before,
+                "hlod_tris_after": hlod_after,
+                "doors": doors,
+                "clipped_triangles": clipped,
+                "frontage_m": q(frontage_m),
+                "blank_frontage_before_m": q(blank_before),
+                "blank_frontage_after_m": q(blank_after),
+            }));
+        }
+        let totals = serde_json::json!({
+            "owners": city.owners.len(),
+            "doors": city.owners.iter().map(|o| o.doors.len()).sum::<usize>(),
+            "clipped_triangles": city.owners.iter().map(|o| o.clipped_triangles).sum::<usize>(),
+            "legacy_owners": city.legacy_stable_ids.len(),
+            "frontage_m": q(city.owners.iter().map(|o| blank_frontage(o).0).sum::<f32>()),
+            "blank_frontage_before_m": q(city.owners.iter().map(|o| blank_frontage(o).1).sum::<f32>()),
+            "blank_frontage_after_m": q(city.owners.iter().map(|o| blank_frontage(o).2).sum::<f32>()),
+        });
+        let value = serde_json::json!({
+            "schema": "v027.w2_city_census.v1",
+            "source": "compiled output: compile_city + the patched chunk-plan replay (release path, no pilot)",
+            "base": "v027/w1-integration-2 f3c4ca4",
+            "districts": rows,
+            "blocks_not_generated": [{
+                "chunk": [super::super::district_plan::SEAM_CHUNK.0, super::super::district_plan::SEAM_CHUNK.1],
+                "block": "hk026:block:sheung_wan:-2_-1",
+                "reason": "signed Des Voeux seam: authored content and v0.2.4 re-cut parcels; R1 publishes no generated record and the seam must not be re-meshed",
+            }],
+            "totals": totals,
+        });
+        serde_json::to_string_pretty(&value).expect("serialisable census") + "\n"
+    }
+
+    /// `(frontage length, blank before, blank after)` for one frontage owner.
+    ///
+    /// Before: the legacy renderer only dressed a lot's local +Z face, so a
+    /// recorded frontage on another face is blank even though the lot has an
+    /// apron.  After: the metre span the emitted, plot-clipped shop band
+    /// actually covers, projected on the recorded edge.
+    fn blank_frontage(owner: &SliceOwnerBuild) -> (f32, f32, f32) {
+        if owner.outward.length_squared() < 0.5 || owner.frontage_edge + 1 > owner.polygon.len() {
+            return (0.0, 0.0, 0.0);
+        }
+        let a = owner.polygon[owner.frontage_edge];
+        let b = owner.polygon[(owner.frontage_edge + 1) % owner.polygon.len()];
+        let dir = (b - a).normalize_or_zero();
+        let len = a.distance(b);
+        let served_before = owner
+            .legacy_assumed_faces
+            .iter()
+            .any(|face| face.dot(owner.outward) >= 0.5);
+        let (mut lo, mut hi) = (f32::MAX, f32::MIN);
+        for batch in &owner.frontage_batches {
+            for vertex in &batch.mesh.verts {
+                let t = (Vec2::new(vertex.pos[0], vertex.pos[2]) - a).dot(dir);
+                lo = lo.min(t);
+                hi = hi.max(t);
+            }
+        }
+        let coverage = if hi > lo {
+            (hi.min(len) - lo.max(0.0)).max(0.0)
+        } else {
+            0.0
+        };
+        (
+            len,
+            if served_before { 0.0 } else { len },
+            (len - coverage).max(0.0),
+        )
+    }
+
+    fn point_in_ring(point: Vec2, ring: &[Vec2], eps: f32) -> bool {
+        for index in 0..ring.len() {
+            let a = ring[index];
+            let b = ring[(index + 1) % ring.len()];
+            let e = b - a;
+            let d = e.x * (point.y - a.y) - e.y * (point.x - a.x);
+            if d < -eps {
+                return false;
+            }
+        }
+        true
     }
 }

@@ -12,10 +12,9 @@
 // `city_chunks/mod.rs` registration is needed.
 //
 // Known prototype limits, documented rather than hidden:
-// * `massing_proto::reserved_sidewalk` still requires a Z-facing street edge
-//   (`massing_proto.rs:1931`), so `compile()` is exercised on axis-aligned
-//   parcels only; `place()` itself is orientation-agnostic and is tested on a
-//   rotated lot.
+// * `reserved_sidewalk` is now orientation-agnostic (W2 generalised it to the
+//   street frame), so `compile()` is no longer limited to Z-facing parcels;
+//   `place()` stays orientation-agnostic and is tested on a rotated lot.
 // * `massing_proto` proxies are axis-aligned bounds per band
 //   (`massing_proto.rs:1649`), so a rotated parcel's proxy over-covers.  The
 //   extraction has to publish the ring, not its AABB.
