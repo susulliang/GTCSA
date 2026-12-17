@@ -1,0 +1,1025 @@
+{
+  "blocked_detail": [
+    "hotel glass and stone plinth materials are not in the fixture",
+    "no canopy/drainage section geometry",
+    "the service lane is a provisional connector, not a plan edge",
+    "hotel recipe is declared but not proven consumed"
+  ],
+  "blocked_gates": [
+    "canopy drainage",
+    "hotel glass vs stone plinth",
+    "service asphalt"
+  ],
+  "blocked_reasons": [
+    "section meshes for the compared canopy/soffit/retaining-wall detail are absent",
+    "no executed-recipe ledger proves the named recipe is consumed",
+    "named vista exclusions are absent, so blank frontage cannot be excused",
+    "pick/overlay ownership proof is GPU-only and skipped here"
+  ],
+  "capture_poses": [
+    {
+      "cam_pos": [
+        -120.0,
+        1.8,
+        -12.0
+      ],
+      "chunk": [
+        -1,
+        -1
+      ],
+      "command": "./target/release/GTCSA --gta --quality performance --warmup 120 --tod 18 --weather clear --screenshot-size 1280x720 --cam-pos -120.0,1.8,-12.0 --cam-yaw 1.5708 --cam-pitch -0.1396 --screenshot captures/v027/walks/d2_central_hotel_bend_start.png",
+      "name": "d2_central_hotel_bend_start",
+      "note": "fixed pose; not captured on this host (GPU evidence skipped)",
+      "pitch_rad": -0.1396,
+      "preset": "performance",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "start",
+      "yaw_rad": 1.5708
+    },
+    {
+      "cam_pos": [
+        -12.0,
+        1.8,
+        58.855
+      ],
+      "chunk": [
+        -1,
+        0
+      ],
+      "command": "./target/release/GTCSA --gta --quality performance --warmup 120 --tod 18 --weather clear --screenshot-size 1280x720 --cam-pos -12.0,1.8,58.855 --cam-yaw -3.1416 --cam-pitch -0.1396 --screenshot captures/v027/walks/d2_central_hotel_bend_mid.png",
+      "name": "d2_central_hotel_bend_mid",
+      "note": "fixed pose; not captured on this host (GPU evidence skipped)",
+      "pitch_rad": -0.1396,
+      "preset": "performance",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "mid",
+      "yaw_rad": -3.1416
+    },
+    {
+      "cam_pos": [
+        130.175,
+        1.8,
+        -4.756
+      ],
+      "chunk": [
+        1,
+        -1
+      ],
+      "command": "./target/release/GTCSA --gta --quality performance --warmup 120 --tod 18 --weather clear --screenshot-size 1280x720 --cam-pos 130.175,1.8,-4.756 --cam-yaw -1.4546 --cam-pitch -0.1396 --screenshot captures/v027/walks/d2_central_hotel_bend_end.png",
+      "name": "d2_central_hotel_bend_end",
+      "note": "fixed pose; not captured on this host (GPU evidence skipped)",
+      "pitch_rad": -0.1396,
+      "preset": "performance",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "end",
+      "yaw_rad": -1.4546
+    },
+    {
+      "cam_pos": [
+        -12.0,
+        1.8,
+        58.855
+      ],
+      "chunk": [
+        -1,
+        0
+      ],
+      "command": "./target/release/GTCSA --gta --quality performance --warmup 120 --tod 18 --weather clear --screenshot-size 1280x720 --cam-pos -12.0,1.8,58.855 --cam-yaw -0.0 --cam-pitch -0.1396 --screenshot captures/v027/walks/d2_central_hotel_bend_reverse.png",
+      "name": "d2_central_hotel_bend_reverse",
+      "note": "unflattering reverse/service view; not captured on this host (GPU evidence skipped)",
+      "pitch_rad": -0.1396,
+      "preset": "performance",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "reverse",
+      "yaw_rad": -0.0
+    }
+  ],
+  "capture_status": "not_run_on_this_host",
+  "comparison_targets": [
+    {
+      "target": "canopy drainage",
+      "where": "hotel bend stations"
+    },
+    {
+      "target": "hotel glass vs stone plinth",
+      "where": "hotel frontage stations"
+    },
+    {
+      "target": "service asphalt",
+      "where": "service connector stations"
+    }
+  ],
+  "data_requirements": {
+    "frontage_audit": {
+      "audited_chunks": 1,
+      "buildable_frontage_m": 672.0,
+      "detail": "1 of 4 walk chunks have a frontage row",
+      "status": "partial",
+      "walk_chunks": 4
+    },
+    "named_vista": {
+      "detail": "no named vista polygons exist in v024_world_fixture; frontage exclusions cannot be separated from generic voids",
+      "status": "missing"
+    },
+    "pick_overlay": {
+      "detail": "GPU-only pick/overlay probe is absent on this host",
+      "status": "skipped"
+    },
+    "recipe_consumption": {
+      "detail": "parcel.recipe strings exist, but there is no executed-recipe or baked-material ledger to prove consumption",
+      "status": "missing"
+    },
+    "reference_image": {
+      "path": "target.tiff",
+      "status": "present"
+    },
+    "section_meshes": {
+      "detail": "no canopy, soffit, retaining-wall section or joint geometry is exported by the v0.2.6 fixture",
+      "status": "missing"
+    },
+    "surface_ownership": {
+      "detail": "district parcels name recipes and doors, but no per-cell rendered owner, material or UV for walk cells",
+      "parcels_on_walk_chunks": 2,
+      "status": "partial"
+    }
+  },
+  "district": "central",
+  "gate_thresholds": {
+    "blank_frontage_warn_m": 25.0,
+    "minimap_tolerance_m": 1.0,
+    "wrong_level_delta_m": 1.0
+  },
+  "hero_control_ref": "captures/v027/baseline/pose_manifest.json#hero_edge",
+  "partial_gates": [
+    "enclosure"
+  ],
+  "proves": [
+    "hero exit into hotel street",
+    "hotel bend",
+    "service door/lane",
+    "return to R2"
+  ],
+  "ready_gates": [
+    "surface_coverage",
+    "road_agreement"
+  ],
+  "reference": {
+    "image": "target.tiff",
+    "kind": "axial hotel street capture"
+  },
+  "schema": "gtcsa/v027-district-walk/1",
+  "stations": [
+    {
+      "chunk": [
+        -1,
+        -1
+      ],
+      "edge_id": null,
+      "index": 0,
+      "note": "hero edge to R2",
+      "pitch_rad": 0.0,
+      "station_m": 0.0,
+      "surface": "sidewalk",
+      "xyz": [
+        -120.0,
+        0.1,
+        -12.0
+      ],
+      "yaw_rad": 1.5708
+    },
+    {
+      "chunk": [
+        -1,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 1,
+      "note": "hotel bend",
+      "pitch_rad": 0.0,
+      "station_m": 10.0,
+      "surface": "asphalt",
+      "xyz": [
+        -126.022,
+        0.1,
+        -12.293
+      ],
+      "yaw_rad": -1.4237
+    },
+    {
+      "chunk": [
+        -1,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 2,
+      "note": "hotel bend",
+      "pitch_rad": 0.0,
+      "station_m": 20.0,
+      "surface": "asphalt",
+      "xyz": [
+        -116.13,
+        0.1,
+        -13.759
+      ],
+      "yaw_rad": -1.4237
+    },
+    {
+      "chunk": [
+        -1,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 3,
+      "note": "hotel bend",
+      "pitch_rad": 0.0,
+      "station_m": 30.0,
+      "surface": "asphalt",
+      "xyz": [
+        -106.238,
+        0.1,
+        -15.224
+      ],
+      "yaw_rad": -1.4237
+    },
+    {
+      "chunk": [
+        -1,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 4,
+      "note": "hotel bend",
+      "pitch_rad": 0.0,
+      "station_m": 40.0,
+      "surface": "asphalt",
+      "xyz": [
+        -96.345,
+        0.1,
+        -16.69
+      ],
+      "yaw_rad": -1.4237
+    },
+    {
+      "chunk": [
+        -1,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 5,
+      "note": "hotel bend",
+      "pitch_rad": 0.0,
+      "station_m": 50.0,
+      "surface": "asphalt",
+      "xyz": [
+        -86.453,
+        0.1,
+        -18.155
+      ],
+      "yaw_rad": -1.4237
+    },
+    {
+      "chunk": [
+        -1,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 6,
+      "note": "hotel bend",
+      "pitch_rad": 0.0,
+      "station_m": 60.0,
+      "surface": "asphalt",
+      "xyz": [
+        -76.561,
+        0.1,
+        -19.621
+      ],
+      "yaw_rad": -1.4237
+    },
+    {
+      "chunk": [
+        -1,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 7,
+      "note": "hotel bend",
+      "pitch_rad": 0.0,
+      "station_m": 70.0,
+      "surface": "asphalt",
+      "xyz": [
+        -66.669,
+        0.1,
+        -21.086
+      ],
+      "yaw_rad": -1.4237
+    },
+    {
+      "chunk": [
+        -1,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 8,
+      "note": "hotel bend",
+      "pitch_rad": 0.0,
+      "station_m": 80.0,
+      "surface": "asphalt",
+      "xyz": [
+        -56.777,
+        0.1,
+        -22.552
+      ],
+      "yaw_rad": -1.4237
+    },
+    {
+      "chunk": [
+        -1,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 9,
+      "note": "hotel bend",
+      "pitch_rad": 0.0,
+      "station_m": 90.0,
+      "surface": "asphalt",
+      "xyz": [
+        -46.894,
+        0.1,
+        -23.51
+      ],
+      "yaw_rad": -1.7509
+    },
+    {
+      "chunk": [
+        -1,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 10,
+      "note": "hotel bend",
+      "pitch_rad": 0.0,
+      "station_m": 100.0,
+      "surface": "asphalt",
+      "xyz": [
+        -42.772,
+        0.1,
+        -14.457
+      ],
+      "yaw_rad": -2.7245
+    },
+    {
+      "chunk": [
+        -1,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 11,
+      "note": "hotel bend",
+      "pitch_rad": 0.0,
+      "station_m": 110.0,
+      "surface": "asphalt",
+      "xyz": [
+        -38.722,
+        0.1,
+        -5.314
+      ],
+      "yaw_rad": -2.7245
+    },
+    {
+      "chunk": [
+        -1,
+        0
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 12,
+      "note": "hotel bend",
+      "pitch_rad": 0.0,
+      "station_m": 120.0,
+      "surface": "asphalt",
+      "xyz": [
+        -34.671,
+        0.1,
+        3.828
+      ],
+      "yaw_rad": -2.7245
+    },
+    {
+      "chunk": [
+        -1,
+        0
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 13,
+      "note": "hotel bend",
+      "pitch_rad": 0.0,
+      "station_m": 130.0,
+      "surface": "asphalt",
+      "xyz": [
+        -30.62,
+        0.1,
+        12.971
+      ],
+      "yaw_rad": -2.7245
+    },
+    {
+      "chunk": [
+        -1,
+        0
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 14,
+      "note": "hotel bend",
+      "pitch_rad": 0.0,
+      "station_m": 140.0,
+      "surface": "asphalt",
+      "xyz": [
+        -26.57,
+        0.1,
+        22.114
+      ],
+      "yaw_rad": -2.7245
+    },
+    {
+      "chunk": [
+        -1,
+        0
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 15,
+      "note": "hotel bend",
+      "pitch_rad": 0.0,
+      "station_m": 150.0,
+      "surface": "asphalt",
+      "xyz": [
+        -22.519,
+        0.1,
+        31.257
+      ],
+      "yaw_rad": -2.7245
+    },
+    {
+      "chunk": [
+        -1,
+        0
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 16,
+      "note": "hotel bend",
+      "pitch_rad": 0.0,
+      "station_m": 160.0,
+      "surface": "asphalt",
+      "xyz": [
+        -18.468,
+        0.1,
+        40.4
+      ],
+      "yaw_rad": -2.7245
+    },
+    {
+      "chunk": [
+        -1,
+        0
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 17,
+      "note": "hotel bend",
+      "pitch_rad": 0.0,
+      "station_m": 170.0,
+      "surface": "asphalt",
+      "xyz": [
+        -14.418,
+        0.1,
+        49.543
+      ],
+      "yaw_rad": -2.7245
+    },
+    {
+      "chunk": [
+        -1,
+        0
+      ],
+      "edge_id": null,
+      "index": 18,
+      "note": "provisional service lane; not a plan edge",
+      "pitch_rad": 0.0,
+      "station_m": 180.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        -12.0,
+        0.1,
+        58.855
+      ],
+      "yaw_rad": -3.1416
+    },
+    {
+      "chunk": [
+        -1,
+        0
+      ],
+      "edge_id": null,
+      "index": 19,
+      "note": "provisional service lane; not a plan edge",
+      "pitch_rad": 0.0,
+      "station_m": 190.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        -12.0,
+        0.1,
+        68.855
+      ],
+      "yaw_rad": -3.1416
+    },
+    {
+      "chunk": [
+        -1,
+        0
+      ],
+      "edge_id": null,
+      "index": 20,
+      "note": "provisional service lane; not a plan edge",
+      "pitch_rad": 0.0,
+      "station_m": 200.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        -12.0,
+        0.1,
+        78.855
+      ],
+      "yaw_rad": -3.1416
+    },
+    {
+      "chunk": [
+        -1,
+        0
+      ],
+      "edge_id": null,
+      "index": 21,
+      "note": "provisional service lane; not a plan edge",
+      "pitch_rad": 0.0,
+      "station_m": 210.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        -12.0,
+        0.1,
+        88.855
+      ],
+      "yaw_rad": -3.1416
+    },
+    {
+      "chunk": [
+        -1,
+        0
+      ],
+      "edge_id": null,
+      "index": 22,
+      "note": "provisional service lane; not a plan edge",
+      "pitch_rad": 0.0,
+      "station_m": 220.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        -8.145,
+        0.1,
+        95.0
+      ],
+      "yaw_rad": -1.5708
+    },
+    {
+      "chunk": [
+        0,
+        0
+      ],
+      "edge_id": null,
+      "index": 23,
+      "note": "provisional service lane; not a plan edge",
+      "pitch_rad": 0.0,
+      "station_m": 230.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        1.855,
+        0.1,
+        95.0
+      ],
+      "yaw_rad": -1.5708
+    },
+    {
+      "chunk": [
+        0,
+        0
+      ],
+      "edge_id": null,
+      "index": 24,
+      "note": "provisional service lane; not a plan edge",
+      "pitch_rad": 0.0,
+      "station_m": 240.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        11.855,
+        0.1,
+        95.0
+      ],
+      "yaw_rad": -1.5708
+    },
+    {
+      "chunk": [
+        0,
+        0
+      ],
+      "edge_id": null,
+      "index": 25,
+      "note": "provisional service lane; not a plan edge",
+      "pitch_rad": 0.0,
+      "station_m": 250.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        21.855,
+        0.1,
+        95.0
+      ],
+      "yaw_rad": -1.5708
+    },
+    {
+      "chunk": [
+        0,
+        0
+      ],
+      "edge_id": null,
+      "index": 26,
+      "note": "provisional service lane; not a plan edge",
+      "pitch_rad": 0.0,
+      "station_m": 260.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        31.855,
+        0.1,
+        95.0
+      ],
+      "yaw_rad": -1.5708
+    },
+    {
+      "chunk": [
+        0,
+        0
+      ],
+      "edge_id": null,
+      "index": 27,
+      "note": "provisional service lane; not a plan edge",
+      "pitch_rad": 0.0,
+      "station_m": 270.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        41.855,
+        0.1,
+        95.0
+      ],
+      "yaw_rad": -1.5708
+    },
+    {
+      "chunk": [
+        0,
+        0
+      ],
+      "edge_id": null,
+      "index": 28,
+      "note": "provisional service lane; not a plan edge",
+      "pitch_rad": 0.0,
+      "station_m": 280.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        51.855,
+        0.1,
+        95.0
+      ],
+      "yaw_rad": -1.5708
+    },
+    {
+      "chunk": [
+        0,
+        0
+      ],
+      "edge_id": null,
+      "index": 29,
+      "note": "provisional service lane; not a plan edge",
+      "pitch_rad": 0.0,
+      "station_m": 290.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        61.855,
+        0.1,
+        95.0
+      ],
+      "yaw_rad": -1.5708
+    },
+    {
+      "chunk": [
+        0,
+        0
+      ],
+      "edge_id": null,
+      "index": 30,
+      "note": "provisional service lane; not a plan edge",
+      "pitch_rad": 0.0,
+      "station_m": 300.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        66.0,
+        0.1,
+        89.145
+      ],
+      "yaw_rad": -0.0
+    },
+    {
+      "chunk": [
+        0,
+        0
+      ],
+      "edge_id": null,
+      "index": 31,
+      "note": "provisional service lane; not a plan edge",
+      "pitch_rad": 0.0,
+      "station_m": 310.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        66.0,
+        0.1,
+        79.145
+      ],
+      "yaw_rad": -0.0
+    },
+    {
+      "chunk": [
+        0,
+        0
+      ],
+      "edge_id": null,
+      "index": 32,
+      "note": "provisional service lane; not a plan edge",
+      "pitch_rad": 0.0,
+      "station_m": 320.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        66.0,
+        0.1,
+        69.145
+      ],
+      "yaw_rad": -0.0
+    },
+    {
+      "chunk": [
+        0,
+        0
+      ],
+      "edge_id": null,
+      "index": 33,
+      "note": "provisional service lane; not a plan edge",
+      "pitch_rad": 0.0,
+      "station_m": 330.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        66.0,
+        0.1,
+        59.145
+      ],
+      "yaw_rad": -0.0
+    },
+    {
+      "chunk": [
+        0,
+        0
+      ],
+      "edge_id": null,
+      "index": 34,
+      "note": "provisional service lane; not a plan edge",
+      "pitch_rad": 0.0,
+      "station_m": 340.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        66.0,
+        0.1,
+        49.145
+      ],
+      "yaw_rad": -0.0
+    },
+    {
+      "chunk": [
+        0,
+        0
+      ],
+      "edge_id": null,
+      "index": 35,
+      "note": "provisional service lane; not a plan edge",
+      "pitch_rad": 0.0,
+      "station_m": 350.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        66.0,
+        0.1,
+        39.145
+      ],
+      "yaw_rad": -0.0
+    },
+    {
+      "chunk": [
+        0,
+        0
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 36,
+      "note": "return to R2",
+      "pitch_rad": 0.0,
+      "station_m": 360.0,
+      "surface": "asphalt",
+      "xyz": [
+        66.75,
+        0.1,
+        29.59
+      ],
+      "yaw_rad": -1.0704
+    },
+    {
+      "chunk": [
+        0,
+        0
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 37,
+      "note": "return to R2",
+      "pitch_rad": 0.0,
+      "station_m": 370.0,
+      "surface": "asphalt",
+      "xyz": [
+        75.524,
+        0.1,
+        24.792
+      ],
+      "yaw_rad": -1.0704
+    },
+    {
+      "chunk": [
+        0,
+        0
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 38,
+      "note": "return to R2",
+      "pitch_rad": 0.0,
+      "station_m": 380.0,
+      "surface": "asphalt",
+      "xyz": [
+        84.298,
+        0.1,
+        19.994
+      ],
+      "yaw_rad": -1.0704
+    },
+    {
+      "chunk": [
+        0,
+        0
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 39,
+      "note": "return to R2",
+      "pitch_rad": 0.0,
+      "station_m": 390.0,
+      "surface": "asphalt",
+      "xyz": [
+        93.071,
+        0.1,
+        15.195
+      ],
+      "yaw_rad": -1.0704
+    },
+    {
+      "chunk": [
+        0,
+        0
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 40,
+      "note": "return to R2",
+      "pitch_rad": 0.0,
+      "station_m": 400.0,
+      "surface": "asphalt",
+      "xyz": [
+        101.845,
+        0.1,
+        10.397
+      ],
+      "yaw_rad": -1.0704
+    },
+    {
+      "chunk": [
+        0,
+        0
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 41,
+      "note": "return to R2",
+      "pitch_rad": 0.0,
+      "station_m": 410.0,
+      "surface": "asphalt",
+      "xyz": [
+        110.619,
+        0.1,
+        5.599
+      ],
+      "yaw_rad": -1.0704
+    },
+    {
+      "chunk": [
+        0,
+        0
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 42,
+      "note": "return to R2",
+      "pitch_rad": 0.0,
+      "station_m": 420.0,
+      "surface": "asphalt",
+      "xyz": [
+        119.392,
+        0.1,
+        0.801
+      ],
+      "yaw_rad": -1.0704
+    },
+    {
+      "chunk": [
+        1,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 43,
+      "note": "return to R2",
+      "pitch_rad": 0.0,
+      "station_m": 430.0,
+      "surface": "asphalt",
+      "xyz": [
+        128.166,
+        0.1,
+        -3.997
+      ],
+      "yaw_rad": -1.0704
+    },
+    {
+      "chunk": [
+        1,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 44,
+      "note": "return to R2",
+      "pitch_rad": 0.0,
+      "station_m": 432.18,
+      "surface": "asphalt",
+      "xyz": [
+        130.175,
+        0.1,
+        -4.756
+      ],
+      "yaw_rad": -1.4546
+    }
+  ],
+  "status": "blocked",
+  "surface_summary": {
+    "covered_frontage_m": 238.0,
+    "eligible_frontage_m": 672.0,
+    "named_negative_voids": {},
+    "named_vista_exclusions": [],
+    "parcels_on_walk_chunks": 2,
+    "served_pct": 35.42
+  },
+  "title": "Hero block -> hotel bend -> service lane -> R2",
+  "walk_chunks": [
+    [
+      -1,
+      -1
+    ],
+    [
+      -1,
+      0
+    ],
+    [
+      0,
+      0
+    ],
+    [
+      1,
+      -1
+    ]
+  ],
+  "walk_id": "d2_central_hotel_bend",
+  "walk_length_m": 432.18
+}
