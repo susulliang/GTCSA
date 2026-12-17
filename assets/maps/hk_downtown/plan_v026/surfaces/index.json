@@ -1,0 +1,487 @@
+{
+  "doc": "surfaces_index",
+  "schema_version": 1,
+  "contract_revision": 3,
+  "generated_by": "Game Planner (W0 A1, v0.2.7 Wave 0)",
+  "authored_utc": "2026-12-17",
+  "frame": {
+    "units": "m",
+    "up_axis": "Y",
+    "chunk_size_m": 128.0,
+    "slice_datum_y_m": 0.1
+  },
+  "slice": {
+    "id": "hk026:slice:wan_chai:r5_service_east",
+    "district": "wan_chai",
+    "block_id": "hk026:block:wan_chai:r5_service_east",
+    "chunks": [
+      "hk026:chunk:4,1",
+      "hk026:chunk:5,1"
+    ],
+    "collector_edge_id": "hk026:edge:R5",
+    "service_edge_id": "hk026:edge:wan_chai:service_lane_east",
+    "parcel_ids": [
+      "hk026:parcel:wan_chai:megablock_east",
+      "hk026:parcel:wan_chai:workshop_east"
+    ],
+    "why": "Real Wan Chai block at the R5 approach east of the long valley: the R5 carriageway bends between the east megablock and the low workshop, a six-metre service street joins it between the two facing parcels, the +7.0 m door-to-door link crosses the x=640 chunk seam into chunk 5,1, and a camera at the south approach sees chunk 6,1 hand over to HLOD. It sits outside the hero envelope and adds no map footprint.",
+    "cross_chunk": {
+      "boundary_axis": "x",
+      "boundary_value_m": 640.0,
+      "from_chunk": "hk026:chunk:4,1",
+      "to_chunk": "hk026:chunk:5,1",
+      "door_id": "hk026:door:wan_chai:megablock_east:south_upper",
+      "approach_door_id": "hk026:door:wan_chai:workshop_east:upper"
+    },
+    "hlod_camera": {
+      "pos": [
+        640.0,
+        1.8,
+        180.0
+      ],
+      "yaw_deg": 60.7,
+      "pitch_deg": 0.0,
+      "fov_deg": 70.0,
+      "near_chunk": "hk026:chunk:5,1",
+      "hlod_chunk": "hk026:chunk:6,1",
+      "handoff_distance_m": 130.0,
+      "distance_to_hlod_chunk_center_m": 192.3,
+      "note": "Looking east-south-east from the service-street mouth; chunk 6,1 is beyond the 130 m chunk-HLOD handoff while chunk 5,1 stays near detail."
+    }
+  },
+  "hero_control": {
+    "envelope_m": {
+      "min": [
+        -128.0,
+        0.0,
+        -128.0
+      ],
+      "max": [
+        128.0,
+        20.0,
+        128.0
+      ]
+    },
+    "slice_intersects_hero": false,
+    "note": "The hero area is a control. This slice lies at x>=592 and is never rebuilt by v0.2.7 Wave 0."
+  },
+  "blocks": [
+    {
+      "id": "hk026:block:wan_chai:r5_service_east",
+      "district": "wan_chai",
+      "chunks": [
+        "hk026:chunk:4,1",
+        "hk026:chunk:5,1"
+      ],
+      "parcel_ids": [
+        "hk026:parcel:wan_chai:megablock_east",
+        "hk026:parcel:wan_chai:workshop_east"
+      ],
+      "polygon_xz": [
+        [
+          592,
+          128
+        ],
+        [
+          688,
+          128
+        ],
+        [
+          688,
+          208
+        ],
+        [
+          592,
+          208
+        ]
+      ],
+      "hero_control": false,
+      "buildable": true,
+      "required_kinds": [
+        "carriageway",
+        "sidewalk",
+        "curb_face",
+        "threshold",
+        "service_yard",
+        "public_open_space",
+        "residual_terrain"
+      ],
+      "plot_limits": [
+        {
+          "parcel_id": "hk026:parcel:wan_chai:megablock_east",
+          "polygon_xz": [
+            [
+              600,
+              128
+            ],
+            [
+              664,
+              128
+            ],
+            [
+              664,
+              140
+            ],
+            [
+              600,
+              140
+            ]
+          ],
+          "clipped_from": [
+            [
+              600,
+              80
+            ],
+            [
+              676,
+              80
+            ],
+            [
+              676,
+              160
+            ],
+            [
+              600,
+              160
+            ]
+          ],
+          "note": "Frontage half of the district parcel, clipped north of the R5 carriageway and to the slice block."
+        },
+        {
+          "parcel_id": "hk026:parcel:wan_chai:workshop_east",
+          "polygon_xz": [
+            [
+              600,
+              164
+            ],
+            [
+              640,
+              164
+            ],
+            [
+              640,
+              196
+            ],
+            [
+              600,
+              196
+            ]
+          ],
+          "clipped_from": [
+            [
+              600,
+              164
+            ],
+            [
+              640,
+              164
+            ],
+            [
+              640,
+              196
+            ],
+            [
+              600,
+              196
+            ]
+          ],
+          "note": "District parcel is already inside the slice; no plot expansion."
+        }
+      ],
+      "aprons": [
+        {
+          "id": "hk026:apron:wan_chai:megablock_east_north",
+          "parcel_id": "hk026:parcel:wan_chai:megablock_east",
+          "polygon_xz": [
+            [
+              600,
+              136
+            ],
+            [
+              664,
+              136
+            ],
+            [
+              664,
+              140
+            ],
+            [
+              600,
+              140
+            ]
+          ],
+          "material_family": "paver_drain_edge",
+          "support_surface": "hk026:supported:sidewalk_slab_0p1",
+          "exposure": "explicit_overlay",
+          "note": "Frontage apron clipped to the megablock plot limit z<=140."
+        },
+        {
+          "id": "hk026:apron:wan_chai:workshop_east_front",
+          "parcel_id": "hk026:parcel:wan_chai:workshop_east",
+          "polygon_xz": [
+            [
+              600,
+              166
+            ],
+            [
+              640,
+              166
+            ],
+            [
+              640,
+              170
+            ],
+            [
+              600,
+              170
+            ]
+          ],
+          "material_family": "service_concrete_rough",
+          "support_surface": "hk026:supported:sidewalk_slab_0p1",
+          "exposure": "explicit_overlay",
+          "note": "Workshop service apron clipped to the workshop plot limit z>=164."
+        }
+      ]
+    }
+  ],
+  "ids": {
+    "surfaces": [
+      "hk026:surface:wan_chai:carriageway_r5_east",
+      "hk026:surface:wan_chai:carriageway_r5_west",
+      "hk026:surface:wan_chai:curb_east_vertical",
+      "hk026:surface:wan_chai:curb_north",
+      "hk026:surface:wan_chai:curb_south",
+      "hk026:surface:wan_chai:curb_west_vertical",
+      "hk026:surface:wan_chai:junction_apron_r5_service",
+      "hk026:surface:wan_chai:megablock_north_residual",
+      "hk026:surface:wan_chai:megablock_north_residual_e",
+      "hk026:surface:wan_chai:megablock_north_residual_w",
+      "hk026:surface:wan_chai:megablock_north_threshold",
+      "hk026:surface:wan_chai:residual_east",
+      "hk026:surface:wan_chai:residual_north_east",
+      "hk026:surface:wan_chai:residual_south",
+      "hk026:surface:wan_chai:residual_west_gap",
+      "hk026:surface:wan_chai:service_lane_east",
+      "hk026:surface:wan_chai:sidewalk_east_vertical",
+      "hk026:surface:wan_chai:sidewalk_north",
+      "hk026:surface:wan_chai:sidewalk_south",
+      "hk026:surface:wan_chai:sidewalk_west_vertical",
+      "hk026:surface:wan_chai:sidewalk_workshop_front",
+      "hk026:surface:wan_chai:upper_sidewalk_east",
+      "hk026:surface:wan_chai:upper_sidewalk_west",
+      "hk026:surface:wan_chai:upper_threshold_east",
+      "hk026:surface:wan_chai:valley_edge_open_space",
+      "hk026:surface:wan_chai:workshop_ground_threshold",
+      "hk026:surface:wan_chai:workshop_residual_north",
+      "hk026:surface:wan_chai:workshop_residual_se",
+      "hk026:surface:wan_chai:workshop_residual_threshold_e",
+      "hk026:surface:wan_chai:workshop_residual_threshold_w",
+      "hk026:surface:wan_chai:workshop_service_yard"
+    ],
+    "owners": [
+      "hk026:owner:d4:wan_chai_megablock_east",
+      "hk026:owner:d4:wan_chai_valley_edge",
+      "hk026:owner:d4:wan_chai_workshop_east",
+      "hk026:owner:w0:wan_chai_slice_residual",
+      "hk026:owner:w0:wan_chai_slice_street"
+    ],
+    "parcels": [
+      "hk026:parcel:wan_chai:megablock_east",
+      "hk026:parcel:wan_chai:workshop_east"
+    ],
+    "edges": [
+      "hk026:edge:R5",
+      "hk026:edge:wan_chai:service_lane_east",
+      "hk026:edge:wan_chai:valley_link"
+    ],
+    "doors": [
+      "hk026:door:wan_chai:megablock_east:north_ground",
+      "hk026:door:wan_chai:megablock_east:south_upper",
+      "hk026:door:wan_chai:workshop_east:ground",
+      "hk026:door:wan_chai:workshop_east:upper"
+    ],
+    "blocks": [
+      "hk026:block:wan_chai:r5_service_east"
+    ],
+    "exceptions": [
+      "hk026:exception:park_ray_2",
+      "hk026:exception:setback_ray_3",
+      "hk026:exception:wan_chai_ray_1",
+      "hk026:exception:waterfront_ray_1"
+    ]
+  },
+  "street_envelopes": [
+    {
+      "id": "hk026:envelope:wan_chai:r5_west_reach",
+      "polygon_xz": [
+        [
+          600,
+          144
+        ],
+        [
+          657,
+          144
+        ],
+        [
+          657,
+          153
+        ],
+        [
+          600,
+          153
+        ]
+      ],
+      "note": "Collector cross-section from north curb to south curb."
+    },
+    {
+      "id": "hk026:envelope:wan_chai:r5_south_reach",
+      "polygon_xz": [
+        [
+          649,
+          144
+        ],
+        [
+          657,
+          144
+        ],
+        [
+          657,
+          208
+        ],
+        [
+          649,
+          208
+        ]
+      ],
+      "note": "Continuing collector section around the bend."
+    },
+    {
+      "id": "hk026:envelope:wan_chai:service_street",
+      "polygon_xz": [
+        [
+          600,
+          158
+        ],
+        [
+          640,
+          158
+        ],
+        [
+          640,
+          164
+        ],
+        [
+          600,
+          164
+        ]
+      ],
+      "note": "Service-street carriageway."
+    }
+  ],
+  "owners": [
+    {
+      "id": "hk026:owner:w0:wan_chai_slice_street",
+      "role": "street",
+      "district": "wan_chai",
+      "parcels": [],
+      "chunks": [
+        "hk026:chunk:4,1",
+        "hk026:chunk:5,1"
+      ],
+      "note": "W0 street owner for the collector, sidewalks, curbs, service street and its single junction apron."
+    },
+    {
+      "id": "hk026:owner:d4:wan_chai_megablock_east",
+      "role": "parcel",
+      "district": "wan_chai",
+      "parcels": [
+        "hk026:parcel:wan_chai:megablock_east"
+      ],
+      "chunks": [
+        "hk026:chunk:4,1",
+        "hk026:chunk:5,1"
+      ],
+      "note": "East megablock parcel owner; keeps the cross-chunk upper door and both thresholds."
+    },
+    {
+      "id": "hk026:owner:d4:wan_chai_workshop_east",
+      "role": "parcel",
+      "district": "wan_chai",
+      "parcels": [
+        "hk026:parcel:wan_chai:workshop_east"
+      ],
+      "chunks": [
+        "hk026:chunk:4,1"
+      ],
+      "note": "Low workshop parcel owner with the service yard and ground threshold."
+    },
+    {
+      "id": "hk026:owner:d4:wan_chai_valley_edge",
+      "role": "open_space",
+      "district": "wan_chai",
+      "parcels": [],
+      "chunks": [
+        "hk026:chunk:4,1"
+      ],
+      "note": "Bounded valley-edge open space under exception EX-004."
+    },
+    {
+      "id": "hk026:owner:w0:wan_chai_slice_residual",
+      "role": "residual",
+      "district": "wan_chai",
+      "parcels": [],
+      "chunks": [
+        "hk026:chunk:4,1",
+        "hk026:chunk:5,1"
+      ],
+      "note": "Physically safe residual terrain outside every plot limit."
+    }
+  ],
+  "support_surfaces": [
+    {
+      "id": "hk026:supported:road_slab_0p1",
+      "kind": "road_slab",
+      "level": "ground",
+      "y_m": 0.1,
+      "note": "Road slab sampled from the R5 cross-section."
+    },
+    {
+      "id": "hk026:supported:sidewalk_slab_0p1",
+      "kind": "sidewalk_slab",
+      "level": "ground",
+      "y_m": 0.1,
+      "note": "Sidewalk slab at the street datum."
+    },
+    {
+      "id": "hk026:supported:curb_face_0p1_0p25",
+      "kind": "curb_face",
+      "level": "ground",
+      "y_m": 0.1,
+      "top_y_m": 0.25,
+      "note": "Vertical granite curb face plus gutter projection."
+    },
+    {
+      "id": "hk026:supported:service_slab_0p1",
+      "kind": "service_slab",
+      "level": "ground",
+      "y_m": 0.1,
+      "note": "Rough service concrete at the street datum."
+    },
+    {
+      "id": "hk026:supported:terrain_0p1",
+      "kind": "terrain",
+      "level": "ground",
+      "y_m": 0.1,
+      "note": "Residual terrain; collision backstop only, never a visible paving layer on street space."
+    },
+    {
+      "id": "hk026:supported:link_deck_7p0",
+      "kind": "walk_deck",
+      "level": "terrace",
+      "y_m": 7.0,
+      "note": "Frozen +7.0 m valley link deck."
+    }
+  ],
+  "material_families_ref": "surfaces/material_families.json",
+  "detail_ref": "surfaces/surfaces.json"
+}

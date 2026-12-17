@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1056" height="896" viewBox="0 0 1056 896">
+<rect width="100%" height="100%" fill="#1b1d21"/>
+<g id="grid" stroke="#2c3037" stroke-width="0.5">
+<line x1="48.0" y1="48" x2="48.0" y2="848"/><text x="50.0" y="862" fill="#606874" font-size="10">592</text>
+<line x1="148.0" y1="48" x2="148.0" y2="848"/><text x="150.0" y="862" fill="#606874" font-size="10">602</text>
+<line x1="248.0" y1="48" x2="248.0" y2="848"/><text x="250.0" y="862" fill="#606874" font-size="10">612</text>
+<line x1="348.0" y1="48" x2="348.0" y2="848"/><text x="350.0" y="862" fill="#606874" font-size="10">622</text>
+<line x1="448.0" y1="48" x2="448.0" y2="848"/><text x="450.0" y="862" fill="#606874" font-size="10">632</text>
+<line x1="548.0" y1="48" x2="548.0" y2="848"/><text x="550.0" y="862" fill="#606874" font-size="10">642</text>
+<line x1="648.0" y1="48" x2="648.0" y2="848"/><text x="650.0" y="862" fill="#606874" font-size="10">652</text>
+<line x1="748.0" y1="48" x2="748.0" y2="848"/><text x="750.0" y="862" fill="#606874" font-size="10">662</text>
+<line x1="848.0" y1="48" x2="848.0" y2="848"/><text x="850.0" y="862" fill="#606874" font-size="10">672</text>
+<line x1="948.0" y1="48" x2="948.0" y2="848"/><text x="950.0" y="862" fill="#606874" font-size="10">682</text>
+<line x1="48" y1="848.0" x2="1008" y2="848.0"/><text x="8" y="846.0" fill="#606874" font-size="10">128</text>
+<line x1="48" y1="748.0" x2="1008" y2="748.0"/><text x="8" y="746.0" fill="#606874" font-size="10">138</text>
+<line x1="48" y1="648.0" x2="1008" y2="648.0"/><text x="8" y="646.0" fill="#606874" font-size="10">148</text>
+<line x1="48" y1="548.0" x2="1008" y2="548.0"/><text x="8" y="546.0" fill="#606874" font-size="10">158</text>
+<line x1="48" y1="448.0" x2="1008" y2="448.0"/><text x="8" y="446.0" fill="#606874" font-size="10">168</text>
+<line x1="48" y1="348.0" x2="1008" y2="348.0"/><text x="8" y="346.0" fill="#606874" font-size="10">178</text>
+<line x1="48" y1="248.0" x2="1008" y2="248.0"/><text x="8" y="246.0" fill="#606874" font-size="10">188</text>
+<line x1="48" y1="148.0" x2="1008" y2="148.0"/><text x="8" y="146.0" fill="#606874" font-size="10">198</text>
+<line x1="48" y1="48.0" x2="1008" y2="48.0"/><text x="8" y="46.0" fill="#606874" font-size="10">208</text>
+</g>
+<g id="surface-carriageway" data-toggle="carriageway" fill="#3b3f46" fill-opacity="0.92" stroke="#14161a" stroke-width="0.8">
+<polygon points="618.0,688.0 688.0,688.0 688.0,48.0 618.0,48.0" data-id="hk026:surface:wan_chai:carriageway_r5_east"><title>hk026:surface:wan_chai:carriageway_r5_east</title></polygon>
+<polygon points="128.0,678.0 618.0,678.0 618.0,608.0 128.0,608.0" data-id="hk026:surface:wan_chai:carriageway_r5_west"><title>hk026:surface:wan_chai:carriageway_r5_west</title></polygon>
+<polygon points="528.0,598.0 618.0,598.0 618.0,488.0 528.0,488.0" data-id="hk026:surface:wan_chai:junction_apron_r5_service"><title>hk026:surface:wan_chai:junction_apron_r5_service</title></polygon>
+<polygon points="128.0,548.0 528.0,548.0 528.0,488.0 128.0,488.0" data-id="hk026:surface:wan_chai:service_lane_east"><title>hk026:surface:wan_chai:service_lane_east</title></polygon>
+</g>
+<g id="surface-sidewalk" data-toggle="sidewalk" fill="#c9b79a" fill-opacity="0.92" stroke="#14161a" stroke-width="0.8">
+<polygon points="698.0,688.0 728.0,688.0 728.0,48.0 698.0,48.0" data-id="hk026:surface:wan_chai:sidewalk_east_vertical"><title>hk026:surface:wan_chai:sidewalk_east_vertical</title></polygon>
+<polygon points="128.0,728.0 768.0,728.0 768.0,688.0 128.0,688.0" data-id="hk026:surface:wan_chai:sidewalk_north"><title>hk026:surface:wan_chai:sidewalk_north</title></polygon>
+<polygon points="128.0,598.0 528.0,598.0 528.0,548.0 128.0,548.0" data-id="hk026:surface:wan_chai:sidewalk_south"><title>hk026:surface:wan_chai:sidewalk_south</title></polygon>
+<polygon points="568.0,488.0 608.0,488.0 608.0,48.0 568.0,48.0" data-id="hk026:surface:wan_chai:sidewalk_west_vertical"><title>hk026:surface:wan_chai:sidewalk_west_vertical</title></polygon>
+<polygon points="128.0,488.0 528.0,488.0 528.0,468.0 128.0,468.0" data-id="hk026:surface:wan_chai:sidewalk_workshop_front"><title>hk026:surface:wan_chai:sidewalk_workshop_front</title></polygon>
+</g>
+<g id="surface-curb_face" data-toggle="curb_face" fill="#8d8478" fill-opacity="0.92" stroke="#14161a" stroke-width="0.8">
+<polygon points="688.0,688.0 698.0,688.0 698.0,48.0 688.0,48.0" data-id="hk026:surface:wan_chai:curb_east_vertical"><title>hk026:surface:wan_chai:curb_east_vertical</title></polygon>
+<polygon points="128.0,688.0 618.0,688.0 618.0,678.0 128.0,678.0" data-id="hk026:surface:wan_chai:curb_north"><title>hk026:surface:wan_chai:curb_north</title></polygon>
+<polygon points="128.0,608.0 618.0,608.0 618.0,598.0 128.0,598.0" data-id="hk026:surface:wan_chai:curb_south"><title>hk026:surface:wan_chai:curb_south</title></polygon>
+<polygon points="608.0,488.0 618.0,488.0 618.0,48.0 608.0,48.0" data-id="hk026:surface:wan_chai:curb_west_vertical"><title>hk026:surface:wan_chai:curb_west_vertical</title></polygon>
+</g>
+<g id="surface-threshold" data-toggle="threshold" fill="#b58b57" fill-opacity="0.92" stroke="#14161a" stroke-width="0.8">
+<polygon points="398.0,748.0 458.0,748.0 458.0,728.0 398.0,728.0" data-id="hk026:surface:wan_chai:megablock_north_threshold"><title>hk026:surface:wan_chai:megablock_north_threshold</title></polygon>
+<polygon points="298.0,468.0 358.0,468.0 358.0,448.0 298.0,448.0" data-id="hk026:surface:wan_chai:workshop_ground_threshold"><title>hk026:surface:wan_chai:workshop_ground_threshold</title></polygon>
+</g>
+<g id="surface-service_yard" data-toggle="service_yard" fill="#9aa08f" fill-opacity="0.92" stroke="#14161a" stroke-width="0.8">
+<polygon points="128.0,268.0 228.0,268.0 228.0,168.0 128.0,168.0" data-id="hk026:surface:wan_chai:workshop_service_yard"><title>hk026:surface:wan_chai:workshop_service_yard</title></polygon>
+</g>
+<g id="surface-public_open_space" data-toggle="public_open_space" fill="#6f9b63" fill-opacity="0.92" stroke="#14161a" stroke-width="0.8">
+<polygon points="48.0,848.0 128.0,848.0 128.0,48.0 48.0,48.0" data-id="hk026:surface:wan_chai:valley_edge_open_space"><title>hk026:surface:wan_chai:valley_edge_open_space</title></polygon>
+</g>
+<g id="surface-residual_terrain" data-toggle="residual_terrain" fill="#6f6557" fill-opacity="0.92" stroke="#14161a" stroke-width="0.8">
+<polygon points="128.0,848.0 768.0,848.0 768.0,748.0 128.0,748.0" data-id="hk026:surface:wan_chai:megablock_north_residual"><title>hk026:surface:wan_chai:megablock_north_residual</title></polygon>
+<polygon points="458.0,748.0 768.0,748.0 768.0,728.0 458.0,728.0" data-id="hk026:surface:wan_chai:megablock_north_residual_e"><title>hk026:surface:wan_chai:megablock_north_residual_e</title></polygon>
+<polygon points="128.0,748.0 398.0,748.0 398.0,728.0 128.0,728.0" data-id="hk026:surface:wan_chai:megablock_north_residual_w"><title>hk026:surface:wan_chai:megablock_north_residual_w</title></polygon>
+<polygon points="728.0,688.0 1008.0,688.0 1008.0,48.0 728.0,48.0" data-id="hk026:surface:wan_chai:residual_east"><title>hk026:surface:wan_chai:residual_east</title></polygon>
+<polygon points="768.0,848.0 1008.0,848.0 1008.0,688.0 768.0,688.0" data-id="hk026:surface:wan_chai:residual_north_east"><title>hk026:surface:wan_chai:residual_north_east</title></polygon>
+<polygon points="128.0,168.0 528.0,168.0 528.0,48.0 128.0,48.0" data-id="hk026:surface:wan_chai:residual_south"><title>hk026:surface:wan_chai:residual_south</title></polygon>
+<polygon points="528.0,488.0 568.0,488.0 568.0,48.0 528.0,48.0" data-id="hk026:surface:wan_chai:residual_west_gap"><title>hk026:surface:wan_chai:residual_west_gap</title></polygon>
+<polygon points="128.0,448.0 528.0,448.0 528.0,268.0 128.0,268.0" data-id="hk026:surface:wan_chai:workshop_residual_north"><title>hk026:surface:wan_chai:workshop_residual_north</title></polygon>
+<polygon points="228.0,268.0 528.0,268.0 528.0,168.0 228.0,168.0" data-id="hk026:surface:wan_chai:workshop_residual_se"><title>hk026:surface:wan_chai:workshop_residual_se</title></polygon>
+<polygon points="358.0,468.0 528.0,468.0 528.0,448.0 358.0,448.0" data-id="hk026:surface:wan_chai:workshop_residual_threshold_e"><title>hk026:surface:wan_chai:workshop_residual_threshold_e</title></polygon>
+<polygon points="128.0,468.0 298.0,468.0 298.0,448.0 128.0,448.0" data-id="hk026:surface:wan_chai:workshop_residual_threshold_w"><title>hk026:surface:wan_chai:workshop_residual_threshold_w</title></polygon>
+</g>
+<g id="upper-terrace" fill="none" stroke="#e0c36a" stroke-width="2" stroke-dasharray="4 3">
+<polygon points="608.0,528.0 688.0,528.0 688.0,488.0 608.0,488.0" data-id="hk026:surface:wan_chai:upper_sidewalk_east"><title>hk026:surface:wan_chai:upper_sidewalk_east</title></polygon>
+<polygon points="328.0,528.0 588.0,528.0 588.0,488.0 328.0,488.0" data-id="hk026:surface:wan_chai:upper_sidewalk_west"><title>hk026:surface:wan_chai:upper_sidewalk_west</title></polygon>
+<polygon points="588.0,528.0 608.0,528.0 608.0,488.0 588.0,488.0" data-id="hk026:surface:wan_chai:upper_threshold_east"><title>hk026:surface:wan_chai:upper_threshold_east</title></polygon>
+</g>
+<g id="chunk-seam"><line x1="528.0" y1="48" x2="528.0" y2="848" stroke="#e05f5f" stroke-width="2" stroke-dasharray="8 4"/><text x="534.0" y="64" fill="#e05f5f" font-size="12">chunk seam x=640 | 4,1 | 5,1</text></g>
+<g id="doors" fill="#111" stroke="#f2e9d8" stroke-width="1.5">
+<circle cx="428.0" cy="728.0" r="5"><title>hk026:door:wan_chai:megablock_east:north_ground</title></circle>
+<circle cx="608.0" cy="528.0" r="5"><title>hk026:door:wan_chai:megablock_east:south_upper</title></circle>
+<circle cx="328.0" cy="468.0" r="5"><title>hk026:door:wan_chai:workshop_east:ground</title></circle>
+<circle cx="328.0" cy="488.0" r="5"><title>hk026:door:wan_chai:workshop_east:upper</title></circle>
+</g>
+<g id="junction"><polygon points="528.0,598.0 618.0,598.0 618.0,488.0 528.0,488.0" fill="none" stroke="#7fd1ff" stroke-width="2.5"><title>hk026:apron:wan_chai:r5_service_junction</title></polygon></g>
+<g id="hlod-camera"><circle cx="528.0" cy="328.0" r="6" fill="#7fd1ff"/><line x1="528.0" y1="328.0" x2="1808.0" y2="328.0" stroke="#7fd1ff" stroke-width="1.5" stroke-dasharray="3 3"/><text x="538.0" y="320.0" fill="#7fd1ff" font-size="11">HLOD camera 130 m handoff</text></g>
+<g id="legend" font-size="11" fill="#d8dde5">
+<rect x="818" y="48" width="12" height="12" fill="#3b3f46"/><text x="836" y="58">carriageway</text>
+<rect x="818" y="65" width="12" height="12" fill="#c9b79a"/><text x="836" y="75">sidewalk</text>
+<rect x="818" y="82" width="12" height="12" fill="#8d8478"/><text x="836" y="92">curb_face</text>
+<rect x="818" y="99" width="12" height="12" fill="#b58b57"/><text x="836" y="109">threshold</text>
+<rect x="818" y="116" width="12" height="12" fill="#9aa08f"/><text x="836" y="126">service_yard</text>
+<rect x="818" y="133" width="12" height="12" fill="#6f9b63"/><text x="836" y="143">public_open_space</text>
+<rect x="818" y="150" width="12" height="12" fill="#6f6557"/><text x="836" y="160">residual_terrain</text>
+</g>
+<text x="48" y="30" fill="#f2e9d8" font-size="16">GTCSA v0.2.7 W0 A1 — Wan Chai R5/service slice surface ownership</text>
+<text x="48" y="46" fill="#9aa3af" font-size="11">block hk026:block:wan_chai:r5_service_east | 31 surfaces | 7 kinds | 1 junction apron | cross-chunk door x=640</text>
+</svg>

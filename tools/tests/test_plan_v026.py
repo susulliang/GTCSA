@@ -21,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TOOLS = ROOT / "tools"
 PLAN = ROOT / "assets" / "maps" / "hk_downtown" / "plan_v026"
+SURFACES = PLAN / "surfaces"
 MAP = ROOT / "assets" / "maps" / "hk_downtown"
 VECTORS = ROOT / "captures" / "v026" / "plan"
 FIXTURE = TOOLS / "fixtures" / "plan_v026" / "sample_plan.json"
@@ -38,6 +39,13 @@ def load(path: Path):
 def copy_plan(dst: Path):
     for name in ("schema.json", "spines.json", "ports.json"):
         shutil.copy2(PLAN / name, dst / name)
+    (dst / "surfaces").mkdir(exist_ok=True)
+    for name in ("index.json", "surfaces.json", "exceptions.json", "material_families.json"):
+        shutil.copy2(SURFACES / name, dst / "surfaces" / name)
+    for district in sorted((PLAN / "districts").iterdir()):
+        target = dst / "districts" / district.name
+        target.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(district / "district.json", target / "district.json")
 
 
 def copy_plan_with_districts(dst: Path):
@@ -232,7 +240,7 @@ class PlanDocumentsTests(unittest.TestCase):
     def test_no_reference_or_binary_content_is_embedded(self):
         for path in PLAN.iterdir():
             if path.is_dir():
-                self.assertEqual(path.name, "districts", path.name)
+                self.assertIn(path.name, ("districts", "surfaces"), path.name)
                 continue
             self.assertIn(path.suffix, (".json",), path.name)
             self.assertNotIn(path.suffix, (".png", ".tiff", ".jpg"))
@@ -240,6 +248,39 @@ class PlanDocumentsTests(unittest.TestCase):
             text = path.read_text(encoding="utf-8")
             self.assertNotIn("data:image", text)
             self.assertNotIn("iVBORw0KGgo", text)
+
+    def test_surface_slice_has_all_seven_kinds_outside_the_hero_control(self):
+        index = load(SURFACES / "index.json")
+        detail = load(SURFACES / "surfaces.json")
+        self.assertEqual(index["contract_revision"], 3)
+        self.assertEqual(index["slice"]["id"], "hk026:slice:wan_chai:r5_service_east")
+        self.assertFalse(index["hero_control"]["slice_intersects_hero"])
+        block = index["blocks"][0]
+        self.assertFalse(block["hero_control"])
+        kinds = {s["kind"] for s in detail["surfaces"] if s["level"] == "ground"}
+        self.assertEqual(kinds, set(block["required_kinds"]))
+        self.assertEqual(len(kinds), 7)
+        self.assertEqual(index["slice"]["cross_chunk"]["boundary_value_m"], 640.0)
+        self.assertEqual(index["slice"]["cross_chunk"]["to_chunk"], "hk026:chunk:5,1")
+
+    def test_published_surface_id_registry_matches_the_records(self):
+        index = load(SURFACES / "index.json")
+        detail = load(SURFACES / "surfaces.json")
+        self.assertEqual(index["ids"], detail["ids"])
+        self.assertEqual(index["ids"]["surfaces"], sorted(s["id"] for s in detail["surfaces"]))
+        self.assertEqual(index["ids"]["doors"], sorted(d["id"] for d in detail["doors"]))
+        self.assertEqual(index["ids"]["edges"], sorted(e["id"] for e in detail["edges"]))
+        self.assertEqual(index["ids"]["blocks"], sorted(b["id"] for b in index["blocks"]))
+        self.assertEqual(len(index["ids"]["surfaces"]), len(set(index["ids"]["surfaces"])))
+
+    def test_material_family_mapping_is_consumable_by_other_lanes(self):
+        materials = load(SURFACES / "material_families.json")
+        self.assertEqual(len(materials["families"]), 9)
+        self.assertEqual(set(materials["kind_to_family"]), set(load(PLAN / "schema.json")["enums"]["surface_ownership_kind"]))
+        for kind, family in materials["kind_to_family"].items():
+            self.assertIn(family, materials["families"], kind)
+            self.assertIn("physical_repeat_m", materials["families"][family], family)
+            self.assertIn("provenance", materials["families"][family], family)
 
     def test_schema_invariant_ids_have_implementations(self):
         source = (TOOLS / "validate_plan_v026.py").read_text(encoding="utf-8")
@@ -497,28 +538,94 @@ class WriteSetTests(PlanMutationMixin, unittest.TestCase):
 
     def test_file_directly_under_the_district_root_fails(self):
         root = self.temp / "districts"
-        root.mkdir()
+        root.mkdir(exist_ok=True)
         (root / "district_index.json").write_text("{}\n", encoding="utf-8")
         self.assert_fails("INV-025")
 
     def test_unknown_district_directory_fails(self):
         district = self.temp / "districts" / "kowloon"
-        district.mkdir(parents=True)
+        district.mkdir(parents=True, exist_ok=True)
         (district / "district.json").write_text("{}\n", encoding="utf-8")
         self.assert_fails("INV-025")
 
     def test_unexpected_file_type_inside_a_district_fails(self):
         district = self.temp / "districts" / "central"
-        district.mkdir(parents=True)
+        district.mkdir(parents=True, exist_ok=True)
         (district / "district.json").write_text("{}\n", encoding="utf-8")
         (district / "build.zip").write_text("archive\n", encoding="utf-8")
         self.assert_fails("INV-025")
 
     def test_district_directory_without_payload_fails(self):
         district = self.temp / "districts" / "central"
-        district.mkdir(parents=True)
+        district.mkdir(parents=True, exist_ok=True)
+        (district / "district.json").unlink(missing_ok=True)
         (district / "REPORT.md").write_text("# central\n", encoding="utf-8")
         self.assert_fails("INV-025")
+
+
+class SurfaceOwnershipRuleTests(unittest.TestCase):
+    """INV-035..039 must reject each surface-ownership failure the plan names."""
+
+    def setUp(self):
+        self.temp = Path(tempfile.mkdtemp(prefix="plan-v027-surfaces-"))
+        copy_plan(self.temp)
+        self.index = load(self.temp / "surfaces" / "index.json")
+        self.detail = load(self.temp / "surfaces" / "surfaces.json")
+        self.exceptions = load(self.temp / "surfaces" / "exceptions.json")
+        self.materials = load(self.temp / "surfaces" / "material_families.json")
+
+    def tearDown(self):
+        shutil.rmtree(self.temp, ignore_errors=True)
+
+    def write(self):
+        for name, doc in (("index.json", self.index), ("surfaces.json", self.detail),
+                          ("exceptions.json", self.exceptions), ("material_families.json", self.materials)):
+            (self.temp / "surfaces" / name).write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+
+    def assert_fails(self, invariant):
+        self.write()
+        result = run("validate_plan_v026.py", "--plan-dir", str(self.temp), "--json")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        payload = json.loads(result.stdout)
+        self.assertIn(invariant, {row["invariant"] for row in payload["errors"]}, payload["errors"])
+
+    def surface(self, surface_id):
+        return next(s for s in self.detail["surfaces"] if s["id"] == surface_id)
+
+    def test_uncovered_street_space_fails(self):
+        self.detail["surfaces"] = [s for s in self.detail["surfaces"]
+                                   if s["id"] != "hk026:surface:wan_chai:carriageway_r5_west"]
+        self.assert_fails("INV-035")
+
+    def test_two_exposed_owners_in_one_cell_at_one_level_fails(self):
+        probe = json.loads(json.dumps(self.surface("hk026:surface:wan_chai:sidewalk_south")))
+        probe["id"] = "hk026:surface:wan_chai:overlap_probe"
+        probe["owner_id"] = "hk026:owner:d4:wan_chai_megablock_east"
+        self.detail["surfaces"].append(probe)
+        self.assert_fails("INV-036")
+
+    def test_threshold_not_joined_to_a_sidewalk_fails(self):
+        row = next(t for t in self.detail["thresholds"]
+                   if t["id"] == "hk026:threshold:wan_chai:workshop_ground")
+        row["joins_sidewalk"] = "hk026:surface:wan_chai:carriageway_r5_west"
+        self.assert_fails("INV-037")
+
+    def test_apron_beyond_its_plot_limit_fails(self):
+        apron = self.index["blocks"][0]["aprons"][0]
+        apron["polygon_xz"] = [[600, 136], [664, 136], [664, 150], [600, 150]]
+        self.assert_fails("INV-038")
+
+    def test_exception_without_a_reviewer_fails(self):
+        self.exceptions["exceptions"][0].pop("reviewer", None)
+        self.assert_fails("INV-039")
+
+    def test_exception_site_must_be_real(self):
+        self.exceptions["exceptions"][0]["site"] = "hk026:parcel:not_a_real_place"
+        self.assert_fails("INV-039")
+
+    def test_hlod_context_must_reuse_the_source_polygon(self):
+        self.detail["hlod_context"][0]["polygon_xz"] = [[0, 0], [1, 0], [1, 1], [0, 1]]
+        self.assert_fails("INV-035")
 
 
 class ExporterTests(unittest.TestCase):

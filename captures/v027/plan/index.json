@@ -1,0 +1,22 @@
+{
+  "doc": "v027_plan_captures",
+  "slice": "hk026:slice:wan_chai:r5_service_east",
+  "generated_by": "Game Planner (W0 A1, v0.2.7 Wave 0)",
+  "files": [
+    {
+      "path": "slice-wan-chai.svg",
+      "bytes": 11398,
+      "sha256": "52a21e8bd308c7180c9871c320d3da4aed69085400c4ad1c5e6752a84716d00e"
+    },
+    {
+      "path": "ids.json",
+      "bytes": 9405,
+      "sha256": "e6528045730c1dde759c188d2abd2d509eef838b61010945a56822a7ab9ea0b6"
+    },
+    {
+      "path": "validator-output.txt",
+      "bytes": 2438,
+      "sha256": "60eb273e0ea1cd764212ab3ee6c85d679b3e53ae2494fe44463b0fed040861b4"
+    }
+  ]
+}
