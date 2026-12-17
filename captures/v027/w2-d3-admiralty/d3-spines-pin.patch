@@ -1,0 +1,237 @@
+From 7d326b348b0f4f28871c6f8a14b4c608ac17afe3 Mon Sep 17 00:00:00 2001
+From: Level Designer <level-designer@gtcsa.local>
+Date: Fri, 18 Dec 2026 01:18:29 +0800
+Subject: [PATCH] Re-pin D3 integrity checks to the W0 regenerated fixture
+
+---
+ .../plan_v026/districts/admiralty/REPORT.md   | 25 ++++++++++++-------
+ .../districts/admiralty/district.json         | 15 ++++++++---
+ .../plan_v026/districts/admiralty/verify.py   | 15 +++++++++++
+ assets/maps/hk_downtown/plan_v026/spines.json |  5 ++--
+ captures/v026/plan/index.json                 |  2 +-
+ captures/v027/w2-d3-admiralty/metrics.json    | 13 ++++++++--
+ .../v027/w2-d3-admiralty/verify_output.txt    |  5 ++--
+ 7 files changed, 61 insertions(+), 19 deletions(-)
+
+diff --git a/assets/maps/hk_downtown/plan_v026/districts/admiralty/REPORT.md b/assets/maps/hk_downtown/plan_v026/districts/admiralty/REPORT.md
+index 9c7c0c2..95d135d 100644
+--- a/assets/maps/hk_downtown/plan_v026/districts/admiralty/REPORT.md
++++ b/assets/maps/hk_downtown/plan_v026/districts/admiralty/REPORT.md
+@@ -276,7 +276,7 @@ stations in section 7 (`d3_u1_drive`) at 14.1 m.
+ 
+ ## 12. Local verification
+ 
+-`python3 verify.py` runs **593 checks, 0 failed**. The original 205 v0.2.6 checks still pass;
++`python3 verify.py` runs **594 checks, 0 failed**. The original 205 v0.2.6 checks still pass;
+ the v0.2.7 additions assert:
+ 
+ - every one of the 8 chunks and 5 authored parcels has a compliance row against
+@@ -329,8 +329,9 @@ Full output: [verify_output.txt](../../../../../../captures/v026/admiralty/verif
+ 
+ ## 14. Bundle
+ 
+-v0.2.7 Wave 2 handoff: a thin bundle is created at the final branch HEAD with prerequisite
+-`f3c4ca411d1c57b20c4eefe9045d1708f21e6ea3`. The bundle, its SHA-256 and the
++v0.2.7 Wave 2 handoff: an incremental bundle is created at the final branch HEAD with
++prerequisite `879301387204e762e3daa333465e135b5d6664b7` (the published D3 branch head); it
++carries the W0 metadata re-pin `ca736d8` and the verifier re-pin `dc63414`. The bundle, its SHA-256 and the
+ `git bundle verify` output are handoff artifacts in `captures/v027/w2-d3-admiralty/`
+ (`v027-w2-d3-admiralty.bundle`, `bundle.sha256`, `bundle-verify.txt`); they are not committed
+ so the bundle cannot contain a hash of itself. The v0.2.6 W3 bundle (prerequisite
+@@ -425,11 +426,17 @@ Canonical JSON SHA-256 of the frozen `spines.json` records:
+ | `hk026:edge:u1_ramp_west` | `fcca3a4623ca3eb741805dc6188107f74587942448c5c033facd8c6234d3f827` | ramp | 0.10 -> 14.10 | vehicle |
+ | `hk026:edge:u1_ramp_east` | `cd4ec6bc5b7be0da664d3babd978ecbaabc999e58948a22d91061e966c868921` | ramp | 14.10 -> 0.10 | vehicle |
+ 
+-Whole-file `spines.json` SHA-256 is
+-`acaf1c90a18690c368721fc20abe10dd90dd472719d91701a8e3e8f6ad3f2390`; no spine, port,
+-surface or level value is edited. The 6.35 m (P1 over x1_freight), 5.80 m (U1 over P1) and
+-12.80 m (U1 over x1_freight) clearances still recompute. The four level edges above are the
+-only level changes; D3's walk and drive paths use them and nothing else.
++Whole-file `spines.json` SHA-256 is now
++`30039b08bf988de95a534d7ca79b18b8be9df4a0f9dfaa26e5cca756b83e9dd1` (was
++`acaf1c90a18690c368721fc20abe10dd90dd472719d91701a8e3e8f6ad3f2390`). W0 commit
++`3ff0a1d` is metadata only: it re-pins `as_built` fixture SHA-256
++`afff9b02…a9f01`, 1,274,842 bytes and digest `260db3be87213efb`, plus the derived
++`captures/v026/plan/index.json`. No spine, port, crossing or station value moved. The eight
++record digests in the table above are hard-coded in `verify.py` as `FROZEN_GEOMETRY`; the
++new check fails if any of them changes, even if the pinned whole-file hash is regenerated.
++The 6.35 m (P1 over x1_freight), 5.80 m (U1 over P1) and 12.80 m (U1 over x1_freight)
++clearances still recompute. The four level edges above are the only level changes; D3's walk
++and drive paths use them and nothing else.
+ 
+ ### 16.5 Before / after metrics
+ 
+@@ -479,7 +486,7 @@ the only level-changing legs are the two frozen stairs. The deck-aware recomputa
+ ```sh
+ python3 tools/validate_plan_v026.py          # result OK, one pre-existing grade-break warning
+ python3 tools/export_plan_v026.py --check    # 11 vectors byte-identical
+-python3 verify.py                            # 593 checks, 0 failed
++python3 verify.py                            # 594 checks, 0 failed
+ ```
+ 
+ No `gate_release`, tag, engine run or GPU capture is produced. `verify.py` output is stored
+diff --git a/assets/maps/hk_downtown/plan_v026/districts/admiralty/district.json b/assets/maps/hk_downtown/plan_v026/districts/admiralty/district.json
+index 52d1cc8..bb87c04 100644
+--- a/assets/maps/hk_downtown/plan_v026/districts/admiralty/district.json
++++ b/assets/maps/hk_downtown/plan_v026/districts/admiralty/district.json
+@@ -1438,12 +1438,13 @@
+  },
+  "validation": {
+   "script": "verify.py",
+-  "checks": 593,
++  "checks": 594,
+   "result": "pass",
+   "failed": [],
+   "wave": "v0.2.7 Wave 2",
+   "command": "python3 verify.py",
+-  "base_commit": "f3c4ca411d1c57b20c4eefe9045d1708f21e6ea3"
++  "base_commit": "f3c4ca411d1c57b20c4eefe9045d1708f21e6ea3",
++  "spines_sha256": "30039b08bf988de95a534d7ca79b18b8be9df4a0f9dfaa26e5cca756b83e9dd1"
+  },
+  "x1": {
+   "crossing_id": "hk026:crossing:X1",
+@@ -4408,7 +4409,7 @@
+    }
+   },
+   "x1_freeze": {
+-   "spines_sha256": "acaf1c90a18690c368721fc20abe10dd90dd472719d91701a8e3e8f6ad3f2390",
++   "spines_sha256": "30039b08bf988de95a534d7ca79b18b8be9df4a0f9dfaa26e5cca756b83e9dd1",
+    "crossing_sha256": "24666a9d437073dbecc2c950447cc0565ef8d90e87e4fb512369c07415db8d7c",
+    "supports": [
+     {
+@@ -4494,6 +4495,14 @@
+     "u1_over_p1_clear_m": 5.8,
+     "u1_over_freight_clear_m": 12.8,
+     "no_implicit_turn": true
++   },
++   "repin": {
++    "w0_commit": "3ff0a1d88b5584e0224db6a005fcaf17011cc4bd",
++    "reason": "W0 re-pinned as_built fixture sha/bytes/digest; no spine, port, crossing or station value moved.",
++    "previous_spines_sha256": "acaf1c90a18690c368721fc20abe10dd90dd472719d91701a8e3e8f6ad3f2390",
++    "fixture_sha256": "afff9b0221f0cc32e2784702678ceb70e1eeedc8ba5dec6cfa0a79ba513a9f01",
++    "fixture_bytes": 1274842,
++    "frozen_record_digests_unchanged": true
+    }
+   },
+   "generator_blockers": [
+diff --git a/assets/maps/hk_downtown/plan_v026/districts/admiralty/verify.py b/assets/maps/hk_downtown/plan_v026/districts/admiralty/verify.py
+index bf1fd57..19f1776 100644
+--- a/assets/maps/hk_downtown/plan_v026/districts/admiralty/verify.py
++++ b/assets/maps/hk_downtown/plan_v026/districts/admiralty/verify.py
+@@ -980,6 +980,21 @@ check('deck-aware wrong-level samples are zero',
+ 
+ # X1 freeze proof: every frozen record hash and the three supports.
+ fz = V['x1_freeze']
++FROZEN_GEOMETRY = {
++    'hk026:crossing:X1': '24666a9d437073dbecc2c950447cc0565ef8d90e87e4fb512369c07415db8d7c',
++    'hk026:edge:x1_freight': '385d78d153aed4ab959df8281dc06f861b3fbe1d725cde841f2fc50f3062a100',
++    'hk026:edge:P1': '73b63859c01497e9e1cb315016993fb62155608aa60ccbe6e5a16746cab03146',
++    'hk026:edge:U1': 'd66db26229cceb58856f95517ab81dccec3bb39a4d3719ccf521737eefba7c0a',
++    'hk026:edge:p1_stair_west': 'a66789af77eb09730c1559af2c05293d4b5c107da90ced0b8d798a954b2009c0',
++    'hk026:edge:p1_stair_east': '7b9a4738dd608642f14c51584feb9d11325adeb05afb878b5229f1cba2bcbe55',
++    'hk026:edge:u1_ramp_west': 'fcca3a4623ca3eb741805dc6188107f74587942448c5c033facd8c6234d3f827',
++    'hk026:edge:u1_ramp_east': 'cd4ec6bc5b7be0da664d3babd978ecbaabc999e58948a22d91061e966c868921',
++}
++stored_geometry = {'hk026:crossing:X1': fz['crossing_sha256']}
++stored_geometry.update({s['edge_id']: s['sha256'] for s in fz['supports']})
++stored_geometry.update({s['edge_id']: s['sha256'] for s in fz['level_edges']})
++check('X1 geometry digests are unchanged across the W0 re-pin',
++      stored_geometry == FROZEN_GEOMETRY, '8 of 8 frozen records')
+ x1_rec = next(c for c in S['crossings'] if c['id'] == 'hk026:crossing:X1')
+ check('X1 freeze proof hashes the frozen crossing', fz['crossing_sha256'] == canon_sha(x1_rec))
+ check('X1 freeze proof hashes the whole frozen spines file', fz['spines_sha256'] == file_sha(os.path.join(PLAN, 'spines.json')))
+diff --git a/assets/maps/hk_downtown/plan_v026/spines.json b/assets/maps/hk_downtown/plan_v026/spines.json
+index 98715c9..1ffb2e2 100644
+--- a/assets/maps/hk_downtown/plan_v026/spines.json
++++ b/assets/maps/hk_downtown/plan_v026/spines.json
+@@ -775,10 +775,11 @@
+       },
+       {
+         "path": "assets/maps/hk_downtown/v024_world_fixture.json",
+-        "sha256": "08879ac46592706a616a9d12fd3225c62afc64e99824030ddabbbe403dcf4341",
++        "sha256": "afff9b0221f0cc32e2784702678ceb70e1eeedc8ba5dec6cfa0a79ba513a9f01",
++        "bytes": 1274842,
+         "schema_version": 1,
+         "counts": {
+-          "digest": "d7bfce570a788960",
++          "digest": "260db3be87213efb",
+           "ledger": 404,
+           "lots": 219,
+           "sockets": 10,
+diff --git a/captures/v026/plan/index.json b/captures/v026/plan/index.json
+index 44f1068..38351d8 100644
+--- a/captures/v026/plan/index.json
++++ b/captures/v026/plan/index.json
+@@ -77,6 +77,6 @@
+     "assets/maps/hk_downtown/building_lots.json": "307c9ba6cee19c1813b14c0bc43c84ab33ee69916f7410801f471e803edd05bd",
+     "assets/maps/hk_downtown/metamap.json": "b61154a517bbdcf827f0e0f187bc2b6bf5fc1d59d06eb298a589e2e28bde88fc",
+     "assets/maps/hk_downtown/plan_v026/ports.json": "4756a7d17375dd8f6918e55de73040dc350655d8c5b0c17e51db6ea8fad11306",
+-    "assets/maps/hk_downtown/plan_v026/spines.json": "acaf1c90a18690c368721fc20abe10dd90dd472719d91701a8e3e8f6ad3f2390"
++    "assets/maps/hk_downtown/plan_v026/spines.json": "30039b08bf988de95a534d7ca79b18b8be9df4a0f9dfaa26e5cca756b83e9dd1"
+   }
+ }
+diff --git a/captures/v027/w2-d3-admiralty/metrics.json b/captures/v027/w2-d3-admiralty/metrics.json
+index c18f14a..a496bae 100644
+--- a/captures/v027/w2-d3-admiralty/metrics.json
++++ b/captures/v027/w2-d3-admiralty/metrics.json
+@@ -322,11 +322,12 @@
+  "schema": "gtcsa/v027-w2-d3-admiralty-compliance/1",
+  "validation": {
+   "base_commit": "f3c4ca411d1c57b20c4eefe9045d1708f21e6ea3",
+-  "checks": 593,
++  "checks": 594,
+   "command": "python3 verify.py",
+   "failed": [],
+   "result": "pass",
+   "script": "verify.py",
++  "spines_sha256": "30039b08bf988de95a534d7ca79b18b8be9df4a0f9dfaa26e5cca756b83e9dd1",
+   "wave": "v0.2.7 Wave 2"
+  },
+  "walk_audit": {
+@@ -430,7 +431,15 @@
+     ]
+    }
+   ],
+-  "spines_sha256": "acaf1c90a18690c368721fc20abe10dd90dd472719d91701a8e3e8f6ad3f2390",
++  "repin": {
++   "fixture_bytes": 1274842,
++   "fixture_sha256": "afff9b0221f0cc32e2784702678ceb70e1eeedc8ba5dec6cfa0a79ba513a9f01",
++   "frozen_record_digests_unchanged": true,
++   "previous_spines_sha256": "acaf1c90a18690c368721fc20abe10dd90dd472719d91701a8e3e8f6ad3f2390",
++   "reason": "W0 re-pinned as_built fixture sha/bytes/digest; no spine, port, crossing or station value moved.",
++   "w0_commit": "3ff0a1d88b5584e0224db6a005fcaf17011cc4bd"
++  },
++  "spines_sha256": "30039b08bf988de95a534d7ca79b18b8be9df4a0f9dfaa26e5cca756b83e9dd1",
+   "supports": [
+    {
+     "edge_id": "hk026:edge:x1_freight",
+diff --git a/captures/v027/w2-d3-admiralty/verify_output.txt b/captures/v027/w2-d3-admiralty/verify_output.txt
+index 718259d..8ebdafb 100644
+--- a/captures/v027/w2-d3-admiralty/verify_output.txt
++++ b/captures/v027/w2-d3-admiralty/verify_output.txt
+@@ -191,7 +191,7 @@ PASS  precision capture present precision_walkthrough.png
+ PASS  precision capture present precision_signs_on.png
+ PASS  precision capture present precision_signs_off.png
+ PASS  route replay present
+-PASS  route replay has the walk and drive routes :: {'d3_x1_walk_loop', 'd3_u1_drive'}
++PASS  route replay has the walk and drive routes :: {'d3_u1_drive', 'd3_x1_walk_loop'}
+ PASS  route replay walk crosses the +7.1 m level change
+ PASS  route replay drive stays at +14.1 m
+ PASS  route replay recomputes distances :: 0.0000 m
+@@ -576,6 +576,7 @@ PASS  walk leg names a deck and surface d3_u1_drive/9
+ PASS  same-deck walk leg has no level change d3_u1_drive/9
+ PASS  walk leg edge level matches its deck d3_u1_drive/9
+ PASS  deck-aware wrong-level samples are zero :: 0
++PASS  X1 geometry digests are unchanged across the W0 re-pin :: 8 of 8 frozen records
+ PASS  X1 freeze proof hashes the frozen crossing
+ PASS  X1 freeze proof hashes the whole frozen spines file
+ PASS  X1 support is unchanged x1_freight
+@@ -592,4 +593,4 @@ PASS  v027 frontage metrics match the audit
+ PASS  v027 silhouette metric keeps 5 -> 10
+ PASS  all 8 chunks audited and 27 same-level sockets declared
+ 
+-admiralty: 593 checks, 0 failed
++admiralty: 594 checks, 0 failed
+-- 
+2.47.3
+
