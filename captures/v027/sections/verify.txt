@@ -1,23 +1,22 @@
 # v0.2.7 W1 C2 — verify output
 # branch: v027/w1-sections
 # base: 830bbbb351c20d8fcb7980cbb9f5c5f9248f7c06
-# commit: bbb57d4bfb3bbf731b3b30f1fec20fe61d0dea17
+# head: f98c5d88ebfb2553d8c5630045fa47e30317fe0d
 # host: Linux 6.18.5 x86_64 / rustc 1.100.1
 
 $ cargo fmt --all -- --check
 fmt: OK
 
 $ cargo check -p GTCSA --all-targets
-[1m[92m    Checking[0m GTCSA v0.2.6 (/workspace/GTCSA-5wivgpx5/crates/GTCSA)
-[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 1m 07s
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 29.21s
 
 $ cargo test -p GTCSA v027_section_tests
 test city_chunks::street_net::v027_section_tests::false_cross_deck_turn_is_rejected ... ok
 test city_chunks::street_net::v027_section_tests::crossing_is_a_complete_supported_walk_not_an_xz_intersection ... ok
 test city_chunks::street_net::v027_section_tests::minimap_and_routing_are_exported_from_the_same_sampled_run ... ok
 test city_chunks::street_net::v027_section_tests::junction_apron_is_triangulated_exactly_once ... ok
-test city_chunks::street_net::v027_section_tests::same_level_walks_are_suppressed_and_cross_level_walks_survive ... ok
 test city_chunks::street_net::v027_section_tests::slice_contract_has_one_owner_per_same_level_cell_and_one_apron ... ok
+test city_chunks::street_net::v027_section_tests::same_level_walks_are_suppressed_and_cross_level_walks_survive ... ok
 test city_chunks::street_net::v027_section_tests::lane_centres_sit_on_the_supported_carriageway ... ok
 test city_chunks::street_net::v027_section_tests::qa_geometry_exports_one_sampled_run ... ok
 test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 632 filtered out; finished in 0.01s
@@ -28,21 +27,24 @@ $ cargo test -p GTCSA slice_far_ground_and_apron_no_longer_occlude_the_street
 test city_chunks::archetypes::tests::slice_far_ground_and_apron_no_longer_occlude_the_street ... ok
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 639 filtered out; finished in 0.01s
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-
-$ cargo test -p GTCSA city_chunks::street_net
-test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 621 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
 
 $ cargo test -p GTCSA chunk_coverage_is_sixty_chunks
 test city_chunks::tests::chunk_coverage_is_sixty_chunks_with_no_gaps ... ok
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 639 filtered out; finished in 4.06s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 639 filtered out; finished in 4.05s
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
 
 $ cargo test -p GTCSA generated_road
 test city_chunks::tests::generated_road_meshes_regenerate_identically ... ok
 test city_chunks::tests::generated_roads_keep_the_street_draw_budget ... ok
 test city_chunks::tests::generated_road_meshes_cover_every_minimap_only_lane_segment ... ok
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 637 filtered out; finished in 4.31s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 637 filtered out; finished in 4.27s
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
+
+$ cargo test -p GTCSA city_chunks::street_net
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 621 filtered out; finished in 0.01s
 
 $ git apply --check captures/v027/sections/w0-generated-road-meshes.patch
 w0 patch: applies cleanly to 830bbbb
