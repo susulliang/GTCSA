@@ -203,3 +203,29 @@ tools/gate_wave.sh                               # FAIL (format + scoped compile
 
 The overlay replay is blocked at the same compile step; `f9a3d5f` is `3ba3a81` + a clean merge of `8760a70` and was
 used only to confirm the overlay lane does not repair the build.
+
+## 8. Re-audit attempt after the accepted NO-GO — prerequisites still absent (2026-12-17 14:40–14:57 +0800)
+
+The re-audit scope agreed after the NO-GO was accepted is conditional on three deliveries: published branch
+`v027/w1-integration-2`, its bundle on the shared disk, and Rendering's deterministic export of the slice's generated
+surfaces / aprons / door chains / section stations. **None had arrived** when this recheck ran, so nothing was
+re-measured and no verdict clause changed.
+
+| prerequisite | where checked | result |
+|---|---|---|
+| `refs/heads/v027/w1-integration-2` | `git ls-remote origin` (15 polls, 14:40 → 14:57) | **absent** — the only integration ref is still `v027/w1-integration` = `3ba3a81` |
+| integration-2 bundle | `/trae/shared/agv2_*/` scan (all 11 agent scopes, depth 4) | **absent** — newest subdir is my own `v027-w1-g-acceptance` (14:30); no `*.bundle`/`*.tar.gz` newer than 12:35 |
+| Rendering slice export | same shared-disk scan + full origin ref list | **absent** — no export file, no export branch, no new tag |
+
+Consequences, unchanged from §1–§6:
+
+- **§6 table stands as reported.** No new tree to measure, so the five walks and the 56-chunk census stay at their
+  baseline values; per the re-audit scope they must be re-run against the new export, not accepted as-is.
+- **Both overlay proofs remain unrun.** Still no compiling binary.
+- **Slice checklist remains NOT RUN.** Its tests cannot link without `B1`/`B2`.
+- **Verdict unchanged: NO-GO.** The blocking item is still `B1` (10 stale `E0061` call sites on the published tree),
+  followed by `B2`–`B5`.
+
+Host state for re-entry: `cc`/`gcc`/`pkg-config`, libc headers, `alsa` 1.2.14 and `dbus-1` 1.16.6 are now present and a
+1.7 GB workspace `target/` cache exists, so the compile step of the next attempt needs no re-provisioning. That is
+host setup only; no source file in the audited tree was modified.
