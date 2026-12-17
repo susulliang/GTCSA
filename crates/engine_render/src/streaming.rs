@@ -236,7 +236,7 @@ fn decode_job(job: &DecodeJob) -> DecodedPbrMips {
 fn decode_channel(
     dir: &Path,
     candidates: &[&str],
-    size: u32,
+    max_edge: u32,
     srgb: bool,
     fallback: [u8; 4],
 ) -> MipChain {
@@ -248,22 +248,38 @@ fn decode_channel(
         if let Ok(img) = image::open(&path) {
             let rgba = img.to_rgba8();
             let (w, h) = rgba.dimensions();
-            let (w, h, data) = if w != size || h != size {
-                let resized = image::imageops::resize(
-                    &rgba,
-                    size,
-                    size,
-                    image::imageops::FilterType::Triangle,
-                );
-                (size, size, resized.into_raw())
+            // Aspect-preserving fit: a 2:1 source such as
+            // `brutalist_board_concrete` must not be squashed to a square, or the
+            // material changes shape at the promotion boundary while the initial
+            // low bind keeps its true aspect.
+            let (tw, th) = fit_edge(w, h, max_edge);
+            let data = if tw != w || th != h {
+                let resized =
+                    image::imageops::resize(&rgba, tw, th, image::imageops::FilterType::Triangle);
+                resized.into_raw()
             } else {
-                (w, h, rgba.into_raw())
+                rgba.into_raw()
             };
-            return MipChain::from_rgba(w, h, &data, srgb);
+            return MipChain::from_rgba(tw, th, &data, srgb);
         }
     }
-    let solid = vec![fallback; (size * size) as usize].concat();
-    MipChain::from_rgba(size, size, &solid, srgb)
+    let solid = vec![fallback; (max_edge * max_edge) as usize].concat();
+    MipChain::from_rgba(max_edge, max_edge, &solid, srgb)
+}
+
+/// Fits `(w, h)` inside a `max_edge` square without changing its aspect, and
+/// never upscales. Returns at least `1 x 1`.
+fn fit_edge(w: u32, h: u32, max_edge: u32) -> (u32, u32) {
+    let (w, h) = (w.max(1), h.max(1));
+    let longest = w.max(h).max(1);
+    if longest <= max_edge {
+        return (w, h);
+    }
+    let scale = max_edge as f32 / longest as f32;
+    (
+        ((w as f32 * scale).round() as u32).max(1),
+        ((h as f32 * scale).round() as u32).max(1),
+    )
 }
 
 /// CPU-side residency bookkeeping for one material.
@@ -826,7 +842,9 @@ mod tests {
             ("normal.png", [128, 128, 255, 255]),
             ("rough.png", [255, 90, 10, 255]),
         ] {
-            let img = image::RgbaImage::from_pixel(256, 256, image::Rgba(px));
+            // The worker no longer upscales, so exercise the full-resolution path
+            // with a source that really is HIGH_RES_SIZE wide.
+            let img = image::RgbaImage::from_pixel(HIGH_RES_SIZE, HIGH_RES_SIZE, image::Rgba(px));
             img.save(dir.join(name)).unwrap();
         }
 
@@ -884,5 +902,56 @@ mod tests {
         assert_eq!(chain.levels[0].width, 64);
         assert_eq!(&chain.levels[0].rgba[..4], &[10, 20, 30, 255]);
         assert_eq!(chain.level_count(), 7); // 64..1
+    }
+
+    /// v0.2.7 A2 defect 2: the streamed high-resolution set forced every source
+    /// to a square, so a 2:1 pack changed aspect at the 95 m promotion while the
+    /// initial low bind kept its true aspect.
+    #[test]
+    fn promotion_preserves_the_source_aspect_for_non_square_packs() {
+        let dir = std::env::temp_dir().join(format!("gtcsa_aspect_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        // `brutalist_board_concrete` ships 1024x512 albedo/normal.
+        let image = image::RgbaImage::from_pixel(1024, 512, image::Rgba([120, 110, 100, 255]));
+        image.save(dir.join("albedo.png")).unwrap();
+
+        let high = decode_channel(&dir, &["albedo.png"], HIGH_RES_SIZE, true, [0; 4]);
+        assert_eq!(
+            (high.levels[0].width, high.levels[0].height),
+            (1024, 512),
+            "promotion must not squash a 2:1 source to a square"
+        );
+        assert_eq!(
+            (high.levels[1].width, high.levels[1].height),
+            (512, 256),
+            "every mip level keeps the source aspect"
+        );
+
+        // The always-resident low bind must agree with the promoted set.
+        let low = decode_channel(&dir, &["albedo.png"], LOW_MIP_SIZE, true, [0; 4]);
+        assert_eq!((low.levels[0].width, low.levels[0].height), (128, 64));
+        let low_aspect = low.levels[0].width as f32 / low.levels[0].height as f32;
+        let high_aspect = high.levels[0].width as f32 / high.levels[0].height as f32;
+        assert!(
+            (low_aspect - high_aspect).abs() < 1e-6,
+            "near and far binds disagree on aspect: {low_aspect} vs {high_aspect}"
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A source smaller than the promotion edge is never upscaled.
+    #[test]
+    fn promotion_never_upscales_a_small_source() {
+        let dir = std::env::temp_dir().join(format!("gtcsa_small_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        image::RgbaImage::from_pixel(256, 128, image::Rgba([90, 90, 90, 255]))
+            .save(dir.join("albedo.png"))
+            .unwrap();
+
+        let chain = decode_channel(&dir, &["albedo.png"], HIGH_RES_SIZE, true, [0; 4]);
+        assert_eq!((chain.levels[0].width, chain.levels[0].height), (256, 128));
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

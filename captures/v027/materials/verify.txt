@@ -1,0 +1,68 @@
+v0.2.7 W0-A2 material census  (12 facade packs, 3 derived surfaces, 1 far atlas)
+
+== shipping sets ==
+id                           size       repeat m   texel/m      std   ARM G mae role
+brutalist_board_concrete     1024x512   3.6x3.6    284.4x142.2    5.55  1.34      financial tower, flyover pylons, podiu
+corrugated_roll_shutter      1024x1024  3.6x3.6    284.4x284.4    11.43 2.96      shop shutters, alley frontage, AND eve
+curtain_glass_modern         1024x1024  3.6x3.6    284.4x284.4    22.43 6.25      tower/office facades
+curtain_glass_warm           1024x1024  3.6x3.6    284.4x284.4    39.63 2.5       arcade facades
+granite_retaining_wall       1024x1024  4x1      256x1024     29.07 3.32      retaining walls AND every street curb 
+hk_mosaic_tile_cream         1024x1024  3.6x3.6    284.4x284.4    11.44 3.29      tong lau, alley shophouse upper floors
+hk_mosaic_tile_teal          1024x1024  3.6x3.6    284.4x284.4    60.43 1.6       mid-rise residential, plaza
+office_concrete_grid         1024x1024  3.6x3.6    284.4x284.4    58.7  2.98      warehouse/office facades
+sidewalk_paving_blocks       1024x1024  4x2      256x512      16.58 2.45      footpaths
+terrazzo_podium_stone        1024x1024  3.6x3.6    284.4x284.4    57.54 1.99      bank colonnade, pier promenade
+weathered_red_brick          1024x1024  3.6x3.6    284.4x284.4    37.62 3.31      colonial bank, fire station
+wet_hk_asphalt               1024x1024  4x4      256x256      10.14 3.83      every carriageway ribbon
+
+== derived surfaces (disk only unless a Rust path opens them) ==
+stained_soffit     Concrete036      2.5 m/tile  std=13.51 soffit / canopy underside under the market approach,
+asphalt_repair     Asphalt031       2.0 m/tile  std=19.82 trench repairs and utility cuts across the tram lane
+aged_enamel        PaintedMetal004  1.0 m/tile  std=26.69 sign housings, brackets, meter cabinets, enamel post
+
+== far atlas ==
+1024x1024, 4x4 cells of 256 px, 12 used, 4 placeholder
+island pad 7.68 px; gutters >=1 texel through mip 2; below that families bleed
+bound: ['albedo']; solid: ['normal (flat)', 'ARM (rough 0.62 / metal 0.18)']
+
+== orphan assets (on disk, never opened) ==
+albedo_low.jpg   15 file(s)  e.g. assets/textures/hk_facades/brutalist_board_concrete/albedo_low.jpg
+ao.jpg            5 file(s)  e.g. assets/textures/hk_facades/corrugated_roll_shutter/ao.jpg
+emission.jpg      1 file(s)  e.g. assets/textures/hk_facades/curtain_glass_warm/emission.jpg
+metalness.jpg     4 file(s)  e.g. assets/textures/hk_facades/corrugated_roll_shutter/metalness.jpg
+normal_low.jpg   15 file(s)  e.g. assets/textures/hk_facades/brutalist_board_concrete/normal_low.jpg
+rough_low.jpg    15 file(s)  e.g. assets/textures/hk_facades/brutalist_board_concrete/rough_low.jpg
+roughness.jpg    15 file(s)  e.g. assets/textures/hk_facades/brutalist_board_concrete/roughness.jpg
+
+== checks ==
+PASS C01  always-resident mip edge (crates/engine_render/src/streaming.rs:25)
+PASS C02  Standard/Ultra promotion edge (crates/engine_render/src/streaming.rs:27)
+PASS C03  Performance promotion edge (crates/engine_render/src/streaming.rs:29)
+PASS C04  packed ARM is the only roughness source the streamer reads (crates/engine_render/src/streaming.rs:221)
+PASS C05  non-square source is resized to a square at promotion (crates/engine_render/src/streaming.rs:251)
+PASS C06  initial low-mip albedo candidate list (crates/engine_render/src/material.rs:184)
+PASS C07  basin/cover/emission mask name (crates/engine_render/src/material.rs:36)
+PASS C08  single wall UV denominator (crates/GTCSA/src/city_chunks/archetypes.rs:33)
+PASS C09  wall UV projection is metres / 3.6 on both axes (crates/GTCSA/src/city_chunks/archetypes.rs:615)
+PASS C10  road U = cumulative station / 4 m (crates/GTCSA/src/city_chunks/street_net.rs:1067)
+PASS C11  curb V is raw metres, not station / 4 (crates/GTCSA/src/city_chunks/street_net.rs:1154)
+PASS C12  paving V = width / 2 m (crates/GTCSA/src/city_chunks/street_net.rs:1173)
+PASS C13  street ribbons hardcode a +X tangent (crates/GTCSA/src/city_chunks/street_net.rs:931)
+PASS C14  expansion plate and every apron share one paving material (crates/GTCSA/src/city_chunks/mod.rs:1006)
+PASS C15  far path binds the atlas directory (crates/GTCSA/src/city_chunks/mod.rs:767)
+PASS C16  shader samples one packed ARM texture (assets/shaders/pbr.wgsl:336)
+PASS C17  no emissive texture binding exists in the PBR shader (assets/shaders/pbr.wgsl)
+PASS C18  the atlas squeezes every family into a square 256 cell (tools/build_hk_chunks.py:1240)
+PASS A01  12 facade packs on disk, 12 declared in the manifest
+PASS A02  manifest/disk id drift: []
+FAIL A03  packs whose albedo is not the declared 1024x1024: ['brutalist_board_concrete']
+FAIL A04  packs with no declared physical repeat: 12/12 (A4's ±10% metre gate has no reference value without them)
+PASS A05  packed ARM disagrees with its sources: []
+PASS A06  atlas cell order matches FacadeMaterial::ALL
+FAIL A07  atlas island gutter survives minification only to mip 2 (cell 64 px)
+FAIL A08  surface_mask.png packs: 0 (basin/cover/emission mask path is dead without one)
+PASS A09  no albedo alpha below the 0.45 discard threshold
+FAIL A10  3 derived surface packs are hash-verified; unbound ones ship as nothing: ['stained_soffit', 'asphalt_repair', 'aged_enamel']
+FAIL A11  far atlas binds all three PBR channels
+
+29 checks, 23 pass, 6 fail

@@ -669,6 +669,8 @@ dependencies = [
  "gltf",
  "image",
  "pollster",
+ "serde",
+ "serde_json",
  "wgpu",
  "winit",
 ]

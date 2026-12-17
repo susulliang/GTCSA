@@ -45,6 +45,14 @@ pub const PARCEL_CLEARANCE_M: f32 = 0.5;
 pub const MIN_TURN_RADIUS_M: f32 = 12.0;
 /// Ribbon tessellation step (metres).
 pub const RIBBON_STEP_M: f32 = 2.0;
+/// One texture repeat, in metres, on every street-derived surface.
+///
+/// v0.2.7 A2: the carriageway already used a 4 m repeat on both axes, the curb
+/// face used raw metres (a 4:1 stretch on a 0.12 m face) and `push_deck` mapped
+/// one whole repeat across every deck face. One named repeat replaces the three
+/// different schemes so a stone reads the same size along the street, up the
+/// curb and on the deck.
+pub const STREET_UV_REPEAT_M: f32 = 4.0;
 /// Collider step on a ramp: `0.5 m` at 1:12 stays inside the 3 cm tolerance.
 pub const RAMP_STEP_M: f32 = 0.5;
 /// Chaikin corner-cut passes applied to the authored centreline.
@@ -737,10 +745,12 @@ impl Street {
                 [
                     Vec2::new(u0, 0.0),
                     Vec2::new(u1, 0.0),
-                    Vec2::new(u1, half_carriage * 2.0 / 4.0),
-                    Vec2::new(u0, half_carriage * 2.0 / 4.0),
+                    Vec2::new(u1, half_carriage * 2.0 / STREET_UV_REPEAT_M),
+                    Vec2::new(u0, half_carriage * 2.0 / STREET_UV_REPEAT_M),
                 ],
                 Vec3::Y,
+                Vec3::new(f0.dir.x, 0.0, f0.dir.y),
+                Vec3::new(f0.normal.x, 0.0, f0.normal.y),
             );
 
             for side in [1.0_f32, -1.0] {
@@ -770,6 +780,8 @@ impl Street {
                         Vec2::new(u0, v1),
                     ],
                     Vec3::Y,
+                    Vec3::new(f0.dir.x, 0.0, f0.dir.y),
+                    Vec3::new(f0.normal.x, 0.0, f0.normal.y) * side,
                 );
                 // Frontage bay paving behind the walk.
                 paving.quad(
@@ -786,6 +798,8 @@ impl Street {
                         Vec2::new(u0, v1 + self.spec.bay_m / 2.0),
                     ],
                     Vec3::Y,
+                    Vec3::new(f0.dir.x, 0.0, f0.dir.y),
+                    Vec3::new(f0.normal.x, 0.0, f0.normal.y) * side,
                 );
                 // Curb face and nose, unless the curb is dropped here.
                 let dropped = self.is_dropped_crossing(s0) && self.is_dropped_crossing(s1);
@@ -800,10 +814,12 @@ impl Street {
                     [
                         Vec2::new(u0, 0.0),
                         Vec2::new(u1, 0.0),
-                        Vec2::new(u1, face),
-                        Vec2::new(u0, face),
+                        Vec2::new(u1, face / STREET_UV_REPEAT_M),
+                        Vec2::new(u0, face / STREET_UV_REPEAT_M),
                     ],
                     Vec3::new(f0.normal.x, 0.0, f0.normal.y) * side,
+                    Vec3::new(f0.dir.x, 0.0, f0.dir.y),
+                    Vec3::Y,
                 );
             }
         }
@@ -921,23 +937,44 @@ struct MeshAcc {
 }
 
 impl MeshAcc {
-    fn vertex(&mut self, pos: Vec3, normal: Vec3, uv: Vec2) -> u32 {
+    /// Pushes one vertex with the tangent frame of its own surface.
+    ///
+    /// `along` is the direction the U axis advances in (the run for a ribbon, the
+    /// deck axis for a box face) and `across` is the direction V advances in. The
+    /// handedness sign is taken from the same pair, exactly like the PBR vertex
+    /// path reconstructs `cross(normal, tangent) * w`.
+    ///
+    /// v0.2.7 A2: this used to hardcode `[1,0,0,1]`, which rotated the normal map
+    /// by 90 degrees and mirrored it on every street that does not run along X.
+    fn vertex(&mut self, pos: Vec3, normal: Vec3, uv: Vec2, along: Vec3, across: Vec3) -> u32 {
         let id = self.verts.len() as u32;
-        let normal = normal.normalize_or_zero();
+        let n = normal.normalize_or_zero();
+        let mut t = along - n * n.dot(along);
+        if t.length_squared() < 1e-12 {
+            let fallback = if n.x.abs() < 0.9 { Vec3::X } else { Vec3::Z };
+            t = fallback - n * n.dot(fallback);
+        }
+        let t = t.normalize();
+        let mut b = across - n * n.dot(across);
+        if b.length_squared() < 1e-12 {
+            b = n.cross(t);
+        }
+        let b = b.normalize();
+        let w = if n.cross(t).dot(b) < 0.0 { -1.0 } else { 1.0 };
         self.verts.push(Vertex {
             pos: [pos.x, pos.y, pos.z],
-            normal: [normal.x, normal.y, normal.z],
+            normal: [n.x, n.y, n.z],
             uv: [uv.x, uv.y],
-            tangent: [1.0, 0.0, 0.0, 1.0],
+            tangent: [t.x, t.y, t.z, w],
         });
         id
     }
 
-    fn quad(&mut self, points: [Vec3; 4], uvs: [Vec2; 4], normal: Vec3) {
-        let a = self.vertex(points[0], normal, uvs[0]);
-        let b = self.vertex(points[1], normal, uvs[1]);
-        let c = self.vertex(points[2], normal, uvs[2]);
-        let d = self.vertex(points[3], normal, uvs[3]);
+    fn quad(&mut self, points: [Vec3; 4], uvs: [Vec2; 4], normal: Vec3, along: Vec3, across: Vec3) {
+        let a = self.vertex(points[0], normal, uvs[0], along, across);
+        let b = self.vertex(points[1], normal, uvs[1], along, across);
+        let c = self.vertex(points[2], normal, uvs[2], along, across);
+        let d = self.vertex(points[3], normal, uvs[3], along, across);
         self.indices.extend_from_slice(&[a, b, c, a, c, d]);
     }
 
@@ -950,6 +987,10 @@ impl MeshAcc {
 }
 
 /// Axis-aligned box used for deck and pier visuals.
+///
+/// UVs are metre-based on every face: a face of `2 * u` by `2 * v` metres spans
+/// `2u / STREET_UV_REPEAT_M` repeats on each axis. The old code mapped one whole
+/// repeat across any face, so a 56 m deck carried a single 4 m stone.
 fn push_deck(out: &mut MeshAcc, center: Vec3, half: Vec3, yaw: Quat) {
     for axis in 0..3 {
         for sign in [1.0_f32, -1.0] {
@@ -979,13 +1020,15 @@ fn push_deck(out: &mut MeshAcc, center: Vec3, half: Vec3, yaw: Quat) {
                 center + yaw * (a - u + v),
             ];
             let n = yaw * n;
+            let u_span = 2.0 * u.length() / STREET_UV_REPEAT_M;
+            let v_span = 2.0 * v.length() / STREET_UV_REPEAT_M;
             let uv = [
                 Vec2::new(0.0, 0.0),
-                Vec2::new(1.0, 0.0),
-                Vec2::new(1.0, 1.0),
-                Vec2::new(0.0, 1.0),
+                Vec2::new(u_span, 0.0),
+                Vec2::new(u_span, v_span),
+                Vec2::new(0.0, v_span),
             ];
-            out.quad(p, uv, n);
+            out.quad(p, uv, n, yaw * u, yaw * v);
         }
     }
 }
@@ -1062,10 +1105,11 @@ pub fn build_lane_meshes(lanes: &[LanePath<'_>]) -> StreetMeshes {
             }
             let dir = planar / length;
             let normal = Vec3::new(-dir.y, 0.0, dir.x);
+            let along = Vec3::new(dir.x, 0.0, dir.y);
             let y0 = a.y + lane.surface_offset_m;
             let y1 = b.y + lane.surface_offset_m;
-            let u0 = station / 4.0;
-            let u1 = (station + length) / 4.0;
+            let u0 = station / STREET_UV_REPEAT_M;
+            let u1 = (station + length) / STREET_UV_REPEAT_M;
             let at = |point: Vec3, lateral: f32, y: f32| {
                 Vec3::new(
                     point.x + normal.x * lateral,
@@ -1084,10 +1128,12 @@ pub fn build_lane_meshes(lanes: &[LanePath<'_>]) -> StreetMeshes {
                 [
                     Vec2::new(u0, 0.0),
                     Vec2::new(u1, 0.0),
-                    Vec2::new(u1, half * 0.5),
-                    Vec2::new(u0, half * 0.5),
+                    Vec2::new(u1, half * 2.0 / STREET_UV_REPEAT_M),
+                    Vec2::new(u0, half * 2.0 / STREET_UV_REPEAT_M),
                 ],
                 Vec3::Y,
+                along,
+                normal,
             );
             if lane.elevated {
                 let underside = thickness;
@@ -1102,10 +1148,12 @@ pub fn build_lane_meshes(lanes: &[LanePath<'_>]) -> StreetMeshes {
                         [
                             Vec2::new(u0, 0.0),
                             Vec2::new(u1, 0.0),
-                            Vec2::new(u1, underside),
-                            Vec2::new(u0, underside),
+                            Vec2::new(u1, underside / STREET_UV_REPEAT_M),
+                            Vec2::new(u0, underside / STREET_UV_REPEAT_M),
                         ],
                         normal * side,
+                        along,
+                        Vec3::NEG_Y,
                     );
                 }
                 bridge.quad(
@@ -1118,10 +1166,12 @@ pub fn build_lane_meshes(lanes: &[LanePath<'_>]) -> StreetMeshes {
                     [
                         Vec2::new(u0, 0.0),
                         Vec2::new(u1, 0.0),
-                        Vec2::new(u1, half * 0.5),
-                        Vec2::new(u0, half * 0.5),
+                        Vec2::new(u1, half * 2.0 / STREET_UV_REPEAT_M),
+                        Vec2::new(u0, half * 2.0 / STREET_UV_REPEAT_M),
                     ],
                     Vec3::NEG_Y,
+                    along,
+                    -normal,
                 );
                 if y0 - underside > 0.5 {
                     let mut pier = 0.0;
@@ -1151,10 +1201,12 @@ pub fn build_lane_meshes(lanes: &[LanePath<'_>]) -> StreetMeshes {
                         [
                             Vec2::new(u0, 0.0),
                             Vec2::new(u1, 0.0),
-                            Vec2::new(u1, CURB_HEIGHT_M),
-                            Vec2::new(u0, CURB_HEIGHT_M),
+                            Vec2::new(u1, CURB_HEIGHT_M / STREET_UV_REPEAT_M),
+                            Vec2::new(u0, CURB_HEIGHT_M / STREET_UV_REPEAT_M),
                         ],
                         normal * side,
+                        along,
+                        Vec3::Y,
                     );
                     let walk_mid = at((a + b) * 0.5, side * (curb_x + WALK_WIDTH_M * 0.5), 0.0);
                     if blocked_by_other(walk_mid, index) {
@@ -1174,6 +1226,8 @@ pub fn build_lane_meshes(lanes: &[LanePath<'_>]) -> StreetMeshes {
                             Vec2::new(u0, WALK_WIDTH_M * 0.5),
                         ],
                         Vec3::Y,
+                        along,
+                        normal * side,
                     );
                 }
             }
@@ -1218,6 +1272,8 @@ pub fn build_lane_meshes(lanes: &[LanePath<'_>]) -> StreetMeshes {
                     Vec2::new(0.0, half * 0.5),
                 ],
                 Vec3::Y,
+                Vec3::new(bisector.x, 0.0, bisector.y),
+                Vec3::new(across.x, 0.0, across.y),
             );
         }
     }
@@ -1610,5 +1666,170 @@ mod tests {
         assert!(carriage_colliders > 0);
         assert_eq!(walk_colliders, carriage_colliders);
         assert!(!one_sided.spec.walk_sides.has(-1.0));
+    }
+
+    /// One lane ribbon from `points`, used by the tangent and deck-UV tests.
+    fn lane_ribbon(points: &[Vec3], elevated: bool) -> StreetMeshes {
+        build_lane_meshes(&[LanePath {
+            points,
+            width_m: 7.0,
+            elevated,
+            surface_offset_m: 0.0,
+        }])
+    }
+
+    /// The tangent of a ribbon vertex must follow the run, not world +X.
+    ///
+    /// Applied to carriageway, paving, curb and soffit quads, whose U axis is the
+    /// station on every face — flat, vertical or downward. Deck box faces are
+    /// excluded because `push_deck` numbers U along its own box axis.
+    fn assert_tangent_follows_run(vertices: &[Vertex], along: Vec3, label: &str) {
+        let along = along.normalize();
+        assert!(!vertices.is_empty(), "{label}: no vertices");
+        for vertex in vertices {
+            let tangent = Vec3::new(vertex.tangent[0], vertex.tangent[1], vertex.tangent[2]);
+            assert!(
+                tangent.normalize().dot(along) > 0.999,
+                "{label}: tangent {:?} is not the run direction {along:?}",
+                vertex.tangent
+            );
+            let normal = Vec3::new(vertex.normal[0], vertex.normal[1], vertex.normal[2]);
+            let bitangent = normal.cross(tangent) * vertex.tangent[3];
+            assert!(
+                bitangent.length() > 0.5 && bitangent.normalize().dot(along).abs() < 1e-3,
+                "{label}: bitangent {bitangent:?} is not perpendicular to the run"
+            );
+        }
+    }
+
+    /// A carriageway's V axis runs from the left edge to the right edge, so the
+    /// reconstructed bitangent must be `(-T.z, 0, T.x)` with `w = -1`. Paving
+    /// mirrors on its opposite side, so it is deliberately not asserted here.
+    fn assert_carriageway_handedness(vertices: &[Vertex], along: Vec3, label: &str) {
+        let along = along.normalize();
+        let expected = Vec3::new(-along.z, 0.0, along.x);
+        let mut checked = 0;
+        for vertex in vertices {
+            let tangent = Vec3::new(vertex.tangent[0], vertex.tangent[1], vertex.tangent[2]);
+            let normal = Vec3::new(vertex.normal[0], vertex.normal[1], vertex.normal[2]);
+            if normal.y.abs() < 0.9 {
+                continue;
+            }
+            assert_eq!(vertex.tangent[3], -1.0, "{label}: expected w = -1");
+            let bitangent = normal.cross(tangent) * vertex.tangent[3];
+            assert!(
+                bitangent.normalize().dot(expected) > 0.999,
+                "{label}: bitangent {bitangent:?} does not run across the carriageway {expected:?}"
+            );
+            checked += 1;
+        }
+        assert!(checked > 0, "{label}: no carriageway face was checked");
+    }
+
+    /// v0.2.7 A2 defect 3: `MeshAcc::vertex` hardcoded `[1,0,0,1]` for every
+    /// carriageway, curb, walk, deck and pier vertex, so a normal map was rotated
+    /// 90 degrees and mirrored on any road that does not run along X.
+    #[test]
+    fn z_running_carriageway_tangent_follows_the_run() {
+        let points = [Vec3::new(10.0, 0.0, -30.0), Vec3::new(10.0, 0.0, 30.0)];
+        let meshes = lane_ribbon(&points, false);
+        assert_tangent_follows_run(&meshes.asphalt.verts, Vec3::Z, "asphalt +Z");
+        assert_tangent_follows_run(&meshes.paving.verts, Vec3::Z, "paving +Z");
+        assert_tangent_follows_run(&meshes.curb.verts, Vec3::Z, "curb +Z");
+        assert_carriageway_handedness(&meshes.asphalt.verts, Vec3::Z, "asphalt +Z");
+    }
+
+    /// A diagonal run must rotate the tangent with it, not fall back to a world axis.
+    #[test]
+    fn diagonal_carriageway_tangent_follows_the_run() {
+        let run = Vec3::new(28.0, 0.0, -28.0);
+        let points = [Vec3::new(-14.0, 0.0, 14.0), Vec3::new(14.0, 0.0, -14.0)];
+        let meshes = lane_ribbon(&points, false);
+        assert_tangent_follows_run(&meshes.asphalt.verts, run, "asphalt diagonal");
+        assert_tangent_follows_run(&meshes.paving.verts, run, "paving diagonal");
+        assert_carriageway_handedness(&meshes.asphalt.verts, run, "asphalt diagonal");
+    }
+
+    /// A deck and its piers must keep the same run-aligned tangent as the road.
+    #[test]
+    fn elevated_deck_tangent_follows_the_run() {
+        let points = [Vec3::new(0.0, 6.0, -40.0), Vec3::new(0.0, 6.0, 40.0)];
+        let meshes = lane_ribbon(&points, true);
+        assert!(!meshes.bridge.verts.is_empty());
+        // Two fascia quads, then the underside: the soffit carries the run.
+        let underside = &meshes.bridge.verts[8..12];
+        assert_tangent_follows_run(underside, Vec3::Z, "deck underside +Z");
+        for vertex in underside {
+            assert_eq!(
+                vertex.tangent[3], -1.0,
+                "soffit bitangent must point across the deck"
+            );
+        }
+    }
+
+    /// v0.2.7 A2 defect 4: the curb face repeated every 4 m along and every 1 m
+    /// up, a 4:1 stretch on a 0.12 m face.
+    #[test]
+    fn curb_face_uses_the_same_metre_repeat_on_both_axes() {
+        let points = [Vec3::new(0.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 20.0)];
+        let meshes = lane_ribbon(&points, false);
+        let v_min = meshes
+            .curb
+            .verts
+            .iter()
+            .map(|vertex| vertex.uv[1])
+            .fold(f32::INFINITY, f32::min);
+        let v_max = meshes
+            .curb
+            .verts
+            .iter()
+            .map(|vertex| vertex.uv[1])
+            .fold(f32::NEG_INFINITY, f32::max);
+        let span = v_max - v_min;
+        let expected = CURB_HEIGHT_M / STREET_UV_REPEAT_M;
+        assert!(
+            (span - expected).abs() < 1e-4,
+            "curb V spans {span} across a {CURB_HEIGHT_M} m face; expected {expected} \
+             for a {STREET_UV_REPEAT_M} m repeat"
+        );
+    }
+
+    /// v0.2.7 A2 defect 4: `push_deck` mapped one whole repeat across every box
+    /// face, so a 30 m deck carried a single tile.
+    #[test]
+    fn deck_faces_use_metre_uvs_not_one_repeat_per_face() {
+        let mut out = MeshAcc::default();
+        let half = Vec3::new(28.0, 0.5, 2.4);
+        push_deck(&mut out, Vec3::ZERO, half, Quat::IDENTITY);
+        // The top face is the second quad in emission order: axis 1, sign +1.
+        let top = &out.verts[8..12];
+        let u_span = top
+            .iter()
+            .map(|vertex| vertex.uv[0])
+            .fold(f32::NEG_INFINITY, f32::max)
+            - top
+                .iter()
+                .map(|vertex| vertex.uv[0])
+                .fold(f32::INFINITY, f32::min);
+        let v_span = top
+            .iter()
+            .map(|vertex| vertex.uv[1])
+            .fold(f32::NEG_INFINITY, f32::max)
+            - top
+                .iter()
+                .map(|vertex| vertex.uv[1])
+                .fold(f32::INFINITY, f32::min);
+        assert!(
+            (u_span - (2.0 * half.x) / STREET_UV_REPEAT_M).abs() < 1e-4,
+            "deck U spans {u_span}; a {} m deck needs {} repeats",
+            2.0 * half.x,
+            (2.0 * half.x) / STREET_UV_REPEAT_M
+        );
+        assert!(
+            (v_span - (2.0 * half.z) / STREET_UV_REPEAT_M).abs() < 1e-4,
+            "deck V spans {v_span}; a {} m deck depth needs {} repeats",
+            2.0 * half.z,
+            (2.0 * half.z) / STREET_UV_REPEAT_M
+        );
     }
 }

@@ -1,0 +1,162 @@
+# v0.2.7 W1 — registration patch for the three derived street surfaces.
+#
+# Owner: W0 (shared city_chunks/mod.rs). Not applied by the W1 material lane.
+# Base: v027/w1-material-fixes @ 914bf27 (same as v0.2.6 643e01c for this file).
+# Verified: `cargo check -p GTCSA --bin GTCSA` passes with this hunk applied.
+#
+# Registers assets/textures/hk_surfaces/{stained_soffit,asphalt_repair,aged_enamel}
+# through the same streaming path as the twelve facade packs, so they promote on
+# approach. Nothing is drawn: the owning geometry (soffit, trench repair, enamel
+# signage) belongs to the W0 surface/edge contract. HkCityMap.surface_materials is
+# the index that batch binds, and a missing pack logs [materials-qa].
+#
+# Apply with:  git apply docs/v0.2.7-w1-registration-patch.diff
+diff --git a/crates/GTCSA/src/city_chunks/mod.rs b/crates/GTCSA/src/city_chunks/mod.rs
+index 440f1ee..d5b258d 100644
+--- a/crates/GTCSA/src/city_chunks/mod.rs
++++ b/crates/GTCSA/src/city_chunks/mod.rs
+@@ -614,6 +614,76 @@ impl HkCityStats {
+ 
+ /// Uploaded C2 city.  Hold it beside the map for the lifetime of the renderer;
+ /// [`Self::append_world_draws`] feeds the existing frame draw list.
++/// The three derived street surfaces that are not facade families.
++///
++/// They live in `assets/textures/hk_surfaces/` (built by
++/// `tools/fetch_hk_surfaces.py`, hash-verified by `--check`) and are deliberately
++/// kept out of [`FacadeMaterial`]: adding a variant there would shift the 4x4
++/// facade atlas tile order. Each declares its own physical extent, which the
++/// facade packs still do not.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
++pub enum SurfaceMaterial {
++    /// Cast concrete canopy/soffit underside, drip-stained (2.5 m tile).
++    StainedSoffit,
++    /// Patched, lighter asphalt for utility trenches (2.0 m tile).
++    AsphaltRepair,
++    /// Painted/enamelled sheet metal for sign housings and posts (1.0 m tile).
++    AgedEnamel,
++}
++
++impl SurfaceMaterial {
++    pub const ALL: [SurfaceMaterial; 3] = [
++        Self::StainedSoffit,
++        Self::AsphaltRepair,
++        Self::AgedEnamel,
++    ];
++
++    pub const fn id(self) -> &'static str {
++        match self {
++            Self::StainedSoffit => "stained_soffit",
++            Self::AsphaltRepair => "asphalt_repair",
++            Self::AgedEnamel => "aged_enamel",
++        }
++    }
++
++    pub fn dir(self) -> String {
++        format!("assets/textures/hk_surfaces/{}", self.id())
++    }
++
++    /// Declared physical repeat in metres, from `surfaces_manifest.json`.
++    pub const fn metres_per_tile(self) -> f32 {
++        match self {
++            Self::StainedSoffit => 2.5,
++            Self::AsphaltRepair => 2.0,
++            Self::AgedEnamel => 1.0,
++        }
++    }
++
++    pub const fn fallback_rgb(self) -> Vec3 {
++        match self {
++            Self::StainedSoffit => Vec3::new(0.42, 0.41, 0.39),
++            Self::AsphaltRepair => Vec3::new(0.30, 0.30, 0.31),
++            Self::AgedEnamel => Vec3::new(0.55, 0.54, 0.49),
++        }
++    }
++
++    pub const fn roughness(self) -> f32 {
++        match self {
++            Self::StainedSoffit => 0.86,
++            Self::AsphaltRepair => 0.74,
++            Self::AgedEnamel => 0.44,
++        }
++    }
++
++    pub const fn metallic(self) -> f32 {
++        match self {
++            Self::StainedSoffit | Self::AsphaltRepair => 0.0,
++            Self::AgedEnamel => 0.55,
++        }
++    }
++}
++
++#[derive(Clone, Debug)]
+ pub struct HkCityMap {
+     pub chunks: Vec<HkChunkDraw>,
+     pub facade_materials: Vec<usize>,
+@@ -629,6 +699,11 @@ pub struct HkCityMap {
+     pub kit_hlod: Option<(usize, usize)>,
+     /// Tiling paving material the ground plate samples with continuous metre UVs.
+     pub ground_material: usize,
++    /// Streaming materials for the three derived street surfaces, in
++    /// [`SurfaceMaterial::ALL`] order. Registered but not drawn: the owning
++    /// geometry (soffit, trench repair, enamel signage) lands with the W0
++    /// surface/edge contract, and this index is how that batch binds them.
++    pub surface_materials: Vec<usize>,
+     pub stats: HkCityStats,
+ }
+ 
+@@ -771,6 +846,47 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
+         );
+         renderer.add_material(material)
+     };
++
++    // v0.2.7 A2: the three derived street surfaces, registered through the same
++    // streaming path as the facades so they promote on approach. They are not
++    // drawn until the owning geometry lands; `surface_materials` is the index
++    // that batch uses, and the log line keeps an unbound pack visible.
++    let surface_materials = {
++        let mut materials = Vec::with_capacity(SurfaceMaterial::ALL.len());
++        for material in SurfaceMaterial::ALL {
++            let dir = crate::runtime_paths::asset_path(&material.dir());
++            let bound = dir.is_dir();
++            if !bound {
++                eprintln!(
++                    "[materials-qa] authored surface missing: {} ({})",
++                    material.id(),
++                    dir.display()
++                );
++            }
++            materials.push(PbrMaterial::from_dir_streaming(
++                &renderer.ctx.device,
++                &renderer.ctx.queue,
++                &renderer.mat_layout,
++                bound.then_some(dir.as_path()),
++                material.fallback_rgb(),
++                material.roughness(),
++                material.metallic(),
++                LOW_MIP_SIZE,
++            ));
++        }
++        let ids = materials
++            .into_iter()
++            .map(|material| renderer.add_streaming_material(material))
++            .collect::<Vec<_>>();
++        println!(
++            "[materials] derived surfaces registered: {} ({:.1}/{:.1}/{:.1} m tiles), unbound until the owning mesh exists",
++            ids.len(),
++            SurfaceMaterial::StainedSoffit.metres_per_tile(),
++            SurfaceMaterial::AsphaltRepair.metres_per_tile(),
++            SurfaceMaterial::AgedEnamel.metres_per_tile()
++        );
++        ids
++    };
+     let empty_mesh = renderer.add_mesh(GpuMesh::empty(&renderer.ctx.device, "hk_city_empty_lod"));
+     let empty_cpu = CpuMesh {
+         verts: Vec::new(),
+@@ -1014,6 +1130,7 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
+         kit_draws,
+         kit_hlod,
+         ground_material,
++        surface_materials,
+         stats,
+     }
+ }

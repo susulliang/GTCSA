@@ -1,0 +1,137 @@
+v0.2.7 W1 material fixes — verification log
+branch: v027/w1-material-fixes
+sha:    dbf7f05beb193e367734d52ce1899380c81e16d5
+base:   914bf27 (W0 material board)
+
+== cargo fmt --all -- --check ==
+clean
+
+== cargo check -p engine_render -p GTCSA --bin GTCSA ==
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 23.32s
+
+== cargo test -p engine_render --lib ==
+test culling::tests::lod_bias_scales_prop_budgets_but_not_the_building_horizon ... ok
+test culling::tests::shadow_tiers_stop_at_sixty_and_one_hundred_ten_metres ... ok
+test culling::tests::frustum_rejects_geometry_behind_the_camera ... ok
+test culling::tests::tiers_cut_at_ninety_five_two_sixty_and_fourteen_hundred_metres ... ok
+test hud::tests::anchors_are_placed_on_the_safe_rectangle ... ok
+test hud::tests::design_space_is_reference_sized_at_every_15x9_resolution ... ok
+test hud::tests::rects_and_quads_snap_to_physical_pixels ... ok
+test hud::tests::right_and_bottom_panels_stay_inside_the_safe_area ... ok
+test hud::tests::scale_formula_uses_logical_pixels_and_clamps ... ok
+test hud::tests::text_em_has_a_readable_physical_minimum ... ok
+test hud::tests::ui_scale_override_replaces_the_auto_factor ... ok
+test lighting::tests::atmosphere_defaults_match_the_legacy_ramp ... ok
+test lighting::tests::atmosphere_sanitises_unordered_bands ... ok
+test lighting::tests::debug_views_round_trip_and_default_off ... ok
+test culling::tests::rooftop_draws_stay_under_nine_hundred_fifty_on_ten_by_six_city ... ok
+test lighting::tests::shaders_read_the_workstream_i_uniforms ... ok
+test lighting::tests::street_card_bake_is_linear_and_directional ... ok
+test lod::tests::chunk_group_switches_to_hlod_at_two_hundred_twenty_metres ... ok
+test lod::tests::chunk_lod_reports_hlod_flag_only_for_the_hlod_tier ... ok
+test lod::tests::lod_group_selects_three_tiers_and_culls ... ok
+test lod::tests::registry_passes_unregistered_meshes_through_as_lod0 ... ok
+test culling::tests::street_level_draws_stay_under_six_hundred_fifty_on_ten_by_six_city ... ok
+test lod::tests::simplify_keeps_tiny_meshes_untouched ... ok
+test material::mask_tests::family_directory_is_not_treated_as_an_atlas ... ok
+test lod::tests::simplify_clusters_dense_building_geometry ... ok
+test context::tests::all_wgsl_shaders_parse_and_validate ... ok
+test material::mask_tests::far_atlas_prefers_the_low_mip_companions ... ok
+test material::mask_tests::surface_mask_forces_presence_and_rejects_bad_sizes ... ok
+test mesh::tests::fracture_preserves_original_triangles ... ok
+test mesh::tests::rounded_box_normal_bends_toward_edges ... ok
+test mesh::tests::subdivided_box_normals_stay_flat_in_the_face_center ... ok
+test minimap::tests::concave_building_footprint_triangulates ... ok
+test minimap::tests::data_bounds_cover_every_primitive ... ok
+test minimap::tests::fixed_view_static_layer_ignores_player_movement ... ok
+test minimap::tests::follow_projection_centers_the_player_and_applies_ui_scale ... ok
+test minimap::tests::objective_icon_clamps_and_police_is_culled ... ok
+test minimap::tests::off_map_objectives_clamp_to_the_panel_edge ... ok
+test minimap::tests::only_icons_change_between_frames ... ok
+test minimap::tests::projection_is_north_up_and_centered ... ok
+test minimap::tests::static_cache_is_reused_while_the_player_pans_inside_the_margin ... ok
+test minimap::tests::vertex_budget_is_never_exceeded ... ok
+test post::tests::adaptation_converges_and_rejects_bad_dt ... ok
+test post::tests::exposure_lock_is_exact_and_bounded ... ok
+test post::tests::exposure_target_moves_from_outdoor_to_indoor ... ok
+test quality::tests::clamping_rejects_out_of_range_values ... ok
+test quality::tests::default_preset_is_standard ... ok
+test quality::tests::hot_swap_diff_targets_the_right_subsystems ... ok
+test quality::tests::lod_bias_and_high_res_radius_follow_the_preset_ladder ... ok
+test quality::tests::low_tap_counts_map_to_supported_pcf_modes ... ok
+test quality::tests::preset_ids_and_cycles_are_stable ... ok
+test quality::tests::preset_table_matches_design_spec ... ok
+test quality::tests::render_size_scales_and_rounds ... ok
+test renderer::tests::both_render_path_variants_construct ... ok
+test renderer::tests::default_render_path_is_hdr_pbr ... ok
+[atlas] 12 families: normal 1024 KiB + ARM 1024 KiB resident, composed in 189.6 ms
+test material::mask_tests::shipped_atlas_passes_channel_qa ... ok
+test streaming::tests::low_mip_stays_resident_when_every_referencing_draw_is_far ... ok
+test streaming::tests::missing_texture_files_fall_back_to_solid_channels ... ok
+test streaming::tests::promotes_within_ninety_five_metres_and_evicts_beyond_one_thirty ... ok
+test streaming::tests::promotion_never_upscales_a_small_source ... ok
+test material::mask_tests::far_atlas_names_a_family_that_cannot_supply_a_map ... ok
+test streaming::tests::uploads_are_budgeted_to_two_materials_per_frame ... ok
+test streaming::tests::walking_away_mid_decode_cancels_the_promotion ... ok
+test text::tests::atlas_packing_stays_inside_the_texture ... ok
+test text::tests::atlas_uvs_are_normalised ... ok
+test text::tests::embedded_sansation_covers_latin_and_punctuation ... ok
+test text::tests::missing_cjk_is_reported_once_and_drawn_as_question_mark ... ok
+test text::tests::system_cjk_fallback_resolves_han_when_installed ... ok
+test text::tests::text_measure_is_proportional_across_pixel_sizes ... ok
+test material::mask_tests::far_atlas_binds_each_family_normal_and_arm ... ok
+test streaming::tests::promotion_preserves_the_source_aspect_for_non_square_packs ... ok
+test streaming::tests::decode_worker_builds_full_res_mip_chains_off_the_main_thread ... ok
+test result: ok. 71 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+
+== cargo test -p GTCSA --bin GTCSA city_chunks::street_net::tests:: ==
+test city_chunks::street_net::tests::crossfall_crowns_the_carriageway_and_zero_keeps_the_flat_section ... ok
+test city_chunks::street_net::tests::cumulative_arc_length_is_monotonic_and_matches_the_polyline ... ok
+test city_chunks::street_net::tests::curvature_reports_straight_as_infinite_and_a_bend_as_finite ... ok
+test city_chunks::street_net::tests::curved_centreline_reports_a_finite_turn_radius ... ok
+test city_chunks::street_net::tests::deck_faces_use_metre_uvs_not_one_repeat_per_face ... ok
+test city_chunks::street_net::tests::curb_face_uses_the_same_metre_repeat_on_both_axes ... ok
+test city_chunks::street_net::tests::bridge_is_a_separate_layer_over_the_street ... ok
+test city_chunks::street_net::tests::dropped_crossing_removes_the_curb_rise ... ok
+test city_chunks::street_net::tests::diagonal_carriageway_tangent_follows_the_run ... ok
+test city_chunks::street_net::tests::elevated_deck_tangent_follows_the_run ... ok
+test city_chunks::street_net::tests::intersections_are_trimmed_instead_of_overlapped ... ok
+test city_chunks::street_net::tests::z_running_carriageway_tangent_follows_the_run ... ok
+test city_chunks::street_net::tests::walk_sides_controls_footpath_colliders_and_mesh_sides ... ok
+test city_chunks::street_net::tests::section_heights_and_ground_query_agree_with_every_collider ... ok
+test city_chunks::street_net::tests::zero_length_segments_never_produce_nan ... ok
+test city_chunks::street_net::tests::metre_uvs_carry_across_chunk_boundaries ... ok
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 620 filtered out; finished in 0.00s
+
+== before: the same test bodies against 914bf27 (no fix) ==
+Captured by checking out 914bf27, adding only the test bodies, and running the
+same commands. Item 1's tests pin an API that did not exist, so that run failed
+to compile ("cannot find function `facade_atlas_channels`"); the behaviour it
+forbids is the solid-channel far bind proved by the W0 census.
+
+engine_render (item 2), tests added, fix absent:
+  thread 'streaming::tests::promotion_preserves_the_source_aspect_for_non_square_packs'
+    panicked at streaming.rs: assertion `left == right` failed:
+    promotion must not squash a 2:1 source to a square
+      left: (1024, 1024)   right: (1024, 512)
+  thread 'streaming::tests::promotion_never_upscales_a_small_source'
+    panicked at streaming.rs: assertion `left == right` failed
+      left: (1024, 1024)   right: (256, 128)
+  test result: FAILED. 0 passed; 2 failed
+
+GTCSA street (items 3 and 4), tests added, fix absent:
+  z_running_carriageway_tangent_follows_the_run
+    asphalt +Z: tangent [1.0, 0.0, 0.0, 1.0] is not the run direction Vec3(0.0, 0.0, 1.0)
+  diagonal_carriageway_tangent_follows_the_run
+    asphalt diagonal: tangent [1.0, 0.0, 0.0, 1.0] is not the run direction Vec3(0.707, 0.0, -0.707)
+  elevated_deck_tangent_follows_the_run
+    deck +Z: tangent [1.0, 0.0, 0.0, 1.0] is not the run direction Vec3(0.0, 0.0, 1.0)
+  curb_face_uses_the_same_metre_repeat_on_both_axes
+    curb V spans 0.12 across a 0.12 m face; expected 0.03 for a 4 m repeat
+  deck_faces_use_metre_uvs_not_one_repeat_per_face
+    deck U spans 1; a 56 m deck needs 14 repeats
+  test result: FAILED. 11 passed; 5 failed
+
+== cost of the far-atlas channel compose (debug build, CPU only) ==
+1K source maps:      16.3 s startup, 4096 KiB per channel
+128 px LowMip maps: 0.197 s startup, 1024 KiB per channel (shipped choice)

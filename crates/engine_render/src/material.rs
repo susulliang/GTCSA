@@ -197,27 +197,84 @@ impl PbrMaterial {
                 )
             });
 
-        let normal_tex = dir
-            .and_then(|d| {
-                load_tex_from_candidates(
+        // A multi-family atlas has no normal/ARM of its own beside the albedo, so
+        // the far path used to bind a flat normal and one fixed roughness for
+        // every family. Compose the real per-family channels instead and report
+        // any family that still has to fall back (v0.2.7 A2 defect 1).
+        let atlas_channels = dir.filter(|d| facade_atlas_manifest(d).is_some()).map(|d| {
+            // 512 gives 128 px cells: the far path only needs the LowMip
+            // companions, and composing 12 of them costs a fraction of the 1K
+            // decode the near bind already pays for.
+            let grid = image::image_dimensions(d.join("albedo.jpg"))
+                .map(|(w, h)| w.max(h).min(512))
+                .unwrap_or(512);
+            let channels = facade_atlas_channels(d, grid, arm_fallback_texel(rough, metallic));
+            for failure in channels.qa_failures() {
+                eprintln!("[materials-qa] far atlas channel fallback: {failure}");
+            }
+            println!(
+                "[materials] far atlas channels from {}: normal {}/{} families, ARM {}/{} families, cell {} px",
+                d.display(),
+                channels.tiled_family_count("normal"),
+                channels.families.len(),
+                channels.tiled_family_count("arm"),
+                channels.families.len(),
+                channels.cell
+            );
+            channels
+        });
+
+        let normal_tex = atlas_channels
+            .as_ref()
+            .and_then(|channels| channels.normal.as_ref())
+            .map(|map| {
+                upload_rgba(
                     device,
                     queue,
-                    &[d.join("normal.jpg"), d.join("normal.png")],
+                    "atlas_nrm",
+                    map.width(),
+                    map.height(),
+                    map.as_raw(),
                     false,
-                    max_size,
                 )
+            })
+            .or_else(|| {
+                dir.and_then(|d| {
+                    load_tex_from_candidates(
+                        device,
+                        queue,
+                        &[d.join("normal.jpg"), d.join("normal.png")],
+                        false,
+                        max_size,
+                    )
+                })
             })
             .unwrap_or_else(|| solid_tex(device, queue, "flat_nrm", [128, 128, 255, 255], false));
 
-        let arm_tex = dir
-            .and_then(|d| {
-                load_tex_from_candidates(
+        let arm_tex = atlas_channels
+            .as_ref()
+            .and_then(|channels| channels.arm.as_ref())
+            .map(|map| {
+                upload_rgba(
                     device,
                     queue,
-                    &[d.join("rough.jpg"), d.join("rough.png")],
+                    "atlas_arm",
+                    map.width(),
+                    map.height(),
+                    map.as_raw(),
                     false,
-                    max_size,
                 )
+            })
+            .or_else(|| {
+                dir.and_then(|d| {
+                    load_tex_from_candidates(
+                        device,
+                        queue,
+                        &[d.join("rough.jpg"), d.join("rough.png")],
+                        false,
+                        max_size,
+                    )
+                })
             })
             .unwrap_or_else(|| {
                 let r = (rough * 255.0).clamp(10.0, 255.0) as u8;
@@ -988,6 +1045,256 @@ fn tex_entry(binding: u32) -> wgpu::BindGroupLayoutEntry {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Far (HLOD) facade atlas: per-family channel data
+// ---------------------------------------------------------------------------
+
+/// Where one channel of one atlas family comes from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AtlasChannelSource {
+    /// Real data, tiled from the family's own map into its atlas cell.
+    Tiled { file: &'static str },
+    /// The family has no such map. The neutral texel is still bound, but the
+    /// fallback is recorded by name so QA can fail on it instead of the far
+    /// surface silently flattening.
+    Fallback { reason: &'static str },
+}
+
+/// One family's contribution to the far atlas, in manifest (= tile) order.
+#[derive(Clone, Debug)]
+pub struct AtlasFamilyChannels {
+    pub id: String,
+    pub tile: usize,
+    pub normal: AtlasChannelSource,
+    pub arm: AtlasChannelSource,
+}
+
+/// Composed far-atlas channels plus the provenance of every family.
+pub struct FacadeAtlasChannels {
+    pub grid: u32,
+    pub cell: u32,
+    pub families: Vec<AtlasFamilyChannels>,
+    pub normal: Option<image::RgbaImage>,
+    pub arm: Option<image::RgbaImage>,
+    /// Set when the directory next to the atlas has no family manifest, so the
+    /// far path could not resolve any family at all.
+    pub manifest_error: Option<String>,
+}
+
+impl FacadeAtlasChannels {
+    /// One line per family/channel that had to fall back.
+    pub fn fallbacks(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        for family in &self.families {
+            for (channel, source) in [("normal", family.normal), ("arm", family.arm)] {
+                if let AtlasChannelSource::Fallback { reason } = source {
+                    out.push(format!(
+                        "atlas family '{}' tile {} {channel}: {reason}",
+                        family.id, family.tile
+                    ));
+                }
+            }
+        }
+        out
+    }
+
+    /// Everything the far path would silently flatten. Empty means the far path
+    /// binds real channel data for every family, which is what QA requires.
+    pub fn qa_failures(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        if let Some(error) = &self.manifest_error {
+            out.push(format!("far atlas has no usable family manifest: {error}"));
+        }
+        out.extend(self.fallbacks());
+        if self.normal.is_none() {
+            out.push("far atlas binds no normal channel".to_string());
+        }
+        if self.arm.is_none() {
+            out.push("far atlas binds no roughness/metalness channel".to_string());
+        }
+        out
+    }
+
+    /// Families whose channel is real data rather than the declared fallback.
+    pub fn tiled_family_count(&self, channel: &str) -> usize {
+        self.families
+            .iter()
+            .filter(|family| {
+                let source = if channel == "normal" {
+                    family.normal
+                } else {
+                    family.arm
+                };
+                matches!(source, AtlasChannelSource::Tiled { .. })
+            })
+            .count()
+    }
+}
+
+#[derive(serde::Deserialize)]
+struct FacadeManifestFile {
+    materials: Vec<FacadeManifestEntry>,
+}
+
+#[derive(serde::Deserialize)]
+struct FacadeManifestEntry {
+    id: String,
+}
+
+fn read_family_ids(manifest: &Path) -> Vec<String> {
+    std::fs::read_to_string(manifest)
+        .ok()
+        .and_then(|text| serde_json::from_str::<FacadeManifestFile>(&text).ok())
+        .map(|file| file.materials.into_iter().map(|entry| entry.id).collect())
+        .unwrap_or_default()
+}
+
+/// Recognises a multi-family atlas directory: albedo only, next to a family
+/// manifest, and not itself one of the listed families.
+///
+/// This is what lets the far path bind per-family channels without any change to
+/// the caller that registers the atlas.
+pub fn facade_atlas_manifest(dir: &Path) -> Option<std::path::PathBuf> {
+    let parent = dir.parent()?;
+    let manifest = parent.join("facades_manifest.json");
+    if !manifest.is_file() {
+        return None;
+    }
+    let has_own_channels = ["normal.jpg", "normal.png", "rough.jpg", "rough.png"]
+        .iter()
+        .any(|name| dir.join(name).is_file());
+    if has_own_channels {
+        return None;
+    }
+    let name = dir.file_name()?.to_str()?;
+    let listed = read_family_ids(&manifest)
+        .iter()
+        .any(|id| id.as_str() == name);
+    (!listed).then_some(manifest)
+}
+
+/// Composes the tiled normal and packed-ARM atlases for `atlas_dir`.
+///
+/// The twelve families ship normal and ARM maps, but the far path used to bind a
+/// flat normal plus one fixed roughness/metalness for all of them, so distant
+/// glass, brick and asphalt shaded identically. Each family's 128 px LowMip
+/// companion is used where one exists (the far path is past 130 m, so a 128 px
+/// cell is ample and 64 times cheaper to decode than the 1K map); the full map is
+/// the second choice, resized into the cell. The result is squashed into the same
+/// cell grid the albedo atlas uses, so the existing island UVs and the 3% gutter
+/// keep working.
+///
+/// `arm_fallback` is the declared neutral `[AO, roughness, metallic, alpha]` used
+/// for a family that has no packed ARM (and for the unused cells).
+pub fn facade_atlas_channels(
+    atlas_dir: &Path,
+    grid: u32,
+    arm_fallback: [u8; 4],
+) -> FacadeAtlasChannels {
+    let grid = grid.max(4);
+    let cell = (grid / 4).max(1);
+    let mut channels = FacadeAtlasChannels {
+        grid,
+        cell,
+        families: Vec::new(),
+        normal: None,
+        arm: None,
+        manifest_error: None,
+    };
+    let Some(manifest) = facade_atlas_manifest(atlas_dir) else {
+        channels.manifest_error = Some(format!("{} is not a facade atlas", atlas_dir.display()));
+        return channels;
+    };
+    let ids = read_family_ids(&manifest);
+    if ids.is_empty() {
+        channels.manifest_error = Some(format!("{} lists no families", manifest.display()));
+        return channels;
+    }
+    let parent = match atlas_dir.parent() {
+        Some(parent) => parent,
+        None => {
+            channels.manifest_error = Some("atlas directory has no parent".to_string());
+            return channels;
+        }
+    };
+
+    let mut normal = image::RgbaImage::from_pixel(grid, grid, image::Rgba([128, 128, 255, 255]));
+    let mut arm = image::RgbaImage::from_pixel(grid, grid, image::Rgba(arm_fallback));
+
+    for (tile, id) in ids.iter().take(16).enumerate() {
+        let family_dir = parent.join(id);
+        let (col, row) = ((tile % 4) as u32, (tile / 4) as u32);
+        let origin = ((col * cell) as i64, (row * cell) as i64);
+
+        let normal_source = match load_family_map(
+            &family_dir,
+            &[
+                "normal_low.jpg",
+                "normal_low.png",
+                "normal.jpg",
+                "normal.png",
+            ],
+            cell,
+        ) {
+            Some(map) => {
+                image::imageops::replace(&mut normal, &map, origin.0, origin.1);
+                AtlasChannelSource::Tiled { file: "normal.jpg" }
+            }
+            None => AtlasChannelSource::Fallback {
+                reason: "no normal map",
+            },
+        };
+        let arm_source = match load_family_map(
+            &family_dir,
+            &["rough_low.jpg", "rough_low.png", "rough.jpg", "rough.png"],
+            cell,
+        ) {
+            Some(map) => {
+                image::imageops::replace(&mut arm, &map, origin.0, origin.1);
+                AtlasChannelSource::Tiled { file: "rough.jpg" }
+            }
+            None => AtlasChannelSource::Fallback {
+                reason: "no packed ARM map",
+            },
+        };
+
+        channels.families.push(AtlasFamilyChannels {
+            id: id.clone(),
+            tile,
+            normal: normal_source,
+            arm: arm_source,
+        });
+    }
+
+    channels.normal = Some(normal);
+    channels.arm = Some(arm);
+    channels
+}
+
+/// Loads one family map and fits it to the atlas cell, squashing non-square
+/// sources the same way the albedo atlas does so channels stay registered.
+fn load_family_map(dir: &Path, candidates: &[&str], cell: u32) -> Option<image::RgbaImage> {
+    for name in candidates {
+        let path = dir.join(name);
+        if !path.is_file() {
+            continue;
+        }
+        if let Ok(map) = image::open(&path) {
+            let map = map.to_rgba8();
+            if map.width() != cell || map.height() != cell {
+                return Some(image::imageops::resize(
+                    &map,
+                    cell,
+                    cell,
+                    image::imageops::FilterType::Lanczos3,
+                ));
+            }
+            return Some(map);
+        }
+    }
+    None
+}
+
 fn load_tex_from_candidates(
     device: &wgpu::Device,
     queue: &wgpu::Queue,
@@ -1069,6 +1376,17 @@ fn load_surface_mask(
         &prepared,
         false,
     ))
+}
+
+/// Declared neutral ARM texel for a family that ships no packed map, matching
+/// the opaque fallback the single-material path already used.
+fn arm_fallback_texel(rough: f32, metallic: f32) -> [u8; 4] {
+    [
+        255,
+        (rough * 255.0).clamp(10.0, 255.0) as u8,
+        (metallic * 255.0).clamp(0.0, 255.0) as u8,
+        255,
+    ]
 }
 
 fn solid_tex(
@@ -1276,5 +1594,177 @@ mod mask_tests {
         assert_eq!(surface_mask_rgba(2, 1, &data[..7]), None);
         assert_eq!(surface_mask_rgba(0, 1, &[]), None);
         assert_eq!(surface_mask_rgba(u32::MAX, u32::MAX, &data), None);
+    }
+
+    fn write_family(dir: &Path, id: &str, normal: bool, arm: bool) {
+        let family = dir.join(id);
+        std::fs::create_dir_all(&family).unwrap();
+        image::RgbaImage::from_pixel(64, 32, image::Rgba([10, 20, 30, 255]))
+            .save(family.join("albedo.png"))
+            .unwrap();
+        if normal {
+            image::RgbaImage::from_pixel(64, 32, image::Rgba([128, 128, 255, 255]))
+                .save(family.join("normal.png"))
+                .unwrap();
+        }
+        if arm {
+            image::RgbaImage::from_pixel(32, 32, image::Rgba([255, 90, 0, 255]))
+                .save(family.join("rough.png"))
+                .unwrap();
+        }
+    }
+
+    fn write_manifest(dir: &Path, ids: &[&str]) {
+        let materials: Vec<String> = ids
+            .iter()
+            .map(|id| format!("{{\"id\": \"{id}\"}}"))
+            .collect();
+        std::fs::write(
+            dir.join("facades_manifest.json"),
+            format!("{{\"materials\": [{}]}}", materials.join(",")),
+        )
+        .unwrap();
+    }
+
+    /// v0.2.7 A2 defect 1: the far atlas bound a flat normal and one fixed
+    /// roughness/metalness for every family. It must bind each family's own maps.
+    #[test]
+    fn far_atlas_binds_each_family_normal_and_arm() {
+        let root = std::env::temp_dir().join(format!("gtcsa_atlas_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let atlas = root.join("atlas");
+        std::fs::create_dir_all(&atlas).unwrap();
+        write_manifest(&root, &["family_a", "family_b"]);
+        write_family(&root, "family_a", true, true);
+        write_family(&root, "family_b", true, true);
+        image::RgbaImage::from_pixel(1024, 1024, image::Rgba([80, 80, 80, 255]))
+            .save(atlas.join("albedo.png"))
+            .unwrap();
+
+        let channels = facade_atlas_channels(&atlas, 1024, arm_fallback_texel(0.62, 0.18));
+        assert_eq!(channels.families.len(), 2);
+        assert_eq!(channels.cell, 256);
+        assert_eq!(channels.tiled_family_count("normal"), 2);
+        assert_eq!(channels.tiled_family_count("arm"), 2);
+        assert!(
+            channels.qa_failures().is_empty(),
+            "unexpected far-atlas fallbacks: {:?}",
+            channels.qa_failures()
+        );
+
+        // Family B's cell must carry family B's ARM data, not the neutral texel.
+        let arm = channels.arm.as_ref().unwrap();
+        let pixel = arm.get_pixel(256, 0);
+        assert_eq!(pixel.0, [255, 90, 0, 255], "tile 1 ARM was not tiled");
+        // A cell with no family keeps the declared neutral fallback.
+        let unused = arm.get_pixel(0, 256);
+        assert_eq!(unused.0, arm_fallback_texel(0.62, 0.18));
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// The far atlas must prefer the 128 px LowMip companions: composing the 1K
+    /// normal/ARM maps costs seconds of startup and 4x the texture budget for
+    /// detail no viewer can resolve past 130 m.
+    #[test]
+    fn far_atlas_prefers_the_low_mip_companions() {
+        let root = std::env::temp_dir().join(format!("gtcsa_atlas_low_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let atlas = root.join("atlas");
+        std::fs::create_dir_all(&atlas).unwrap();
+        write_manifest(&root, &["family_a"]);
+        write_family(&root, "family_a", true, true);
+        // A companion that is clearly distinguishable from the full map.
+        image::RgbaImage::from_pixel(128, 128, image::Rgba([7, 200, 9, 255]))
+            .save(root.join("family_a/normal_low.png"))
+            .unwrap();
+        image::RgbaImage::from_pixel(1024, 1024, image::Rgba([80, 80, 80, 255]))
+            .save(atlas.join("albedo.png"))
+            .unwrap();
+
+        let channels = facade_atlas_channels(&atlas, 512, arm_fallback_texel(0.62, 0.18));
+        assert_eq!(channels.cell, 128);
+        let normal = channels.normal.as_ref().unwrap();
+        assert_eq!(
+            normal.get_pixel(0, 0).0,
+            [7, 200, 9, 255],
+            "the far atlas must use normal_low.jpg when the family ships one"
+        );
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A family that genuinely cannot supply a map must be named, not flattened
+    /// silently: this is the QA signal the old path never produced.
+    #[test]
+    fn far_atlas_names_a_family_that_cannot_supply_a_map() {
+        let root = std::env::temp_dir().join(format!("gtcsa_atlas_qa_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let atlas = root.join("atlas");
+        std::fs::create_dir_all(&atlas).unwrap();
+        write_manifest(&root, &["complete", "no_normal"]);
+        write_family(&root, "complete", true, true);
+        write_family(&root, "no_normal", false, true);
+        image::RgbaImage::from_pixel(1024, 1024, image::Rgba([80, 80, 80, 255]))
+            .save(atlas.join("albedo.png"))
+            .unwrap();
+
+        let channels = facade_atlas_channels(&atlas, 1024, arm_fallback_texel(0.62, 0.18));
+        assert_eq!(channels.tiled_family_count("normal"), 1);
+        let failures = channels.qa_failures();
+        assert_eq!(failures.len(), 1, "unexpected failures: {failures:?}");
+        assert!(
+            failures[0].contains("no_normal") && failures[0].contains("no normal map"),
+            "the failure must name the family and the missing map: {}",
+            failures[0]
+        );
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// The shipped atlas must pass its own QA: twelve families, twelve tiled
+    /// normal and ARM cells, no fallback. This is the regression that the old
+    /// solid-channel far path could never pass.
+    #[test]
+    fn shipped_atlas_passes_channel_qa() {
+        let atlas =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/textures/hk_facades/atlas");
+        if !atlas.join("albedo.jpg").is_file() {
+            eprintln!("skipping: shipped atlas not present at {}", atlas.display());
+            return;
+        }
+        let started = std::time::Instant::now();
+        let channels = facade_atlas_channels(&atlas, 512, arm_fallback_texel(0.62, 0.18));
+        let compose_us = started.elapsed().as_micros();
+        assert_eq!(channels.families.len(), 12);
+        assert_eq!(channels.tiled_family_count("normal"), 12);
+        assert_eq!(channels.tiled_family_count("arm"), 12);
+        assert!(
+            channels.qa_failures().is_empty(),
+            "shipped far atlas would flatten: {:?}",
+            channels.qa_failures()
+        );
+        let cell_bytes = (channels.cell * channels.cell * 4) as usize;
+        eprintln!(
+            "[atlas] 12 families: normal {} KiB + ARM {} KiB resident, composed in {:.1} ms",
+            channels.normal.as_ref().map_or(0, |map| map.as_raw().len()) / 1024,
+            channels.arm.as_ref().map_or(0, |map| map.as_raw().len()) / 1024,
+            compose_us as f64 / 1000.0
+        );
+        assert_eq!(cell_bytes, 128 * 128 * 4);
+    }
+
+    /// A family directory is never mistaken for an atlas, even when it is next to
+    /// the manifest and has lost its own maps.
+    #[test]
+    fn family_directory_is_not_treated_as_an_atlas() {
+        let root = std::env::temp_dir().join(format!("gtcsa_not_atlas_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        write_manifest(&root, &["bare_family"]);
+        write_family(&root, "bare_family", false, false);
+        assert_eq!(facade_atlas_manifest(&root.join("bare_family")), None);
+        assert!(facade_atlas_manifest(&root).is_none());
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

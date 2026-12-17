@@ -11,6 +11,8 @@ glam.workspace = true
 gltf.workspace = true
 image.workspace = true
 pollster.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 wgpu.workspace = true
 winit.workspace = true
 engine_core = { path = "../engine_core" }
