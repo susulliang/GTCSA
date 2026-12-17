@@ -30,6 +30,11 @@ use glam::{Quat, Vec2, Vec3};
 use crate::city_chunks::archetypes::FacadeMaterial;
 use crate::city_chunks::district_plan::FLYOVER_DECK_THICKNESS_M;
 
+// v0.2.7 W2: the city-wide C2 sections.  `#[path]` keeps the module next to
+// this file without a `mod.rs` edit; W0 owns the shared draw wiring.
+#[path = "sections_city.rs"]
+pub mod city;
+
 /// Standard curb rise (metres).
 pub const CURB_HEIGHT_M: f32 = 0.12;
 /// Curb stone width (metres).
@@ -986,6 +991,15 @@ impl MeshAcc {
         let c = self.vertex(points[2], normal, uvs[2], along, across);
         let d = self.vertex(points[3], normal, uvs[3], along, across);
         self.indices.extend_from_slice(&[a, b, c, a, c, d]);
+    }
+
+    /// One triangle with an explicit frame (used by the v0.2.7 city junction
+    /// aprons, which are ear-clipped rather than rectangular).
+    fn tri(&mut self, points: [Vec3; 3], uvs: [Vec2; 3], normal: Vec3, along: Vec3, across: Vec3) {
+        let a = self.vertex(points[0], normal, uvs[0], along, across);
+        let b = self.vertex(points[1], normal, uvs[1], along, across);
+        let c = self.vertex(points[2], normal, uvs[2], along, across);
+        self.indices.extend_from_slice(&[a, b, c]);
     }
 
     fn into_mesh(self) -> CpuMesh {
