@@ -390,7 +390,27 @@ pub fn generated_road_meshes() -> street_net::StreetMeshes {
             surface_offset_m: 0.001 + (index % 8) as f32 * 0.0006,
         })
         .collect();
-    street_net::build_lane_meshes(&paths)
+    let mut meshes = street_net::build_lane_meshes(&paths);
+    // v0.2.7 C2 (W0 wiring): the Wan Chai R5/service slice now owns a sampled
+    // street section.  Merge its asphalt, footpath and kerb meshes into the
+    // existing four road submissions; do not add a draw group, and do not
+    // retire a released lane ribbon here — the only released lane crossing the
+    // slice (Luard Road) crosses the west reach at grade and stays.
+    let section = street_net::v027_slice_meshes();
+    append_mesh(&mut meshes.asphalt, section.asphalt);
+    append_mesh(&mut meshes.paving, section.paving);
+    append_mesh(&mut meshes.curb, section.curb);
+    meshes
+}
+
+/// Appends one CPU mesh to another, rebasing indices.  `mod.rs` keeps its own
+/// copy because `slice_build` owns the high-detail merge path.
+fn append_mesh(target: &mut CpuMesh, extra: CpuMesh) {
+    let base = target.verts.len() as u32;
+    target.verts.extend(extra.verts);
+    target
+        .indices
+        .extend(extra.indices.into_iter().map(|index| index + base));
 }
 
 /// Editor palette / GTA anchor query rows for every non-building content lot
