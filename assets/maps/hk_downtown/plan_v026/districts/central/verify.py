@@ -485,6 +485,361 @@ if DET:
               and 'city_plan.png' in rl
               and 'f95c4e7e9c250d3090df66a874acf955461b0f19cf981312a4da9a34b02c9b57' in rl)
 
+# ---------------------------------------------------------------- v0.2.7 D2 compliance layer
+def seg_len(a, b):
+    return math.hypot(b[0] - a[0], b[1] - a[1])
+
+
+def line_dist(p, a, b):
+    dx, dz = b[0] - a[0], b[1] - a[1]
+    L = math.hypot(dx, dz)
+    if L == 0:
+        return math.hypot(p[0] - a[0], p[1] - a[1])
+    return abs((p[0] - a[0]) * dz - (p[1] - a[1]) * dx) / L
+
+
+def point_on(p, a, b, tol=0.06):
+    return seg_dist(p, a, b)[0] <= tol
+
+
+def rect_of_poly(poly):
+    xs = [q[0] for q in poly]; zs = [q[1] for q in poly]
+    return [min(xs), min(zs), max(xs), max(zs)]
+
+
+def rect_overlap(a, b):
+    return max(0.0, min(a[2], b[2]) - max(a[0], b[0])) * max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+
+
+def poly_edges(poly):
+    return list(zip(poly, poly[1:] + poly[:1]))
+
+
+def shared_edge(a, b):
+    for p, q in poly_edges(a):
+        for r, s in poly_edges(b):
+            if abs(p[0] - q[0]) < 1e-9 and abs(r[0] - s[0]) < 1e-9:
+                if abs(p[0] - r[0]) < 0.05:
+                    o = min(max(p[1], q[1]), max(r[1], s[1])) - max(min(p[1], q[1]), min(r[1], s[1]))
+                    if o > 0.05:
+                        return True
+            if abs(p[1] - q[1]) < 1e-9 and abs(r[1] - s[1]) < 1e-9:
+                if abs(p[1] - r[1]) < 0.05:
+                    o = min(max(p[0], q[0]), max(r[0], s[0])) - max(min(p[0], q[0]), min(r[0], s[0]))
+                    if o > 0.05:
+                        return True
+    return False
+
+
+COMP = DJ.get('compliance') or {}
+RULES = COMP.get('rules', {})
+BT_MAX = RULES.get('build_to_m_max', 0.25)
+LV_TOL = RULES.get('same_level_m_max', 0.02)
+check('compliance layer present', COMP.get('doc') == 'district_frontage_compliance'
+      and COMP.get('schema_version') == 1)
+check('compliance rules declare build-to and level tolerances', BT_MAX > 0 and LV_TOL > 0)
+check('compliance covers all 8 owned chunks',
+      len(COMP.get('chunks', [])) == 8 and set(r['chunk'] for r in COMP['chunks']) == set(c['id'] for c in chunks))
+controls = [r for r in COMP['chunks'] if r.get('role') == 'control']
+audited = [r for r in COMP['chunks'] if r.get('role') == 'audited']
+hero_ids = set(COMP.get('hero_envelope', {}).get('chunks', []))
+check('four hero chunks are recorded as control', len(controls) == 4 and set(r['chunk'] for r in controls) == hero_ids)
+check('four generated chunks are audited', len(audited) == 4)
+check('every control row is geometry_unchanged',
+      all(r.get('geometry_unchanged') is True for r in controls))
+check('every audited row is not marked unchanged',
+      all(r.get('geometry_unchanged') is False for r in audited))
+check('hero envelope matches the four authored chunks',
+      COMP['hero_envelope']['rect_xz'] == [-128.0, -128.0, 128.0, 128.0])
+hrec = [c for c in DJ['footprint']['chunks'] if c['id'] in hero_ids]
+check('hero chunk rects stay on the 128 m grid and unchanged',
+      len(hrec) == 4 and all(c['rect_xz'] == [c['coord'][0] * 128, c['coord'][1] * 128,
+                                              (c['coord'][0] + 1) * 128, (c['coord'][1] + 1) * 128]
+                             for c in hrec))
+check('hero detail rows stay dressing-only with no recipe',
+      all(r['detail_mode'] == 'retained_dressing_only' and not r['recipes']
+          for r in DJ['detail']['chunks'] if r['chunk'] in hero_ids))
+
+# recompute the hero-envelope intersection for every new district object
+HERO_R = COMP['hero_envelope']['rect_xz']
+hero_hits = []
+for p in parcels:
+    a = rect_overlap(rect_of_poly([tuple(q) for q in p['polygon_xz']]), HERO_R)
+    if a > 1e-9:
+        hero_hits.append((p['id'], round(a, 3)))
+for d in DJ.get('door_sockets', []):
+    if HERO_R[0] <= d['pos'][0] < HERO_R[2] and HERO_R[1] <= d['pos'][2] < HERO_R[3]:
+        hero_hits.append((d['id'], 0.0))
+for r in COMP['chunks']:
+    for p in r.get('parcels', []):
+        for b in p['frontage']:
+            for pt in b['edge']:
+                if HERO_R[0] <= pt[0] < HERO_R[2] and HERO_R[1] <= pt[1] < HERO_R[3]:
+                    hero_hits.append((b['surface_id'], 0.0))
+for o in DJ['open_space']:
+    a = rect_overlap(rect_of_poly([tuple(q) for q in o['polygon_xz']]), HERO_R)
+    if a > 1e-9:
+        hero_hits.append((o['id'], round(a, 3)))
+for s in DJ['detail']['streets']:
+    a = rect_overlap(rect_of_poly([tuple(q) for q in s['polygon_xz']]), HERO_R)
+    if a > 1e-9:
+        hero_hits.append((s['id'], round(a, 3)))
+check('no parcel, socket, band, open space or street intersects the hero envelope',
+      not hero_hits, str(hero_hits))
+
+EV = os.path.join(REPO, 'captures', 'v027', 'central', 'hero_control_intersection.json')
+check('hero control evidence exists', os.path.exists(EV), EV)
+if os.path.exists(EV):
+    evd = json.load(open(EV))
+    check('hero evidence reports zero positive-area intersections',
+          evd['total_positive_area_intersections'] == 0 and evd['geometry_unchanged'] is True)
+    check('hero evidence lists the four control chunks',
+          set(r['chunk'] for r in evd['chunks']) == hero_ids)
+
+# owned frontage surfaces
+def owned_surface(sid):
+    for s in DJ['detail']['streets']:
+        for part in s.get('section', {}).get('parts', []):
+            if part.get('surface_id') == sid:
+                kind = 'service' if part['role'].startswith('service') else 'public'
+                if part['role'] == 'carriageway' or part['role'] == 'service_carriageway':
+                    kind = 'carriageway'
+                return {'edges': [part.get('edge_xz')], 'level': part['level_y_m'], 'kind': kind}
+    for o in DJ['open_space']:
+        if o['id'] == sid and o.get('frontage_surface'):
+            kind = 'service' if o['use'] in ('service_apron',) else 'public'
+            return {'edges': o.get('frontage_edges', []), 'level': o['level_y_m'], 'kind': kind}
+    return None
+
+
+STREET_IDS = set(s['id'] for s in DJ['detail']['streets'])
+check('no new street was added',
+      STREET_IDS == {'hk026:proposed_surface:central_commercial_street',
+                     'hk026:proposed_surface:central_service_lane'})
+
+sockets = {d['id']: d for d in DJ.get('door_sockets', [])}
+check('19 door sockets recorded', len(sockets) == 19, '%d' % len(sockets))
+check('every door socket names an owned surface and a parcel',
+      all(owned_surface(d['surface_id']) is not None and any(p['id'] == d['parcel_id'] for p in parcels)
+          for d in sockets.values()))
+check('every door socket is same-level', all(d.get('same_level') is True for d in sockets.values()))
+
+DPS = {p['id']: p for p in DJ['detail']['parcels']}
+DCH = {r['chunk']: r for r in DJ['detail']['chunks']}
+chunk_by_id = {c['id']: c for c in DJ['footprint']['chunks']}
+metrics_doc = json.load(open(os.path.join(REPO, 'captures', 'v027', 'central', 'compliance_metrics.json')))
+
+# 1 m fallback grid, same rule as the builder
+CORRIDORS = []
+for e in S['edges']:
+    half = e['width_m'] / 2.0 + (3.0 if e['mode'] in ('road', 'tram') else 1.0)
+    pts = [(c[0], c[2]) for c in e['controls_x_y_z_m']]
+    CORRIDORS.append((pts, half, rect_of_poly(pts)))
+
+LOT_RECTS = {}
+for c in BL['chunks']:
+    if c['district'] != name:
+        continue
+    for l in c['lots']:
+        cx, cz = l['center']; sx, sz = l['size']
+        LOT_RECTS[(c['cx'], c['cz'], l['id'])] = (cx - sx / 2, cz - sz / 2, cx + sx / 2, cz + sz / 2, l)
+
+OPEN_POLY = [(o['id'], [tuple(q) for q in o['polygon_xz']]) for o in DJ['open_space']]
+STREET_POLY = [(s['id'], [tuple(q) for q in s['polygon_xz']]) for s in DJ['detail']['streets']]
+PARCEL_POLY = [(p['id'], [tuple(q) for q in p['polygon_xz']]) for p in parcels]
+PARCEL_BY_ID = {p['id']: p for p in parcels}
+
+
+def owner_at(x, z, ccx, ccz, after, cr):
+    for pts, half, bb in cr:
+        if not (bb[0] - half - 1 <= x <= bb[2] + half + 1 and bb[1] - half - 1 <= z <= bb[3] + half + 1):
+            continue
+        if min(seg_dist((x, z), a, b)[0] for a, b in zip(pts, pts[1:])) <= half:
+            return True
+    for (lcx, lcz, lid), r in LOT_RECTS.items():
+        if (lcx, lcz) == (ccx, ccz) and r[0] <= x < r[2] and r[1] <= z < r[3]:
+            return True
+    if after:
+        for pid, poly in PARCEL_POLY:
+            if point_in((x, z), poly):
+                return True
+        for oid, poly in OPEN_POLY:
+            if point_in((x, z), poly):
+                return True
+        for sid, poly in STREET_POLY:
+            if point_in((x, z), poly):
+                return True
+    return False
+
+
+def fallback_pct(ccx, ccz, after):
+    cr = [c for c in CORRIDORS
+          if rect_overlap(c[2], [ccx * 128, ccz * 128, (ccx + 1) * 128, (ccz + 1) * 128]) > 0]
+    total = ownedc = 0
+    x = ccx * 128 + 0.5
+    while x < (ccx + 1) * 128:
+        z = ccz * 128 + 0.5
+        while z < (ccz + 1) * 128:
+            total += 1
+            if owner_at(x, z, ccx, ccz, after, cr):
+                ownedc += 1
+            z += 1.0
+        x += 1.0
+    return round(100.0 * (1.0 - ownedc / total), 2)
+
+
+for r in audited:
+    cid = r['chunk']
+    ccx, ccz = r['coord']
+    prows = r.get('parcels', [])
+    check('audited chunk records parcels or a declared blocker ' + cid,
+          bool(prows) or any(b.get('chunk') == cid or cid in b.get('chunk', '') for b in COMP.get('blockers', [])),
+          '%d parcels' % len(prows))
+    per_ok = True
+    band_total = 0.0
+    served = 0.0
+    doors = 0
+    for p in prows:
+        poly = [tuple(q) for q in PARCEL_BY_ID[p['parcel']]['polygon_xz']]
+        detail_row = DPS.get(p['parcel'], {})
+        if not (p['recipe'] in ('crescent_podium', 'stepped_terrace', 'perforated_megablock', 'recessed_service_base')
+                and p['recipe'] == detail_row.get('recipe_id') and DCH[cid]['disposition'] == 'reworked'):
+            per_ok = False
+        if not (p['support']['level_y_m'] == p['levels_m'][0]):
+            per_ok = False
+        front = p.get('frontage', [])
+        if not front:
+            per_ok = False
+        perim = sum(seg_len(a, b) for a, b in poly_edges(poly))
+        covered = 0.0
+        for b in front:
+            sd = owned_surface(b['surface_id'])
+            if sd is None or sd['kind'] == 'carriageway':
+                per_ok = False
+                continue
+            if abs(b['length_m'] - seg_len(b['edge'][0], b['edge'][1])) > 0.01:
+                per_ok = False
+            if abs(b['level_y_m'] - sd['level']) > LV_TOL:
+                per_ok = False
+            if abs(p['levels_m'][0] - sd['level']) > LV_TOL:
+                per_ok = False
+            # build-to: the face must be collinear with a declared surface edge
+            bt = 1e9
+            for se in sd['edges']:
+                if se is None:
+                    continue
+                a, b2 = tuple(se[0]), tuple(se[1])
+                if point_on(b['edge'][0], a, b2, 0.30) and point_on(b['edge'][1], a, b2, 0.30):
+                    bt = min(bt, max(line_dist(b['edge'][0], a, b2), line_dist(b['edge'][1], a, b2)))
+            if bt > BT_MAX:
+                per_ok = False
+            # band endpoints must sit on the parcel boundary
+            for pt in b['edge']:
+                if min(seg_dist(tuple(pt), a, b2)[0] for a, b2 in poly_edges(poly)) > 0.06:
+                    per_ok = False
+            for did in b['doors']:
+                if did not in sockets:
+                    per_ok = False
+                else:
+                    d = sockets[did]
+                    if d['surface_id'] != b['surface_id'] or abs(d['pos'][1] - b['level_y_m']) > LV_TOL:
+                        per_ok = False
+                    if not point_on((d['pos'][0], d['pos'][2]), tuple(b['edge'][0]), tuple(b['edge'][1]), 0.06):
+                        per_ok = False
+            covered += b['length_m']
+            band_total += b['length_m']
+            n = len(b['doors'])
+            doors += n
+            if sd['kind'] == 'public' and b['frontage_condition'] == 'arcade' and n:
+                served += b['length_m']
+            elif n:
+                served += min(b['length_m'], 8.0 * n)
+        for e in p.get('rear_edges', []):
+            covered += seg_len(tuple(e['edge'][0]), tuple(e['edge'][1]))
+        if abs(perim - covered) > 0.25:
+            per_ok = False
+        if p.get('status') != 'compliant':
+            per_ok = False
+        if p.get('party_walls'):
+            per_ok = False
+        check('parcel audit complete ' + p['parcel'].split(':')[-1], per_ok)
+    # no parcel-to-parcel party wall is claimed, and none exists
+    for i in range(len(prows)):
+        for j in range(i + 1, len(prows)):
+            a = [tuple(q) for q in [x for x in parcels if x['id'] == prows[i]['parcel']][0]['polygon_xz']]
+            b = [tuple(q) for q in [x for x in parcels if x['id'] == prows[j]['parcel']][0]['polygon_xz']]
+            check('no undeclared party wall %s/%s' % (prows[i]['parcel'].split(':')[-1],
+                                                      prows[j]['parcel'].split(':')[-1]),
+                  not shared_edge(a, b) and not prows[i]['party_walls'])
+    check('audited frontage total recomputes ' + cid, abs(r['frontage_bands_m'] - band_total) <= 0.01,
+          '%.2f vs %.2f' % (r['frontage_bands_m'], band_total))
+    check('audited served frontage recomputes ' + cid,
+          abs(r['served_frontage_m'] - served) <= 0.01 and
+          abs(r['served_frontage_pct'] - (round(100.0 * served / band_total, 2) if band_total else 0.0)) <= 0.01)
+    check('audited door count recomputes ' + cid, r['doors'] == doors, '%d vs %d' % (r['doors'], doors))
+    check('no unserved public frontage ' + cid, r['longest_unserved_public_frontage_m'] == 0.0,
+          '%.2f m' % r['longest_unserved_public_frontage_m'])
+    lv = set()
+    sil = set()
+    for p in prows:
+        for y in p['levels_m']:
+            if abs(y - 0.1) > LV_TOL:
+                lv.add(round(y, 2))
+        sil.add([x for x in parcels if x['id'] == p['parcel']][0]['silhouette'])
+    for (lcx, lcz, lid), rr in LOT_RECTS.items():
+        if (lcx, lcz) != (ccx, ccz):
+            continue
+        if not any(point_in(tuple(rr[4]['center']), [tuple(q) for q in pp['polygon_xz']]) for pp in parcels):
+            sil.add(rr[4]['archetype'])
+    check('audited level changes recompute ' + cid, r['level_changes'] == len(lv),
+          '%d vs %d' % (r['level_changes'], len(lv)))
+    check('audited silhouettes recompute ' + cid, set(r['silhouettes']) == sil,
+          '%s vs %s' % (sorted(r['silhouettes']), sorted(sil)))
+    check('audited fallback share recomputes ' + cid,
+          abs(r['fallback_share_pct']['after_audited'] - fallback_pct(ccx, ccz, True)) <= 0.02,
+          '%s vs %s' % (r['fallback_share_pct']['after_audited'], fallback_pct(ccx, ccz, True)))
+
+# street specifics
+SC = COMP.get('street_compliance', {})
+hs = SC.get('hotel_street', {})
+sl = SC.get('service_lane', {})
+hs_def = [s for s in DJ['detail']['streets'] if s['id'].endswith('central_commercial_street')][0]
+sl_def = [s for s in DJ['detail']['streets'] if s['id'].endswith('central_service_lane')][0]
+check('hotel street keeps 10 m and two 2 m walks',
+      hs.get('width_m') == 10.0 and sum(p['width_m'] for p in hs_def['section']['parts']) == 10.0
+      and [p['width_m'] for p in hs_def['section']['parts'] if p['role'] == 'sidewalk'] == [2.0, 2.0])
+check('service lane keeps 6 m and two 1 m service walks',
+      sl.get('width_m') == 6.0 and sum(p['width_m'] for p in sl_def['section']['parts']) == 6.0
+      and [p['width_m'] for p in sl_def['section']['parts'] if p['role'] == 'service_walk'] == [1.0, 1.0])
+check('hotel street serves 7 doors on both walks',
+      hs.get('doors') == 7 and hs.get('frontage_m') == 70.0 and hs.get('same_level') is True)
+check('service lane serves 2 loading doors at one level',
+      sl.get('doors') == 2 and sl.get('frontage_m') == 52.0 and sl.get('same_level') is True)
+check('service lane keeps no hotel glazing',
+      all(c == 'service' for c in sl_def['frontage_conditions'].values()))
+check('service lane keeps 6 service elements and 3 lamps',
+      len(DJ['detail']['service_elements']) == 6
+      and len([e for e in DJ['detail']['service_elements']
+               if e['kind'] == 'flush_vent' and e['id'].startswith('hk026:vent:central:service_block')]) == 3
+      and len([l for l in DJ['detail']['lights'] if l['surface'] == sl_def['id']]) == 3)
+check('hotel street keeps the MOTEL axis and the opposed sign pair',
+      hs_def['axis']['x_m'] == -55.0 and hs.get('sign_pair') == ['hk026:sign:central:red_24h',
+                                                                'hk026:sign:central:blue_hotel'])
+
+BLK = COMP.get('blockers', [])
+check('generator blockers are declared with an owner',
+      len(BLK) >= 3 and all(b.get('id') and b.get('owner') and b.get('issue') for b in BLK))
+check('blocker for the parcel-less chunk 0,-2 is declared',
+      any('0,-2' in b.get('chunk', '') for b in BLK))
+check('legacy frontage baseline still cites the four generated chunks',
+      set(COMP['metrics']['legacy_baseline']['per_chunk']) == {'-1,-2', '0,-2', '-1,1', '0,1'})
+check('compliance metrics evidence matches the district copy',
+      metrics_doc['by_chunk'] == COMP['metrics']['by_chunk']
+      and metrics_doc['district_after'] == COMP['metrics']['district_after'])
+check('district after metric sums the four audited chunks',
+      COMP['metrics']['district_after']['doors'] == sum(r['doors'] for r in audited)
+      and COMP['metrics']['district_after']['frontage_bands_m'] == round(sum(r['frontage_bands_m'] for r in audited), 3))
+
 print('')
 print('%s: %d checks, %d failed' % (DISTRICT, COUNT[0], len(FAILS)))
 if FAILS:

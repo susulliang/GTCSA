@@ -1,0 +1,215 @@
+{
+ "doc": "d2_central_v027_compliance_metrics",
+ "district": "central",
+ "authored_utc": "2026-12-17",
+ "source": "districts/central/district.json#compliance",
+ "rules": {
+  "frontage_edge": "a frontage face must lie on an owned surface: street walk, service-lane walk, plaza, seam walk or service apron",
+  "build_to_m_max": 0.25,
+  "same_level_m_max": 0.02,
+  "door_socket_face_tolerance_m": 0.06,
+  "party_wall_tolerance_m": 0.1,
+  "min_frontage_run_m": 6.0,
+  "served_rule": "an arcade band with at least one door counts its full length; otherwise 8 m per ground-floor door, capped at the band length"
+ },
+ "by_chunk": {
+  "hk026:chunk:-1,-2": {
+   "frontage_bands_m": 138.0,
+   "served_frontage_m": 88.0,
+   "served_frontage_pct": 63.77,
+   "longest_unserved_public_frontage_m": 0.0,
+   "doors": 5,
+   "level_changes": 0,
+   "silhouettes": [
+    "colonial_bank_colonnade",
+    "recessed_service_base",
+    "terraced_slab"
+   ],
+   "fallback_share_pct": {
+    "before_measured": 62.74,
+    "after_audited": 37.34
+   }
+  },
+  "hk026:chunk:0,-2": {
+   "frontage_bands_m": 0,
+   "served_frontage_m": 0.0,
+   "served_frontage_pct": 0.0,
+   "longest_unserved_public_frontage_m": 0.0,
+   "doors": 0,
+   "level_changes": 0,
+   "silhouettes": [
+    "colonial_bank_colonnade",
+    "glass_curtain_wall_tower"
+   ],
+   "fallback_share_pct": {
+    "before_measured": 71.73,
+    "after_audited": 71.73
+   }
+  },
+  "hk026:chunk:-1,1": {
+   "frontage_bands_m": 122.0,
+   "served_frontage_m": 86.0,
+   "served_frontage_pct": 70.49,
+   "longest_unserved_public_frontage_m": 0.0,
+   "doors": 9,
+   "level_changes": 0,
+   "silhouettes": [
+    "brutalist_financial_tower",
+    "curved_hotel_podium",
+    "glass_curtain_wall_tower",
+    "recessed_service_base",
+    "steel_glass_footbridge"
+   ],
+   "fallback_share_pct": {
+    "before_measured": 67.86,
+    "after_audited": 46.06
+   }
+  },
+  "hk026:chunk:0,1": {
+   "frontage_bands_m": 46.0,
+   "served_frontage_m": 46.0,
+   "served_frontage_pct": 100.0,
+   "longest_unserved_public_frontage_m": 0.0,
+   "doors": 5,
+   "level_changes": 1,
+   "silhouettes": [
+    "brutalist_financial_tower",
+    "colonial_bank_colonnade",
+    "mid_rise_residential",
+    "recessed_arcade"
+   ],
+   "fallback_share_pct": {
+    "before_measured": 57.87,
+    "after_audited": 38.78
+   }
+  }
+ },
+ "district_after": {
+  "frontage_bands_m": 306.0,
+  "served_frontage_m": 220.0,
+  "doors": 19,
+  "level_changes": 1,
+  "distinct_silhouettes": 9
+ },
+ "legacy_baseline": {
+  "source": "v024_world_fixture.json#frontage base rows for the four generated D2 chunks",
+  "per_chunk": {
+   "-1,-2": {
+    "buildable_frontage_m": 768.0,
+    "covered_frontage_m": 174.0,
+    "covered_pct": 22.6563,
+    "longest_blank_m": 78.0,
+    "entrances": 3
+   },
+   "0,-2": {
+    "buildable_frontage_m": 768.0,
+    "covered_frontage_m": 54.0,
+    "covered_pct": 7.0313,
+    "longest_blank_m": 68.0,
+    "entrances": 3
+   },
+   "-1,1": {
+    "buildable_frontage_m": 256.0,
+    "covered_frontage_m": 18.0,
+    "covered_pct": 7.0313,
+    "longest_blank_m": 80.0,
+    "entrances": 3
+   },
+   "0,1": {
+    "buildable_frontage_m": 256.0,
+    "covered_frontage_m": 34.0,
+    "covered_pct": 13.2813,
+    "longest_blank_m": 76.0,
+    "entrances": 2
+   }
+  }
+ },
+ "street_compliance": {
+  "hotel_street": {
+   "street_id": "hk026:proposed_surface:central_commercial_street",
+   "width_m": 10.0,
+   "level_y_m": 0.1,
+   "grade_pct": 0.0,
+   "section_parts": [
+    "sidewalk_west",
+    "carriageway",
+    "sidewalk_east"
+   ],
+   "frontage_bands": 2,
+   "frontage_m": 70.0,
+   "doors": 7,
+   "door_ids": [
+    "hk026:door:central:hotel_west_d1",
+    "hk026:door:central:hotel_west_d2",
+    "hk026:door:central:hotel_west_d3",
+    "hk026:door:central:hotel_east_d1",
+    "hk026:door:central:hotel_east_d2",
+    "hk026:door:central:hotel_east_d3",
+    "hk026:door:central:hotel_east_d4"
+   ],
+   "same_level": true,
+   "wet_patches": 3,
+   "lamps": 6,
+   "axis_x_m": -55.0,
+   "sign_pair": [
+    "hk026:sign:central:red_24h",
+    "hk026:sign:central:blue_hotel"
+   ]
+  },
+  "service_lane": {
+   "street_id": "hk026:proposed_surface:central_service_lane",
+   "width_m": 6.0,
+   "level_y_m": 0.1,
+   "grade_pct": 0.0,
+   "section_parts": [
+    "service_walk_west",
+    "service_carriageway",
+    "service_walk_east"
+   ],
+   "frontage_bands": 2,
+   "frontage_m": 52.0,
+   "doors": 2,
+   "door_ids": [
+    "hk026:door:central:service_block_loading_1",
+    "hk026:door:central:service_block_loading_2"
+   ],
+   "same_level": true,
+   "wet_patches": 1,
+   "lamps": 3,
+   "loading_doors": 2,
+   "no_hotel_glazing": true,
+   "service_elements": 6,
+   "flush_vents_on_block": 3
+  }
+ },
+ "blockers": [
+  {
+   "id": "D2-B1",
+   "chunk": "hk026:chunk:0,-2",
+   "issue": "no district parcel; frontage can only be derived from the six existing v023 lots",
+   "impact": "city-wide frontage generator has no D2-owned parcel socket for this chunk",
+   "owner": "W0/W1"
+  },
+  {
+   "id": "D2-B2",
+   "chunk": "hk026:chunk:-1,1; hk026:chunk:0,1",
+   "issue": "R3 is diagonal while the parcel rear faces are axis-aligned; the R3-facing rear setbacks run 9.1-16.7 m beyond the reserved walk",
+   "impact": "rear edges are named setbacks, not build-to frontage; the generator must not emit shopfronts there",
+   "owner": "W1 frontage generator"
+  },
+  {
+   "id": "D2-B3",
+   "chunk": "hk026:chunk:0,1",
+   "issue": "the authored r3 terrace plaza polygon overlaps retained lots v023/lot/0,1/3 and v023/lot/0,1/7 footprints",
+   "impact": "public open space and building massing share XZ; a cut decision is needed before generating plaza frontage",
+   "owner": "W0/W1"
+  },
+  {
+   "id": "D2-B4",
+   "chunk": "all four reworked chunks",
+   "issue": "ten existing v023 lot footprints overlap the new parcels as base-under-tower massing (13.2-716.3 m2)",
+   "impact": "the generator must treat the parcel as the ground owner and the lot as vertical massing, or it will emit duplicate exposed owners",
+   "owner": "W1 frontage generator"
+  }
+ ]
+}

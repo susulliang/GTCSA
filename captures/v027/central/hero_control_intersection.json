@@ -1,0 +1,82 @@
+{
+ "doc": "hero_control_intersection",
+ "district": "central",
+ "authored_utc": "2026-12-17",
+ "envelope_rect_xz": [
+  -128.0,
+  -128.0,
+  128.0,
+  128.0
+ ],
+ "method": "axis-aligned overlap area for polygons, point-in-rect for door sockets, endpoint test for bands; 1e-9 m2 threshold",
+ "chunks": [
+  {
+   "chunk": "hk026:chunk:-1,-1",
+   "rect_xz": [
+    -128,
+    -128,
+    0,
+    0
+   ],
+   "parcels": [],
+   "doors": [],
+   "frontage_bands": [],
+   "open_spaces": [],
+   "proposed_surfaces": [],
+   "positive_area_intersections": 0
+  },
+  {
+   "chunk": "hk026:chunk:0,-1",
+   "rect_xz": [
+    0,
+    -128,
+    128,
+    0
+   ],
+   "parcels": [],
+   "doors": [],
+   "frontage_bands": [],
+   "open_spaces": [],
+   "proposed_surfaces": [],
+   "positive_area_intersections": 0
+  },
+  {
+   "chunk": "hk026:chunk:-1,0",
+   "rect_xz": [
+    -128,
+    0,
+    0,
+    128
+   ],
+   "parcels": [],
+   "doors": [],
+   "frontage_bands": [],
+   "open_spaces": [],
+   "proposed_surfaces": [],
+   "positive_area_intersections": 0
+  },
+  {
+   "chunk": "hk026:chunk:0,0",
+   "rect_xz": [
+    0,
+    0,
+    128,
+    128
+   ],
+   "parcels": [],
+   "doors": [],
+   "frontage_bands": [],
+   "open_spaces": [],
+   "proposed_surfaces": [],
+   "positive_area_intersections": 0
+  }
+ ],
+ "total_positive_area_intersections": 0,
+ "geometry_unchanged": true,
+ "hero_detail_modes": {
+  "hk026:chunk:-1,-1": "retained_dressing_only",
+  "hk026:chunk:0,-1": "retained_dressing_only",
+  "hk026:chunk:-1,0": "retained_dressing_only",
+  "hk026:chunk:0,0": "retained_dressing_only"
+ }
+}

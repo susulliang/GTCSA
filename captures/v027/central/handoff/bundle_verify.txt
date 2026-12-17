@@ -1,0 +1,6 @@
+captures/v027/central/handoff/v027-w2-d2-central.bundle 可以
+这个归档包中含有 2 个引用：
+33d63bf519873e078e91aca7dca717a696ec3c4b refs/heads/master
+33d63bf519873e078e91aca7dca717a696ec3c4b HEAD
+这个归档包记录一个完整历史。
+该归档包使用的哈希算法：sha1

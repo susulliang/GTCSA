@@ -1,0 +1,231 @@
+PASS  district exists in spines.json :: central
+PASS  district label matches :: Central
+PASS  district owner matches :: d2
+PASS  district chunk count matches spines :: 8 vs 8
+PASS  declared footprint equals frozen envelopes :: [[-128, -256, 128, 256]] vs [[-128, -256, 128, 256]]
+PASS  chunk count 8/8/8/20/16 rule :: 8 chunks
+PASS  every chunk lies inside the declared footprint
+PASS  chunk dispositions recorded :: 8 rows
+PASS  parcel area hotel_podium_west :: 936.0 vs 936.0
+PASS  parcel inside footprint hotel_podium_west :: []
+PASS  parcel clear of ground corridors hotel_podium_west
+PASS  parcel area hotel_podium_east :: 1672.0 vs 1672.0
+PASS  parcel inside footprint hotel_podium_east :: []
+PASS  parcel clear of ground corridors hotel_podium_east
+PASS  parcel area service_block_west :: 572.0 vs 572.0
+PASS  parcel inside footprint service_block_west :: []
+PASS  parcel clear of ground corridors service_block_west
+PASS  parcel area r1_north_podium :: 1584.0 vs 1584.0
+PASS  parcel inside footprint r1_north_podium :: []
+PASS  parcel clear of ground corridors r1_north_podium
+PASS  parcel area waterfront_service_yard :: 2640.0 vs 2640.0
+PASS  parcel inside footprint waterfront_service_yard :: []
+PASS  parcel clear of ground corridors waterfront_service_yard
+PASS  parcel area north_arcade_block :: 3240.0 vs 3240.0
+PASS  parcel inside footprint north_arcade_block :: []
+PASS  parcel clear of ground corridors north_arcade_block
+PASS  no parcel overlap hotel_podium_west/hotel_podium_east
+PASS  no parcel overlap hotel_podium_west/service_block_west
+PASS  no parcel overlap hotel_podium_west/r1_north_podium
+PASS  no parcel overlap hotel_podium_west/waterfront_service_yard
+PASS  no parcel overlap hotel_podium_west/north_arcade_block
+PASS  no parcel overlap hotel_podium_east/service_block_west
+PASS  no parcel overlap hotel_podium_east/r1_north_podium
+PASS  no parcel overlap hotel_podium_east/waterfront_service_yard
+PASS  no parcel overlap hotel_podium_east/north_arcade_block
+PASS  no parcel overlap service_block_west/r1_north_podium
+PASS  no parcel overlap service_block_west/waterfront_service_yard
+PASS  no parcel overlap service_block_west/north_arcade_block
+PASS  no parcel overlap r1_north_podium/waterfront_service_yard
+PASS  no parcel overlap r1_north_podium/north_arcade_block
+PASS  no parcel overlap waterfront_service_yard/north_arcade_block
+PASS  open space area r3_terrace_plaza :: 828.0 vs 828.0
+PASS  open space inside footprint r3_terrace_plaza :: []
+PASS  open space clear of ground corridors r3_terrace_plaza
+PASS  open space does not overlap hotel_podium_west
+PASS  open space does not overlap hotel_podium_east
+PASS  open space does not overlap service_block_west
+PASS  open space does not overlap r1_north_podium
+PASS  open space does not overlap waterfront_service_yard
+PASS  open space does not overlap north_arcade_block
+PASS  open space area r1_hero_seam_walk :: 576.0 vs 576.0
+PASS  open space inside footprint r1_hero_seam_walk :: []
+PASS  open space clear of ground corridors r1_hero_seam_walk
+PASS  open space does not overlap hotel_podium_west
+PASS  open space does not overlap hotel_podium_east
+PASS  open space does not overlap service_block_west
+PASS  open space does not overlap r1_north_podium
+PASS  open space does not overlap waterfront_service_yard
+PASS  open space does not overlap north_arcade_block
+PASS  open space area waterfront_yard_apron :: 963.3 vs 963.3
+PASS  open space inside footprint waterfront_yard_apron :: []
+PASS  open space clear of ground corridors waterfront_yard_apron
+PASS  open space does not overlap hotel_podium_west
+PASS  open space does not overlap hotel_podium_east
+PASS  open space does not overlap service_block_west
+PASS  open space does not overlap r1_north_podium
+PASS  open space does not overlap waterfront_service_yard
+PASS  open space does not overlap north_arcade_block
+PASS  every exclusion references a frozen graph id or a declared proposed surface
+PASS  profile grade within limit ground->arcade :: 22.70 <= 60
+PASS  profile width within limit ground->arcade :: 2.40 >= 1.5
+PASS  profile grade matches run and rise ground->arcade :: 22.70 vs 22.69
+PASS  port exists in ports.json road
+PASS  port touches this district road :: owner central, affected ['admiralty']
+PASS  port position resamples road :: 0.000076 m
+PASS  port grade resamples road :: 0.000000
+PASS  port surface resamples road
+PASS  port crossing test owner->neighbour road :: pos 0.0001 m, along 0.0001 m, rise 0.000 m
+PASS  port crossing test neighbour->owner road :: pos 0.0001 m, along 0.0001 m, rise 0.000 m
+PASS  district copy equals ports.json road status :: 'signed' vs 'signed'
+PASS  district copy equals ports.json road signed_by :: ['central', 'admiralty'] vs ['central', 'admiralty']
+PASS  district copy equals ports.json road signed_at :: '2026-12-16' vs '2026-12-16'
+PASS  district copy equals ports.json road pos :: [128.0, 0.1, -3.9062] vs [128.0, 0.1, -3.9062]
+PASS  district copy equals ports.json road tangent :: [0.877371, 0.0, -0.479812] vs [0.877371, 0.0, -0.479812]
+PASS  district copy equals ports.json road yaw_deg :: -28.6731 vs -28.6731
+PASS  district copy equals ports.json road grade_pct :: 0.0 vs 0.0
+PASS  district copy equals ports.json road clear_width_m :: 20.0 vs 20.0
+PASS  port exists in ports.json walk-primary
+PASS  port touches this district walk-primary :: owner central, affected ['mid_levels']
+PASS  port position resamples walk-primary :: 0.000000 m
+PASS  port grade resamples walk-primary :: 0.000000
+PASS  port surface resamples walk-primary
+PASS  port crossing test owner->neighbour walk-primary :: pos 0.0000 m, along 0.0000 m, rise 0.993 m
+PASS  port crossing test neighbour->owner walk-primary :: pos 0.0000 m, along 0.0000 m, rise -0.993 m
+PASS  district copy equals ports.json walk-primary status :: 'signed' vs 'signed'
+PASS  district copy equals ports.json walk-primary signed_by :: ['central', 'mid_levels'] vs ['central', 'mid_levels']
+PASS  district copy equals ports.json walk-primary signed_at :: '2026-12-16' vs '2026-12-16'
+PASS  district copy equals ports.json walk-primary pos :: [22.0, 1.951, 256.0] vs [22.0, 1.951, 256.0]
+PASS  district copy equals ports.json walk-primary tangent :: [-0.297821, 0.055127, 0.953029] vs [-0.297821, 0.055127, 0.953029]
+PASS  district copy equals ports.json walk-primary yaw_deg :: 107.354 vs 107.354
+PASS  district copy equals ports.json walk-primary grade_pct :: 5.5211 vs 5.5211
+PASS  district copy equals ports.json walk-primary clear_width_m :: 2.4 vs 2.4
+PASS  route counts agree :: 7/7/7
+PASS  route starts at station 0
+PASS  route stations increase
+PASS  route stations equal measured distances :: max delta 0.026 m
+PASS  route inside footprint (declared exceptions only) :: []
+PASS  route station poses present
+PASS  frontage baseline longest blank recomputes :: 80.00 vs 80.00
+PASS  frontage baseline served percent recomputes :: 22.75 vs 22.75
+PASS  silhouette baseline recomputes :: 5 vs 5
+PASS  silhouette target recomputes :: 9 vs 9
+PASS  dead-end baseline recomputes :: 0 vs 0 (none)
+PASS  level-change baseline recomputes :: 0 vs 0 []
+PASS  baseline metric present longest_blank_eligible_frontage_m
+PASS  baseline metric moves the right way longest_blank_eligible_frontage_m :: 80.0 -> 24.0
+PASS  baseline metric present pct_frontage_served_by_doors_or_active_uses
+PASS  baseline metric moves the right way pct_frontage_served_by_doors_or_active_uses :: 22.75 -> 54.0
+PASS  baseline metric present playable_level_changes
+PASS  baseline metric moves the right way playable_level_changes :: 0 -> 1
+PASS  baseline metric present distinct_silhouettes
+PASS  baseline metric moves the right way distinct_silhouettes :: 5 -> 9
+PASS  baseline metric present public_dead_ends
+PASS  baseline metric moves the right way public_dead_ends :: 0 -> 0
+PASS  detail layer present
+PASS  detail covers all 8 owned chunks :: 8 rows
+PASS  every recipe id is one of the four frozen W3 ids :: crescent_podium, perforated_megablock, recessed_service_base, stepped_terrace
+PASS  every frontage condition is arcade or service
+PASS  every reworked chunk selects at least one recipe
+PASS  retained hero chunks are dressing-only
+PASS  all six parcels have a detail row :: 6 rows
+PASS  parcel detail recipe equals the chunk-row recipe
+PASS  19 parcel entrances recorded :: 19 doors
+PASS  commercial street keeps 10 m clear
+PASS  service lane keeps 6 m clear
+PASS  landmark axis stays at x=-55
+PASS  wet patches are local and bounded :: 8 patches
+PASS  wet roughness stays local, not a mirror everywhere
+PASS  12 restrained lamps recorded
+PASS  6 service vents recorded
+PASS  5 signs, one opposed pair on the commercial street
+PASS  editor override reserved as a void
+PASS  anchor ledger claims 100 rows / 12 kinds
+PASS  anchor evidence file exists :: /workspace/GTCSA-e3751kdl/captures/v026/central/anchors_preserved.json
+PASS  anchor evidence holds 100 unique ids in 12 kinds
+PASS  every preserved id exists in main.rs#w4_ledger
+PASS  playable proof file exists :: /workspace/GTCSA-e3751kdl/captures/v026/central/playable_proof.json
+PASS  mission, arrest and vehicle entry each have CPU evidence
+PASS  mission, arrest and vehicle entry each have an environment split
+PASS  pose manifest exists :: /workspace/GTCSA-e3751kdl/captures/v026/central/pose_manifest.json
+PASS  precision set has 8 poses
+PASS  every skipped pose names a command or a blocker
+PASS  cost under 64 high-batch submissions :: 10
+PASS  HLOD under 1,500 triangles per assignment :: 48
+PASS  cost table reports non-zero high triangles :: 18096
+PASS  reference log exists :: /workspace/GTCSA-e3751kdl/captures/v026/central/reference_log.md
+PASS  reference log records both required images and digests
+PASS  compliance layer present
+PASS  compliance rules declare build-to and level tolerances
+PASS  compliance covers all 8 owned chunks
+PASS  four hero chunks are recorded as control
+PASS  four generated chunks are audited
+PASS  every control row is geometry_unchanged
+PASS  every audited row is not marked unchanged
+PASS  hero envelope matches the four authored chunks
+PASS  hero chunk rects stay on the 128 m grid and unchanged
+PASS  hero detail rows stay dressing-only with no recipe
+PASS  no parcel, socket, band, open space or street intersects the hero envelope :: []
+PASS  hero control evidence exists :: /workspace/GTCSA-e3751kdl/captures/v027/central/hero_control_intersection.json
+PASS  hero evidence reports zero positive-area intersections
+PASS  hero evidence lists the four control chunks
+PASS  no new street was added
+PASS  19 door sockets recorded :: 19
+PASS  every door socket names an owned surface and a parcel
+PASS  every door socket is same-level
+PASS  audited chunk records parcels or a declared blocker hk026:chunk:-1,-2 :: 2 parcels
+PASS  parcel audit complete r1_north_podium
+PASS  parcel audit complete waterfront_service_yard
+PASS  no undeclared party wall r1_north_podium/waterfront_service_yard
+PASS  audited frontage total recomputes hk026:chunk:-1,-2 :: 138.00 vs 138.00
+PASS  audited served frontage recomputes hk026:chunk:-1,-2
+PASS  audited door count recomputes hk026:chunk:-1,-2 :: 5 vs 5
+PASS  no unserved public frontage hk026:chunk:-1,-2 :: 0.00 m
+PASS  audited level changes recompute hk026:chunk:-1,-2 :: 0 vs 0
+PASS  audited silhouettes recompute hk026:chunk:-1,-2 :: ['colonial_bank_colonnade', 'recessed_service_base', 'terraced_slab'] vs ['colonial_bank_colonnade', 'recessed_service_base', 'terraced_slab']
+PASS  audited fallback share recomputes hk026:chunk:-1,-2 :: 37.34 vs 37.34
+PASS  audited chunk records parcels or a declared blocker hk026:chunk:0,-2 :: 0 parcels
+PASS  audited frontage total recomputes hk026:chunk:0,-2 :: 0.00 vs 0.00
+PASS  audited served frontage recomputes hk026:chunk:0,-2
+PASS  audited door count recomputes hk026:chunk:0,-2 :: 0 vs 0
+PASS  no unserved public frontage hk026:chunk:0,-2 :: 0.00 m
+PASS  audited level changes recompute hk026:chunk:0,-2 :: 0 vs 0
+PASS  audited silhouettes recompute hk026:chunk:0,-2 :: ['colonial_bank_colonnade', 'glass_curtain_wall_tower'] vs ['colonial_bank_colonnade', 'glass_curtain_wall_tower']
+PASS  audited fallback share recomputes hk026:chunk:0,-2 :: 71.73 vs 71.73
+PASS  audited chunk records parcels or a declared blocker hk026:chunk:-1,1 :: 3 parcels
+PASS  parcel audit complete hotel_podium_east
+PASS  parcel audit complete hotel_podium_west
+PASS  parcel audit complete service_block_west
+PASS  no undeclared party wall hotel_podium_east/hotel_podium_west
+PASS  no undeclared party wall hotel_podium_east/service_block_west
+PASS  no undeclared party wall hotel_podium_west/service_block_west
+PASS  audited frontage total recomputes hk026:chunk:-1,1 :: 122.00 vs 122.00
+PASS  audited served frontage recomputes hk026:chunk:-1,1
+PASS  audited door count recomputes hk026:chunk:-1,1 :: 9 vs 9
+PASS  no unserved public frontage hk026:chunk:-1,1 :: 0.00 m
+PASS  audited level changes recompute hk026:chunk:-1,1 :: 0 vs 0
+PASS  audited silhouettes recompute hk026:chunk:-1,1 :: ['brutalist_financial_tower', 'curved_hotel_podium', 'glass_curtain_wall_tower', 'recessed_service_base', 'steel_glass_footbridge'] vs ['brutalist_financial_tower', 'curved_hotel_podium', 'glass_curtain_wall_tower', 'recessed_service_base', 'steel_glass_footbridge']
+PASS  audited fallback share recomputes hk026:chunk:-1,1 :: 46.06 vs 46.06
+PASS  audited chunk records parcels or a declared blocker hk026:chunk:0,1 :: 1 parcels
+PASS  parcel audit complete north_arcade_block
+PASS  audited frontage total recomputes hk026:chunk:0,1 :: 46.00 vs 46.00
+PASS  audited served frontage recomputes hk026:chunk:0,1
+PASS  audited door count recomputes hk026:chunk:0,1 :: 5 vs 5
+PASS  no unserved public frontage hk026:chunk:0,1 :: 0.00 m
+PASS  audited level changes recompute hk026:chunk:0,1 :: 1 vs 1
+PASS  audited silhouettes recompute hk026:chunk:0,1 :: ['brutalist_financial_tower', 'colonial_bank_colonnade', 'mid_rise_residential', 'recessed_arcade'] vs ['brutalist_financial_tower', 'colonial_bank_colonnade', 'mid_rise_residential', 'recessed_arcade']
+PASS  audited fallback share recomputes hk026:chunk:0,1 :: 38.78 vs 38.78
+PASS  hotel street keeps 10 m and two 2 m walks
+PASS  service lane keeps 6 m and two 1 m service walks
+PASS  hotel street serves 7 doors on both walks
+PASS  service lane serves 2 loading doors at one level
+PASS  service lane keeps no hotel glazing
+PASS  service lane keeps 6 service elements and 3 lamps
+PASS  hotel street keeps the MOTEL axis and the opposed sign pair
+PASS  generator blockers are declared with an owner
+PASS  blocker for the parcel-less chunk 0,-2 is declared
+PASS  legacy frontage baseline still cites the four generated chunks
+PASS  compliance metrics evidence matches the district copy
+PASS  district after metric sums the four audited chunks
+
+central: 229 checks, 0 failed

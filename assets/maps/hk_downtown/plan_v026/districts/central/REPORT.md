@@ -338,3 +338,84 @@ Budgets: 64 high-batch submissions and 1,500 HLOD triangles per parcel. Max HLOD
 Environment-skipped: every engine-rendered capture (axis, eye level, reverse, both street ends, service reverse, signs on/off), the integrated mission walk, the arrest sequence, the vehicle entry drive, audio and the packaged run. Reason: no `/dev/dri`, no `vulkaninfo`, no Vulkan ICD, no audio device. CPU evidence is the five passing tests above plus the CPU vector sheets; nothing is reported as a rendered frame.
 
 Handoff bundle: `captures/v026/central/handoff/v026-w3-d2-central.bundle`, prerequisite `5d4e42f47e202809594ef758c18589cfd44e5682`; its SHA-256 and `git bundle verify` output are written beside it as `bundle.sha256` and `bundle_verify.txt`.
+
+## 20. v0.2.7 Wave 2 — D2 frontage compliance (hero chunks as control)
+
+- Branch: `v027/w2-d2-central`. The requested base `v027/w1-integration-2` = `f3c4ca4` is not present in this sandbox (the checkout is a shallow single-commit clone at `5ab8030`); the branch was cut from `5ab8030` and the substitution is recorded as a handoff blocker.
+- Scope: `districts/central/**` only. No street, port, spine, hero or engine change. The four authored hero chunks are control and are not edited.
+- Evidence: [compliance_metrics.json](../../../../../../captures/v027/central/compliance_metrics.json), [hero_control_intersection.json](../../../../../../captures/v027/central/hero_control_intersection.json), [verify_output.txt](../../../../../../captures/v027/central/verify_output.txt).
+
+### 20.1 Chunk compliance
+
+| chunk | role | geometry_unchanged | parcels | frontage bands m | served m | doors | level changes | status |
+|---|---|---|---|---|---|---|---|---|
+| `hk026:chunk:-1,-2` | audited | no | 2 | 138.0 | 88.0 (63.77%) | 5 | 0 | compliant |
+| `hk026:chunk:0,-2` | audited | no | 0 | 0.0 | 0.0 | 0 | 0 | **blocked** — no district parcel (D2-B1) |
+| `hk026:chunk:-1,-1` | **control** | **yes** | 0 | 0.0 | — | 0 | 0 | authored hero, dressing-only |
+| `hk026:chunk:0,-1` | **control** | **yes** | 0 | 0.0 | — | 0 | 0 | authored hero, dressing-only |
+| `hk026:chunk:-1,0` | **control** | **yes** | 0 | 0.0 | — | 0 | 0 | authored hero, dressing-only |
+| `hk026:chunk:0,0` | **control** | **yes** | 0 | 0.0 | — | 0 | 0 | authored hero, dressing-only |
+| `hk026:chunk:-1,1` | audited | no | 3 | 122.0 | 86.0 (70.49%) | 9 | 0 | compliant |
+| `hk026:chunk:0,1` | audited | no | 1 | 46.0 | 46.0 (100%) | 5 | 1 | compliant |
+
+Hero control proof: envelope x[-128,128) × z[-128,128). Every parcel, door socket, frontage band, open space and proposed street was tested against it; **0 positive-area intersections**, evidence digest in `hero_control_intersection.json`. The four hero rows stay `retained` / `retained_dressing_only` with zero recipes and unchanged 128 m rects.
+
+### 20.2 Parcel audit (non-hero)
+
+| parcel | chunk | frontage surface | build-to m | support y m | recipe | doors | party walls |
+|---|---|---|---|---|---|---|---|
+| `hotel_podium_west` | -1,1 | commercial-street west walk; service-lane east walk | 0.0 | 0.1 | `crescent_podium` | 3 | none |
+| `hotel_podium_east` | -1,1 | commercial-street east walk | 0.0 | 0.1 | `crescent_podium` | 4 | none |
+| `service_block_west` | -1,1 | service-lane west walk | 0.0 | 0.1 | `recessed_service_base` | 2 | none |
+| `r1_north_podium` | -1,-2 | r1 hero-seam walk | 0.0 | 0.1 | `stepped_terrace` | 3 | none |
+| `waterfront_service_yard` | -1,-2 | waterfront service apron | 0.0 | 0.1 | `recessed_service_base` | 2 | none |
+| `north_arcade_block` | 0,1 | r3 terrace plaza (46 m of a 60 m face) | 0.0 | 0.1 / 6.0 | `stepped_terrace` | 5 | none |
+
+Every remaining edge is declared as `rear`, `service`, `seam_setback` or `district_edge` with a measured setback; the four edges of each parcel are fully accounted for (perimeter check ≤ 0.25 m). No two parcels share a party wall, and the audit asserts that none exists; existing v023 lots stacked over a parcel (ten footprints) are recorded as `base_under_existing_tower` massing, not a second ground owner.
+
+### 20.3 Data fixes applied (district data only)
+
+1. `service_block_west` east face moved from x=-104 to x=-102 (2 m) onto the service-lane west walk; area 520 → 572 m²; doors and vents moved with the face.
+2. `north_arcade_block` north face moved from z=184 to z=186 (2 m) onto the r3 terrace plaza; area 3120 → 3240 m²; its five entrances are on the plaza face (the three west doors moved; the west/east faces are rear walls).
+3. `waterfront_service_yard` east face trimmed from x=-44 to x=-50 so the new service apron clears lot `v023/lot/-1,-2/1`; area 2880 → 2640 m².
+4. Commercial street and service lane now declare explicit sections: 2 m + 6 m + 2 m walks/carriageway and 1 m + 4 m + 1 m service walks, all at 0.1 m.
+5. Two named owned ground surfaces added: `r1_hero_seam_walk` (576 m²) and `waterfront_yard_apron` (963.288 m², clamped to the sampled R1 offset).
+6. `frontage_on` corrected from trunk edges to the surfaces actually touched; `r1_north_podium` door normals corrected to face outward (+Z); all 19 doors are now recorded as top-level `door_sockets` with surface, level and same-level flag.
+
+### 20.4 Before / after metrics (four non-hero chunks)
+
+| chunk | served frontage before → after | longest blank before → after (public / service) | doors before → after | fallback ground before → after | silhouettes |
+|---|---|---|---|---|---|
+| -1,-2 | 22.66% → **63.77%** | 78.0 → **0.0 / 0.0** | 3 → **5** | 62.74% → **37.34%** | 3 |
+| 0,-2 | 7.03% → **7.03%** (no parcel) | 68.0 → **68.0** (no parcel) | 3 → **0** | 71.73% → **71.73%** | 2 |
+| -1,1 | 7.03% → **70.49%** | 80.0 → **0.0 / 26.0** | 3 → **9** | 67.86% → **46.06%** | 5 |
+| 0,1 | 13.28% → **100.0%** | 76.0 → **0.0 / 0.0** | 2 → **5** | 57.87% → **38.78%** | 4 |
+
+District totals after audit: 306.0 m frontage bands, 220.0 m served (71.90%), 19 doors, 1 level change, 9 distinct silhouettes. "Before" is the measured `v024_world_fixture.json#frontage base` row; "after" is recomputed from the audited data by `verify.py` (1 m fallback grid, served rule in `compliance.rules`). The 26.0 m service blank is the hotel rear wall on the service lane, which deliberately has no door (AC units only).
+
+### 20.5 Hotel street and service lane
+
+| item | hotel street | service lane |
+|---|---|---|
+| width / level / grade | 10 m / 0.1 m / 0% | 6 m / 0.1 m / 0% |
+| section | 2 m walk + 6 m carriageway + 2 m walk | 1 m service walk + 4 m lane + 1 m service walk |
+| frontage / doors | 70 m / 7 doors, all same level | 52 m / 2 loading doors, all same level |
+| detail | 6 lamps, 3 wet patches, red/blue sign pair, MOTEL axis at x=-55 | 3 lamps, 1 sump, 3 block vents, no glazing, no signs |
+
+### 20.6 Gate
+
+| check | result |
+|---|---|
+| `python3 tools/validate_plan_v026.py` | OK (1 pre-existing pedestrian grade-break warning at `central-mid-levels:walk-primary`, unrelated) |
+| `python3 tools/export_plan_v026_svg.py --check` | OK, 11 files byte-identical |
+| `python3 verify.py` | **229 checks, 0 failed** |
+
+No `gate_release`, no `gate_full`, no engine capture and no tag. This host has no `/dev/dri`, no `vulkaninfo` and no Vulkan ICD, so every engine-rendered check is still environment-skipped; this section is structural CPU evidence only.
+
+### 20.7 Blockers for the city-wide frontage generator
+
+- **D2-B1 (`0,-2`)** — no district parcel exists; frontage can only be derived from the six v023 lots. Needs a W0/W1 decision, not a D2 edit.
+- **D2-B2 (R3 rear edges)** — R3 is diagonal while the parcel rear faces are axis-aligned, so R3-facing rear setbacks run 9.1–16.7 m beyond the reserved walk. These are named setbacks; the generator must not emit shopfronts on them.
+- **D2-B3 (plaza/lot overlap)** — the authored `r3_terrace_plaza` polygon overlaps retained lots `v023/lot/0,1/3` and `v023/lot/0,1/7`. A cut decision is required before generating plaza frontage.
+- **D2-B4 (base-under-tower stacking)** — ten existing-lot footprints overlap the new parcels (13.2–716.3 m²). The generator must treat the parcel as ground owner and the lot as vertical massing, or it will emit duplicate exposed owners.
+- **Bundle base** — the requested `f3c4ca4` base is absent from this shallow clone, so the change bundle is a standalone change-set bundle, not a fast-forwardable history.
