@@ -1,0 +1,193 @@
+{
+  "doc": "material_families",
+  "schema_version": 1,
+  "contract_revision": 3,
+  "generated_by": "Game Planner (W0 A1, v0.2.7 Wave 0)",
+  "authored_utc": "2026-12-17",
+  "rule": "Consumers bind the material family declared on the surface, never a district default. The physical repeat and channel convention are authoritative; imports still need the A2 provenance audit.",
+  "kind_to_family": {
+    "carriageway": "asphalt_aggregate_repair",
+    "sidewalk": "paver_drain_edge",
+    "curb_face": "granite_curb_jointed",
+    "threshold": "granite_curb_jointed",
+    "service_yard": "service_concrete_rough",
+    "public_open_space": "paver_drain_edge",
+    "residual_terrain": "residual_granular"
+  },
+  "families": {
+    "asphalt_aggregate_repair": {
+      "physical_repeat_m": [
+        6.0,
+        6.0
+      ],
+      "channels": {
+        "albedo": "srgb",
+        "normal": "opengl_y_up",
+        "roughness": "linear_green"
+      },
+      "roughness_range": [
+        0.62,
+        0.88
+      ],
+      "provenance": "existing_pack_pending_a2_audit",
+      "intended_kinds": [
+        "carriageway"
+      ],
+      "note": "Aggregate, patches and utility-trench repairs; dry at 0% rain."
+    },
+    "granite_curb_jointed": {
+      "physical_repeat_m": [
+        2.0,
+        0.4
+      ],
+      "channels": {
+        "albedo": "srgb",
+        "normal": "opengl_y_up",
+        "roughness": "linear_green"
+      },
+      "roughness_range": [
+        0.45,
+        0.75
+      ],
+      "provenance": "existing_pack_pending_a2_audit",
+      "intended_kinds": [
+        "curb_face",
+        "threshold"
+      ],
+      "note": "Jointed granite kerb and door threshold; joints run across the face."
+    },
+    "paver_drain_edge": {
+      "physical_repeat_m": [
+        3.0,
+        3.0
+      ],
+      "channels": {
+        "albedo": "srgb",
+        "normal": "opengl_y_up",
+        "roughness": "linear_green"
+      },
+      "roughness_range": [
+        0.55,
+        0.85
+      ],
+      "provenance": "existing_pack_pending_a2_audit",
+      "intended_kinds": [
+        "sidewalk",
+        "public_open_space"
+      ],
+      "note": "Directional pavers with a drain edge; UV projected in metres, not lot-normalized."
+    },
+    "service_concrete_rough": {
+      "physical_repeat_m": [
+        4.0,
+        4.0
+      ],
+      "channels": {
+        "albedo": "srgb",
+        "normal": "opengl_y_up",
+        "roughness": "linear_green"
+      },
+      "roughness_range": [
+        0.7,
+        0.95
+      ],
+      "provenance": "existing_pack_pending_a2_audit",
+      "intended_kinds": [
+        "service_yard"
+      ],
+      "note": "Rough back-of-house concrete with stains at drains and below joints."
+    },
+    "glazed_tile": {
+      "physical_repeat_m": [
+        1.5,
+        1.5
+      ],
+      "channels": {
+        "albedo": "srgb",
+        "normal": "opengl_y_up",
+        "roughness": "linear_green"
+      },
+      "roughness_range": [
+        0.15,
+        0.4
+      ],
+      "provenance": "existing_pack_pending_a2_audit",
+      "intended_kinds": [],
+      "note": "Reserved for A2 wall use; no slice ground surface consumes it."
+    },
+    "board_formed_concrete": {
+      "physical_repeat_m": [
+        2.4,
+        1.2
+      ],
+      "channels": {
+        "albedo": "srgb",
+        "normal": "opengl_y_up",
+        "roughness": "linear_green"
+      },
+      "roughness_range": [
+        0.5,
+        0.8
+      ],
+      "provenance": "existing_pack_pending_a2_audit",
+      "intended_kinds": [],
+      "note": "Reserved for B1/B2 facades; no slice ground surface consumes it."
+    },
+    "shop_glass_metal": {
+      "physical_repeat_m": [
+        1.0,
+        1.0
+      ],
+      "channels": {
+        "albedo": "srgb",
+        "normal": "opengl_y_up",
+        "roughness": "linear_green"
+      },
+      "roughness_range": [
+        0.05,
+        0.3
+      ],
+      "provenance": "existing_pack_pending_a2_audit",
+      "intended_kinds": [],
+      "note": "Reserved for A2 shopfronts; no slice ground surface consumes it."
+    },
+    "soffit": {
+      "physical_repeat_m": [
+        2.0,
+        2.0
+      ],
+      "channels": {
+        "albedo": "srgb",
+        "normal": "opengl_y_up",
+        "roughness": "linear_green"
+      },
+      "roughness_range": [
+        0.6,
+        0.9
+      ],
+      "provenance": "existing_pack_pending_a2_audit",
+      "intended_kinds": [],
+      "note": "Reserved for deck soffits; the +7.0 m link uses this family below its walking surface."
+    },
+    "residual_granular": {
+      "physical_repeat_m": [
+        5.0,
+        5.0
+      ],
+      "channels": {
+        "albedo": "srgb",
+        "normal": "opengl_y_up",
+        "roughness": "linear_green"
+      },
+      "roughness_range": [
+        0.8,
+        1.0
+      ],
+      "provenance": "procedural_ground_no_import",
+      "intended_kinds": [
+        "residual_terrain"
+      ],
+      "note": "Physically safe granular ground; never a substitute paving layer on claimed street space."
+    }
+  }
+}

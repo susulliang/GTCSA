@@ -1,0 +1,158 @@
+{
+  "doc": "surface_exceptions",
+  "schema_version": 1,
+  "contract_revision": 3,
+  "generated_by": "Game Planner (W0 A1, v0.2.7 Wave 0)",
+  "authored_utc": "2026-12-17",
+  "rule": "A district waiver is forbidden. Only a named site with a visual reason, a measured extent and a named reviewer is exempt from the seven-kind subdivision.",
+  "exceptions": [
+    {
+      "id": "hk026:exception:waterfront_ray_1",
+      "kind": "waterfront",
+      "site": "hk026:parcel:central:waterfront_service_yard",
+      "districts": [
+        "central"
+      ],
+      "reason": "Waterfront service yard stays low, fenced and unlit; its seawall/setback edge is a legitimate blank service face rather than a failed public frontage.",
+      "extent": {
+        "polygon_xz": [
+          [
+            -116,
+            -250
+          ],
+          [
+            -44,
+            -250
+          ],
+          [
+            -44,
+            -210
+          ],
+          [
+            -116,
+            -210
+          ]
+        ],
+        "area_m2": 2880.0
+      },
+      "reviewer": "Game Planner (W0 A1)",
+      "reviewed_at": "2026-12-17",
+      "bounded": true,
+      "blanket": false,
+      "status": "active"
+    },
+    {
+      "id": "hk026:exception:park_ray_2",
+      "kind": "park",
+      "site": "hk026:open:mid_levels:terrace_park",
+      "districts": [
+        "mid_levels"
+      ],
+      "reason": "Named upper terrace park; paving it to satisfy a density gate would erase the designed public open space and the retaining-step reading.",
+      "extent": {
+        "polygon_xz": [
+          [
+            -128,
+            332
+          ],
+          [
+            128,
+            332
+          ],
+          [
+            128,
+            384
+          ],
+          [
+            -128,
+            384
+          ]
+        ],
+        "area_m2": 13312.0
+      },
+      "reviewer": "Game Planner (W0 A1)",
+      "reviewed_at": "2026-12-17",
+      "bounded": true,
+      "blanket": false,
+      "status": "active"
+    },
+    {
+      "id": "hk026:exception:setback_ray_3",
+      "kind": "setback",
+      "site": "hk026:chunk:1,-2",
+      "districts": [
+        "admiralty"
+      ],
+      "reason": "Admiralty R1 waterfront setback keeps the 20 m trunk and its 3 m walks clear; the reserved strip is intentionally unbuilt and unclaimed by a parcel.",
+      "extent": {
+        "polygon_xz": [
+          [
+            128,
+            -256
+          ],
+          [
+            256,
+            -256
+          ],
+          [
+            256,
+            -128
+          ],
+          [
+            128,
+            -128
+          ]
+        ],
+        "area_m2": 16384.0
+      },
+      "reviewer": "Game Planner (W0 A1)",
+      "reviewed_at": "2026-12-17",
+      "bounded": true,
+      "blanket": false,
+      "status": "active"
+    },
+    {
+      "id": "hk026:exception:wan_chai_ray_1",
+      "kind": "wan_chai_valley",
+      "site": "hk026:open:wan_chai:long_valley",
+      "districts": [
+        "wan_chai"
+      ],
+      "reason": "The 108 x 102 m long valley stays unbridged and unpaved as the district signature; only its east edge forecourt (x 592-600) is claimed as a bounded public open-space surface.",
+      "extent": {
+        "polygon_xz": [
+          [
+            496,
+            40
+          ],
+          [
+            600,
+            40
+          ],
+          [
+            600,
+            208
+          ],
+          [
+            592,
+            208
+          ],
+          [
+            592,
+            142
+          ],
+          [
+            496,
+            142
+          ]
+        ],
+        "area_m2": 11136.0
+      },
+      "reviewer": "Game Planner (W0 A1)",
+      "reviewed_at": "2026-12-17",
+      "bounded": true,
+      "blanket": false,
+      "status": "active"
+    }
+  ]
+}

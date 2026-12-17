@@ -1,0 +1,307 @@
+{
+  "doc": "v027_surface_id_contract",
+  "slice": {
+    "id": "hk026:slice:wan_chai:r5_service_east",
+    "district": "wan_chai",
+    "block_id": "hk026:block:wan_chai:r5_service_east",
+    "chunks": [
+      "hk026:chunk:4,1",
+      "hk026:chunk:5,1"
+    ],
+    "collector_edge_id": "hk026:edge:R5",
+    "service_edge_id": "hk026:edge:wan_chai:service_lane_east",
+    "parcel_ids": [
+      "hk026:parcel:wan_chai:megablock_east",
+      "hk026:parcel:wan_chai:workshop_east"
+    ],
+    "why": "Real Wan Chai block at the R5 approach east of the long valley: the R5 carriageway bends between the east megablock and the low workshop, a six-metre service street joins it between the two facing parcels, the +7.0 m door-to-door link crosses the x=640 chunk seam into chunk 5,1, and a camera at the south approach sees chunk 6,1 hand over to HLOD. It sits outside the hero envelope and adds no map footprint.",
+    "cross_chunk": {
+      "boundary_axis": "x",
+      "boundary_value_m": 640.0,
+      "from_chunk": "hk026:chunk:4,1",
+      "to_chunk": "hk026:chunk:5,1",
+      "door_id": "hk026:door:wan_chai:megablock_east:south_upper",
+      "approach_door_id": "hk026:door:wan_chai:workshop_east:upper"
+    },
+    "hlod_camera": {
+      "pos": [
+        640.0,
+        1.8,
+        180.0
+      ],
+      "yaw_deg": 60.7,
+      "pitch_deg": 0.0,
+      "fov_deg": 70.0,
+      "near_chunk": "hk026:chunk:5,1",
+      "hlod_chunk": "hk026:chunk:6,1",
+      "handoff_distance_m": 130.0,
+      "distance_to_hlod_chunk_center_m": 192.3,
+      "note": "Looking east-south-east from the service-street mouth; chunk 6,1 is beyond the 130 m chunk-HLOD handoff while chunk 5,1 stays near detail."
+    }
+  },
+  "ids": {
+    "surfaces": [
+      "hk026:surface:wan_chai:carriageway_r5_east",
+      "hk026:surface:wan_chai:carriageway_r5_west",
+      "hk026:surface:wan_chai:curb_east_vertical",
+      "hk026:surface:wan_chai:curb_north",
+      "hk026:surface:wan_chai:curb_south",
+      "hk026:surface:wan_chai:curb_west_vertical",
+      "hk026:surface:wan_chai:junction_apron_r5_service",
+      "hk026:surface:wan_chai:megablock_north_residual",
+      "hk026:surface:wan_chai:megablock_north_residual_e",
+      "hk026:surface:wan_chai:megablock_north_residual_w",
+      "hk026:surface:wan_chai:megablock_north_threshold",
+      "hk026:surface:wan_chai:residual_east",
+      "hk026:surface:wan_chai:residual_north_east",
+      "hk026:surface:wan_chai:residual_south",
+      "hk026:surface:wan_chai:residual_west_gap",
+      "hk026:surface:wan_chai:service_lane_east",
+      "hk026:surface:wan_chai:sidewalk_east_vertical",
+      "hk026:surface:wan_chai:sidewalk_north",
+      "hk026:surface:wan_chai:sidewalk_south",
+      "hk026:surface:wan_chai:sidewalk_west_vertical",
+      "hk026:surface:wan_chai:sidewalk_workshop_front",
+      "hk026:surface:wan_chai:upper_sidewalk_east",
+      "hk026:surface:wan_chai:upper_sidewalk_west",
+      "hk026:surface:wan_chai:upper_threshold_east",
+      "hk026:surface:wan_chai:valley_edge_open_space",
+      "hk026:surface:wan_chai:workshop_ground_threshold",
+      "hk026:surface:wan_chai:workshop_residual_north",
+      "hk026:surface:wan_chai:workshop_residual_se",
+      "hk026:surface:wan_chai:workshop_residual_threshold_e",
+      "hk026:surface:wan_chai:workshop_residual_threshold_w",
+      "hk026:surface:wan_chai:workshop_service_yard"
+    ],
+    "owners": [
+      "hk026:owner:d4:wan_chai_megablock_east",
+      "hk026:owner:d4:wan_chai_valley_edge",
+      "hk026:owner:d4:wan_chai_workshop_east",
+      "hk026:owner:w0:wan_chai_slice_residual",
+      "hk026:owner:w0:wan_chai_slice_street"
+    ],
+    "parcels": [
+      "hk026:parcel:wan_chai:megablock_east",
+      "hk026:parcel:wan_chai:workshop_east"
+    ],
+    "edges": [
+      "hk026:edge:R5",
+      "hk026:edge:wan_chai:service_lane_east",
+      "hk026:edge:wan_chai:valley_link"
+    ],
+    "doors": [
+      "hk026:door:wan_chai:megablock_east:north_ground",
+      "hk026:door:wan_chai:megablock_east:south_upper",
+      "hk026:door:wan_chai:workshop_east:ground",
+      "hk026:door:wan_chai:workshop_east:upper"
+    ],
+    "blocks": [
+      "hk026:block:wan_chai:r5_service_east"
+    ],
+    "exceptions": [
+      "hk026:exception:park_ray_2",
+      "hk026:exception:setback_ray_3",
+      "hk026:exception:wan_chai_ray_1",
+      "hk026:exception:waterfront_ray_1"
+    ]
+  },
+  "kind_to_family": {
+    "carriageway": "asphalt_aggregate_repair",
+    "sidewalk": "paver_drain_edge",
+    "curb_face": "granite_curb_jointed",
+    "threshold": "granite_curb_jointed",
+    "service_yard": "service_concrete_rough",
+    "public_open_space": "paver_drain_edge",
+    "residual_terrain": "residual_granular"
+  },
+  "material_families": {
+    "asphalt_aggregate_repair": {
+      "physical_repeat_m": [
+        6.0,
+        6.0
+      ],
+      "channels": {
+        "albedo": "srgb",
+        "normal": "opengl_y_up",
+        "roughness": "linear_green"
+      },
+      "roughness_range": [
+        0.62,
+        0.88
+      ],
+      "provenance": "existing_pack_pending_a2_audit",
+      "intended_kinds": [
+        "carriageway"
+      ],
+      "note": "Aggregate, patches and utility-trench repairs; dry at 0% rain."
+    },
+    "granite_curb_jointed": {
+      "physical_repeat_m": [
+        2.0,
+        0.4
+      ],
+      "channels": {
+        "albedo": "srgb",
+        "normal": "opengl_y_up",
+        "roughness": "linear_green"
+      },
+      "roughness_range": [
+        0.45,
+        0.75
+      ],
+      "provenance": "existing_pack_pending_a2_audit",
+      "intended_kinds": [
+        "curb_face",
+        "threshold"
+      ],
+      "note": "Jointed granite kerb and door threshold; joints run across the face."
+    },
+    "paver_drain_edge": {
+      "physical_repeat_m": [
+        3.0,
+        3.0
+      ],
+      "channels": {
+        "albedo": "srgb",
+        "normal": "opengl_y_up",
+        "roughness": "linear_green"
+      },
+      "roughness_range": [
+        0.55,
+        0.85
+      ],
+      "provenance": "existing_pack_pending_a2_audit",
+      "intended_kinds": [
+        "sidewalk",
+        "public_open_space"
+      ],
+      "note": "Directional pavers with a drain edge; UV projected in metres, not lot-normalized."
+    },
+    "service_concrete_rough": {
+      "physical_repeat_m": [
+        4.0,
+        4.0
+      ],
+      "channels": {
+        "albedo": "srgb",
+        "normal": "opengl_y_up",
+        "roughness": "linear_green"
+      },
+      "roughness_range": [
+        0.7,
+        0.95
+      ],
+      "provenance": "existing_pack_pending_a2_audit",
+      "intended_kinds": [
+        "service_yard"
+      ],
+      "note": "Rough back-of-house concrete with stains at drains and below joints."
+    },
+    "glazed_tile": {
+      "physical_repeat_m": [
+        1.5,
+        1.5
+      ],
+      "channels": {
+        "albedo": "srgb",
+        "normal": "opengl_y_up",
+        "roughness": "linear_green"
+      },
+      "roughness_range": [
+        0.15,
+        0.4
+      ],
+      "provenance": "existing_pack_pending_a2_audit",
+      "intended_kinds": [],
+      "note": "Reserved for A2 wall use; no slice ground surface consumes it."
+    },
+    "board_formed_concrete": {
+      "physical_repeat_m": [
+        2.4,
+        1.2
+      ],
+      "channels": {
+        "albedo": "srgb",
+        "normal": "opengl_y_up",
+        "roughness": "linear_green"
+      },
+      "roughness_range": [
+        0.5,
+        0.8
+      ],
+      "provenance": "existing_pack_pending_a2_audit",
+      "intended_kinds": [],
+      "note": "Reserved for B1/B2 facades; no slice ground surface consumes it."
+    },
+    "shop_glass_metal": {
+      "physical_repeat_m": [
+        1.0,
+        1.0
+      ],
+      "channels": {
+        "albedo": "srgb",
+        "normal": "opengl_y_up",
+        "roughness": "linear_green"
+      },
+      "roughness_range": [
+        0.05,
+        0.3
+      ],
+      "provenance": "existing_pack_pending_a2_audit",
+      "intended_kinds": [],
+      "note": "Reserved for A2 shopfronts; no slice ground surface consumes it."
+    },
+    "soffit": {
+      "physical_repeat_m": [
+        2.0,
+        2.0
+      ],
+      "channels": {
+        "albedo": "srgb",
+        "normal": "opengl_y_up",
+        "roughness": "linear_green"
+      },
+      "roughness_range": [
+        0.6,
+        0.9
+      ],
+      "provenance": "existing_pack_pending_a2_audit",
+      "intended_kinds": [],
+      "note": "Reserved for deck soffits; the +7.0 m link uses this family below its walking surface."
+    },
+    "residual_granular": {
+      "physical_repeat_m": [
+        5.0,
+        5.0
+      ],
+      "channels": {
+        "albedo": "srgb",
+        "normal": "opengl_y_up",
+        "roughness": "linear_green"
+      },
+      "roughness_range": [
+        0.8,
+        1.0
+      ],
+      "provenance": "procedural_ground_no_import",
+      "intended_kinds": [
+        "residual_terrain"
+      ],
+      "note": "Physically safe granular ground; never a substitute paving layer on claimed street space."
+    }
+  },
+  "exceptions": [
+    "hk026:exception:waterfront_ray_1",
+    "hk026:exception:park_ray_2",
+    "hk026:exception:setback_ray_3",
+    "hk026:exception:wan_chai_ray_1"
+  ],
+  "junction_aprons": [
+    "hk026:apron:wan_chai:r5_service_junction"
+  ],
+  "thresholds": [
+    "hk026:threshold:wan_chai:megablock_north",
+    "hk026:threshold:wan_chai:workshop_ground",
+    "hk026:threshold:wan_chai:cross_chunk_upper"
+  ]
+}
