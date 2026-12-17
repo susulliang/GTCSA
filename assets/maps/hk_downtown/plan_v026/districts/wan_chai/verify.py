@@ -579,7 +579,10 @@ for role, rel in (('spines', 'assets/maps/hk_downtown/plan_v026/spines.json'),
                   ('surface_contract', 'assets/maps/hk_downtown/plan_v026/surfaces/surfaces.json'),
                   ('frozen_slice_surfaces', 'captures/v027/w1-overlay/inputs/surfaces.json'),
                   ('frozen_slice_build', 'captures/v027/slice/slice_build.json')):
-    check('v027 source digest ' + role, SRC.get(role, {}).get('sha256') == sha256_of(os.path.join(REPO, rel)))
+    want = SRC.get(role, {}).get('sha256') or '-'
+    got = sha256_of(os.path.join(REPO, rel))
+    check('v027 source digest ' + role, want == got,
+          '%s record %s tree %s' % (rel.rsplit('/', 1)[-1], want[:12], got[:12]))
 check('v027 frame keeps the 128 m chunk and the 0.1 m datum',
       CD.get('frame', {}).get('chunk_size_m') == 128.0 and CD.get('frame', {}).get('slice_datum_y_m') == 0.1)
 check('v027 declares no new street, port or minimap change',

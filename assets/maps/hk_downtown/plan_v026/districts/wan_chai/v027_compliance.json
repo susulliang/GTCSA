@@ -26,7 +26,8 @@
   {
    "role": "spines",
    "path": "assets/maps/hk_downtown/plan_v026/spines.json",
-   "sha256": "acaf1c90a18690c368721fc20abe10dd90dd472719d91701a8e3e8f6ad3f2390"
+   "sha256": "30039b08bf988de95a534d7ca79b18b8be9df4a0f9dfaa26e5cca756b83e9dd1",
+   "revision_note": "W0 re-pinned the descriptors to the regenerated fixture on 2026-12-18; the whole-file digest moved from acaf1c90 to 30039b08 and the delta is metadata only (as_built fixture sha/bytes/digest plus the derived capture index). No spine, port, station or level value moved, so every per-record digest and the R5 staged assertions below are unchanged."
   },
   {
    "role": "surface_contract",
