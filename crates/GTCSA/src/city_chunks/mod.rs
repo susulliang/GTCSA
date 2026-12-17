@@ -214,11 +214,11 @@ pub fn building_lots_json() -> &'static str {
 /// clearance checks.
 pub fn building_lot_aabbs() -> Vec<Aabb> {
     let world = district_plan::compile();
-    let slice = slice_build::compile_slice(&world);
+    let slice = slice_build::compile_city();
     let mut out = Vec::new();
     for chunk in building_lots().generated_chunks() {
         for lot in world.buildings_of((chunk.cx, chunk.cz)) {
-            // v0.2.7 W1 O1: the frozen slice owners replace their legacy lots,
+            // v0.2.7 W2: the frontage-record owners replace their legacy lots,
             // so queries see the new massing instead of a stale envelope.
             if slice.is_legacy(&lot.stable_id) {
                 continue;
@@ -280,7 +280,7 @@ pub struct ExpansionCollider {
 /// two metres so there is no moat between Central and the expansion.
 pub fn expansion_colliders() -> Vec<ExpansionCollider> {
     let world = district_plan::compile();
-    let slice = slice_build::compile_slice(&world);
+    let slice = slice_build::compile_city();
     let mut out = Vec::new();
     for (center, half) in geography::city_ground_rects() {
         out.push(ExpansionCollider {
@@ -383,6 +383,10 @@ pub fn generated_road_meshes() -> street_net::StreetMeshes {
         .road_lanes
         .iter()
         .enumerate()
+        // v0.2.7 W2: a lane whose centre is owned by the published surface
+        // ledger is now drawn by the sampled city section, not by a ribbon.
+        // Retirement is geometric (50% of the lane), never a global switch.
+        .filter(|(_, lane)| !street_net::city::retires_lane(&lane.points))
         .map(|(index, lane)| street_net::LanePath {
             points: &lane.points,
             width_m: lane.width_m,
@@ -400,6 +404,12 @@ pub fn generated_road_meshes() -> street_net::StreetMeshes {
     append_mesh(&mut meshes.asphalt, section.asphalt);
     append_mesh(&mut meshes.paving, section.paving);
     append_mesh(&mut meshes.curb, section.curb);
+    // v0.2.7 W2: every other owned street surface comes from the city sections.
+    // Same four submissions, no new road draw group.
+    let city = street_net::city::city_section_meshes();
+    append_mesh(&mut meshes.asphalt, city.asphalt);
+    append_mesh(&mut meshes.paving, city.paving);
+    append_mesh(&mut meshes.curb, city.curb);
     meshes
 }
 
@@ -492,10 +502,11 @@ fn pilot_claims(center: Vec2) -> bool {
 /// falls back to the unchanged v0.2.3 base document.
 pub fn city_chunk_plans() -> Vec<CityChunkPlan> {
     let world = district_plan::compile();
-    // v0.2.7 W1 O1: the frozen slice owners replace their legacy generated lots
-    // by stable id (never by overlay), so the two contract parcels stop being
-    // drawn by the position-derived archetype path.
-    let slice = slice_build::compile_slice(&world);
+    // v0.2.7 W2: every buildable block is built from its frontage records and
+    // the replaced legacy lots are dropped by stable id (never overlaid), so a
+    // parcel stops being drawn by the position-derived archetype path.  The
+    // signed seam and the non-buildable blocks keep their legacy geometry.
+    let slice = slice_build::compile_city();
     // The W3 pilot is verification scaffolding compiled only by the test build:
     // when it is present, the four kit parcels own that ground and the generated
     // lots underneath them are suppressed instead of growing through the new
@@ -743,6 +754,9 @@ pub struct HkCityMap {
     pub kit_hlod: Option<(usize, usize)>,
     /// Tiling paving material the ground plate samples with continuous metre UVs.
     pub ground_material: usize,
+    /// v0.2.7 W2 one-draw far ground derived from the owned surface polygons,
+    /// selected beyond the city high-detail radius.
+    pub city_far_ground_mesh: usize,
     /// Streaming materials for the three derived street surfaces, in
     /// [`SurfaceMaterial::ALL`] order. Registered but not drawn: the owning
     /// geometry (soffit, trench repair, enamel signage) lands with the W0
@@ -802,6 +816,17 @@ impl HkCityMap {
                 cast_shadow: false,
             });
         }
+        // v0.2.7 W2: owned far ground, selected only beyond the chunk HLOD
+        // switch.  It sits at 0.26 m so the 0.24 m paving plate can no longer
+        // be the surface seen over an owned lane.
+        out.push(DrawCmd {
+            mesh_id: self.city_far_ground_mesh,
+            material_id: self.atlas_material,
+            model: Mat4::IDENTITY,
+            tint: Vec3::ONE,
+            snow_weight: 0.0,
+            cast_shadow: false,
+        });
         for chunk in &self.chunks {
             let model = Mat4::from_translation(Vec3::new(
                 chunk.cx as f32 * CITY_CHUNK_SIZE_M,
@@ -1048,6 +1073,51 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
         &archetypes::build_expansion_ground_mesh(),
     ));
 
+    // v0.2.7 W2: one far-ground mesh triangulated from the owned surface ledger
+    // polygons.  It is the only new submission (the four road groups stay four)
+    // and is selected by its LOD ladder beyond the chunk HLOD switch.
+    let city_far_ground_mesh = {
+        let mesh = street_net::city::far_ground_mesh();
+        let id = renderer.add_mesh_with_lods(
+            "hk_v027_city_far_ground",
+            &mesh,
+            [Some(&empty_cpu); 3],
+            Some(&mesh),
+            true,
+        );
+        let center = (geography::CITY_BOUNDS_MIN + geography::CITY_BOUNDS_MAX) * 0.5;
+        let half = (geography::CITY_BOUNDS_MAX - geography::CITY_BOUNDS_MIN) * 0.5;
+        renderer.set_lod_group(
+            id,
+            hlod_lod_group(empty_mesh, id, Aabb::from_center_half(center, half)),
+        );
+        let city = street_net::city::city_sections();
+        println!(
+            "[v027-sections] runs={} stations={} lanes={} aprons={} far_quads={} far_tris={} retired_lanes={}",
+            city.runs.len(),
+            city.runs
+                .iter()
+                .map(|run| run.stations.len())
+                .sum::<usize>(),
+            city.census
+                .iter()
+                .map(|row| row.lane_samples)
+                .sum::<usize>(),
+            city.junctions
+                .iter()
+                .map(|junction| junction.apron_instances)
+                .sum::<usize>(),
+            city.far_ground.len(),
+            city.far_ground_triangles,
+            district_plan::compile()
+                .road_lanes
+                .iter()
+                .filter(|lane| street_net::city::retires_lane(&lane.points))
+                .count(),
+        );
+        id
+    };
+
     // v0.2.4 corridor ribbons: asphalt, paving, curb and bridge, each with its
     // own committed facade/road material.
     let street_meshes = district_plan::compile().street.build_meshes();
@@ -1213,6 +1283,7 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
         kit_draws,
         kit_hlod,
         ground_material,
+        city_far_ground_mesh,
         surface_materials,
         stats,
     }
@@ -1545,6 +1616,7 @@ mod tests {
             atlas_material: 3,
             empty_mesh: 4,
             ground_mesh_id: 5,
+            city_far_ground_mesh: 6,
             street_draws: Vec::new(),
             kit_draws: Vec::new(),
             kit_hlod: None,
@@ -1556,8 +1628,8 @@ mod tests {
         map.append_world_draws(&mut draws);
         assert_eq!(map.high_draw_count(), 3);
         assert_eq!(map.hlod_draw_count(), 2);
-        // One paving plate + three batches + two HLODs.
-        assert_eq!(draws.len(), 6);
+        // One paving plate + one far ground + three batches + two HLODs.
+        assert_eq!(draws.len(), 7);
         // The near paving plate samples the tiling paving family with continuous
         // metre UVs instead of the atlas.
         let ground_draw = draws
@@ -1570,10 +1642,11 @@ mod tests {
                 .iter()
                 .filter(|draw| draw.material_id == map.atlas_material)
                 .count(),
-            2,
-            "only the two chunk HLODs sample the atlas"
+            3,
+            "the two chunk HLODs and the owned far ground sample the atlas"
         );
         assert!(draws.iter().any(|draw| draw.mesh_id == 5));
+        assert!(draws.iter().any(|draw| draw.mesh_id == 6));
         assert!(draws.iter().any(|draw| draw.mesh_id == 12));
         assert!(draws.iter().any(|draw| draw.mesh_id == 21));
     }
