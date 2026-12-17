@@ -775,10 +775,11 @@
       },
       {
         "path": "assets/maps/hk_downtown/v024_world_fixture.json",
-        "sha256": "08879ac46592706a616a9d12fd3225c62afc64e99824030ddabbbe403dcf4341",
+        "sha256": "afff9b0221f0cc32e2784702678ceb70e1eeedc8ba5dec6cfa0a79ba513a9f01",
+        "bytes": 1274842,
         "schema_version": 1,
         "counts": {
-          "digest": "d7bfce570a788960",
+          "digest": "260db3be87213efb",
           "ledger": 404,
           "lots": 219,
           "sockets": 10,
