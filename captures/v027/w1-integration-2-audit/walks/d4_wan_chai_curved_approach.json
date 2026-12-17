@@ -1,0 +1,1468 @@
+{
+  "blocked_detail": [
+    "no tower sections to measure valley framing",
+    "R5 service asphalt has no separate owner/material from the arterial",
+    "no named vista polygon to excuse the valley opening",
+    "curved-approach recipe is declared but not proven consumed"
+  ],
+  "blocked_gates": [
+    "service asphalt",
+    "valley framing"
+  ],
+  "blocked_reasons": [
+    "section meshes for the compared canopy/soffit/retaining-wall detail are absent",
+    "no executed-recipe ledger proves the named recipe is consumed",
+    "named vista exclusions are absent, so blank frontage cannot be excused",
+    "pick/overlay ownership proof is GPU-only and skipped here"
+  ],
+  "capture_poses": [
+    {
+      "cam_pos": [
+        436.43,
+        1.8,
+        -28.763
+      ],
+      "chunk": [
+        3,
+        -1
+      ],
+      "command": "./target/release/GTCSA --gta --quality performance --warmup 120 --tod 18 --weather clear --screenshot-size 1280x720 --cam-pos 436.43,1.8,-28.763 --cam-yaw -2.0752 --cam-pitch -0.0873 --screenshot captures/v027/walks/d4_wan_chai_curved_approach_start.png",
+      "name": "d4_wan_chai_curved_approach_start",
+      "note": "fixed pose; not captured on this host (GPU evidence skipped)",
+      "pitch_rad": -0.0873,
+      "preset": "performance",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "start",
+      "yaw_rad": -2.0752
+    },
+    {
+      "cam_pos": [
+        613.982,
+        1.8,
+        -34.249
+      ],
+      "chunk": [
+        4,
+        -1
+      ],
+      "command": "./target/release/GTCSA --gta --quality performance --warmup 120 --tod 18 --weather clear --screenshot-size 1280x720 --cam-pos 613.982,1.8,-34.249 --cam-yaw -1.5084 --cam-pitch -0.0873 --screenshot captures/v027/walks/d4_wan_chai_curved_approach_mid.png",
+      "name": "d4_wan_chai_curved_approach_mid",
+      "note": "fixed pose; not captured on this host (GPU evidence skipped)",
+      "pitch_rad": -0.0873,
+      "preset": "performance",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "mid",
+      "yaw_rad": -1.5084
+    },
+    {
+      "cam_pos": [
+        688.0,
+        1.8,
+        107.937
+      ],
+      "chunk": [
+        5,
+        0
+      ],
+      "command": "./target/release/GTCSA --gta --quality performance --warmup 120 --tod 18 --weather clear --screenshot-size 1280x720 --cam-pos 688.0,1.8,107.937 --cam-yaw -3.1416 --cam-pitch -0.0873 --screenshot captures/v027/walks/d4_wan_chai_curved_approach_end.png",
+      "name": "d4_wan_chai_curved_approach_end",
+      "note": "fixed pose; not captured on this host (GPU evidence skipped)",
+      "pitch_rad": -0.0873,
+      "preset": "performance",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "end",
+      "yaw_rad": -3.1416
+    },
+    {
+      "cam_pos": [
+        613.982,
+        1.8,
+        -34.249
+      ],
+      "chunk": [
+        4,
+        -1
+      ],
+      "command": "./target/release/GTCSA --gta --quality performance --warmup 120 --tod 18 --weather clear --screenshot-size 1280x720 --cam-pos 613.982,1.8,-34.249 --cam-yaw 1.6332 --cam-pitch -0.0873 --screenshot captures/v027/walks/d4_wan_chai_curved_approach_reverse.png",
+      "name": "d4_wan_chai_curved_approach_reverse",
+      "note": "unflattering reverse/service view; not captured on this host (GPU evidence skipped)",
+      "pitch_rad": -0.0873,
+      "preset": "performance",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "reverse",
+      "yaw_rad": 1.6332
+    }
+  ],
+  "capture_status": "not_run_on_this_host",
+  "comparison_targets": [
+    {
+      "target": "service asphalt",
+      "where": "R5 lower service stations"
+    },
+    {
+      "target": "valley framing",
+      "where": "R5 688,32 to 688,108"
+    }
+  ],
+  "data_requirements": {
+    "frontage_audit": {
+      "audited_chunks": 8,
+      "buildable_frontage_m": 5728.0,
+      "detail": "8 of 8 walk chunks have a frontage row",
+      "status": "partial",
+      "walk_chunks": 8
+    },
+    "named_vista": {
+      "detail": "no named vista polygons exist in v024_world_fixture; frontage exclusions cannot be separated from generic voids",
+      "status": "missing"
+    },
+    "pick_overlay": {
+      "detail": "GPU-only pick/overlay probe is absent on this host",
+      "status": "skipped"
+    },
+    "recipe_consumption": {
+      "detail": "parcel.recipe strings exist, but there is no executed-recipe or baked-material ledger to prove consumption",
+      "status": "missing"
+    },
+    "reference_image": {
+      "path": "target_look/targetlook3.tiff",
+      "status": "present"
+    },
+    "section_meshes": {
+      "detail": "no canopy, soffit, retaining-wall section or joint geometry is exported by the v0.2.6 fixture",
+      "status": "missing"
+    },
+    "surface_ownership": {
+      "detail": "district parcels name recipes and doors, but no per-cell rendered owner, material or UV for walk cells",
+      "parcels_on_walk_chunks": 2,
+      "status": "partial"
+    }
+  },
+  "district": "wan_chai",
+  "gate_thresholds": {
+    "blank_frontage_warn_m": 25.0,
+    "minimap_tolerance_m": 1.0,
+    "wrong_level_delta_m": 1.0
+  },
+  "hero_control_ref": "captures/v027/baseline/pose_manifest.json#hero_edge",
+  "partial_gates": [
+    "enclosure"
+  ],
+  "proves": [
+    "curved approach",
+    "car stays on asphalt",
+    "cross under U1",
+    "long tower valley"
+  ],
+  "ready_gates": [
+    "surface_coverage",
+    "road_agreement"
+  ],
+  "reference": {
+    "image": "target_look/targetlook3.tiff",
+    "kind": "oblique guideway capture"
+  },
+  "schema": "gtcsa/v027-district-walk/1",
+  "stations": [
+    {
+      "chunk": [
+        3,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 0,
+      "note": "curved approach west",
+      "pitch_rad": 0.0,
+      "station_m": 0.0,
+      "surface": "asphalt",
+      "xyz": [
+        436.43,
+        0.1,
+        -28.763
+      ],
+      "yaw_rad": -2.0752
+    },
+    {
+      "chunk": [
+        3,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 1,
+      "note": "curved approach west",
+      "pitch_rad": 0.0,
+      "station_m": 10.0,
+      "surface": "asphalt",
+      "xyz": [
+        445.185,
+        0.1,
+        -23.929
+      ],
+      "yaw_rad": -2.0752
+    },
+    {
+      "chunk": [
+        3,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 2,
+      "note": "curved approach west",
+      "pitch_rad": 0.0,
+      "station_m": 20.0,
+      "surface": "asphalt",
+      "xyz": [
+        453.939,
+        0.1,
+        -19.096
+      ],
+      "yaw_rad": -2.0752
+    },
+    {
+      "chunk": [
+        3,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 3,
+      "note": "curved approach west",
+      "pitch_rad": 0.0,
+      "station_m": 30.0,
+      "surface": "asphalt",
+      "xyz": [
+        462.693,
+        0.1,
+        -14.263
+      ],
+      "yaw_rad": -2.0752
+    },
+    {
+      "chunk": [
+        3,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 4,
+      "note": "curved approach west",
+      "pitch_rad": 0.0,
+      "station_m": 40.0,
+      "surface": "asphalt",
+      "xyz": [
+        471.448,
+        0.1,
+        -9.43
+      ],
+      "yaw_rad": -2.0752
+    },
+    {
+      "chunk": [
+        3,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 5,
+      "note": "curved approach west",
+      "pitch_rad": 0.0,
+      "station_m": 50.0,
+      "surface": "asphalt",
+      "xyz": [
+        480.202,
+        0.1,
+        -4.597
+      ],
+      "yaw_rad": -2.0752
+    },
+    {
+      "chunk": [
+        3,
+        0
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 6,
+      "note": "curved approach west",
+      "pitch_rad": 0.0,
+      "station_m": 60.0,
+      "surface": "asphalt",
+      "xyz": [
+        488.957,
+        0.1,
+        0.237
+      ],
+      "yaw_rad": -2.0752
+    },
+    {
+      "chunk": [
+        3,
+        0
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 7,
+      "note": "curved approach west",
+      "pitch_rad": 0.0,
+      "station_m": 70.0,
+      "surface": "asphalt",
+      "xyz": [
+        497.711,
+        0.1,
+        5.07
+      ],
+      "yaw_rad": -2.0752
+    },
+    {
+      "chunk": [
+        3,
+        0
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 8,
+      "note": "curved approach west",
+      "pitch_rad": 0.0,
+      "station_m": 80.0,
+      "surface": "asphalt",
+      "xyz": [
+        506.466,
+        0.1,
+        9.903
+      ],
+      "yaw_rad": -2.0752
+    },
+    {
+      "chunk": [
+        4,
+        0
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 9,
+      "note": "curved approach west",
+      "pitch_rad": 0.0,
+      "station_m": 90.0,
+      "surface": "asphalt",
+      "xyz": [
+        515.22,
+        0.1,
+        14.736
+      ],
+      "yaw_rad": -2.0752
+    },
+    {
+      "chunk": [
+        4,
+        0
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 10,
+      "note": "curved approach west",
+      "pitch_rad": 0.0,
+      "station_m": 100.0,
+      "surface": "asphalt",
+      "xyz": [
+        523.975,
+        0.1,
+        19.569
+      ],
+      "yaw_rad": -2.0752
+    },
+    {
+      "chunk": [
+        4,
+        0
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 11,
+      "note": "curved approach west",
+      "pitch_rad": 0.0,
+      "station_m": 110.0,
+      "surface": "asphalt",
+      "xyz": [
+        532.916,
+        0.1,
+        23.319
+      ],
+      "yaw_rad": -0.9314
+    },
+    {
+      "chunk": [
+        4,
+        0
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 12,
+      "note": "curved approach west",
+      "pitch_rad": 0.0,
+      "station_m": 120.0,
+      "surface": "asphalt",
+      "xyz": [
+        540.94,
+        0.1,
+        17.352
+      ],
+      "yaw_rad": -0.9314
+    },
+    {
+      "chunk": [
+        4,
+        0
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 13,
+      "note": "curved approach west",
+      "pitch_rad": 0.0,
+      "station_m": 130.0,
+      "surface": "asphalt",
+      "xyz": [
+        548.965,
+        0.1,
+        11.385
+      ],
+      "yaw_rad": -0.9314
+    },
+    {
+      "chunk": [
+        4,
+        0
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 14,
+      "note": "curved approach west",
+      "pitch_rad": 0.0,
+      "station_m": 140.0,
+      "surface": "asphalt",
+      "xyz": [
+        556.99,
+        0.1,
+        5.418
+      ],
+      "yaw_rad": -0.9314
+    },
+    {
+      "chunk": [
+        4,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 15,
+      "note": "curved approach west",
+      "pitch_rad": 0.0,
+      "station_m": 150.0,
+      "surface": "asphalt",
+      "xyz": [
+        565.014,
+        0.1,
+        -0.549
+      ],
+      "yaw_rad": -0.9314
+    },
+    {
+      "chunk": [
+        4,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 16,
+      "note": "curved approach west",
+      "pitch_rad": 0.0,
+      "station_m": 160.0,
+      "surface": "asphalt",
+      "xyz": [
+        573.039,
+        0.1,
+        -6.516
+      ],
+      "yaw_rad": -0.9314
+    },
+    {
+      "chunk": [
+        4,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 17,
+      "note": "curved approach west",
+      "pitch_rad": 0.0,
+      "station_m": 170.0,
+      "surface": "asphalt",
+      "xyz": [
+        581.064,
+        0.1,
+        -12.483
+      ],
+      "yaw_rad": -0.9314
+    },
+    {
+      "chunk": [
+        4,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 18,
+      "note": "curved approach west",
+      "pitch_rad": 0.0,
+      "station_m": 180.0,
+      "surface": "asphalt",
+      "xyz": [
+        589.088,
+        0.1,
+        -18.45
+      ],
+      "yaw_rad": -0.9314
+    },
+    {
+      "chunk": [
+        4,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 19,
+      "note": "curved approach west",
+      "pitch_rad": 0.0,
+      "station_m": 190.0,
+      "surface": "asphalt",
+      "xyz": [
+        597.113,
+        0.1,
+        -24.417
+      ],
+      "yaw_rad": -0.9314
+    },
+    {
+      "chunk": [
+        4,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 20,
+      "note": "curved approach west",
+      "pitch_rad": 0.0,
+      "station_m": 200.0,
+      "surface": "asphalt",
+      "xyz": [
+        605.137,
+        0.1,
+        -30.384
+      ],
+      "yaw_rad": -0.9314
+    },
+    {
+      "chunk": [
+        4,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 21,
+      "note": "curved approach east",
+      "pitch_rad": 0.0,
+      "station_m": 210.0,
+      "surface": "asphalt",
+      "xyz": [
+        613.982,
+        0.1,
+        -34.249
+      ],
+      "yaw_rad": -1.5084
+    },
+    {
+      "chunk": [
+        4,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 22,
+      "note": "curved approach east",
+      "pitch_rad": 0.0,
+      "station_m": 220.0,
+      "surface": "asphalt",
+      "xyz": [
+        623.962,
+        0.1,
+        -34.873
+      ],
+      "yaw_rad": -1.5084
+    },
+    {
+      "chunk": [
+        4,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 23,
+      "note": "curved approach east",
+      "pitch_rad": 0.0,
+      "station_m": 230.0,
+      "surface": "asphalt",
+      "xyz": [
+        633.943,
+        0.1,
+        -35.496
+      ],
+      "yaw_rad": -1.5084
+    },
+    {
+      "chunk": [
+        5,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 24,
+      "note": "curved approach east",
+      "pitch_rad": 0.0,
+      "station_m": 240.0,
+      "surface": "asphalt",
+      "xyz": [
+        643.924,
+        0.1,
+        -36.12
+      ],
+      "yaw_rad": -1.5084
+    },
+    {
+      "chunk": [
+        5,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 25,
+      "note": "curved approach east",
+      "pitch_rad": 0.0,
+      "station_m": 250.0,
+      "surface": "asphalt",
+      "xyz": [
+        653.904,
+        0.1,
+        -36.744
+      ],
+      "yaw_rad": -1.5084
+    },
+    {
+      "chunk": [
+        5,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 26,
+      "note": "curved approach east",
+      "pitch_rad": 0.0,
+      "station_m": 260.0,
+      "surface": "asphalt",
+      "xyz": [
+        663.885,
+        0.1,
+        -37.368
+      ],
+      "yaw_rad": -1.5084
+    },
+    {
+      "chunk": [
+        5,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 27,
+      "note": "curved approach east",
+      "pitch_rad": 0.0,
+      "station_m": 270.0,
+      "surface": "asphalt",
+      "xyz": [
+        673.865,
+        0.1,
+        -37.992
+      ],
+      "yaw_rad": -1.5084
+    },
+    {
+      "chunk": [
+        5,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 28,
+      "note": "curved approach east",
+      "pitch_rad": 0.0,
+      "station_m": 280.0,
+      "surface": "asphalt",
+      "xyz": [
+        683.846,
+        0.1,
+        -38.615
+      ],
+      "yaw_rad": -1.5084
+    },
+    {
+      "chunk": [
+        5,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 29,
+      "note": "curved approach east",
+      "pitch_rad": 0.0,
+      "station_m": 290.0,
+      "surface": "asphalt",
+      "xyz": [
+        693.826,
+        0.1,
+        -39.239
+      ],
+      "yaw_rad": -1.5084
+    },
+    {
+      "chunk": [
+        5,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 30,
+      "note": "curved approach east",
+      "pitch_rad": 0.0,
+      "station_m": 300.0,
+      "surface": "asphalt",
+      "xyz": [
+        703.807,
+        0.1,
+        -39.863
+      ],
+      "yaw_rad": -1.5084
+    },
+    {
+      "chunk": [
+        5,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 31,
+      "note": "curved approach east",
+      "pitch_rad": 0.0,
+      "station_m": 310.0,
+      "surface": "asphalt",
+      "xyz": [
+        713.787,
+        0.1,
+        -40.487
+      ],
+      "yaw_rad": -1.5084
+    },
+    {
+      "chunk": [
+        5,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 32,
+      "note": "curved approach east",
+      "pitch_rad": 0.0,
+      "station_m": 320.0,
+      "surface": "asphalt",
+      "xyz": [
+        723.768,
+        0.1,
+        -41.11
+      ],
+      "yaw_rad": -1.5084
+    },
+    {
+      "chunk": [
+        5,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 33,
+      "note": "curved approach east",
+      "pitch_rad": 0.0,
+      "station_m": 330.0,
+      "surface": "asphalt",
+      "xyz": [
+        733.748,
+        0.1,
+        -41.734
+      ],
+      "yaw_rad": -1.5084
+    },
+    {
+      "chunk": [
+        5,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 34,
+      "note": "curved approach east",
+      "pitch_rad": 0.0,
+      "station_m": 340.0,
+      "surface": "asphalt",
+      "xyz": [
+        743.729,
+        0.1,
+        -42.358
+      ],
+      "yaw_rad": -1.5084
+    },
+    {
+      "chunk": [
+        5,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 35,
+      "note": "curved approach east",
+      "pitch_rad": 0.0,
+      "station_m": 350.0,
+      "surface": "asphalt",
+      "xyz": [
+        753.675,
+        0.1,
+        -42.805
+      ],
+      "yaw_rad": -2.016
+    },
+    {
+      "chunk": [
+        5,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 36,
+      "note": "curved approach east",
+      "pitch_rad": 0.0,
+      "station_m": 360.0,
+      "surface": "asphalt",
+      "xyz": [
+        761.636,
+        0.1,
+        -36.814
+      ],
+      "yaw_rad": -2.2517
+    },
+    {
+      "chunk": [
+        6,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 37,
+      "note": "curved approach east",
+      "pitch_rad": 0.0,
+      "station_m": 370.0,
+      "surface": "asphalt",
+      "xyz": [
+        769.407,
+        0.1,
+        -30.519
+      ],
+      "yaw_rad": -2.2517
+    },
+    {
+      "chunk": [
+        6,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 38,
+      "note": "curved approach east",
+      "pitch_rad": 0.0,
+      "station_m": 380.0,
+      "surface": "asphalt",
+      "xyz": [
+        777.177,
+        0.1,
+        -24.224
+      ],
+      "yaw_rad": -2.2517
+    },
+    {
+      "chunk": [
+        6,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 39,
+      "note": "curved approach east",
+      "pitch_rad": 0.0,
+      "station_m": 390.0,
+      "surface": "asphalt",
+      "xyz": [
+        784.947,
+        0.1,
+        -17.929
+      ],
+      "yaw_rad": -2.2517
+    },
+    {
+      "chunk": [
+        6,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 40,
+      "note": "curved approach east",
+      "pitch_rad": 0.0,
+      "station_m": 400.0,
+      "surface": "asphalt",
+      "xyz": [
+        792.717,
+        0.1,
+        -11.634
+      ],
+      "yaw_rad": -2.2517
+    },
+    {
+      "chunk": [
+        6,
+        -1
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 41,
+      "note": "curved approach east",
+      "pitch_rad": 0.0,
+      "station_m": 410.0,
+      "surface": "asphalt",
+      "xyz": [
+        800.487,
+        0.1,
+        -5.339
+      ],
+      "yaw_rad": -2.2517
+    },
+    {
+      "chunk": [
+        6,
+        0
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 42,
+      "note": "curved approach east",
+      "pitch_rad": 0.0,
+      "station_m": 420.0,
+      "surface": "asphalt",
+      "xyz": [
+        808.257,
+        0.1,
+        0.955
+      ],
+      "yaw_rad": -2.2517
+    },
+    {
+      "chunk": [
+        6,
+        0
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 43,
+      "note": "curved approach east",
+      "pitch_rad": 0.0,
+      "station_m": 430.0,
+      "surface": "asphalt",
+      "xyz": [
+        816.028,
+        0.1,
+        7.25
+      ],
+      "yaw_rad": -2.2517
+    },
+    {
+      "chunk": [
+        6,
+        0
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 44,
+      "note": "curved approach east",
+      "pitch_rad": 0.0,
+      "station_m": 440.0,
+      "surface": "asphalt",
+      "xyz": [
+        823.798,
+        0.1,
+        13.545
+      ],
+      "yaw_rad": -2.2517
+    },
+    {
+      "chunk": [
+        6,
+        0
+      ],
+      "edge_id": "hk026:edge:R2",
+      "index": 45,
+      "note": "curved approach east",
+      "pitch_rad": 0.0,
+      "station_m": 450.0,
+      "surface": "asphalt",
+      "xyz": [
+        831.568,
+        0.1,
+        19.84
+      ],
+      "yaw_rad": -2.2517
+    },
+    {
+      "chunk": [
+        6,
+        0
+      ],
+      "edge_id": null,
+      "index": 46,
+      "note": "provisional service link",
+      "pitch_rad": 0.0,
+      "station_m": 460.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        825.22,
+        0.1,
+        23.451
+      ],
+      "yaw_rad": 1.876
+    },
+    {
+      "chunk": [
+        6,
+        0
+      ],
+      "edge_id": null,
+      "index": 47,
+      "note": "provisional service link",
+      "pitch_rad": 0.0,
+      "station_m": 470.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        815.682,
+        0.1,
+        26.456
+      ],
+      "yaw_rad": 1.876
+    },
+    {
+      "chunk": [
+        6,
+        0
+      ],
+      "edge_id": null,
+      "index": 48,
+      "note": "provisional service link",
+      "pitch_rad": 0.0,
+      "station_m": 480.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        806.145,
+        0.1,
+        29.461
+      ],
+      "yaw_rad": 1.876
+    },
+    {
+      "chunk": [
+        6,
+        0
+      ],
+      "edge_id": null,
+      "index": 49,
+      "note": "provisional service link",
+      "pitch_rad": 0.0,
+      "station_m": 490.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        796.607,
+        0.1,
+        32.466
+      ],
+      "yaw_rad": 1.876
+    },
+    {
+      "chunk": [
+        6,
+        0
+      ],
+      "edge_id": null,
+      "index": 50,
+      "note": "provisional service link",
+      "pitch_rad": 0.0,
+      "station_m": 500.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        787.069,
+        0.1,
+        35.471
+      ],
+      "yaw_rad": 1.876
+    },
+    {
+      "chunk": [
+        6,
+        0
+      ],
+      "edge_id": null,
+      "index": 51,
+      "note": "provisional service link",
+      "pitch_rad": 0.0,
+      "station_m": 510.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        777.531,
+        0.1,
+        38.476
+      ],
+      "yaw_rad": 1.876
+    },
+    {
+      "chunk": [
+        5,
+        0
+      ],
+      "edge_id": null,
+      "index": 52,
+      "note": "provisional service link",
+      "pitch_rad": 0.0,
+      "station_m": 520.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        767.993,
+        0.1,
+        41.482
+      ],
+      "yaw_rad": 1.876
+    },
+    {
+      "chunk": [
+        5,
+        0
+      ],
+      "edge_id": null,
+      "index": 53,
+      "note": "provisional service link",
+      "pitch_rad": 0.0,
+      "station_m": 530.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        758.403,
+        0.1,
+        43.734
+      ],
+      "yaw_rad": 1.4056
+    },
+    {
+      "chunk": [
+        5,
+        0
+      ],
+      "edge_id": null,
+      "index": 54,
+      "note": "provisional service link",
+      "pitch_rad": 0.0,
+      "station_m": 540.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        748.539,
+        0.1,
+        42.09
+      ],
+      "yaw_rad": 1.4056
+    },
+    {
+      "chunk": [
+        5,
+        0
+      ],
+      "edge_id": null,
+      "index": 55,
+      "note": "provisional service link",
+      "pitch_rad": 0.0,
+      "station_m": 550.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        738.675,
+        0.1,
+        40.446
+      ],
+      "yaw_rad": 1.4056
+    },
+    {
+      "chunk": [
+        5,
+        0
+      ],
+      "edge_id": null,
+      "index": 56,
+      "note": "provisional service link",
+      "pitch_rad": 0.0,
+      "station_m": 560.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        728.811,
+        0.1,
+        38.802
+      ],
+      "yaw_rad": 1.4056
+    },
+    {
+      "chunk": [
+        5,
+        0
+      ],
+      "edge_id": null,
+      "index": 57,
+      "note": "provisional service link",
+      "pitch_rad": 0.0,
+      "station_m": 570.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        718.947,
+        0.1,
+        37.158
+      ],
+      "yaw_rad": 1.4056
+    },
+    {
+      "chunk": [
+        5,
+        0
+      ],
+      "edge_id": null,
+      "index": 58,
+      "note": "provisional service link",
+      "pitch_rad": 0.0,
+      "station_m": 580.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        709.083,
+        0.1,
+        35.514
+      ],
+      "yaw_rad": 1.4056
+    },
+    {
+      "chunk": [
+        5,
+        0
+      ],
+      "edge_id": null,
+      "index": 59,
+      "note": "provisional service link",
+      "pitch_rad": 0.0,
+      "station_m": 590.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        699.219,
+        0.1,
+        33.87
+      ],
+      "yaw_rad": 1.4056
+    },
+    {
+      "chunk": [
+        5,
+        0
+      ],
+      "edge_id": null,
+      "index": 60,
+      "note": "provisional service link",
+      "pitch_rad": 0.0,
+      "station_m": 600.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        689.355,
+        0.1,
+        32.226
+      ],
+      "yaw_rad": 1.4056
+    },
+    {
+      "chunk": [
+        5,
+        0
+      ],
+      "edge_id": "hk026:edge:R5",
+      "index": 61,
+      "note": "valley service road",
+      "pitch_rad": 0.0,
+      "station_m": 610.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        688.0,
+        0.1,
+        40.511
+      ],
+      "yaw_rad": -3.1416
+    },
+    {
+      "chunk": [
+        5,
+        0
+      ],
+      "edge_id": "hk026:edge:R5",
+      "index": 62,
+      "note": "valley service road",
+      "pitch_rad": 0.0,
+      "station_m": 620.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        688.0,
+        0.1,
+        50.511
+      ],
+      "yaw_rad": -3.1416
+    },
+    {
+      "chunk": [
+        5,
+        0
+      ],
+      "edge_id": "hk026:edge:R5",
+      "index": 63,
+      "note": "valley service road",
+      "pitch_rad": 0.0,
+      "station_m": 630.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        688.0,
+        0.1,
+        60.511
+      ],
+      "yaw_rad": -3.1416
+    },
+    {
+      "chunk": [
+        5,
+        0
+      ],
+      "edge_id": "hk026:edge:R5",
+      "index": 64,
+      "note": "valley service road",
+      "pitch_rad": 0.0,
+      "station_m": 640.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        688.0,
+        0.1,
+        70.511
+      ],
+      "yaw_rad": -3.1416
+    },
+    {
+      "chunk": [
+        5,
+        0
+      ],
+      "edge_id": "hk026:edge:R5",
+      "index": 65,
+      "note": "valley service road",
+      "pitch_rad": 0.0,
+      "station_m": 650.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        688.0,
+        0.1,
+        80.511
+      ],
+      "yaw_rad": -3.1416
+    },
+    {
+      "chunk": [
+        5,
+        0
+      ],
+      "edge_id": "hk026:edge:R5",
+      "index": 66,
+      "note": "valley service road",
+      "pitch_rad": 0.0,
+      "station_m": 660.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        688.0,
+        0.1,
+        90.511
+      ],
+      "yaw_rad": -3.1416
+    },
+    {
+      "chunk": [
+        5,
+        0
+      ],
+      "edge_id": "hk026:edge:R5",
+      "index": 67,
+      "note": "valley service road",
+      "pitch_rad": 0.0,
+      "station_m": 670.0,
+      "surface": "service_asphalt",
+      "xyz": [
+        688.0,
+        0.1,
+        100.511
+      ],
+      "yaw_rad": -3.1416
+    },
+    {
+      "chunk": [
+        5,
+        0
+      ],
+      "edge_id": "hk026:edge:R5",
+      "index": 68,
+      "note": "valley service road",
+      "pitch_rad": 0.0,
+      "station_m": 677.43,
+      "surface": "service_asphalt",
+      "xyz": [
+        688.0,
+        0.1,
+        107.937
+      ],
+      "yaw_rad": -3.1416
+    }
+  ],
+  "status": "blocked",
+  "surface_summary": {
+    "covered_frontage_m": 1558.0,
+    "eligible_frontage_m": 5728.0,
+    "named_negative_voids": {},
+    "named_vista_exclusions": [],
+    "parcels_on_walk_chunks": 2,
+    "served_pct": 27.2
+  },
+  "title": "Curved R2 approach -> under U1 -> R5 valley",
+  "walk_chunks": [
+    [
+      3,
+      -1
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      4,
+      -1
+    ],
+    [
+      4,
+      0
+    ],
+    [
+      5,
+      -1
+    ],
+    [
+      5,
+      0
+    ],
+    [
+      6,
+      -1
+    ],
+    [
+      6,
+      0
+    ]
+  ],
+  "walk_id": "d4_wan_chai_curved_approach",
+  "walk_length_m": 677.43
+}

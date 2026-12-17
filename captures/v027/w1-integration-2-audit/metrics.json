@@ -1,0 +1,4827 @@
+{
+  "baseline": {
+    "commit": "643e01cd64eb617bfa7691e84f5e08596c2b82d5",
+    "tag": "v0.2.6"
+  },
+  "checks": [
+    {
+      "detail": "crates/GTCSA/src/city_chunks/geography.rs",
+      "id": "source-constant:CHUNK_M",
+      "status": "pass"
+    },
+    {
+      "detail": "crates/GTCSA/src/city_chunks/geography.rs",
+      "id": "source-constant:GROUND_STITCH_OVERLAP_M",
+      "status": "pass"
+    },
+    {
+      "detail": "crates/GTCSA/src/city_chunks/street_net.rs",
+      "id": "source-constant:CURB_WIDTH_M",
+      "status": "pass"
+    },
+    {
+      "detail": "crates/GTCSA/src/city_chunks/street_net.rs",
+      "id": "source-constant:CURB_HEIGHT_M",
+      "status": "pass"
+    },
+    {
+      "detail": "crates/GTCSA/src/city_chunks/street_net.rs",
+      "id": "source-constant:WALK_WIDTH_M",
+      "status": "pass"
+    },
+    {
+      "detail": "crates/GTCSA/src/city_chunks/mod.rs",
+      "id": "source-constant:CITY_HIGH_DETAIL_DIST",
+      "status": "pass"
+    },
+    {
+      "detail": "crates/GTCSA/src/city_chunks/mod.rs",
+      "id": "source-constant:CITY_BATCH_LOD1_DIST",
+      "status": "pass"
+    },
+    {
+      "detail": "crates/GTCSA/src/city_chunks/archetypes.rs",
+      "id": "source-constant:building apron",
+      "status": "pass"
+    },
+    {
+      "detail": "crates/GTCSA/src/city_chunks/archetypes.rs",
+      "id": "source-constant:facility apron",
+      "status": "pass"
+    },
+    {
+      "detail": "crates/GTCSA/src/city_chunks/archetypes.rs",
+      "id": "source-constant:HLOD plate",
+      "status": "pass"
+    },
+    {
+      "detail": "crates/GTCSA/src/city_chunks/archetypes.rs",
+      "id": "source-constant:HLOD strips",
+      "status": "pass"
+    },
+    {
+      "detail": "crates/GTCSA/src/city_chunks/archetypes.rs",
+      "id": "source-constant:HLOD strip half",
+      "status": "pass"
+    },
+    {
+      "detail": "2869 matched rows, 2870 committed, max delta 0.0002 m",
+      "id": "plan-sampler-4m",
+      "status": "pass"
+    },
+    {
+      "detail": "74 reproduced, 74 recorded",
+      "id": "fixture-lane-conflicts-reproduce",
+      "status": "pass"
+    },
+    {
+      "detail": "56 (expected 56)",
+      "id": "generated-chunks",
+      "status": "pass"
+    },
+    {
+      "detail": "601 (expected 601)",
+      "id": "building-lots",
+      "status": "pass"
+    },
+    {
+      "detail": "62 (expected 62)",
+      "id": "facilities",
+      "status": "pass"
+    },
+    {
+      "detail": "421 lane lines (expected 421) + 2 route overlays",
+      "id": "minimap-roads",
+      "status": "pass"
+    },
+    {
+      "detail": "778 (expected 778)",
+      "id": "ribbon-runs",
+      "status": "pass"
+    },
+    {
+      "detail": "30 (expected 30)",
+      "id": "plan-edges",
+      "status": "pass"
+    },
+    {
+      "detail": "56 rows",
+      "id": "frontage-rows",
+      "status": "pass"
+    }
+  ],
+  "chunk_census": {
+    "duplicate_owner_rows": [
+      {
+        "chunk": [
+          -3,
+          -2
+        ],
+        "district": "sheung_wan",
+        "duplicate_m2": {
+          "apron over apron": 45,
+          "apron over lane asphalt": 867
+        }
+      },
+      {
+        "chunk": [
+          -3,
+          -1
+        ],
+        "district": "sheung_wan",
+        "duplicate_m2": {
+          "apron over apron": 28,
+          "apron over lane asphalt": 368
+        }
+      },
+      {
+        "chunk": [
+          -3,
+          0
+        ],
+        "district": "sheung_wan",
+        "duplicate_m2": {
+          "apron over apron": 53,
+          "apron over lane asphalt": 627
+        }
+      },
+      {
+        "chunk": [
+          -3,
+          1
+        ],
+        "district": "sheung_wan",
+        "duplicate_m2": {
+          "apron over apron": 11,
+          "apron over lane asphalt": 408
+        }
+      },
+      {
+        "chunk": [
+          -3,
+          2
+        ],
+        "district": "mid_levels",
+        "duplicate_m2": {
+          "apron over lane asphalt": 17
+        }
+      },
+      {
+        "chunk": [
+          -3,
+          3
+        ],
+        "district": "mid_levels",
+        "duplicate_m2": {
+          "apron over apron": 75,
+          "apron over lane asphalt": 272
+        }
+      },
+      {
+        "chunk": [
+          -2,
+          -2
+        ],
+        "district": "sheung_wan",
+        "duplicate_m2": {
+          "apron over apron": 20,
+          "apron over lane asphalt": 550
+        }
+      },
+      {
+        "chunk": [
+          -2,
+          -1
+        ],
+        "district": "sheung_wan",
+        "duplicate_m2": {
+          "apron over apron": 106,
+          "apron over compiled corridor": 52,
+          "apron over lane asphalt": 632,
+          "compiled corridor over generated lane": 1440,
+          "facility apron over lane asphalt": 113
+        }
+      },
+      {
+        "chunk": [
+          -2,
+          0
+        ],
+        "district": "sheung_wan",
+        "duplicate_m2": {
+          "apron over apron": 50,
+          "apron over lane asphalt": 836
+        }
+      },
+      {
+        "chunk": [
+          -2,
+          1
+        ],
+        "district": "sheung_wan",
+        "duplicate_m2": {
+          "apron over lane asphalt": 572
+        }
+      },
+      {
+        "chunk": [
+          -2,
+          2
+        ],
+        "district": "mid_levels",
+        "duplicate_m2": {
+          "apron over apron": 11
+        }
+      },
+      {
+        "chunk": [
+          -2,
+          3
+        ],
+        "district": "mid_levels",
+        "duplicate_m2": {
+          "apron over apron": 23,
+          "apron over lane asphalt": 184
+        }
+      },
+      {
+        "chunk": [
+          -1,
+          -2
+        ],
+        "district": "central",
+        "duplicate_m2": {
+          "apron over apron": 64,
+          "apron over lane asphalt": 198
+        }
+      },
+      {
+        "chunk": [
+          -1,
+          1
+        ],
+        "district": "central",
+        "duplicate_m2": {
+          "apron over apron": 48,
+          "apron over lane asphalt": 364
+        }
+      },
+      {
+        "chunk": [
+          -1,
+          2
+        ],
+        "district": "mid_levels",
+        "duplicate_m2": {
+          "apron over apron": 6
+        }
+      },
+      {
+        "chunk": [
+          -1,
+          3
+        ],
+        "district": "mid_levels",
+        "duplicate_m2": {
+          "apron over apron": 6
+        }
+      },
+      {
+        "chunk": [
+          0,
+          -2
+        ],
+        "district": "central",
+        "duplicate_m2": {
+          "apron over lane asphalt": 650
+        }
+      },
+      {
+        "chunk": [
+          0,
+          1
+        ],
+        "district": "central",
+        "duplicate_m2": {
+          "apron over apron": 29,
+          "apron over lane asphalt": 155
+        }
+      },
+      {
+        "chunk": [
+          0,
+          2
+        ],
+        "district": "mid_levels",
+        "duplicate_m2": {
+          "apron over apron": 26
+        }
+      },
+      {
+        "chunk": [
+          0,
+          3
+        ],
+        "district": "mid_levels",
+        "duplicate_m2": {
+          "apron over apron": 20
+        }
+      },
+      {
+        "chunk": [
+          1,
+          -1
+        ],
+        "district": "admiralty",
+        "duplicate_m2": {
+          "apron over apron": 37,
+          "apron over lane asphalt": 480
+        }
+      },
+      {
+        "chunk": [
+          1,
+          0
+        ],
+        "district": "admiralty",
+        "duplicate_m2": {
+          "apron over lane asphalt": 24
+        }
+      },
+      {
+        "chunk": [
+          1,
+          1
+        ],
+        "district": "admiralty",
+        "duplicate_m2": {
+          "apron over apron": 52,
+          "apron over lane asphalt": 395
+        }
+      },
+      {
+        "chunk": [
+          1,
+          2
+        ],
+        "district": "mid_levels",
+        "duplicate_m2": {
+          "apron over apron": 50
+        }
+      },
+      {
+        "chunk": [
+          1,
+          3
+        ],
+        "district": "mid_levels",
+        "duplicate_m2": {
+          "apron over apron": 17,
+          "apron over lane asphalt": 112
+        }
+      },
+      {
+        "chunk": [
+          2,
+          -1
+        ],
+        "district": "admiralty",
+        "duplicate_m2": {
+          "apron over apron": 32,
+          "apron over lane asphalt": 392
+        }
+      },
+      {
+        "chunk": [
+          2,
+          0
+        ],
+        "district": "admiralty",
+        "duplicate_m2": {
+          "apron over apron": 16,
+          "apron over lane asphalt": 91
+        }
+      },
+      {
+        "chunk": [
+          2,
+          1
+        ],
+        "district": "admiralty",
+        "duplicate_m2": {
+          "apron over apron": 58,
+          "apron over lane asphalt": 400
+        }
+      },
+      {
+        "chunk": [
+          2,
+          2
+        ],
+        "district": "mid_levels",
+        "duplicate_m2": {
+          "apron over apron": 32,
+          "apron over lane asphalt": 66
+        }
+      },
+      {
+        "chunk": [
+          2,
+          3
+        ],
+        "district": "mid_levels",
+        "duplicate_m2": {
+          "apron over apron": 70,
+          "apron over lane asphalt": 108
+        }
+      },
+      {
+        "chunk": [
+          3,
+          0
+        ],
+        "district": "wan_chai",
+        "duplicate_m2": {
+          "apron over apron": 28,
+          "apron over lane asphalt": 199
+        }
+      },
+      {
+        "chunk": [
+          3,
+          1
+        ],
+        "district": "wan_chai",
+        "duplicate_m2": {
+          "apron over apron": 50
+        }
+      },
+      {
+        "chunk": [
+          3,
+          2
+        ],
+        "district": "wan_chai",
+        "duplicate_m2": {
+          "apron over apron": 96,
+          "apron over lane asphalt": 42
+        }
+      },
+      {
+        "chunk": [
+          3,
+          3
+        ],
+        "district": "mid_levels",
+        "duplicate_m2": {
+          "apron over apron": 14,
+          "apron over lane asphalt": 161
+        }
+      },
+      {
+        "chunk": [
+          4,
+          0
+        ],
+        "district": "wan_chai",
+        "duplicate_m2": {
+          "apron over apron": 84,
+          "apron over lane asphalt": 120
+        }
+      },
+      {
+        "chunk": [
+          4,
+          1
+        ],
+        "district": "wan_chai",
+        "duplicate_m2": {
+          "apron over apron": 79,
+          "apron over lane asphalt": 296
+        }
+      },
+      {
+        "chunk": [
+          4,
+          2
+        ],
+        "district": "wan_chai",
+        "duplicate_m2": {
+          "apron over apron": 112,
+          "apron over lane asphalt": 125
+        }
+      },
+      {
+        "chunk": [
+          4,
+          3
+        ],
+        "district": "mid_levels",
+        "duplicate_m2": {
+          "apron over apron": 188,
+          "apron over lane asphalt": 292
+        }
+      },
+      {
+        "chunk": [
+          5,
+          -1
+        ],
+        "district": "wan_chai",
+        "duplicate_m2": {
+          "apron over apron": 118
+        }
+      },
+      {
+        "chunk": [
+          5,
+          0
+        ],
+        "district": "wan_chai",
+        "duplicate_m2": {
+          "apron over apron": 143,
+          "apron over lane asphalt": 180
+        }
+      },
+      {
+        "chunk": [
+          5,
+          1
+        ],
+        "district": "wan_chai",
+        "duplicate_m2": {
+          "apron over apron": 109,
+          "apron over lane asphalt": 168
+        }
+      },
+      {
+        "chunk": [
+          5,
+          2
+        ],
+        "district": "wan_chai",
+        "duplicate_m2": {
+          "apron over apron": 112,
+          "apron over lane asphalt": 296
+        }
+      },
+      {
+        "chunk": [
+          5,
+          3
+        ],
+        "district": "mid_levels",
+        "duplicate_m2": {
+          "apron over apron": 104,
+          "apron over lane asphalt": 306
+        }
+      },
+      {
+        "chunk": [
+          6,
+          -1
+        ],
+        "district": "wan_chai",
+        "duplicate_m2": {
+          "apron over apron": 146,
+          "apron over lane asphalt": 372
+        }
+      },
+      {
+        "chunk": [
+          6,
+          0
+        ],
+        "district": "wan_chai",
+        "duplicate_m2": {
+          "apron over apron": 148,
+          "apron over lane asphalt": 274
+        }
+      },
+      {
+        "chunk": [
+          6,
+          1
+        ],
+        "district": "wan_chai",
+        "duplicate_m2": {
+          "apron over apron": 47,
+          "apron over lane asphalt": 292
+        }
+      },
+      {
+        "chunk": [
+          6,
+          2
+        ],
+        "district": "wan_chai",
+        "duplicate_m2": {
+          "apron over apron": 125,
+          "apron over lane asphalt": 136
+        }
+      },
+      {
+        "chunk": [
+          6,
+          3
+        ],
+        "district": "mid_levels",
+        "duplicate_m2": {
+          "apron over apron": 105
+        }
+      }
+    ],
+    "duplicate_owner_totals_m2": {
+      "apron over apron": 2793,
+      "apron over compiled corridor": 52,
+      "apron over lane asphalt": 12027,
+      "compiled corridor over generated lane": 1440,
+      "facility apron over lane asphalt": 113
+    },
+    "lot_lane_conflicts": {
+      "apron_over_lane_lots": 85,
+      "building_lots": 601,
+      "fixture_audit_reproduced": 74,
+      "fixture_recorded_lane_conflicts": 74,
+      "footprint_over_lane_lots": 33
+    },
+    "rows": [
+      {
+        "chunk": [
+          -3,
+          -2
+        ],
+        "contract_only_pct": 10.17,
+        "disposition": "reworked",
+        "district": "sheung_wan",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 45,
+          "apron over lane asphalt": 867
+        },
+        "fallback_pct": 52.97,
+        "owner_pct": {
+          "building_footprint": 15.26,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.34,
+          "facility_footprint": 1.32,
+          "lane_asphalt": 19.66,
+          "lane_walk": 6.39,
+          "named_recess": 0.68,
+          "parcel_apron": 4.05,
+          "plan_parcel_ground": 9.49,
+          "residual_fallback": 42.8
+        },
+        "rendered_pct": 47.03,
+        "residual_fallback_pct": 42.8
+      },
+      {
+        "chunk": [
+          -3,
+          -1
+        ],
+        "contract_only_pct": 8.32,
+        "disposition": "reworked",
+        "district": "sheung_wan",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 28,
+          "apron over lane asphalt": 368
+        },
+        "fallback_pct": 46.86,
+        "owner_pct": {
+          "building_footprint": 19.08,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.37,
+          "facility_footprint": 1.1,
+          "lane_asphalt": 18.46,
+          "lane_walk": 8.83,
+          "named_recess": 1.15,
+          "parcel_apron": 5.31,
+          "plan_parcel_ground": 7.17,
+          "residual_fallback": 38.54
+        },
+        "rendered_pct": 53.14,
+        "residual_fallback_pct": 38.54
+      },
+      {
+        "chunk": [
+          -3,
+          0
+        ],
+        "contract_only_pct": 9.09,
+        "disposition": "reworked",
+        "district": "sheung_wan",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 53,
+          "apron over lane asphalt": 627
+        },
+        "fallback_pct": 53.38,
+        "owner_pct": {
+          "building_footprint": 17.22,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.23,
+          "facility_footprint": 0.94,
+          "lane_asphalt": 15.46,
+          "lane_walk": 8.44,
+          "named_recess": 0.7,
+          "parcel_apron": 4.33,
+          "plan_parcel_ground": 8.39,
+          "residual_fallback": 44.29
+        },
+        "rendered_pct": 46.62,
+        "residual_fallback_pct": 44.29
+      },
+      {
+        "chunk": [
+          -3,
+          1
+        ],
+        "contract_only_pct": 10.25,
+        "disposition": "reworked",
+        "district": "sheung_wan",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 11,
+          "apron over lane asphalt": 408
+        },
+        "fallback_pct": 61.51,
+        "owner_pct": {
+          "building_footprint": 11.93,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.39,
+          "facility_footprint": 1.32,
+          "lane_asphalt": 12.55,
+          "lane_walk": 8.77,
+          "named_recess": 0.55,
+          "parcel_apron": 3.53,
+          "plan_parcel_ground": 9.7,
+          "residual_fallback": 51.26
+        },
+        "rendered_pct": 38.49,
+        "residual_fallback_pct": 51.26
+      },
+      {
+        "chunk": [
+          -3,
+          2
+        ],
+        "contract_only_pct": 5.81,
+        "disposition": "reworked",
+        "district": "mid_levels",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over lane asphalt": 17
+        },
+        "fallback_pct": 64.59,
+        "owner_pct": {
+          "building_footprint": 13.3,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.39,
+          "facility_footprint": 1.32,
+          "lane_asphalt": 9.27,
+          "lane_walk": 6.72,
+          "named_recess": 5.81,
+          "parcel_apron": 4.41,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 58.78
+        },
+        "rendered_pct": 35.41,
+        "residual_fallback_pct": 58.78
+      },
+      {
+        "chunk": [
+          -3,
+          3
+        ],
+        "contract_only_pct": 17.72,
+        "disposition": "reworked",
+        "district": "mid_levels",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 75,
+          "apron over lane asphalt": 272
+        },
+        "fallback_pct": 62.77,
+        "owner_pct": {
+          "building_footprint": 16.56,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.37,
+          "facility_footprint": 1.1,
+          "lane_asphalt": 7.71,
+          "lane_walk": 6.08,
+          "named_recess": 17.72,
+          "parcel_apron": 5.41,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 45.04
+        },
+        "rendered_pct": 37.23,
+        "residual_fallback_pct": 45.04
+      },
+      {
+        "chunk": [
+          -2,
+          -2
+        ],
+        "contract_only_pct": 3.03,
+        "disposition": "reworked",
+        "district": "sheung_wan",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 20,
+          "apron over lane asphalt": 550
+        },
+        "fallback_pct": 55.36,
+        "owner_pct": {
+          "building_footprint": 10.57,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.42,
+          "facility_footprint": 1.54,
+          "lane_asphalt": 21.59,
+          "lane_walk": 7.33,
+          "named_recess": 0.16,
+          "parcel_apron": 3.2,
+          "plan_parcel_ground": 2.86,
+          "residual_fallback": 52.33
+        },
+        "rendered_pct": 44.64,
+        "residual_fallback_pct": 52.33
+      },
+      {
+        "chunk": [
+          -2,
+          -1
+        ],
+        "contract_only_pct": 7.14,
+        "disposition": "retained",
+        "district": "sheung_wan",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 106,
+          "apron over compiled corridor": 52,
+          "apron over lane asphalt": 632,
+          "compiled corridor over generated lane": 1440,
+          "facility apron over lane asphalt": 113
+        },
+        "fallback_pct": 44.49,
+        "owner_pct": {
+          "building_footprint": 19.01,
+          "compiled_corridor": 14.86,
+          "facility_apron": 0.92,
+          "facility_footprint": 4.08,
+          "lane_asphalt": 7.53,
+          "lane_walk": 4.36,
+          "named_recess": 3.52,
+          "parcel_apron": 4.74,
+          "plan_parcel_ground": 3.63,
+          "residual_fallback": 37.35
+        },
+        "rendered_pct": 55.51,
+        "residual_fallback_pct": 37.35
+      },
+      {
+        "chunk": [
+          -2,
+          0
+        ],
+        "contract_only_pct": 16.17,
+        "disposition": "reworked",
+        "district": "sheung_wan",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 50,
+          "apron over lane asphalt": 836
+        },
+        "fallback_pct": 53.2,
+        "owner_pct": {
+          "building_footprint": 19.78,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.17,
+          "facility_footprint": 0.22,
+          "lane_asphalt": 14.18,
+          "lane_walk": 7.4,
+          "named_recess": 2.5,
+          "parcel_apron": 5.05,
+          "plan_parcel_ground": 13.67,
+          "residual_fallback": 37.02
+        },
+        "rendered_pct": 46.8,
+        "residual_fallback_pct": 37.02
+      },
+      {
+        "chunk": [
+          -2,
+          1
+        ],
+        "contract_only_pct": 10.51,
+        "disposition": "reworked",
+        "district": "sheung_wan",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over lane asphalt": 572
+        },
+        "fallback_pct": 62.07,
+        "owner_pct": {
+          "building_footprint": 12.74,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.37,
+          "facility_footprint": 1.17,
+          "lane_asphalt": 11.55,
+          "lane_walk": 8.46,
+          "named_recess": 2.29,
+          "parcel_apron": 3.64,
+          "plan_parcel_ground": 8.22,
+          "residual_fallback": 51.56
+        },
+        "rendered_pct": 37.93,
+        "residual_fallback_pct": 51.56
+      },
+      {
+        "chunk": [
+          -2,
+          2
+        ],
+        "contract_only_pct": 14.19,
+        "disposition": "reworked",
+        "district": "mid_levels",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 11
+        },
+        "fallback_pct": 64.67,
+        "owner_pct": {
+          "building_footprint": 13.56,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.23,
+          "facility_footprint": 0.94,
+          "lane_asphalt": 9.38,
+          "lane_walk": 6.86,
+          "named_recess": 14.19,
+          "parcel_apron": 4.37,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 50.48
+        },
+        "rendered_pct": 35.33,
+        "residual_fallback_pct": 50.48
+      },
+      {
+        "chunk": [
+          -2,
+          3
+        ],
+        "contract_only_pct": 11.28,
+        "disposition": "reworked",
+        "district": "mid_levels",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 23,
+          "apron over lane asphalt": 184
+        },
+        "fallback_pct": 59.81,
+        "owner_pct": {
+          "building_footprint": 18.83,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.23,
+          "facility_footprint": 0.94,
+          "lane_asphalt": 8.25,
+          "lane_walk": 6.1,
+          "named_recess": 11.28,
+          "parcel_apron": 5.83,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 48.53
+        },
+        "rendered_pct": 40.19,
+        "residual_fallback_pct": 48.53
+      },
+      {
+        "chunk": [
+          -1,
+          -2
+        ],
+        "contract_only_pct": 9.1,
+        "disposition": "reworked",
+        "district": "central",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 64,
+          "apron over lane asphalt": 198
+        },
+        "fallback_pct": 56.11,
+        "owner_pct": {
+          "building_footprint": 18.87,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.42,
+          "facility_footprint": 1.54,
+          "lane_asphalt": 15.98,
+          "lane_walk": 2.86,
+          "named_recess": 0.0,
+          "parcel_apron": 4.23,
+          "plan_parcel_ground": 9.1,
+          "residual_fallback": 47.01
+        },
+        "rendered_pct": 43.89,
+        "residual_fallback_pct": 47.01
+      },
+      {
+        "chunk": [
+          -1,
+          1
+        ],
+        "contract_only_pct": 15.5,
+        "disposition": "reworked",
+        "district": "central",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 48,
+          "apron over lane asphalt": 364
+        },
+        "fallback_pct": 67.2,
+        "owner_pct": {
+          "building_footprint": 20.06,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.37,
+          "facility_footprint": 1.1,
+          "lane_asphalt": 4.03,
+          "lane_walk": 3.02,
+          "named_recess": 0.0,
+          "parcel_apron": 4.22,
+          "plan_parcel_ground": 15.5,
+          "residual_fallback": 51.7
+        },
+        "rendered_pct": 32.8,
+        "residual_fallback_pct": 51.7
+      },
+      {
+        "chunk": [
+          -1,
+          2
+        ],
+        "contract_only_pct": 0.0,
+        "disposition": "public_open_space",
+        "district": "mid_levels",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 6
+        },
+        "fallback_pct": 65.84,
+        "owner_pct": {
+          "building_footprint": 25.65,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.37,
+          "facility_footprint": 1.1,
+          "lane_asphalt": 0.0,
+          "lane_walk": 0.0,
+          "named_recess": 0.0,
+          "parcel_apron": 7.04,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 65.84
+        },
+        "rendered_pct": 34.16,
+        "residual_fallback_pct": 65.84
+      },
+      {
+        "chunk": [
+          -1,
+          3
+        ],
+        "contract_only_pct": 0.0,
+        "disposition": "public_open_space",
+        "district": "mid_levels",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 6
+        },
+        "fallback_pct": 66.2,
+        "owner_pct": {
+          "building_footprint": 24.31,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.39,
+          "facility_footprint": 1.32,
+          "lane_asphalt": 0.0,
+          "lane_walk": 0.0,
+          "named_recess": 0.0,
+          "parcel_apron": 7.78,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 66.2
+        },
+        "rendered_pct": 33.8,
+        "residual_fallback_pct": 66.2
+      },
+      {
+        "chunk": [
+          0,
+          -2
+        ],
+        "contract_only_pct": 0.0,
+        "disposition": "reworked",
+        "district": "central",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over lane asphalt": 650
+        },
+        "fallback_pct": 57.39,
+        "owner_pct": {
+          "building_footprint": 21.03,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.39,
+          "facility_footprint": 1.32,
+          "lane_asphalt": 13.22,
+          "lane_walk": 2.42,
+          "named_recess": 0.0,
+          "parcel_apron": 4.24,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 57.39
+        },
+        "rendered_pct": 42.61,
+        "residual_fallback_pct": 57.39
+      },
+      {
+        "chunk": [
+          0,
+          1
+        ],
+        "contract_only_pct": 13.92,
+        "disposition": "reworked",
+        "district": "central",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 29,
+          "apron over lane asphalt": 155
+        },
+        "fallback_pct": 64.22,
+        "owner_pct": {
+          "building_footprint": 20.34,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.15,
+          "facility_footprint": 1.03,
+          "lane_asphalt": 5.3,
+          "lane_walk": 4.12,
+          "named_recess": 0.0,
+          "parcel_apron": 4.85,
+          "plan_parcel_ground": 13.92,
+          "residual_fallback": 50.29
+        },
+        "rendered_pct": 35.78,
+        "residual_fallback_pct": 50.29
+      },
+      {
+        "chunk": [
+          0,
+          2
+        ],
+        "contract_only_pct": 0.0,
+        "disposition": "public_open_space",
+        "district": "mid_levels",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 26
+        },
+        "fallback_pct": 67.89,
+        "owner_pct": {
+          "building_footprint": 24.71,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.17,
+          "facility_footprint": 0.22,
+          "lane_asphalt": 0.0,
+          "lane_walk": 0.0,
+          "named_recess": 0.0,
+          "parcel_apron": 7.01,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 67.89
+        },
+        "rendered_pct": 32.11,
+        "residual_fallback_pct": 67.89
+      },
+      {
+        "chunk": [
+          0,
+          3
+        ],
+        "contract_only_pct": 0.0,
+        "disposition": "public_open_space",
+        "district": "mid_levels",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 20
+        },
+        "fallback_pct": 68.01,
+        "owner_pct": {
+          "building_footprint": 24.56,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.17,
+          "facility_footprint": 0.22,
+          "lane_asphalt": 0.0,
+          "lane_walk": 0.0,
+          "named_recess": 0.0,
+          "parcel_apron": 7.04,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 68.01
+        },
+        "rendered_pct": 31.99,
+        "residual_fallback_pct": 68.01
+      },
+      {
+        "chunk": [
+          1,
+          -2
+        ],
+        "contract_only_pct": 0.0,
+        "disposition": "reworked",
+        "district": "admiralty",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {},
+        "fallback_pct": 54.13,
+        "owner_pct": {
+          "building_footprint": 12.15,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.32,
+          "facility_footprint": 1.1,
+          "lane_asphalt": 22.36,
+          "lane_walk": 6.67,
+          "named_recess": 0.0,
+          "parcel_apron": 3.28,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 54.13
+        },
+        "rendered_pct": 45.87,
+        "residual_fallback_pct": 54.13
+      },
+      {
+        "chunk": [
+          1,
+          -1
+        ],
+        "contract_only_pct": 31.72,
+        "disposition": "reworked",
+        "district": "admiralty",
+        "dominant_owner": "plan_parcel_ground",
+        "duplicate_m2": {
+          "apron over apron": 37,
+          "apron over lane asphalt": 480
+        },
+        "fallback_pct": 58.06,
+        "owner_pct": {
+          "building_footprint": 15.7,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.15,
+          "facility_footprint": 0.29,
+          "lane_asphalt": 15.04,
+          "lane_walk": 6.92,
+          "named_recess": 0.0,
+          "parcel_apron": 3.84,
+          "plan_parcel_ground": 31.72,
+          "residual_fallback": 26.34
+        },
+        "rendered_pct": 41.94,
+        "residual_fallback_pct": 26.34
+      },
+      {
+        "chunk": [
+          1,
+          0
+        ],
+        "contract_only_pct": 0.0,
+        "disposition": "reworked",
+        "district": "admiralty",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over lane asphalt": 24
+        },
+        "fallback_pct": 56.05,
+        "owner_pct": {
+          "building_footprint": 15.59,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.18,
+          "facility_footprint": 0.94,
+          "lane_asphalt": 16.36,
+          "lane_walk": 7.57,
+          "named_recess": 0.0,
+          "parcel_apron": 3.31,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 56.05
+        },
+        "rendered_pct": 43.95,
+        "residual_fallback_pct": 56.05
+      },
+      {
+        "chunk": [
+          1,
+          1
+        ],
+        "contract_only_pct": 6.21,
+        "disposition": "reworked",
+        "district": "admiralty",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 52,
+          "apron over lane asphalt": 395
+        },
+        "fallback_pct": 62.01,
+        "owner_pct": {
+          "building_footprint": 16.06,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.17,
+          "facility_footprint": 0.22,
+          "lane_asphalt": 9.7,
+          "lane_walk": 7.37,
+          "named_recess": 0.0,
+          "parcel_apron": 4.47,
+          "plan_parcel_ground": 6.21,
+          "residual_fallback": 55.79
+        },
+        "rendered_pct": 37.99,
+        "residual_fallback_pct": 55.79
+      },
+      {
+        "chunk": [
+          1,
+          2
+        ],
+        "contract_only_pct": 18.79,
+        "disposition": "reworked",
+        "district": "mid_levels",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 50
+        },
+        "fallback_pct": 60.04,
+        "owner_pct": {
+          "building_footprint": 20.31,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.39,
+          "facility_footprint": 1.32,
+          "lane_asphalt": 6.25,
+          "lane_walk": 4.69,
+          "named_recess": 18.79,
+          "parcel_apron": 7.0,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 41.25
+        },
+        "rendered_pct": 39.96,
+        "residual_fallback_pct": 41.25
+      },
+      {
+        "chunk": [
+          1,
+          3
+        ],
+        "contract_only_pct": 18.7,
+        "disposition": "reworked",
+        "district": "mid_levels",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 17,
+          "apron over lane asphalt": 112
+        },
+        "fallback_pct": 63.43,
+        "owner_pct": {
+          "building_footprint": 18.74,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.31,
+          "facility_footprint": 1.1,
+          "lane_asphalt": 5.57,
+          "lane_walk": 4.22,
+          "named_recess": 18.7,
+          "parcel_apron": 6.64,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 44.73
+        },
+        "rendered_pct": 36.57,
+        "residual_fallback_pct": 44.73
+      },
+      {
+        "chunk": [
+          2,
+          -2
+        ],
+        "contract_only_pct": 0.0,
+        "disposition": "excluded",
+        "district": "admiralty",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {},
+        "fallback_pct": 67.9,
+        "owner_pct": {
+          "building_footprint": 0.0,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.63,
+          "facility_footprint": 2.44,
+          "lane_asphalt": 22.36,
+          "lane_walk": 6.67,
+          "named_recess": 0.0,
+          "parcel_apron": 0.0,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 67.9
+        },
+        "rendered_pct": 32.1,
+        "residual_fallback_pct": 67.9
+      },
+      {
+        "chunk": [
+          2,
+          -1
+        ],
+        "contract_only_pct": 0.0,
+        "disposition": "reworked",
+        "district": "admiralty",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 32,
+          "apron over lane asphalt": 392
+        },
+        "fallback_pct": 56.88,
+        "owner_pct": {
+          "building_footprint": 15.15,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.39,
+          "facility_footprint": 1.32,
+          "lane_asphalt": 15.58,
+          "lane_walk": 6.81,
+          "named_recess": 0.0,
+          "parcel_apron": 3.87,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 56.88
+        },
+        "rendered_pct": 43.12,
+        "residual_fallback_pct": 56.88
+      },
+      {
+        "chunk": [
+          2,
+          0
+        ],
+        "contract_only_pct": 2.44,
+        "disposition": "reworked",
+        "district": "admiralty",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 16,
+          "apron over lane asphalt": 91
+        },
+        "fallback_pct": 55.51,
+        "owner_pct": {
+          "building_footprint": 14.41,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.37,
+          "facility_footprint": 1.17,
+          "lane_asphalt": 15.95,
+          "lane_walk": 7.67,
+          "named_recess": 0.0,
+          "parcel_apron": 4.93,
+          "plan_parcel_ground": 2.44,
+          "residual_fallback": 53.07
+        },
+        "rendered_pct": 44.49,
+        "residual_fallback_pct": 53.07
+      },
+      {
+        "chunk": [
+          2,
+          1
+        ],
+        "contract_only_pct": 4.65,
+        "disposition": "reworked",
+        "district": "admiralty",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 58,
+          "apron over lane asphalt": 400
+        },
+        "fallback_pct": 59.82,
+        "owner_pct": {
+          "building_footprint": 16.94,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.42,
+          "facility_footprint": 1.54,
+          "lane_asphalt": 9.67,
+          "lane_walk": 7.4,
+          "named_recess": 0.0,
+          "parcel_apron": 4.22,
+          "plan_parcel_ground": 4.65,
+          "residual_fallback": 55.17
+        },
+        "rendered_pct": 40.18,
+        "residual_fallback_pct": 55.17
+      },
+      {
+        "chunk": [
+          2,
+          2
+        ],
+        "contract_only_pct": 20.32,
+        "disposition": "reworked",
+        "district": "mid_levels",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 32,
+          "apron over lane asphalt": 66
+        },
+        "fallback_pct": 62.7,
+        "owner_pct": {
+          "building_footprint": 19.02,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.42,
+          "facility_footprint": 1.54,
+          "lane_asphalt": 5.85,
+          "lane_walk": 4.49,
+          "named_recess": 20.32,
+          "parcel_apron": 5.99,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 42.38
+        },
+        "rendered_pct": 37.3,
+        "residual_fallback_pct": 42.38
+      },
+      {
+        "chunk": [
+          2,
+          3
+        ],
+        "contract_only_pct": 16.78,
+        "disposition": "reworked",
+        "district": "mid_levels",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 70,
+          "apron over lane asphalt": 108
+        },
+        "fallback_pct": 63.85,
+        "owner_pct": {
+          "building_footprint": 19.51,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.37,
+          "facility_footprint": 1.17,
+          "lane_asphalt": 5.59,
+          "lane_walk": 4.03,
+          "named_recess": 16.78,
+          "parcel_apron": 5.49,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 47.07
+        },
+        "rendered_pct": 36.15,
+        "residual_fallback_pct": 47.07
+      },
+      {
+        "chunk": [
+          3,
+          -2
+        ],
+        "contract_only_pct": 0.0,
+        "disposition": "excluded",
+        "district": "wan_chai",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {},
+        "fallback_pct": 67.9,
+        "owner_pct": {
+          "building_footprint": 0.0,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.63,
+          "facility_footprint": 2.44,
+          "lane_asphalt": 22.36,
+          "lane_walk": 6.67,
+          "named_recess": 0.0,
+          "parcel_apron": 0.0,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 67.9
+        },
+        "rendered_pct": 32.1,
+        "residual_fallback_pct": 67.9
+      },
+      {
+        "chunk": [
+          3,
+          -1
+        ],
+        "contract_only_pct": 0.0,
+        "disposition": "excluded",
+        "district": "wan_chai",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {},
+        "fallback_pct": 72.05,
+        "owner_pct": {
+          "building_footprint": 0.0,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.39,
+          "facility_footprint": 1.32,
+          "lane_asphalt": 17.97,
+          "lane_walk": 8.28,
+          "named_recess": 0.0,
+          "parcel_apron": 0.0,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 72.05
+        },
+        "rendered_pct": 27.95,
+        "residual_fallback_pct": 72.05
+      },
+      {
+        "chunk": [
+          3,
+          0
+        ],
+        "contract_only_pct": 14.32,
+        "disposition": "reworked",
+        "district": "wan_chai",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 28,
+          "apron over lane asphalt": 199
+        },
+        "fallback_pct": 59.89,
+        "owner_pct": {
+          "building_footprint": 11.77,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.27,
+          "facility_footprint": 1.1,
+          "lane_asphalt": 15.29,
+          "lane_walk": 7.63,
+          "named_recess": 0.0,
+          "parcel_apron": 4.05,
+          "plan_parcel_ground": 14.32,
+          "residual_fallback": 45.57
+        },
+        "rendered_pct": 40.11,
+        "residual_fallback_pct": 45.57
+      },
+      {
+        "chunk": [
+          3,
+          1
+        ],
+        "contract_only_pct": 0.0,
+        "disposition": "reworked",
+        "district": "wan_chai",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 50
+        },
+        "fallback_pct": 56.5,
+        "owner_pct": {
+          "building_footprint": 15.5,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.42,
+          "facility_footprint": 1.54,
+          "lane_asphalt": 12.11,
+          "lane_walk": 8.44,
+          "named_recess": 0.0,
+          "parcel_apron": 5.49,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 56.5
+        },
+        "rendered_pct": 43.5,
+        "residual_fallback_pct": 56.5
+      },
+      {
+        "chunk": [
+          3,
+          2
+        ],
+        "contract_only_pct": 0.0,
+        "disposition": "reworked",
+        "district": "wan_chai",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 96,
+          "apron over lane asphalt": 42
+        },
+        "fallback_pct": 59.35,
+        "owner_pct": {
+          "building_footprint": 22.56,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.32,
+          "facility_footprint": 1.17,
+          "lane_asphalt": 5.99,
+          "lane_walk": 4.3,
+          "named_recess": 0.0,
+          "parcel_apron": 6.3,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 59.35
+        },
+        "rendered_pct": 40.65,
+        "residual_fallback_pct": 59.35
+      },
+      {
+        "chunk": [
+          3,
+          3
+        ],
+        "contract_only_pct": 25.29,
+        "disposition": "reworked",
+        "district": "mid_levels",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 14,
+          "apron over lane asphalt": 161
+        },
+        "fallback_pct": 64.77,
+        "owner_pct": {
+          "building_footprint": 18.93,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.39,
+          "facility_footprint": 1.32,
+          "lane_asphalt": 5.27,
+          "lane_walk": 3.92,
+          "named_recess": 25.29,
+          "parcel_apron": 5.41,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 39.48
+        },
+        "rendered_pct": 35.23,
+        "residual_fallback_pct": 39.48
+      },
+      {
+        "chunk": [
+          4,
+          -2
+        ],
+        "contract_only_pct": 0.0,
+        "disposition": "excluded",
+        "district": "wan_chai",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {},
+        "fallback_pct": 64.9,
+        "owner_pct": {
+          "building_footprint": 0.0,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.39,
+          "facility_footprint": 1.32,
+          "lane_asphalt": 24.95,
+          "lane_walk": 8.44,
+          "named_recess": 0.0,
+          "parcel_apron": 0.0,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 64.9
+        },
+        "rendered_pct": 35.1,
+        "residual_fallback_pct": 64.9
+      },
+      {
+        "chunk": [
+          4,
+          -1
+        ],
+        "contract_only_pct": 0.0,
+        "disposition": "excluded",
+        "district": "wan_chai",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {},
+        "fallback_pct": 67.76,
+        "owner_pct": {
+          "building_footprint": 0.0,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.37,
+          "facility_footprint": 1.1,
+          "lane_asphalt": 20.7,
+          "lane_walk": 10.07,
+          "named_recess": 0.0,
+          "parcel_apron": 0.0,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 67.76
+        },
+        "rendered_pct": 32.24,
+        "residual_fallback_pct": 67.76
+      },
+      {
+        "chunk": [
+          4,
+          0
+        ],
+        "contract_only_pct": 5.07,
+        "disposition": "reworked",
+        "district": "wan_chai",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 84,
+          "apron over lane asphalt": 120
+        },
+        "fallback_pct": 53.42,
+        "owner_pct": {
+          "building_footprint": 13.39,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.17,
+          "facility_footprint": 0.22,
+          "lane_asphalt": 18.55,
+          "lane_walk": 9.94,
+          "named_recess": 0.0,
+          "parcel_apron": 4.3,
+          "plan_parcel_ground": 5.07,
+          "residual_fallback": 48.35
+        },
+        "rendered_pct": 46.58,
+        "residual_fallback_pct": 48.35
+      },
+      {
+        "chunk": [
+          4,
+          1
+        ],
+        "contract_only_pct": 7.99,
+        "disposition": "reworked",
+        "district": "wan_chai",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 79,
+          "apron over lane asphalt": 296
+        },
+        "fallback_pct": 55.26,
+        "owner_pct": {
+          "building_footprint": 16.63,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.37,
+          "facility_footprint": 1.1,
+          "lane_asphalt": 13.23,
+          "lane_walk": 9.55,
+          "named_recess": 0.0,
+          "parcel_apron": 3.86,
+          "plan_parcel_ground": 7.99,
+          "residual_fallback": 47.27
+        },
+        "rendered_pct": 44.74,
+        "residual_fallback_pct": 47.27
+      },
+      {
+        "chunk": [
+          4,
+          2
+        ],
+        "contract_only_pct": 0.0,
+        "disposition": "reworked",
+        "district": "wan_chai",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 112,
+          "apron over lane asphalt": 125
+        },
+        "fallback_pct": 60.46,
+        "owner_pct": {
+          "building_footprint": 17.97,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.37,
+          "facility_footprint": 1.1,
+          "lane_asphalt": 8.61,
+          "lane_walk": 6.22,
+          "named_recess": 0.0,
+          "parcel_apron": 5.28,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 60.46
+        },
+        "rendered_pct": 39.54,
+        "residual_fallback_pct": 60.46
+      },
+      {
+        "chunk": [
+          4,
+          3
+        ],
+        "contract_only_pct": 11.65,
+        "disposition": "reworked",
+        "district": "mid_levels",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 188,
+          "apron over lane asphalt": 292
+        },
+        "fallback_pct": 65.04,
+        "owner_pct": {
+          "building_footprint": 16.09,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.23,
+          "facility_footprint": 0.94,
+          "lane_asphalt": 7.59,
+          "lane_walk": 5.79,
+          "named_recess": 11.65,
+          "parcel_apron": 4.32,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 53.39
+        },
+        "rendered_pct": 34.96,
+        "residual_fallback_pct": 53.39
+      },
+      {
+        "chunk": [
+          5,
+          -2
+        ],
+        "contract_only_pct": 0.0,
+        "disposition": "excluded",
+        "district": "wan_chai",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {},
+        "fallback_pct": 65.15,
+        "owner_pct": {
+          "building_footprint": 0.0,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.37,
+          "facility_footprint": 1.1,
+          "lane_asphalt": 24.95,
+          "lane_walk": 8.44,
+          "named_recess": 0.0,
+          "parcel_apron": 0.0,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 65.15
+        },
+        "rendered_pct": 34.85,
+        "residual_fallback_pct": 65.15
+      },
+      {
+        "chunk": [
+          5,
+          -1
+        ],
+        "contract_only_pct": 0.0,
+        "disposition": "reworked",
+        "district": "wan_chai",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 118
+        },
+        "fallback_pct": 48.56,
+        "owner_pct": {
+          "building_footprint": 15.58,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.15,
+          "facility_footprint": 0.29,
+          "lane_asphalt": 20.7,
+          "lane_walk": 9.95,
+          "named_recess": 0.0,
+          "parcel_apron": 4.77,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 48.56
+        },
+        "rendered_pct": 51.44,
+        "residual_fallback_pct": 48.56
+      },
+      {
+        "chunk": [
+          5,
+          0
+        ],
+        "contract_only_pct": 0.0,
+        "disposition": "reworked",
+        "district": "wan_chai",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 143,
+          "apron over lane asphalt": 180
+        },
+        "fallback_pct": 51.88,
+        "owner_pct": {
+          "building_footprint": 13.85,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.39,
+          "facility_footprint": 1.32,
+          "lane_asphalt": 18.19,
+          "lane_walk": 9.81,
+          "named_recess": 0.0,
+          "parcel_apron": 4.56,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 51.88
+        },
+        "rendered_pct": 48.12,
+        "residual_fallback_pct": 51.88
+      },
+      {
+        "chunk": [
+          5,
+          1
+        ],
+        "contract_only_pct": 0.0,
+        "disposition": "reworked",
+        "district": "wan_chai",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 109,
+          "apron over lane asphalt": 168
+        },
+        "fallback_pct": 55.23,
+        "owner_pct": {
+          "building_footprint": 14.96,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.23,
+          "facility_footprint": 0.94,
+          "lane_asphalt": 14.01,
+          "lane_walk": 10.13,
+          "named_recess": 0.0,
+          "parcel_apron": 4.5,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 55.23
+        },
+        "rendered_pct": 44.77,
+        "residual_fallback_pct": 55.23
+      },
+      {
+        "chunk": [
+          5,
+          2
+        ],
+        "contract_only_pct": 0.0,
+        "disposition": "reworked",
+        "district": "wan_chai",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 112,
+          "apron over lane asphalt": 296
+        },
+        "fallback_pct": 64.58,
+        "owner_pct": {
+          "building_footprint": 16.84,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.17,
+          "facility_footprint": 0.22,
+          "lane_asphalt": 7.57,
+          "lane_walk": 5.87,
+          "named_recess": 0.0,
+          "parcel_apron": 4.75,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 64.58
+        },
+        "rendered_pct": 35.42,
+        "residual_fallback_pct": 64.58
+      },
+      {
+        "chunk": [
+          5,
+          3
+        ],
+        "contract_only_pct": 8.16,
+        "disposition": "reworked",
+        "district": "mid_levels",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 104,
+          "apron over lane asphalt": 306
+        },
+        "fallback_pct": 61.95,
+        "owner_pct": {
+          "building_footprint": 18.37,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.37,
+          "facility_footprint": 1.1,
+          "lane_asphalt": 7.51,
+          "lane_walk": 5.93,
+          "named_recess": 8.16,
+          "parcel_apron": 4.77,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 53.79
+        },
+        "rendered_pct": 38.05,
+        "residual_fallback_pct": 53.79
+      },
+      {
+        "chunk": [
+          6,
+          -2
+        ],
+        "contract_only_pct": 0.0,
+        "disposition": "excluded",
+        "district": "wan_chai",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {},
+        "fallback_pct": 67.9,
+        "owner_pct": {
+          "building_footprint": 0.0,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.63,
+          "facility_footprint": 2.44,
+          "lane_asphalt": 22.36,
+          "lane_walk": 6.67,
+          "named_recess": 0.0,
+          "parcel_apron": 0.0,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 67.9
+        },
+        "rendered_pct": 32.1,
+        "residual_fallback_pct": 67.9
+      },
+      {
+        "chunk": [
+          6,
+          -1
+        ],
+        "contract_only_pct": 0.0,
+        "disposition": "reworked",
+        "district": "wan_chai",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 146,
+          "apron over lane asphalt": 372
+        },
+        "fallback_pct": 51.87,
+        "owner_pct": {
+          "building_footprint": 19.48,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.15,
+          "facility_footprint": 1.03,
+          "lane_asphalt": 15.7,
+          "lane_walk": 6.86,
+          "named_recess": 0.0,
+          "parcel_apron": 4.91,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 51.87
+        },
+        "rendered_pct": 48.13,
+        "residual_fallback_pct": 51.87
+      },
+      {
+        "chunk": [
+          6,
+          0
+        ],
+        "contract_only_pct": 0.0,
+        "disposition": "reworked",
+        "district": "wan_chai",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 148,
+          "apron over lane asphalt": 274
+        },
+        "fallback_pct": 52.22,
+        "owner_pct": {
+          "building_footprint": 17.9,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.39,
+          "facility_footprint": 1.32,
+          "lane_asphalt": 14.83,
+          "lane_walk": 7.43,
+          "named_recess": 0.0,
+          "parcel_apron": 5.91,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 52.22
+        },
+        "rendered_pct": 47.78,
+        "residual_fallback_pct": 52.22
+      },
+      {
+        "chunk": [
+          6,
+          1
+        ],
+        "contract_only_pct": 7.79,
+        "disposition": "reworked",
+        "district": "wan_chai",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 47,
+          "apron over lane asphalt": 292
+        },
+        "fallback_pct": 58.95,
+        "owner_pct": {
+          "building_footprint": 17.24,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.39,
+          "facility_footprint": 1.32,
+          "lane_asphalt": 10.33,
+          "lane_walk": 7.4,
+          "named_recess": 0.0,
+          "parcel_apron": 4.38,
+          "plan_parcel_ground": 7.79,
+          "residual_fallback": 51.16
+        },
+        "rendered_pct": 41.05,
+        "residual_fallback_pct": 51.16
+      },
+      {
+        "chunk": [
+          6,
+          2
+        ],
+        "contract_only_pct": 0.0,
+        "disposition": "reworked",
+        "district": "wan_chai",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 125,
+          "apron over lane asphalt": 136
+        },
+        "fallback_pct": 64.42,
+        "owner_pct": {
+          "building_footprint": 17.32,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.39,
+          "facility_footprint": 1.32,
+          "lane_asphalt": 6.03,
+          "lane_walk": 6.07,
+          "named_recess": 0.0,
+          "parcel_apron": 4.45,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 64.42
+        },
+        "rendered_pct": 35.58,
+        "residual_fallback_pct": 64.42
+      },
+      {
+        "chunk": [
+          6,
+          3
+        ],
+        "contract_only_pct": 15.54,
+        "disposition": "reworked",
+        "district": "mid_levels",
+        "dominant_owner": "residual_fallback",
+        "duplicate_m2": {
+          "apron over apron": 105
+        },
+        "fallback_pct": 63.95,
+        "owner_pct": {
+          "building_footprint": 19.08,
+          "compiled_corridor": 0.0,
+          "facility_apron": 0.17,
+          "facility_footprint": 0.22,
+          "lane_asphalt": 6.25,
+          "lane_walk": 4.69,
+          "named_recess": 15.54,
+          "parcel_apron": 5.64,
+          "plan_parcel_ground": 0.0,
+          "residual_fallback": 48.41
+        },
+        "rendered_pct": 36.05,
+        "residual_fallback_pct": 48.41
+      }
+    ],
+    "summary": {
+      "by_disposition": {
+        "excluded": {
+          "chunks": 7,
+          "fallback_pct": 67.65,
+          "owner_pct": {
+            "building_footprint": 0.0,
+            "compiled_corridor": 0.0,
+            "facility_apron": 0.49,
+            "facility_footprint": 1.74,
+            "lane_asphalt": 22.24,
+            "lane_walk": 7.89,
+            "named_recess": 0.0,
+            "parcel_apron": 0.0,
+            "plan_parcel_ground": 0.0,
+            "residual_fallback": 67.65
+          },
+          "rendered_pct": 32.35
+        },
+        "public_open_space": {
+          "chunks": 4,
+          "fallback_pct": 66.98,
+          "owner_pct": {
+            "building_footprint": 24.81,
+            "compiled_corridor": 0.0,
+            "facility_apron": 0.27,
+            "facility_footprint": 0.71,
+            "lane_asphalt": 0.0,
+            "lane_walk": 0.0,
+            "named_recess": 0.0,
+            "parcel_apron": 7.22,
+            "plan_parcel_ground": 0.0,
+            "residual_fallback": 66.98
+          },
+          "rendered_pct": 33.02
+        },
+        "retained": {
+          "chunks": 1,
+          "fallback_pct": 44.49,
+          "owner_pct": {
+            "building_footprint": 19.01,
+            "compiled_corridor": 14.86,
+            "facility_apron": 0.92,
+            "facility_footprint": 4.08,
+            "lane_asphalt": 7.53,
+            "lane_walk": 4.36,
+            "named_recess": 3.52,
+            "parcel_apron": 4.74,
+            "plan_parcel_ground": 3.63,
+            "residual_fallback": 37.35
+          },
+          "rendered_pct": 55.51
+        },
+        "reworked": {
+          "chunks": 44,
+          "fallback_pct": 58.7,
+          "owner_pct": {
+            "building_footprint": 16.73,
+            "compiled_corridor": 0.0,
+            "facility_apron": 0.31,
+            "facility_footprint": 1.05,
+            "lane_asphalt": 11.87,
+            "lane_walk": 6.63,
+            "named_recess": 4.37,
+            "parcel_apron": 4.71,
+            "plan_parcel_ground": 4.05,
+            "residual_fallback": 50.28
+          },
+          "rendered_pct": 41.3
+        }
+      },
+      "by_district": {
+        "admiralty": {
+          "chunks": 8,
+          "fallback_pct": 58.79,
+          "rendered_pct": 41.21
+        },
+        "central": {
+          "chunks": 4,
+          "fallback_pct": 61.23,
+          "rendered_pct": 38.77
+        },
+        "mid_levels": {
+          "chunks": 16,
+          "fallback_pct": 64.09,
+          "rendered_pct": 35.91
+        },
+        "sheung_wan": {
+          "chunks": 8,
+          "fallback_pct": 53.73,
+          "rendered_pct": 46.27
+        },
+        "wan_chai": {
+          "chunks": 20,
+          "fallback_pct": 59.91,
+          "rendered_pct": 40.09
+        }
+      },
+      "cells_per_chunk": 16384,
+      "chunks_fallback_over_60pct": 30,
+      "contract_only_pct": 6.74,
+      "fallback_pct": 60.16,
+      "fallback_pct_max": 72.05,
+      "fallback_pct_median": 61.51,
+      "fallback_pct_min": 44.49,
+      "generated_chunks": 56,
+      "owner_area_m2": {
+        "building_footprint": 139989,
+        "compiled_corridor": 2435,
+        "facility_apron": 3120,
+        "facility_footprint": 10688,
+        "lane_asphalt": 112307,
+        "lane_walk": 57528,
+        "named_recess": 32079,
+        "parcel_apron": 39485,
+        "plan_parcel_ground": 29793,
+        "residual_fallback": 490080
+      },
+      "owner_pct": {
+        "building_footprint": 15.26,
+        "compiled_corridor": 0.27,
+        "facility_apron": 0.34,
+        "facility_footprint": 1.16,
+        "lane_asphalt": 12.24,
+        "lane_walk": 6.27,
+        "named_recess": 3.5,
+        "parcel_apron": 4.3,
+        "plan_parcel_ground": 3.25,
+        "residual_fallback": 53.41
+      },
+      "rendered_pct": 39.84,
+      "residual_fallback_pct": 53.41,
+      "total_cells": 917504
+    }
+  },
+  "constants": {
+    "batch_lod1_dist_m": 48.0,
+    "building_apron_m": 1.1,
+    "chunk_m": 128.0,
+    "curb_height_m": 0.12,
+    "curb_width_m": 0.15,
+    "facility_apron_m": 0.6,
+    "ground_stitch_overlap_m": 2.0,
+    "high_detail_dist_m": 130.0,
+    "hlod_plate_half_m": 61.0,
+    "hlod_plate_top_m": 0.24,
+    "hlod_strip_half_x_m": 56.0,
+    "hlod_strip_half_z_m": 2.4,
+    "hlod_strip_offset_z_m": 54.0,
+    "hlod_strip_top_m": 0.44,
+    "walk_width_m": 2.4
+  },
+  "frontage": {
+    "buildable_frontage_m": 32896.0,
+    "by_district": {
+      "admiralty": {
+        "buildable_frontage_m": 5568.0,
+        "chunks": 8,
+        "chunks_blank_over_25m": 7,
+        "covered_frontage_m": 1330.0,
+        "longest_blank_m": 80.0,
+        "served_pct": 23.89
+      },
+      "central": {
+        "buildable_frontage_m": 2048.0,
+        "chunks": 4,
+        "chunks_blank_over_25m": 4,
+        "covered_frontage_m": 466.0,
+        "longest_blank_m": 80.0,
+        "served_pct": 22.75
+      },
+      "mid_levels": {
+        "buildable_frontage_m": 7544.0,
+        "chunks": 16,
+        "chunks_blank_over_25m": 12,
+        "covered_frontage_m": 1546.0,
+        "longest_blank_m": 128.0,
+        "served_pct": 20.49
+      },
+      "sheung_wan": {
+        "buildable_frontage_m": 6952.0,
+        "chunks": 8,
+        "chunks_blank_over_25m": 8,
+        "covered_frontage_m": 1385.0,
+        "longest_blank_m": 96.0,
+        "served_pct": 19.92
+      },
+      "wan_chai": {
+        "buildable_frontage_m": 10784.0,
+        "chunks": 20,
+        "chunks_blank_over_25m": 14,
+        "covered_frontage_m": 2874.0,
+        "longest_blank_m": 128.0,
+        "served_pct": 26.65
+      }
+    },
+    "chunks": 56,
+    "chunks_blank_over_25m": 45,
+    "chunks_with_buildable_frontage": 45,
+    "chunks_without_buildable_frontage": 11,
+    "covered_frontage_m": 7601.0,
+    "longest_blank_m": 128.0,
+    "served_pct": 23.11,
+    "top_blank": [
+      {
+        "blank_runs": 15,
+        "chunk": [
+          -3,
+          2
+        ],
+        "district": "mid_levels",
+        "entrances": 4,
+        "excluded_reasons": [
+          "carriageways, 6 m sidewalks and lane clearances consume 7664 m2"
+        ],
+        "longest_blank_m": 128.0,
+        "served_pct": 16.8675
+      },
+      {
+        "blank_runs": 8,
+        "chunk": [
+          -3,
+          3
+        ],
+        "district": "mid_levels",
+        "entrances": 6,
+        "excluded_reasons": [
+          "carriageways, 6 m sidewalks and lane clearances consume 6144 m2"
+        ],
+        "longest_blank_m": 128.0,
+        "served_pct": 13.0208
+      },
+      {
+        "blank_runs": 8,
+        "chunk": [
+          3,
+          3
+        ],
+        "district": "mid_levels",
+        "entrances": 3,
+        "excluded_reasons": [
+          "carriageways, 6 m sidewalks and lane clearances consume 4096 m2"
+        ],
+        "longest_blank_m": 128.0,
+        "served_pct": 10.9375
+      },
+      {
+        "blank_runs": 18,
+        "chunk": [
+          4,
+          3
+        ],
+        "district": "mid_levels",
+        "entrances": 7,
+        "excluded_reasons": [
+          "carriageways, 6 m sidewalks and lane clearances consume 6144 m2"
+        ],
+        "longest_blank_m": 128.0,
+        "served_pct": 14.5833
+      },
+      {
+        "blank_runs": 23,
+        "chunk": [
+          5,
+          2
+        ],
+        "district": "wan_chai",
+        "entrances": 11,
+        "excluded_reasons": [
+          "carriageways, 6 m sidewalks and lane clearances consume 6144 m2"
+        ],
+        "longest_blank_m": 128.0,
+        "served_pct": 20.0893
+      },
+      {
+        "blank_runs": 15,
+        "chunk": [
+          5,
+          3
+        ],
+        "district": "mid_levels",
+        "entrances": 8,
+        "excluded_reasons": [
+          "carriageways, 6 m sidewalks and lane clearances consume 6144 m2"
+        ],
+        "longest_blank_m": 128.0,
+        "served_pct": 16.0714
+      },
+      {
+        "blank_runs": 8,
+        "chunk": [
+          3,
+          2
+        ],
+        "district": "wan_chai",
+        "entrances": 10,
+        "excluded_reasons": [
+          "carriageways, 6 m sidewalks and lane clearances consume 4096 m2"
+        ],
+        "longest_blank_m": 106.0,
+        "served_pct": 40.625
+      },
+      {
+        "blank_runs": 22,
+        "chunk": [
+          -2,
+          -1
+        ],
+        "district": "sheung_wan",
+        "entrances": 12,
+        "excluded_reasons": [
+          "carriageways, 6 m sidewalks and lane clearances consume 8704 m2",
+          "the reworked Des Voeux corridor keep-out is subtracted from this chunk"
+        ],
+        "longest_blank_m": 96.0,
+        "served_pct": 20.0489
+      },
+      {
+        "blank_runs": 21,
+        "chunk": [
+          5,
+          -1
+        ],
+        "district": "wan_chai",
+        "entrances": 10,
+        "excluded_reasons": [
+          "carriageways, 6 m sidewalks and lane clearances consume 8704 m2"
+        ],
+        "longest_blank_m": 96.0,
+        "served_pct": 27.8509
+      },
+      {
+        "blank_runs": 19,
+        "chunk": [
+          6,
+          0
+        ],
+        "district": "wan_chai",
+        "entrances": 14,
+        "excluded_reasons": [
+          "carriageways, 6 m sidewalks and lane clearances consume 8704 m2"
+        ],
+        "longest_blank_m": 96.0,
+        "served_pct": 39.2241
+      }
+    ]
+  },
+  "hlod_context": {
+    "chunks_with_lane_under_strip": 48,
+    "draw_distance_m": 130.0,
+    "fixed_asphalt_share_of_far_ground_pct": 7.22,
+    "fixed_asphalt_strip_area_m2": 1075.2,
+    "generated_chunks": 56,
+    "lane_length_on_fixed_asphalt_strip_pct": 8.65,
+    "lane_length_sampled_m": 36881.7,
+    "lane_length_under_context_plate_m": 32745.8,
+    "lane_length_under_context_plate_pct": 88.79,
+    "lane_surface_m": 0.001,
+    "plate_area_m2": 14884.0,
+    "plate_top_m": 0.24,
+    "rows": [
+      {
+        "chunk": [
+          -3,
+          -2
+        ],
+        "in_plate_gutter_m": 160.0,
+        "lane_length_m": 1180.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 1020.0
+      },
+      {
+        "chunk": [
+          -3,
+          -1
+        ],
+        "in_plate_gutter_m": 164.0,
+        "lane_length_m": 1280.0,
+        "on_fixed_asphalt_strip_m": 240.0,
+        "under_context_plate_m": 1116.0
+      },
+      {
+        "chunk": [
+          -3,
+          0
+        ],
+        "in_plate_gutter_m": 152.0,
+        "lane_length_m": 896.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 744.0
+      },
+      {
+        "chunk": [
+          -3,
+          1
+        ],
+        "in_plate_gutter_m": 144.0,
+        "lane_length_m": 644.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 500.0
+      },
+      {
+        "chunk": [
+          -3,
+          2
+        ],
+        "in_plate_gutter_m": 136.0,
+        "lane_length_m": 384.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 248.0
+      },
+      {
+        "chunk": [
+          -3,
+          3
+        ],
+        "in_plate_gutter_m": 136.0,
+        "lane_length_m": 384.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 248.0
+      },
+      {
+        "chunk": [
+          -2,
+          -2
+        ],
+        "in_plate_gutter_m": 160.0,
+        "lane_length_m": 1180.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 1020.0
+      },
+      {
+        "chunk": [
+          -2,
+          -1
+        ],
+        "in_plate_gutter_m": 161.96,
+        "lane_length_m": 1230.93,
+        "on_fixed_asphalt_strip_m": 239.56,
+        "under_context_plate_m": 1068.98
+      },
+      {
+        "chunk": [
+          -2,
+          0
+        ],
+        "in_plate_gutter_m": 152.0,
+        "lane_length_m": 896.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 744.0
+      },
+      {
+        "chunk": [
+          -2,
+          1
+        ],
+        "in_plate_gutter_m": 144.0,
+        "lane_length_m": 644.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 500.0
+      },
+      {
+        "chunk": [
+          -2,
+          2
+        ],
+        "in_plate_gutter_m": 136.0,
+        "lane_length_m": 384.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 248.0
+      },
+      {
+        "chunk": [
+          -2,
+          3
+        ],
+        "in_plate_gutter_m": 136.0,
+        "lane_length_m": 384.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 248.0
+      },
+      {
+        "chunk": [
+          -1,
+          -2
+        ],
+        "in_plate_gutter_m": 24.0,
+        "lane_length_m": 768.0,
+        "on_fixed_asphalt_strip_m": 0.0,
+        "under_context_plate_m": 744.0
+      },
+      {
+        "chunk": [
+          -1,
+          1
+        ],
+        "in_plate_gutter_m": 8.0,
+        "lane_length_m": 256.0,
+        "on_fixed_asphalt_strip_m": 0.0,
+        "under_context_plate_m": 248.0
+      },
+      {
+        "chunk": [
+          -1,
+          2
+        ],
+        "in_plate_gutter_m": 0.0,
+        "lane_length_m": 0.0,
+        "on_fixed_asphalt_strip_m": 0.0,
+        "under_context_plate_m": 0.0
+      },
+      {
+        "chunk": [
+          -1,
+          3
+        ],
+        "in_plate_gutter_m": 0.0,
+        "lane_length_m": 0.0,
+        "on_fixed_asphalt_strip_m": 0.0,
+        "under_context_plate_m": 0.0
+      },
+      {
+        "chunk": [
+          0,
+          -2
+        ],
+        "in_plate_gutter_m": 24.0,
+        "lane_length_m": 768.0,
+        "on_fixed_asphalt_strip_m": 0.0,
+        "under_context_plate_m": 744.0
+      },
+      {
+        "chunk": [
+          0,
+          1
+        ],
+        "in_plate_gutter_m": 8.0,
+        "lane_length_m": 256.0,
+        "on_fixed_asphalt_strip_m": 0.0,
+        "under_context_plate_m": 248.0
+      },
+      {
+        "chunk": [
+          0,
+          2
+        ],
+        "in_plate_gutter_m": 0.0,
+        "lane_length_m": 0.0,
+        "on_fixed_asphalt_strip_m": 0.0,
+        "under_context_plate_m": 0.0
+      },
+      {
+        "chunk": [
+          0,
+          3
+        ],
+        "in_plate_gutter_m": 0.0,
+        "lane_length_m": 0.0,
+        "on_fixed_asphalt_strip_m": 0.0,
+        "under_context_plate_m": 0.0
+      },
+      {
+        "chunk": [
+          1,
+          -2
+        ],
+        "in_plate_gutter_m": 32.0,
+        "lane_length_m": 1024.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 992.0
+      },
+      {
+        "chunk": [
+          1,
+          -1
+        ],
+        "in_plate_gutter_m": 35.98,
+        "lane_length_m": 1103.51,
+        "on_fixed_asphalt_strip_m": 311.87,
+        "under_context_plate_m": 1067.53
+      },
+      {
+        "chunk": [
+          1,
+          0
+        ],
+        "in_plate_gutter_m": 24.0,
+        "lane_length_m": 768.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 744.0
+      },
+      {
+        "chunk": [
+          1,
+          1
+        ],
+        "in_plate_gutter_m": 16.0,
+        "lane_length_m": 512.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 496.0
+      },
+      {
+        "chunk": [
+          1,
+          2
+        ],
+        "in_plate_gutter_m": 8.0,
+        "lane_length_m": 256.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 248.0
+      },
+      {
+        "chunk": [
+          1,
+          3
+        ],
+        "in_plate_gutter_m": 8.0,
+        "lane_length_m": 256.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 248.0
+      },
+      {
+        "chunk": [
+          2,
+          -2
+        ],
+        "in_plate_gutter_m": 32.0,
+        "lane_length_m": 1024.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 992.0
+      },
+      {
+        "chunk": [
+          2,
+          -1
+        ],
+        "in_plate_gutter_m": 37.99,
+        "lane_length_m": 1151.85,
+        "on_fixed_asphalt_strip_m": 351.87,
+        "under_context_plate_m": 1113.86
+      },
+      {
+        "chunk": [
+          2,
+          0
+        ],
+        "in_plate_gutter_m": 24.0,
+        "lane_length_m": 768.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 744.0
+      },
+      {
+        "chunk": [
+          2,
+          1
+        ],
+        "in_plate_gutter_m": 16.0,
+        "lane_length_m": 512.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 496.0
+      },
+      {
+        "chunk": [
+          2,
+          2
+        ],
+        "in_plate_gutter_m": 8.0,
+        "lane_length_m": 256.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 248.0
+      },
+      {
+        "chunk": [
+          2,
+          3
+        ],
+        "in_plate_gutter_m": 8.0,
+        "lane_length_m": 256.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 248.0
+      },
+      {
+        "chunk": [
+          3,
+          -2
+        ],
+        "in_plate_gutter_m": 32.0,
+        "lane_length_m": 1024.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 992.0
+      },
+      {
+        "chunk": [
+          3,
+          -1
+        ],
+        "in_plate_gutter_m": 37.99,
+        "lane_length_m": 1151.85,
+        "on_fixed_asphalt_strip_m": 351.87,
+        "under_context_plate_m": 1113.86
+      },
+      {
+        "chunk": [
+          3,
+          0
+        ],
+        "in_plate_gutter_m": 24.0,
+        "lane_length_m": 768.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 744.0
+      },
+      {
+        "chunk": [
+          3,
+          1
+        ],
+        "in_plate_gutter_m": 16.0,
+        "lane_length_m": 512.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 496.0
+      },
+      {
+        "chunk": [
+          3,
+          2
+        ],
+        "in_plate_gutter_m": 8.0,
+        "lane_length_m": 256.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 248.0
+      },
+      {
+        "chunk": [
+          3,
+          3
+        ],
+        "in_plate_gutter_m": 8.0,
+        "lane_length_m": 256.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 248.0
+      },
+      {
+        "chunk": [
+          4,
+          -2
+        ],
+        "in_plate_gutter_m": 160.0,
+        "lane_length_m": 1152.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 992.0
+      },
+      {
+        "chunk": [
+          4,
+          -1
+        ],
+        "in_plate_gutter_m": 165.99,
+        "lane_length_m": 1279.85,
+        "on_fixed_asphalt_strip_m": 351.87,
+        "under_context_plate_m": 1113.86
+      },
+      {
+        "chunk": [
+          4,
+          0
+        ],
+        "in_plate_gutter_m": 152.0,
+        "lane_length_m": 896.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 744.0
+      },
+      {
+        "chunk": [
+          4,
+          1
+        ],
+        "in_plate_gutter_m": 144.0,
+        "lane_length_m": 640.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 496.0
+      },
+      {
+        "chunk": [
+          4,
+          2
+        ],
+        "in_plate_gutter_m": 136.0,
+        "lane_length_m": 384.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 248.0
+      },
+      {
+        "chunk": [
+          4,
+          3
+        ],
+        "in_plate_gutter_m": 136.0,
+        "lane_length_m": 384.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 248.0
+      },
+      {
+        "chunk": [
+          5,
+          -2
+        ],
+        "in_plate_gutter_m": 160.0,
+        "lane_length_m": 1152.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 992.0
+      },
+      {
+        "chunk": [
+          5,
+          -1
+        ],
+        "in_plate_gutter_m": 165.99,
+        "lane_length_m": 1279.85,
+        "on_fixed_asphalt_strip_m": 351.87,
+        "under_context_plate_m": 1113.86
+      },
+      {
+        "chunk": [
+          5,
+          0
+        ],
+        "in_plate_gutter_m": 152.0,
+        "lane_length_m": 896.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 744.0
+      },
+      {
+        "chunk": [
+          5,
+          1
+        ],
+        "in_plate_gutter_m": 144.0,
+        "lane_length_m": 640.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 496.0
+      },
+      {
+        "chunk": [
+          5,
+          2
+        ],
+        "in_plate_gutter_m": 136.0,
+        "lane_length_m": 384.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 248.0
+      },
+      {
+        "chunk": [
+          5,
+          3
+        ],
+        "in_plate_gutter_m": 136.0,
+        "lane_length_m": 384.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 248.0
+      },
+      {
+        "chunk": [
+          6,
+          -2
+        ],
+        "in_plate_gutter_m": 32.0,
+        "lane_length_m": 1024.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 992.0
+      },
+      {
+        "chunk": [
+          6,
+          -1
+        ],
+        "in_plate_gutter_m": 37.99,
+        "lane_length_m": 1151.85,
+        "on_fixed_asphalt_strip_m": 351.87,
+        "under_context_plate_m": 1113.86
+      },
+      {
+        "chunk": [
+          6,
+          0
+        ],
+        "in_plate_gutter_m": 24.0,
+        "lane_length_m": 768.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 744.0
+      },
+      {
+        "chunk": [
+          6,
+          1
+        ],
+        "in_plate_gutter_m": 16.0,
+        "lane_length_m": 516.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 500.0
+      },
+      {
+        "chunk": [
+          6,
+          2
+        ],
+        "in_plate_gutter_m": 8.0,
+        "lane_length_m": 304.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 296.0
+      },
+      {
+        "chunk": [
+          6,
+          3
+        ],
+        "in_plate_gutter_m": 8.0,
+        "lane_length_m": 256.0,
+        "on_fixed_asphalt_strip_m": 16.0,
+        "under_context_plate_m": 248.0
+      }
+    ]
+  },
+  "inputs": {
+    "building_lots": {
+      "path": "assets/maps/hk_downtown/building_lots.json",
+      "sha256": "307c9ba6cee19c1813b14c0bc43c84ab33ee69916f7410801f471e803edd05bd"
+    },
+    "metamap": {
+      "path": "assets/maps/hk_downtown/metamap.json",
+      "sha256": "b61154a517bbdcf827f0e0f187bc2b6bf5fc1d59d06eb298a589e2e28bde88fc"
+    },
+    "plan_ports": {
+      "path": "assets/maps/hk_downtown/plan_v026/ports.json",
+      "sha256": "4756a7d17375dd8f6918e55de73040dc350655d8c5b0c17e51db6ea8fad11306"
+    },
+    "plan_spines": {
+      "path": "assets/maps/hk_downtown/plan_v026/spines.json",
+      "sha256": "acaf1c90a18690c368721fc20abe10dd90dd472719d91701a8e3e8f6ad3f2390"
+    },
+    "world_fixture": {
+      "path": "assets/maps/hk_downtown/v024_world_fixture.json",
+      "sha256": "08879ac46592706a616a9d12fd3225c62afc64e99824030ddabbbe403dcf4341"
+    }
+  },
+  "levels": {
+    "duplicate_census_scope": "street level (|y| <= 0.5 m) only; elevated decks are a separate level and need the overlay probe",
+    "elevated_lane_ids": [
+      432,
+      435,
+      441,
+      442,
+      443,
+      444,
+      445,
+      446
+    ],
+    "elevated_segments": 8,
+    "street_segments": 773
+  },
+  "ports": {
+    "all_border_ok": true,
+    "all_grade_ok": true,
+    "all_position_ok": true,
+    "all_station_ok": true,
+    "border_tolerance_m": 2.0,
+    "grade_tolerance_pp": 0.05,
+    "max_border_delta_m": 0.0,
+    "max_grade_delta_pp": 0.0,
+    "max_position_delta_m": 0.024,
+    "ports": 20,
+    "position_tolerance_m": 0.25,
+    "rows": [
+      {
+        "border_delta_m": 0.0,
+        "border_ok": true,
+        "edge_id": "hk026:edge:adm_ml_ramp",
+        "grade_delta_pp": 0.0,
+        "grade_ok": true,
+        "grade_pct": 9.8058,
+        "level": "terrace",
+        "pair_id": "hk026:pair:admiralty-mid-levels",
+        "port_id": "hk026:port:admiralty-mid-levels:road",
+        "position_delta_m": 0.013,
+        "position_ok": true,
+        "station_delta_m": 0.013,
+        "station_ok": true,
+        "status": "signed"
+      },
+      {
+        "border_delta_m": 0.0,
+        "border_ok": true,
+        "edge_id": "hk026:edge:walk_adm_ml_east_ramp",
+        "grade_delta_pp": 0.0,
+        "grade_ok": true,
+        "grade_pct": 11.6513,
+        "level": "terrace",
+        "pair_id": "hk026:pair:admiralty-mid-levels",
+        "port_id": "hk026:port:admiralty-mid-levels:walk-alternate",
+        "position_delta_m": 0.021,
+        "position_ok": true,
+        "station_delta_m": 0.021,
+        "station_ok": true,
+        "status": "signed"
+      },
+      {
+        "border_delta_m": 0.0,
+        "border_ok": true,
+        "edge_id": "hk026:edge:walk_adm_ml_west_ramp",
+        "grade_delta_pp": 0.0,
+        "grade_ok": true,
+        "grade_pct": 11.6513,
+        "level": "terrace",
+        "pair_id": "hk026:pair:admiralty-mid-levels",
+        "port_id": "hk026:port:admiralty-mid-levels:walk-primary",
+        "position_delta_m": 0.002,
+        "position_ok": true,
+        "station_delta_m": 0.002,
+        "station_ok": true,
+        "status": "signed"
+      },
+      {
+        "border_delta_m": 0.0,
+        "border_ok": true,
+        "edge_id": "hk026:edge:R2",
+        "grade_delta_pp": 0.0,
+        "grade_ok": true,
+        "grade_pct": 0.0,
+        "level": "ground",
+        "pair_id": "hk026:pair:admiralty-wan-chai",
+        "port_id": "hk026:port:admiralty-wan-chai:road",
+        "position_delta_m": 0.0,
+        "position_ok": true,
+        "station_delta_m": 0.0,
+        "station_ok": true,
+        "status": "signed"
+      },
+      {
+        "border_delta_m": 0.0,
+        "border_ok": true,
+        "edge_id": "hk026:edge:walk_admiralty_wc_north",
+        "grade_delta_pp": 0.0,
+        "grade_ok": true,
+        "grade_pct": 0.0,
+        "level": "ground",
+        "pair_id": "hk026:pair:admiralty-wan-chai",
+        "port_id": "hk026:port:admiralty-wan-chai:walk-alternate",
+        "position_delta_m": 0.0,
+        "position_ok": true,
+        "station_delta_m": 0.0,
+        "station_ok": true,
+        "status": "signed"
+      },
+      {
+        "border_delta_m": 0.0,
+        "border_ok": true,
+        "edge_id": "hk026:edge:walk_admiralty_wc_queensway",
+        "grade_delta_pp": 0.0,
+        "grade_ok": true,
+        "grade_pct": 0.0,
+        "level": "ground",
+        "pair_id": "hk026:pair:admiralty-wan-chai",
+        "port_id": "hk026:port:admiralty-wan-chai:walk-primary",
+        "position_delta_m": 0.0,
+        "position_ok": true,
+        "station_delta_m": 0.0,
+        "station_ok": true,
+        "status": "signed"
+      },
+      {
+        "border_delta_m": 0.0,
+        "border_ok": true,
+        "edge_id": "hk026:edge:R2",
+        "grade_delta_pp": 0.0,
+        "grade_ok": true,
+        "grade_pct": 0.0,
+        "level": "ground",
+        "pair_id": "hk026:pair:central-admiralty",
+        "port_id": "hk026:port:central-admiralty:road",
+        "position_delta_m": 0.02,
+        "position_ok": true,
+        "station_delta_m": 0.02,
+        "station_ok": true,
+        "status": "signed"
+      },
+      {
+        "border_delta_m": 0.0,
+        "border_ok": true,
+        "edge_id": "hk026:edge:walk_central_admiralty_waterfront",
+        "grade_delta_pp": 0.0,
+        "grade_ok": true,
+        "grade_pct": 0.0,
+        "level": "ground",
+        "pair_id": "hk026:pair:central-admiralty",
+        "port_id": "hk026:port:central-admiralty:walk-alternate",
+        "position_delta_m": 0.0,
+        "position_ok": true,
+        "station_delta_m": 0.0,
+        "station_ok": true,
+        "status": "signed"
+      },
+      {
+        "border_delta_m": 0.0,
+        "border_ok": true,
+        "edge_id": "hk026:edge:walk_central_admiralty_queensway",
+        "grade_delta_pp": 0.0,
+        "grade_ok": true,
+        "grade_pct": 0.0,
+        "level": "ground",
+        "pair_id": "hk026:pair:central-admiralty",
+        "port_id": "hk026:port:central-admiralty:walk-primary",
+        "position_delta_m": 0.0,
+        "position_ok": true,
+        "station_delta_m": 0.0,
+        "station_ok": true,
+        "status": "signed"
+      },
+      {
+        "border_delta_m": 0.0,
+        "border_ok": true,
+        "edge_id": "hk026:edge:walk_central_ml_east_ramp",
+        "grade_delta_pp": 0.0,
+        "grade_ok": true,
+        "grade_pct": 10.4292,
+        "level": "terrace",
+        "pair_id": "hk026:pair:central-mid-levels",
+        "port_id": "hk026:port:central-mid-levels:walk-alternate",
+        "position_delta_m": 0.015,
+        "position_ok": true,
+        "station_delta_m": 0.015,
+        "station_ok": true,
+        "status": "signed"
+      },
+      {
+        "border_delta_m": 0.0,
+        "border_ok": true,
+        "edge_id": "hk026:edge:P3",
+        "grade_delta_pp": 0.0,
+        "grade_ok": true,
+        "grade_pct": 5.5211,
+        "level": "terrace",
+        "pair_id": "hk026:pair:central-mid-levels",
+        "port_id": "hk026:port:central-mid-levels:walk-primary",
+        "position_delta_m": 0.0,
+        "position_ok": true,
+        "station_delta_m": 0.0,
+        "station_ok": true,
+        "status": "signed"
+      },
+      {
+        "border_delta_m": 0.0,
+        "border_ok": true,
+        "edge_id": "hk026:edge:R4",
+        "grade_delta_pp": 0.0,
+        "grade_ok": true,
+        "grade_pct": 3.1853,
+        "level": "terrace",
+        "pair_id": "hk026:pair:sheung-wan-mid-levels",
+        "port_id": "hk026:port:sheung-wan-mid-levels:road",
+        "position_delta_m": 0.013,
+        "position_ok": true,
+        "station_delta_m": 0.013,
+        "station_ok": true,
+        "status": "signed"
+      },
+      {
+        "border_delta_m": 0.0,
+        "border_ok": true,
+        "edge_id": "hk026:edge:walk_sw_ml_gallery_stair",
+        "grade_delta_pp": 0.0,
+        "grade_ok": true,
+        "grade_pct": 12.636,
+        "level": "terrace",
+        "pair_id": "hk026:pair:sheung-wan-mid-levels",
+        "port_id": "hk026:port:sheung-wan-mid-levels:walk-alternate",
+        "position_delta_m": 0.012,
+        "position_ok": true,
+        "station_delta_m": 0.012,
+        "station_ok": true,
+        "status": "signed"
+      },
+      {
+        "border_delta_m": 0.0,
+        "border_ok": true,
+        "edge_id": "hk026:edge:walk_sw_ml_west_stair",
+        "grade_delta_pp": 0.0,
+        "grade_ok": true,
+        "grade_pct": 12.636,
+        "level": "terrace",
+        "pair_id": "hk026:pair:sheung-wan-mid-levels",
+        "port_id": "hk026:port:sheung-wan-mid-levels:walk-primary",
+        "position_delta_m": 0.022,
+        "position_ok": true,
+        "station_delta_m": 0.022,
+        "station_ok": true,
+        "status": "signed"
+      },
+      {
+        "border_delta_m": 0.0,
+        "border_ok": true,
+        "edge_id": "hk026:edge:R2",
+        "grade_delta_pp": 0.0,
+        "grade_ok": true,
+        "grade_pct": 0.0,
+        "level": "ground",
+        "pair_id": "hk026:pair:sw-central",
+        "port_id": "hk026:port:sw-central:road",
+        "position_delta_m": 0.0,
+        "position_ok": true,
+        "station_delta_m": 0.0,
+        "station_ok": true,
+        "status": "signed"
+      },
+      {
+        "border_delta_m": 0.0,
+        "border_ok": true,
+        "edge_id": "hk026:edge:walk_sw_central_waterfront",
+        "grade_delta_pp": 0.0,
+        "grade_ok": true,
+        "grade_pct": 0.0,
+        "level": "ground",
+        "pair_id": "hk026:pair:sw-central",
+        "port_id": "hk026:port:sw-central:walk-alternate",
+        "position_delta_m": 0.0,
+        "position_ok": true,
+        "station_delta_m": 0.0,
+        "station_ok": true,
+        "status": "signed"
+      },
+      {
+        "border_delta_m": 0.0,
+        "border_ok": true,
+        "edge_id": "hk026:edge:walk_sw_central_market",
+        "grade_delta_pp": 0.0,
+        "grade_ok": true,
+        "grade_pct": 0.0,
+        "level": "ground",
+        "pair_id": "hk026:pair:sw-central",
+        "port_id": "hk026:port:sw-central:walk-primary",
+        "position_delta_m": 0.0,
+        "position_ok": true,
+        "station_delta_m": 0.0,
+        "station_ok": true,
+        "status": "signed"
+      },
+      {
+        "border_delta_m": 0.0,
+        "border_ok": true,
+        "edge_id": "hk026:edge:wc_ml_ramp",
+        "grade_delta_pp": 0.0,
+        "grade_ok": true,
+        "grade_pct": 10.8465,
+        "level": "terrace",
+        "pair_id": "hk026:pair:wan-chai-mid-levels",
+        "port_id": "hk026:port:wan-chai-mid-levels:road",
+        "position_delta_m": 0.021,
+        "position_ok": true,
+        "station_delta_m": 0.021,
+        "station_ok": true,
+        "status": "signed"
+      },
+      {
+        "border_delta_m": 0.0,
+        "border_ok": true,
+        "edge_id": "hk026:edge:walk_wc_ml_east_stair",
+        "grade_delta_pp": 0.0,
+        "grade_ok": true,
+        "grade_pct": 11.6513,
+        "level": "terrace",
+        "pair_id": "hk026:pair:wan-chai-mid-levels",
+        "port_id": "hk026:port:wan-chai-mid-levels:walk-alternate",
+        "position_delta_m": 0.024,
+        "position_ok": true,
+        "station_delta_m": 0.024,
+        "station_ok": true,
+        "status": "signed"
+      },
+      {
+        "border_delta_m": 0.0,
+        "border_ok": true,
+        "edge_id": "hk026:edge:walk_wc_ml_west_stair",
+        "grade_delta_pp": 0.0,
+        "grade_ok": true,
+        "grade_pct": 11.6513,
+        "level": "terrace",
+        "pair_id": "hk026:pair:wan-chai-mid-levels",
+        "port_id": "hk026:port:wan-chai-mid-levels:walk-primary",
+        "position_delta_m": 0.003,
+        "position_ok": true,
+        "station_delta_m": 0.003,
+        "station_ok": true,
+        "status": "signed"
+      }
+    ],
+    "signed": 20
+  },
+  "road_agreement": {
+    "edge_rows": [
+      {
+        "edge_id": "hk026:edge:P1",
+        "level": "arcade",
+        "level_mismatch_samples": 89,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "walk",
+        "nearest_lane_max_m": 35.81,
+        "nearest_lane_p50_m": 15.99,
+        "nearest_lane_p95_m": 32.76,
+        "stations": 89,
+        "top_lanes": [
+          {
+            "lane_id": 350,
+            "street": "Murray Road"
+          },
+          {
+            "lane_id": 275,
+            "street": "Queensway"
+          },
+          {
+            "lane_id": 249,
+            "street": "Queensway"
+          }
+        ],
+        "top_streets": [
+          "Queensway",
+          "Murray Road",
+          "Tim Wa Avenue"
+        ],
+        "width_m": 3.6,
+        "within_2m_pct": 14.61,
+        "within_5m_pct": 24.72,
+        "within_plan_half_width_pct": 14.61
+      },
+      {
+        "edge_id": "hk026:edge:P2",
+        "level": "ground",
+        "level_mismatch_samples": 0,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "walk",
+        "nearest_lane_max_m": 29.73,
+        "nearest_lane_p50_m": 16.61,
+        "nearest_lane_p95_m": 27.11,
+        "stations": 66,
+        "top_lanes": [
+          {
+            "lane_id": 334,
+            "street": "Rumsey Street"
+          },
+          {
+            "lane_id": 325,
+            "street": "Rumsey Street"
+          },
+          {
+            "lane_id": 160,
+            "street": "Des Voeux Road West"
+          }
+        ],
+        "top_streets": [
+          "Rumsey Street",
+          "Des Voeux Road West",
+          "Wyndham Street"
+        ],
+        "width_m": 3.6,
+        "within_2m_pct": 7.58,
+        "within_5m_pct": 12.12,
+        "within_plan_half_width_pct": 6.06
+      },
+      {
+        "edge_id": "hk026:edge:P3",
+        "level": "terrace",
+        "level_mismatch_samples": 57,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "stair",
+        "nearest_lane_max_m": 77.85,
+        "nearest_lane_p50_m": 43.91,
+        "nearest_lane_p95_m": 73.86,
+        "stations": 67,
+        "top_lanes": [
+          {
+            "lane_id": 305,
+            "street": "Caine Road"
+          },
+          {
+            "lane_id": 306,
+            "street": "Hollywood Road"
+          }
+        ],
+        "top_streets": [
+          "Caine Road",
+          "Hollywood Road"
+        ],
+        "width_m": 2.4,
+        "within_2m_pct": 4.48,
+        "within_5m_pct": 5.97,
+        "within_plan_half_width_pct": 1.49
+      },
+      {
+        "edge_id": "hk026:edge:R1",
+        "level": "ground",
+        "level_mismatch_samples": 28,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "road",
+        "nearest_lane_max_m": 76.54,
+        "nearest_lane_p50_m": 17.57,
+        "nearest_lane_p95_m": 61.03,
+        "stations": 738,
+        "top_lanes": [
+          {
+            "lane_id": 150,
+            "street": "Connaught Road Central"
+          },
+          {
+            "lane_id": 147,
+            "street": "Harcourt Road"
+          },
+          {
+            "lane_id": 358,
+            "street": "Murray Road"
+          }
+        ],
+        "top_streets": [
+          "Harcourt Road",
+          "Connaught Road Central",
+          "Lung Hop Street"
+        ],
+        "width_m": 20.0,
+        "within_2m_pct": 18.56,
+        "within_5m_pct": 24.8,
+        "within_plan_half_width_pct": 35.5
+      },
+      {
+        "edge_id": "hk026:edge:R2",
+        "level": "ground",
+        "level_mismatch_samples": 0,
+        "median_lanes_in_plan_width": 1,
+        "median_released_width_in_plan_m": 4.0,
+        "mode": "road",
+        "nearest_lane_max_m": 47.26,
+        "nearest_lane_p50_m": 9.07,
+        "nearest_lane_p95_m": 32.4,
+        "stations": 774,
+        "top_lanes": [
+          {
+            "lane_id": 205,
+            "street": "Des Voeux Road Central"
+          },
+          {
+            "lane_id": 202,
+            "street": "Hennessy Road"
+          },
+          {
+            "lane_id": 204,
+            "street": "Des Voeux Road Central"
+          }
+        ],
+        "top_streets": [
+          "Hennessy Road",
+          "Des Voeux Road Central",
+          "Des Voeux Road Central Tramway"
+        ],
+        "width_m": 20.0,
+        "within_2m_pct": 20.67,
+        "within_5m_pct": 36.82,
+        "within_plan_half_width_pct": 52.71
+      },
+      {
+        "edge_id": "hk026:edge:R3",
+        "level": "ground",
+        "level_mismatch_samples": 0,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "road",
+        "nearest_lane_max_m": 59.46,
+        "nearest_lane_p50_m": 12.8,
+        "nearest_lane_p95_m": 42.41,
+        "stations": 754,
+        "top_lanes": [
+          {
+            "lane_id": 287,
+            "street": "Hollywood Road"
+          },
+          {
+            "lane_id": 305,
+            "street": "Caine Road"
+          },
+          {
+            "lane_id": 290,
+            "street": "Caine Road"
+          }
+        ],
+        "top_streets": [
+          "Caine Road",
+          "Hollywood Road",
+          "Murray Road"
+        ],
+        "width_m": 16.0,
+        "within_2m_pct": 14.06,
+        "within_5m_pct": 24.8,
+        "within_plan_half_width_pct": 34.48
+      },
+      {
+        "edge_id": "hk026:edge:R4",
+        "level": "terrace",
+        "level_mismatch_samples": 232,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "road",
+        "nearest_lane_max_m": 37.6,
+        "nearest_lane_p50_m": 7.57,
+        "nearest_lane_p95_m": 27.55,
+        "stations": 612,
+        "top_lanes": [
+          {
+            "lane_id": 328,
+            "street": "Rumsey Street"
+          },
+          {
+            "lane_id": 322,
+            "street": "Hillier Street"
+          },
+          {
+            "lane_id": 432,
+            "street": "Pottinger Street"
+          }
+        ],
+        "top_streets": [
+          "Rumsey Street",
+          "Hillier Street",
+          "Pottinger Street"
+        ],
+        "width_m": 9.0,
+        "within_2m_pct": 22.55,
+        "within_5m_pct": 40.2,
+        "within_plan_half_width_pct": 37.42
+      },
+      {
+        "edge_id": "hk026:edge:R5",
+        "level": "terrace",
+        "level_mismatch_samples": 353,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "road",
+        "nearest_lane_max_m": 37.45,
+        "nearest_lane_p50_m": 14.05,
+        "nearest_lane_p95_m": 29.92,
+        "stations": 631,
+        "top_lanes": [
+          {
+            "lane_id": 399,
+            "street": "Luard Road"
+          },
+          {
+            "lane_id": 400,
+            "street": "Luard Road"
+          },
+          {
+            "lane_id": 427,
+            "street": "Fleming Road"
+          }
+        ],
+        "top_streets": [
+          "O'Brien Road",
+          "Luard Road",
+          "Fleming Road"
+        ],
+        "width_m": 9.0,
+        "within_2m_pct": 12.52,
+        "within_5m_pct": 21.87,
+        "within_plan_half_width_pct": 20.29
+      },
+      {
+        "edge_id": "hk026:edge:T1",
+        "level": "ground",
+        "level_mismatch_samples": 0,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "tram",
+        "nearest_lane_max_m": 47.26,
+        "nearest_lane_p50_m": 9.07,
+        "nearest_lane_p95_m": 32.4,
+        "stations": 774,
+        "top_lanes": [
+          {
+            "lane_id": 205,
+            "street": "Des Voeux Road Central"
+          },
+          {
+            "lane_id": 202,
+            "street": "Hennessy Road"
+          },
+          {
+            "lane_id": 204,
+            "street": "Des Voeux Road Central"
+          }
+        ],
+        "top_streets": [
+          "Hennessy Road",
+          "Des Voeux Road Central",
+          "Des Voeux Road Central Tramway"
+        ],
+        "width_m": 7.0,
+        "within_2m_pct": 20.67,
+        "within_5m_pct": 36.82,
+        "within_plan_half_width_pct": 32.3
+      },
+      {
+        "edge_id": "hk026:edge:U1",
+        "level": "upper",
+        "level_mismatch_samples": 281,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "road",
+        "nearest_lane_max_m": 39.63,
+        "nearest_lane_p50_m": 8.32,
+        "nearest_lane_p95_m": 29.86,
+        "stations": 281,
+        "top_lanes": [
+          {
+            "lane_id": 274,
+            "street": "Johnston Road"
+          },
+          {
+            "lane_id": 251,
+            "street": "Johnston Road"
+          },
+          {
+            "lane_id": 250,
+            "street": "Johnston Road"
+          }
+        ],
+        "top_streets": [
+          "Johnston Road",
+          "Queensway",
+          "Murray Road"
+        ],
+        "width_m": 12.0,
+        "within_2m_pct": 26.69,
+        "within_5m_pct": 40.21,
+        "within_plan_half_width_pct": 42.35
+      },
+      {
+        "edge_id": "hk026:edge:adm_ml_ramp",
+        "level": "terrace",
+        "level_mismatch_samples": 28,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "ramp",
+        "nearest_lane_max_m": 13.6,
+        "nearest_lane_p50_m": 7.48,
+        "nearest_lane_p95_m": 12.97,
+        "stations": 34,
+        "top_lanes": [
+          {
+            "lane_id": 367,
+            "street": "Tim Wa Avenue"
+          },
+          {
+            "lane_id": 289,
+            "street": "Caine Road"
+          },
+          {
+            "lane_id": 304,
+            "street": "Caine Road"
+          }
+        ],
+        "top_streets": [
+          "Tim Wa Avenue",
+          "Caine Road"
+        ],
+        "width_m": 9.0,
+        "within_2m_pct": 14.71,
+        "within_5m_pct": 26.47,
+        "within_plan_half_width_pct": 23.53
+      },
+      {
+        "edge_id": "hk026:edge:p1_stair_east",
+        "level": "arcade",
+        "level_mismatch_samples": 14,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "stair",
+        "nearest_lane_max_m": 20.6,
+        "nearest_lane_p50_m": 10.6,
+        "nearest_lane_p95_m": 19.25,
+        "stations": 17,
+        "top_lanes": [
+          {
+            "lane_id": 368,
+            "street": "Tim Wa Avenue"
+          }
+        ],
+        "top_streets": [
+          "Tim Wa Avenue"
+        ],
+        "width_m": 2.4,
+        "within_2m_pct": 5.88,
+        "within_5m_pct": 23.53,
+        "within_plan_half_width_pct": 0.0
+      },
+      {
+        "edge_id": "hk026:edge:p1_stair_west",
+        "level": "arcade",
+        "level_mismatch_samples": 12,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "stair",
+        "nearest_lane_max_m": 19.6,
+        "nearest_lane_p50_m": 12.6,
+        "nearest_lane_p95_m": 18.45,
+        "stations": 14,
+        "top_lanes": [
+          {
+            "lane_id": 357,
+            "street": "Murray Road"
+          }
+        ],
+        "top_streets": [
+          "Murray Road"
+        ],
+        "width_m": 2.4,
+        "within_2m_pct": 0.0,
+        "within_5m_pct": 0.0,
+        "within_plan_half_width_pct": 0.0
+      },
+      {
+        "edge_id": "hk026:edge:u1_ramp_east",
+        "level": "upper",
+        "level_mismatch_samples": 77,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "ramp",
+        "nearest_lane_max_m": 36.98,
+        "nearest_lane_p50_m": 14.72,
+        "nearest_lane_p95_m": 32.34,
+        "stations": 83,
+        "top_lanes": [
+          {
+            "lane_id": 398,
+            "street": "Luard Road"
+          },
+          {
+            "lane_id": 417,
+            "street": "O'Brien Road"
+          },
+          {
+            "lane_id": 386,
+            "street": "Fenwick Street"
+          }
+        ],
+        "top_streets": [
+          "Luard Road",
+          "Fenwick Street",
+          "O'Brien Road"
+        ],
+        "width_m": 7.0,
+        "within_2m_pct": 10.84,
+        "within_5m_pct": 19.28,
+        "within_plan_half_width_pct": 16.87
+      },
+      {
+        "edge_id": "hk026:edge:u1_ramp_west",
+        "level": "upper",
+        "level_mismatch_samples": 59,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "ramp",
+        "nearest_lane_max_m": 54.5,
+        "nearest_lane_p50_m": 37.97,
+        "nearest_lane_p95_m": 52.52,
+        "stations": 64,
+        "top_lanes": [
+          {
+            "lane_id": 288,
+            "street": "Caine Road"
+          },
+          {
+            "lane_id": 356,
+            "street": "Murray Road"
+          }
+        ],
+        "top_streets": [
+          "Caine Road",
+          "Murray Road"
+        ],
+        "width_m": 7.0,
+        "within_2m_pct": 0.0,
+        "within_5m_pct": 0.0,
+        "within_plan_half_width_pct": 0.0
+      },
+      {
+        "edge_id": "hk026:edge:walk_adm_ml_east_ramp",
+        "level": "terrace",
+        "level_mismatch_samples": 23,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "ramp",
+        "nearest_lane_max_m": 27.3,
+        "nearest_lane_p50_m": 23.83,
+        "nearest_lane_p95_m": 26.64,
+        "stations": 28,
+        "top_lanes": [
+          {
+            "lane_id": 364,
+            "street": "Tim Wa Avenue"
+          },
+          {
+            "lane_id": 303,
+            "street": "Caine Road"
+          }
+        ],
+        "top_streets": [
+          "Tim Wa Avenue",
+          "Caine Road"
+        ],
+        "width_m": 2.4,
+        "within_2m_pct": 0.0,
+        "within_5m_pct": 0.0,
+        "within_plan_half_width_pct": 0.0
+      },
+      {
+        "edge_id": "hk026:edge:walk_adm_ml_west_ramp",
+        "level": "terrace",
+        "level_mismatch_samples": 23,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "ramp",
+        "nearest_lane_max_m": 53.6,
+        "nearest_lane_p50_m": 36.0,
+        "nearest_lane_p95_m": 53.2,
+        "stations": 28,
+        "top_lanes": [
+          {
+            "lane_id": 304,
+            "street": "Caine Road"
+          },
+          {
+            "lane_id": 367,
+            "street": "Tim Wa Avenue"
+          }
+        ],
+        "top_streets": [
+          "Caine Road",
+          "Tim Wa Avenue"
+        ],
+        "width_m": 2.4,
+        "within_2m_pct": 0.0,
+        "within_5m_pct": 0.0,
+        "within_plan_half_width_pct": 0.0
+      },
+      {
+        "edge_id": "hk026:edge:walk_admiralty_wc_north",
+        "level": "ground",
+        "level_mismatch_samples": 0,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "walk",
+        "nearest_lane_max_m": 42.0,
+        "nearest_lane_p50_m": 38.0,
+        "nearest_lane_p95_m": 41.51,
+        "stations": 19,
+        "top_lanes": [
+          {
+            "lane_id": 290,
+            "street": "Caine Road"
+          }
+        ],
+        "top_streets": [
+          "Caine Road"
+        ],
+        "width_m": 3.0,
+        "within_2m_pct": 0.0,
+        "within_5m_pct": 0.0,
+        "within_plan_half_width_pct": 0.0
+      },
+      {
+        "edge_id": "hk026:edge:walk_admiralty_wc_queensway",
+        "level": "ground",
+        "level_mismatch_samples": 0,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "walk",
+        "nearest_lane_max_m": 26.0,
+        "nearest_lane_p50_m": 22.0,
+        "nearest_lane_p95_m": 25.76,
+        "stations": 19,
+        "top_lanes": [
+          {
+            "lane_id": 274,
+            "street": "Johnston Road"
+          }
+        ],
+        "top_streets": [
+          "Johnston Road"
+        ],
+        "width_m": 4.0,
+        "within_2m_pct": 0.0,
+        "within_5m_pct": 0.0,
+        "within_plan_half_width_pct": 0.0
+      },
+      {
+        "edge_id": "hk026:edge:walk_central_admiralty_queensway",
+        "level": "ground",
+        "level_mismatch_samples": 0,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "walk",
+        "nearest_lane_max_m": 46.0,
+        "nearest_lane_p50_m": 42.0,
+        "nearest_lane_p95_m": 45.51,
+        "stations": 19,
+        "top_lanes": [
+          {
+            "lane_id": 248,
+            "street": "Queensway"
+          },
+          {
+            "lane_id": 357,
+            "street": "Murray Road"
+          }
+        ],
+        "top_streets": [
+          "Queensway",
+          "Murray Road"
+        ],
+        "width_m": 4.0,
+        "within_2m_pct": 0.0,
+        "within_5m_pct": 0.0,
+        "within_plan_half_width_pct": 0.0
+      },
+      {
+        "edge_id": "hk026:edge:walk_central_admiralty_waterfront",
+        "level": "ground",
+        "level_mismatch_samples": 0,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "walk",
+        "nearest_lane_max_m": 24.0,
+        "nearest_lane_p50_m": 20.0,
+        "nearest_lane_p95_m": 23.51,
+        "stations": 19,
+        "top_lanes": [
+          {
+            "lane_id": 288,
+            "street": "Caine Road"
+          }
+        ],
+        "top_streets": [
+          "Caine Road"
+        ],
+        "width_m": 3.0,
+        "within_2m_pct": 0.0,
+        "within_5m_pct": 0.0,
+        "within_plan_half_width_pct": 0.0
+      },
+      {
+        "edge_id": "hk026:edge:walk_central_ml_east_ramp",
+        "level": "terrace",
+        "level_mismatch_samples": 26,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "ramp",
+        "nearest_lane_max_m": 66.0,
+        "nearest_lane_p50_m": 37.68,
+        "nearest_lane_p95_m": 63.45,
+        "stations": 31,
+        "top_lanes": [
+          {
+            "lane_id": 305,
+            "street": "Caine Road"
+          }
+        ],
+        "top_streets": [
+          "Caine Road"
+        ],
+        "width_m": 2.4,
+        "within_2m_pct": 0.0,
+        "within_5m_pct": 0.0,
+        "within_plan_half_width_pct": 0.0
+      },
+      {
+        "edge_id": "hk026:edge:walk_sw_central_market",
+        "level": "ground",
+        "level_mismatch_samples": 0,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "walk",
+        "nearest_lane_max_m": 19.45,
+        "nearest_lane_p50_m": 15.45,
+        "nearest_lane_p95_m": 18.82,
+        "stations": 15,
+        "top_lanes": [
+          {
+            "lane_id": 171,
+            "street": "Des Voeux Road West"
+          },
+          {
+            "lane_id": 167,
+            "street": "Des Voeux Road Central"
+          }
+        ],
+        "top_streets": [
+          "Des Voeux Road West",
+          "Des Voeux Road Central"
+        ],
+        "width_m": 4.0,
+        "within_2m_pct": 0.0,
+        "within_5m_pct": 0.0,
+        "within_plan_half_width_pct": 0.0
+      },
+      {
+        "edge_id": "hk026:edge:walk_sw_central_waterfront",
+        "level": "ground",
+        "level_mismatch_samples": 0,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "walk",
+        "nearest_lane_max_m": 9.0,
+        "nearest_lane_p50_m": 5.0,
+        "nearest_lane_p95_m": 8.59,
+        "stations": 15,
+        "top_lanes": [
+          {
+            "lane_id": 150,
+            "street": "Connaught Road Central"
+          }
+        ],
+        "top_streets": [
+          "Connaught Road Central"
+        ],
+        "width_m": 3.0,
+        "within_2m_pct": 13.33,
+        "within_5m_pct": 46.67,
+        "within_plan_half_width_pct": 6.67
+      },
+      {
+        "edge_id": "hk026:edge:walk_sw_ml_gallery_stair",
+        "level": "terrace",
+        "level_mismatch_samples": 22,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "stair",
+        "nearest_lane_max_m": 47.48,
+        "nearest_lane_p50_m": 36.0,
+        "nearest_lane_p95_m": 47.03,
+        "stations": 26,
+        "top_lanes": [
+          {
+            "lane_id": 311,
+            "street": "Hollywood Road"
+          },
+          {
+            "lane_id": 319,
+            "street": "Hillier Street"
+          }
+        ],
+        "top_streets": [
+          "Hollywood Road",
+          "Hillier Street"
+        ],
+        "width_m": 2.4,
+        "within_2m_pct": 0.0,
+        "within_5m_pct": 0.0,
+        "within_plan_half_width_pct": 0.0
+      },
+      {
+        "edge_id": "hk026:edge:walk_sw_ml_west_stair",
+        "level": "terrace",
+        "level_mismatch_samples": 22,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "stair",
+        "nearest_lane_max_m": 23.1,
+        "nearest_lane_p50_m": 19.69,
+        "nearest_lane_p95_m": 22.38,
+        "stations": 26,
+        "top_lanes": [
+          {
+            "lane_id": 319,
+            "street": "Hillier Street"
+          },
+          {
+            "lane_id": 311,
+            "street": "Hollywood Road"
+          }
+        ],
+        "top_streets": [
+          "Hillier Street",
+          "Hollywood Road"
+        ],
+        "width_m": 2.4,
+        "within_2m_pct": 0.0,
+        "within_5m_pct": 0.0,
+        "within_plan_half_width_pct": 0.0
+      },
+      {
+        "edge_id": "hk026:edge:walk_wc_ml_east_stair",
+        "level": "terrace",
+        "level_mismatch_samples": 23,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "stair",
+        "nearest_lane_max_m": 21.6,
+        "nearest_lane_p50_m": 17.35,
+        "nearest_lane_p95_m": 20.94,
+        "stations": 28,
+        "top_lanes": [
+          {
+            "lane_id": 426,
+            "street": "Fleming Road"
+          },
+          {
+            "lane_id": 427,
+            "street": "Fleming Road"
+          }
+        ],
+        "top_streets": [
+          "Fleming Road"
+        ],
+        "width_m": 2.4,
+        "within_2m_pct": 0.0,
+        "within_5m_pct": 0.0,
+        "within_plan_half_width_pct": 0.0
+      },
+      {
+        "edge_id": "hk026:edge:walk_wc_ml_west_stair",
+        "level": "terrace",
+        "level_mismatch_samples": 23,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "stair",
+        "nearest_lane_max_m": 37.6,
+        "nearest_lane_p50_m": 33.6,
+        "nearest_lane_p95_m": 37.2,
+        "stations": 28,
+        "top_lanes": [
+          {
+            "lane_id": 401,
+            "street": "Luard Road"
+          },
+          {
+            "lane_id": 400,
+            "street": "Luard Road"
+          }
+        ],
+        "top_streets": [
+          "Luard Road"
+        ],
+        "width_m": 2.4,
+        "within_2m_pct": 0.0,
+        "within_5m_pct": 0.0,
+        "within_plan_half_width_pct": 0.0
+      },
+      {
+        "edge_id": "hk026:edge:wc_ml_ramp",
+        "level": "terrace",
+        "level_mismatch_samples": 26,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "ramp",
+        "nearest_lane_max_m": 21.6,
+        "nearest_lane_p50_m": 16.73,
+        "nearest_lane_p95_m": 20.88,
+        "stations": 31,
+        "top_lanes": [
+          {
+            "lane_id": 415,
+            "street": "O'Brien Road"
+          },
+          {
+            "lane_id": 414,
+            "street": "O'Brien Road"
+          }
+        ],
+        "top_streets": [
+          "O'Brien Road"
+        ],
+        "width_m": 9.0,
+        "within_2m_pct": 0.0,
+        "within_5m_pct": 0.0,
+        "within_plan_half_width_pct": 0.0
+      },
+      {
+        "edge_id": "hk026:edge:x1_freight",
+        "level": "ground",
+        "level_mismatch_samples": 0,
+        "median_lanes_in_plan_width": 0,
+        "median_released_width_in_plan_m": 0,
+        "mode": "road",
+        "nearest_lane_max_m": 59.97,
+        "nearest_lane_p50_m": 15.17,
+        "nearest_lane_p95_m": 54.0,
+        "stations": 176,
+        "top_lanes": [
+          {
+            "lane_id": 363,
+            "street": "Tim Wa Avenue"
+          },
+          {
+            "lane_id": 275,
+            "street": "Queensway"
+          },
+          {
+            "lane_id": 262,
+            "street": "Queensway"
+          }
+        ],
+        "top_streets": [
+          "Queensway",
+          "Tim Wa Avenue",
+          "Murray Road"
+        ],
+        "width_m": 8.0,
+        "within_2m_pct": 25.57,
+        "within_5m_pct": 32.95,
+        "within_plan_half_width_pct": 30.68
+      }
+    ],
+    "level_mismatch_samples": 1418,
+    "minimap_join": {
+      "centerline_source": "same metamap lane polylines minus junction stubs, plus 2 compiled route overlays",
+      "lane_width_median_m": 4.0,
+      "minimap_band_width_median_m": 8.0,
+      "nearest_minimap_road_max_m": 999.0,
+      "nearest_minimap_road_p95_m": 45.51,
+      "rendered_ribbon_width_median_m": 4.0,
+      "rendered_section_median_m": 9.1,
+      "sampled_stations": 2869
+    },
+    "nearest_lane_max_m": 77.85,
+    "nearest_lane_p50_m": 12.72,
+    "nearest_lane_p95_m": 44.58,
+    "plan_edges": 30,
+    "plan_stations_2m": 5506,
+    "released_network": {
+      "expected_ribbon_runs": 778,
+      "junction_stubs": 362,
+      "metamap_lanes": 783,
+      "minimap_compiled_route_overlays": 2,
+      "minimap_roads_lane_derived": 421,
+      "minimap_roads_runtime_total": 423,
+      "ribbon_runs_after_corridor_clip": 778
+    },
+    "road_edges": 8,
+    "road_edges_within_2m_pct": 0.0,
+    "road_station_nearest_lane_p50_m": 11.08,
+    "road_station_nearest_lane_p95_m": 40.87,
+    "road_station_samples": 4740,
+    "road_station_within_plan_corridor_pct": 36.08
+  },
+  "schema": "gtcsa/v027-baseline-metrics/1",
+  "walkable_sections": {
+    "junction_walk_gap_rows": [
+      {
+        "chunk": [
+          -3,
+          -2
+        ],
+        "suppressed_walk_samples": 2099
+      },
+      {
+        "chunk": [
+          -3,
+          -1
+        ],
+        "suppressed_walk_samples": 1162
+      },
+      {
+        "chunk": [
+          -3,
+          0
+        ],
+        "suppressed_walk_samples": 998
+      },
+      {
+        "chunk": [
+          -3,
+          1
+        ],
+        "suppressed_walk_samples": 425
+      },
+      {
+        "chunk": [
+          -3,
+          2
+        ],
+        "suppressed_walk_samples": 36
+      },
+      {
+        "chunk": [
+          -2,
+          -2
+        ],
+        "suppressed_walk_samples": 1383
+      },
+      {
+        "chunk": [
+          -2,
+          -1
+        ],
+        "suppressed_walk_samples": 1692
+      },
+      {
+        "chunk": [
+          -2,
+          0
+        ],
+        "suppressed_walk_samples": 672
+      },
+      {
+        "chunk": [
+          -2,
+          1
+        ],
+        "suppressed_walk_samples": 309
+      },
+      {
+        "chunk": [
+          -2,
+          2
+        ],
+        "suppressed_walk_samples": 36
+      },
+      {
+        "chunk": [
+          -1,
+          -2
+        ],
+        "suppressed_walk_samples": 2463
+      },
+      {
+        "chunk": [
+          -1,
+          1
+        ],
+        "suppressed_walk_samples": 362
+      },
+      {
+        "chunk": [
+          0,
+          -2
+        ],
+        "suppressed_walk_samples": 2444
+      },
+      {
+        "chunk": [
+          0,
+          1
+        ],
+        "suppressed_walk_samples": 356
+      },
+      {
+        "chunk": [
+          1,
+          -2
+        ],
+        "suppressed_walk_samples": 1902
+      },
+      {
+        "chunk": [
+          1,
+          -1
+        ],
+        "suppressed_walk_samples": 978
+      },
+      {
+        "chunk": [
+          1,
+          0
+        ],
+        "suppressed_walk_samples": 918
+      },
+      {
+        "chunk": [
+          1,
+          1
+        ],
+        "suppressed_walk_samples": 352
+      },
+      {
+        "chunk": [
+          1,
+          2
+        ],
+        "suppressed_walk_samples": 24
+      },
+      {
+        "chunk": [
+          2,
+          -2
+        ],
+        "suppressed_walk_samples": 56
+      },
+      {
+        "chunk": [
+          2,
+          -1
+        ],
+        "suppressed_walk_samples": 92
+      },
+      {
+        "chunk": [
+          2,
+          0
+        ],
+        "suppressed_walk_samples": 84
+      },
+      {
+        "chunk": [
+          2,
+          1
+        ],
+        "suppressed_walk_samples": 60
+      },
+      {
+        "chunk": [
+          2,
+          2
+        ],
+        "suppressed_walk_samples": 24
+      },
+      {
+        "chunk": [
+          3,
+          -2
+        ],
+        "suppressed_walk_samples": 2574
+      },
+      {
+        "chunk": [
+          3,
+          -1
+        ],
+        "suppressed_walk_samples": 2247
+      },
+      {
+        "chunk": [
+          3,
+          0
+        ],
+        "suppressed_walk_samples": 1206
+      },
+      {
+        "chunk": [
+          3,
+          1
+        ],
+        "suppressed_walk_samples": 448
+      },
+      {
+        "chunk": [
+          3,
+          2
+        ],
+        "suppressed_walk_samples": 24
+      },
+      {
+        "chunk": [
+          4,
+          -2
+        ],
+        "suppressed_walk_samples": 2432
+      },
+      {
+        "chunk": [
+          4,
+          -1
+        ],
+        "suppressed_walk_samples": 1334
+      },
+      {
+        "chunk": [
+          4,
+          0
+        ],
+        "suppressed_walk_samples": 1218
+      },
+      {
+        "chunk": [
+          4,
+          1
+        ],
+        "suppressed_walk_samples": 482
+      },
+      {
+        "chunk": [
+          4,
+          2
+        ],
+        "suppressed_walk_samples": 36
+      },
+      {
+        "chunk": [
+          5,
+          -2
+        ],
+        "suppressed_walk_samples": 2208
+      },
+      {
+        "chunk": [
+          5,
+          -1
+        ],
+        "suppressed_walk_samples": 1238
+      },
+      {
+        "chunk": [
+          5,
+          0
+        ],
+        "suppressed_walk_samples": 1122
+      },
+      {
+        "chunk": [
+          5,
+          1
+        ],
+        "suppressed_walk_samples": 450
+      },
+      {
+        "chunk": [
+          5,
+          2
+        ],
+        "suppressed_walk_samples": 36
+      },
+      {
+        "chunk": [
+          6,
+          -2
+        ],
+        "suppressed_walk_samples": 1658
+      },
+      {
+        "chunk": [
+          6,
+          -1
+        ],
+        "suppressed_walk_samples": 822
+      },
+      {
+        "chunk": [
+          6,
+          0
+        ],
+        "suppressed_walk_samples": 790
+      },
+      {
+        "chunk": [
+          6,
+          1
+        ],
+        "suppressed_walk_samples": 325
+      },
+      {
+        "chunk": [
+          6,
+          2
+        ],
+        "suppressed_walk_samples": 24
+      }
+    ],
+    "summary": {
+      "carriageway_covered_pct": 91.75,
+      "carriageway_samples": 110571,
+      "frontage_band_combined_fallback_pct": 28.54,
+      "frontage_band_contract_only_pct": 2.79,
+      "frontage_band_facility_pct": 0.22,
+      "frontage_band_fallback_pct": 25.75,
+      "frontage_band_land_samples": 26989,
+      "frontage_band_parallel_road_pct": 61.89,
+      "frontage_band_parallel_walk_pct": 1.49,
+      "frontage_band_parcel_pct": 7.86,
+      "frontage_band_samples": 73714,
+      "frontage_band_unowned_of_land_pct": 70.34,
+      "junction_walk_gap_chunks": 44,
+      "walk_band_samples": 147428,
+      "walk_fallback_pct": 0.0,
+      "walk_on_other_carriageway_pct": 22.59,
+      "walk_on_parcel_pct": 6.39,
+      "walk_rendered_pct": 44.16,
+      "walk_section_fallback_pct": 0.0,
+      "walk_suppressed_pct": 26.86
+    }
+  }
+}

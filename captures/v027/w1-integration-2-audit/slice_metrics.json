@@ -1,0 +1,298 @@
+{
+  "checks": {
+    "aprons": [
+      {
+        "area_m2": 182.1211,
+        "clipped_recipe_triangles": 40,
+        "extent_after_m": 0.0,
+        "extent_before_m": 1.1,
+        "max_outward_m": 0.0,
+        "owner": "hk026:owner:d4:wan_chai_megablock_east"
+      },
+      {
+        "area_m2": 87.2969,
+        "clipped_recipe_triangles": 0,
+        "extent_after_m": 0.0,
+        "extent_before_m": 1.1,
+        "max_outward_m": 0.0,
+        "owner": "hk026:owner:d4:wan_chai_workshop_east"
+      }
+    ],
+    "arithmetic": {
+      "non_slice_remainder": 4536,
+      "owner_triangle_sum": 7772,
+      "pinned_whole_chunk_high_sum": 12308,
+      "slice_chunk_high_sum": 7772
+    },
+    "chunks": [
+      {
+        "chunk": [
+          4,
+          1
+        ],
+        "doors": 3,
+        "owners": 2,
+        "pinned_slice": [
+          5867,
+          70
+        ],
+        "pinned_whole_chunk": [
+          11,
+          7643,
+          898
+        ],
+        "slice_high_tris": 5867,
+        "slice_hlod_tris": 70
+      },
+      {
+        "chunk": [
+          5,
+          1
+        ],
+        "doors": 1,
+        "owners": 1,
+        "pinned_slice": [
+          1905,
+          26
+        ],
+        "pinned_whole_chunk": [
+          14,
+          4665,
+          1044
+        ],
+        "slice_high_tris": 1905,
+        "slice_hlod_tris": 26
+      }
+    ],
+    "doors": [
+      {
+        "chunk": [
+          4,
+          1
+        ],
+        "cross_chunk_from_plot": false,
+        "id": "hk026:door:wan_chai:megablock_east:north_ground",
+        "level": "ground",
+        "level_y_m": 0.1,
+        "same_level": true,
+        "surface_id": "hk026:surface:wan_chai:megablock_north_threshold",
+        "walk_area_m2": 153.5938,
+        "walk_chunks": [
+          [
+            4,
+            1
+          ],
+          [
+            5,
+            1
+          ]
+        ]
+      },
+      {
+        "chunk": [
+          5,
+          1
+        ],
+        "cross_chunk_from_plot": true,
+        "id": "hk026:door:wan_chai:megablock_east:south_upper",
+        "level": "terrace",
+        "level_y_m": 7.0,
+        "same_level": true,
+        "surface_id": "hk026:surface:wan_chai:upper_threshold_east",
+        "walk_area_m2": 56.6484,
+        "walk_chunks": [
+          [
+            5,
+            1
+          ]
+        ]
+      },
+      {
+        "chunk": [
+          4,
+          1
+        ],
+        "cross_chunk_from_plot": false,
+        "id": "hk026:door:wan_chai:workshop_east:ground",
+        "level": "ground",
+        "level_y_m": 0.1,
+        "same_level": true,
+        "surface_id": "hk026:surface:wan_chai:workshop_ground_threshold",
+        "walk_area_m2": 96.0,
+        "walk_chunks": [
+          [
+            4,
+            1
+          ],
+          [
+            5,
+            1
+          ]
+        ]
+      },
+      {
+        "chunk": [
+          4,
+          1
+        ],
+        "cross_chunk_from_plot": false,
+        "id": "hk026:door:wan_chai:workshop_east:upper",
+        "level": "terrace",
+        "level_y_m": 7.0,
+        "same_level": true,
+        "surface_id": "hk026:surface:wan_chai:upper_sidewalk_west",
+        "walk_area_m2": 8.6328,
+        "walk_chunks": [
+          [
+            4,
+            1
+          ]
+        ]
+      }
+    ],
+    "failures": [],
+    "owners": {
+      "hk026:owner:d4:wan_chai_megablock_east": {
+        "decor": 72,
+        "recipe": 764,
+        "shop_band": 4160,
+        "sum": 4996
+      },
+      "hk026:owner:d4:wan_chai_workshop_east": {
+        "decor": 84,
+        "recipe": 194,
+        "shop_band": 2498,
+        "sum": 2776
+      }
+    },
+    "routing": [
+      {
+        "id": "road:hk026:edge:R5#slice_west",
+        "level": "ground",
+        "mode": "road",
+        "points": 50,
+        "status": "staged"
+      },
+      {
+        "id": "road:hk026:edge:R5#slice_south",
+        "level": "ground",
+        "mode": "road",
+        "points": 65,
+        "status": "staged"
+      },
+      {
+        "id": "road:hk026:edge:wan_chai:service_lane_east",
+        "level": "ground",
+        "mode": "service",
+        "points": 41,
+        "status": "slice_owned"
+      },
+      {
+        "id": "walk:hk026:crossing:wan_chai:r5_service_east",
+        "level": "ground",
+        "mode": "walk",
+        "points": 2,
+        "status": "slice_owned"
+      },
+      {
+        "id": "walk:hk026:edge:wan_chai:valley_link",
+        "level": "terrace",
+        "mode": "walk",
+        "points": 2,
+        "status": "staged"
+      }
+    ],
+    "runs": [
+      {
+        "edge_id": "hk026:edge:R5",
+        "length_m": 49.0,
+        "level_y_m": 0.1,
+        "max_gap_m": 1.0,
+        "stations": 50
+      },
+      {
+        "edge_id": "hk026:edge:R5",
+        "length_m": 64.0,
+        "level_y_m": 0.1,
+        "max_gap_m": 1.0,
+        "stations": 65
+      },
+      {
+        "edge_id": "hk026:edge:wan_chai:service_lane_east",
+        "length_m": 40.0,
+        "level_y_m": 0.1,
+        "max_gap_m": 1.0,
+        "stations": 41
+      }
+    ],
+    "surfaces": [
+      {
+        "area_m2": 153.5938,
+        "chunks": [
+          [
+            4,
+            1
+          ],
+          [
+            5,
+            1
+          ]
+        ],
+        "id": "hk026:owner:d4:wan_chai_megablock_east/walk",
+        "level_y_m": 0.1,
+        "role": "sidewalk"
+      },
+      {
+        "area_m2": 56.6484,
+        "chunks": [
+          [
+            5,
+            1
+          ]
+        ],
+        "id": "hk026:owner:d4:wan_chai_megablock_east/terrace/hk026:door:wan_chai:megablock_east:south_upper",
+        "level_y_m": 7.0,
+        "role": "upper_walk"
+      },
+      {
+        "area_m2": 96.0,
+        "chunks": [
+          [
+            4,
+            1
+          ]
+        ],
+        "id": "hk026:owner:d4:wan_chai_workshop_east/walk",
+        "level_y_m": 0.1,
+        "role": "sidewalk"
+      },
+      {
+        "area_m2": 2.5781,
+        "chunks": [
+          [
+            4,
+            1
+          ]
+        ],
+        "id": "hk026:owner:d4:wan_chai_workshop_east/sill/hk026:door:wan_chai:workshop_east:ground",
+        "level_y_m": 0.1,
+        "role": "threshold_sill"
+      },
+      {
+        "area_m2": 8.6328,
+        "chunks": [
+          [
+            4,
+            1
+          ]
+        ],
+        "id": "hk026:owner:d4:wan_chai_workshop_east/terrace/hk026:door:wan_chai:workshop_east:upper",
+        "level_y_m": 7.0,
+        "role": "upper_walk"
+      }
+    ]
+  },
+  "schema": "v027.slice_build.v1",
+  "slice_id": "hk026:slice:wan_chai:r5_service_east",
+  "status": "pass"
+}

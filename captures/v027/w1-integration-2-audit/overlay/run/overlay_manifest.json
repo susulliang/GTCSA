@@ -1,0 +1,1089 @@
+{
+  "doc": "v027_w1_overlay_capture",
+  "generated_by": "GTCSA --v027-overlay-cpu",
+  "build_sha": "f3c4ca411d1c57b20c4eefe9045d1708f21e6ea3",
+  "slice_id": "hk026:slice:wan_chai:r5_service_east",
+  "slice_contract": "captures/v027/w1-overlay/inputs/surfaces.json",
+  "slice_contract_sha256": "a7b5e6ecb18946f2190124982a9ab434709dd7ea91937778832189810642c35c",
+  "environment": "no GPU adapter; beauty environment-skipped, CPU owner/albedo/edge passes recorded",
+  "size": [
+    960,
+    540
+  ],
+  "captures": [
+    {
+      "pose": {
+        "id": "P0_contract_hlod_camera",
+        "pos": [
+          640.0,
+          1.8,
+          180.0
+        ],
+        "yaw_deg": -93.6,
+        "pitch_deg": 0.0,
+        "fov_deg": 70.0,
+        "chunk": "hk026:chunk:5,1",
+        "contract_ref": "hlod_camera",
+        "note": "Contract position, pitch and FOV kept verbatim; the compass yaw is resolved to the east-south-east direction the contract note names. The reticle returns a chunk 5,1 building face at 1.80 m, not the HLOD handoff, so P1 exists.",
+        "hide": []
+      },
+      "hidden": [],
+      "camera_chunk": "hk026:chunk:5,1",
+      "reticle": {
+        "hit": true,
+        "owner": "building",
+        "group": "building",
+        "chunk": "hk026:chunk:5,1",
+        "mesh": "hk_chunk_5_1_facade_corrugated_roll_shutter",
+        "lod": 1,
+        "point": [
+          684.75,
+          1.8,
+          182.81543
+        ],
+        "elevation_m": 1.8,
+        "distance_m": 44.838478,
+        "material": "corrugated_roll_shutter",
+        "material_source": "assets/textures/hk_facades/corrugated_roll_shutter/albedo.jpg",
+        "uv_scale": "0.2778 repeats/m (3.6 m per repeat, UvMode::Tiled storey module)",
+        "texture_size": "1024x1024",
+        "texture_residency": "128 resident + 1024 promoted (chunk distance 65.1 m <= 95 m)",
+        "physics_support": "plate=0.00 building=20.10 supported_at_hit=false",
+        "surface_id": "hk026:surface:wan_chai:residual_east",
+        "surface_kind": "residual_terrain",
+        "parcel_id": null,
+        "edge_id": null,
+        "block_id": "hk026:block:wan_chai:r5_service_east",
+        "slice_id": "hk026:slice:wan_chai:r5_service_east"
+      },
+      "owner_pixels": [
+        [
+          "building",
+          186298
+        ],
+        [
+          "road_asphalt",
+          137515
+        ],
+        [
+          "road_paving",
+          79549
+        ],
+        [
+          "hlod_building",
+          26004
+        ],
+        [
+          "road_curb",
+          13281
+        ],
+        [
+          "ground_plate",
+          6473
+        ],
+        [
+          "apron",
+          2532
+        ],
+        [
+          "hlod_plate",
+          806
+        ],
+        [
+          "hlod_strip",
+          370
+        ]
+      ],
+      "passes": [
+        {
+          "id": "beauty",
+          "path": "P0_contract_hlod_camera/base/beauty.png",
+          "status": "environment_skipped",
+          "detail": "no GPU adapter in this sandbox; run the packaged build with the same pose and --screenshot to fill this slot"
+        },
+        {
+          "id": "unlit_albedo",
+          "path": "P0_contract_hlod_camera/base/unlit_albedo.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        },
+        {
+          "id": "surface_owner",
+          "path": "P0_contract_hlod_camera/base/surface_owner.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        },
+        {
+          "id": "mesh_edge",
+          "path": "P0_contract_hlod_camera/base/mesh_edge.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "pose": {
+        "id": "P1_hlod_handoff",
+        "pos": [
+          656.0,
+          1.8,
+          212.0
+        ],
+        "yaw_deg": -95.7,
+        "pitch_deg": -0.74,
+        "fov_deg": 76.0,
+        "chunk": "hk026:chunk:5,1",
+        "contract_ref": "hlod_camera",
+        "note": "Same approach as P0 at the same 1.8 m eye height. The reticle lands on the chunk 6,1 HLOD plate at 120.6 m; chunk 6,1 is 152 m from this eye (beyond the 130 m handoff, so it submits its HLOD), chunk 5,1 stays near detail. Hide hlod to reveal the road ribbon under the plate.",
+        "hide": [
+          "hlod"
+        ]
+      },
+      "hidden": [],
+      "camera_chunk": "hk026:chunk:5,1",
+      "reticle": {
+        "hit": true,
+        "owner": "hlod_plate",
+        "group": "hlod",
+        "chunk": "hk026:chunk:6,1",
+        "mesh": "hk_chunk_6_1_hlod",
+        "lod": 2,
+        "point": [
+          776.1818,
+          0.24000001,
+          223.99573
+        ],
+        "elevation_m": 0.24000001,
+        "distance_m": 120.78904,
+        "material": "hk_facade_atlas",
+        "material_source": "assets/textures/hk_facades/atlas/albedo.jpg",
+        "uv_scale": "atlas island (1 cell of a 4x4 atlas, face-normalised, not metres)",
+        "texture_size": "1024x1024",
+        "texture_residency": "atlas 1024x1024, single committed mip",
+        "physics_support": "plate=0.00 supported_at_hit=true",
+        "surface_id": null,
+        "surface_kind": null,
+        "parcel_id": null,
+        "edge_id": null,
+        "block_id": null,
+        "slice_id": "hk026:slice:wan_chai:r5_service_east"
+      },
+      "owner_pixels": [
+        [
+          "building",
+          251093
+        ],
+        [
+          "ground_plate",
+          200579
+        ],
+        [
+          "road_paving",
+          12524
+        ],
+        [
+          "apron",
+          7543
+        ],
+        [
+          "hlod_building",
+          7232
+        ],
+        [
+          "road_asphalt",
+          1352
+        ],
+        [
+          "road_curb",
+          415
+        ],
+        [
+          "hlod_plate",
+          231
+        ],
+        [
+          "hlod_strip",
+          92
+        ]
+      ],
+      "passes": [
+        {
+          "id": "beauty",
+          "path": "P1_hlod_handoff/base/beauty.png",
+          "status": "environment_skipped",
+          "detail": "no GPU adapter in this sandbox; run the packaged build with the same pose and --screenshot to fill this slot"
+        },
+        {
+          "id": "unlit_albedo",
+          "path": "P1_hlod_handoff/base/unlit_albedo.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        },
+        {
+          "id": "surface_owner",
+          "path": "P1_hlod_handoff/base/surface_owner.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        },
+        {
+          "id": "mesh_edge",
+          "path": "P1_hlod_handoff/base/mesh_edge.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "pose": {
+        "id": "P1_hlod_handoff",
+        "pos": [
+          656.0,
+          1.8,
+          212.0
+        ],
+        "yaw_deg": -95.7,
+        "pitch_deg": -0.74,
+        "fov_deg": 76.0,
+        "chunk": "hk026:chunk:5,1",
+        "contract_ref": "hlod_camera",
+        "note": "Same approach as P0 at the same 1.8 m eye height. The reticle lands on the chunk 6,1 HLOD plate at 120.6 m; chunk 6,1 is 152 m from this eye (beyond the 130 m handoff, so it submits its HLOD), chunk 5,1 stays near detail. Hide hlod to reveal the road ribbon under the plate.",
+        "hide": [
+          "hlod"
+        ]
+      },
+      "hidden": [
+        "hlod"
+      ],
+      "camera_chunk": "hk026:chunk:5,1",
+      "reticle": {
+        "hit": true,
+        "owner": "road_paving",
+        "group": "road",
+        "chunk": "hk026:chunk:6,1",
+        "mesh": "hk_v025_roads_paving",
+        "lod": 0,
+        "point": [
+          777.3682,
+          0.22459996,
+          224.11415
+        ],
+        "elevation_m": 0.22459996,
+        "distance_m": 121.98145,
+        "material": "sidewalk_paving_blocks",
+        "material_source": "assets/textures/hk_facades/sidewalk_paving_blocks/albedo.jpg",
+        "uv_scale": "0.2778 repeats/m (3.6 m per repeat, UvMode::Tiled storey module)",
+        "texture_size": "1024x1024",
+        "texture_residency": "128 resident only (chunk distance 122.0 m > 95 m)",
+        "physics_support": "plate=0.00 supported_at_hit=true",
+        "surface_id": null,
+        "surface_kind": null,
+        "parcel_id": null,
+        "edge_id": null,
+        "block_id": null,
+        "slice_id": "hk026:slice:wan_chai:r5_service_east"
+      },
+      "owner_pixels": [
+        [
+          "building",
+          251093
+        ],
+        [
+          "ground_plate",
+          200932
+        ],
+        [
+          "road_paving",
+          12582
+        ],
+        [
+          "apron",
+          7543
+        ],
+        [
+          "road_asphalt",
+          1373
+        ],
+        [
+          "road_curb",
+          422
+        ]
+      ],
+      "passes": [
+        {
+          "id": "beauty",
+          "path": "P1_hlod_handoff/hide_hlod/beauty.png",
+          "status": "environment_skipped",
+          "detail": "no GPU adapter in this sandbox; run the packaged build with the same pose and --screenshot to fill this slot"
+        },
+        {
+          "id": "unlit_albedo",
+          "path": "P1_hlod_handoff/hide_hlod/unlit_albedo.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        },
+        {
+          "id": "surface_owner",
+          "path": "P1_hlod_handoff/hide_hlod/surface_owner.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        },
+        {
+          "id": "mesh_edge",
+          "path": "P1_hlod_handoff/hide_hlod/mesh_edge.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        }
+      ],
+      "proof": {
+        "hidden": "hlod",
+        "before_owner": "hlod_plate",
+        "before_group": "hlod",
+        "after_owner": "road_paving",
+        "after_group": "road",
+        "after_chunk": "hk026:chunk:6,1",
+        "conclusion": "road appears: owner=road_paving surface=-"
+      }
+    },
+    {
+      "pose": {
+        "id": "P2_apron_near_lane",
+        "pos": [
+          668.0,
+          1.8,
+          228.0
+        ],
+        "yaw_deg": -90.0,
+        "pitch_deg": -15.0,
+        "fov_deg": 76.0,
+        "chunk": "hk026:chunk:5,1",
+        "contract_ref": "hlod_camera",
+        "note": "Pedestrian at the service-street mouth looking east along the near lane. The reticle lands on a 0.14 m plot apron at 6.4 m; hide apron to reveal the 0.105 m asphalt ribbon under it.",
+        "hide": [
+          "apron"
+        ]
+      },
+      "hidden": [],
+      "camera_chunk": "hk026:chunk:5,1",
+      "reticle": {
+        "hit": true,
+        "owner": "apron",
+        "group": "apron",
+        "chunk": "hk026:chunk:5,1",
+        "mesh": "hk_chunk_5_1_facade_sidewalk_paving_blocks",
+        "lod": 1,
+        "point": [
+          674.1952,
+          0.1400001,
+          228.0
+        ],
+        "elevation_m": 0.1400001,
+        "distance_m": 6.4137464,
+        "material": "sidewalk_paving_blocks",
+        "material_source": "assets/textures/hk_facades/sidewalk_paving_blocks/albedo.jpg",
+        "uv_scale": "0.2778 repeats/m (3.6 m per repeat, UvMode::Tiled storey module)",
+        "texture_size": "1024x1024",
+        "texture_residency": "128 resident + 1024 promoted (chunk distance 50.9 m <= 95 m)",
+        "physics_support": "plate=0.00 building=27.10 supported_at_hit=true",
+        "surface_id": null,
+        "surface_kind": null,
+        "parcel_id": null,
+        "edge_id": null,
+        "block_id": null,
+        "slice_id": "hk026:slice:wan_chai:r5_service_east"
+      },
+      "owner_pixels": [
+        [
+          "building",
+          228905
+        ],
+        [
+          "road_paving",
+          158810
+        ],
+        [
+          "apron",
+          128060
+        ],
+        [
+          "road_curb",
+          2625
+        ]
+      ],
+      "passes": [
+        {
+          "id": "beauty",
+          "path": "P2_apron_near_lane/base/beauty.png",
+          "status": "environment_skipped",
+          "detail": "no GPU adapter in this sandbox; run the packaged build with the same pose and --screenshot to fill this slot"
+        },
+        {
+          "id": "unlit_albedo",
+          "path": "P2_apron_near_lane/base/unlit_albedo.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        },
+        {
+          "id": "surface_owner",
+          "path": "P2_apron_near_lane/base/surface_owner.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        },
+        {
+          "id": "mesh_edge",
+          "path": "P2_apron_near_lane/base/mesh_edge.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "pose": {
+        "id": "P2_apron_near_lane",
+        "pos": [
+          668.0,
+          1.8,
+          228.0
+        ],
+        "yaw_deg": -90.0,
+        "pitch_deg": -15.0,
+        "fov_deg": 76.0,
+        "chunk": "hk026:chunk:5,1",
+        "contract_ref": "hlod_camera",
+        "note": "Pedestrian at the service-street mouth looking east along the near lane. The reticle lands on a 0.14 m plot apron at 6.4 m; hide apron to reveal the 0.105 m asphalt ribbon under it.",
+        "hide": [
+          "apron"
+        ]
+      },
+      "hidden": [
+        "apron"
+      ],
+      "camera_chunk": "hk026:chunk:5,1",
+      "reticle": {
+        "hit": true,
+        "owner": "road_asphalt",
+        "group": "road",
+        "chunk": "hk026:chunk:5,1",
+        "mesh": "hk_v025_roads_asphalt",
+        "lod": 0,
+        "point": [
+          674.3251,
+          0.10520017,
+          228.0
+        ],
+        "elevation_m": 0.10520017,
+        "distance_m": 6.548203,
+        "material": "wet_hk_asphalt",
+        "material_source": "assets/textures/hk_facades/wet_hk_asphalt/albedo.jpg",
+        "uv_scale": "0.2778 repeats/m (3.6 m per repeat, UvMode::Tiled storey module)",
+        "texture_size": "1024x1024",
+        "texture_residency": "128 resident + 1024 promoted (chunk distance 6.5 m <= 95 m)",
+        "physics_support": "plate=0.00 building=27.10 supported_at_hit=true",
+        "surface_id": null,
+        "surface_kind": null,
+        "parcel_id": null,
+        "edge_id": null,
+        "block_id": null,
+        "slice_id": "hk026:slice:wan_chai:r5_service_east"
+      },
+      "owner_pixels": [
+        [
+          "building",
+          284850
+        ],
+        [
+          "road_paving",
+          158810
+        ],
+        [
+          "road_asphalt",
+          71053
+        ],
+        [
+          "road_curb",
+          3687
+        ]
+      ],
+      "passes": [
+        {
+          "id": "beauty",
+          "path": "P2_apron_near_lane/hide_apron/beauty.png",
+          "status": "environment_skipped",
+          "detail": "no GPU adapter in this sandbox; run the packaged build with the same pose and --screenshot to fill this slot"
+        },
+        {
+          "id": "unlit_albedo",
+          "path": "P2_apron_near_lane/hide_apron/unlit_albedo.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        },
+        {
+          "id": "surface_owner",
+          "path": "P2_apron_near_lane/hide_apron/surface_owner.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        },
+        {
+          "id": "mesh_edge",
+          "path": "P2_apron_near_lane/hide_apron/mesh_edge.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        }
+      ],
+      "proof": {
+        "hidden": "apron",
+        "before_owner": "apron",
+        "before_group": "apron",
+        "after_owner": "road_asphalt",
+        "after_group": "road",
+        "after_chunk": "hk026:chunk:5,1",
+        "conclusion": "road appears: owner=road_asphalt surface=-"
+      }
+    },
+    {
+      "pose": {
+        "id": "P3_service_east_reverse",
+        "pos": [
+          668.0,
+          1.8,
+          228.0
+        ],
+        "yaw_deg": 90.0,
+        "pitch_deg": -10.0,
+        "fov_deg": 76.0,
+        "chunk": "hk026:chunk:5,1",
+        "contract_ref": "hlod_camera",
+        "note": "Reverse view of the same slab: the x=640 seam is behind the camera in P2 and in front of it here.",
+        "hide": []
+      },
+      "hidden": [],
+      "camera_chunk": "hk026:chunk:5,1",
+      "reticle": {
+        "hit": true,
+        "owner": "building",
+        "group": "building",
+        "chunk": "hk026:chunk:5,1",
+        "mesh": "hk_chunk_5_1_facade_corrugated_roll_shutter",
+        "lod": 1,
+        "point": [
+          663.25,
+          0.9624468,
+          228.0
+        ],
+        "elevation_m": 0.9624468,
+        "distance_m": 4.823276,
+        "material": "corrugated_roll_shutter",
+        "material_source": "assets/textures/hk_facades/corrugated_roll_shutter/albedo.jpg",
+        "uv_scale": "0.2778 repeats/m (3.6 m per repeat, UvMode::Tiled storey module)",
+        "texture_size": "1024x1024",
+        "texture_residency": "128 resident + 1024 promoted (chunk distance 50.9 m <= 95 m)",
+        "physics_support": "plate=0.00 building=27.10 supported_at_hit=false",
+        "surface_id": null,
+        "surface_kind": null,
+        "parcel_id": null,
+        "edge_id": null,
+        "block_id": null,
+        "slice_id": "hk026:slice:wan_chai:r5_service_east"
+      },
+      "owner_pixels": [
+        [
+          "building",
+          311265
+        ],
+        [
+          "road_paving",
+          124077
+        ],
+        [
+          "apron",
+          81277
+        ],
+        [
+          "road_curb",
+          1781
+        ]
+      ],
+      "passes": [
+        {
+          "id": "beauty",
+          "path": "P3_service_east_reverse/base/beauty.png",
+          "status": "environment_skipped",
+          "detail": "no GPU adapter in this sandbox; run the packaged build with the same pose and --screenshot to fill this slot"
+        },
+        {
+          "id": "unlit_albedo",
+          "path": "P3_service_east_reverse/base/unlit_albedo.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        },
+        {
+          "id": "surface_owner",
+          "path": "P3_service_east_reverse/base/surface_owner.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        },
+        {
+          "id": "mesh_edge",
+          "path": "P3_service_east_reverse/base/mesh_edge.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "pose": {
+        "id": "P4_block_carriageway_apron",
+        "pos": [
+          598.0,
+          1.8,
+          148.0
+        ],
+        "yaw_deg": -90.0,
+        "pitch_deg": -15.46,
+        "fov_deg": 76.0,
+        "chunk": "hk026:chunk:4,1",
+        "contract_ref": "hlod_camera",
+        "note": "Inside the frozen slice block, on the contract's claimed carriageway_r5_west. The reticle lands on a 0.14 m lot apron; hide apron and a building box, not the road, is underneath. This discriminates a slab problem from an ownership problem.",
+        "hide": [
+          "apron"
+        ]
+      },
+      "hidden": [],
+      "camera_chunk": "hk026:chunk:4,1",
+      "reticle": {
+        "hit": true,
+        "owner": "road_asphalt",
+        "group": "road",
+        "chunk": "hk026:chunk:4,1",
+        "mesh": "hk_v025_roads_asphalt",
+        "lod": 0,
+        "point": [
+          604.14307,
+          0.10100007,
+          148.0
+        ],
+        "elevation_m": 0.10100007,
+        "distance_m": 6.3736653,
+        "material": "wet_hk_asphalt",
+        "material_source": "assets/textures/hk_facades/wet_hk_asphalt/albedo.jpg",
+        "uv_scale": "0.2778 repeats/m (3.6 m per repeat, UvMode::Tiled storey module)",
+        "texture_size": "1024x1024",
+        "texture_residency": "128 resident + 1024 promoted (chunk distance 6.4 m <= 95 m)",
+        "physics_support": "plate=0.00 supported_at_hit=true",
+        "surface_id": "hk026:surface:wan_chai:carriageway_r5_west",
+        "surface_kind": "carriageway",
+        "parcel_id": null,
+        "edge_id": "hk026:edge:R5",
+        "block_id": "hk026:block:wan_chai:r5_service_east",
+        "slice_id": "hk026:slice:wan_chai:r5_service_east"
+      },
+      "owner_pixels": [
+        [
+          "building",
+          151685
+        ],
+        [
+          "road_asphalt",
+          132472
+        ],
+        [
+          "ground_plate",
+          106604
+        ],
+        [
+          "road_paving",
+          42863
+        ],
+        [
+          "road_curb",
+          32461
+        ],
+        [
+          "paving_plate",
+          32383
+        ],
+        [
+          "hlod_building",
+          1405
+        ],
+        [
+          "apron",
+          857
+        ],
+        [
+          "hlod_plate",
+          28
+        ],
+        [
+          "hlod_strip",
+          23
+        ]
+      ],
+      "passes": [
+        {
+          "id": "beauty",
+          "path": "P4_block_carriageway_apron/base/beauty.png",
+          "status": "environment_skipped",
+          "detail": "no GPU adapter in this sandbox; run the packaged build with the same pose and --screenshot to fill this slot"
+        },
+        {
+          "id": "unlit_albedo",
+          "path": "P4_block_carriageway_apron/base/unlit_albedo.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        },
+        {
+          "id": "surface_owner",
+          "path": "P4_block_carriageway_apron/base/surface_owner.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        },
+        {
+          "id": "mesh_edge",
+          "path": "P4_block_carriageway_apron/base/mesh_edge.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "pose": {
+        "id": "P4_block_carriageway_apron",
+        "pos": [
+          598.0,
+          1.8,
+          148.0
+        ],
+        "yaw_deg": -90.0,
+        "pitch_deg": -15.46,
+        "fov_deg": 76.0,
+        "chunk": "hk026:chunk:4,1",
+        "contract_ref": "hlod_camera",
+        "note": "Inside the frozen slice block, on the contract's claimed carriageway_r5_west. The reticle lands on a 0.14 m lot apron; hide apron and a building box, not the road, is underneath. This discriminates a slab problem from an ownership problem.",
+        "hide": [
+          "apron"
+        ]
+      },
+      "hidden": [
+        "apron"
+      ],
+      "camera_chunk": "hk026:chunk:4,1",
+      "reticle": {
+        "hit": true,
+        "owner": "road_asphalt",
+        "group": "road",
+        "chunk": "hk026:chunk:4,1",
+        "mesh": "hk_v025_roads_asphalt",
+        "lod": 0,
+        "point": [
+          604.14307,
+          0.10100007,
+          148.0
+        ],
+        "elevation_m": 0.10100007,
+        "distance_m": 6.3736653,
+        "material": "wet_hk_asphalt",
+        "material_source": "assets/textures/hk_facades/wet_hk_asphalt/albedo.jpg",
+        "uv_scale": "0.2778 repeats/m (3.6 m per repeat, UvMode::Tiled storey module)",
+        "texture_size": "1024x1024",
+        "texture_residency": "128 resident + 1024 promoted (chunk distance 6.4 m <= 95 m)",
+        "physics_support": "plate=0.00 supported_at_hit=true",
+        "surface_id": "hk026:surface:wan_chai:carriageway_r5_west",
+        "surface_kind": "carriageway",
+        "parcel_id": null,
+        "edge_id": "hk026:edge:R5",
+        "block_id": "hk026:block:wan_chai:r5_service_east",
+        "slice_id": "hk026:slice:wan_chai:r5_service_east"
+      },
+      "owner_pixels": [
+        [
+          "building",
+          164874
+        ],
+        [
+          "road_asphalt",
+          133245
+        ],
+        [
+          "ground_plate",
+          118109
+        ],
+        [
+          "road_paving",
+          43597
+        ],
+        [
+          "road_curb",
+          32912
+        ],
+        [
+          "hlod_building",
+          6640
+        ],
+        [
+          "hlod_plate",
+          315
+        ],
+        [
+          "hlod_strip",
+          166
+        ]
+      ],
+      "passes": [
+        {
+          "id": "beauty",
+          "path": "P4_block_carriageway_apron/hide_apron/beauty.png",
+          "status": "environment_skipped",
+          "detail": "no GPU adapter in this sandbox; run the packaged build with the same pose and --screenshot to fill this slot"
+        },
+        {
+          "id": "unlit_albedo",
+          "path": "P4_block_carriageway_apron/hide_apron/unlit_albedo.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        },
+        {
+          "id": "surface_owner",
+          "path": "P4_block_carriageway_apron/hide_apron/surface_owner.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        },
+        {
+          "id": "mesh_edge",
+          "path": "P4_block_carriageway_apron/hide_apron/mesh_edge.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "pose": {
+        "id": "P5_hlod_over_ground",
+        "pos": [
+          660.0,
+          12.0,
+          210.0
+        ],
+        "yaw_deg": -92.05,
+        "pitch_deg": -4.8,
+        "fov_deg": 76.0,
+        "chunk": "hk026:chunk:5,1",
+        "contract_ref": "hlod_camera",
+        "note": "Twelve-metre eye over the slice block looking into chunk 6,1. The plate is in front of the ground plate here, not of a road, so the same toggle answer is 'ground plate appears, not road'. Keeps the proof honest: not every hidden plate reveals a road.",
+        "hide": [
+          "hlod"
+        ]
+      },
+      "hidden": [],
+      "camera_chunk": "hk026:chunk:5,1",
+      "reticle": {
+        "hit": true,
+        "owner": "hlod_plate",
+        "group": "hlod",
+        "chunk": "hk026:chunk:6,1",
+        "mesh": "hk_chunk_6_1_hlod",
+        "lod": 2,
+        "point": [
+          799.9565,
+          0.24000072,
+          215.00967
+        ],
+        "elevation_m": 0.24000072,
+        "distance_m": 140.53899,
+        "material": "hk_facade_atlas",
+        "material_source": "assets/textures/hk_facades/atlas/albedo.jpg",
+        "uv_scale": "atlas island (1 cell of a 4x4 atlas, face-normalised, not metres)",
+        "texture_size": "1024x1024",
+        "texture_residency": "atlas 1024x1024, single committed mip",
+        "physics_support": "plate=0.00 supported_at_hit=true",
+        "surface_id": null,
+        "surface_kind": null,
+        "parcel_id": null,
+        "edge_id": null,
+        "block_id": null,
+        "slice_id": "hk026:slice:wan_chai:r5_service_east"
+      },
+      "owner_pixels": [
+        [
+          "building",
+          367366
+        ],
+        [
+          "ground_plate",
+          39428
+        ],
+        [
+          "hlod_building",
+          14709
+        ],
+        [
+          "road_paving",
+          12820
+        ],
+        [
+          "road_asphalt",
+          6208
+        ],
+        [
+          "apron",
+          5251
+        ],
+        [
+          "hlod_plate",
+          1277
+        ],
+        [
+          "road_curb",
+          519
+        ],
+        [
+          "hlod_strip",
+          225
+        ]
+      ],
+      "passes": [
+        {
+          "id": "beauty",
+          "path": "P5_hlod_over_ground/base/beauty.png",
+          "status": "environment_skipped",
+          "detail": "no GPU adapter in this sandbox; run the packaged build with the same pose and --screenshot to fill this slot"
+        },
+        {
+          "id": "unlit_albedo",
+          "path": "P5_hlod_over_ground/base/unlit_albedo.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        },
+        {
+          "id": "surface_owner",
+          "path": "P5_hlod_over_ground/base/surface_owner.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        },
+        {
+          "id": "mesh_edge",
+          "path": "P5_hlod_over_ground/base/mesh_edge.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        }
+      ],
+      "proof": null
+    },
+    {
+      "pose": {
+        "id": "P5_hlod_over_ground",
+        "pos": [
+          660.0,
+          12.0,
+          210.0
+        ],
+        "yaw_deg": -92.05,
+        "pitch_deg": -4.8,
+        "fov_deg": 76.0,
+        "chunk": "hk026:chunk:5,1",
+        "contract_ref": "hlod_camera",
+        "note": "Twelve-metre eye over the slice block looking into chunk 6,1. The plate is in front of the ground plate here, not of a road, so the same toggle answer is 'ground plate appears, not road'. Keeps the proof honest: not every hidden plate reveals a road.",
+        "hide": [
+          "hlod"
+        ]
+      },
+      "hidden": [
+        "hlod"
+      ],
+      "camera_chunk": "hk026:chunk:5,1",
+      "reticle": {
+        "hit": true,
+        "owner": "ground_plate",
+        "group": "ground",
+        "chunk": "hk026:chunk:6,1",
+        "mesh": "hk_city_expansion_ground",
+        "lod": 0,
+        "point": [
+          803.4078,
+          -0.05000019,
+          215.13322
+        ],
+        "elevation_m": -0.05000019,
+        "distance_m": 144.00467,
+        "material": "sidewalk_paving_blocks",
+        "material_source": "assets/textures/hk_facades/sidewalk_paving_blocks/albedo.jpg",
+        "uv_scale": "0.2778 repeats/m (3.6 m per repeat, UvMode::Tiled storey module)",
+        "texture_size": "1024x1024",
+        "texture_residency": "128 resident only (chunk distance 144.0 m > 95 m)",
+        "physics_support": "plate=0.00 supported_at_hit=true",
+        "surface_id": null,
+        "surface_kind": null,
+        "parcel_id": null,
+        "edge_id": null,
+        "block_id": null,
+        "slice_id": "hk026:slice:wan_chai:r5_service_east"
+      },
+      "owner_pixels": [
+        [
+          "building",
+          367367
+        ],
+        [
+          "ground_plate",
+          41677
+        ],
+        [
+          "road_paving",
+          13268
+        ],
+        [
+          "road_asphalt",
+          6459
+        ],
+        [
+          "apron",
+          5251
+        ],
+        [
+          "road_curb",
+          574
+        ]
+      ],
+      "passes": [
+        {
+          "id": "beauty",
+          "path": "P5_hlod_over_ground/hide_hlod/beauty.png",
+          "status": "environment_skipped",
+          "detail": "no GPU adapter in this sandbox; run the packaged build with the same pose and --screenshot to fill this slot"
+        },
+        {
+          "id": "unlit_albedo",
+          "path": "P5_hlod_over_ground/hide_hlod/unlit_albedo.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        },
+        {
+          "id": "surface_owner",
+          "path": "P5_hlod_over_ground/hide_hlod/surface_owner.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        },
+        {
+          "id": "mesh_edge",
+          "path": "P5_hlod_over_ground/hide_hlod/mesh_edge.png",
+          "status": "cpu_raster",
+          "detail": "960x540 CPU raster of the uploaded CPU meshes at the frozen pose; no GPU, no lighting or post"
+        }
+      ],
+      "proof": {
+        "hidden": "hlod",
+        "before_owner": "hlod_plate",
+        "before_group": "hlod",
+        "after_owner": "ground_plate",
+        "after_group": "ground",
+        "after_chunk": "hk026:chunk:6,1",
+        "conclusion": "ground plate appears, not road: owner=ground_plate"
+      }
+    }
+  ]
+}
