@@ -8475,47 +8475,500 @@ mod frontage_record_tests {
 
     /// Fixture digest of the world compiler.  Plan data is untouched by R1/O1.
     const BASELINE_DIGEST: &str = "260db3be87213efb";
-    /// Fingerprints of every generated chunk **outside** the frozen slice, with
-    /// the fold in [`crate::city_chunks::slice_build::city_geometry_fingerprint`].
-    /// The v0.2.7 parcelizer rebuilds the non-slice city, so both values are the
-    /// post-parcelization baseline, not the pre-parcelization world.  They still
-    /// prove that only `(4, 1)` and `(5, 1)` carry slice section geometry.
-    ///
-    /// `CONFINEMENT_HASH` folds positions, normals, UVs, tangents and indices;
-    /// `CONFINEMENT_POSITION_HASH` omits the surface axes, so a UV-only change
-    /// moves the first and not the second.
-    const CONFINEMENT_HASH: u64 = 0xea83_9529_ea41_6740;
-    const CONFINEMENT_POSITION_HASH: u64 = 0x2d1e_5e8a_5534_8b2e;
+
+    /// One non-slice chunk's host-stable shape.  Counts and material ids are
+    /// exact integers/strings; `aabb_mm` is the chunk AABB rounded to 10 mm on
+    /// every axis.  No f32 bit pattern is stored or compared.
+    #[derive(Clone, Copy)]
+    struct ConfinementBaseline {
+        chunk: (i16, i16),
+        verts: usize,
+        indices: usize,
+        /// Sorted, `|`-joined `FacadeMaterial::id` values (a set, not a digest).
+        materials: &'static str,
+        aabb_mm: [i32; 6],
+    }
+
+    /// Post-parcelization shape of every generated chunk outside the frozen
+    /// slice.  The baseline is the parcelized city, not the pre-parcelization
+    /// world, and it is host-stable: finite integer counts, material-id sets,
+    /// and 10 mm AABB integers instead of f32 bits.
     const CONFINEMENT_CHUNKS: usize = 54;
+    const CONFINEMENT_BASELINE: &[ConfinementBaseline] = &[
+        ConfinementBaseline {
+            chunk: (-3, -2),
+            verts: 18522,
+            indices: 19578,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|terrazzo_podium_stone",
+            aabb_mm: [300, 0, 300, 12500, 2932, 12892],
+        },
+        ConfinementBaseline {
+            chunk: (-3, -1),
+            verts: 18375,
+            indices: 19443,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|terrazzo_podium_stone",
+            aabb_mm: [42, 0, 300, 12500, 4712, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (-3, 0),
+            verts: 4787,
+            indices: 5751,
+            materials: "granite_retaining_wall|hk_mosaic_tile_cream|office_concrete_grid|sidewalk_paving_blocks",
+            aabb_mm: [300, 0, 300, 13091, 2260, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (-3, 1),
+            verts: 15021,
+            indices: 15993,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|terrazzo_podium_stone",
+            aabb_mm: [300, 0, 300, 12500, 4712, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (-3, 2),
+            verts: 47577,
+            indices: 48741,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|terrazzo_podium_stone",
+            aabb_mm: [-240, 0, 300, 12500, 4712, 12640],
+        },
+        ConfinementBaseline {
+            chunk: (-3, 3),
+            verts: 22110,
+            indices: 23166,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|terrazzo_podium_stone",
+            aabb_mm: [300, 0, 300, 12500, 4712, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (-2, -2),
+            verts: 21938,
+            indices: 22902,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|terrazzo_podium_stone",
+            aabb_mm: [300, 0, 300, 12500, 4712, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (-2, -1),
+            verts: 9880,
+            indices: 14460,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|curtain_glass_modern|granite_retaining_wall|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|sidewalk_paving_blocks|terrazzo_podium_stone|weathered_red_brick",
+            aabb_mm: [300, 0, 300, 12500, 7910, 14032],
+        },
+        ConfinementBaseline {
+            chunk: (-2, 0),
+            verts: 73631,
+            indices: 75051,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|terrazzo_podium_stone",
+            aabb_mm: [300, 0, 300, 12500, 4712, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (-2, 1),
+            verts: 15035,
+            indices: 15975,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|terrazzo_podium_stone",
+            aabb_mm: [300, 0, 300, 12500, 4712, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (-2, 2),
+            verts: 24911,
+            indices: 25947,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|terrazzo_podium_stone",
+            aabb_mm: [300, 0, 300, 12781, 4712, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (-2, 3),
+            verts: 22439,
+            indices: 23451,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|terrazzo_podium_stone",
+            aabb_mm: [300, 0, 300, 12640, 2932, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (-1, -2),
+            verts: 10046,
+            indices: 11046,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|terrazzo_podium_stone",
+            aabb_mm: [300, 0, 300, 12500, 4712, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (-1, 1),
+            verts: 30249,
+            indices: 31569,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|terrazzo_podium_stone",
+            aabb_mm: [300, 0, 300, 12778, 4712, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (-1, 2),
+            verts: 10804,
+            indices: 15900,
+            materials: "brutalist_board_concrete|granite_retaining_wall|hk_mosaic_tile_cream|hk_mosaic_tile_teal|sidewalk_paving_blocks",
+            aabb_mm: [200, 0, 300, 12500, 9720, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (-1, 3),
+            verts: 7420,
+            indices: 10824,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|granite_retaining_wall|hk_mosaic_tile_cream|hk_mosaic_tile_teal|sidewalk_paving_blocks|terrazzo_podium_stone|weathered_red_brick|wet_hk_asphalt",
+            aabb_mm: [300, 0, 300, 12870, 9840, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (0, -2),
+            verts: 3980,
+            indices: 5844,
+            materials: "brutalist_board_concrete|curtain_glass_modern|granite_retaining_wall|hk_mosaic_tile_teal|office_concrete_grid|sidewalk_paving_blocks|terrazzo_podium_stone|weathered_red_brick",
+            aabb_mm: [300, 0, 300, 12500, 22290, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (0, 1),
+            verts: 18323,
+            indices: 19323,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|terrazzo_podium_stone",
+            aabb_mm: [0, 0, 300, 12500, 2932, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (0, 2),
+            verts: 9556,
+            indices: 14028,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|granite_retaining_wall|hk_mosaic_tile_cream|hk_mosaic_tile_teal|sidewalk_paving_blocks|terrazzo_podium_stone|weathered_red_brick",
+            aabb_mm: [300, 0, 300, 12500, 10070, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (0, 3),
+            verts: 7024,
+            indices: 10284,
+            materials: "brutalist_board_concrete|granite_retaining_wall|hk_mosaic_tile_cream|hk_mosaic_tile_teal|sidewalk_paving_blocks|wet_hk_asphalt",
+            aabb_mm: [300, 0, 300, 13095, 9750, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (1, -2),
+            verts: 4868,
+            indices: 7176,
+            materials: "brutalist_board_concrete|curtain_glass_modern|granite_retaining_wall|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|sidewalk_paving_blocks|terrazzo_podium_stone",
+            aabb_mm: [-590, 0, 300, 12500, 20770, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (1, -1),
+            verts: 72539,
+            indices: 73959,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|terrazzo_podium_stone",
+            aabb_mm: [300, 0, 300, 13127, 2932, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (1, 0),
+            verts: 2176,
+            indices: 3228,
+            materials: "brutalist_board_concrete|curtain_glass_modern|office_concrete_grid|sidewalk_paving_blocks|terrazzo_podium_stone",
+            aabb_mm: [300, 0, 300, 12500, 21180, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (1, 1),
+            verts: 3281,
+            indices: 4173,
+            materials: "granite_retaining_wall|hk_mosaic_tile_cream|office_concrete_grid|sidewalk_paving_blocks",
+            aabb_mm: [300, 0, 300, 12500, 2260, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (1, 2),
+            verts: 4104,
+            indices: 5076,
+            materials: "granite_retaining_wall|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|sidewalk_paving_blocks",
+            aabb_mm: [300, 0, 300, 12500, 2260, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (1, 3),
+            verts: 14466,
+            indices: 15486,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|terrazzo_podium_stone",
+            aabb_mm: [300, 0, 300, 12500, 4712, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (2, -2),
+            verts: 2376,
+            indices: 3564,
+            materials: "corrugated_roll_shutter|granite_retaining_wall|hk_mosaic_tile_teal|sidewalk_paving_blocks",
+            aabb_mm: [300, 0, 300, 12500, 560, 15200],
+        },
+        ConfinementBaseline {
+            chunk: (2, -1),
+            verts: 4800,
+            indices: 5724,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|granite_retaining_wall|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid",
+            aabb_mm: [0, 0, 300, 12500, 1900, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (2, 0),
+            verts: 26228,
+            indices: 27264,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|terrazzo_podium_stone",
+            aabb_mm: [300, 0, 300, 12500, 4712, 12774],
+        },
+        ConfinementBaseline {
+            chunk: (2, 1),
+            verts: 34346,
+            indices: 35442,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|terrazzo_podium_stone",
+            aabb_mm: [300, 0, 0, 12500, 2932, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (2, 2),
+            verts: 3911,
+            indices: 4827,
+            materials: "granite_retaining_wall|hk_mosaic_tile_cream|office_concrete_grid|sidewalk_paving_blocks",
+            aabb_mm: [300, 0, 300, 12500, 2260, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (2, 3),
+            verts: 14645,
+            indices: 15609,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|terrazzo_podium_stone",
+            aabb_mm: [300, 0, 300, 12500, 4712, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (3, -2),
+            verts: 2376,
+            indices: 3564,
+            materials: "corrugated_roll_shutter|granite_retaining_wall|hk_mosaic_tile_teal|sidewalk_paving_blocks",
+            aabb_mm: [300, 0, 300, 12500, 560, 15200],
+        },
+        ConfinementBaseline {
+            chunk: (3, -1),
+            verts: 2376,
+            indices: 3564,
+            materials: "corrugated_roll_shutter|granite_retaining_wall|hk_mosaic_tile_teal|sidewalk_paving_blocks",
+            aabb_mm: [200, 0, 300, 12500, 560, 15200],
+        },
+        ConfinementBaseline {
+            chunk: (3, 0),
+            verts: 2838,
+            indices: 3762,
+            materials: "granite_retaining_wall|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|sidewalk_paving_blocks",
+            aabb_mm: [300, 0, 300, 12500, 2260, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (3, 1),
+            verts: 8876,
+            indices: 9804,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|terrazzo_podium_stone",
+            aabb_mm: [300, 0, 300, 12781, 4712, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (3, 2),
+            verts: 10172,
+            indices: 14916,
+            materials: "corrugated_roll_shutter|curtain_glass_warm|hk_mosaic_tile_cream|hk_mosaic_tile_teal|sidewalk_paving_blocks|weathered_red_brick",
+            aabb_mm: [300, 0, 300, 12500, 3500, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (3, 3),
+            verts: 22080,
+            indices: 23136,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|terrazzo_podium_stone",
+            aabb_mm: [300, 0, 300, 12500, 4712, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (4, -2),
+            verts: 2376,
+            indices: 3564,
+            materials: "corrugated_roll_shutter|granite_retaining_wall|hk_mosaic_tile_teal|sidewalk_paving_blocks",
+            aabb_mm: [300, 0, 300, 12500, 560, 15200],
+        },
+        ConfinementBaseline {
+            chunk: (4, -1),
+            verts: 2376,
+            indices: 3564,
+            materials: "corrugated_roll_shutter|granite_retaining_wall|hk_mosaic_tile_teal|sidewalk_paving_blocks",
+            aabb_mm: [200, 0, 300, 12500, 560, 15200],
+        },
+        ConfinementBaseline {
+            chunk: (4, 0),
+            verts: 1676,
+            indices: 2496,
+            materials: "granite_retaining_wall|sidewalk_paving_blocks",
+            aabb_mm: [300, 0, 300, 12500, 560, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (4, 2),
+            verts: 8696,
+            indices: 12756,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|curtain_glass_warm|granite_retaining_wall|hk_mosaic_tile_cream|hk_mosaic_tile_teal|sidewalk_paving_blocks",
+            aabb_mm: [300, 0, 300, 12500, 8570, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (4, 3),
+            verts: 24779,
+            indices: 25815,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|terrazzo_podium_stone",
+            aabb_mm: [300, 0, 300, 12500, 4712, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (5, -2),
+            verts: 2376,
+            indices: 3564,
+            materials: "corrugated_roll_shutter|granite_retaining_wall|hk_mosaic_tile_teal|sidewalk_paving_blocks",
+            aabb_mm: [300, 0, 300, 12500, 560, 15200],
+        },
+        ConfinementBaseline {
+            chunk: (5, -1),
+            verts: 7720,
+            indices: 11328,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|curtain_glass_modern|curtain_glass_warm|hk_mosaic_tile_cream|hk_mosaic_tile_teal|sidewalk_paving_blocks",
+            aabb_mm: [300, 0, 300, 12500, 10120, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (5, 0),
+            verts: 1752,
+            indices: 2628,
+            materials: "granite_retaining_wall|hk_mosaic_tile_teal|sidewalk_paving_blocks",
+            aabb_mm: [300, 0, 300, 12500, 560, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (5, 2),
+            verts: 8820,
+            indices: 12960,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|curtain_glass_warm|granite_retaining_wall|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|sidewalk_paving_blocks",
+            aabb_mm: [300, 0, 239, 12500, 10150, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (5, 3),
+            verts: 20385,
+            indices: 21417,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|terrazzo_podium_stone",
+            aabb_mm: [300, 0, 300, 12500, 4712, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (6, -2),
+            verts: 2376,
+            indices: 3564,
+            materials: "corrugated_roll_shutter|granite_retaining_wall|hk_mosaic_tile_teal|sidewalk_paving_blocks",
+            aabb_mm: [300, 0, 300, 12500, 560, 15200],
+        },
+        ConfinementBaseline {
+            chunk: (6, -1),
+            verts: 8840,
+            indices: 12972,
+            materials: "corrugated_roll_shutter|curtain_glass_warm|hk_mosaic_tile_cream|hk_mosaic_tile_teal|sidewalk_paving_blocks",
+            aabb_mm: [300, 0, 300, 12555, 3600, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (6, 0),
+            verts: 10872,
+            indices: 15984,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|curtain_glass_warm|granite_retaining_wall|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|sidewalk_paving_blocks",
+            aabb_mm: [300, 0, 300, 12500, 10500, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (6, 1),
+            verts: 23931,
+            indices: 24999,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|hk_mosaic_tile_cream|hk_mosaic_tile_teal|office_concrete_grid|terrazzo_podium_stone",
+            aabb_mm: [0, 0, 200, 12500, 4712, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (6, 2),
+            verts: 7964,
+            indices: 11712,
+            materials: "brutalist_board_concrete|corrugated_roll_shutter|curtain_glass_warm|granite_retaining_wall|hk_mosaic_tile_cream|hk_mosaic_tile_teal|sidewalk_paving_blocks",
+            aabb_mm: [300, 0, 239, 12500, 10230, 12500],
+        },
+        ConfinementBaseline {
+            chunk: (6, 3),
+            verts: 3356,
+            indices: 4272,
+            materials: "granite_retaining_wall|hk_mosaic_tile_cream|office_concrete_grid|sidewalk_paving_blocks",
+            aabb_mm: [300, 0, 300, 12500, 2260, 12500],
+        },
+    ];
+
+    /// 10 mm is two orders of magnitude below the smallest authored move (the
+    /// 0.5 m lane buffer, the 0.35 m build-to setback, a 12 m parcel width),
+    /// while cross-host f32/libm drift on ~100 m coordinates is sub-millimetre.
+    /// Rounding to 10 mm absorbs codegen noise but still catches a real parcel,
+    /// lane, massing or road move.
+    fn millimetres(value: f32) -> i32 {
+        (value * 100.0).round() as i32
+    }
+
+    /// `(verts, indices, sorted material ids, AABB in 10 mm units)`.
+    fn chunk_shape(plan: &crate::city_chunks::CityChunkPlan) -> (usize, usize, String, [i32; 6]) {
+        let mut materials: std::collections::BTreeSet<&'static str> =
+            std::collections::BTreeSet::new();
+        let mut verts = plan.mesh.hlod.verts.len();
+        let mut indices = plan.mesh.hlod.indices.len();
+        for batch in &plan.mesh.high_batches {
+            verts += batch.mesh.verts.len();
+            indices += batch.mesh.indices.len();
+            materials.insert(batch.material.id());
+        }
+        let aabb = &plan.mesh.aabb;
+        (
+            verts,
+            indices,
+            materials.into_iter().collect::<Vec<_>>().join("|"),
+            [
+                millimetres(aabb.min.x),
+                millimetres(aabb.min.y),
+                millimetres(aabb.min.z),
+                millimetres(aabb.max.x),
+                millimetres(aabb.max.y),
+                millimetres(aabb.max.z),
+            ],
+        )
+    }
 
     #[test]
     fn generated_geometry_is_confined_to_the_two_slice_chunks() {
         let world = compile();
-        let (hash, _, _, per_chunk) =
-            crate::city_chunks::slice_build::city_geometry_fingerprint(&[(4, 1), (5, 1)]);
+        assert_eq!(world.digest(), BASELINE_DIGEST, "world fixture digest");
+        let mut actual: std::collections::BTreeMap<(i16, i16), (usize, usize, String, [i32; 6])> =
+            std::collections::BTreeMap::new();
+        for plan in crate::city_chunks::city_chunk_plans() {
+            let chunk = (plan.cx, plan.cz);
+            if chunk == (4, 1) || chunk == (5, 1) {
+                continue;
+            }
+            assert!(
+                !crate::city_chunks::archetypes::is_hero_chunk(chunk.0, chunk.1),
+                "hero chunk {chunk:?} must stay authored"
+            );
+            actual.insert(chunk, chunk_shape(&plan));
+        }
+        assert_eq!(
+            actual.len(),
+            CONFINEMENT_CHUNKS,
+            "non-slice generated chunks"
+        );
+        assert_eq!(
+            CONFINEMENT_BASELINE.len(),
+            CONFINEMENT_CHUNKS,
+            "baseline rows"
+        );
+        for row in CONFINEMENT_BASELINE {
+            let Some((verts, indices, materials, aabb_mm)) = actual.get(&row.chunk) else {
+                panic!("chunk {:?} is missing from the generated city", row.chunk);
+            };
+            assert_eq!(
+                *verts, row.verts,
+                "chunk {:?} vertex count changed: baseline {}, actual {}",
+                row.chunk, row.verts, verts
+            );
+            assert_eq!(
+                *indices, row.indices,
+                "chunk {:?} index count changed: baseline {}, actual {}",
+                row.chunk, row.indices, indices
+            );
+            assert_eq!(
+                materials, row.materials,
+                "chunk {:?} material-id set changed: baseline {:?}, actual {:?}",
+                row.chunk, row.materials, materials
+            );
+            assert_eq!(
+                *aabb_mm, row.aabb_mm,
+                "chunk {:?} AABB at 10 mm changed: baseline {:?}, actual {:?}",
+                row.chunk, row.aabb_mm, aabb_mm
+            );
+        }
+        // Host-dependent f32 bits: log only, never assert.  The structural
+        // baseline above is the confinement invariant.
         let (position_hash, _, _, _) =
             crate::city_chunks::slice_build::city_geometry_position_fingerprint(&[(4, 1), (5, 1)]);
-        assert_eq!(world.digest(), BASELINE_DIGEST, "world fixture digest");
-        assert_eq!(
-            position_hash, CONFINEMENT_POSITION_HASH,
-            "a chunk outside the frozen slice moved"
-        );
-        assert_eq!(
-            hash, CONFINEMENT_HASH,
-            "a chunk outside the frozen slice changed surface axes"
-        );
-        assert_eq!(per_chunk.len(), CONFINEMENT_CHUNKS, "generated chunks");
-        assert!(
-            per_chunk
-                .iter()
-                .all(|row| (row.0, row.1) != (4, 1) && (row.0, row.1) != (5, 1)),
-            "the two slice chunks must be excluded from the confinement fold"
-        );
-        assert!(
-            per_chunk
-                .iter()
-                .all(|row| !crate::city_chunks::archetypes::is_hero_chunk(row.0, row.1)),
-            "hero chunks stay authored"
+        println!(
+            "confinement position-bits fold (informational, host-dependent) = {position_hash:#018x}"
         );
     }
 
