@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900" viewBox="0 0 900 900">
+<style>
+  .bg { fill: #101216; }
+  .lane { stroke: #56606e; stroke-width: 5; stroke-linecap: round; }
+  .grid { stroke: #22262e; stroke-width: 1; }
+  .lot { fill: #2a3038; stroke: #8a939f; stroke-width: 1.2; }
+  .apron { fill: none; stroke: #6b5132; stroke-width: 1; stroke-dasharray: 4 3; }
+  .shop-ok { stroke: #3fa66a; stroke-width: 4; }
+  .shop-bad { stroke: #d2564c; stroke-width: 4; stroke-dasharray: 7 4; }
+  .rear { stroke: #d2564c; stroke-width: 2; stroke-dasharray: 2 3; opacity: .5; }
+  .normal { stroke: #e0b04a; stroke-width: 1.4; marker-end: url(#arrow); }
+  .collider { fill: none; stroke: #4a7fbd; stroke-width: 1; stroke-dasharray: 3 3; opacity: .8; }
+  .detail { fill: #4a7fbd; fill-opacity: .30; }
+  .label { fill: #c9d1dc; font: 13px/1.35 monospace; }
+  .small { fill: #9aa4b1; font: 11px monospace; }
+</style>
+<defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+<path d="M0,0 L8,4 L0,8 z" fill="#e0b04a"/></marker></defs>
+<rect class="bg" width="900" height="900"/>
+<text class="label" x="60" y="34">chunk(4,2) wan_chai — HLOD detail by list order (index &lt; 10)</text>
+
+<line x1="460.6" y1="840.0" x2="460.6" y2="166.4" class="lane"/>
+<line x1="460.6" y1="166.4" x2="460.6" y2="60.0" class="lane"/>
+<line x1="439.4" y1="60.0" x2="439.4" y2="166.4" class="lane"/>
+<line x1="439.4" y1="166.4" x2="439.4" y2="840.0" class="lane"/>
+<line x1="744.3" y1="840.0" x2="744.3" y2="166.4" class="lane"/>
+<line x1="744.3" y1="166.4" x2="744.3" y2="60.0" class="lane"/>
+<line x1="723.0" y1="60.0" x2="723.0" y2="166.4" class="lane"/>
+<line x1="723.0" y1="166.4" x2="723.0" y2="840.0" class="lane"/>
+<polygon class="lot detail" points="440.5,345.6 440.5,282.3 384.2,282.3 384.2,345.6"/>
+<text class="small" x="416.3" y="309.9">0</text>
+<polygon class="lot detail" points="269.0,581.0 324.4,581.0 324.4,526.4 269.0,526.4"/>
+<text class="small" x="300.7" y="549.7">1</text>
+<polygon class="lot detail" points="496.3,332.8 554.4,332.8 554.4,238.4 496.3,238.4"/>
+<text class="small" x="529.3" y="281.6">2</text>
+<polygon class="lot detail" points="353.4,425.4 447.3,425.4 447.3,348.7 353.4,348.7"/>
+<text class="small" x="404.4" y="383.1">3</text>
+<polygon class="lot detail" points="304.6,473.3 304.6,418.8 247.0,418.8 247.0,473.3"/>
+<text class="small" x="279.8" y="442.0">4</text>
+<polygon class="lot detail" points="687.3,649.2 687.3,566.3 612.4,566.3 612.4,649.2"/>
+<text class="small" x="653.9" y="603.8">5</text>
+<polygon class="lot detail" points="706.8,271.4 706.8,219.1 655.9,219.1 655.9,271.4"/>
+<text class="small" x="685.3" y="241.2">6</text>
+<polygon class="lot detail" points="232.4,590.3 232.4,682.0 295.3,682.0 295.3,590.3"/>
+<text class="small" x="267.9" y="632.1">7</text>
+<polygon class="lot detail" points="588.1,455.5 666.5,455.5 666.5,373.6 588.1,373.6"/>
+<text class="small" x="631.3" y="410.5">8</text>
+<polygon class="lot detail" points="331.4,654.8 373.6,654.8 373.6,599.8 331.4,599.8"/>
+<text class="small" x="356.5" y="623.3">9</text>
+<polygon class="lot" points="606.9,633.0 606.9,568.3 541.3,568.3 541.3,633.0"/>
+<text class="small" x="578.1" y="596.7">10</text>
+<text class="small" x="60" y="866">filled = gets the crown, podium, sign fin and facade fins in paint_hlod_lot; outline = prism only. Numbers are document order.</text>
+</svg>

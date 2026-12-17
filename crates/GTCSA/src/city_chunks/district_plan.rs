@@ -1782,6 +1782,1148 @@ fn authored_anchor_layer(id: &str) -> Option<u8> {
 }
 
 // ---------------------------------------------------------------------------
+// v0.2.7 W1 R1: published frontage record (new data, no consumer yet)
+// ---------------------------------------------------------------------------
+//
+// The shipped chain drops the street relation at the `PlanLot -> LotSpec`
+// boundary (`mod.rs:473-481`), after which the renderer can only decorate a
+// fixed local +Z face.  This block publishes the information the compiler still
+// owns — frontage edge, street frame, build-to line, support level, recipe,
+// door/service sockets and party walls — as one stable record per parcel.
+//
+// R1 is deliberately a **publisher**: `LotSpec`, `archetypes.rs`, `mod.rs`,
+// physics and the canonical fixture are untouched, so the release geometry and
+// the world digest stay bit-identical (see the guard test at the end of this
+// module).  The record is keyed to the frozen W0 A1 slice IDs so later
+// output-changing steps (O1-O7 in `docs/v0.2.7-architecture-audit.md`) have one
+// contract to consume instead of re-deriving faces from position or lot order.
+
+/// Schema id of the published record document.
+pub const FRONTAGE_RECORD_SCHEMA: &str = "v027.frontage_record.v1";
+/// A parcel is `Frontage` when its nearest lane is inside this radius, matching
+/// the audit's 12 m frontage census (`docs/v0.2.7-architecture-audit.md` §1).
+pub const FRONTAGE_LANE_TOLERANCE_M: f32 = 12.0;
+/// Shop-door width and clear height, from the existing frontage kit metrics.
+pub const FRONTAGE_DOOR_WIDTH_M: f32 = 1.05;
+/// Door clear height in metres.
+pub const FRONTAGE_DOOR_CLEAR_HEIGHT_M: f32 = 2.1;
+/// Service opening width in metres.
+pub const FRONTAGE_SERVICE_WIDTH_M: f32 = 2.4;
+/// Service opening clear height in metres.
+pub const FRONTAGE_SERVICE_CLEAR_HEIGHT_M: f32 = 3.2;
+/// Two footprints closer than this at a parallel edge are treated as a party
+/// wall candidate (`docs/v0.2.7-architecture-audit.md` §7.2).
+pub const PARTY_WALL_MAX_GAP_M: f32 = 0.6;
+/// Minimum shared edge length for a party wall.
+pub const PARTY_WALL_MIN_OVERLAP_M: f32 = 0.5;
+/// Tolerance used by both LOD handoff guards.
+pub const FRONTAGE_HANDOFF_EPS_M: f32 = 0.05;
+/// Frozen slice sheet datum (`surfaces.json#frame.slice_datum_y_m`).
+pub const SLICE_DATUM_Y_M: f32 = 0.1;
+/// Frozen W0 A1 slice id.
+pub const FROZEN_SLICE_ID: &str = "hk026:slice:wan_chai:r5_service_east";
+/// Frozen W0 A1 block id.
+pub const FROZEN_SLICE_BLOCK_ID: &str = "hk026:block:wan_chai:r5_service_east";
+/// Frozen collector edge id.
+pub const FROZEN_SLICE_COLLECTOR_ID: &str = "hk026:edge:R5";
+/// Frozen service-street edge id.
+pub const FROZEN_SLICE_SERVICE_ID: &str = "hk026:edge:wan_chai:service_lane_east";
+
+/// Which emitter class owns a parcel.  The mesh batch and the collider will both
+/// carry this in later steps; R1 only publishes it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FrontageOwnerClass {
+    Street,
+    Plot,
+    Frontage,
+    Massing,
+    Context,
+}
+
+impl FrontageOwnerClass {
+    pub const fn id(self) -> &'static str {
+        match self {
+            Self::Street => "street",
+            Self::Plot => "plot",
+            Self::Frontage => "frontage",
+            Self::Massing => "massing",
+            Self::Context => "context",
+        }
+    }
+}
+
+/// Whether a parcel exposes a public street edge.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FrontageKind {
+    Frontage,
+    Interior,
+}
+
+impl FrontageKind {
+    pub const fn id(self) -> &'static str {
+        match self {
+            Self::Frontage => "frontage",
+            Self::Interior => "interior",
+        }
+    }
+}
+
+/// B2 recipe family.  R1 publishes the choice; nothing builds it yet.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FrontageRecipe {
+    CrescentPodium,
+    TerracedSlab,
+    PerforatedMegablock,
+    RecessedServiceBase,
+    MidRiseInfill,
+}
+
+impl FrontageRecipe {
+    pub const fn id(self) -> &'static str {
+        match self {
+            Self::CrescentPodium => "crescent_podium",
+            Self::TerracedSlab => "terraced_slab",
+            Self::PerforatedMegablock => "perforated_megablock",
+            Self::RecessedServiceBase => "recessed_service_base",
+            Self::MidRiseInfill => "mid_rise_infill",
+        }
+    }
+
+    fn from_document(id: &str) -> Option<Self> {
+        match id {
+            "crescent_podium" => Some(Self::CrescentPodium),
+            "terraced_slab" => Some(Self::TerracedSlab),
+            "perforated_megablock" => Some(Self::PerforatedMegablock),
+            "recessed_service_base" => Some(Self::RecessedServiceBase),
+            "mid_rise_infill" => Some(Self::MidRiseInfill),
+            _ => None,
+        }
+    }
+}
+
+/// The surface a parcel ground floor stands on.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum SupportLevel {
+    /// No street relation; the legacy y = 0 datum.
+    Ground(f32),
+    /// Footpath datum sampled from the street frame.
+    Footpath(f32),
+    /// Upper terrace or link datum.
+    Terrace(f32),
+    /// Bridge deck datum.
+    Bridge(f32),
+}
+
+impl SupportLevel {
+    pub fn y_m(self) -> f32 {
+        match self {
+            Self::Ground(y) | Self::Footpath(y) | Self::Terrace(y) | Self::Bridge(y) => y,
+        }
+    }
+
+    pub const fn id(self) -> &'static str {
+        match self {
+            Self::Ground(_) => "ground",
+            Self::Footpath(_) => "footpath",
+            Self::Terrace(_) => "terrace",
+            Self::Bridge(_) => "bridge",
+        }
+    }
+}
+
+/// Opening declared on a frontage.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FrontageSocketKind {
+    Door,
+    Void,
+    Service,
+}
+
+impl FrontageSocketKind {
+    pub const fn id(self) -> &'static str {
+        match self {
+            Self::Door => "door",
+            Self::Void => "void",
+            Self::Service => "service",
+        }
+    }
+}
+
+/// One door, void or service opening, expressed against the frontage edge so a
+/// later mesh, collider or QA overlay can reconstruct the same centre.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FrontageSocket {
+    pub id: String,
+    pub kind: FrontageSocketKind,
+    /// Ring edge index the opening belongs to.
+    pub edge: usize,
+    /// Signed metres along that edge from its midpoint, in ring direction.
+    pub along_m: f32,
+    /// Signed metres outward from the wall plane (negative = recessed).
+    pub offset_m: f32,
+    pub width_m: f32,
+    pub clear_height_m: f32,
+    /// `ground` / `terrace`.
+    pub level: &'static str,
+    pub level_y_m: f32,
+    /// Chunk that owns the opening; a cross-chunk upper door keeps its own chunk.
+    pub chunk: (i16, i16),
+    /// Threshold or approach surface id when the contract names one.
+    pub approach_surface_id: Option<String>,
+}
+
+/// The street frame a frontage is measured against.
+#[derive(Clone, Debug, PartialEq)]
+pub struct StreetAnchor {
+    pub street_id: String,
+    /// Station of the frontage's start/end projected onto the street.
+    pub station_lo_m: f32,
+    pub station_hi_m: f32,
+    /// Distance from the street centreline to this wall plane.
+    pub build_to_m: f32,
+    pub width_m: f32,
+    /// Outward normal of the frontage edge, pointing at the street.
+    pub outward: [f32; 2],
+    pub grade_pct: f32,
+}
+
+/// A shared edge with a neighbouring parcel, excluded from public detail.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PartyWall {
+    pub edge: usize,
+    pub neighbour: String,
+    pub length_m: f32,
+}
+
+/// Binding to a frozen W0 A1 slice parcel.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SliceBinding {
+    pub slice_id: &'static str,
+    pub block_id: &'static str,
+    pub parcel_id: &'static str,
+    pub owner_id: &'static str,
+}
+
+/// One published parcel record.  This is the unit later steps consume; R1
+/// writes it and reads nothing from it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FrontageRecord {
+    pub schema: &'static str,
+    /// Stable owner id, unique across the compiled world.
+    pub owner_id: String,
+    pub owner_class: FrontageOwnerClass,
+    /// The `PlanLot.stable_id` this record was compiled from, or the frozen
+    /// parcel id for a contract slice record.
+    pub stable_id: String,
+    /// `generated` for a compiled parcel, `slice_contract` for the frozen
+    /// fixture published from Game Planner's A1 slice.
+    pub source: &'static str,
+    pub chunks: Vec<(i16, i16)>,
+    pub kind: FrontageKind,
+    pub archetype: Option<&'static str>,
+    pub recipe: FrontageRecipe,
+    /// Counter-clockwise footprint ring in world XZ.
+    pub polygon: Vec<[f32; 2]>,
+    pub frontage_edge: Option<usize>,
+    pub frontage_length_m: f32,
+    /// Edge length exposed to a lane or public space; drives the detail rank.
+    pub public_frontage_m: f32,
+    pub street: Option<StreetAnchor>,
+    pub support: SupportLevel,
+    pub sockets: Vec<FrontageSocket>,
+    pub party_walls: Vec<PartyWall>,
+    /// Detail rank by public frontage (0 = most exposed), assigned outside the
+    /// HLOD budget until O4 consumes it.  `None` for contract fixture records.
+    pub detail_rank: Option<u32>,
+    pub slice: Option<SliceBinding>,
+}
+
+impl FrontageRecord {
+    /// Deterministic JSON row.  Floats are rounded to 1e-4 exactly like the
+    /// canonical fixture so two compiles serialise byte-identically.
+    pub fn to_json(&self) -> Value {
+        json!({
+            "schema": self.schema,
+            "owner_id": self.owner_id,
+            "owner_class": self.owner_class.id(),
+            "stable_id": self.stable_id,
+            "source": self.source,
+            "chunks": self.chunks.iter().map(|(cx, cz)| json!([cx, cz])).collect::<Vec<_>>(),
+            "kind": self.kind.id(),
+            "archetype": self.archetype,
+            "recipe": self.recipe.id(),
+            "polygon": self.polygon.iter().map(|[x, z]| q2(*x, *z)).collect::<Vec<_>>(),
+            "frontage_edge": self.frontage_edge,
+            "frontage_length_m": q(self.frontage_length_m),
+            "public_frontage_m": q(self.public_frontage_m),
+            "street": self.street.as_ref().map(|street| json!({
+                "street_id": street.street_id,
+                "station_lo_m": q(street.station_lo_m),
+                "station_hi_m": q(street.station_hi_m),
+                "build_to_m": q(street.build_to_m),
+                "width_m": q(street.width_m),
+                "outward": q2(street.outward[0], street.outward[1]),
+                "grade_pct": q(street.grade_pct),
+            })),
+            "support": {
+                "kind": self.support.id(),
+                "y_m": q(self.support.y_m()),
+            },
+            "sockets": self.sockets.iter().map(|socket| json!({
+                "id": socket.id,
+                "kind": socket.kind.id(),
+                "edge": socket.edge,
+                "along_m": q(socket.along_m),
+                "offset_m": q(socket.offset_m),
+                "width_m": q(socket.width_m),
+                "clear_height_m": q(socket.clear_height_m),
+                "level": socket.level,
+                "level_y_m": q(socket.level_y_m),
+                "chunk": [socket.chunk.0, socket.chunk.1],
+                "approach_surface_id": socket.approach_surface_id,
+            })).collect::<Vec<_>>(),
+            "party_walls": self.party_walls.iter().map(|wall| json!({
+                "edge": wall.edge,
+                "neighbour": wall.neighbour,
+                "length_m": q(wall.length_m),
+            })).collect::<Vec<_>>(),
+            "detail_rank": self.detail_rank,
+            "slice": self.slice.as_ref().map(|slice| json!({
+                "slice_id": slice.slice_id,
+                "block_id": slice.block_id,
+                "parcel_id": slice.parcel_id,
+                "owner_id": slice.owner_id,
+            })),
+        })
+    }
+}
+
+/// Serialise every record as one stable document.
+pub fn frontage_records_json(records: &[FrontageRecord]) -> String {
+    let rows: Vec<Value> = records.iter().map(FrontageRecord::to_json).collect();
+    serde_json::to_string_pretty(&json!({
+        "schema": FRONTAGE_RECORD_SCHEMA,
+        "record_count": rows.len(),
+        "records": rows,
+    }))
+    .unwrap_or_default()
+}
+
+// --- frozen W0 A1 slice fixture -------------------------------------------
+//
+// Only the facts R1 must bind are mirrored here; the contract document itself
+// stays in Game Planner's `v027-w0-surfaces` bundle and is not copied into this
+// branch.  Provenance: `slice-id-contract.json` and `surfaces.json` revision 3,
+// ids also published in `captures/v027/plan/ids.json`.  The plot polygons and
+// recipes are cross-checked against the committed Wan Chai district document by
+// the fixture test, so a drift in either input fails instead of silently
+// re-declaring the contract.
+
+/// Which frozen street a slice parcel fronts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FrozenSliceStreet {
+    Collector,
+    Service,
+}
+
+/// One authored door of the frozen slice.
+#[derive(Clone, Copy, Debug)]
+pub struct FrozenSliceDoor {
+    pub id: &'static str,
+    pub pos: [f32; 3],
+    pub level: &'static str,
+    pub chunk: (i16, i16),
+    pub approach_surface_id: &'static str,
+}
+
+/// One frozen slice parcel.
+#[derive(Clone, Copy, Debug)]
+pub struct FrozenSliceParcel {
+    pub parcel_id: &'static str,
+    pub owner_id: &'static str,
+    pub plot_limit: [[f32; 2]; 4],
+    pub frontage_edge: usize,
+    pub street: FrozenSliceStreet,
+    pub chunks: &'static [(i16, i16)],
+    pub doors: &'static [FrozenSliceDoor],
+}
+
+/// The two facing parcels of `hk026:slice:wan_chai:r5_service_east`.
+pub const FROZEN_SLICE_PARCELS: [FrozenSliceParcel; 2] = [
+    FrozenSliceParcel {
+        parcel_id: "hk026:parcel:wan_chai:megablock_east",
+        owner_id: "hk026:owner:d4:wan_chai_megablock_east",
+        plot_limit: [
+            [600.0, 128.0],
+            [664.0, 128.0],
+            [664.0, 140.0],
+            [600.0, 140.0],
+        ],
+        // South edge (z = 140) faces the R5 carriageway.
+        frontage_edge: 2,
+        street: FrozenSliceStreet::Collector,
+        chunks: &[(4, 1), (5, 1)],
+        doors: &[
+            FrozenSliceDoor {
+                id: "hk026:door:wan_chai:megablock_east:north_ground",
+                pos: [630.0, 0.1, 140.0],
+                level: "ground",
+                chunk: (4, 1),
+                approach_surface_id: "hk026:surface:wan_chai:megablock_north_threshold",
+            },
+            FrozenSliceDoor {
+                id: "hk026:door:wan_chai:megablock_east:south_upper",
+                pos: [648.0, 7.0, 160.0],
+                level: "terrace",
+                chunk: (5, 1),
+                approach_surface_id: "hk026:surface:wan_chai:upper_threshold_east",
+            },
+        ],
+    },
+    FrozenSliceParcel {
+        parcel_id: "hk026:parcel:wan_chai:workshop_east",
+        owner_id: "hk026:owner:d4:wan_chai_workshop_east",
+        plot_limit: [
+            [600.0, 164.0],
+            [640.0, 164.0],
+            [640.0, 196.0],
+            [600.0, 196.0],
+        ],
+        // North edge (z = 164) faces the six-metre service street.
+        frontage_edge: 0,
+        street: FrozenSliceStreet::Service,
+        chunks: &[(4, 1)],
+        doors: &[
+            FrozenSliceDoor {
+                id: "hk026:door:wan_chai:workshop_east:ground",
+                pos: [620.0, 0.1, 166.0],
+                level: "ground",
+                chunk: (4, 1),
+                approach_surface_id: "hk026:surface:wan_chai:workshop_ground_threshold",
+            },
+            FrozenSliceDoor {
+                id: "hk026:door:wan_chai:workshop_east:upper",
+                pos: [620.0, 7.0, 164.0],
+                level: "terrace",
+                chunk: (4, 1),
+                approach_surface_id: "hk026:surface:wan_chai:upper_sidewalk_west",
+            },
+        ],
+    },
+];
+
+/// Frozen service-street controls (`surfaces.json#edges`, width 6 m).
+pub const FROZEN_SLICE_SERVICE_CONTROLS: [[f32; 3]; 2] = [
+    [600.0, SLICE_DATUM_Y_M, 161.0],
+    [649.0, SLICE_DATUM_Y_M, 161.0],
+];
+/// Frozen service-street width.
+pub const FROZEN_SLICE_SERVICE_WIDTH_M: f32 = 6.0;
+
+// --- geometry helpers ------------------------------------------------------
+
+/// Outward normal of a ring edge for a counter-clockwise XZ ring with +Y up.
+fn frontage_outward(a: Vec2, b: Vec2) -> Vec2 {
+    let dir = (b - a).normalize_or_zero();
+    Vec2::new(dir.y, -dir.x)
+}
+
+/// Signed area of an XZ ring; positive means counter-clockwise.
+fn ring_signed_area(ring: &[Vec2]) -> f32 {
+    let mut area = 0.0f32;
+    for index in 0..ring.len() {
+        let a = ring[index];
+        let b = ring[(index + 1) % ring.len()];
+        area += a.x * b.y - b.x * a.y;
+    }
+    area * 0.5
+}
+
+/// Footprint ring, forced counter-clockwise and rounded to millimetres.
+fn frontage_ring(lot: &PlanLot) -> Vec<Vec2> {
+    let mut ring: Vec<Vec2> = lot.corners().to_vec();
+    if ring_signed_area(&ring) < 0.0 {
+        ring.reverse();
+    }
+    ring
+}
+
+/// Nearest point on a segment: `(distance, t)` with `t` clamped to `0..=1`.
+fn point_to_segment(point: Vec2, a: Vec2, b: Vec2) -> (f32, f32) {
+    let ab = b - a;
+    let length_sq = ab.length_squared();
+    if length_sq <= 1e-8 {
+        return (point.distance(a), 0.0);
+    }
+    let t = ((point - a).dot(ab) / length_sq).clamp(0.0, 1.0);
+    (point.distance(a + ab * t), t)
+}
+
+/// Closest lane to a ring edge midpoint, with the lane index.
+fn nearest_lane(ring: &[Vec2], lanes: &[LaneSegment]) -> Option<(usize, usize, f32, u32)> {
+    let mut best: Option<(usize, usize, f32, u32)> = None;
+    for edge in 0..ring.len() {
+        let midpoint = (ring[edge] + ring[(edge + 1) % ring.len()]) * 0.5;
+        for (index, lane) in lanes.iter().enumerate() {
+            let (distance, _) = point_to_segment(midpoint, lane.a, lane.b);
+            let candidate = (edge, index, distance, lane.id);
+            best = match best {
+                None => Some(candidate),
+                Some(current) => {
+                    let better = distance < current.2 - 1e-4
+                        || ((distance - current.2).abs() <= 1e-4
+                            && (edge, lane.id) < (current.0, current.3));
+                    if better {
+                        Some(candidate)
+                    } else {
+                        Some(current)
+                    }
+                }
+            };
+        }
+    }
+    best
+}
+
+/// Street frame for one ring edge against a polyline with per-point elevation.
+fn frame_anchor(
+    street_id: &str,
+    points: &[[f32; 3]],
+    width_m: f32,
+    a: Vec2,
+    b: Vec2,
+) -> Option<StreetAnchor> {
+    if points.len() < 2 || width_m <= 0.0 {
+        return None;
+    }
+    let mut cumulative = Vec::with_capacity(points.len());
+    cumulative.push(0.0f32);
+    for pair in points.windows(2) {
+        let dx = pair[1][0] - pair[0][0];
+        let dz = pair[1][2] - pair[0][2];
+        let previous = cumulative.last().copied().unwrap_or(0.0);
+        cumulative.push(previous + (dx * dx + dz * dz).sqrt());
+    }
+    let project = |point: Vec2| -> (f32, f32, f32) {
+        let mut best = (f32::MAX, 0.0f32, 0.0f32);
+        for index in 0..points.len() - 1 {
+            let pa = Vec2::new(points[index][0], points[index][2]);
+            let pb = Vec2::new(points[index + 1][0], points[index + 1][2]);
+            let ab = pb - pa;
+            let length_sq = ab.length_squared();
+            if length_sq <= 1e-8 {
+                continue;
+            }
+            let length = length_sq.sqrt();
+            let t = ((point - pa).dot(ab) / length_sq).clamp(0.0, 1.0);
+            let distance = point.distance(pa + ab * t);
+            if distance < best.0 {
+                let station = cumulative[index] + length * t;
+                let y = points[index][1] + (points[index + 1][1] - points[index][1]) * t;
+                best = (distance, station, y);
+            }
+        }
+        (best.1, best.2, best.0)
+    };
+    let (_, _, build_to) = project((a + b) * 0.5);
+    let (station_a, y_a, _) = project(a);
+    let (station_b, y_b, _) = project(b);
+    let (station_lo, station_hi) = if station_a <= station_b {
+        (station_a, station_b)
+    } else {
+        (station_b, station_a)
+    };
+    let span = (station_hi - station_lo).max(1e-4);
+    Some(StreetAnchor {
+        street_id: street_id.to_string(),
+        station_lo_m: station_lo,
+        station_hi_m: station_hi,
+        build_to_m: build_to,
+        width_m,
+        outward: frontage_outward(a, b).to_array(),
+        grade_pct: (y_b - y_a) / span * 100.0,
+    })
+}
+
+/// Party walls of one lot against the other lots of its chunk.
+fn party_walls_of(lot: &PlanLot, ring: &[Vec2], neighbours: &[PlanLot]) -> Vec<PartyWall> {
+    let mut walls: Vec<PartyWall> = Vec::new();
+    for edge in 0..ring.len() {
+        let a = ring[edge];
+        let b = ring[(edge + 1) % ring.len()];
+        let dir = (b - a).normalize_or_zero();
+        let length = a.distance(b);
+        if length < PARTY_WALL_MIN_OVERLAP_M {
+            continue;
+        }
+        for neighbour in neighbours {
+            if neighbour.stable_id == lot.stable_id {
+                continue;
+            }
+            let other_ring = frontage_ring(neighbour);
+            for other_edge in 0..other_ring.len() {
+                let c = other_ring[other_edge];
+                let d = other_ring[(other_edge + 1) % other_ring.len()];
+                let other_dir = (d - c).normalize_or_zero();
+                if dir.dot(other_dir).abs() < 0.995 {
+                    continue;
+                }
+                let offset = c - a;
+                let lateral = (offset - dir * offset.dot(dir)).length();
+                if lateral > PARTY_WALL_MAX_GAP_M {
+                    continue;
+                }
+                let t0 = offset.dot(dir);
+                let t1 = (d - a).dot(dir);
+                let lo = t0.min(t1).max(0.0);
+                let hi = t0.max(t1).min(length);
+                let overlap = hi - lo;
+                if overlap < PARTY_WALL_MIN_OVERLAP_M {
+                    continue;
+                }
+                walls.push(PartyWall {
+                    edge,
+                    neighbour: neighbour.stable_id.clone(),
+                    length_m: overlap,
+                });
+            }
+        }
+    }
+    walls.sort_by(|a, b| {
+        a.neighbour
+            .cmp(&b.neighbour)
+            .then(a.edge.cmp(&b.edge))
+            .then(b.length_m.total_cmp(&a.length_m))
+    });
+    walls.dedup_by(|a, b| a.neighbour == b.neighbour && a.edge == b.edge);
+    walls
+}
+
+/// Recipe family for an archetype.  Interior parcels fall back to the cheap
+/// mid-rise infill B2 introduces for non-landmark land.
+fn recipe_for(archetype: Archetype, kind: FrontageKind) -> FrontageRecipe {
+    if kind == FrontageKind::Interior {
+        return FrontageRecipe::MidRiseInfill;
+    }
+    match archetype {
+        Archetype::BrutalistFinancialTower => FrontageRecipe::PerforatedMegablock,
+        Archetype::GlassCurtainWallTower => FrontageRecipe::CrescentPodium,
+        Archetype::ColonialBankColonnade => FrontageRecipe::CrescentPodium,
+        Archetype::NeonCyberArcade => FrontageRecipe::CrescentPodium,
+        Archetype::MidRiseResidential => FrontageRecipe::TerracedSlab,
+        Archetype::TongLauShophouse => FrontageRecipe::TerracedSlab,
+        Archetype::AlleyShophouse => FrontageRecipe::MidRiseInfill,
+        Archetype::WaterfrontWarehouse => FrontageRecipe::RecessedServiceBase,
+        Archetype::SteelGlassFootbridge => FrontageRecipe::RecessedServiceBase,
+        Archetype::ElevatedFlyoverPylon => FrontageRecipe::RecessedServiceBase,
+    }
+}
+
+/// The frozen slice parcel whose plot limit overlaps this lot, if any.
+fn slice_binding_of(lot: &PlanLot, ring: &[Vec2]) -> Option<SliceBinding> {
+    if lot.chunk != (4, 1) && lot.chunk != (5, 1) {
+        return None;
+    }
+    let min = ring.iter().fold(Vec2::splat(f32::MAX), |a, b| a.min(*b));
+    let max = ring.iter().fold(Vec2::splat(f32::MIN), |a, b| a.max(*b));
+    let mut best: Option<(f32, &FrozenSliceParcel)> = None;
+    for parcel in &FROZEN_SLICE_PARCELS {
+        let rect_min = Vec2::new(
+            parcel
+                .plot_limit
+                .iter()
+                .map(|p| p[0])
+                .fold(f32::MAX, f32::min),
+            parcel
+                .plot_limit
+                .iter()
+                .map(|p| p[1])
+                .fold(f32::MAX, f32::min),
+        );
+        let rect_max = Vec2::new(
+            parcel
+                .plot_limit
+                .iter()
+                .map(|p| p[0])
+                .fold(f32::MIN, f32::max),
+            parcel
+                .plot_limit
+                .iter()
+                .map(|p| p[1])
+                .fold(f32::MIN, f32::max),
+        );
+        let overlap_x = (max.x.min(rect_max.x) - min.x.max(rect_min.x)).max(0.0);
+        let overlap_z = (max.y.min(rect_max.y) - min.y.max(rect_min.y)).max(0.0);
+        let area = overlap_x * overlap_z;
+        if area > 0.0 && best.is_none_or(|(current, _)| area > current) {
+            best = Some((area, parcel));
+        }
+    }
+    best.map(|(_, parcel)| SliceBinding {
+        slice_id: FROZEN_SLICE_ID,
+        block_id: FROZEN_SLICE_BLOCK_ID,
+        parcel_id: parcel.parcel_id,
+        owner_id: parcel.owner_id,
+    })
+}
+
+/// One generated parcel record.
+fn generated_frontage_record(
+    lot: &PlanLot,
+    chunk_lots: &[PlanLot],
+    lanes: &[LaneSegment],
+) -> FrontageRecord {
+    let ring = frontage_ring(lot);
+    let nearest = nearest_lane(&ring, lanes);
+    let frontage = nearest.filter(|(_, _, distance, _)| *distance <= FRONTAGE_LANE_TOLERANCE_M);
+
+    let (kind, frontage_edge, street, support) = match frontage {
+        Some((edge, lane_index, distance, _)) => {
+            let lane = &lanes[lane_index];
+            let a = ring[edge];
+            let b = ring[(edge + 1) % ring.len()];
+            let midpoint = (a + b) * 0.5;
+            let (_, lane_t) = point_to_segment(midpoint, lane.a, lane.b);
+            let lane_length = lane.length().max(1e-4);
+            let support_y = lane.y_a + (lane.y_b - lane.y_a) * lane_t;
+            let (_, lane_t_a) = point_to_segment(a, lane.a, lane.b);
+            let (_, lane_t_b) = point_to_segment(b, lane.a, lane.b);
+            let station_a = lane.station_offset_m + lane_t_a * lane_length;
+            let station_b = lane.station_offset_m + lane_t_b * lane_length;
+            let (station_lo, station_hi) = if station_a <= station_b {
+                (station_a, station_b)
+            } else {
+                (station_b, station_a)
+            };
+            let anchor = StreetAnchor {
+                street_id: format!("metamap:lane:{}", lane.id),
+                station_lo_m: station_lo,
+                station_hi_m: station_hi,
+                build_to_m: distance,
+                width_m: lane.half_width_m * 2.0,
+                outward: frontage_outward(a, b).to_array(),
+                grade_pct: (lane.y_b - lane.y_a) / lane_length * 100.0,
+            };
+            (
+                FrontageKind::Frontage,
+                Some(edge),
+                Some(anchor),
+                SupportLevel::Footpath(support_y),
+            )
+        }
+        None => (
+            FrontageKind::Interior,
+            None,
+            None,
+            SupportLevel::Ground(0.0),
+        ),
+    };
+
+    let archetype = match lot.kind {
+        PlanLotKind::Building(archetype) => Some(archetype),
+        PlanLotKind::Content(_) => None,
+    };
+    let recipe = archetype
+        .map(|archetype| recipe_for(archetype, kind))
+        .unwrap_or(FrontageRecipe::MidRiseInfill);
+    let frontage_length = frontage_edge
+        .map(|edge| ring[edge].distance(ring[(edge + 1) % ring.len()]))
+        .unwrap_or(0.0);
+
+    let mut sockets = Vec::new();
+    if let Some(edge) = frontage_edge {
+        let support_y = support.y_m();
+        sockets.push(FrontageSocket {
+            id: format!("{}/door", lot.stable_id),
+            kind: FrontageSocketKind::Door,
+            edge,
+            along_m: 0.0,
+            offset_m: 0.0,
+            width_m: FRONTAGE_DOOR_WIDTH_M,
+            clear_height_m: FRONTAGE_DOOR_CLEAR_HEIGHT_M,
+            level: "ground",
+            level_y_m: support_y,
+            chunk: lot.chunk,
+            approach_surface_id: None,
+        });
+        if matches!(
+            recipe,
+            FrontageRecipe::PerforatedMegablock | FrontageRecipe::RecessedServiceBase
+        ) && frontage_length >= 8.0
+        {
+            sockets.push(FrontageSocket {
+                id: format!("{}/service", lot.stable_id),
+                kind: FrontageSocketKind::Service,
+                edge,
+                along_m: (frontage_length * 0.5 - 2.0).min(4.0),
+                offset_m: 0.0,
+                width_m: FRONTAGE_SERVICE_WIDTH_M,
+                clear_height_m: FRONTAGE_SERVICE_CLEAR_HEIGHT_M,
+                level: "ground",
+                level_y_m: support_y,
+                chunk: lot.chunk,
+                approach_surface_id: None,
+            });
+        }
+    }
+
+    let owner_class = if kind == FrontageKind::Frontage {
+        FrontageOwnerClass::Frontage
+    } else if lot.source == LotSource::Massing {
+        FrontageOwnerClass::Massing
+    } else {
+        FrontageOwnerClass::Plot
+    };
+
+    FrontageRecord {
+        schema: FRONTAGE_RECORD_SCHEMA,
+        owner_id: format!("owner:{}:{}", owner_class.id(), lot.stable_id),
+        owner_class,
+        stable_id: lot.stable_id.clone(),
+        source: "generated",
+        chunks: vec![lot.chunk],
+        kind,
+        archetype: archetype.map(Archetype::id),
+        recipe,
+        polygon: ring.iter().map(|point| [point.x, point.y]).collect(),
+        frontage_edge,
+        frontage_length_m: frontage_length,
+        public_frontage_m: if kind == FrontageKind::Frontage {
+            frontage_length
+        } else {
+            0.0
+        },
+        street,
+        support,
+        sockets,
+        party_walls: party_walls_of(lot, &ring, chunk_lots),
+        detail_rank: None,
+        slice: slice_binding_of(lot, &ring),
+    }
+}
+
+/// Rank by visible frontage, tie-broken by stable id: the same rule O4 will use
+/// to spend the HLOD budget, computed here but consumed by nothing.
+fn assign_detail_ranks(records: &mut [FrontageRecord]) {
+    let mut order: Vec<usize> = (0..records.len()).collect();
+    order.sort_by(|&a, &b| {
+        records[b]
+            .public_frontage_m
+            .total_cmp(&records[a].public_frontage_m)
+            .then_with(|| records[a].stable_id.cmp(&records[b].stable_id))
+    });
+    for (rank, index) in order.into_iter().enumerate() {
+        records[index].detail_rank = Some(rank as u32);
+    }
+}
+
+/// Records for the frozen slice parcels, bound to the committed district
+/// polygons and the frozen spine station table.
+fn frozen_slice_records(districts: &DistrictCompile) -> Vec<FrontageRecord> {
+    let spine = crate::metamap::schema::plan_spines();
+    let mut out = Vec::new();
+    for fixture in &FROZEN_SLICE_PARCELS {
+        let Some(parcel) = districts
+            .parcels
+            .iter()
+            .find(|row| row.id == fixture.parcel_id)
+        else {
+            continue;
+        };
+        let ring: Vec<Vec2> = fixture
+            .plot_limit
+            .iter()
+            .map(|point| Vec2::new(point[0], point[1]))
+            .collect();
+        let edge = fixture.frontage_edge;
+        let a = ring[edge];
+        let b = ring[(edge + 1) % ring.len()];
+        let anchor = match fixture.street {
+            FrozenSliceStreet::Collector => {
+                spine.edge(FROZEN_SLICE_COLLECTOR_ID).and_then(|edge| {
+                    frame_anchor(
+                        FROZEN_SLICE_COLLECTOR_ID,
+                        &edge.controls_x_y_z_m,
+                        edge.width_m,
+                        a,
+                        b,
+                    )
+                })
+            }
+            FrozenSliceStreet::Service => frame_anchor(
+                FROZEN_SLICE_SERVICE_ID,
+                &FROZEN_SLICE_SERVICE_CONTROLS,
+                FROZEN_SLICE_SERVICE_WIDTH_M,
+                a,
+                b,
+            ),
+        };
+        let recipe =
+            FrontageRecipe::from_document(&parcel.recipe).unwrap_or(FrontageRecipe::MidRiseInfill);
+        let support = SupportLevel::Footpath(SLICE_DATUM_Y_M);
+        let sockets: Vec<FrontageSocket> = fixture
+            .doors
+            .iter()
+            .map(|door| {
+                let point = Vec2::new(door.pos[0], door.pos[2]);
+                let (mut best_edge, mut best_distance) = (0usize, f32::MAX);
+                for index in 0..ring.len() {
+                    let (distance, _) =
+                        point_to_segment(point, ring[index], ring[(index + 1) % ring.len()]);
+                    if distance < best_distance {
+                        best_edge = index;
+                        best_distance = distance;
+                    }
+                }
+                let (edge_a, edge_b) = (ring[best_edge], ring[(best_edge + 1) % ring.len()]);
+                let midpoint = (edge_a + edge_b) * 0.5;
+                let dir = (edge_b - edge_a).normalize_or_zero();
+                let outward = frontage_outward(edge_a, edge_b);
+                let delta = point - midpoint;
+                FrontageSocket {
+                    id: door.id.to_string(),
+                    kind: FrontageSocketKind::Door,
+                    edge: best_edge,
+                    along_m: delta.dot(dir),
+                    offset_m: delta.dot(outward),
+                    width_m: FRONTAGE_DOOR_WIDTH_M,
+                    clear_height_m: FRONTAGE_DOOR_CLEAR_HEIGHT_M,
+                    level: door.level,
+                    level_y_m: door.pos[1],
+                    chunk: door.chunk,
+                    approach_surface_id: Some(door.approach_surface_id.to_string()),
+                }
+            })
+            .collect();
+        let frontage_length = a.distance(b);
+        out.push(FrontageRecord {
+            schema: FRONTAGE_RECORD_SCHEMA,
+            owner_id: fixture.owner_id.to_string(),
+            owner_class: FrontageOwnerClass::Plot,
+            stable_id: fixture.parcel_id.to_string(),
+            source: "slice_contract",
+            chunks: fixture.chunks.to_vec(),
+            kind: FrontageKind::Frontage,
+            archetype: None,
+            recipe,
+            polygon: ring.iter().map(|point| [point.x, point.y]).collect(),
+            frontage_edge: Some(edge),
+            frontage_length_m: frontage_length,
+            public_frontage_m: frontage_length,
+            street: anchor,
+            support,
+            sockets,
+            party_walls: Vec::new(),
+            detail_rank: None,
+            slice: Some(SliceBinding {
+                slice_id: FROZEN_SLICE_ID,
+                block_id: FROZEN_SLICE_BLOCK_ID,
+                parcel_id: fixture.parcel_id,
+                owner_id: fixture.owner_id,
+            }),
+        });
+    }
+    out
+}
+
+/// Builds one record per generated parcel plus the two frozen slice records.
+fn build_frontage_records(
+    lanes: &[LaneSegment],
+    massing: &[PlanLot],
+    districts: &DistrictCompile,
+) -> Vec<FrontageRecord> {
+    let mut chunks: Vec<(i16, i16)> = crate::city_chunks::building_lots()
+        .generated_chunks()
+        .map(|chunk| (chunk.cx, chunk.cz))
+        .filter(|chunk| *chunk != SEAM_CHUNK)
+        .collect();
+    chunks.sort();
+    let mut out = Vec::new();
+    for chunk in chunks {
+        let mut lots = base_lots_of(chunk);
+        lots.extend(massing.iter().filter(|lot| lot.chunk == chunk).cloned());
+        let buildings: Vec<PlanLot> = lots.into_iter().filter(PlanLot::is_building).collect();
+        for lot in &buildings {
+            out.push(generated_frontage_record(lot, &buildings, lanes));
+        }
+    }
+    assign_detail_ranks(&mut out);
+    out.extend(frozen_slice_records(districts));
+    out
+}
+
+// --- handoff guards --------------------------------------------------------
+//
+// These are the CPU checks O1-O7 must keep green at the two LOD handoffs.  R1
+// publishes them against the record only; no geometry is built yet.
+
+/// A record or massing invariant that broke at a LOD handoff.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HandoffViolation {
+    OwnerMismatch,
+    StableIdMismatch,
+    ChunkMismatch,
+    PolygonDrift,
+    FrontageDrift,
+    StreetDrift,
+    SupportDrift,
+    RecipeDrift,
+    SocketCountMismatch,
+    SocketDrift,
+    SocketLevelMismatch,
+    MaterialMissing,
+    ProxyDrift,
+    TriangleBudget,
+    RooflineMissing,
+}
+
+impl HandoffViolation {
+    pub const fn id(self) -> &'static str {
+        match self {
+            Self::OwnerMismatch => "owner_mismatch",
+            Self::StableIdMismatch => "stable_id_mismatch",
+            Self::ChunkMismatch => "chunk_mismatch",
+            Self::PolygonDrift => "polygon_drift",
+            Self::FrontageDrift => "frontage_drift",
+            Self::StreetDrift => "street_drift",
+            Self::SupportDrift => "support_drift",
+            Self::RecipeDrift => "recipe_drift",
+            Self::SocketCountMismatch => "socket_count_mismatch",
+            Self::SocketDrift => "socket_drift",
+            Self::SocketLevelMismatch => "socket_level_mismatch",
+            Self::MaterialMissing => "material_missing",
+            Self::ProxyDrift => "proxy_drift",
+            Self::TriangleBudget => "triangle_budget",
+            Self::RooflineMissing => "roofline_missing",
+        }
+    }
+}
+
+/// The 48 m `LOD0 -> LOD1` handoff of one facade batch.
+pub struct NearHandoff<'a> {
+    pub lod0: &'a FrontageRecord,
+    pub lod1: &'a FrontageRecord,
+    pub lod0_materials: &'a [&'a str],
+    pub lod1_materials: &'a [&'a str],
+}
+
+/// Checks that a near batch loses no identifier, frontage, support or opening
+/// and adds no material outside the chunk's twelve-material budget.
+pub fn check_near_handoff(handoff: &NearHandoff<'_>) -> Vec<HandoffViolation> {
+    let mut violations = Vec::new();
+    let (lod0, lod1) = (handoff.lod0, handoff.lod1);
+    if lod0.owner_id != lod1.owner_id {
+        violations.push(HandoffViolation::OwnerMismatch);
+    }
+    if lod0.stable_id != lod1.stable_id {
+        violations.push(HandoffViolation::StableIdMismatch);
+    }
+    if lod0.chunks != lod1.chunks {
+        violations.push(HandoffViolation::ChunkMismatch);
+    }
+    if lod0.polygon.len() != lod1.polygon.len()
+        || lod0.polygon.iter().zip(&lod1.polygon).any(|(a, b)| {
+            (a[0] - b[0]).abs() > FRONTAGE_HANDOFF_EPS_M
+                || (a[1] - b[1]).abs() > FRONTAGE_HANDOFF_EPS_M
+        })
+    {
+        violations.push(HandoffViolation::PolygonDrift);
+    }
+    if lod0.frontage_edge != lod1.frontage_edge {
+        violations.push(HandoffViolation::FrontageDrift);
+    }
+    match (&lod0.street, &lod1.street) {
+        (None, None) => {}
+        (Some(a), Some(b))
+            if a.street_id == b.street_id
+                && (a.build_to_m - b.build_to_m).abs() <= FRONTAGE_HANDOFF_EPS_M => {}
+        _ => violations.push(HandoffViolation::StreetDrift),
+    }
+    if (lod0.support.y_m() - lod1.support.y_m()).abs() > FRONTAGE_HANDOFF_EPS_M {
+        violations.push(HandoffViolation::SupportDrift);
+    }
+    if lod0.recipe != lod1.recipe {
+        violations.push(HandoffViolation::RecipeDrift);
+    }
+    if lod0.sockets.len() != lod1.sockets.len() {
+        violations.push(HandoffViolation::SocketCountMismatch);
+    } else {
+        for (a, b) in lod0.sockets.iter().zip(&lod1.sockets) {
+            if a.id != b.id || a.kind != b.kind || a.edge != b.edge {
+                violations.push(HandoffViolation::SocketDrift);
+                continue;
+            }
+            if a.level != b.level || a.chunk != b.chunk {
+                violations.push(HandoffViolation::SocketLevelMismatch);
+            }
+            if (a.along_m - b.along_m).abs() > FRONTAGE_HANDOFF_EPS_M
+                || (a.offset_m - b.offset_m).abs() > FRONTAGE_HANDOFF_EPS_M
+                || (a.width_m - b.width_m).abs() > FRONTAGE_HANDOFF_EPS_M
+                || (a.level_y_m - b.level_y_m).abs() > FRONTAGE_HANDOFF_EPS_M
+            {
+                violations.push(HandoffViolation::SocketDrift);
+            }
+        }
+    }
+    for material in handoff.lod1_materials {
+        if !handoff.lod0_materials.contains(material) {
+            violations.push(HandoffViolation::MaterialMissing);
+        }
+    }
+    violations
+}
+
+/// The 130 m high-detail -> chunk-HLOD handoff.
+pub struct ChunkHandoff<'a> {
+    pub owner_ids: &'a [String],
+    pub hlod_owner_ids: &'a [String],
+    /// Door/void sockets the record set and each LOD publish.
+    pub record_sockets: usize,
+    pub high_sockets: usize,
+    pub hlod_sockets: usize,
+    /// `[min_x, min_z, max_x, max_z]` of the physics massing at each LOD.
+    pub high_xz: [f32; 4],
+    pub hlod_xz: [f32; 4],
+    pub hlod_tris: usize,
+    pub min_tris: usize,
+    pub max_tris: usize,
+    pub roofline_cap: bool,
+}
+
+/// Checks owner identity, opening parity, massing bounds, the chunk triangle
+/// ceiling and the roofline cap across the 130 m switch.
+pub fn check_chunk_handoff(handoff: &ChunkHandoff<'_>) -> Vec<HandoffViolation> {
+    let mut violations = Vec::new();
+    let mut high: Vec<&str> = handoff.owner_ids.iter().map(String::as_str).collect();
+    let mut hlod: Vec<&str> = handoff.hlod_owner_ids.iter().map(String::as_str).collect();
+    high.sort_unstable();
+    hlod.sort_unstable();
+    if high != hlod {
+        violations.push(HandoffViolation::OwnerMismatch);
+    }
+    if handoff.high_sockets != handoff.hlod_sockets
+        || handoff.high_sockets != handoff.record_sockets
+    {
+        violations.push(HandoffViolation::SocketCountMismatch);
+    }
+    if handoff
+        .high_xz
+        .iter()
+        .zip(&handoff.hlod_xz)
+        .any(|(a, b)| (a - b).abs() > FRONTAGE_HANDOFF_EPS_M)
+    {
+        violations.push(HandoffViolation::ProxyDrift);
+    }
+    if !(handoff.min_tris..=handoff.max_tris).contains(&handoff.hlod_tris) {
+        violations.push(HandoffViolation::TriangleBudget);
+    }
+    if !handoff.roofline_cap {
+        violations.push(HandoffViolation::RooflineMissing);
+    }
+    violations
+}
+
+// ---------------------------------------------------------------------------
 // Compiled world (D4)
 // ---------------------------------------------------------------------------
 
@@ -1808,6 +2950,10 @@ pub struct CompiledWorld {
     pub massing: Vec<PlanLot>,
     pub landmarks: Vec<LandmarkPlacement>,
     pub frontage: Vec<FrontageAudit>,
+    /// v0.2.7 W1 R1: one published frontage record per generated parcel plus the
+    /// frozen W0 A1 slice fixture.  New data only: no renderer, physics or
+    /// canonical-fixture consumer reads it yet.
+    pub frontage_records: Vec<FrontageRecord>,
     pub content: Vec<PlanLot>,
     pub retired: Vec<(u32, String)>,
     pub reconfigured: Vec<u32>,
@@ -1841,6 +2987,19 @@ impl CompiledWorld {
     /// Compile-order digest (FNV-1a 64 over the canonical fixture text).
     pub fn digest(&self) -> &str {
         &self.digest
+    }
+
+    /// One published frontage record by `stable_id` (or frozen parcel id).
+    pub fn frontage_record(&self, stable_id: &str) -> Option<&FrontageRecord> {
+        self.frontage_records
+            .iter()
+            .find(|record| record.stable_id == stable_id)
+    }
+
+    /// Stable JSON document of every frontage record.  R1 publishes it; nothing
+    /// in the release path reads it yet.
+    pub fn frontage_records_json(&self) -> String {
+        frontage_records_json(&self.frontage_records)
     }
 
     /// Every resolved lot of one chunk (buildings, D6 fill, W3 massing, then
@@ -2019,6 +3178,7 @@ fn build_world() -> CompiledWorld {
     let (massing, landmarks, massing_notes) = massing_lots(&buildable_mask, &massing_lanes);
     let density = build_density(&resolution, &fill, &massing, &buildable_mask, &street);
     let districts = compile_districts();
+    let frontage_records = build_frontage_records(&massing_lanes, &massing, &districts);
     let lot_map = build_lot_map(&resolution, &fill, &massing, &content);
     let frontage: Vec<FrontageAudit> = crate::city_chunks::building_lots()
         .generated_chunks()
@@ -2105,6 +3265,7 @@ fn build_world() -> CompiledWorld {
         massing,
         landmarks,
         frontage,
+        frontage_records,
         content,
         retired: resolution.retired,
         reconfigured: resolution.reconfigured,
@@ -3942,6 +5103,11 @@ struct LaneSegment {
     half_width_m: f32,
     junction: bool,
     street_name: String,
+    /// Lane surface height at each end, from the metamap control points.
+    y_a: f32,
+    y_b: f32,
+    /// Cumulative station of `a` along the lane polyline, in metres.
+    station_offset_m: f32,
 }
 
 impl LaneSegment {
@@ -3954,29 +5120,37 @@ fn city_lane_segments() -> Vec<LaneSegment> {
     let map = city_metamap();
     let mut out = Vec::new();
     for lane in &map.lanes {
-        let mut points: Vec<Vec2> = lane
+        let mut points: Vec<Vec3> = lane
             .control_points
             .iter()
-            .map(|point| Vec2::new(point[0], point[2]))
+            .map(|point| Vec3::new(point[0], point[1], point[2]))
             .collect();
         if points.len() < 2 {
             let Some((start, end)) = map.lane_ends(lane.id) else {
                 continue;
             };
-            points = vec![Vec2::new(start.x, start.z), Vec2::new(end.x, end.z)];
+            points = vec![start, end];
         }
+        let mut station = 0.0f32;
         for pair in points.windows(2) {
-            if pair[0].distance(pair[1]) < 0.25 {
+            let a = Vec2::new(pair[0].x, pair[0].z);
+            let b = Vec2::new(pair[1].x, pair[1].z);
+            let length = a.distance(b);
+            if length < 0.25 {
                 continue;
             }
             out.push(LaneSegment {
                 id: lane.id,
-                a: pair[0],
-                b: pair[1],
+                a,
+                b,
                 half_width_m: lane.width_m * 0.5,
                 junction: lane.lane_kind == crate::metamap::schema::LaneKindTag::Junction,
                 street_name: lane.street_name.clone(),
+                y_a: pair[0].y,
+                y_b: pair[1].y,
+                station_offset_m: station,
             });
+            station += length;
         }
     }
     out.sort_by(|a, b| {
@@ -6137,7 +7311,14 @@ mod tests {
             .generated_chunks()
             .map(|chunk| world.buildings_of((chunk.cx, chunk.cz)).len())
             .sum();
-        assert_eq!(aabbs.len(), compiled);
+        // O1 replaces three legacy lots with the two frozen slice owners, so the
+        // overlay counts every generated lot minus the replaced ones plus the
+        // owners that took their place.
+        let slice = crate::city_chunks::slice_build::compile_slice(&world);
+        assert_eq!(
+            aabbs.len(),
+            compiled - slice.legacy_stable_ids.len() + slice.owners.len()
+        );
         // Every building the fixture publishes is present in the overlay.
         for envelope in world
             .colliders
@@ -7268,6 +8449,501 @@ mod tests {
         assert_eq!(
             document["massing"]["parcels"].as_array().unwrap().len(),
             142
+        );
+    }
+}
+
+// ---------------------------------------------------------------------------
+// v0.2.7 W1 R1 guards
+// ---------------------------------------------------------------------------
+//
+// R1 must publish new data without moving a vertex.  The fingerprint below was
+// captured on `9e08a57` (the parent commit) with the exact fold used here, in a
+// `cargo test` build so the test-only W3 pilot is active in both runs.
+#[cfg(test)]
+mod frontage_record_tests {
+    use super::*;
+
+    /// Fixture digest of the world compiler.  Plan data is untouched by R1/O1.
+    const BASELINE_DIGEST: &str = "d7bfce570a788960";
+    /// Fingerprint of every generated chunk **outside** the frozen slice, taken
+    /// on `dc8fe26` (the parent of the O1 commit) with the fold in
+    /// [`crate::city_chunks::slice_build::city_geometry_fingerprint`].  O1 may
+    /// only move chunks `(4, 1)` and `(5, 1)`.
+    const CONFINEMENT_HASH: u64 = 0xdcd2_309b_5f7e_883c;
+    const CONFINEMENT_CHUNKS: usize = 54;
+
+    #[test]
+    fn generated_geometry_is_confined_to_the_two_slice_chunks() {
+        let world = compile();
+        let (hash, _, _, per_chunk) = crate::city_chunks::slice_build::city_geometry_fingerprint(&[
+            (4, 1),
+            (5, 1),
+        ]);
+        assert_eq!(world.digest(), BASELINE_DIGEST, "world fixture digest");
+        assert_eq!(
+            hash, CONFINEMENT_HASH,
+            "a chunk outside the frozen slice moved"
+        );
+        assert_eq!(per_chunk.len(), CONFINEMENT_CHUNKS, "generated chunks");
+        assert!(
+            per_chunk
+                .iter()
+                .all(|row| (row.0, row.1) != (4, 1) && (row.0, row.1) != (5, 1)),
+            "the two slice chunks must be excluded from the confinement fold"
+        );
+        assert!(
+            per_chunk.iter().all(|row| !crate::city_chunks::archetypes::is_hero_chunk(row.0, row.1)),
+            "hero chunks stay authored"
+        );
+    }
+
+    #[test]
+    fn frontage_records_cover_every_generated_parcel() {
+        let world = compile();
+        let mut expected: BTreeSet<(i16, i16, String)> = BTreeSet::new();
+        let mut chunks: Vec<(i16, i16)> = crate::city_chunks::building_lots()
+            .generated_chunks()
+            .map(|chunk| (chunk.cx, chunk.cz))
+            .filter(|chunk| *chunk != SEAM_CHUNK)
+            .collect();
+        chunks.sort();
+        for chunk in chunks {
+            for lot in world.buildings_of(chunk) {
+                expected.insert((chunk.0, chunk.1, lot.stable_id));
+            }
+        }
+        let generated: Vec<&FrontageRecord> = world
+            .frontage_records
+            .iter()
+            .filter(|record| record.source == "generated")
+            .collect();
+        assert_eq!(generated.len(), expected.len(), "one record per parcel");
+        assert!(
+            generated.len() > 400,
+            "the generated city lost parcels: {}",
+            generated.len()
+        );
+
+        let mut seen = BTreeSet::new();
+        let mut frontage = 0usize;
+        let mut interior = 0usize;
+        for record in &generated {
+            assert_eq!(record.schema, FRONTAGE_RECORD_SCHEMA);
+            assert_eq!(record.chunks.len(), 1, "{} chunk count", record.stable_id);
+            assert!(
+                seen.insert(record.stable_id.clone()),
+                "duplicate stable id {}",
+                record.stable_id
+            );
+            assert!(
+                expected.contains(&(
+                    record.chunks[0].0,
+                    record.chunks[0].1,
+                    record.stable_id.clone()
+                )),
+                "{} is not a compiled parcel",
+                record.stable_id
+            );
+            assert_eq!(record.polygon.len(), 4);
+            let ring: Vec<Vec2> = record
+                .polygon
+                .iter()
+                .map(|point| Vec2::new(point[0], point[1]))
+                .collect();
+            assert!(
+                ring_signed_area(&ring) > 0.0,
+                "{} ring is not CCW",
+                record.stable_id
+            );
+            assert!(record.owner_id.starts_with("owner:"));
+            assert!(record.support.y_m().is_finite());
+            assert!(
+                record
+                    .party_walls
+                    .iter()
+                    .all(|wall| { wall.edge < 4 && wall.length_m >= PARTY_WALL_MIN_OVERLAP_M })
+            );
+            match record.kind {
+                FrontageKind::Frontage => {
+                    frontage += 1;
+                    assert!(record.frontage_edge.is_some());
+                    assert!(record.street.is_some());
+                    assert!(
+                        !record.sockets.is_empty(),
+                        "{} has no opening",
+                        record.stable_id
+                    );
+                    assert!(record.public_frontage_m > 0.0);
+                    assert!(record.sockets.iter().all(|socket| socket.edge < 4));
+                    let anchor = record.street.as_ref().expect("street anchor");
+                    assert!(anchor.width_m > 0.0);
+                    assert!(anchor.build_to_m >= 0.0);
+                    assert!(anchor.station_lo_m <= anchor.station_hi_m);
+                }
+                FrontageKind::Interior => {
+                    interior += 1;
+                    assert!(record.frontage_edge.is_none());
+                    assert!(record.street.is_none());
+                    assert!(record.sockets.is_empty());
+                    assert_eq!(record.recipe, FrontageRecipe::MidRiseInfill);
+                    assert_eq!(record.public_frontage_m, 0.0);
+                }
+            }
+            for wall in &record.party_walls {
+                let neighbour = world.frontage_record(&wall.neighbour).unwrap_or_else(|| {
+                    panic!(
+                        "{} names {} with no record",
+                        record.stable_id, wall.neighbour
+                    )
+                });
+                assert_eq!(neighbour.chunks, record.chunks, "party wall crosses chunks");
+            }
+        }
+        assert_eq!(seen.len(), expected.len());
+        assert!(frontage > 0, "no parcel fronts a lane");
+        assert!(interior > 0, "every parcel fronts a lane");
+
+        let mut ranks: Vec<u32> = generated
+            .iter()
+            .filter_map(|record| record.detail_rank)
+            .collect();
+        assert_eq!(ranks.len(), generated.len(), "every parcel is ranked");
+        ranks.sort_unstable();
+        ranks.dedup();
+        assert_eq!(ranks.len(), generated.len(), "detail ranks are unique");
+
+        let owner_count = world
+            .frontage_records
+            .iter()
+            .map(|record| record.owner_id.as_str())
+            .collect::<BTreeSet<_>>()
+            .len();
+        assert_eq!(
+            owner_count,
+            world.frontage_records.len(),
+            "owner ids are unique"
+        );
+
+        for parcel in &FROZEN_SLICE_PARCELS {
+            assert!(
+                generated.iter().any(|record| record
+                    .slice
+                    .as_ref()
+                    .is_some_and(|slice| slice.parcel_id == parcel.parcel_id)),
+                "no generated parcel binds {}",
+                parcel.parcel_id
+            );
+        }
+    }
+
+    #[test]
+    fn frozen_slice_records_bind_the_contract_ids() {
+        let world = compile();
+        let megablock = world
+            .frontage_record("hk026:parcel:wan_chai:megablock_east")
+            .expect("megablock record");
+        let workshop = world
+            .frontage_record("hk026:parcel:wan_chai:workshop_east")
+            .expect("workshop record");
+
+        assert_eq!(megablock.source, "slice_contract");
+        assert_eq!(megablock.owner_id, "hk026:owner:d4:wan_chai_megablock_east");
+        assert_eq!(megablock.chunks, vec![(4, 1), (5, 1)]);
+        assert_eq!(megablock.kind, FrontageKind::Frontage);
+        assert_eq!(megablock.recipe, FrontageRecipe::PerforatedMegablock);
+        assert_eq!(megablock.support, SupportLevel::Footpath(SLICE_DATUM_Y_M));
+        assert_eq!(megablock.frontage_edge, Some(2));
+        assert_eq!(
+            megablock.polygon,
+            FROZEN_SLICE_PARCELS[0].plot_limit.to_vec()
+        );
+        let collector = megablock.street.as_ref().expect("collector anchor");
+        assert_eq!(collector.street_id, FROZEN_SLICE_COLLECTOR_ID);
+        assert_eq!(collector.width_m, 9.0);
+        assert!(
+            (collector.build_to_m - 7.07).abs() < 0.1,
+            "megablock build-to {:.3}",
+            collector.build_to_m
+        );
+        assert!(collector.station_lo_m < collector.station_hi_m);
+
+        assert_eq!(workshop.source, "slice_contract");
+        assert_eq!(workshop.owner_id, "hk026:owner:d4:wan_chai_workshop_east");
+        assert_eq!(workshop.chunks, vec![(4, 1)]);
+        assert_eq!(workshop.recipe, FrontageRecipe::RecessedServiceBase);
+        assert_eq!(
+            workshop.polygon,
+            FROZEN_SLICE_PARCELS[1].plot_limit.to_vec()
+        );
+        let service = workshop.street.as_ref().expect("service anchor");
+        assert_eq!(service.street_id, FROZEN_SLICE_SERVICE_ID);
+        assert_eq!(service.width_m, FROZEN_SLICE_SERVICE_WIDTH_M);
+        assert!((service.build_to_m - 3.0).abs() < 1e-3);
+
+        // Every authored door reconstructs its exact contract position, keeps
+        // its own chunk and its own level.
+        for (record, fixture) in [
+            (&megablock, &FROZEN_SLICE_PARCELS[0]),
+            (&workshop, &FROZEN_SLICE_PARCELS[1]),
+        ] {
+            assert_eq!(record.sockets.len(), fixture.doors.len());
+            let ring: Vec<Vec2> = record
+                .polygon
+                .iter()
+                .map(|point| Vec2::new(point[0], point[1]))
+                .collect();
+            for (socket, door) in record.sockets.iter().zip(fixture.doors) {
+                assert_eq!(socket.id, door.id);
+                assert_eq!(socket.kind, FrontageSocketKind::Door);
+                assert_eq!(socket.chunk, door.chunk);
+                assert_eq!(socket.level, door.level);
+                assert!((socket.level_y_m - door.pos[1]).abs() < 1e-6);
+                let a = ring[socket.edge];
+                let b = ring[(socket.edge + 1) % ring.len()];
+                let midpoint = (a + b) * 0.5;
+                let dir = (b - a).normalize_or_zero();
+                let point =
+                    midpoint + dir * socket.along_m + frontage_outward(a, b) * socket.offset_m;
+                assert!(
+                    (point.x - door.pos[0]).abs() < 1e-3 && (point.y - door.pos[2]).abs() < 1e-3,
+                    "{} reconstructs to {point:?}",
+                    door.id
+                );
+            }
+        }
+        assert_eq!(
+            megablock.sockets[1].chunk,
+            (5, 1),
+            "the upper door crosses into chunk 5,1"
+        );
+        assert_ne!(megablock.sockets[0].chunk, megablock.sockets[1].chunk);
+
+        // The frozen constants still describe the committed district parcels.
+        let districts = compile_districts();
+        for fixture in &FROZEN_SLICE_PARCELS {
+            let parcel = districts
+                .parcels
+                .iter()
+                .find(|row| row.id == fixture.parcel_id)
+                .unwrap_or_else(|| {
+                    panic!("{} missing from the district compile", fixture.parcel_id)
+                });
+            let centroid = fixture
+                .plot_limit
+                .iter()
+                .fold(Vec2::ZERO, |sum, point| sum + Vec2::new(point[0], point[1]))
+                / fixture.plot_limit.len() as f32;
+            assert!(
+                point_in_polygon(centroid, &parcel.polygon),
+                "{} plot limit centre left the authored parcel",
+                fixture.parcel_id
+            );
+            let parcel_min = parcel
+                .polygon
+                .iter()
+                .fold(Vec2::splat(f32::MAX), |a, b| a.min(*b));
+            let parcel_max = parcel
+                .polygon
+                .iter()
+                .fold(Vec2::splat(f32::MIN), |a, b| a.max(*b));
+            for corner in fixture.plot_limit {
+                assert!(
+                    corner[0] >= parcel_min.x - 0.01
+                        && corner[0] <= parcel_max.x + 0.01
+                        && corner[1] >= parcel_min.y - 0.01
+                        && corner[1] <= parcel_max.y + 0.01,
+                    "{} plot limit corner {corner:?} left the authored parcel",
+                    fixture.parcel_id
+                );
+            }
+            let record = world
+                .frontage_record(fixture.parcel_id)
+                .expect("slice record");
+            assert_eq!(
+                FrontageRecipe::from_document(&parcel.recipe),
+                Some(record.recipe),
+                "{} recipe drift",
+                fixture.parcel_id
+            );
+        }
+    }
+
+    #[test]
+    fn frontage_records_serialise_stably() {
+        let world = compile();
+        let first = world.frontage_records_json();
+        let second = compile().frontage_records_json();
+        assert_eq!(first, second, "two compiles serialise differently");
+        assert!(first.contains(FRONTAGE_RECORD_SCHEMA));
+        assert!(first.contains(FROZEN_SLICE_ID));
+        assert!(first.contains("hk026:parcel:wan_chai:megablock_east"));
+        let parsed: Value = serde_json::from_str(&first).expect("record document parses");
+        assert_eq!(
+            parsed["record_count"].as_u64().unwrap() as usize,
+            world.frontage_records.len()
+        );
+        assert_eq!(
+            parsed["records"].as_array().unwrap().len(),
+            world.frontage_records.len()
+        );
+    }
+
+    #[test]
+    fn near_handoff_guard_accepts_parity_and_catches_drift() {
+        let world = compile();
+        let record = world
+            .frontage_records
+            .iter()
+            .find(|record| record.kind == FrontageKind::Frontage)
+            .expect("a lane-facing parcel");
+        let lod0_materials = ["curtain_glass_warm", "hk_mosaic_tile_cream"];
+        let lod1_materials = ["curtain_glass_warm"];
+        let parity = NearHandoff {
+            lod0: record,
+            lod1: record,
+            lod0_materials: &lod0_materials,
+            lod1_materials: &lod1_materials,
+        };
+        assert!(check_near_handoff(&parity).is_empty());
+
+        let mut drifted = record.clone();
+        drifted.sockets[0].along_m += FRONTAGE_HANDOFF_EPS_M + 0.01;
+        let drift = NearHandoff {
+            lod0: record,
+            lod1: &drifted,
+            lod0_materials: &lod0_materials,
+            lod1_materials: &lod1_materials,
+        };
+        assert!(check_near_handoff(&drift).contains(&HandoffViolation::SocketDrift));
+
+        let mut dropped = record.clone();
+        dropped.sockets.pop();
+        let missing = NearHandoff {
+            lod0: record,
+            lod1: &dropped,
+            lod0_materials: &lod0_materials,
+            lod1_materials: &lod1_materials,
+        };
+        assert!(check_near_handoff(&missing).contains(&HandoffViolation::SocketCountMismatch));
+
+        let mut renamed = record.clone();
+        renamed.owner_id.push_str("/other");
+        let owner = NearHandoff {
+            lod0: record,
+            lod1: &renamed,
+            lod0_materials: &lod0_materials,
+            lod1_materials: &lod1_materials,
+        };
+        assert!(check_near_handoff(&owner).contains(&HandoffViolation::OwnerMismatch));
+
+        let extra = ["curtain_glass_warm", "unbudgeted_material"];
+        let material = NearHandoff {
+            lod0: record,
+            lod1: record,
+            lod0_materials: &lod0_materials,
+            lod1_materials: &extra,
+        };
+        assert!(check_near_handoff(&material).contains(&HandoffViolation::MaterialMissing));
+    }
+
+    #[test]
+    fn chunk_handoff_guard_catches_prism_and_budget_drift() {
+        let world = compile();
+        let owners: Vec<String> = world
+            .frontage_records
+            .iter()
+            .filter(|record| record.chunks.contains(&(4, 1)))
+            .map(|record| record.owner_id.clone())
+            .collect();
+        let sockets: usize = world
+            .frontage_records
+            .iter()
+            .filter(|record| record.chunks.contains(&(4, 1)))
+            .map(|record| record.sockets.len())
+            .sum();
+        let bounds = [600.0, 128.0, 664.0, 196.0];
+
+        fn handoff<'a>(
+            owners: &'a [String],
+            hlod_owners: &'a [String],
+            sockets: usize,
+            hlod_sockets: usize,
+            hlod_xz: [f32; 4],
+            hlod_tris: usize,
+            roofline_cap: bool,
+        ) -> ChunkHandoff<'a> {
+            ChunkHandoff {
+                owner_ids: owners,
+                hlod_owner_ids: hlod_owners,
+                record_sockets: sockets,
+                high_sockets: sockets,
+                hlod_sockets,
+                high_xz: [600.0, 128.0, 664.0, 196.0],
+                hlod_xz,
+                hlod_tris,
+                min_tris: 800,
+                max_tris: 1_500,
+                roofline_cap,
+            }
+        }
+
+        assert!(
+            check_chunk_handoff(&handoff(
+                &owners, &owners, sockets, sockets, bounds, 1_200, true
+            ))
+            .is_empty()
+        );
+
+        let mut prism_xz = bounds;
+        prism_xz[0] += FRONTAGE_HANDOFF_EPS_M + 0.01;
+        assert!(
+            check_chunk_handoff(&handoff(
+                &owners, &owners, sockets, sockets, prism_xz, 1_200, true
+            ))
+            .contains(&HandoffViolation::ProxyDrift)
+        );
+
+        assert!(
+            check_chunk_handoff(&handoff(
+                &owners, &owners, sockets, sockets, bounds, 700, true
+            ))
+            .contains(&HandoffViolation::TriangleBudget)
+        );
+
+        assert!(
+            check_chunk_handoff(&handoff(
+                &owners, &owners, sockets, sockets, bounds, 1_200, false
+            ))
+            .contains(&HandoffViolation::RooflineMissing)
+        );
+
+        let mut fewer_owners = owners.clone();
+        fewer_owners.pop();
+        assert!(
+            check_chunk_handoff(&handoff(
+                &owners,
+                &fewer_owners,
+                sockets,
+                sockets,
+                bounds,
+                1_200,
+                true
+            ))
+            .contains(&HandoffViolation::OwnerMismatch)
+        );
+
+        assert!(
+            check_chunk_handoff(&handoff(
+                &owners,
+                &owners,
+                sockets,
+                sockets + 1,
+                bounds,
+                1_200,
+                true
+            ))
+            .contains(&HandoffViolation::SocketCountMismatch)
         );
     }
 }

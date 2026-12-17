@@ -1639,14 +1639,25 @@ fn paint_high(
     let tiled = UvMode::Tiled;
 
     // Every parcel gets a paved apron so the lot reads as a HK street frontage.
-    lot_box(
-        out,
-        frame,
-        FacadeMaterial::SidewalkPavingBlocks,
-        Vec3::new(0.0, 0.07, 0.0),
-        Vec3::new(hx + 1.1, 0.07, hz + 1.1),
-        tiled,
+    // v0.2.7 C2: never over street space the slice already owns on this level —
+    // an apron is a parcel overlay, not a second owner of the carriageway.
+    let apron_center = Vec2::new(
+        frame.center.x + chunk_origin.x,
+        frame.center.z + chunk_origin.z,
     );
+    let apron_half = Vec2::new(hx + 1.1, hz + 1.1);
+    let apron_clipped =
+        super::street_net::v027_slice().apron_is_clipped(apron_center, apron_half, lot.yaw_rad);
+    if !apron_clipped {
+        lot_box(
+            out,
+            frame,
+            FacadeMaterial::SidewalkPavingBlocks,
+            Vec3::new(0.0, 0.07, 0.0),
+            Vec3::new(hx + 1.1, 0.07, hz + 1.1),
+            tiled,
+        );
+    }
 
     match lot.archetype {
         Archetype::BrutalistFinancialTower => {
@@ -2831,7 +2842,71 @@ pub fn build_expansion_ground_mesh() -> CpuMesh {
     out.into_mesh()
 }
 
-fn paint_hlod_context(waterfront: bool, out: &mut MeshBuilder) {
+fn paint_hlod_context(cx: i16, cz: i16, waterfront: bool, out: &mut MeshBuilder) {
+    // v0.2.7 C2: the far field of the slice derives its ground from the same
+    // owned surface polygons the near street uses.  No anonymous plate or fixed
+    // asphalt strip is painted over released street space there.
+    match super::street_net::v027_slice().hlod_ground(cx, cz) {
+        Some(ground) => paint_hlod_slice_ground(&ground, cx, cz, out),
+        None => {
+            paint_hlod_plate(waterfront, out);
+            paint_hlod_furniture(out);
+        }
+    }
+}
+
+/// Far-context ground for one slice chunk: one flat quad per owned surface,
+/// sampled with that surface's material atlas island.  Residual terrain is left
+/// unclaimed so the eternal ground plate answers there instead of a slab that
+/// could mask a released lane.
+fn paint_hlod_slice_ground(
+    ground: &[super::street_net::HlodGroundQuad],
+    cx: i16,
+    cz: i16,
+    out: &mut MeshBuilder,
+) {
+    // Chunk meshes are chunk-local; surface polygons arrive in world XZ.
+    let origin = Vec2::new(cx as f32 * CITY_CHUNK_SIZE_M, cz as f32 * CITY_CHUNK_SIZE_M);
+    for quad in ground {
+        let min = quad.min - origin;
+        let max = quad.max - origin;
+        let material = match quad.kind {
+            super::street_net::SectionSurfaceKind::Carriageway => FacadeMaterial::WetHkAsphalt,
+            super::street_net::SectionSurfaceKind::CurbFace
+            | super::street_net::SectionSurfaceKind::Threshold => {
+                FacadeMaterial::GraniteRetainingWall
+            }
+            super::street_net::SectionSurfaceKind::Sidewalk
+            | super::street_net::SectionSurfaceKind::PublicOpenSpace
+            | super::street_net::SectionSurfaceKind::ServiceYard => {
+                FacadeMaterial::SidewalkPavingBlocks
+            }
+            super::street_net::SectionSurfaceKind::ResidualTerrain => continue,
+        };
+        let mode = UvMode::AtlasIsland(material.atlas_tile());
+        let extent = max - min;
+        let at =
+            |u: f32, v: f32| Vec3::new(min.x + extent.x * u, quad.y_top_m, min.y + extent.y * v);
+        let uv = |u: f32, v: f32| {
+            // Centre the face on the island so the padded UVs stay in [0, 1].
+            uv_point(
+                mode,
+                Vec2::new((u - 0.5) * extent.x, (v - 0.5) * extent.y),
+                extent,
+            )
+        };
+        out.quad(
+            [at(0.0, 0.0), at(0.0, 1.0), at(1.0, 1.0), at(1.0, 0.0)],
+            [uv(0.0, 0.0), uv(0.0, 1.0), uv(1.0, 1.0), uv(1.0, 0.0)],
+            [Vec3::Y; 4],
+        );
+    }
+}
+
+/// The pre-v0.2.7 far ground: one 122 m paving plate plus two fixed asphalt
+/// strips per chunk.  Kept as the fallback for chunks no section owns, and as
+/// the "before" arm of the slice occlusion test.
+fn paint_hlod_plate(waterfront: bool, out: &mut MeshBuilder) {
     let sidewalk = UvMode::AtlasIsland(FacadeMaterial::SidewalkPavingBlocks.atlas_tile());
     let asphalt = UvMode::AtlasIsland(FacadeMaterial::WetHkAsphalt.atlas_tile());
     let granite = UvMode::AtlasIsland(FacadeMaterial::GraniteRetainingWall.atlas_tile());
@@ -2884,6 +2959,11 @@ fn paint_hlod_context(waterfront: bool, out: &mut MeshBuilder) {
             );
         }
     }
+}
+
+fn paint_hlod_furniture(out: &mut MeshBuilder) {
+    let granite = UvMode::AtlasIsland(FacadeMaterial::GraniteRetainingWall.atlas_tile());
+    let base = Vec3::new(CITY_CHUNK_SIZE_M * 0.5, 0.0, CITY_CHUNK_SIZE_M * 0.5);
     // Street lamps / bollards anchored to the chunk transform.
     for slot in 0..8 {
         let x = (slot as f32 - 3.5) * 14.0;
@@ -3004,7 +3084,7 @@ pub fn build_chunk_mesh_owned(
     for lot in content {
         paint_hlod_content(lot, chunk_origin, &mut hlod);
     }
-    paint_hlod_context(waterfront, &mut hlod);
+    paint_hlod_context(cx, cz, waterfront, &mut hlod);
     pad_hlod_budget(&mut hlod);
 
     let degenerate_uv_faces = materials
@@ -4041,5 +4121,113 @@ mod tests {
             }
         }
         std::fs::write(dir.join("storefront_strip_signs.csv"), csv).expect("write strip ledger");
+    }
+
+    /// Coverage of an upward-facing triangle at `(x, z)`, ignoring height.
+    fn upward_tri_covers(mesh: &CpuMesh, x: f32, z: f32, y_min: f32, y_max: f32) -> bool {
+        mesh.indices.chunks_exact(3).any(|tri| {
+            let v = [
+                mesh.verts[tri[0] as usize],
+                mesh.verts[tri[1] as usize],
+                mesh.verts[tri[2] as usize],
+            ];
+            let p = v.map(|vert| Vec3::from(vert.pos));
+            let cross = (p[1] - p[0]).cross(p[2] - p[0]);
+            if cross.y <= 1e-6 || p[0].y < y_min || p[0].y > y_max {
+                return false;
+            }
+            let a = Vec2::new(p[0].x, p[0].z);
+            let b = Vec2::new(p[1].x, p[1].z);
+            let c = Vec2::new(p[2].x, p[2].z);
+            let v0 = c - a;
+            let v1 = b - a;
+            let v2 = Vec2::new(x, z) - a;
+            let den = v0.x * v1.y - v1.x * v0.y;
+            if den.abs() < 1e-9 {
+                return false;
+            }
+            let u = (v2.x * v1.y - v1.x * v2.y) / den;
+            let t = (v0.x * v2.y - v2.x * v0.y) / den;
+            u >= -0.02 && t >= -0.02 && u + t <= 1.02
+        })
+    }
+
+    /// C2 ownership/depth proof: the far plate and the parcel apron used to sit
+    /// above the slice's carriageway (0.24 m and 0.14 m against a 0.101 m lane).
+    /// After the fix neither can cover a released lane of the slice.
+    #[test]
+    fn slice_far_ground_and_apron_no_longer_occlude_the_street() {
+        use crate::city_chunks::street_net;
+        // The generated lot that straddles the collector's west reach.
+        let straddling = LotSpec {
+            id: 7,
+            archetype: Archetype::NeonCyberArcade,
+            center: Vec2::new(606.0, 146.0),
+            size: Vec2::new(19.4, 17.4),
+            yaw_rad: 0.0,
+            floors: 5,
+            height_m: 20.4,
+        };
+        // Chunk meshes are chunk-local: world (606, 148) is local (94, 20) in
+        // chunk (4,1), whose origin is (512, 128).
+        let (lane_x, lane_z) = (94.0, 20.0);
+
+        // BEFORE — the legacy far plate.
+        let mut before_hlod = MeshBuilder::default();
+        paint_hlod_plate(false, &mut before_hlod);
+        let before_hlod = before_hlod.into_cpu();
+        assert!(
+            upward_tri_covers(&before_hlod, lane_x, lane_z, 0.2, 0.3),
+            "baseline: the 0.24 m context plate must cover the lane"
+        );
+
+        // BEFORE — the legacy 1.1 m parcel apron.
+        let mut before_apron = MeshBuilder::default();
+        push_box(
+            &mut before_apron,
+            Vec3::new(lane_x, 0.07, lane_z - 2.0),
+            Vec3::new(19.4 * 0.5 + 1.1, 0.07, 17.4 * 0.5 + 1.1),
+            Quat::IDENTITY,
+            UvMode::Tiled,
+        );
+        let before_apron = before_apron.into_cpu();
+        assert!(
+            upward_tri_covers(&before_apron, lane_x, lane_z, 0.13, 0.16),
+            "baseline: the 0.14 m apron must cover the lane"
+        );
+
+        // AFTER — the compiled chunk for the slice chunk (4,1).
+        let after = build_chunk_mesh(4, 1, &[straddling.clone()], false);
+        assert!(
+            !upward_tri_covers(&after.hlod, lane_x, lane_z, 0.2, 0.3),
+            "the generic HLOD plate still covers the slice lane"
+        );
+        let apron_still = after
+            .high_batches
+            .iter()
+            .any(|batch| upward_tri_covers(&batch.mesh, lane_x, lane_z, 0.13, 0.16));
+        assert!(
+            !apron_still,
+            "a parcel apron still covers the slice carriageway"
+        );
+        // The apron decision is the reason: the street owns this ground.
+        assert!(street_net::v027_slice().apron_is_clipped(
+            Vec2::new(606.0, 146.0),
+            Vec2::new(19.4 * 0.5 + 1.1, 17.4 * 0.5 + 1.1),
+            0.0
+        ));
+        // Far ground is derived from the owned surfaces, one quad per surface.
+        let ground = street_net::v027_slice()
+            .hlod_ground(4, 1)
+            .expect("slice chunk far ground");
+        assert!(!ground.is_empty());
+        assert!(ground.iter().all(|quad| quad.kind.is_street()));
+        assert!(
+            ground
+                .iter()
+                .any(|quad| quad.surface_id.ends_with("carriageway_r5_west"))
+        );
+        // ... and no chunk outside the slice changed its far ground.
+        assert!(street_net::v027_slice().hlod_ground(6, 1).is_none());
     }
 }

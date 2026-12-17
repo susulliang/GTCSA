@@ -3242,3 +3242,13 @@ mod tests {
         }
     }
 }
+
+/// v0.2.7 W0 ticket B: test-only frontage/support/door contract prototype.
+///
+/// `include!` keeps the prototype in its own file without touching the shared
+/// `city_chunks/mod.rs` registration, and the enclosing `#[cfg(test)]` keeps it
+/// out of every release build.
+#[cfg(test)]
+mod architecture_contract {
+    include!("architecture_contract.rs");
+}
