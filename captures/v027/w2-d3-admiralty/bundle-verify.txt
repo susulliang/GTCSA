@@ -1,0 +1,6 @@
+captures/v027/w2-d3-admiralty/v027-w2-d3-admiralty.bundle 可以
+这个归档包中含有这个引用：
+ae0b528d5298dd9be4c2f27420910badb5124994 HEAD
+这个归档包需要这个引用：
+879301387204e762e3daa333465e135b5d6664b7 
+该归档包使用的哈希算法：sha1
