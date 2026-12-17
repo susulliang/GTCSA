@@ -2315,15 +2315,17 @@ fn paint_hlod_slice_ground(
         let extent = max - min;
         let at =
             |u: f32, v: f32| Vec3::new(min.x + extent.x * u, quad.y_top_m, min.y + extent.y * v);
-        let uv = |u: f32, v: f32| uv_point(mode, Vec2::new(u, v), extent);
+        let uv = |u: f32, v: f32| {
+            // Centre the face on the island so the padded UVs stay in [0, 1].
+            uv_point(
+                mode,
+                Vec2::new((u - 0.5) * extent.x, (v - 0.5) * extent.y),
+                extent,
+            )
+        };
         out.quad(
             [at(0.0, 0.0), at(0.0, 1.0), at(1.0, 1.0), at(1.0, 0.0)],
-            [
-                uv(0.0, 0.0),
-                uv(0.0, extent.y),
-                uv(extent.x, extent.y),
-                uv(extent.x, 0.0),
-            ],
+            [uv(0.0, 0.0), uv(0.0, 1.0), uv(1.0, 1.0), uv(1.0, 0.0)],
             [Vec3::Y; 4],
         );
     }
