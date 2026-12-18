@@ -1,0 +1,180 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 760" width="1400" height="760" role="img" aria-labelledby="t2 d2">
+  <title id="t2">Chongqing Yuzhong peninsula — schematic vertical section and layer model</title>
+  <desc id="d2">South-to-north schematic section across the Yuzhong peninsula at the Jiefangbei / Hongyadong longitude, with absolute elevation, the six-layer gameplay stack (L0-L5) and building masses. Generalised, not survey geometry.</desc>
+
+  <defs>
+    <style>
+      .bg { fill: #0d1013; }
+      .land { fill: #1d2226; stroke: #46525a; stroke-width: 1.2; }
+      .water { fill: #0a2430; stroke: #1d4652; stroke-width: 1; }
+      .bldg { fill: #2b3238; stroke: #7f8b92; stroke-width: 1; }
+      .bldg-hi { fill: #3a3330; stroke: #c08a3e; stroke-width: 1.2; }
+      .bldg-mon { stroke: #8f9bff; stroke-width: 5; }
+      .level { stroke: #55626a; stroke-width: .8; }
+      .band { stroke: #59666e; stroke-width: 1; stroke-dasharray: 6 6; opacity: .65; }
+      .axis { stroke: #2b3439; stroke-width: 1; }
+      .tick { fill: #7d8a91; font-family: "Inter",sans-serif; font-size: 10px; }
+      .label { fill: #dfe6ea; font-family: "Noto Sans CJK SC","Source Han Sans SC",sans-serif; font-size: 12px; }
+      .label-sm { fill: #aab6bd; font-family: "Noto Sans CJK SC","Source Han Sans SC",sans-serif; font-size: 10px; }
+      .en { fill: #8e9aa1; font-family: "Inter","Helvetica Neue",Arial,sans-serif; font-size: 9px; letter-spacing: .05em; }
+      .L { fill: #cfd8dd; font-family: "Inter",sans-serif; font-size: 10px; font-weight: 600; letter-spacing: .08em; }
+      .ttl { fill: #f2f6f8; font-family: "Inter","Helvetica Neue",Arial,sans-serif; font-size: 24px; font-weight: 600; }
+      .sub { fill: #93a1a9; font-family: "Inter","Helvetica Neue",Arial,sans-serif; font-size: 11.5px; }
+      .note { fill: #6f7d84; font-family: "Inter",sans-serif; font-size: 9.5px; }
+      .lr { stroke: #ff5fa2; stroke-width: 1.4; fill: none; }
+      .panel { fill: #101518; stroke: #2b3439; stroke-width: 1; }
+    </style>
+    <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#ff5fa2"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" width="1400" height="760"/>
+
+  <!-- elevation axis -->
+  <g>
+    <line class="axis" x1="90" y1="120" x2="90" y2="640"/>
+    <g class="tick" text-anchor="end">
+      <text x="82" y="196">350</text>
+      <text x="82" y="314">300</text>
+      <text x="82" y="431">250</text>
+      <text x="82" y="549">200</text>
+      <text x="82" y="628">167</text>
+    </g>
+    <g class="axis">
+      <line x1="90" y1="193" x2="1340" y2="193"/>
+      <line x1="90" y1="310" x2="1340" y2="310"/>
+      <line x1="90" y1="428" x2="1340" y2="428"/>
+      <line x1="90" y1="545" x2="1340" y2="545"/>
+      <line x1="90" y1="623" x2="1340" y2="623"/>
+    </g>
+    <text class="tick" x="96" y="136">elevation, m a.s.l.</text>
+  </g>
+
+  <!-- L-band guides (metres above river) -->
+  <g>
+    <line class="band" x1="90" y1="565" x2="1340" y2="565"/>
+    <line class="band" x1="90" y1="495" x2="1340" y2="495"/>
+    <line class="band" x1="90" y1="447" x2="1340" y2="447"/>
+    <line class="band" x1="90" y1="400" x2="1340" y2="400"/>
+    <text class="L" x="98" y="585">L1</text>
+    <text class="L" x="98" y="530">L2</text>
+    <text class="L" x="98" y="470">L3</text>
+    <text class="L" x="98" y="424">L4</text>
+    <text class="L" x="98" y="300">L5</text>
+    <text class="en" x="128" y="585">+8…25 m</text>
+    <text class="en" x="128" y="530">+25…55 m</text>
+    <text class="en" x="128" y="470">+55…75 m</text>
+    <text class="en" x="128" y="424">+75…95 m</text>
+    <text class="en" x="128" y="300">+95…190 m</text>
+  </g>
+
+  <!-- water -->
+  <rect class="water" x="240" y="623" width="180" height="117"/>
+  <rect class="water" x="960" y="623" width="220" height="117"/>
+  <text class="label" x="300" y="660" text-anchor="middle">长江</text>
+  <text class="en" x="300" y="676" text-anchor="middle">YANGTZE 167 m</text>
+  <text class="label" x="1070" y="660" text-anchor="middle">嘉陵江</text>
+  <text class="en" x="1070" y="676" text-anchor="middle">JIALING 167 m</text>
+
+  <!-- land masses -->
+  <path class="land" d="M 90,558 L 190,566 L 240,623 L 240,740 L 90,740 Z"/>
+  <path class="land" d="M 420,623 L 470,530 L 540,492 L 620,487 L 760,431 L 900,440 L 930,470 L 955,545 L 960,604 L 975,623 L 960,740 L 420,740 Z"/>
+  <path class="land" d="M 1180,623 L 1220,580 L 1300,562 L 1340,556 L 1340,740 L 1180,740 Z"/>
+
+  <!-- buildings -->
+  <g>
+    <rect class="bldg-hi" x="588" y="318" width="66" height="169"/>
+    <g class="level">
+      <line x1="588" y1="340" x2="654" y2="340"/>
+      <line x1="588" y1="362" x2="654" y2="362"/>
+      <line x1="588" y1="384" x2="654" y2="384"/>
+      <line x1="588" y1="406" x2="654" y2="406"/>
+      <line x1="588" y1="428" x2="654" y2="428"/>
+      <line x1="588" y1="450" x2="654" y2="450"/>
+      <line x1="588" y1="472" x2="654" y2="472"/>
+    </g>
+    <text class="label-sm" x="621" y="310" text-anchor="middle">白象居 24F</text>
+
+    <rect class="bldg" x="742" y="240" width="52" height="191"/>
+    <g class="level">
+      <line x1="742" y1="270" x2="794" y2="270"/>
+      <line x1="742" y1="300" x2="794" y2="300"/>
+      <line x1="742" y1="330" x2="794" y2="330"/>
+      <line x1="742" y1="360" x2="794" y2="360"/>
+      <line x1="742" y1="390" x2="794" y2="390"/>
+    </g>
+    <text class="label-sm" x="768" y="232" text-anchor="middle">解放碑塔楼</text>
+    <text class="en" x="768" y="220" text-anchor="middle">≈330 m a.s.l.</text>
+
+    <rect class="bldg-hi" x="868" y="440" width="64" height="165"/>
+    <g class="level">
+      <line x1="868" y1="452" x2="932" y2="452"/>
+      <line x1="868" y1="465" x2="932" y2="465"/>
+      <line x1="868" y1="478" x2="932" y2="478"/>
+      <line x1="868" y1="491" x2="932" y2="491"/>
+      <line x1="868" y1="504" x2="932" y2="504"/>
+      <line x1="868" y1="517" x2="932" y2="517"/>
+      <line x1="868" y1="530" x2="932" y2="530"/>
+      <line x1="868" y1="543" x2="932" y2="543"/>
+      <line x1="868" y1="556" x2="932" y2="556"/>
+      <line x1="868" y1="569" x2="932" y2="569"/>
+      <line x1="868" y1="582" x2="932" y2="582"/>
+      <line x1="868" y1="595" x2="932" y2="595"/>
+    </g>
+    <text class="label-sm" x="900" y="432" text-anchor="middle">洪崖洞 13 层</text>
+    <text class="en" x="900" y="420" text-anchor="middle">13 LEVELS · ~70 m CLIFF</text>
+
+    <rect class="bldg" x="1246" y="193" width="54" height="369"/>
+    <g class="level">
+      <line x1="1246" y1="240" x2="1300" y2="240"/>
+      <line x1="1246" y1="300" x2="1300" y2="300"/>
+      <line x1="1246" y1="360" x2="1300" y2="360"/>
+      <line x1="1246" y1="420" x2="1300" y2="420"/>
+      <line x1="1246" y1="480" x2="1300" y2="480"/>
+      <line x1="1246" y1="540" x2="1300" y2="540"/>
+    </g>
+    <text class="label-sm" x="1273" y="185" text-anchor="middle">江北嘴 350 m</text>
+
+    <line class="bldg-mon" x1="700" y1="530" x2="856" y2="530"/>
+    <text class="en" x="700" y="522">LINE 2 MONORAIL · +40 m</text>
+  </g>
+
+  <!-- annotations -->
+  <g>
+    <path class="lr" d="M 640,560 L 640,505" marker-end="url(#a2)"/>
+    <text class="label-sm" x="650" y="556">十八梯 18 flights</text>
+
+    <path class="lr" d="M 942,606 L 942,562" marker-end="url(#a2)"/>
+    <text class="label-sm" x="950" y="600">戴家巷 cliff walk −60 m</text>
+
+    <path class="lr" d="M 240,600 L 240,578" marker-end="url(#a2)"/>
+    <text class="label-sm" x="232" y="596" text-anchor="end">南滨路 Nanbin Rd</text>
+
+    <path class="lr" d="M 742,418 L 742,440" marker-end="url(#a2)"/>
+    <text class="label-sm" x="736" y="414" text-anchor="end">解放碑 249 m</text>
+
+    <text class="label-sm" x="330" y="560" text-anchor="middle">半岛南岸</text>
+    <text class="en" x="330" y="573" text-anchor="middle">SOUTH BANK · CHANGBIN RD</text>
+  </g>
+
+  <!-- layer key -->
+  <g transform="translate(392,102)">
+    <rect class="panel" x="-14" y="-18" width="248" height="126" rx="4"/>
+    <text class="L" x="0" y="0">SIX-LAYER PLAY STACK</text>
+    <g class="en">
+      <text x="0" y="18">L0  river · boat exfil</text>
+      <text x="0" y="33">L1  lower city · Jiabin / Changbin</text>
+      <text x="0" y="48">L2  mid-slope · stairs, escalators</text>
+      <text x="0" y="63">L3  ridge street · Jiefangbei</text>
+      <text x="0" y="78">L4  air deck · monorail, bridges</text>
+      <text x="0" y="93">L5  roofs · 250–350 m towers</text>
+    </g>
+  </g>
+
+  <!-- title -->
+  <text class="ttl" x="52" y="56">Chongqing · Yuzhong vertical section</text>
+  <text class="sub" x="52" y="78">Schematic S→N cut through Jiefangbei / Hongyadong. Real elevations, generalised geometry. Not survey data.</text>
+
+  <text class="note" x="52" y="736">Elevations: 167 m confluence, 249 m Jiefangbei, 394 m Eling (off-section, south-west). Source: 渝中区国土空间生态保护修复规划 2021–2035; 重庆日报. Building masses are diagrammatic.</text>
+</svg>

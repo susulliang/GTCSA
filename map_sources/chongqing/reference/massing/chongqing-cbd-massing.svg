@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1000" width="1400" height="1000" role="img" aria-labelledby="t d">
+  <title id="t">Chongqing Yuzhong peninsula — schematic district massing and sightline map</title>
+  <desc id="d">Schematic plan of the Yuzhong peninsula between the Jialing and Yangtze rivers, with district zones, landmark anchors, bridges, the Line 2 monorail, six signature sightlines and vertical chokepoints. Generalised, not survey geometry.</desc>
+  <defs>
+    <style>
+      .bg { fill: #08303f; }
+      .land { fill: #2c3236; stroke: #5d6b73; stroke-width: 1.3; }
+      .park { fill: #243a2c; stroke: #4d7a5c; stroke-width: 1; }
+      .zone { stroke-width: 1.2; }
+      .z-core { fill: #5a4226; stroke: #d29a4a; }
+      .z-cliff { fill: #5a2530; stroke: #e06a80; }
+      .z-mega { fill: #274a5e; stroke: #4fd6e0; }
+      .z-old { fill: #4a4229; stroke: #c8b46a; }
+      .z-station { fill: #33335a; stroke: #a3adff; }
+      .label { fill: #e8eef2; font-family: "Noto Sans CJK SC","Source Han Sans SC","PingFang SC",sans-serif; font-size: 12.5px; }
+      .label-sm { fill: #b6c2c9; font-family: "Noto Sans CJK SC","Source Han Sans SC","PingFang SC",sans-serif; font-size: 10.5px; }
+      .label-en { fill: #93a0a8; font-family: "Inter","Helvetica Neue",Arial,sans-serif; font-size: 9px; letter-spacing: .05em; }
+      .river { fill: #7fc0d4; font-family: "Noto Sans CJK SC",sans-serif; font-size: 15px; letter-spacing: .38em; opacity: .8; }
+      .bridge { stroke: #f0f4f6; stroke-width: 4.5; stroke-linecap: round; opacity: .9; }
+      .mono { stroke: #a3adff; stroke-width: 2.6; stroke-dasharray: 8 6; fill: none; opacity: .95; }
+      .sight { stroke: #ff5fa2; stroke-width: 1.9; stroke-dasharray: 2 5; fill: none; marker-end: url(#arw); }
+      .choke { fill: none; stroke: #ffb84d; stroke-width: 2; }
+      .dot { fill: #ffd27a; stroke: #0a2b38; stroke-width: 1.4; }
+      .ttl { fill: #f2f6f8; font-family: "Inter","Helvetica Neue",Arial,sans-serif; font-size: 25px; font-weight: 600; }
+      .sub { fill: #9dabb3; font-family: "Inter","Helvetica Neue",Arial,sans-serif; font-size: 11.5px; }
+      .panel { fill: #0e1a20; stroke: #2b3b43; stroke-width: 1; }
+      .p-h { fill: #cfd8dd; font-family: "Inter",sans-serif; font-size: 10px; font-weight: 600; letter-spacing: .1em; }
+      .p-t { fill: #9dabb3; font-family: "Inter",sans-serif; font-size: 10px; }
+      .ctx { fill: #6c7f88; font-family: "Inter","Helvetica Neue",Arial,sans-serif; font-size: 12px; letter-spacing: .28em; }
+      .foot { fill: #6f7d84; font-family: "Inter",sans-serif; font-size: 9px; }
+    </style>
+    <marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#ff5fa2"/>
+    </marker>
+    <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse">
+      <path d="M 50 0 L 0 0 0 50" fill="none" stroke="#16414f" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect class="bg" width="1400" height="1000"/>
+  <rect x="50" y="40" width="1300" height="893" fill="url(#grid)"/>
+  <path class="land" d="M 50.0,32.2 L 1350.0,32.2 L 1329.9,148.7 L 1309.8,257.5 L 1289.7,335.1 L 1269.6,397.2 L 1245.5,405.0 L 1162.4,412.8 L 1082.0,405.0 L 1001.5,381.7 L 907.7,358.4 L 800.5,366.2 L 693.3,420.5 L 596.8,482.7 L 512.4,544.8 L 418.6,583.6 L 324.7,606.9 L 224.2,617.8 L 50.0,630.2 Z"/>
+  <path class="land" d="M 50.0,801.1 L 157.2,824.4 L 264.4,839.9 L 371.6,855.4 L 478.9,866.3 L 579.4,871.0 L 679.9,874.1 L 780.4,866.3 L 880.9,850.8 L 974.7,824.4 L 1061.9,788.7 L 1138.2,739.0 L 1202.6,676.8 L 1253.5,614.7 L 1323.2,552.6 L 1350.0,513.7 L 1350.0,930.0 L 50.0,930.0 Z"/>
+  <path class="land" d="M 1245.5,471.8 L 1165.1,487.3 L 1088.7,501.3 L 1001.5,496.6 L 907.7,468.7 L 800.5,478.0 L 693.3,521.5 L 596.8,586.7 L 512.4,636.4 L 418.6,673.7 L 324.7,692.4 L 224.2,695.5 L 110.3,701.7 L 50.0,704.8 L 50.0,715.7 L 157.2,735.8 L 264.4,751.4 L 371.6,762.3 L 478.9,774.7 L 579.4,782.4 L 679.9,785.5 L 780.4,776.2 L 880.9,757.6 L 974.7,732.7 L 1061.9,701.7 L 1138.2,658.2 L 1202.6,602.3 L 1253.5,540.1 L 1277.6,493.5 L 1245.5,471.8 Z"/>
+  <text class="ctx" x="184.0" y="109.9" text-anchor="start">江北区 JIANGBEI</text>
+  <text class="ctx" x="277.8" y="855.4" text-anchor="start">南岸区 NAN'AN</text>
+  <text class="river" x="492.3" y="478.0" text-anchor="middle" transform="rotate(-3 492.3 478.0)">嘉陵江 JIALING</text>
+  <text class="river" x="720.1" y="829.0" text-anchor="middle" transform="rotate(2 720.1 829.0)">长江 YANGTZE</text>
+  <path class="zone z-core" d="M 1035.1,544.8 L 1189.2,540.1 L 1195.9,630.2 L 1028.4,633.3 Z" opacity="0.42"/>
+  <path class="zone z-mega" d="M 1182.5,436.1 L 1283.0,431.4 L 1276.3,529.3 L 1175.8,524.6 Z" opacity="0.55"/>
+  <path class="zone z-cliff" d="M 1102.1,482.7 L 1155.7,474.9 L 1169.1,521.5 L 1111.4,527.7 Z" opacity="0.55"/>
+  <path class="zone z-old" d="M 1084.6,642.7 L 1057.8,580.5 L 1209.3,572.8 L 1222.7,650.4 L 1111.4,667.5 Z" opacity="0.38"/>
+  <path class="zone z-station" d="M 532.5,627.1 L 599.5,617.8 L 606.2,676.8 L 539.2,684.6 Z" opacity="0.6"/>
+  <path class="zone park" d="M 489.6,664.4 L 519.1,611.6 L 838.0,580.5 L 870.2,627.1 L 843.4,704.8 L 543.2,735.8 Z" opacity="0.8"/>
+  <path class="zone park" d="M 921.1,583.6 L 1001.5,565.0 L 1014.9,599.2 L 931.9,617.8 Z" opacity="0.5"/>
+  <path class="zone z-mega" d="M 1189.2,347.5 L 1285.7,332.0 L 1299.1,409.7 L 1197.2,419.0 Z" opacity="0.25"/>
+  <text class="label-en" x="1240.1" y="518.4" text-anchor="middle" fill="#c8b48a">朝天门 · 来福士 MEGABLOCK</text>
+  <text class="label-en" x="1095.4" y="667.5" text-anchor="middle" fill="#c8b48a">旧城 OLD GRAIN</text>
+  <text class="label-en" x="726.8" y="611.6" text-anchor="middle" fill="#c8b48a">鹅岭—枇杷山 绿脊 GREEN RIDGE</text>
+  <line class="bridge" x1="1122.2" y1="490.4" x2="1132.9" y2="420.5"/>
+  <line class="bridge" x1="1262.9" y1="568.1" x2="1329.9" y2="653.5"/>
+  <circle cx="1122.2" cy="490.4" r="3.6" fill="#ffb84d"/>
+  <circle cx="1262.9" cy="568.1" r="3.6" fill="#ffb84d"/>
+  <path class="mono" d="M 1095.4,606.9 L 988.1,622.5 L 880.9,617.8 L 760.3,638.0 L 653.1,661.3 L 563.3,653.5 L 452.1,669.1"/>
+  <text class="label-en" x="867.5" y="614.9" text-anchor="middle" fill="#a3adff">LINE 2 MONORAIL</text>
+  <path class="sight" d="M 1055.2,832.1 L 1135.6,537.0"/>
+  <text class="label-sm" x="1049" y="852" text-anchor="end">S1 南滨路 → 崖壁 Nanbin wall view</text>
+  <path class="sight" d="M 1232.1,474.9 L 1325.9,425.2"/>
+  <text class="label-sm" x="1246" y="469" text-anchor="start">S2 两江交汇 confluence</text>
+  <path class="sight" d="M 1138.2,509.1 L 1124.8,440.7"/>
+  <text class="label-sm" x="1128" y="499" text-anchor="end">S3 terrace → deck</text>
+  <path class="sight" d="M 1028.4,583.6 L 1178.5,574.3"/>
+  <text class="label-sm" x="1014" y="578" text-anchor="end">S4</text>
+  <path class="sight" d="M 543.2,676.8 L 567.3,652.0"/>
+  <path class="sight" d="M 535.2,711.0 L 1119.5,555.7"/>
+  <text class="label-sm" x="549" y="755" text-anchor="start">S6 鹅岭岭线 ridge overview</text>
+  <path class="choke" d="M 1124.8,502.70000000000005 L 1135.8,513.7 L 1124.8,524.7 L 1113.8,513.7 Z"/>
+  <path class="choke" d="M 1207.9,595.9 L 1218.9,606.9 L 1207.9,617.9 L 1196.9,606.9 Z"/>
+  <path class="choke" d="M 1094.0,513.6 L 1105.0,524.6 L 1094.0,535.6 L 1083.0,524.6 Z"/>
+  <circle class="dot" cx="1100.3" cy="581.9" r="4"/>
+  <text class="label" x="1086" y="572" text-anchor="end">解放碑 Jiefangbei</text>
+  <circle class="dot" cx="1126.2" cy="504.9" r="4"/>
+  <text class="label" x="1114" y="497" text-anchor="end">洪崖洞 Hongyadong</text>
+  <circle class="dot" cx="1223.2" cy="474.7" r="4"/>
+  <text class="label" x="1233" y="461" text-anchor="start">朝天门 Chaotianmen</text>
+  <circle class="dot" cx="1232.1" cy="465.6" r="3"/>
+  <circle class="dot" cx="563.4" cy="653.8" r="4"/>
+  <text class="label" x="551" y="648" text-anchor="end">李子坝 Liziba</text>
+  <circle class="dot" cx="533.0" cy="700.1" r="4"/>
+  <text class="label-sm" x="527" y="718" text-anchor="end">鹅岭 Eling 394 m</text>
+  <circle class="dot" cx="837.5" cy="631.5" r="4"/>
+  <text class="label-sm" x="846" y="648" text-anchor="start">枇杷山 Pipa Shan 340 m</text>
+  <circle class="dot" cx="1040.3" cy="709.6" r="4"/>
+  <text class="label-sm" x="1052" y="732" text-anchor="start">十八梯 Shibati</text>
+  <circle class="dot" cx="1208.2" cy="606.5" r="4"/>
+  <text class="label-sm" x="1222" y="646" text-anchor="start">白象居 Baixiangju</text>
+  <circle class="dot" cx="1160.4" cy="543.9" r="4"/>
+  <text class="label-sm" x="1152" y="538" text-anchor="end">罗汉寺</text>
+  <circle class="dot" cx="1238.9" cy="555.5" r="4"/>
+  <text class="label-sm" x="1251" y="576" text-anchor="start">湖广会馆</text>
+  <circle class="dot" cx="1249.2" cy="613.1" r="4"/>
+  <text class="label-sm" x="1237" y="661" text-anchor="end">长江索道</text>
+  <circle class="dot" cx="1229.4" cy="397.2" r="4"/>
+  <text class="label-sm" x="1239" y="393" text-anchor="start">江北嘴 Jiangbeizui</text>
+  <text class="label-sm" x="1132" y="432" text-anchor="end">千厮门大桥</text>
+  <text class="label-sm" x="1308" y="658" text-anchor="end">东水门大桥</text>
+  <text class="label-sm" x="1242" y="480" text-anchor="start">来福士 RAFFLES 250/350 m</text>
+  <text class="ttl" x="50" y="72">Chongqing · Yuzhong peninsula massing</text>
+  <text class="sub" x="50" y="94">Schematic district / sightline map for the GTCSA Chongqing CBD map — generalised, not survey geometry. 1 km ≈ 140 px.</text>
+  <g transform="translate(50,118)">
+    <rect class="panel" x="-14" y="-24" width="360" height="146" rx="4"/>
+    <text class="p-h" x="0" y="-6">SYMBOLS</text>
+    <line x1="0" y1="12" x2="26" y2="12" class="bridge"/>
+    <text class="p-t" x="34" y="16">bridge deck (road + Line 6)</text>
+    <line x1="0" y1="34" x2="26" y2="34" class="mono"/>
+    <text class="p-t" x="34" y="38">monorail Line 2 alignment</text>
+    <path class="sight" d="M 0,56 L 26,56"/>
+    <text class="p-t" x="34" y="60">signature sightline S1–S6</text>
+    <path class="choke" d="M 13,74 L 21,82 L 13,90 L 5,82 Z"/>
+    <text class="p-t" x="34" y="86">vertical chokepoint</text>
+    <circle class="dot" cx="13" cy="106" r="4"/>
+    <text class="p-t" x="34" y="110">landmark anchor</text>
+  </g>
+  <g transform="translate(1201,952)">
+    <line x1="0" y1="0" x2="139" y2="0" stroke="#cfd8dd" stroke-width="2"/>
+    <line x1="0" y1="-5" x2="0" y2="5" stroke="#cfd8dd" stroke-width="2"/>
+    <line x1="69" y1="-4" x2="69" y2="4" stroke="#cfd8dd" stroke-width="2"/>
+    <line x1="139" y1="-5" x2="139" y2="5" stroke="#cfd8dd" stroke-width="2"/>
+    <text class="p-t" x="0" y="18">0</text>
+    <text class="p-t" x="55" y="18">500 m</text>
+    <text class="p-t" x="125" y="18">1 km</text>
+  </g>
+  <g transform="translate(1330,120)">
+    <path d="M 0,-24 L 8,9 L 0,3 L -8,9 Z" fill="#cfd8dd"/>
+    <text class="p-t" x="0" y="26" text-anchor="middle">N</text>
+  </g>
+  <text class="foot" x="50" y="975">Landmark anchors and bridge positions resolved from OpenStreetMap on 2026-12-18 (© OpenStreetMap contributors, ODbL 1.0). Coastline generalised by GTCSA - see samples/terrain hillshade for the DEM-true shape. District extents are design zones, not administrative boundaries.</text>
+</svg>
