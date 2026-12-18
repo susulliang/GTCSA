@@ -1,0 +1,206 @@
+{
+ "format": "gtcsa.chongqing_coverage/1",
+ "generated_by": "map_sources/chongqing/geo/scripts/normalize_chongqing.py (v1)",
+ "generated_utc": "2026-12-18T03:06:46Z",
+ "aoi": {
+  "subareas": [
+   {
+    "key": "yuzhong_core",
+    "label": "Yuzhong core — Jiefangbei, Hongyadong, Chaotianmen, Xiaoshizi",
+    "bbox": [
+     29.552,
+     106.565,
+     29.57,
+     106.591
+    ]
+   },
+   {
+    "key": "yuzhong_west",
+    "label": "Yuzhong west — Liziba, Eling, Caiyuanba (monorail line 2 corridor)",
+    "bbox": [
+     29.548,
+     106.538,
+     29.572,
+     106.57
+    ]
+   },
+   {
+    "key": "jiangbeizui",
+    "label": "Jiangbeizui — Jiangbei mouth, Grand Theatre, Beibin",
+    "bbox": [
+     29.568,
+     106.56,
+     29.594,
+     106.592
+    ]
+   },
+   {
+    "key": "danzishi",
+    "label": "Danzishi — Nan'an east bank, Longmenhao, Nanbin",
+    "bbox": [
+     29.555,
+     106.582,
+     29.58,
+     106.612
+    ]
+   }
+  ],
+  "bbox_wgs84": {
+   "south": 29.548,
+   "west": 106.538,
+   "north": 29.594,
+   "east": 106.612
+  },
+  "size_km": {
+   "width": 7.17,
+   "depth": 5.1
+  }
+ },
+ "counts": {
+  "chunks": 2089,
+  "nodes": 5324,
+  "lanes": 10875,
+  "intersections": 1707,
+  "signalised_intersections": 17,
+  "parked_spawns": 41,
+  "buildings": 4805,
+  "named_streets": 283,
+  "water_bodies": 7,
+  "landuse_areas": 411,
+  "landmarks": 41,
+  "transit_line_ways": 121,
+  "transit_stations": 58,
+  "district_boundaries": 24
+ },
+ "coverage": {
+  "buildings": {
+   "total": 4805,
+   "height_tagged": 80,
+   "levels_tagged": 784,
+   "estimated": 3941,
+   "share_with_observed_height": 0.18,
+   "share_height_tag_only": 0.017,
+   "named": 454,
+   "footprint_area_m2": 4076654.1,
+   "footprint_area_with_observed_height_m2": 730106.4,
+   "footprint_share_with_observed_height": 0.179,
+   "by_archetype": {
+    "mid_rise_residential": 3930,
+    "alley_shophouse": 510,
+    "glass_curtain_wall_tower": 135,
+    "neon_cyber_arcade": 120,
+    "colonial_bank_colonnade": 60,
+    "elevated_flyover_pylon": 28,
+    "steel_glass_footbridge": 16,
+    "tong_lau_shophouse": 4,
+    "waterfront_warehouse": 2
+   },
+   "by_district": {
+    "yuzhong_west": 2041,
+    "jiefangbei": 1384,
+    "south_bank": 783,
+    "jiangbeizui": 363,
+    "danzishi": 234
+   }
+  },
+  "roads": {
+   "highway_ways": 3547,
+   "walk_only_ways": 1347,
+   "kilometres_by_class": {
+    "elevated_flyover": 59.22,
+    "side_street": 191.51,
+    "steep_alley": 143.88,
+    "urban_main": 84.23,
+    "waterfront_highway": 21.75
+   },
+   "lanes_by_class": {
+    "elevated_flyover": 445,
+    "side_street": 4023,
+    "steep_alley": 4556,
+    "urban_main": 1422,
+    "waterfront_highway": 308
+   },
+   "oneway_share": 0.383,
+   "lanes_tagged_share": 0.14,
+   "width_tagged_share": 0.001,
+   "maxspeed_tagged_share": 0.014,
+   "named_share": 0.287,
+   "bridge_ways": 368,
+   "tunnel_ways": 211,
+   "total_lane_length_km": 1001.19
+  },
+  "chunks": {
+   "total": 2089,
+   "with_lanes": 1426,
+   "with_buildings": 658,
+   "water_dominated": 393,
+   "covered_area_km2": 34.23,
+   "water_area_km2": 5.92,
+   "land_area_km2": 28.31
+  },
+  "transit": {
+   "monorail_ways": 19,
+   "subway_ways": 102,
+   "stations": 58
+  }
+ },
+ "gaps": [
+  "curated landmark liziba_station (李子坝站) has no OSM element with a matching name within 800 m; position is the authored reference point",
+  "curated landmark danzishi_old_street (弹子石老街) has no OSM element with a matching name within 800 m; position is the authored reference point",
+  "curated landmark eling_park (鹅岭公园) has no OSM element with a matching name within 800 m; position is the authored reference point",
+  "3941 of 4805 buildings (82.0%) have neither a height nor a building:levels tag; their height_m is a per-district median estimate flagged height_source=district_median_estimate",
+  "carriageway width is tagged on only 0.1% of highway ways; the rest uses lanes x 3.25 m or the class default",
+  "terrain is a 30 m Copernicus DSM: it includes canopy and rooftops, so street height uses the 25th percentile of a 25 m ring; cliff faces and embankments are aliased at 30 m and need authored terraces",
+  "lane geometry keeps the OSM centreline; a dual carriageway split across two ways becomes two one-way lanes, and parallel-lane adjacency links are not modelled (one lane per direction)"
+ ],
+ "files": {
+  "metamap": {
+   "path": "normalized/chongqing_metamap.json",
+   "bytes": 11561499,
+   "sha256": "982e33f534a81df8f965ff04b77136b7734d0befa88baeb3acea64f3ef5ef25f"
+  },
+  "building_lots": {
+   "path": "normalized/chongqing_building_lots.json",
+   "bytes": 4292516,
+   "sha256": "485bf04c837d1d1e9dfc188cd057ae11c4818ae351ff4ea8a932ac4f135bf853"
+  },
+  "water_landuse": {
+   "path": "normalized/chongqing_water_landuse.json",
+   "bytes": 462928,
+   "sha256": "823e3be4d752df8bb1e9dcb31ea42b8e4063e36d8df42d400868c1c54770f0e1"
+  },
+  "landmarks": {
+   "path": "normalized/chongqing_landmarks.json",
+   "bytes": 12048,
+   "sha256": "fef97be75258a1eabeb214095d9104f839dbd8fd05af177ca40ddb191420ac43"
+  },
+  "transit": {
+   "path": "normalized/chongqing_transit.json",
+   "bytes": 153723,
+   "sha256": "16bd717734fc024516eb6da62d7b2cda057c73784cfc3c751db4d045b0cdebbc"
+  },
+  "boundary": {
+   "path": "normalized/chongqing_boundary.json",
+   "bytes": 81467,
+   "sha256": "702d92258f0590832fe10f839b9327dc60e4f4af97c2ce6fca926691ca613914"
+  },
+  "elevation": {
+   "path": "normalized/chongqing_elevation.json",
+   "bytes": 206017,
+   "sha256": "4c11fb19b966ff3dd90ee90c75f957beebb48a9435a60d1c7053b550bf2e221d"
+  }
+ },
+ "inputs": {
+  "osm_aoi_pbf": "raw/chongqing_aoi.osm.pbf",
+  "osm_areas": "raw/chongqing_areas.json.gz",
+  "encoder": "pyosmium + shapely + numpy + rasterio",
+  "scan": {
+   "nodes_scanned": 56613,
+   "ways_scanned": 6988,
+   "highways": 3638,
+   "buildings": 2380,
+   "railways": 235,
+   "poi_nodes": 467
+  }
+ }
+}

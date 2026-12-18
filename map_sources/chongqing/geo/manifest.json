@@ -1,0 +1,180 @@
+{
+ "format": "gtcsa.chongqing_geo_manifest/1",
+ "generated_by": "map_sources/chongqing/geo/scripts/normalize_chongqing.py (v1)",
+ "generated_utc": "2026-12-18T03:06:46Z",
+ "crs": {
+  "horizontal": "local ENU metres (x east, z south) from EPSG:4326",
+  "lon0": 106.575,
+  "lat0": 29.571,
+  "vertical": "metres above the EGM2008 geoid (Copernicus DEM)",
+  "chunk_size_m": 128.0
+ },
+ "aoi": {
+  "subareas": [
+   {
+    "key": "yuzhong_core",
+    "label": "Yuzhong core — Jiefangbei, Hongyadong, Chaotianmen, Xiaoshizi",
+    "bbox": [
+     29.552,
+     106.565,
+     29.57,
+     106.591
+    ]
+   },
+   {
+    "key": "yuzhong_west",
+    "label": "Yuzhong west — Liziba, Eling, Caiyuanba (monorail line 2 corridor)",
+    "bbox": [
+     29.548,
+     106.538,
+     29.572,
+     106.57
+    ]
+   },
+   {
+    "key": "jiangbeizui",
+    "label": "Jiangbeizui — Jiangbei mouth, Grand Theatre, Beibin",
+    "bbox": [
+     29.568,
+     106.56,
+     29.594,
+     106.592
+    ]
+   },
+   {
+    "key": "danzishi",
+    "label": "Danzishi — Nan'an east bank, Longmenhao, Nanbin",
+    "bbox": [
+     29.555,
+     106.582,
+     29.58,
+     106.612
+    ]
+   }
+  ],
+  "bbox_wgs84": {
+   "south": 29.548,
+   "west": 106.538,
+   "north": 29.594,
+   "east": 106.612
+  },
+  "size_km": {
+   "width": 7.17,
+   "depth": 5.1
+  }
+ },
+ "datasets": [
+  {
+   "id": "osm_chongqing",
+   "title": "OpenStreetMap — Chongqing municipality extract",
+   "layers": [
+    "roads",
+    "buildings",
+    "water",
+    "landuse",
+    "poi",
+    "rail",
+    "boundaries"
+   ],
+   "source_url": "https://download.openstreetmap.fr/extracts/asia/china/chongqing-latest.osm.pbf",
+   "source_sha256": "ac1de0d1ce3bc14cef36e36657222c0c55b5d9dacd85862d77ec219fb991f1ee",
+   "source_bytes": 34609027,
+   "license": "ODbL-1.0",
+   "license_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+   "attribution": "© OpenStreetMap contributors",
+   "attribution_url": "https://www.openstreetmap.org/copyright",
+   "redistribution": "permitted; derivative databases must remain ODbL (share-alike)",
+   "files": [
+    "raw/chongqing_aoi.osm.pbf",
+    "raw/chongqing_areas.json.gz",
+    "normalized/chongqing_metamap.json",
+    "normalized/chongqing_building_lots.json",
+    "normalized/chongqing_water_landuse.json",
+    "normalized/chongqing_landmarks.json",
+    "normalized/chongqing_transit.json",
+    "normalized/chongqing_boundary.json"
+   ]
+  },
+  {
+   "id": "copernicus_dem_glo30",
+   "title": "Copernicus DEM GLO-30 (1 arc-second DSM)",
+   "layers": [
+    "elevation"
+   ],
+   "source_url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N29_00_E106_00_DEM/Copernicus_DSM_COG_10_N29_00_E106_00_DEM.tif",
+   "source_crop_sha256": "05f2e71c54374c30f7bed542567b1c8a9cc667945948838a5f7fcba9aeb78699",
+   "license": "Copernicus DEM Instrument",
+   "license_url": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+   "attribution": "© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved",
+   "redistribution": "permitted, including derived products, with the notice above",
+   "files": [
+    "raw/dem/chongqing_aoi_copernicus_glo30_window.tif",
+    "normalized/chongqing_elevation.json"
+   ]
+  },
+  {
+   "id": "gtcsa_authored",
+   "title": "GTCSA-authored enrichment (projection, district mapping, landmark reference points)",
+   "license": "same as the repository",
+   "attribution": "GTCSA project",
+   "redistribution": "internal to the project",
+   "files": [
+    "normalized/coverage_stats.json",
+    "manifest.json"
+   ]
+  }
+ ],
+ "files": {
+  "metamap": {
+   "path": "normalized/chongqing_metamap.json",
+   "bytes": 11561499,
+   "sha256": "982e33f534a81df8f965ff04b77136b7734d0befa88baeb3acea64f3ef5ef25f"
+  },
+  "building_lots": {
+   "path": "normalized/chongqing_building_lots.json",
+   "bytes": 4292516,
+   "sha256": "485bf04c837d1d1e9dfc188cd057ae11c4818ae351ff4ea8a932ac4f135bf853"
+  },
+  "water_landuse": {
+   "path": "normalized/chongqing_water_landuse.json",
+   "bytes": 462928,
+   "sha256": "823e3be4d752df8bb1e9dcb31ea42b8e4063e36d8df42d400868c1c54770f0e1"
+  },
+  "landmarks": {
+   "path": "normalized/chongqing_landmarks.json",
+   "bytes": 12048,
+   "sha256": "fef97be75258a1eabeb214095d9104f839dbd8fd05af177ca40ddb191420ac43"
+  },
+  "transit": {
+   "path": "normalized/chongqing_transit.json",
+   "bytes": 153723,
+   "sha256": "16bd717734fc024516eb6da62d7b2cda057c73784cfc3c751db4d045b0cdebbc"
+  },
+  "boundary": {
+   "path": "normalized/chongqing_boundary.json",
+   "bytes": 81467,
+   "sha256": "702d92258f0590832fe10f839b9327dc60e4f4af97c2ce6fca926691ca613914"
+  },
+  "elevation": {
+   "path": "normalized/chongqing_elevation.json",
+   "bytes": 206017,
+   "sha256": "4c11fb19b966ff3dd90ee90c75f957beebb48a9435a60d1c7053b550bf2e221d"
+  }
+ },
+ "counts": {
+  "chunks": 2089,
+  "nodes": 5324,
+  "lanes": 10875,
+  "intersections": 1707,
+  "signalised_intersections": 17,
+  "parked_spawns": 41,
+  "buildings": 4805,
+  "named_streets": 283,
+  "water_bodies": 7,
+  "landuse_areas": 411,
+  "landmarks": 41,
+  "transit_line_ways": 121,
+  "transit_stations": 58,
+  "district_boundaries": 24
+ }
+}

@@ -1,0 +1,14 @@
+# Python dependencies of the Chongqing geo pipeline (map_sources/chongqing/geo/scripts).
+#
+# Install through the mainland mirror that the host already configures
+# (PIP_INDEX_URL), e.g.
+#
+#   python3 -m venv .venv && . .venv/bin/activate
+#   pip install -r requirements.txt
+#
+# Nothing here is needed to build or run the game: the pipeline only produces
+# the committed JSON under ../normalized/.
+pyosmium>=4.0        # OSM PBF reader/writer + area assembler
+shapely>=2.0         # AOI union, clipping, simplification
+numpy>=1.26          # DEM resampling and per-chunk terrain statistics
+rasterio>=1.4        # Cloud-Optimised GeoTIFF window reads (/vsicurl)

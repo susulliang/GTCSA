@@ -1,0 +1,35 @@
+{
+ "dataset": "Copernicus DEM GLO-30",
+ "tile": "Copernicus_DSM_COG_10_N29_00_E106_00_DEM",
+ "tile_url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N29_00_E106_00_DEM/Copernicus_DSM_COG_10_N29_00_E106_00_DEM.tif",
+ "licence": {
+  "name": "Copernicus DEM GLO-30",
+  "licence": "Copernicus DEM Instrument (free, open, attribution required)",
+  "copyright": "\u00a9 DLR e.V. 2010-2014 and \u00a9 Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved",
+  "redistribution": "permitted with attribution; derived products must carry the notice above"
+ },
+ "aoi_bbox_wgs84": {
+  "south": 29.548,
+  "west": 106.538,
+  "north": 29.594,
+  "east": 106.612
+ },
+ "crop": "raw/dem/chongqing_aoi_copernicus_glo30_window.tif",
+ "crop_sha256": "05f2e71c54374c30f7bed542567b1c8a9cc667945948838a5f7fcba9aeb78699",
+ "crop_bytes": 125651,
+ "window_px": [
+  266,
+  166
+ ],
+ "bounds": [
+  106.538,
+  29.54788888888889,
+  106.61188888888888,
+  29.594
+ ],
+ "min_m": 164.50521850585938,
+ "max_m": 578.9096069335938,
+ "mean_m": 259.23272705078125,
+ "crs": "EPSG:4326",
+ "fetched_utc": "2026-12-18T03:02:40Z"
+}

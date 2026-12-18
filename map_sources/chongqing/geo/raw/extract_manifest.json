@@ -1,0 +1,93 @@
+{
+ "generated_by": "scripts/extract_aoi.py",
+ "generated_utc": "2026-12-18T03:06:46Z",
+ "aoi": {
+  "subareas": [
+   {
+    "key": "yuzhong_core",
+    "label": "Yuzhong core \u2014 Jiefangbei, Hongyadong, Chaotianmen, Xiaoshizi",
+    "bbox": [
+     29.552,
+     106.565,
+     29.57,
+     106.591
+    ]
+   },
+   {
+    "key": "yuzhong_west",
+    "label": "Yuzhong west \u2014 Liziba, Eling, Caiyuanba (monorail line 2 corridor)",
+    "bbox": [
+     29.548,
+     106.538,
+     29.572,
+     106.57
+    ]
+   },
+   {
+    "key": "jiangbeizui",
+    "label": "Jiangbeizui \u2014 Jiangbei mouth, Grand Theatre, Beibin",
+    "bbox": [
+     29.568,
+     106.56,
+     29.594,
+     106.592
+    ]
+   },
+   {
+    "key": "danzishi",
+    "label": "Danzishi \u2014 Nan'an east bank, Longmenhao, Nanbin",
+    "bbox": [
+     29.555,
+     106.582,
+     29.58,
+     106.612
+    ]
+   }
+  ],
+  "bbox_wgs84": {
+   "south": 29.548,
+   "west": 106.538,
+   "north": 29.594,
+   "east": 106.612
+  },
+  "edge_buffer_m": 60.0
+ },
+ "source": {
+  "file": "chongqing-latest.osm.pbf",
+  "bytes": 34609027,
+  "sha256": "ac1de0d1ce3bc14cef36e36657222c0c55b5d9dacd85862d77ec219fb991f1ee",
+  "license": "ODbL-1.0",
+  "copyright": "\u00a9 OpenStreetMap contributors"
+ },
+ "outputs": {
+  "chongqing_aoi.osm.pbf": {
+   "bytes": 417793,
+   "sha256": "149e04926986cf3500868e2091630f0e2360d1c1b87583c5ce1e9fed85cd3cab"
+  },
+  "chongqing_areas.json.gz": {
+   "bytes": 338588,
+   "sha256": "2e1470a51603c116c7cd344f5584e77edf5c744d5d875d0f4f19ce4004eebe47"
+  }
+ },
+ "census": {
+  "nodes_seen": 5604942,
+  "ways_seen": 272730,
+  "relations_seen": 7898,
+  "areas_seen": 77061,
+  "nodes_kept": 1740,
+  "ways_kept": 6988,
+  "relations_kept": 51,
+  "areas_kept": 2939,
+  "buildings": 2380,
+  "highways": 3638,
+  "railways": 235,
+  "water_areas": 8,
+  "boundary_areas": 24,
+  "landuse_areas": 436,
+  "multipolygon_buildings": 2427,
+  "parking_areas": 44,
+  "nodes_written": 56613,
+  "ways_written": 6988,
+  "relations_written": 51
+ }
+}
