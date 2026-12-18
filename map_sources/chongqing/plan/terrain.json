@@ -1,0 +1,89 @@
+{
+ "doc": "city_terrain",
+ "schema_version": 1,
+ "city": "chongqing",
+ "map_id": "chongqing_cbd",
+ "datum": "mean sea level (Chongqing local datum)",
+ "vertical_units": "metres",
+ "range_m": [
+  160.0,
+  275.0
+ ],
+ "sampling": {
+  "source": "geo/dem.json",
+  "method": "bilinear",
+  "field": "support_level_m",
+  "note": "the builder samples the DEM at every lot centre; the compiled document publishes that value per lot"
+ },
+ "slope_classes": [
+  {
+   "id": "flat",
+   "max_grade": 0.04,
+   "note": "river terraces and the quay"
+  },
+  {
+   "id": "gentle",
+   "max_grade": 0.1,
+   "note": "Jiangbeizui and the wharf approach"
+  },
+  {
+   "id": "steep",
+   "max_grade": 0.25,
+   "note": "the Jiefangbei and Danzishi ridge streets"
+  },
+  {
+   "id": "cliff",
+   "max_grade": null,
+   "note": "the cut banks above both rivers"
+  }
+ ],
+ "water_levels_m": {
+  "jialing": 168.0,
+  "yangtze": 165.0
+ },
+ "districts": [
+  {
+   "district": "jiangbeizui",
+   "base_m": 205.0,
+   "range_m": [
+    175.0,
+    235.0
+   ],
+   "dominant_slope": "gentle"
+  },
+  {
+   "district": "jiefangbei",
+   "base_m": 240.0,
+   "range_m": [
+    212.0,
+    258.0
+   ],
+   "dominant_slope": "steep"
+  },
+  {
+   "district": "danzishi",
+   "base_m": 215.0,
+   "range_m": [
+    185.0,
+    235.0
+   ],
+   "dominant_slope": "steep"
+  },
+  {
+   "district": "chaotianmen",
+   "base_m": 190.0,
+   "range_m": [
+    172.0,
+    226.0
+   ],
+   "dominant_slope": "gentle"
+  }
+ ],
+ "elevation_loss": {
+  "id": "ELEV",
+  "register_ref": "schema.json#lot_contract.loss_register",
+  "effect": "LotSpec carries no support level, so a Chongqing parcel compiled through it starts at y = 0 and floats 160-270 m below its terrain.",
+  "mitigation": "the plan and the compiled document keep support_level_m per lot until LotSpec grows the field; the ground stitch must read it rather than assuming y = 0"
+ },
+ "note": "the DEM is a 13 x 9 vertex grid at 64 m over the 768 x 512 m frame; district ranges bracket the buildable land, not the river cut banks"
+}

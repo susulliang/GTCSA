@@ -66,12 +66,16 @@ import subprocess
 import sys
 from pathlib import Path
 
+import city_pipeline
 import hk_editor_overrides
 
 ROOT = Path(__file__).resolve().parent.parent
-METAMAP = ROOT / "assets" / "maps" / "hk_downtown" / "metamap.json"
-GEOGRAPHY = ROOT / "crates" / "GTCSA" / "src" / "city_chunks" / "geography.rs"
-OUTPUT = ROOT / "assets" / "maps" / "hk_downtown" / "building_lots.json"
+#: The HK profile resolves to exactly the committed HK paths this generator has
+#: always used; ``--city`` below only lets tooling state that explicitly.
+PROFILE = city_pipeline.HK
+METAMAP = PROFILE.metamap
+GEOGRAPHY = PROFILE.geography_rs
+OUTPUT = PROFILE.building_lots
 FACADES = ROOT / "assets" / "textures" / "hk_facades"
 MANIFEST = FACADES / "facades_manifest.json"
 ATLAS = FACADES / "atlas" / "albedo.jpg"
@@ -1260,6 +1264,7 @@ def rebuild_atlas() -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    city_pipeline.add_city_argument(parser, default=PROFILE.id)
     parser.add_argument("--check", action="store_true", help="validate the committed document")
     parser.add_argument("--atlas", action="store_true", help="rebuild the 4x4 facade atlas")
     parser.add_argument(
@@ -1277,6 +1282,12 @@ def main() -> int:
         "(used by the editor/QA determinism tests)",
     )
     args = parser.parse_args()
+
+    if args.city != PROFILE.id:
+        parser.error(
+            f"{Path(__file__).name} owns the {PROFILE.id!r} profile; "
+            f"run tools/build_city_plan.py --city {args.city} for another city"
+        )
 
     if args.atlas:
         rebuild_atlas()

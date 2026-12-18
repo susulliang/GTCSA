@@ -1,0 +1,212 @@
+{
+ "doc": "geo_import",
+ "layer": "roads",
+ "schema_version": 1,
+ "crs": "EPSG:4326",
+ "provenance": {
+  "source": "synthetic_sample",
+  "source_url": "",
+  "license": "synthetic (generated for the GTCSA repository, no external dataset)",
+  "attribution": "GTCSA city-content pipeline scaffold",
+  "redistribution": "internal_only",
+  "extracted_utc": "2026-12-18",
+  "envelope": {
+   "south": 29.552868,
+   "west": 106.5775,
+   "north": 29.5595,
+   "east": 106.587431
+  },
+  "replacement": "replace with an OSM extract (ODbL-1.0, (c) OpenStreetMap contributors) through tools/geo_import.py before the map is promoted into assets/"
+ },
+ "features": [
+  {
+   "id": "cq028:road:jiangbeizui_main",
+   "name": "Jiangbeizui Main Street",
+   "class": "primary",
+   "points": [
+    [
+     106.5787479,
+     29.5579753
+    ],
+    [
+     106.5861834,
+     29.5579753
+    ]
+   ],
+   "width_m": 14.0,
+   "lanes": 4,
+   "oneway": false,
+   "bridge": false,
+   "tunnel": false,
+   "surface": "asphalt"
+  },
+  {
+   "id": "cq028:road:jialing_bridge",
+   "name": "Jialing Bridge",
+   "class": "trunk",
+   "points": [
+    [
+     106.5815982,
+     29.5584095
+    ],
+    [
+     106.5815982,
+     29.557143
+    ]
+   ],
+   "width_m": 20.0,
+   "lanes": 6,
+   "oneway": false,
+   "bridge": true,
+   "tunnel": false,
+   "surface": "asphalt"
+  },
+  {
+   "id": "cq028:road:minzu",
+   "name": "Minzu Road",
+   "class": "primary",
+   "points": [
+    [
+     106.5803589,
+     29.557143
+    ],
+    [
+     106.5803589,
+     29.5545195
+    ]
+   ],
+   "width_m": 12.0,
+   "lanes": 4,
+   "oneway": false,
+   "bridge": false,
+   "tunnel": false,
+   "surface": "asphalt"
+  },
+  {
+   "id": "cq028:road:jiefangbei_north",
+   "name": "Jiefangbei North Street",
+   "class": "secondary",
+   "points": [
+    [
+     106.5787479,
+     29.557143
+    ],
+    [
+     106.5822178,
+     29.557143
+    ]
+   ],
+   "width_m": 10.0,
+   "lanes": 2,
+   "oneway": false,
+   "bridge": false,
+   "tunnel": false,
+   "surface": "asphalt"
+  },
+  {
+   "id": "cq028:road:jiefangbei_south",
+   "name": "Jiefangbei South Street",
+   "class": "secondary",
+   "points": [
+    [
+     106.5787479,
+     29.5551347
+    ],
+    [
+     106.5822178,
+     29.5551347
+    ]
+   ],
+   "width_m": 10.0,
+   "lanes": 2,
+   "oneway": false,
+   "bridge": false,
+   "tunnel": false,
+   "surface": "asphalt"
+  },
+  {
+   "id": "cq028:road:danzishi_main",
+   "name": "Danzishi Main Street",
+   "class": "secondary",
+   "points": [
+    [
+     106.5840767,
+     29.557143
+    ],
+    [
+     106.5840767,
+     29.55461
+    ]
+   ],
+   "width_m": 10.0,
+   "lanes": 2,
+   "oneway": false,
+   "bridge": false,
+   "tunnel": false,
+   "surface": "asphalt"
+  },
+  {
+   "id": "cq028:road:danzishi_east",
+   "name": "Danzishi East Lane",
+   "class": "residential",
+   "points": [
+    [
+     106.585729,
+     29.557143
+    ],
+    [
+     106.585729,
+     29.55461
+    ]
+   ],
+   "width_m": 7.0,
+   "lanes": 2,
+   "oneway": false,
+   "bridge": false,
+   "tunnel": false,
+   "surface": "asphalt"
+  },
+  {
+   "id": "cq028:road:chaotianmen_quay",
+   "name": "Chaotianmen Quay Road",
+   "class": "tertiary",
+   "points": [
+    [
+     106.5787479,
+     29.55461
+    ],
+    [
+     106.5861834,
+     29.55461
+    ]
+   ],
+   "width_m": 9.0,
+   "lanes": 2,
+   "oneway": false,
+   "bridge": false,
+   "tunnel": false,
+   "surface": "asphalt"
+  },
+  {
+   "id": "cq028:road:riverside_promenade",
+   "name": "Yangtze Riverside Promenade",
+   "class": "footway",
+   "points": [
+    [
+     106.5787479,
+     29.5544834
+    ],
+    [
+     106.5861834,
+     29.5544834
+    ]
+   ],
+   "width_m": 4.0,
+   "lanes": 1,
+   "oneway": false,
+   "bridge": false,
+   "tunnel": false,
+   "surface": "paving"
+  }
+ ]
+}

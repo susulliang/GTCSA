@@ -1,0 +1,3066 @@
+{
+ "doc": "city_building_lots",
+ "schema_version": 1,
+ "city": "chongqing",
+ "map_id": "chongqing_cbd",
+ "generated_by": "tools/build_city_plan.py --city chongqing",
+ "source_plan": [
+  "map_sources/chongqing/plan/schema.json",
+  "map_sources/chongqing/plan/districts.json",
+  "map_sources/chongqing/plan/land_use.json",
+  "map_sources/chongqing/plan/terrain.json",
+  "map_sources/chongqing/plan/lots.json"
+ ],
+ "source_geo": "map_sources/chongqing/plan/geo/index.json",
+ "source_geography": "plan/schema.json#frame (no Rust envelope constants exist for this city yet)",
+ "chunk_size_m": 128.0,
+ "chunks_x": 6,
+ "chunks_z": 4,
+ "city_bounds": {
+  "min": [
+   0.0,
+   0.0
+  ],
+  "max": [
+   768.0,
+   512.0
+  ]
+ },
+ "projection": {
+  "crs": "EPSG:4326",
+  "origin": [
+   106.5785,
+   29.5585
+  ],
+  "units": "metres",
+  "x_axis": "+x east",
+  "z_axis": "+z south",
+  "x_formula": "x_m = (lon - origin_lon) * 111320 * cos(origin_lat)",
+  "z_formula": "z_m = (origin_lat - lat) * 110540",
+  "chunk_size_m": 128.0,
+  "chunks_x": 6,
+  "chunks_z": 4,
+  "bounds_m": {
+   "min": [
+    0.0,
+    0.0
+   ],
+   "max": [
+    768.0,
+    512.0
+   ]
+  },
+  "chunk_origin": "chunk (cx, cz) covers x [cx*128, cx*128+128], z [cz*128, cz*128+128]",
+  "note": "the frame is authored in local metres, exactly like the HK city envelope; the geo import is the only WGS84 layer and the loader projects it once"
+ },
+ "districts": [
+  {
+   "id": "jiangbeizui",
+   "label": "Jiangbeizui",
+   "chunks": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     4,
+     0
+    ],
+    [
+     5,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "jiefangbei",
+   "label": "Jiefangbei",
+   "chunks": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "danzishi",
+   "label": "Danzishi",
+   "chunks": [
+    [
+     3,
+     1
+    ],
+    [
+     4,
+     1
+    ],
+    [
+     5,
+     1
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     4,
+     2
+    ],
+    [
+     5,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "chaotianmen",
+   "label": "Chaotianmen",
+   "chunks": [
+    [
+     0,
+     3
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     3
+    ],
+    [
+     4,
+     3
+    ],
+    [
+     5,
+     3
+    ]
+   ]
+  }
+ ],
+ "counts": {
+  "chunks": 24,
+  "lots": 42,
+  "facilities": 3,
+  "authored_lots": 4,
+  "lots_with_frontage": 37,
+  "lots_with_doors": 37,
+  "archetypes": [
+   "brutalist_financial_tower",
+   "colonial_bank_colonnade",
+   "glass_curtain_wall_tower",
+   "mid_rise_residential",
+   "neon_cyber_arcade",
+   "tong_lau_shophouse",
+   "waterfront_warehouse"
+  ],
+  "archetypes_known": [
+   "alley_shophouse",
+   "brutalist_financial_tower",
+   "colonial_bank_colonnade",
+   "elevated_flyover_pylon",
+   "glass_curtain_wall_tower",
+   "mid_rise_residential",
+   "neon_cyber_arcade",
+   "steel_glass_footbridge",
+   "tong_lau_shophouse",
+   "waterfront_warehouse"
+  ],
+  "facility_kinds": [
+   "plaza",
+   "pocket_park"
+  ]
+ },
+ "lotspec_boundary": {
+  "authoritative": "crates/GTCSA/src/city_chunks/archetypes.rs#LotSpec",
+  "plan_lot_fields": [
+   "id",
+   "stable_id",
+   "chunk",
+   "kind",
+   "center",
+   "size",
+   "yaw_rad",
+   "floors",
+   "height_m",
+   "ownership",
+   "source",
+   "frontage_station_m"
+  ],
+  "lotspec_fields": [
+   "id",
+   "archetype",
+   "center",
+   "size",
+   "yaw_rad",
+   "floors",
+   "height_m"
+  ],
+  "plan_context_fields": [
+   "support_level_m",
+   "frontage",
+   "door_sockets"
+  ],
+  "dropped_by_lotspec": [
+   "stable_id",
+   "chunk",
+   "kind",
+   "ownership",
+   "source",
+   "frontage_station_m",
+   "support_level_m",
+   "frontage",
+   "door_sockets"
+  ],
+  "loss_register": [
+   {
+    "id": "L1",
+    "field": "frontage",
+    "reference": "docs/v0.2.7-architecture-audit.md L1",
+    "lost": "which footprint face is public, its street and its station",
+    "effect": "chunk_storefront_signs hard-codes FrontSide::PlusZ, so a Chongqing parcel whose street face is not +Z decorates a rear wall",
+    "needed_by": "frontage signs, canopies, doors and the HLOD detail ranking"
+   },
+   {
+    "id": "L2",
+    "field": "frontage.build_to_m",
+    "reference": "docs/v0.2.7-architecture-audit.md L2",
+    "lost": "the wall plane distance from the lane",
+    "effect": "paint_high draws a symmetric 1.1 m apron beyond every edge, so the mapped build-to line cannot be enforced",
+    "needed_by": "street wall continuity and the 70% build-to gate"
+   },
+   {
+    "id": "L3",
+    "field": "door_sockets",
+    "reference": "docs/v0.2.7-architecture-audit.md L3",
+    "lost": "door centre, width and clear height on the frontage",
+    "effect": "no generated building has a reachable entrance; facade decoration cannot place a portal",
+    "needed_by": "traversal, mission entrances and physics door voids"
+   },
+   {
+    "id": "ELEV",
+    "field": "support_level_m",
+    "reference": "docs/v0.2.7-architecture-audit.md (support level row) and massing_proto.rs build_recipe",
+    "lost": "the terrain height a parcel stands on",
+    "effect": "LotSpec massing starts at y = 0, which is right for flat Central and wrong for a Chongqing ridge that drops 80 m across one district",
+    "needed_by": "ground stitching, collision, stair and ramp landings, camera height"
+   }
+  ],
+  "note": "the plan keeps all four fields; the compiled document publishes both the PlanLot row and its Lotspec projection so the loss is visible instead of silent"
+ },
+ "density_contract": {
+  "footprint_share": [
+   0.15,
+   0.55
+  ],
+  "min_lots_per_chunk": 0,
+  "measured_at": "district",
+  "note": "each district is held to the band in districts.json#density.footprint_share; the share is measured over buildable land: 4 m cells clear of water and of every road corridor plus its 6 m sidewalk, matching tools/build_hk_chunks.py"
+ },
+ "support_level": {
+  "source": "dem_bilinear",
+  "dem_layer": "geo/dem.json",
+  "rule": "support_level_m is the bilinear DEM sample at the lot centre; buildings start at this height, not at y = 0"
+ },
+ "chunks": [
+  {
+   "chunk_id": "cq028:chunk:0,0",
+   "cx": 0,
+   "cz": 0,
+   "district": "jiangbeizui",
+   "buildable_m2": 9024.0,
+   "footprint_m2": 2340.0,
+   "footprint_share": 0.2593,
+   "target_lots": 4,
+   "building_lots": 2,
+   "lots": [
+    {
+     "stable_id": "cq028:lot:jbz_01",
+     "source": "osm_footprint",
+     "chunk": [
+      0,
+      0
+     ],
+     "district": "jiangbeizui",
+     "kind": "building",
+     "archetype": "glass_curtain_wall_tower",
+     "land_use": "commercial",
+     "center": [
+      66.0,
+      25.0
+     ],
+     "size": [
+      52.0,
+      30.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 50,
+     "height_m": 180.0,
+     "ownership": "generated",
+     "frontage_station_m": 68.0,
+     "plan_context": {
+      "support_level_m": 193.7,
+      "frontage": {
+       "side": "south",
+       "street_id": "cq028:road:jiangbeizui_main",
+       "station_m": 68.0,
+       "build_to_m": 11.0
+      },
+      "door_sockets": [
+       {
+        "station_m": 68.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 0,
+     "lotspec_projection": {
+      "id": 0,
+      "archetype": "glass_curtain_wall_tower",
+      "center": [
+       66.0,
+       25.0
+      ],
+      "size": [
+       52.0,
+       30.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 50,
+      "height_m": 180.0
+     }
+    },
+    {
+     "stable_id": "cq028:lot:jbz_02",
+     "source": "osm_footprint",
+     "chunk": [
+      0,
+      0
+     ],
+     "district": "jiangbeizui",
+     "kind": "building",
+     "archetype": "brutalist_financial_tower",
+     "land_use": "commercial",
+     "center": [
+      113.0,
+      25.0
+     ],
+     "size": [
+      30.0,
+      26.0
+     ],
+     "yaw_rad": 1.5708,
+     "floors": 17,
+     "height_m": 60.0,
+     "ownership": "generated",
+     "frontage_station_m": 102.0,
+     "plan_context": {
+      "support_level_m": 198.1,
+      "frontage": {
+       "side": "south",
+       "street_id": "cq028:road:jiangbeizui_main",
+       "station_m": 102.0,
+       "build_to_m": 11.0
+      },
+      "door_sockets": [
+       {
+        "station_m": 102.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 1,
+     "lotspec_projection": {
+      "id": 1,
+      "archetype": "brutalist_financial_tower",
+      "center": [
+       113.0,
+       25.0
+      ],
+      "size": [
+       30.0,
+       26.0
+      ],
+      "yaw_rad": 1.5708,
+      "floors": 17,
+      "height_m": 60.0
+     }
+    }
+   ],
+   "facilities": []
+  },
+  {
+   "chunk_id": "cq028:chunk:1,0",
+   "cx": 1,
+   "cz": 0,
+   "district": "jiangbeizui",
+   "buildable_m2": 8704.0,
+   "footprint_m2": 3120.0,
+   "footprint_share": 0.3585,
+   "target_lots": 4,
+   "building_lots": 2,
+   "lots": [
+    {
+     "stable_id": "cq028:lot:jbz_03",
+     "source": "osm_footprint",
+     "chunk": [
+      1,
+      0
+     ],
+     "district": "jiangbeizui",
+     "kind": "building",
+     "archetype": "glass_curtain_wall_tower",
+     "land_use": "commercial",
+     "center": [
+      158.0,
+      25.0
+     ],
+     "size": [
+      52.0,
+      30.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 61,
+     "height_m": 220.0,
+     "ownership": "generated",
+     "frontage_station_m": 160.0,
+     "plan_context": {
+      "support_level_m": 202.5,
+      "frontage": {
+       "side": "south",
+       "street_id": "cq028:road:jiangbeizui_main",
+       "station_m": 160.0,
+       "build_to_m": 11.0
+      },
+      "door_sockets": [
+       {
+        "station_m": 160.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 0,
+     "lotspec_projection": {
+      "id": 0,
+      "archetype": "glass_curtain_wall_tower",
+      "center": [
+       158.0,
+       25.0
+      ],
+      "size": [
+       52.0,
+       30.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 61,
+      "height_m": 220.0
+     }
+    },
+    {
+     "stable_id": "cq028:lot:jbz_04",
+     "source": "osm_footprint",
+     "chunk": [
+      1,
+      0
+     ],
+     "district": "jiangbeizui",
+     "kind": "building",
+     "archetype": "glass_curtain_wall_tower",
+     "land_use": "commercial",
+     "center": [
+      226.0,
+      25.0
+     ],
+     "size": [
+      52.0,
+      30.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 39,
+     "height_m": 140.0,
+     "ownership": "generated",
+     "frontage_station_m": 228.0,
+     "plan_context": {
+      "support_level_m": 209.8,
+      "frontage": {
+       "side": "south",
+       "street_id": "cq028:road:jiangbeizui_main",
+       "station_m": 228.0,
+       "build_to_m": 11.0
+      },
+      "door_sockets": [
+       {
+        "station_m": 228.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 1,
+     "lotspec_projection": {
+      "id": 1,
+      "archetype": "glass_curtain_wall_tower",
+      "center": [
+       226.0,
+       25.0
+      ],
+      "size": [
+       52.0,
+       30.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 39,
+      "height_m": 140.0
+     }
+    }
+   ],
+   "facilities": []
+  },
+  {
+   "chunk_id": "cq028:chunk:2,0",
+   "cx": 2,
+   "cz": 0,
+   "district": "jiangbeizui",
+   "buildable_m2": 6288.0,
+   "footprint_m2": 1560.0,
+   "footprint_share": 0.2481,
+   "target_lots": 4,
+   "building_lots": 1,
+   "lots": [
+    {
+     "stable_id": "cq028:lot:jbz_gateway",
+     "source": "authored",
+     "chunk": [
+      2,
+      0
+     ],
+     "district": "jiangbeizui",
+     "kind": "building",
+     "archetype": "glass_curtain_wall_tower",
+     "land_use": "commercial",
+     "center": [
+      356.0,
+      25.0
+     ],
+     "size": [
+      52.0,
+      30.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 68,
+     "height_m": 265.0,
+     "ownership": "generated",
+     "frontage_station_m": 358.0,
+     "plan_context": {
+      "support_level_m": 223.8,
+      "frontage": {
+       "side": "south",
+       "street_id": "cq028:road:jiangbeizui_main",
+       "station_m": 358.0,
+       "build_to_m": 11.0
+      },
+      "door_sockets": [
+       {
+        "station_m": 358.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 0,
+     "lotspec_projection": {
+      "id": 0,
+      "archetype": "glass_curtain_wall_tower",
+      "center": [
+       356.0,
+       25.0
+      ],
+      "size": [
+       52.0,
+       30.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 68,
+      "height_m": 265.0
+     }
+    }
+   ],
+   "facilities": []
+  },
+  {
+   "chunk_id": "cq028:chunk:3,0",
+   "cx": 3,
+   "cz": 0,
+   "district": "jiangbeizui",
+   "buildable_m2": 8704.0,
+   "footprint_m2": 3120.0,
+   "footprint_share": 0.3585,
+   "target_lots": 4,
+   "building_lots": 2,
+   "lots": [
+    {
+     "stable_id": "cq028:lot:jbz_06",
+     "source": "osm_footprint",
+     "chunk": [
+      3,
+      0
+     ],
+     "district": "jiangbeizui",
+     "kind": "building",
+     "archetype": "glass_curtain_wall_tower",
+     "land_use": "commercial",
+     "center": [
+      422.0,
+      25.0
+     ],
+     "size": [
+      52.0,
+      30.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 53,
+     "height_m": 190.0,
+     "ownership": "generated",
+     "frontage_station_m": 424.0,
+     "plan_context": {
+      "support_level_m": 224.4,
+      "frontage": {
+       "side": "south",
+       "street_id": "cq028:road:jiangbeizui_main",
+       "station_m": 424.0,
+       "build_to_m": 11.0
+      },
+      "door_sockets": [
+       {
+        "station_m": 424.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 0,
+     "lotspec_projection": {
+      "id": 0,
+      "archetype": "glass_curtain_wall_tower",
+      "center": [
+       422.0,
+       25.0
+      ],
+      "size": [
+       52.0,
+       30.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 53,
+      "height_m": 190.0
+     }
+    },
+    {
+     "stable_id": "cq028:lot:jbz_07",
+     "source": "osm_footprint",
+     "chunk": [
+      3,
+      0
+     ],
+     "district": "jiangbeizui",
+     "kind": "building",
+     "archetype": "brutalist_financial_tower",
+     "land_use": "commercial",
+     "center": [
+      484.0,
+      25.0
+     ],
+     "size": [
+      52.0,
+      30.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 19,
+     "height_m": 70.0,
+     "ownership": "generated",
+     "frontage_station_m": 486.0,
+     "plan_context": {
+      "support_level_m": 217.8,
+      "frontage": {
+       "side": "south",
+       "street_id": "cq028:road:jiangbeizui_main",
+       "station_m": 486.0,
+       "build_to_m": 11.0
+      },
+      "door_sockets": [
+       {
+        "station_m": 486.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 1,
+     "lotspec_projection": {
+      "id": 1,
+      "archetype": "brutalist_financial_tower",
+      "center": [
+       484.0,
+       25.0
+      ],
+      "size": [
+       52.0,
+       30.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 19,
+      "height_m": 70.0
+     }
+    }
+   ],
+   "facilities": []
+  },
+  {
+   "chunk_id": "cq028:chunk:4,0",
+   "cx": 4,
+   "cz": 0,
+   "district": "jiangbeizui",
+   "buildable_m2": 8704.0,
+   "footprint_m2": 3000.0,
+   "footprint_share": 0.3447,
+   "target_lots": 4,
+   "building_lots": 2,
+   "lots": [
+    {
+     "stable_id": "cq028:lot:jbz_08",
+     "source": "osm_footprint",
+     "chunk": [
+      4,
+      0
+     ],
+     "district": "jiangbeizui",
+     "kind": "building",
+     "archetype": "glass_curtain_wall_tower",
+     "land_use": "commercial",
+     "center": [
+      556.0,
+      25.0
+     ],
+     "size": [
+      52.0,
+      30.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 42,
+     "height_m": 150.0,
+     "ownership": "generated",
+     "frontage_station_m": 558.0,
+     "plan_context": {
+      "support_level_m": 205.1,
+      "frontage": {
+       "side": "south",
+       "street_id": "cq028:road:jiangbeizui_main",
+       "station_m": 558.0,
+       "build_to_m": 11.0
+      },
+      "door_sockets": [
+       {
+        "station_m": 558.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 0,
+     "lotspec_projection": {
+      "id": 0,
+      "archetype": "glass_curtain_wall_tower",
+      "center": [
+       556.0,
+       25.0
+      ],
+      "size": [
+       52.0,
+       30.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 42,
+      "height_m": 150.0
+     }
+    },
+    {
+     "stable_id": "cq028:lot:jbz_09",
+     "source": "osm_footprint",
+     "chunk": [
+      4,
+      0
+     ],
+     "district": "jiangbeizui",
+     "kind": "building",
+     "archetype": "brutalist_financial_tower",
+     "land_use": "commercial",
+     "center": [
+      612.0,
+      25.0
+     ],
+     "size": [
+      48.0,
+      30.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 25,
+     "height_m": 90.0,
+     "ownership": "generated",
+     "frontage_station_m": 612.0,
+     "plan_context": {
+      "support_level_m": 195.9,
+      "frontage": {
+       "side": "south",
+       "street_id": "cq028:road:jiangbeizui_main",
+       "station_m": 612.0,
+       "build_to_m": 11.0
+      },
+      "door_sockets": [
+       {
+        "station_m": 612.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 1,
+     "lotspec_projection": {
+      "id": 1,
+      "archetype": "brutalist_financial_tower",
+      "center": [
+       612.0,
+       25.0
+      ],
+      "size": [
+       48.0,
+       30.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 25,
+      "height_m": 90.0
+     }
+    }
+   ],
+   "facilities": []
+  },
+  {
+   "chunk_id": "cq028:chunk:5,0",
+   "cx": 5,
+   "cz": 0,
+   "district": "jiangbeizui",
+   "buildable_m2": 9024.0,
+   "footprint_m2": 2340.0,
+   "footprint_share": 0.2593,
+   "target_lots": 4,
+   "building_lots": 2,
+   "lots": [
+    {
+     "stable_id": "cq028:lot:jbz_10",
+     "source": "osm_footprint",
+     "chunk": [
+      5,
+      0
+     ],
+     "district": "jiangbeizui",
+     "kind": "building",
+     "archetype": "glass_curtain_wall_tower",
+     "land_use": "commercial",
+     "center": [
+      692.0,
+      25.0
+     ],
+     "size": [
+      52.0,
+      30.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 33,
+     "height_m": 120.0,
+     "ownership": "generated",
+     "frontage_station_m": 694.0,
+     "plan_context": {
+      "support_level_m": 186.9,
+      "frontage": {
+       "side": "south",
+       "street_id": "cq028:road:jiangbeizui_main",
+       "station_m": 694.0,
+       "build_to_m": 11.0
+      },
+      "door_sockets": [
+       {
+        "station_m": 694.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 0,
+     "lotspec_projection": {
+      "id": 0,
+      "archetype": "glass_curtain_wall_tower",
+      "center": [
+       692.0,
+       25.0
+      ],
+      "size": [
+       52.0,
+       30.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 33,
+      "height_m": 120.0
+     }
+    },
+    {
+     "stable_id": "cq028:lot:jbz_11",
+     "source": "osm_footprint",
+     "chunk": [
+      5,
+      0
+     ],
+     "district": "jiangbeizui",
+     "kind": "building",
+     "archetype": "brutalist_financial_tower",
+     "land_use": "commercial",
+     "center": [
+      753.0,
+      25.0
+     ],
+     "size": [
+      30.0,
+      26.0
+     ],
+     "yaw_rad": 1.5708,
+     "floors": 21,
+     "height_m": 75.0,
+     "ownership": "generated",
+     "frontage_station_m": 716.0,
+     "plan_context": {
+      "support_level_m": 183.7,
+      "frontage": {
+       "side": "south",
+       "street_id": "cq028:road:jiangbeizui_main",
+       "station_m": 716.0,
+       "build_to_m": 11.0
+      },
+      "door_sockets": [
+       {
+        "station_m": 716.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 1,
+     "lotspec_projection": {
+      "id": 1,
+      "archetype": "brutalist_financial_tower",
+      "center": [
+       753.0,
+       25.0
+      ],
+      "size": [
+       30.0,
+       26.0
+      ],
+      "yaw_rad": 1.5708,
+      "floors": 21,
+      "height_m": 75.0
+     }
+    }
+   ],
+   "facilities": []
+  },
+  {
+   "chunk_id": "cq028:chunk:0,1",
+   "cx": 0,
+   "cz": 1,
+   "district": "jiefangbei",
+   "buildable_m2": 12000.0,
+   "footprint_m2": 2600.0,
+   "footprint_share": 0.2167,
+   "target_lots": 5,
+   "building_lots": 1,
+   "lots": [
+    {
+     "stable_id": "cq028:lot:jfb_monument",
+     "source": "authored",
+     "chunk": [
+      0,
+      1
+     ],
+     "district": "jiefangbei",
+     "kind": "building",
+     "archetype": "glass_curtain_wall_tower",
+     "land_use": "commercial",
+     "center": [
+      66.0,
+      200.0
+     ],
+     "size": [
+      52.0,
+      50.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 58,
+     "height_m": 218.0,
+     "ownership": "generated",
+     "frontage_station_m": 16.0,
+     "plan_context": {
+      "support_level_m": 222.1,
+      "frontage": {
+       "side": "north",
+       "street_id": "cq028:road:jiefangbei_north",
+       "station_m": 16.0,
+       "build_to_m": 20.0
+      },
+      "door_sockets": [
+       {
+        "station_m": 16.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 0,
+     "lotspec_projection": {
+      "id": 0,
+      "archetype": "glass_curtain_wall_tower",
+      "center": [
+       66.0,
+       200.0
+      ],
+      "size": [
+       52.0,
+       50.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 58,
+      "height_m": 218.0
+     }
+    }
+   ],
+   "facilities": []
+  },
+  {
+   "chunk_id": "cq028:chunk:1,1",
+   "cx": 1,
+   "cz": 1,
+   "district": "jiefangbei",
+   "buildable_m2": 9200.0,
+   "footprint_m2": 4100.0,
+   "footprint_share": 0.4457,
+   "target_lots": 5,
+   "building_lots": 2,
+   "lots": [
+    {
+     "stable_id": "cq028:lot:jfb_02",
+     "source": "osm_footprint",
+     "chunk": [
+      1,
+      1
+     ],
+     "district": "jiefangbei",
+     "kind": "building",
+     "archetype": "brutalist_financial_tower",
+     "land_use": "commercial",
+     "center": [
+      147.0,
+      200.0
+     ],
+     "size": [
+      50.0,
+      30.0
+     ],
+     "yaw_rad": 1.5708,
+     "floors": 19,
+     "height_m": 70.0,
+     "ownership": "generated",
+     "frontage_station_m": 25.0,
+     "plan_context": {
+      "support_level_m": 241.2,
+      "frontage": {
+       "side": "east",
+       "street_id": "cq028:road:minzu",
+       "station_m": 25.0,
+       "build_to_m": 12.0
+      },
+      "door_sockets": [
+       {
+        "station_m": 25.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 0,
+     "lotspec_projection": {
+      "id": 0,
+      "archetype": "brutalist_financial_tower",
+      "center": [
+       147.0,
+       200.0
+      ],
+      "size": [
+       50.0,
+       30.0
+      ],
+      "yaw_rad": 1.5708,
+      "floors": 19,
+      "height_m": 70.0
+     }
+    },
+    {
+     "stable_id": "cq028:lot:jfb_03",
+     "source": "osm_footprint",
+     "chunk": [
+      1,
+      1
+     ],
+     "district": "jiefangbei",
+     "kind": "building",
+     "archetype": "glass_curtain_wall_tower",
+     "land_use": "commercial",
+     "center": [
+      226.0,
+      200.0
+     ],
+     "size": [
+      52.0,
+      50.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 44,
+     "height_m": 160.0,
+     "ownership": "generated",
+     "frontage_station_m": 25.0,
+     "plan_context": {
+      "support_level_m": 247.9,
+      "frontage": {
+       "side": "west",
+       "street_id": "cq028:road:minzu",
+       "station_m": 25.0,
+       "build_to_m": 14.0
+      },
+      "door_sockets": [
+       {
+        "station_m": 25.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 1,
+     "lotspec_projection": {
+      "id": 1,
+      "archetype": "glass_curtain_wall_tower",
+      "center": [
+       226.0,
+       200.0
+      ],
+      "size": [
+       52.0,
+       50.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 44,
+      "height_m": 160.0
+     }
+    }
+   ],
+   "facilities": []
+  },
+  {
+   "chunk_id": "cq028:chunk:2,1",
+   "cx": 2,
+   "cz": 1,
+   "district": "jiefangbei",
+   "buildable_m2": 11936.0,
+   "footprint_m2": 2600.0,
+   "footprint_share": 0.2178,
+   "target_lots": 5,
+   "building_lots": 1,
+   "lots": [
+    {
+     "stable_id": "cq028:lot:jfb_04",
+     "source": "osm_footprint",
+     "chunk": [
+      2,
+      1
+     ],
+     "district": "jiefangbei",
+     "kind": "building",
+     "archetype": "brutalist_financial_tower",
+     "land_use": "commercial",
+     "center": [
+      301.0,
+      200.0
+     ],
+     "size": [
+      52.0,
+      50.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 19,
+     "height_m": 70.0,
+     "ownership": "generated",
+     "frontage_station_m": 251.0,
+     "plan_context": {
+      "support_level_m": 241.9,
+      "frontage": {
+       "side": "north",
+       "street_id": "cq028:road:jiefangbei_north",
+       "station_m": 251.0,
+       "build_to_m": 20.0
+      },
+      "door_sockets": [
+       {
+        "station_m": 251.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 0,
+     "lotspec_projection": {
+      "id": 0,
+      "archetype": "brutalist_financial_tower",
+      "center": [
+       301.0,
+       200.0
+      ],
+      "size": [
+       52.0,
+       50.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 19,
+      "height_m": 70.0
+     }
+    }
+   ],
+   "facilities": []
+  },
+  {
+   "chunk_id": "cq028:chunk:3,1",
+   "cx": 3,
+   "cz": 1,
+   "district": "danzishi",
+   "buildable_m2": 13824.0,
+   "footprint_m2": 5200.0,
+   "footprint_share": 0.3762,
+   "target_lots": 4,
+   "building_lots": 2,
+   "lots": [
+    {
+     "stable_id": "cq028:lot:dzs_01",
+     "source": "osm_footprint",
+     "chunk": [
+      3,
+      1
+     ],
+     "district": "danzishi",
+     "kind": "building",
+     "archetype": "mid_rise_residential",
+     "land_use": "residential",
+     "center": [
+      426.0,
+      200.0
+     ],
+     "size": [
+      52.0,
+      50.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 22,
+     "height_m": 80.0,
+     "ownership": "generated",
+     "frontage_station_m": null,
+     "plan_context": {
+      "support_level_m": 224.6,
+      "frontage": null,
+      "door_sockets": []
+     },
+     "id": 0,
+     "lotspec_projection": {
+      "id": 0,
+      "archetype": "mid_rise_residential",
+      "center": [
+       426.0,
+       200.0
+      ],
+      "size": [
+       52.0,
+       50.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 22,
+      "height_m": 80.0
+     }
+    },
+    {
+     "stable_id": "cq028:lot:dzs_02",
+     "source": "osm_footprint",
+     "chunk": [
+      3,
+      1
+     ],
+     "district": "danzishi",
+     "kind": "building",
+     "archetype": "mid_rise_residential",
+     "land_use": "residential",
+     "center": [
+      484.0,
+      200.0
+     ],
+     "size": [
+      52.0,
+      50.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 18,
+     "height_m": 65.0,
+     "ownership": "generated",
+     "frontage_station_m": 25.0,
+     "plan_context": {
+      "support_level_m": 221.2,
+      "frontage": {
+       "side": "east",
+       "street_id": "cq028:road:danzishi_main",
+       "station_m": 25.0,
+       "build_to_m": 25.0
+      },
+      "door_sockets": [
+       {
+        "station_m": 25.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 1,
+     "lotspec_projection": {
+      "id": 1,
+      "archetype": "mid_rise_residential",
+      "center": [
+       484.0,
+       200.0
+      ],
+      "size": [
+       52.0,
+       50.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 18,
+      "height_m": 65.0
+     }
+    }
+   ],
+   "facilities": []
+  },
+  {
+   "chunk_id": "cq028:chunk:4,1",
+   "cx": 4,
+   "cz": 1,
+   "district": "danzishi",
+   "buildable_m2": 11232.0,
+   "footprint_m2": 3600.0,
+   "footprint_share": 0.3205,
+   "target_lots": 4,
+   "building_lots": 2,
+   "lots": [
+    {
+     "stable_id": "cq028:lot:dzs_04",
+     "source": "osm_footprint",
+     "chunk": [
+      4,
+      1
+     ],
+     "district": "danzishi",
+     "kind": "building",
+     "archetype": "mid_rise_residential",
+     "land_use": "residential",
+     "center": [
+      626.0,
+      200.0
+     ],
+     "size": [
+      50.0,
+      20.0
+     ],
+     "yaw_rad": 1.5708,
+     "floors": 21,
+     "height_m": 75.0,
+     "ownership": "generated",
+     "frontage_station_m": null,
+     "plan_context": {
+      "support_level_m": 213.9,
+      "frontage": null,
+      "door_sockets": []
+     },
+     "id": 0,
+     "lotspec_projection": {
+      "id": 0,
+      "archetype": "mid_rise_residential",
+      "center": [
+       626.0,
+       200.0
+      ],
+      "size": [
+       50.0,
+       20.0
+      ],
+      "yaw_rad": 1.5708,
+      "floors": 21,
+      "height_m": 75.0
+     }
+    },
+    {
+     "stable_id": "cq028:lot:dzs_terrace",
+     "source": "authored",
+     "chunk": [
+      4,
+      1
+     ],
+     "district": "danzishi",
+     "kind": "building",
+     "archetype": "mid_rise_residential",
+     "land_use": "residential",
+     "center": [
+      586.0,
+      200.0
+     ],
+     "size": [
+      52.0,
+      50.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 24,
+     "height_m": 96.0,
+     "ownership": "generated",
+     "frontage_station_m": 25.0,
+     "plan_context": {
+      "support_level_m": 218.4,
+      "frontage": {
+       "side": "west",
+       "street_id": "cq028:road:danzishi_main",
+       "station_m": 25.0,
+       "build_to_m": 15.0
+      },
+      "door_sockets": [
+       {
+        "station_m": 25.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 1,
+     "lotspec_projection": {
+      "id": 1,
+      "archetype": "mid_rise_residential",
+      "center": [
+       586.0,
+       200.0
+      ],
+      "size": [
+       52.0,
+       50.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 24,
+      "height_m": 96.0
+     }
+    }
+   ],
+   "facilities": []
+  },
+  {
+   "chunk_id": "cq028:chunk:5,1",
+   "cx": 5,
+   "cz": 1,
+   "district": "danzishi",
+   "buildable_m2": 11232.0,
+   "footprint_m2": 4100.0,
+   "footprint_share": 0.365,
+   "target_lots": 4,
+   "building_lots": 2,
+   "lots": [
+    {
+     "stable_id": "cq028:lot:dzs_05",
+     "source": "osm_footprint",
+     "chunk": [
+      5,
+      1
+     ],
+     "district": "danzishi",
+     "kind": "building",
+     "archetype": "mid_rise_residential",
+     "land_use": "residential",
+     "center": [
+      668.0,
+      200.0
+     ],
+     "size": [
+      50.0,
+      36.0
+     ],
+     "yaw_rad": 1.5708,
+     "floors": 17,
+     "height_m": 60.0,
+     "ownership": "generated",
+     "frontage_station_m": 25.0,
+     "plan_context": {
+      "support_level_m": 206.9,
+      "frontage": {
+       "side": "east",
+       "street_id": "cq028:road:danzishi_east",
+       "station_m": 25.0,
+       "build_to_m": 10.5
+      },
+      "door_sockets": [
+       {
+        "station_m": 25.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 0,
+     "lotspec_projection": {
+      "id": 0,
+      "archetype": "mid_rise_residential",
+      "center": [
+       668.0,
+       200.0
+      ],
+      "size": [
+       50.0,
+       36.0
+      ],
+      "yaw_rad": 1.5708,
+      "floors": 17,
+      "height_m": 60.0
+     }
+    },
+    {
+     "stable_id": "cq028:lot:dzs_06",
+     "source": "osm_footprint",
+     "chunk": [
+      5,
+      1
+     ],
+     "district": "danzishi",
+     "kind": "building",
+     "archetype": "mid_rise_residential",
+     "land_use": "residential",
+     "center": [
+      743.0,
+      200.0
+     ],
+     "size": [
+      50.0,
+      46.0
+     ],
+     "yaw_rad": 1.5708,
+     "floors": 28,
+     "height_m": 100.0,
+     "ownership": "generated",
+     "frontage_station_m": 25.0,
+     "plan_context": {
+      "support_level_m": 193.5,
+      "frontage": {
+       "side": "west",
+       "street_id": "cq028:road:danzishi_east",
+       "station_m": 25.0,
+       "build_to_m": 16.5
+      },
+      "door_sockets": [
+       {
+        "station_m": 25.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 1,
+     "lotspec_projection": {
+      "id": 1,
+      "archetype": "mid_rise_residential",
+      "center": [
+       743.0,
+       200.0
+      ],
+      "size": [
+       50.0,
+       46.0
+      ],
+      "yaw_rad": 1.5708,
+      "floors": 28,
+      "height_m": 100.0
+     }
+    }
+   ],
+   "facilities": []
+  },
+  {
+   "chunk_id": "cq028:chunk:0,2",
+   "cx": 0,
+   "cz": 2,
+   "district": "jiefangbei",
+   "buildable_m2": 13632.0,
+   "footprint_m2": 4316.0,
+   "footprint_share": 0.3166,
+   "target_lots": 5,
+   "building_lots": 2,
+   "lots": [
+    {
+     "stable_id": "cq028:lot:jfb_05",
+     "source": "osm_footprint",
+     "chunk": [
+      0,
+      2
+     ],
+     "district": "jiefangbei",
+     "kind": "building",
+     "archetype": "brutalist_financial_tower",
+     "land_use": "commercial",
+     "center": [
+      66.0,
+      290.0
+     ],
+     "size": [
+      52.0,
+      50.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 25,
+     "height_m": 90.0,
+     "ownership": "generated",
+     "frontage_station_m": null,
+     "plan_context": {
+      "support_level_m": 224.3,
+      "frontage": null,
+      "door_sockets": []
+     },
+     "id": 0,
+     "lotspec_projection": {
+      "id": 0,
+      "archetype": "brutalist_financial_tower",
+      "center": [
+       66.0,
+       290.0
+      ],
+      "size": [
+       52.0,
+       50.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 25,
+      "height_m": 90.0
+     }
+    },
+    {
+     "stable_id": "cq028:lot:jfb_08",
+     "source": "osm_footprint",
+     "chunk": [
+      0,
+      2
+     ],
+     "district": "jiefangbei",
+     "kind": "building",
+     "archetype": "neon_cyber_arcade",
+     "land_use": "commercial",
+     "center": [
+      66.0,
+      341.5
+     ],
+     "size": [
+      52.0,
+      33.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 6,
+     "height_m": 22.0,
+     "ownership": "generated",
+     "frontage_station_m": 68.0,
+     "plan_context": {
+      "support_level_m": 218.8,
+      "frontage": {
+       "side": "south",
+       "street_id": "cq028:road:jiefangbei_south",
+       "station_m": 68.0,
+       "build_to_m": 9.0
+      },
+      "door_sockets": [
+       {
+        "station_m": 68.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 1,
+     "lotspec_projection": {
+      "id": 1,
+      "archetype": "neon_cyber_arcade",
+      "center": [
+       66.0,
+       341.5
+      ],
+      "size": [
+       52.0,
+       33.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 6,
+      "height_m": 22.0
+     }
+    }
+   ],
+   "facilities": [
+    {
+     "kind": "pocket_park",
+     "stable_id": "cq028:space:jfb_park",
+     "land_use_id": "cq028:space:jfb_park",
+     "land_use_class": "green",
+     "center": [
+      111.0,
+      330.0
+     ],
+     "size": [
+      30.0,
+      60.0
+     ],
+     "yaw_rad": 0.0,
+     "id": 0
+    }
+   ]
+  },
+  {
+   "chunk_id": "cq028:chunk:1,2",
+   "cx": 1,
+   "cz": 2,
+   "district": "jiefangbei",
+   "buildable_m2": 10400.0,
+   "footprint_m2": 4316.0,
+   "footprint_share": 0.415,
+   "target_lots": 5,
+   "building_lots": 2,
+   "lots": [
+    {
+     "stable_id": "cq028:lot:jfb_06",
+     "source": "osm_footprint",
+     "chunk": [
+      1,
+      2
+     ],
+     "district": "jiefangbei",
+     "kind": "building",
+     "archetype": "brutalist_financial_tower",
+     "land_use": "commercial",
+     "center": [
+      226.0,
+      290.0
+     ],
+     "size": [
+      52.0,
+      50.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 22,
+     "height_m": 80.0,
+     "ownership": "generated",
+     "frontage_station_m": 115.0,
+     "plan_context": {
+      "support_level_m": 247.7,
+      "frontage": {
+       "side": "west",
+       "street_id": "cq028:road:minzu",
+       "station_m": 115.0,
+       "build_to_m": 14.0
+      },
+      "door_sockets": [
+       {
+        "station_m": 115.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 0,
+     "lotspec_projection": {
+      "id": 0,
+      "archetype": "brutalist_financial_tower",
+      "center": [
+       226.0,
+       290.0
+      ],
+      "size": [
+       52.0,
+       50.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 22,
+      "height_m": 80.0
+     }
+    },
+    {
+     "stable_id": "cq028:lot:jfb_09",
+     "source": "osm_footprint",
+     "chunk": [
+      1,
+      2
+     ],
+     "district": "jiefangbei",
+     "kind": "building",
+     "archetype": "brutalist_financial_tower",
+     "land_use": "commercial",
+     "center": [
+      226.0,
+      341.5
+     ],
+     "size": [
+      52.0,
+      33.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 12,
+     "height_m": 45.0,
+     "ownership": "generated",
+     "frontage_station_m": 228.0,
+     "plan_context": {
+      "support_level_m": 238.6,
+      "frontage": {
+       "side": "south",
+       "street_id": "cq028:road:jiefangbei_south",
+       "station_m": 228.0,
+       "build_to_m": 9.0
+      },
+      "door_sockets": [
+       {
+        "station_m": 228.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 1,
+     "lotspec_projection": {
+      "id": 1,
+      "archetype": "brutalist_financial_tower",
+      "center": [
+       226.0,
+       341.5
+      ],
+      "size": [
+       52.0,
+       33.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 12,
+      "height_m": 45.0
+     }
+    }
+   ],
+   "facilities": []
+  },
+  {
+   "chunk_id": "cq028:chunk:2,2",
+   "cx": 2,
+   "cz": 2,
+   "district": "jiefangbei",
+   "buildable_m2": 13632.0,
+   "footprint_m2": 4316.0,
+   "footprint_share": 0.3166,
+   "target_lots": 5,
+   "building_lots": 2,
+   "lots": [
+    {
+     "stable_id": "cq028:lot:jfb_07",
+     "source": "osm_footprint",
+     "chunk": [
+      2,
+      2
+     ],
+     "district": "jiefangbei",
+     "kind": "building",
+     "archetype": "glass_curtain_wall_tower",
+     "land_use": "commercial",
+     "center": [
+      301.0,
+      290.0
+     ],
+     "size": [
+      52.0,
+      50.0
+     ],
+     "yaw_rad": 0.3491,
+     "floors": 36,
+     "height_m": 130.0,
+     "ownership": "generated",
+     "frontage_station_m": null,
+     "plan_context": {
+      "support_level_m": 236.9,
+      "frontage": null,
+      "door_sockets": []
+     },
+     "id": 0,
+     "lotspec_projection": {
+      "id": 0,
+      "archetype": "glass_curtain_wall_tower",
+      "center": [
+       301.0,
+       290.0
+      ],
+      "size": [
+       52.0,
+       50.0
+      ],
+      "yaw_rad": 0.3491,
+      "floors": 36,
+      "height_m": 130.0
+     }
+    },
+    {
+     "stable_id": "cq028:lot:jfb_10",
+     "source": "osm_footprint",
+     "chunk": [
+      2,
+      2
+     ],
+     "district": "jiefangbei",
+     "kind": "building",
+     "archetype": "brutalist_financial_tower",
+     "land_use": "commercial",
+     "center": [
+      301.0,
+      341.5
+     ],
+     "size": [
+      52.0,
+      33.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 26,
+     "height_m": 95.0,
+     "ownership": "generated",
+     "frontage_station_m": 303.0,
+     "plan_context": {
+      "support_level_m": 228.2,
+      "frontage": {
+       "side": "south",
+       "street_id": "cq028:road:jiefangbei_south",
+       "station_m": 303.0,
+       "build_to_m": 9.0
+      },
+      "door_sockets": [
+       {
+        "station_m": 303.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 1,
+     "lotspec_projection": {
+      "id": 1,
+      "archetype": "brutalist_financial_tower",
+      "center": [
+       301.0,
+       341.5
+      ],
+      "size": [
+       52.0,
+       33.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 26,
+      "height_m": 95.0
+     }
+    }
+   ],
+   "facilities": []
+  },
+  {
+   "chunk_id": "cq028:chunk:3,2",
+   "cx": 3,
+   "cz": 2,
+   "district": "danzishi",
+   "buildable_m2": 16384.0,
+   "footprint_m2": 6812.0,
+   "footprint_share": 0.4158,
+   "target_lots": 4,
+   "building_lots": 3,
+   "lots": [
+    {
+     "stable_id": "cq028:lot:dzs_07",
+     "source": "osm_footprint",
+     "chunk": [
+      3,
+      2
+     ],
+     "district": "danzishi",
+     "kind": "building",
+     "archetype": "mid_rise_residential",
+     "land_use": "residential",
+     "center": [
+      426.0,
+      290.0
+     ],
+     "size": [
+      52.0,
+      50.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 15,
+     "height_m": 55.0,
+     "ownership": "generated",
+     "frontage_station_m": null,
+     "plan_context": {
+      "support_level_m": 214.2,
+      "frontage": null,
+      "door_sockets": []
+     },
+     "id": 0,
+     "lotspec_projection": {
+      "id": 0,
+      "archetype": "mid_rise_residential",
+      "center": [
+       426.0,
+       290.0
+      ],
+      "size": [
+       52.0,
+       50.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 15,
+      "height_m": 55.0
+     }
+    },
+    {
+     "stable_id": "cq028:lot:dzs_08",
+     "source": "osm_footprint",
+     "chunk": [
+      3,
+      2
+     ],
+     "district": "danzishi",
+     "kind": "building",
+     "archetype": "colonial_bank_colonnade",
+     "land_use": "institutional",
+     "center": [
+      484.0,
+      290.0
+     ],
+     "size": [
+      52.0,
+      50.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 7,
+     "height_m": 24.0,
+     "ownership": "generated",
+     "frontage_station_m": 115.0,
+     "plan_context": {
+      "support_level_m": 212.9,
+      "frontage": {
+       "side": "east",
+       "street_id": "cq028:road:danzishi_main",
+       "station_m": 115.0,
+       "build_to_m": 25.0
+      },
+      "door_sockets": [
+       {
+        "station_m": 115.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 1,
+     "lotspec_projection": {
+      "id": 1,
+      "archetype": "colonial_bank_colonnade",
+      "center": [
+       484.0,
+       290.0
+      ],
+      "size": [
+       52.0,
+       50.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 7,
+      "height_m": 24.0
+     }
+    },
+    {
+     "stable_id": "cq028:lot:dzs_12",
+     "source": "osm_footprint",
+     "chunk": [
+      3,
+      2
+     ],
+     "district": "danzishi",
+     "kind": "building",
+     "archetype": "tong_lau_shophouse",
+     "land_use": "residential",
+     "center": [
+      426.0,
+      340.5
+     ],
+     "size": [
+      52.0,
+      31.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 8,
+     "height_m": 30.0,
+     "ownership": "generated",
+     "frontage_station_m": 336.0,
+     "plan_context": {
+      "support_level_m": 206.8,
+      "frontage": {
+       "side": "west",
+       "street_id": "cq028:road:jiefangbei_south",
+       "station_m": 336.0,
+       "build_to_m": 38.1
+      },
+      "door_sockets": [
+       {
+        "station_m": 336.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 2,
+     "lotspec_projection": {
+      "id": 2,
+      "archetype": "tong_lau_shophouse",
+      "center": [
+       426.0,
+       340.5
+      ],
+      "size": [
+       52.0,
+       31.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 8,
+      "height_m": 30.0
+     }
+    }
+   ],
+   "facilities": [
+    {
+     "kind": "plaza",
+     "stable_id": "cq028:space:dzs_plaza",
+     "land_use_id": "cq028:space:dzs_plaza",
+     "land_use_class": "open_space",
+     "center": [
+      484.0,
+      338.0
+     ],
+     "size": [
+      48.0,
+      32.0
+     ],
+     "yaw_rad": 0.0,
+     "id": 0
+    }
+   ]
+  },
+  {
+   "chunk_id": "cq028:chunk:4,2",
+   "cx": 4,
+   "cz": 2,
+   "district": "danzishi",
+   "buildable_m2": 13312.0,
+   "footprint_m2": 4212.0,
+   "footprint_share": 0.3164,
+   "target_lots": 4,
+   "building_lots": 2,
+   "lots": [
+    {
+     "stable_id": "cq028:lot:dzs_09",
+     "source": "osm_footprint",
+     "chunk": [
+      4,
+      2
+     ],
+     "district": "danzishi",
+     "kind": "building",
+     "archetype": "mid_rise_residential",
+     "land_use": "residential",
+     "center": [
+      586.0,
+      290.0
+     ],
+     "size": [
+      52.0,
+      50.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 25,
+     "height_m": 90.0,
+     "ownership": "generated",
+     "frontage_station_m": 115.0,
+     "plan_context": {
+      "support_level_m": 216.7,
+      "frontage": {
+       "side": "west",
+       "street_id": "cq028:road:danzishi_main",
+       "station_m": 115.0,
+       "build_to_m": 15.0
+      },
+      "door_sockets": [
+       {
+        "station_m": 115.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 0,
+     "lotspec_projection": {
+      "id": 0,
+      "archetype": "mid_rise_residential",
+      "center": [
+       586.0,
+       290.0
+      ],
+      "size": [
+       52.0,
+       50.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 25,
+      "height_m": 90.0
+     }
+    },
+    {
+     "stable_id": "cq028:lot:dzs_13",
+     "source": "osm_footprint",
+     "chunk": [
+      4,
+      2
+     ],
+     "district": "danzishi",
+     "kind": "building",
+     "archetype": "mid_rise_residential",
+     "land_use": "residential",
+     "center": [
+      586.0,
+      340.5
+     ],
+     "size": [
+      52.0,
+      31.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 19,
+     "height_m": 70.0,
+     "ownership": "generated",
+     "frontage_station_m": 175.0,
+     "plan_context": {
+      "support_level_m": 208.5,
+      "frontage": {
+       "side": "west",
+       "street_id": "cq028:road:danzishi_main",
+       "station_m": 175.0,
+       "build_to_m": 15.0
+      },
+      "door_sockets": [
+       {
+        "station_m": 175.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 1,
+     "lotspec_projection": {
+      "id": 1,
+      "archetype": "mid_rise_residential",
+      "center": [
+       586.0,
+       340.5
+      ],
+      "size": [
+       52.0,
+       31.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 19,
+      "height_m": 70.0
+     }
+    }
+   ],
+   "facilities": []
+  },
+  {
+   "chunk_id": "cq028:chunk:5,2",
+   "cx": 5,
+   "cz": 2,
+   "district": "danzishi",
+   "buildable_m2": 13312.0,
+   "footprint_m2": 5216.0,
+   "footprint_share": 0.3918,
+   "target_lots": 4,
+   "building_lots": 3,
+   "lots": [
+    {
+     "stable_id": "cq028:lot:dzs_10",
+     "source": "osm_footprint",
+     "chunk": [
+      5,
+      2
+     ],
+     "district": "danzishi",
+     "kind": "building",
+     "archetype": "mid_rise_residential",
+     "land_use": "residential",
+     "center": [
+      668.0,
+      290.0
+     ],
+     "size": [
+      50.0,
+      36.0
+     ],
+     "yaw_rad": 1.5708,
+     "floors": 21,
+     "height_m": 75.0,
+     "ownership": "generated",
+     "frontage_station_m": 115.0,
+     "plan_context": {
+      "support_level_m": 207.8,
+      "frontage": {
+       "side": "east",
+       "street_id": "cq028:road:danzishi_east",
+       "station_m": 115.0,
+       "build_to_m": 10.5
+      },
+      "door_sockets": [
+       {
+        "station_m": 115.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 0,
+     "lotspec_projection": {
+      "id": 0,
+      "archetype": "mid_rise_residential",
+      "center": [
+       668.0,
+       290.0
+      ],
+      "size": [
+       50.0,
+       36.0
+      ],
+      "yaw_rad": 1.5708,
+      "floors": 21,
+      "height_m": 75.0
+     }
+    },
+    {
+     "stable_id": "cq028:lot:dzs_11",
+     "source": "osm_footprint",
+     "chunk": [
+      5,
+      2
+     ],
+     "district": "danzishi",
+     "kind": "building",
+     "archetype": "mid_rise_residential",
+     "land_use": "residential",
+     "center": [
+      743.0,
+      290.0
+     ],
+     "size": [
+      50.0,
+      46.0
+     ],
+     "yaw_rad": 1.5708,
+     "floors": 12,
+     "height_m": 45.0,
+     "ownership": "generated",
+     "frontage_station_m": 115.0,
+     "plan_context": {
+      "support_level_m": 194.3,
+      "frontage": {
+       "side": "west",
+       "street_id": "cq028:road:danzishi_east",
+       "station_m": 115.0,
+       "build_to_m": 16.5
+      },
+      "door_sockets": [
+       {
+        "station_m": 115.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 1,
+     "lotspec_projection": {
+      "id": 1,
+      "archetype": "mid_rise_residential",
+      "center": [
+       743.0,
+       290.0
+      ],
+      "size": [
+       50.0,
+       46.0
+      ],
+      "yaw_rad": 1.5708,
+      "floors": 12,
+      "height_m": 45.0
+     }
+    },
+    {
+     "stable_id": "cq028:lot:dzs_14",
+     "source": "osm_footprint",
+     "chunk": [
+      5,
+      2
+     ],
+     "district": "danzishi",
+     "kind": "building",
+     "archetype": "mid_rise_residential",
+     "land_use": "residential",
+     "center": [
+      668.0,
+      340.5
+     ],
+     "size": [
+      36.0,
+      31.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 12,
+     "height_m": 45.0,
+     "ownership": "generated",
+     "frontage_station_m": 175.0,
+     "plan_context": {
+      "support_level_m": 202.0,
+      "frontage": {
+       "side": "east",
+       "street_id": "cq028:road:danzishi_east",
+       "station_m": 175.0,
+       "build_to_m": 10.5
+      },
+      "door_sockets": [
+       {
+        "station_m": 175.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 2,
+     "lotspec_projection": {
+      "id": 2,
+      "archetype": "mid_rise_residential",
+      "center": [
+       668.0,
+       340.5
+      ],
+      "size": [
+       36.0,
+       31.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 12,
+      "height_m": 45.0
+     }
+    }
+   ],
+   "facilities": []
+  },
+  {
+   "chunk_id": "cq028:chunk:0,3",
+   "cx": 0,
+   "cz": 3,
+   "district": "chaotianmen",
+   "buildable_m2": 4640.0,
+   "footprint_m2": 1248.0,
+   "footprint_share": 0.269,
+   "target_lots": 3,
+   "building_lots": 1,
+   "lots": [
+    {
+     "stable_id": "cq028:lot:ctm_01",
+     "source": "osm_footprint",
+     "chunk": [
+      0,
+      3
+     ],
+     "district": "chaotianmen",
+     "kind": "building",
+     "archetype": "neon_cyber_arcade",
+     "land_use": "mixed_use",
+     "center": [
+      66.0,
+      400.0
+     ],
+     "size": [
+      52.0,
+      24.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 4,
+     "height_m": 16.0,
+     "ownership": "generated",
+     "frontage_station_m": 16.0,
+     "plan_context": {
+      "support_level_m": 201.3,
+      "frontage": {
+       "side": "north",
+       "street_id": "cq028:road:jiefangbei_south",
+       "station_m": 16.0,
+       "build_to_m": 11.0
+      },
+      "door_sockets": [
+       {
+        "station_m": 16.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 0,
+     "lotspec_projection": {
+      "id": 0,
+      "archetype": "neon_cyber_arcade",
+      "center": [
+       66.0,
+       400.0
+      ],
+      "size": [
+       52.0,
+       24.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 4,
+      "height_m": 16.0
+     }
+    }
+   ],
+   "facilities": []
+  },
+  {
+   "chunk_id": "cq028:chunk:1,3",
+   "cx": 1,
+   "cz": 3,
+   "district": "chaotianmen",
+   "buildable_m2": 3200.0,
+   "footprint_m2": 1248.0,
+   "footprint_share": 0.39,
+   "target_lots": 3,
+   "building_lots": 1,
+   "lots": [
+    {
+     "stable_id": "cq028:lot:ctm_02",
+     "source": "osm_footprint",
+     "chunk": [
+      1,
+      3
+     ],
+     "district": "chaotianmen",
+     "kind": "building",
+     "archetype": "neon_cyber_arcade",
+     "land_use": "mixed_use",
+     "center": [
+      224.0,
+      400.0
+     ],
+     "size": [
+      52.0,
+      24.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 6,
+     "height_m": 22.0,
+     "ownership": "generated",
+     "frontage_station_m": 174.0,
+     "plan_context": {
+      "support_level_m": 215.5,
+      "frontage": {
+       "side": "north",
+       "street_id": "cq028:road:jiefangbei_south",
+       "station_m": 174.0,
+       "build_to_m": 11.0
+      },
+      "door_sockets": [
+       {
+        "station_m": 174.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 0,
+     "lotspec_projection": {
+      "id": 0,
+      "archetype": "neon_cyber_arcade",
+      "center": [
+       224.0,
+       400.0
+      ],
+      "size": [
+       52.0,
+       24.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 6,
+      "height_m": 22.0
+     }
+    }
+   ],
+   "facilities": []
+  },
+  {
+   "chunk_id": "cq028:chunk:2,3",
+   "cx": 2,
+   "cz": 3,
+   "district": "chaotianmen",
+   "buildable_m2": 4096.0,
+   "footprint_m2": 0.0,
+   "footprint_share": 0.0,
+   "target_lots": 3,
+   "building_lots": 0,
+   "lots": [],
+   "facilities": [
+    {
+     "kind": "pocket_park",
+     "stable_id": "cq028:space:ctm_green",
+     "land_use_id": "cq028:space:ctm_green",
+     "land_use_class": "green",
+     "center": [
+      330.0,
+      400.0
+     ],
+     "size": [
+      60.0,
+      24.0
+     ],
+     "yaw_rad": 0.0,
+     "id": 0
+    }
+   ]
+  },
+  {
+   "chunk_id": "cq028:chunk:3,3",
+   "cx": 3,
+   "cz": 3,
+   "district": "chaotianmen",
+   "buildable_m2": 4096.0,
+   "footprint_m2": 2496.0,
+   "footprint_share": 0.6094,
+   "target_lots": 3,
+   "building_lots": 2,
+   "lots": [
+    {
+     "stable_id": "cq028:lot:ctm_03",
+     "source": "osm_footprint",
+     "chunk": [
+      3,
+      3
+     ],
+     "district": "chaotianmen",
+     "kind": "building",
+     "archetype": "neon_cyber_arcade",
+     "land_use": "mixed_use",
+     "center": [
+      416.0,
+      400.0
+     ],
+     "size": [
+      52.0,
+      24.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 7,
+     "height_m": 26.0,
+     "ownership": "generated",
+     "frontage_station_m": 418.0,
+     "plan_context": {
+      "support_level_m": 191.5,
+      "frontage": {
+       "side": "south",
+       "street_id": "cq028:road:chaotianmen_quay",
+       "station_m": 418.0,
+       "build_to_m": 13.5
+      },
+      "door_sockets": [
+       {
+        "station_m": 418.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 0,
+     "lotspec_projection": {
+      "id": 0,
+      "archetype": "neon_cyber_arcade",
+      "center": [
+       416.0,
+       400.0
+      ],
+      "size": [
+       52.0,
+       24.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 7,
+      "height_m": 26.0
+     }
+    },
+    {
+     "stable_id": "cq028:lot:ctm_04",
+     "source": "osm_footprint",
+     "chunk": [
+      3,
+      3
+     ],
+     "district": "chaotianmen",
+     "kind": "building",
+     "archetype": "neon_cyber_arcade",
+     "land_use": "mixed_use",
+     "center": [
+      476.0,
+      400.0
+     ],
+     "size": [
+      52.0,
+      24.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 5,
+     "height_m": 18.0,
+     "ownership": "generated",
+     "frontage_station_m": 478.0,
+     "plan_context": {
+      "support_level_m": 188.7,
+      "frontage": {
+       "side": "south",
+       "street_id": "cq028:road:chaotianmen_quay",
+       "station_m": 478.0,
+       "build_to_m": 13.5
+      },
+      "door_sockets": [
+       {
+        "station_m": 478.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 1,
+     "lotspec_projection": {
+      "id": 1,
+      "archetype": "neon_cyber_arcade",
+      "center": [
+       476.0,
+       400.0
+      ],
+      "size": [
+       52.0,
+       24.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 5,
+      "height_m": 18.0
+     }
+    }
+   ],
+   "facilities": []
+  },
+  {
+   "chunk_id": "cq028:chunk:4,3",
+   "cx": 4,
+   "cz": 3,
+   "district": "chaotianmen",
+   "buildable_m2": 3328.0,
+   "footprint_m2": 1248.0,
+   "footprint_share": 0.375,
+   "target_lots": 3,
+   "building_lots": 1,
+   "lots": [
+    {
+     "stable_id": "cq028:lot:ctm_wharf_shed",
+     "source": "authored",
+     "chunk": [
+      4,
+      3
+     ],
+     "district": "chaotianmen",
+     "kind": "building",
+     "archetype": "waterfront_warehouse",
+     "land_use": "mixed_use",
+     "center": [
+      586.0,
+      400.0
+     ],
+     "size": [
+      52.0,
+      24.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 3,
+     "height_m": 14.0,
+     "ownership": "generated",
+     "frontage_station_m": 588.0,
+     "plan_context": {
+      "support_level_m": 189.8,
+      "frontage": {
+       "side": "south",
+       "street_id": "cq028:road:chaotianmen_quay",
+       "station_m": 588.0,
+       "build_to_m": 13.5
+      },
+      "door_sockets": [
+       {
+        "station_m": 588.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 0,
+     "lotspec_projection": {
+      "id": 0,
+      "archetype": "waterfront_warehouse",
+      "center": [
+       586.0,
+       400.0
+      ],
+      "size": [
+       52.0,
+       24.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 3,
+      "height_m": 14.0
+     }
+    }
+   ],
+   "facilities": []
+  },
+  {
+   "chunk_id": "cq028:chunk:5,3",
+   "cx": 5,
+   "cz": 3,
+   "district": "chaotianmen",
+   "buildable_m2": 3872.0,
+   "footprint_m2": 1968.0,
+   "footprint_share": 0.5083,
+   "target_lots": 3,
+   "building_lots": 2,
+   "lots": [
+    {
+     "stable_id": "cq028:lot:ctm_06",
+     "source": "osm_footprint",
+     "chunk": [
+      5,
+      3
+     ],
+     "district": "chaotianmen",
+     "kind": "building",
+     "archetype": "neon_cyber_arcade",
+     "land_use": "mixed_use",
+     "center": [
+      668.0,
+      400.0
+     ],
+     "size": [
+      36.0,
+      24.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 8,
+     "height_m": 30.0,
+     "ownership": "generated",
+     "frontage_station_m": 238.0,
+     "plan_context": {
+      "support_level_m": 186.6,
+      "frontage": {
+       "side": "east",
+       "street_id": "cq028:road:danzishi_east",
+       "station_m": 238.0,
+       "build_to_m": 10.5
+      },
+      "door_sockets": [
+       {
+        "station_m": 238.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 0,
+     "lotspec_projection": {
+      "id": 0,
+      "archetype": "neon_cyber_arcade",
+      "center": [
+       668.0,
+       400.0
+      ],
+      "size": [
+       36.0,
+       24.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 8,
+      "height_m": 30.0
+     }
+    },
+    {
+     "stable_id": "cq028:lot:ctm_07",
+     "source": "osm_footprint",
+     "chunk": [
+      5,
+      3
+     ],
+     "district": "chaotianmen",
+     "kind": "building",
+     "archetype": "neon_cyber_arcade",
+     "land_use": "mixed_use",
+     "center": [
+      743.0,
+      400.0
+     ],
+     "size": [
+      46.0,
+      24.0
+     ],
+     "yaw_rad": 0.0,
+     "floors": 4,
+     "height_m": 14.0,
+     "ownership": "generated",
+     "frontage_station_m": 719.0,
+     "plan_context": {
+      "support_level_m": 181.6,
+      "frontage": {
+       "side": "south",
+       "street_id": "cq028:road:chaotianmen_quay",
+       "station_m": 719.0,
+       "build_to_m": 13.5
+      },
+      "door_sockets": [
+       {
+        "station_m": 719.0,
+        "width_m": 1.05,
+        "clear_height_m": 2.1,
+        "kind": "door"
+       }
+      ]
+     },
+     "id": 1,
+     "lotspec_projection": {
+      "id": 1,
+      "archetype": "neon_cyber_arcade",
+      "center": [
+       743.0,
+       400.0
+      ],
+      "size": [
+       46.0,
+       24.0
+      ],
+      "yaw_rad": 0.0,
+      "floors": 4,
+      "height_m": 14.0
+     }
+    }
+   ],
+   "facilities": []
+  }
+ ]
+}

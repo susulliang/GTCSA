@@ -1,0 +1,300 @@
+{
+ "doc": "city_districts",
+ "schema_version": 1,
+ "city": "chongqing",
+ "map_id": "chongqing_cbd",
+ "frame_ref": "schema.json#frame",
+ "coverage_rule": "the district chunk lists partition the 6 x 4 chunk grid exactly once",
+ "districts": [
+  {
+   "id": "jiangbeizui",
+   "label": "Jiangbeizui",
+   "label_zh": "江北嘴",
+   "role": "financial_core",
+   "chunks": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     4,
+     0
+    ],
+    [
+     5,
+     0
+    ]
+   ],
+   "bounds_m": [
+    [
+     0,
+     0
+    ],
+    [
+     768,
+     128
+    ]
+   ],
+   "elevation_m": {
+    "base": 205.0,
+    "range": [
+     175.0,
+     235.0
+    ],
+    "dominant_slope": "gentle"
+   },
+   "land_use_mix": {
+    "commercial": 0.62,
+    "mixed_use": 0.16,
+    "residential": 0.12,
+    "open_space": 0.1
+   },
+   "density": {
+    "min_lots_per_chunk": 4,
+    "max_lots_per_chunk": 12,
+    "footprint_share": [
+     0.15,
+     0.5
+    ]
+   },
+   "archetype_weights": {
+    "glass_curtain_wall_tower": 4,
+    "brutalist_financial_tower": 3,
+    "mid_rise_residential": 2,
+    "steel_glass_footbridge": 1
+   },
+   "street_character": "River-north bank of the Jialing: podium towers, a bridgehead and the ferry approach; the ground is the flattest in the map.",
+   "frontage_note": "the north bank street wall faces the Jialing river channel, so the public face is +z (south) for most parcels; L1 loses that side."
+  },
+  {
+   "id": "jiefangbei",
+   "label": "Jiefangbei",
+   "label_zh": "解放碑",
+   "role": "retail_and_civic_core",
+   "chunks": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     2
+    ]
+   ],
+   "bounds_m": [
+    [
+     0,
+     128
+    ],
+    [
+     384,
+     384
+    ]
+   ],
+   "elevation_m": {
+    "base": 240.0,
+    "range": [
+     212.0,
+     258.0
+    ],
+    "dominant_slope": "steep"
+   },
+   "land_use_mix": {
+    "commercial": 0.55,
+    "mixed_use": 0.22,
+    "residential": 0.13,
+    "green": 0.1
+   },
+   "density": {
+    "min_lots_per_chunk": 5,
+    "max_lots_per_chunk": 12,
+    "footprint_share": [
+     0.2,
+     0.55
+    ]
+   },
+   "archetype_weights": {
+    "glass_curtain_wall_tower": 4,
+    "brutalist_financial_tower": 3,
+    "neon_cyber_arcade": 3,
+    "mid_rise_residential": 2,
+    "alley_shophouse": 1
+   },
+   "street_character": "The peninsula ridge: the monument square, department stores and a stepped grid climbing away from both rivers.",
+   "frontage_note": "the ridge streets run north-south, so frontage alternates between +x and -x; a fixed +Z facade cannot serve them (L1)."
+  },
+  {
+   "id": "danzishi",
+   "label": "Danzishi",
+   "label_zh": "弹子石",
+   "role": "residential_and_terrace",
+   "chunks": [
+    [
+     3,
+     1
+    ],
+    [
+     4,
+     1
+    ],
+    [
+     5,
+     1
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     4,
+     2
+    ],
+    [
+     5,
+     2
+    ]
+   ],
+   "bounds_m": [
+    [
+     384,
+     128
+    ],
+    [
+     768,
+     384
+    ]
+   ],
+   "elevation_m": {
+    "base": 215.0,
+    "range": [
+     185.0,
+     235.0
+    ],
+    "dominant_slope": "steep"
+   },
+   "land_use_mix": {
+    "residential": 0.5,
+    "mixed_use": 0.2,
+    "commercial": 0.15,
+    "institutional": 0.08,
+    "open_space": 0.07
+   },
+   "density": {
+    "min_lots_per_chunk": 4,
+    "max_lots_per_chunk": 12,
+    "footprint_share": [
+     0.15,
+     0.5
+    ]
+   },
+   "archetype_weights": {
+    "mid_rise_residential": 4,
+    "tong_lau_shophouse": 3,
+    "brutalist_financial_tower": 1,
+    "colonial_bank_colonnade": 1
+   },
+   "street_character": "Terrace housing and a community school on the south-east bank; the east lane climbs 40 m over two blocks.",
+   "frontage_note": "terraces step with the grade, so the door threshold height changes per parcel (L3 + elevation)."
+  },
+  {
+   "id": "chaotianmen",
+   "label": "Chaotianmen",
+   "label_zh": "朝天门",
+   "role": "wharf_and_market",
+   "chunks": [
+    [
+     0,
+     3
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     3
+    ],
+    [
+     4,
+     3
+    ],
+    [
+     5,
+     3
+    ]
+   ],
+   "bounds_m": [
+    [
+     0,
+     384
+    ],
+    [
+     768,
+     512
+    ]
+   ],
+   "elevation_m": {
+    "base": 190.0,
+    "range": [
+     172.0,
+     226.0
+    ],
+    "dominant_slope": "gentle"
+   },
+   "land_use_mix": {
+    "mixed_use": 0.55,
+    "industrial": 0.2,
+    "green": 0.15,
+    "commercial": 0.1
+   },
+   "density": {
+    "min_lots_per_chunk": 3,
+    "max_lots_per_chunk": 10,
+    "footprint_share": [
+     0.2,
+     0.55
+    ]
+   },
+   "archetype_weights": {
+    "waterfront_warehouse": 4,
+    "neon_cyber_arcade": 2,
+    "tong_lau_shophouse": 2,
+    "glass_curtain_wall_tower": 1
+   },
+   "street_character": "The confluence tip where the Jialing meets the Yangtze: low wharf sheds, a market street and the river promenade.",
+   "frontage_note": "the quay is the only street here, so most parcels front south onto the promenade (L1/L2)."
+  }
+ ]
+}

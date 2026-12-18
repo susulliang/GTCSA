@@ -1,0 +1,58 @@
+{
+ "doc": "geo_import_index",
+ "schema_version": 1,
+ "city": "chongqing",
+ "crs": "EPSG:4326",
+ "projection": {
+  "origin": [
+   106.5785,
+   29.5585
+  ],
+  "units": "metres",
+  "x_axis": "east",
+  "z_axis": "south",
+  "x_formula": "x_m = (lon - origin_lon) * 111320 * cos(origin_lat)",
+  "z_formula": "z_m = (origin_lat - lat) * 110540"
+ },
+ "layers": {
+  "roads": {
+   "path": "roads.json",
+   "count": 9
+  },
+  "footprints": {
+   "path": "footprints.json",
+   "count": 42
+  },
+  "heights": {
+   "path": "heights.json",
+   "count": 42
+  },
+  "land_use": {
+   "path": "land_use.json",
+   "count": 8
+  },
+  "water": {
+   "path": "water.json",
+   "count": 2
+  },
+  "dem": {
+   "path": "dem.json",
+   "count": 1
+  }
+ },
+ "provenance": {
+  "source": "synthetic_sample",
+  "source_url": "",
+  "license": "synthetic (generated for the GTCSA repository, no external dataset)",
+  "attribution": "GTCSA city-content pipeline scaffold",
+  "redistribution": "internal_only",
+  "extracted_utc": "2026-12-18",
+  "envelope": {
+   "south": 29.552868,
+   "west": 106.5775,
+   "north": 29.5595,
+   "east": 106.587431
+  },
+  "replacement": "replace with an OSM extract (ODbL-1.0, (c) OpenStreetMap contributors) through tools/geo_import.py before the map is promoted into assets/"
+ }
+}

@@ -1,0 +1,86 @@
+{
+ "doc": "city_lot_plan",
+ "schema_version": 1,
+ "city": "chongqing",
+ "map_id": "chongqing_cbd",
+ "contract_ref": "schema.json#lot_contract",
+ "rule": "a row overrides the geo-derived lot of the same footprint_id; geometry (centre, size, yaw) still comes from the OSM footprint, so a review can change massing without moving the parcel",
+ "lots": [
+  {
+   "id": "cq028:lot:jfb_monument",
+   "footprint_id": "cq028:fp:jfb_01",
+   "district": "jiefangbei",
+   "label": "Jiefangbei monument tower",
+   "archetype": "glass_curtain_wall_tower",
+   "height_m": 218.0,
+   "floors": 58,
+   "support_level_m": 222.1,
+   "frontage": {
+    "side": "north",
+    "street_id": "cq028:road:jiefangbei_north",
+    "station_m": 16.0,
+    "build_to_m": 20.0
+   },
+   "door_sockets": [
+    {"station_m": 16.0, "width_m": 1.05, "clear_height_m": 2.1, "kind": "door"}
+   ]
+  },
+  {
+   "id": "cq028:lot:jbz_gateway",
+   "footprint_id": "cq028:fp:jbz_05",
+   "district": "jiangbeizui",
+   "label": "Jiangbeizui bridgehead gateway",
+   "archetype": "glass_curtain_wall_tower",
+   "height_m": 265.0,
+   "floors": 68,
+   "support_level_m": 223.8,
+   "frontage": {
+    "side": "south",
+    "street_id": "cq028:road:jiangbeizui_main",
+    "station_m": 358.0,
+    "build_to_m": 11.0
+   },
+   "door_sockets": [
+    {"station_m": 358.0, "width_m": 1.05, "clear_height_m": 2.1, "kind": "door"}
+   ]
+  },
+  {
+   "id": "cq028:lot:dzs_terrace",
+   "footprint_id": "cq028:fp:dzs_03",
+   "district": "danzishi",
+   "label": "Danzishi terrace block",
+   "archetype": "mid_rise_residential",
+   "height_m": 96.0,
+   "floors": 24,
+   "support_level_m": 218.4,
+   "frontage": {
+    "side": "west",
+    "street_id": "cq028:road:danzishi_main",
+    "station_m": 25.0,
+    "build_to_m": 15.0
+   },
+   "door_sockets": [
+    {"station_m": 25.0, "width_m": 1.05, "clear_height_m": 2.1, "kind": "door"}
+   ]
+  },
+  {
+   "id": "cq028:lot:ctm_wharf_shed",
+   "footprint_id": "cq028:fp:ctm_05",
+   "district": "chaotianmen",
+   "label": "Chaotianmen wharf shed",
+   "archetype": "waterfront_warehouse",
+   "height_m": 14.0,
+   "floors": 3,
+   "support_level_m": 189.8,
+   "frontage": {
+    "side": "south",
+    "street_id": "cq028:road:chaotianmen_quay",
+    "station_m": 588.0,
+    "build_to_m": 13.5
+   },
+   "door_sockets": [
+    {"station_m": 588.0, "width_m": 1.05, "clear_height_m": 2.1, "kind": "door"}
+   ]
+  }
+ ]
+}

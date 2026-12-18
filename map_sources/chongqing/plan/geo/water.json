@@ -1,0 +1,79 @@
+{
+ "doc": "geo_import",
+ "layer": "water",
+ "schema_version": 1,
+ "crs": "EPSG:4326",
+ "provenance": {
+  "source": "synthetic_sample",
+  "source_url": "",
+  "license": "synthetic (generated for the GTCSA repository, no external dataset)",
+  "attribution": "GTCSA city-content pipeline scaffold",
+  "redistribution": "internal_only",
+  "extracted_utc": "2026-12-18",
+  "envelope": {
+   "south": 29.552868,
+   "west": 106.5775,
+   "north": 29.5595,
+   "east": 106.587431
+  },
+  "replacement": "replace with an OSM extract (ODbL-1.0, (c) OpenStreetMap contributors) through tools/geo_import.py before the map is promoted into assets/"
+ },
+ "features": [
+  {
+   "id": "cq028:water:jialing",
+   "kind": "river",
+   "name": "Jialing",
+   "level_m": 168.0,
+   "ring": [
+    [
+     106.5785,
+     29.5576315
+    ],
+    [
+     106.5864313,
+     29.5576315
+    ],
+    [
+     106.5864313,
+     29.5571792
+    ],
+    [
+     106.5785,
+     29.5571792
+    ],
+    [
+     106.5785,
+     29.5576315
+    ]
+   ]
+  },
+  {
+   "id": "cq028:water:yangtze",
+   "kind": "river",
+   "name": "Yangtze",
+   "level_m": 165.0,
+   "ring": [
+    [
+     106.5785,
+     29.554411
+    ],
+    [
+     106.5864313,
+     29.554411
+    ],
+    [
+     106.5864313,
+     29.5538682
+    ],
+    [
+     106.5785,
+     29.5538682
+    ],
+    [
+     106.5785,
+     29.554411
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,359 @@
+{
+ "doc": "geo_import",
+ "layer": "heights",
+ "schema_version": 1,
+ "crs": "EPSG:4326",
+ "provenance": {
+  "source": "synthetic_sample",
+  "source_url": "",
+  "license": "synthetic (generated for the GTCSA repository, no external dataset)",
+  "attribution": "GTCSA city-content pipeline scaffold",
+  "redistribution": "internal_only",
+  "extracted_utc": "2026-12-18",
+  "envelope": {
+   "south": 29.552868,
+   "west": 106.5775,
+   "north": 29.5595,
+   "east": 106.587431
+  },
+  "replacement": "replace with an OSM extract (ODbL-1.0, (c) OpenStreetMap contributors) through tools/geo_import.py before the map is promoted into assets/"
+ },
+ "features": [
+  {
+   "id": "cq028:h:jbz_01",
+   "footprint_id": "cq028:fp:jbz_01",
+   "height_m": 180.0,
+   "levels": 44,
+   "source": "osm_tag",
+   "confidence": 0.9
+  },
+  {
+   "id": "cq028:h:jbz_02",
+   "footprint_id": "cq028:fp:jbz_02",
+   "height_m": 60.0,
+   "levels": 14,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:jbz_03",
+   "footprint_id": "cq028:fp:jbz_03",
+   "height_m": 220.0,
+   "levels": 52,
+   "source": "osm_tag",
+   "confidence": 0.9
+  },
+  {
+   "id": "cq028:h:jbz_04",
+   "footprint_id": "cq028:fp:jbz_04",
+   "height_m": 140.0,
+   "levels": 34,
+   "source": "osm_tag",
+   "confidence": 0.9
+  },
+  {
+   "id": "cq028:h:jbz_05",
+   "footprint_id": "cq028:fp:jbz_05",
+   "height_m": 265.0,
+   "levels": 62,
+   "source": "osm_tag",
+   "confidence": 0.9
+  },
+  {
+   "id": "cq028:h:jbz_06",
+   "footprint_id": "cq028:fp:jbz_06",
+   "height_m": 190.0,
+   "levels": 46,
+   "source": "osm_tag",
+   "confidence": 0.9
+  },
+  {
+   "id": "cq028:h:jbz_07",
+   "footprint_id": "cq028:fp:jbz_07",
+   "height_m": 70.0,
+   "levels": 16,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:jbz_08",
+   "footprint_id": "cq028:fp:jbz_08",
+   "height_m": 150.0,
+   "levels": 36,
+   "source": "osm_tag",
+   "confidence": 0.9
+  },
+  {
+   "id": "cq028:h:jbz_09",
+   "footprint_id": "cq028:fp:jbz_09",
+   "height_m": 90.0,
+   "levels": 22,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:jbz_10",
+   "footprint_id": "cq028:fp:jbz_10",
+   "height_m": 120.0,
+   "levels": 29,
+   "source": "osm_tag",
+   "confidence": 0.9
+  },
+  {
+   "id": "cq028:h:jbz_11",
+   "footprint_id": "cq028:fp:jbz_11",
+   "height_m": 75.0,
+   "levels": 18,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:jfb_01",
+   "footprint_id": "cq028:fp:jfb_01",
+   "height_m": 210.0,
+   "levels": 56,
+   "source": "osm_tag",
+   "confidence": 0.9
+  },
+  {
+   "id": "cq028:h:jfb_02",
+   "footprint_id": "cq028:fp:jfb_02",
+   "height_m": 70.0,
+   "levels": 16,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:jfb_03",
+   "footprint_id": "cq028:fp:jfb_03",
+   "height_m": 160.0,
+   "levels": 38,
+   "source": "osm_tag",
+   "confidence": 0.9
+  },
+  {
+   "id": "cq028:h:jfb_04",
+   "footprint_id": "cq028:fp:jfb_04",
+   "height_m": 70.0,
+   "levels": 16,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:jfb_05",
+   "footprint_id": "cq028:fp:jfb_05",
+   "height_m": 90.0,
+   "levels": 22,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:jfb_06",
+   "footprint_id": "cq028:fp:jfb_06",
+   "height_m": 80.0,
+   "levels": 19,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:jfb_07",
+   "footprint_id": "cq028:fp:jfb_07",
+   "height_m": 130.0,
+   "levels": 32,
+   "source": "osm_tag",
+   "confidence": 0.9
+  },
+  {
+   "id": "cq028:h:jfb_08",
+   "footprint_id": "cq028:fp:jfb_08",
+   "height_m": 22.0,
+   "levels": 5,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:jfb_09",
+   "footprint_id": "cq028:fp:jfb_09",
+   "height_m": 45.0,
+   "levels": 11,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:jfb_10",
+   "footprint_id": "cq028:fp:jfb_10",
+   "height_m": 95.0,
+   "levels": 23,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:dzs_01",
+   "footprint_id": "cq028:fp:dzs_01",
+   "height_m": 80.0,
+   "levels": 19,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:dzs_02",
+   "footprint_id": "cq028:fp:dzs_02",
+   "height_m": 65.0,
+   "levels": 15,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:dzs_03",
+   "footprint_id": "cq028:fp:dzs_03",
+   "height_m": 110.0,
+   "levels": 26,
+   "source": "osm_tag",
+   "confidence": 0.9
+  },
+  {
+   "id": "cq028:h:dzs_04",
+   "footprint_id": "cq028:fp:dzs_04",
+   "height_m": 75.0,
+   "levels": 18,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:dzs_05",
+   "footprint_id": "cq028:fp:dzs_05",
+   "height_m": 60.0,
+   "levels": 14,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:dzs_06",
+   "footprint_id": "cq028:fp:dzs_06",
+   "height_m": 100.0,
+   "levels": 24,
+   "source": "osm_tag",
+   "confidence": 0.9
+  },
+  {
+   "id": "cq028:h:dzs_07",
+   "footprint_id": "cq028:fp:dzs_07",
+   "height_m": 55.0,
+   "levels": 13,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:dzs_08",
+   "footprint_id": "cq028:fp:dzs_08",
+   "height_m": 24.0,
+   "levels": 5,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:dzs_09",
+   "footprint_id": "cq028:fp:dzs_09",
+   "height_m": 90.0,
+   "levels": 22,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:dzs_10",
+   "footprint_id": "cq028:fp:dzs_10",
+   "height_m": 75.0,
+   "levels": 18,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:dzs_11",
+   "footprint_id": "cq028:fp:dzs_11",
+   "height_m": 45.0,
+   "levels": 11,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:dzs_12",
+   "footprint_id": "cq028:fp:dzs_12",
+   "height_m": 30.0,
+   "levels": 7,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:dzs_13",
+   "footprint_id": "cq028:fp:dzs_13",
+   "height_m": 70.0,
+   "levels": 17,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:dzs_14",
+   "footprint_id": "cq028:fp:dzs_14",
+   "height_m": 45.0,
+   "levels": 11,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:ctm_01",
+   "footprint_id": "cq028:fp:ctm_01",
+   "height_m": 16.0,
+   "levels": 3,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:ctm_02",
+   "footprint_id": "cq028:fp:ctm_02",
+   "height_m": 22.0,
+   "levels": 5,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:ctm_03",
+   "footprint_id": "cq028:fp:ctm_03",
+   "height_m": 26.0,
+   "levels": 6,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:ctm_04",
+   "footprint_id": "cq028:fp:ctm_04",
+   "height_m": 18.0,
+   "levels": 4,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:ctm_05",
+   "footprint_id": "cq028:fp:ctm_05",
+   "height_m": 60.0,
+   "levels": 14,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:ctm_06",
+   "footprint_id": "cq028:fp:ctm_06",
+   "height_m": 30.0,
+   "levels": 7,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  },
+  {
+   "id": "cq028:h:ctm_07",
+   "footprint_id": "cq028:fp:ctm_07",
+   "height_m": 14.0,
+   "levels": 3,
+   "source": "levels_estimate",
+   "confidence": 0.65
+  }
+ ]
+}

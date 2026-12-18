@@ -1,0 +1,239 @@
+{
+ "doc": "geo_import",
+ "layer": "land_use",
+ "schema_version": 1,
+ "crs": "EPSG:4326",
+ "provenance": {
+  "source": "synthetic_sample",
+  "source_url": "",
+  "license": "synthetic (generated for the GTCSA repository, no external dataset)",
+  "attribution": "GTCSA city-content pipeline scaffold",
+  "redistribution": "internal_only",
+  "extracted_utc": "2026-12-18",
+  "envelope": {
+   "south": 29.552868,
+   "west": 106.5775,
+   "north": 29.5595,
+   "east": 106.587431
+  },
+  "replacement": "replace with an OSM extract (ODbL-1.0, (c) OpenStreetMap contributors) through tools/geo_import.py before the map is promoted into assets/"
+ },
+ "features": [
+  {
+   "id": "cq028:space:jbz_commercial",
+   "class": "commercial",
+   "name": "Jiangbeizui financial core",
+   "ring": [
+    [
+     106.5787065,
+     29.5584638
+    ],
+    [
+     106.5863486,
+     29.5584638
+    ],
+    [
+     106.5863486,
+     29.5576677
+    ],
+    [
+     106.5787065,
+     29.5576677
+    ],
+    [
+     106.5787065,
+     29.5584638
+    ]
+   ]
+  },
+  {
+   "id": "cq028:space:jfb_commercial",
+   "class": "commercial",
+   "name": "Jiefangbei retail core",
+   "ring": [
+    [
+     106.5787065,
+     29.557143
+    ],
+    [
+     106.5822178,
+     29.557143
+    ],
+    [
+     106.5822178,
+     29.5551347
+    ],
+    [
+     106.5787065,
+     29.5551347
+    ],
+    [
+     106.5787065,
+     29.557143
+    ]
+   ]
+  },
+  {
+   "id": "cq028:space:jfb_park",
+   "class": "green",
+   "name": "Jiefangbei pocket park",
+   "ring": [
+    [
+     106.5794914,
+     29.5557861
+    ],
+    [
+     106.5798012,
+     29.5557861
+    ],
+    [
+     106.5798012,
+     29.5552433
+    ],
+    [
+     106.5794914,
+     29.5552433
+    ],
+    [
+     106.5794914,
+     29.5557861
+    ]
+   ]
+  },
+  {
+   "id": "cq028:space:dzs_residential",
+   "class": "residential",
+   "name": "Danzishi residential blocks",
+   "ring": [
+    [
+     106.5825482,
+     29.557143
+    ],
+    [
+     106.5864313,
+     29.557143
+    ],
+    [
+     106.5864313,
+     29.5548814
+    ],
+    [
+     106.5825482,
+     29.5548814
+    ],
+    [
+     106.5825482,
+     29.557143
+    ]
+   ]
+  },
+  {
+   "id": "cq028:space:dzs_plaza",
+   "class": "open_space",
+   "name": "Danzishi civic plaza",
+   "ring": [
+    [
+     106.5832505,
+     29.555587
+    ],
+    [
+     106.5837462,
+     29.555587
+    ],
+    [
+     106.5837462,
+     29.5552975
+    ],
+    [
+     106.5832505,
+     29.5552975
+    ],
+    [
+     106.5832505,
+     29.555587
+    ]
+   ]
+  },
+  {
+   "id": "cq028:space:dzs_school",
+   "class": "institutional",
+   "name": "Danzishi community school",
+   "ring": [
+    [
+     106.5832298,
+     29.5561027
+    ],
+    [
+     106.5837669,
+     29.5561027
+    ],
+    [
+     106.5837669,
+     29.5556504
+    ],
+    [
+     106.5832298,
+     29.5556504
+    ],
+    [
+     106.5832298,
+     29.5561027
+    ]
+   ]
+  },
+  {
+   "id": "cq028:space:ctm_mixed",
+   "class": "mixed_use",
+   "name": "Chaotianmen market wharf",
+   "ring": [
+    [
+     106.5787065,
+     29.5550261
+    ],
+    [
+     106.5862247,
+     29.5550261
+    ],
+    [
+     106.5862247,
+     29.5547547
+    ],
+    [
+     106.5787065,
+     29.5547547
+    ],
+    [
+     106.5787065,
+     29.5550261
+    ]
+   ]
+  },
+  {
+   "id": "cq028:space:ctm_green",
+   "class": "green",
+   "name": "Chaotianmen confluence garden",
+   "ring": [
+    [
+     106.5815982,
+     29.55499
+    ],
+    [
+     106.5822178,
+     29.55499
+    ],
+    [
+     106.5822178,
+     29.5547728
+    ],
+    [
+     106.5815982,
+     29.5547728
+    ],
+    [
+     106.5815982,
+     29.55499
+    ]
+   ]
+  }
+ ]
+}

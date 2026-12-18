@@ -50,13 +50,17 @@ import math
 import sys
 from pathlib import Path
 
+import city_pipeline
 import hk_editor_overrides
 
 ROOT = Path(__file__).resolve().parent.parent
+#: The HK profile resolves to exactly the committed HK paths this generator has
+#: always used; ``--city`` below only lets tooling state that explicitly.
+PROFILE = city_pipeline.HK
 OSM_CACHE = ROOT / "tools" / "cache" / "hk_osm_raw.json"
 HERO_FIXTURE = ROOT / "crates" / "GTCSA" / "src" / "metamap" / "fixtures" / "hk_central_v022.json"
-OUTPUT = ROOT / "assets" / "maps" / "hk_downtown" / "metamap.json"
-LOTS = ROOT / "assets" / "maps" / "hk_downtown" / "building_lots.json"
+OUTPUT = PROFILE.metamap
+LOTS = PROFILE.building_lots
 
 # ---------------------------------------------------------------------------
 # City envelope & projection
@@ -1269,6 +1273,7 @@ def census(document: dict) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    city_pipeline.add_city_argument(parser, default=PROFILE.id)
     parser.add_argument("--check", action="store_true", help="validate the committed document instead of rebuilding")
     parser.add_argument("--allow-synthetic", action="store_true", help="build without the OSM cache")
     parser.add_argument(
@@ -1286,6 +1291,12 @@ def main(argv: list[str] | None = None) -> int:
         "(used by the editor/QA determinism tests)",
     )
     args = parser.parse_args(argv)
+
+    if args.city != PROFILE.id:
+        parser.error(
+            f"{Path(__file__).name} owns the {PROFILE.id!r} profile; "
+            f"run tools/build_city_plan.py --city {args.city} for another city"
+        )
 
     overrides = args.overrides or hk_editor_overrides.DEFAULT_OVERRIDES
 

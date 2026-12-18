@@ -1,0 +1,40 @@
+{
+ "doc": "geo_import_report",
+ "schema_version": 1,
+ "city": "chongqing",
+ "generated_by": "tools/build_city_plan.py --city chongqing",
+ "layers": {
+  "roads": {
+   "count": 9,
+   "license": "synthetic (generated for the GTCSA repository, no external dataset)",
+   "source": "synthetic_sample"
+  },
+  "footprints": {
+   "count": 42,
+   "license": "synthetic (generated for the GTCSA repository, no external dataset)",
+   "source": "synthetic_sample"
+  },
+  "heights": {
+   "count": 42,
+   "license": "synthetic (generated for the GTCSA repository, no external dataset)",
+   "source": "synthetic_sample"
+  },
+  "land_use": {
+   "count": 8,
+   "license": "synthetic (generated for the GTCSA repository, no external dataset)",
+   "source": "synthetic_sample"
+  },
+  "water": {
+   "count": 2,
+   "license": "synthetic (generated for the GTCSA repository, no external dataset)",
+   "source": "synthetic_sample"
+  },
+  "dem": {
+   "count": 1,
+   "license": "synthetic (generated for the GTCSA repository, no external dataset)",
+   "source": "synthetic_sample"
+  }
+ },
+ "checks": 468,
+ "failures": []
+}

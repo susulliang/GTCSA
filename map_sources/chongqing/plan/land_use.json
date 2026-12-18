@@ -1,0 +1,128 @@
+{
+ "doc": "city_land_use",
+ "schema_version": 1,
+ "city": "chongqing",
+ "map_id": "chongqing_cbd",
+ "classes": [
+  "commercial",
+  "residential",
+  "mixed_use",
+  "industrial",
+  "institutional",
+  "green",
+  "open_space"
+ ],
+ "priority": [
+  "green",
+  "institutional",
+  "open_space",
+  "mixed_use",
+  "commercial",
+  "residential",
+  "industrial"
+ ],
+ "geometry": "rect_m = [x0, z0, x1, z1] in the schema.json frame (local metres, +x east, +z south)",
+ "source": "curated zoning traced over geo/land_use.json; ids match the geo import so the two layers can be diffed",
+ "facility_map": {
+  "green": "pocket_park",
+  "open_space": "plaza"
+ },
+ "parcels": [
+  {
+   "id": "cq028:space:jbz_commercial",
+   "district": "jiangbeizui",
+   "class": "commercial",
+   "name": "Jiangbeizui financial core",
+   "rect_m": [
+    20.0,
+    4.0,
+    760.0,
+    92.0
+   ]
+  },
+  {
+   "id": "cq028:space:jfb_commercial",
+   "district": "jiefangbei",
+   "class": "commercial",
+   "name": "Jiefangbei retail core",
+   "rect_m": [
+    20.0,
+    150.0,
+    360.0,
+    372.0
+   ]
+  },
+  {
+   "id": "cq028:space:jfb_park",
+   "district": "jiefangbei",
+   "class": "green",
+   "name": "Jiefangbei pocket park",
+   "rect_m": [
+    96.0,
+    300.0,
+    126.0,
+    360.0
+   ]
+  },
+  {
+   "id": "cq028:space:dzs_residential",
+   "district": "danzishi",
+   "class": "residential",
+   "name": "Danzishi residential blocks",
+   "rect_m": [
+    392.0,
+    150.0,
+    768.0,
+    400.0
+   ]
+  },
+  {
+   "id": "cq028:space:dzs_plaza",
+   "district": "danzishi",
+   "class": "open_space",
+   "name": "Danzishi civic plaza",
+   "rect_m": [
+    460.0,
+    322.0,
+    508.0,
+    354.0
+   ]
+  },
+  {
+   "id": "cq028:space:dzs_school",
+   "district": "danzishi",
+   "class": "institutional",
+   "name": "Danzishi community school",
+   "rect_m": [
+    458.0,
+    265.0,
+    510.0,
+    315.0
+   ]
+  },
+  {
+   "id": "cq028:space:ctm_mixed",
+   "district": "chaotianmen",
+   "class": "mixed_use",
+   "name": "Chaotianmen market wharf",
+   "rect_m": [
+    20.0,
+    384.0,
+    748.0,
+    414.0
+   ]
+  },
+  {
+   "id": "cq028:space:ctm_green",
+   "district": "chaotianmen",
+   "class": "green",
+   "name": "Chaotianmen confluence garden",
+   "rect_m": [
+    300.0,
+    388.0,
+    360.0,
+    412.0
+   ]
+  }
+ ]
+}
