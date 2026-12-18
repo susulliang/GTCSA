@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "generated_by": "map_sources/chongqing/tools/build_massing.py",
+  "source_cache": "map_sources/chongqing/data/chongqing_osm_raw.json",
+  "licence": "ODbL-1.0",
+  "attribution": "(c) OpenStreetMap contributors",
+  "window_chunks": 7,
+  "chunks_built": 41,
+  "buildings_all": 534,
+  "buildings_in_window": 158,
+  "triangles_in_window": 3946,
+  "hlod_triangles_in_window": 1580,
+  "triangles_per_chunk_mean": 96.2,
+  "draw_calls_per_chunk_mean": 3.6,
+  "height_histogram_all": {
+    "<20": 48,
+    "20-45": 310,
+    ">=120": 23,
+    "45-80": 137,
+    "80-120": 16
+  },
+  "height_source_census": {
+    "typology_default": 442,
+    "height_tag": 18,
+    "levels_tag": 74
+  },
+  "typology_census": {
+    "retail": 11,
+    "yes": 302,
+    "apartments": 15,
+    "hotel": 6,
+    "residential": 183,
+    "office": 3,
+    "commercial": 12,
+    "temple": 1,
+    "garage": 1
+  },
+  "chunk_size_m": 128.0,
+  "skipped_self_intersecting_rings": 1,
+  "skipped_ring_osm_ids": [
+    809713529
+  ],
+  "notes": [
+    "Heights use OSM height/levels where tagged; untagged buildings use the typology default with deterministic jitter (game composition).",
+    "Only outer way rings are extruded; multipolygon relations and courtyards are not yet handled.",
+    "Materials are named per primitive; textures stay external in map_sources/chongqing/textures/."
+  ],
+  "preview_png": "map_sources/chongqing/models/massing/massing_preview.png",
+  "preview_note": "Top-down footprints coloured by height band (<20, 20-45, 45-80, 80-120, >=120 m), 2 px/m, 128 m chunk grid."
+}

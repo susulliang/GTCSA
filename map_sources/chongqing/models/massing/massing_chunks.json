@@ -1,0 +1,1058 @@
+{
+  "schema_version": 1,
+  "generated_by": "map_sources/chongqing/tools/build_massing.py",
+  "chunk_size_m": 128.0,
+  "origin_convention": "world = chunk.origin + glb_vertex",
+  "licence": "ODbL-1.0 (derived from OpenStreetMap footprints)",
+  "attribution": "(c) OpenStreetMap contributors",
+  "chunks": [
+    {
+      "chunk": "-7_-7",
+      "cx": -7,
+      "cz": -7,
+      "origin": [
+        -896.0,
+        0.0,
+        -896.0
+      ],
+      "buildings": 1,
+      "materials": {
+        "cq_shutter_steel": 1,
+        "ph_rect_facade_tiles": 1,
+        "cq_stained_concrete": 1
+      },
+      "primitives": 3,
+      "triangles": 176,
+      "hlod_triangles": 10,
+      "height_max_m": 65.0,
+      "height_mean_m": 65.0,
+      "massing_glb": "map_sources/chongqing/models/massing/-7_-7_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-7_-7_hlod.glb",
+      "massing_sha256": "140988895085d440c0685ea4894ec9ed2027e56cadac80c3b17c96f9a870a7a3",
+      "hlod_sha256": "c7eebbce4c0b18577f2ef22b4ac61e53574a811b6215767dbb6c81f42db89521"
+    },
+    {
+      "chunk": "-7_-6",
+      "cx": -7,
+      "cz": -6,
+      "origin": [
+        -896.0,
+        0.0,
+        -768.0
+      ],
+      "buildings": 2,
+      "materials": {
+        "ph_rect_facade_tiles": 1,
+        "cq_stained_concrete": 2,
+        "ph_concrete_tile_facade": 1
+      },
+      "primitives": 3,
+      "triangles": 83,
+      "hlod_triangles": 20,
+      "height_max_m": 49.0,
+      "height_mean_m": 37.8,
+      "massing_glb": "map_sources/chongqing/models/massing/-7_-6_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-7_-6_hlod.glb",
+      "massing_sha256": "644e0c2eb10f96f48fb60fe85c5c3a74e9fa3c158088530fee8ba4c690adc3e4",
+      "hlod_sha256": "68e48c6854f2b2c244c993e87b916f3506e879e463da7deb88c2908bec71494b"
+    },
+    {
+      "chunk": "-7_-5",
+      "cx": -7,
+      "cz": -5,
+      "origin": [
+        -896.0,
+        0.0,
+        -640.0
+      ],
+      "buildings": 4,
+      "materials": {
+        "cq_board_concrete": 2,
+        "cq_stained_concrete": 4,
+        "ph_concrete_tile_facade": 2
+      },
+      "primitives": 3,
+      "triangles": 112,
+      "hlod_triangles": 40,
+      "height_max_m": 25.9,
+      "height_mean_m": 11.0,
+      "massing_glb": "map_sources/chongqing/models/massing/-7_-5_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-7_-5_hlod.glb",
+      "massing_sha256": "60feee38d4a13f404f2f87afcb13601d1356a50f2f4b38d610a5b685999c3165",
+      "hlod_sha256": "4e3e50c8d6afcb2c04fbb21def16fd42ac5d1f3bd31324ef92e44651fc0c7ea0"
+    },
+    {
+      "chunk": "-7_-4",
+      "cx": -7,
+      "cz": -4,
+      "origin": [
+        -896.0,
+        0.0,
+        -512.0
+      ],
+      "buildings": 2,
+      "materials": {
+        "ph_concrete_tile_facade": 2,
+        "cq_stained_concrete": 2
+      },
+      "primitives": 2,
+      "triangles": 14,
+      "hlod_triangles": 20,
+      "height_max_m": 6.0,
+      "height_mean_m": 6.0,
+      "massing_glb": "map_sources/chongqing/models/massing/-7_-4_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-7_-4_hlod.glb",
+      "massing_sha256": "ae78c3a9a4a7c8641aedcaf43dde1f681ba5eee499e2aeb012362fe76d3d9616",
+      "hlod_sha256": "b7a05d8a79fff23b600e4167c9d76a9540d77c20d5857ca659a95784d435014c"
+    },
+    {
+      "chunk": "-7_-3",
+      "cx": -7,
+      "cz": -3,
+      "origin": [
+        -896.0,
+        0.0,
+        -384.0
+      ],
+      "buildings": 3,
+      "materials": {
+        "cq_board_concrete": 2,
+        "cq_stained_concrete": 3,
+        "cq_shutter_steel": 1,
+        "cq_office_grid": 1
+      },
+      "primitives": 4,
+      "triangles": 130,
+      "hlod_triangles": 30,
+      "height_max_m": 81.4,
+      "height_mean_m": 37.1,
+      "massing_glb": "map_sources/chongqing/models/massing/-7_-3_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-7_-3_hlod.glb",
+      "massing_sha256": "1c45bb1da66e7a12cc6175c1eb6725b54657b0e7ee72786dc6d67f7c5092f839",
+      "hlod_sha256": "7a6d3c0a3ffb6ce6ead2c1b7c19fbdf430b70cfd68f12dbd55e4262998bc775f"
+    },
+    {
+      "chunk": "-7_-2",
+      "cx": -7,
+      "cz": -2,
+      "origin": [
+        -896.0,
+        0.0,
+        -256.0
+      ],
+      "buildings": 10,
+      "materials": {
+        "cq_board_concrete": 4,
+        "cq_stained_concrete": 10,
+        "ph_concrete_tile_facade": 5,
+        "cq_glass_warm_night": 1
+      },
+      "primitives": 4,
+      "triangles": 133,
+      "hlod_triangles": 100,
+      "height_max_m": 91.9,
+      "height_mean_m": 31.2,
+      "massing_glb": "map_sources/chongqing/models/massing/-7_-2_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-7_-2_hlod.glb",
+      "massing_sha256": "5fcdd38325038d52010ea100691956ab77e0fd44fafdeeb88984d6136b8c2dd8",
+      "hlod_sha256": "d3a1c5f749c08cc185a00c9a7f12146a2a08848113410b565804548a3c446ec3"
+    },
+    {
+      "chunk": "-6_-6",
+      "cx": -6,
+      "cz": -6,
+      "origin": [
+        -768.0,
+        0.0,
+        -768.0
+      ],
+      "buildings": 8,
+      "materials": {
+        "ph_rect_facade_tiles": 4,
+        "cq_stained_concrete": 8,
+        "cq_old_tiles": 1,
+        "ph_concrete_tile_facade": 2,
+        "cq_board_concrete": 1
+      },
+      "primitives": 5,
+      "triangles": 179,
+      "hlod_triangles": 80,
+      "height_max_m": 49.8,
+      "height_mean_m": 45.8,
+      "massing_glb": "map_sources/chongqing/models/massing/-6_-6_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-6_-6_hlod.glb",
+      "massing_sha256": "5bf28a05c833940514900956281802701384f119b2063995e8ae8a1be9c809b0",
+      "hlod_sha256": "c45492074f4f49ea81bbf014d9aac1f8e942eab1224991d23074420739d13eee"
+    },
+    {
+      "chunk": "-6_-5",
+      "cx": -6,
+      "cz": -5,
+      "origin": [
+        -768.0,
+        0.0,
+        -640.0
+      ],
+      "buildings": 4,
+      "materials": {
+        "ph_rect_facade_tiles": 2,
+        "cq_stained_concrete": 4,
+        "cq_old_tiles": 1,
+        "ph_concrete_tile_facade": 1
+      },
+      "primitives": 4,
+      "triangles": 169,
+      "hlod_triangles": 40,
+      "height_max_m": 59.9,
+      "height_mean_m": 47.3,
+      "massing_glb": "map_sources/chongqing/models/massing/-6_-5_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-6_-5_hlod.glb",
+      "massing_sha256": "8f0338fb522bf338bc520f82323f9f6d36ef7ea1e5e4af13c1a30114d4d5d733",
+      "hlod_sha256": "f2c2ad890a3a385f9770ffedf5c55502e31ee007011b14a5aaf88da1b0872511"
+    },
+    {
+      "chunk": "-6_-4",
+      "cx": -6,
+      "cz": -4,
+      "origin": [
+        -768.0,
+        0.0,
+        -512.0
+      ],
+      "buildings": 3,
+      "materials": {
+        "cq_shutter_steel": 1,
+        "cq_curtain_glass": 2,
+        "cq_stained_concrete": 3,
+        "ph_rect_facade_tiles": 1
+      },
+      "primitives": 4,
+      "triangles": 151,
+      "hlod_triangles": 30,
+      "height_max_m": 283.0,
+      "height_mean_m": 201.5,
+      "massing_glb": "map_sources/chongqing/models/massing/-6_-4_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-6_-4_hlod.glb",
+      "massing_sha256": "6c3785dfb1de937d5ae5e5ccc0e85686898c1596cdd7fe25c15c31871cf8f999",
+      "hlod_sha256": "b5e13451cf6451e2fdf53e899143fe5c99d0ce60cadd358c9e11e58721dee5ec"
+    },
+    {
+      "chunk": "-6_-3",
+      "cx": -6,
+      "cz": -3,
+      "origin": [
+        -768.0,
+        0.0,
+        -384.0
+      ],
+      "buildings": 3,
+      "materials": {
+        "ph_rect_facade_tiles": 1,
+        "cq_stained_concrete": 3,
+        "ph_concrete_tile_facade": 2
+      },
+      "primitives": 3,
+      "triangles": 72,
+      "hlod_triangles": 30,
+      "height_max_m": 76.3,
+      "height_mean_m": 41.6,
+      "massing_glb": "map_sources/chongqing/models/massing/-6_-3_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-6_-3_hlod.glb",
+      "massing_sha256": "c49a7b5b6a6599b50371d9312fe106d16391e9735f15a17dd44aa4be2e418da9",
+      "hlod_sha256": "badd5e65007c6f01b70a143f97d5bd59b871bdc228350507cd256061c7401817"
+    },
+    {
+      "chunk": "-6_-2",
+      "cx": -6,
+      "cz": -2,
+      "origin": [
+        -768.0,
+        0.0,
+        -256.0
+      ],
+      "buildings": 4,
+      "materials": {
+        "cq_board_concrete": 2,
+        "cq_stained_concrete": 4,
+        "cq_curtain_glass": 2
+      },
+      "primitives": 3,
+      "triangles": 172,
+      "hlod_triangles": 40,
+      "height_max_m": 288.0,
+      "height_mean_m": 120.3,
+      "massing_glb": "map_sources/chongqing/models/massing/-6_-2_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-6_-2_hlod.glb",
+      "massing_sha256": "bd8079bba50236a000638ec4fcfcbbfef9d3b3df4bf67e42504086515304e843",
+      "hlod_sha256": "cc889ab1f1307156ff058db22171c9e08f8852fc9829a7fb23c75f8adc36c8bf"
+    },
+    {
+      "chunk": "-5_-7",
+      "cx": -5,
+      "cz": -7,
+      "origin": [
+        -640.0,
+        0.0,
+        -896.0
+      ],
+      "buildings": 3,
+      "materials": {
+        "cq_board_concrete": 1,
+        "cq_stained_concrete": 3,
+        "ph_concrete_tile_facade": 1,
+        "ph_rect_facade_tiles": 1
+      },
+      "primitives": 4,
+      "triangles": 72,
+      "hlod_triangles": 30,
+      "height_max_m": 49.8,
+      "height_mean_m": 43.6,
+      "massing_glb": "map_sources/chongqing/models/massing/-5_-7_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-5_-7_hlod.glb",
+      "massing_sha256": "8a06d622a06b4a26743e8a334c7fddffc09d2f6854fb9c36f2dec3af3cf2dab3",
+      "hlod_sha256": "faaebb346025825242b789ce0ce36b250f61ad093df6a22bfd217f5b1788e52a"
+    },
+    {
+      "chunk": "-5_-6",
+      "cx": -5,
+      "cz": -6,
+      "origin": [
+        -640.0,
+        0.0,
+        -768.0
+      ],
+      "buildings": 8,
+      "materials": {
+        "ph_rect_facade_tiles": 2,
+        "cq_stained_concrete": 8,
+        "cq_board_concrete": 1,
+        "cq_old_tiles": 3,
+        "ph_concrete_tile_facade": 2
+      },
+      "primitives": 5,
+      "triangles": 170,
+      "hlod_triangles": 80,
+      "height_max_m": 52.3,
+      "height_mean_m": 44.9,
+      "massing_glb": "map_sources/chongqing/models/massing/-5_-6_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-5_-6_hlod.glb",
+      "massing_sha256": "8c38bcbe0f5fe85645c74d6bc2b9c0746e174eceb58913a0ee11ceb3cfd53de7",
+      "hlod_sha256": "97be0456c3af83842352f8ec244939546b47b33df2fe3e962afe5fc5928606aa"
+    },
+    {
+      "chunk": "-5_-5",
+      "cx": -5,
+      "cz": -5,
+      "origin": [
+        -640.0,
+        0.0,
+        -640.0
+      ],
+      "buildings": 2,
+      "materials": {
+        "ph_concrete_tile_facade": 2,
+        "cq_stained_concrete": 2
+      },
+      "primitives": 2,
+      "triangles": 92,
+      "hlod_triangles": 20,
+      "height_max_m": 24.6,
+      "height_mean_m": 20.5,
+      "massing_glb": "map_sources/chongqing/models/massing/-5_-5_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-5_-5_hlod.glb",
+      "massing_sha256": "045d7a3157299e7c16be8b00caef6ee25219a6c03eacdf4eff9e42be19bcfa81",
+      "hlod_sha256": "37be3e96c85e20f42bd19d27ee53923142632e66ec9b66d03ed15410ec01d1fb"
+    },
+    {
+      "chunk": "-5_-3",
+      "cx": -5,
+      "cz": -3,
+      "origin": [
+        -640.0,
+        0.0,
+        -384.0
+      ],
+      "buildings": 5,
+      "materials": {
+        "ph_concrete_tile_facade": 3,
+        "cq_stained_concrete": 5,
+        "cq_board_concrete": 1,
+        "cq_curtain_glass": 1
+      },
+      "primitives": 4,
+      "triangles": 47,
+      "hlod_triangles": 50,
+      "height_max_m": 300.0,
+      "height_mean_m": 75.7,
+      "massing_glb": "map_sources/chongqing/models/massing/-5_-3_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-5_-3_hlod.glb",
+      "massing_sha256": "51d78a9adbe651f61ca1634e363db464c0b5c6d9e20201b6ddce4927ee973e3a",
+      "hlod_sha256": "55808d682cd5450574055bd04f6fb3a48e019181f5c368fd9485a093674ae2be"
+    },
+    {
+      "chunk": "-5_-2",
+      "cx": -5,
+      "cz": -2,
+      "origin": [
+        -640.0,
+        0.0,
+        -256.0
+      ],
+      "buildings": 1,
+      "materials": {
+        "cq_curtain_glass": 1,
+        "cq_stained_concrete": 1
+      },
+      "primitives": 2,
+      "triangles": 7,
+      "hlod_triangles": 10,
+      "height_max_m": 239.0,
+      "height_mean_m": 239.0,
+      "massing_glb": "map_sources/chongqing/models/massing/-5_-2_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-5_-2_hlod.glb",
+      "massing_sha256": "0dcccbccaf923b279c5f6b9f0d0bf3abaa3dd1d369c363c1a6d30c95f3742142",
+      "hlod_sha256": "89027bdc43d41360c6d7874935da943c167f350cd0813ad18ec4c94ae596dfb5"
+    },
+    {
+      "chunk": "-4_-7",
+      "cx": -4,
+      "cz": -7,
+      "origin": [
+        -512.0,
+        0.0,
+        -896.0
+      ],
+      "buildings": 6,
+      "materials": {
+        "ph_rect_facade_tiles": 4,
+        "cq_stained_concrete": 6,
+        "ph_concrete_tile_facade": 1,
+        "cq_old_tiles": 1
+      },
+      "primitives": 4,
+      "triangles": 123,
+      "hlod_triangles": 60,
+      "height_max_m": 52.2,
+      "height_mean_m": 47.5,
+      "massing_glb": "map_sources/chongqing/models/massing/-4_-7_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-4_-7_hlod.glb",
+      "massing_sha256": "9ee9d1b47f5b51fd08fa5528c47b2d71ccd93b6df616ce510f522fa42f6a1908",
+      "hlod_sha256": "c4a0ff99a7aa8119e5a5047490c8d8cd1a81448ec884572c4565d319317d1943"
+    },
+    {
+      "chunk": "-4_-6",
+      "cx": -4,
+      "cz": -6,
+      "origin": [
+        -512.0,
+        0.0,
+        -768.0
+      ],
+      "buildings": 4,
+      "materials": {
+        "ph_concrete_tile_facade": 2,
+        "cq_stained_concrete": 4,
+        "cq_old_tiles": 1,
+        "ph_rect_facade_tiles": 1
+      },
+      "primitives": 4,
+      "triangles": 109,
+      "hlod_triangles": 40,
+      "height_max_m": 52.9,
+      "height_mean_m": 43.6,
+      "massing_glb": "map_sources/chongqing/models/massing/-4_-6_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-4_-6_hlod.glb",
+      "massing_sha256": "0a162e20c81ca06dc63891974b35eb21d7a81020f8fb8234f6a2dad706caa7c3",
+      "hlod_sha256": "88db5779e711a07f1fd702c3e1066c67111ecd00cedbbfd1ce5f54f3be3769e1"
+    },
+    {
+      "chunk": "-4_-5",
+      "cx": -4,
+      "cz": -5,
+      "origin": [
+        -512.0,
+        0.0,
+        -640.0
+      ],
+      "buildings": 3,
+      "materials": {
+        "ph_concrete_tile_facade": 2,
+        "cq_stained_concrete": 3,
+        "cq_curtain_glass": 1
+      },
+      "primitives": 3,
+      "triangles": 39,
+      "hlod_triangles": 30,
+      "height_max_m": 320.0,
+      "height_mean_m": 122.0,
+      "massing_glb": "map_sources/chongqing/models/massing/-4_-5_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-4_-5_hlod.glb",
+      "massing_sha256": "340e61910472323c5aa49831eb93c11dc411aa1935df36701e7b0f5a11618261",
+      "hlod_sha256": "b972206348cefd5afff7b778e74a0b8a1e1e24f75ed9691230d93c957582a388"
+    },
+    {
+      "chunk": "-4_-4",
+      "cx": -4,
+      "cz": -4,
+      "origin": [
+        -512.0,
+        0.0,
+        -512.0
+      ],
+      "buildings": 1,
+      "materials": {
+        "cq_shutter_steel": 1,
+        "cq_curtain_glass": 1,
+        "cq_stained_concrete": 1
+      },
+      "primitives": 3,
+      "triangles": 38,
+      "hlod_triangles": 10,
+      "height_max_m": 195.0,
+      "height_mean_m": 195.0,
+      "massing_glb": "map_sources/chongqing/models/massing/-4_-4_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-4_-4_hlod.glb",
+      "massing_sha256": "a5987824e6df76a6895c39c2f741f6e8054364193e83651a13b3b970357729f4",
+      "hlod_sha256": "022062538bf727fdcdb36371c8847024240cd99787a213a4aabaff50753b55aa"
+    },
+    {
+      "chunk": "-4_-3",
+      "cx": -4,
+      "cz": -3,
+      "origin": [
+        -512.0,
+        0.0,
+        -384.0
+      ],
+      "buildings": 4,
+      "materials": {
+        "ph_rect_facade_tiles": 1,
+        "cq_stained_concrete": 4,
+        "cq_glass_warm_night": 1,
+        "cq_board_concrete": 2
+      },
+      "primitives": 4,
+      "triangles": 100,
+      "hlod_triangles": 40,
+      "height_max_m": 105.4,
+      "height_mean_m": 56.9,
+      "massing_glb": "map_sources/chongqing/models/massing/-4_-3_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-4_-3_hlod.glb",
+      "massing_sha256": "001d39792e986eefc1562e307004ccf04c2a262fa8336af73afb93a27aa47fb0",
+      "hlod_sha256": "aed51edaa3d55207e6e41bb9bb3cd956089bb57602d91dc541384d4496ee4a64"
+    },
+    {
+      "chunk": "-4_-2",
+      "cx": -4,
+      "cz": -2,
+      "origin": [
+        -512.0,
+        0.0,
+        -256.0
+      ],
+      "buildings": 1,
+      "materials": {
+        "cq_board_concrete": 1,
+        "cq_stained_concrete": 1
+      },
+      "primitives": 2,
+      "triangles": 7,
+      "hlod_triangles": 10,
+      "height_max_m": 27.5,
+      "height_mean_m": 27.5,
+      "massing_glb": "map_sources/chongqing/models/massing/-4_-2_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-4_-2_hlod.glb",
+      "massing_sha256": "697b1079a006c9e8f833944f8dd1708fdaa437c36c6def0ec9e3d79335ccbff4",
+      "hlod_sha256": "e42562539d4335c21915a3f954aeb5362da5c7a00e426a6b422997df109e9ac5"
+    },
+    {
+      "chunk": "-3_-7",
+      "cx": -3,
+      "cz": -7,
+      "origin": [
+        -384.0,
+        0.0,
+        -896.0
+      ],
+      "buildings": 6,
+      "materials": {
+        "cq_board_concrete": 2,
+        "cq_stained_concrete": 6,
+        "cq_old_tiles": 1,
+        "cq_shutter_steel": 1,
+        "ph_rect_facade_tiles": 2,
+        "ph_concrete_tile_facade": 1
+      },
+      "primitives": 6,
+      "triangles": 241,
+      "hlod_triangles": 60,
+      "height_max_m": 52.4,
+      "height_mean_m": 39.8,
+      "massing_glb": "map_sources/chongqing/models/massing/-3_-7_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-3_-7_hlod.glb",
+      "massing_sha256": "11d74e61777b204e514ed48a6311ecf498d9d26370fa2912eb94ce8940938856",
+      "hlod_sha256": "39b4fb979d5952921aa7875d320c4581d3194c13a3645f00fe081e524a978a9d"
+    },
+    {
+      "chunk": "-3_-6",
+      "cx": -3,
+      "cz": -6,
+      "origin": [
+        -384.0,
+        0.0,
+        -768.0
+      ],
+      "buildings": 5,
+      "materials": {
+        "ph_rect_facade_tiles": 3,
+        "cq_stained_concrete": 5,
+        "ph_concrete_tile_facade": 1,
+        "cq_board_concrete": 1
+      },
+      "primitives": 4,
+      "triangles": 182,
+      "hlod_triangles": 50,
+      "height_max_m": 49.3,
+      "height_mean_m": 38.1,
+      "massing_glb": "map_sources/chongqing/models/massing/-3_-6_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-3_-6_hlod.glb",
+      "massing_sha256": "03fa35912f0b948b222f6b090e54087866d5dcad9c41fdf4dd4ceec7c8d22478",
+      "hlod_sha256": "273a21cd6215efcd2b2af8cf675ecd567e11ed7b8905ec636129942afa9b99c7"
+    },
+    {
+      "chunk": "-3_-5",
+      "cx": -3,
+      "cz": -5,
+      "origin": [
+        -384.0,
+        0.0,
+        -640.0
+      ],
+      "buildings": 3,
+      "materials": {
+        "ph_concrete_tile_facade": 3,
+        "cq_stained_concrete": 3
+      },
+      "primitives": 2,
+      "triangles": 24,
+      "hlod_triangles": 30,
+      "height_max_m": 27.6,
+      "height_mean_m": 25.4,
+      "massing_glb": "map_sources/chongqing/models/massing/-3_-5_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-3_-5_hlod.glb",
+      "massing_sha256": "efdad8192064d7eff4e8fffed0bca7296c36253e4c003b1f3a9845a0e178ac1c",
+      "hlod_sha256": "f24162b2f110940d333cd5499f33f8cecd9fb1c5a40272878790b0f37472bbbe"
+    },
+    {
+      "chunk": "-3_-4",
+      "cx": -3,
+      "cz": -4,
+      "origin": [
+        -384.0,
+        0.0,
+        -512.0
+      ],
+      "buildings": 3,
+      "materials": {
+        "cq_board_concrete": 1,
+        "cq_stained_concrete": 3,
+        "cq_curtain_glass": 1,
+        "cq_office_grid": 1
+      },
+      "primitives": 4,
+      "triangles": 42,
+      "hlod_triangles": 30,
+      "height_max_m": 228.0,
+      "height_mean_m": 113.2,
+      "massing_glb": "map_sources/chongqing/models/massing/-3_-4_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-3_-4_hlod.glb",
+      "massing_sha256": "490d4eae94eda3c64d3a05ba3ed9bb78581fe3fda97434e39b8c4592c8b0f26c",
+      "hlod_sha256": "5aa26a97ecf898a096d74735583de5429bb2388e1e0cdeca3bd9a384946fa536"
+    },
+    {
+      "chunk": "-3_-3",
+      "cx": -3,
+      "cz": -3,
+      "origin": [
+        -384.0,
+        0.0,
+        -384.0
+      ],
+      "buildings": 1,
+      "materials": {
+        "cq_curtain_glass": 1,
+        "cq_stained_concrete": 1
+      },
+      "primitives": 2,
+      "triangles": 7,
+      "hlod_triangles": 10,
+      "height_max_m": 137.0,
+      "height_mean_m": 137.0,
+      "massing_glb": "map_sources/chongqing/models/massing/-3_-3_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-3_-3_hlod.glb",
+      "massing_sha256": "0434b2224389bae61f8f99151e93f093462fa08598c7e23f88ba27f56117c5fb",
+      "hlod_sha256": "e6d2abdc5c787302415369918ca74df94cef73bfa5e439111182f24717ea4f16"
+    },
+    {
+      "chunk": "-3_-2",
+      "cx": -3,
+      "cz": -2,
+      "origin": [
+        -384.0,
+        0.0,
+        -256.0
+      ],
+      "buildings": 3,
+      "materials": {
+        "ph_rect_facade_tiles": 1,
+        "cq_stained_concrete": 3,
+        "ph_concrete_tile_facade": 1,
+        "cq_old_tiles": 1
+      },
+      "primitives": 4,
+      "triangles": 21,
+      "hlod_triangles": 30,
+      "height_max_m": 51.0,
+      "height_mean_m": 46.3,
+      "massing_glb": "map_sources/chongqing/models/massing/-3_-2_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-3_-2_hlod.glb",
+      "massing_sha256": "148c06a9acca5d03007d4727fd1c93ca951dde53b73b962c72bb94f42cd566da",
+      "hlod_sha256": "083e4ebf2387a771d3f6a53012f9ea9b093076f6d623027f2ce581e2210041b1"
+    },
+    {
+      "chunk": "-2_-7",
+      "cx": -2,
+      "cz": -7,
+      "origin": [
+        -256.0,
+        0.0,
+        -896.0
+      ],
+      "buildings": 10,
+      "materials": {
+        "ph_rect_facade_tiles": 2,
+        "cq_stained_concrete": 10,
+        "cq_old_tiles": 4,
+        "cq_board_concrete": 2,
+        "ph_concrete_tile_facade": 2
+      },
+      "primitives": 5,
+      "triangles": 229,
+      "hlod_triangles": 100,
+      "height_max_m": 52.2,
+      "height_mean_m": 46.2,
+      "massing_glb": "map_sources/chongqing/models/massing/-2_-7_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-2_-7_hlod.glb",
+      "massing_sha256": "53c5bedda43d369e8629e7f432c45541ba4a0cb6c318e7131de9a055297a1c5a",
+      "hlod_sha256": "ff7fe3822c2383af8904d2f37a8d5e85c4c024918978518a27b019a153548bb9"
+    },
+    {
+      "chunk": "-2_-6",
+      "cx": -2,
+      "cz": -6,
+      "origin": [
+        -256.0,
+        0.0,
+        -768.0
+      ],
+      "buildings": 6,
+      "materials": {
+        "ph_concrete_tile_facade": 4,
+        "cq_stained_concrete": 6,
+        "ph_rect_facade_tiles": 2
+      },
+      "primitives": 3,
+      "triangles": 102,
+      "hlod_triangles": 60,
+      "height_max_m": 52.8,
+      "height_mean_m": 44.6,
+      "massing_glb": "map_sources/chongqing/models/massing/-2_-6_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-2_-6_hlod.glb",
+      "massing_sha256": "3f5f8d0e949544f61af760a8a23d1a112bff70c2450ea00485c56fdb1cb20607",
+      "hlod_sha256": "403c604a068f413203bd4910c465f8ca72fcea625cd5b5f94948dbeda9e3fe43"
+    },
+    {
+      "chunk": "-2_-5",
+      "cx": -2,
+      "cz": -5,
+      "origin": [
+        -256.0,
+        0.0,
+        -640.0
+      ],
+      "buildings": 4,
+      "materials": {
+        "ph_concrete_tile_facade": 3,
+        "cq_stained_concrete": 4,
+        "cq_glass_warm_night": 1
+      },
+      "primitives": 3,
+      "triangles": 88,
+      "hlod_triangles": 40,
+      "height_max_m": 103.5,
+      "height_mean_m": 45.4,
+      "massing_glb": "map_sources/chongqing/models/massing/-2_-5_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-2_-5_hlod.glb",
+      "massing_sha256": "05207b4c686ec0366ff8342bd63a4bcb721dfeeedfd41b5687e16f59bb8746ca",
+      "hlod_sha256": "ced52a1e0862ad89c1f1135a4f491285c3f010b0960e95f3ca8e44ed5f977e2a"
+    },
+    {
+      "chunk": "-2_-4",
+      "cx": -2,
+      "cz": -4,
+      "origin": [
+        -256.0,
+        0.0,
+        -512.0
+      ],
+      "buildings": 4,
+      "materials": {
+        "cq_board_concrete": 1,
+        "cq_stained_concrete": 4,
+        "ph_concrete_tile_facade": 1,
+        "cq_old_tiles": 1,
+        "cq_curtain_glass": 1
+      },
+      "primitives": 5,
+      "triangles": 64,
+      "hlod_triangles": 40,
+      "height_max_m": 145.0,
+      "height_mean_m": 60.2,
+      "massing_glb": "map_sources/chongqing/models/massing/-2_-4_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-2_-4_hlod.glb",
+      "massing_sha256": "be50fb7129875ed93beb5d35b26ccd906b9c6992208e5a3b31f9674013d866b4",
+      "hlod_sha256": "9c970fddc8c0d3f17c7f6ae5e91dade7ef3b25e27ed43d6de0c574e5166809b1"
+    },
+    {
+      "chunk": "-2_-3",
+      "cx": -2,
+      "cz": -3,
+      "origin": [
+        -256.0,
+        0.0,
+        -384.0
+      ],
+      "buildings": 2,
+      "materials": {
+        "ph_rect_facade_tiles": 1,
+        "cq_stained_concrete": 2,
+        "cq_shutter_steel": 1,
+        "cq_curtain_glass": 1
+      },
+      "primitives": 4,
+      "triangles": 45,
+      "hlod_triangles": 20,
+      "height_max_m": 245.0,
+      "height_mean_m": 157.3,
+      "massing_glb": "map_sources/chongqing/models/massing/-2_-3_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-2_-3_hlod.glb",
+      "massing_sha256": "7dce93cc94f0be3ec5a4299a78410cf3267cdf450c93d2e25a862b8ced7e281f",
+      "hlod_sha256": "f1c70a6b9c5b669f2916aeeb27a3d18148b4fb6786098b66a0de6cbea5a3ac9b"
+    },
+    {
+      "chunk": "-2_-2",
+      "cx": -2,
+      "cz": -2,
+      "origin": [
+        -256.0,
+        0.0,
+        -256.0
+      ],
+      "buildings": 5,
+      "materials": {
+        "cq_old_tiles": 1,
+        "cq_stained_concrete": 5,
+        "ph_concrete_tile_facade": 1,
+        "ph_rect_facade_tiles": 1,
+        "cq_board_concrete": 2
+      },
+      "primitives": 5,
+      "triangles": 59,
+      "hlod_triangles": 50,
+      "height_max_m": 62.5,
+      "height_mean_m": 39.1,
+      "massing_glb": "map_sources/chongqing/models/massing/-2_-2_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-2_-2_hlod.glb",
+      "massing_sha256": "f1a063e7d492a32a75423e5ff8247d8e22bb4751a9c70db1cf5d54e60072030e",
+      "hlod_sha256": "fa160b9d8ed6d2310fdf5831098221be70f5a14e169b62f43abd4ba9b5f6c270"
+    },
+    {
+      "chunk": "-1_-8",
+      "cx": -1,
+      "cz": -8,
+      "origin": [
+        -128.0,
+        0.0,
+        -1024.0
+      ],
+      "buildings": 1,
+      "materials": {
+        "ph_rect_facade_tiles": 1,
+        "cq_stained_concrete": 1
+      },
+      "primitives": 2,
+      "triangles": 97,
+      "hlod_triangles": 10,
+      "height_max_m": 54.0,
+      "height_mean_m": 54.0,
+      "massing_glb": "map_sources/chongqing/models/massing/-1_-8_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-1_-8_hlod.glb",
+      "massing_sha256": "84213c688c5ccdeb5b883c58cb58b6248b8828e139ddea201dbbe2d0acb70fea",
+      "hlod_sha256": "3731d5c644d457aab720292228a6eed061c6fcf4c40bba8252f75484f066ae95"
+    },
+    {
+      "chunk": "-1_-7",
+      "cx": -1,
+      "cz": -7,
+      "origin": [
+        -128.0,
+        0.0,
+        -896.0
+      ],
+      "buildings": 5,
+      "materials": {
+        "cq_board_concrete": 2,
+        "cq_stained_concrete": 5,
+        "ph_concrete_tile_facade": 1,
+        "cq_glass_warm_night": 2
+      },
+      "primitives": 4,
+      "triangles": 179,
+      "hlod_triangles": 50,
+      "height_max_m": 93.6,
+      "height_mean_m": 60.4,
+      "massing_glb": "map_sources/chongqing/models/massing/-1_-7_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-1_-7_hlod.glb",
+      "massing_sha256": "502186a958bb6595d43bd651cdbce2ba8d4a3360835b79a62b2be45900aaf8b0",
+      "hlod_sha256": "1b826f04c79a170dd5d560cbbeb79507a139f310e5fe20e69153cb9411a70215"
+    },
+    {
+      "chunk": "-1_-6",
+      "cx": -1,
+      "cz": -6,
+      "origin": [
+        -128.0,
+        0.0,
+        -768.0
+      ],
+      "buildings": 2,
+      "materials": {
+        "cq_old_tiles": 1,
+        "cq_stained_concrete": 2,
+        "cq_shutter_steel": 1,
+        "cq_curtain_glass": 1
+      },
+      "primitives": 4,
+      "triangles": 81,
+      "hlod_triangles": 20,
+      "height_max_m": 213.0,
+      "height_mean_m": 131.2,
+      "massing_glb": "map_sources/chongqing/models/massing/-1_-6_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-1_-6_hlod.glb",
+      "massing_sha256": "00593d9acf4fcbbe537e7388c21de0a1a7ea58d3360ba0f8233ee1bbfdeed316",
+      "hlod_sha256": "6d8e7e8155905cf8f3f45f8d59e0e19507e6eae456c5398811efc9e4057a4e76"
+    },
+    {
+      "chunk": "-1_-5",
+      "cx": -1,
+      "cz": -5,
+      "origin": [
+        -128.0,
+        0.0,
+        -640.0
+      ],
+      "buildings": 1,
+      "materials": {
+        "ph_concrete_tile_facade": 1,
+        "cq_stained_concrete": 1
+      },
+      "primitives": 2,
+      "triangles": 7,
+      "hlod_triangles": 10,
+      "height_max_m": 14.2,
+      "height_mean_m": 14.2,
+      "massing_glb": "map_sources/chongqing/models/massing/-1_-5_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-1_-5_hlod.glb",
+      "massing_sha256": "953f97260e4127e9e550792b477d933dca5342c07a48ae2980322240c80234e4",
+      "hlod_sha256": "0307f5ff1eafd01fa4e31d7bd5efb95cec0dae212338bbfe6e08f0280ef9123c"
+    },
+    {
+      "chunk": "-1_-4",
+      "cx": -1,
+      "cz": -4,
+      "origin": [
+        -128.0,
+        0.0,
+        -512.0
+      ],
+      "buildings": 3,
+      "materials": {
+        "cq_shutter_steel": 1,
+        "cq_old_tiles": 1,
+        "cq_stained_concrete": 3,
+        "cq_board_concrete": 1,
+        "ph_concrete_tile_facade": 1
+      },
+      "primitives": 5,
+      "triangles": 115,
+      "hlod_triangles": 30,
+      "height_max_m": 68.5,
+      "height_mean_m": 41.3,
+      "massing_glb": "map_sources/chongqing/models/massing/-1_-4_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-1_-4_hlod.glb",
+      "massing_sha256": "9d632ca2bbe79efab69cf3f1f91a0759fbfacbf6b872c84db58bdaa2f055a523",
+      "hlod_sha256": "832dd7f8057888410b05a95b552d615e0beb120362a17fb92a6564189a3ce5ff"
+    },
+    {
+      "chunk": "-1_-3",
+      "cx": -1,
+      "cz": -3,
+      "origin": [
+        -128.0,
+        0.0,
+        -384.0
+      ],
+      "buildings": 3,
+      "materials": {
+        "cq_old_tiles": 1,
+        "cq_stained_concrete": 3,
+        "cq_board_concrete": 1,
+        "ph_concrete_tile_facade": 1
+      },
+      "primitives": 4,
+      "triangles": 30,
+      "hlod_triangles": 30,
+      "height_max_m": 66.1,
+      "height_mean_m": 35.8,
+      "massing_glb": "map_sources/chongqing/models/massing/-1_-3_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-1_-3_hlod.glb",
+      "massing_sha256": "fbce6c1517ac27100217b7c1078f9d66dd212179df0c022a0d1ae5fa0e2b86a9",
+      "hlod_sha256": "b8739b9893dafa8eda89058592902f13475c2a219c1b2af7d62b72166d0b8d15"
+    },
+    {
+      "chunk": "-1_-2",
+      "cx": -1,
+      "cz": -2,
+      "origin": [
+        -128.0,
+        0.0,
+        -256.0
+      ],
+      "buildings": 9,
+      "materials": {
+        "cq_board_concrete": 5,
+        "cq_stained_concrete": 9,
+        "ph_rect_facade_tiles": 4
+      },
+      "primitives": 3,
+      "triangles": 138,
+      "hlod_triangles": 90,
+      "height_max_m": 52.1,
+      "height_mean_m": 43.2,
+      "massing_glb": "map_sources/chongqing/models/massing/-1_-2_massing.glb",
+      "hlod_glb": "map_sources/chongqing/models/massing/-1_-2_hlod.glb",
+      "massing_sha256": "121935e52e7e0e19db39bd46f43f3f801a2b16c5860c92c01d60cac4fe73c52c",
+      "hlod_sha256": "fa95d8d026dcf9afeb32774303d2c8c912f95de601d401124d000c7d93b5a316"
+    }
+  ]
+}

@@ -1,0 +1,327 @@
+{
+  "schema_version": 1,
+  "generated_by": "map_sources/chongqing/tools/build_catalog.py",
+  "scope": "Second city map \u2014 Chongqing CBD (Jiefangbei), GTCSA",
+  "sources": [
+    {
+      "id": "openstreetmap_overpass",
+      "role": "massing geometry + street/water reference",
+      "status": "adopted",
+      "license": "ODbL-1.0",
+      "attribution": "\u00a9 OpenStreetMap contributors",
+      "redistribution": "Derived database (cache + massing GLBs) must stay ODbL and carry the attribution in the shipped credits; do not re-license as CC0.",
+      "access": "Public Overpass API, no account; 4 quadrants x 3 layers cached",
+      "strengths": [
+        "real Jiefangbei footprints with height/building:levels tags on landmark towers",
+        "free, scriptable, no tile terms, same source the HK map already uses"
+      ],
+      "limits": [
+        "heights missing on many residential buildings (fallback: typology default)",
+        "outer way rings only in this pass (no multipolygon courtyards)",
+        "no facade, roof or signage detail"
+      ]
+    },
+    {
+      "id": "ambientcg",
+      "role": "PBR texture families",
+      "status": "adopted",
+      "license": "CC0-1.0",
+      "attribution": "ambientCG / Lennart Demes (not required, recorded)",
+      "redistribution": "Unrestricted (CC0); keep the source URL for audit.",
+      "access": "Public API /api/v2/full_json + 1K-JPG zip, no account",
+      "strengths": [
+        "clean tileable facades, concrete, asphalt, paving, corrugated steel",
+        "consistent PBR channel layout (colour/normalGL/roughness/AO/metalness)"
+      ],
+      "limits": [
+        "no geometry",
+        "some assets are floor-oriented; facade use must be checked per asset",
+        "1K is the useful ceiling for this renderer"
+      ]
+    },
+    {
+      "id": "polyhaven_textures",
+      "role": "PBR texture families",
+      "status": "adopted",
+      "license": "CC0-1.0",
+      "attribution": "Poly Haven contributors (not required, recorded)",
+      "redistribution": "Unrestricted (CC0); keep the source URL for audit.",
+      "access": "Public API /files/{id}, 1k JPG maps, no account",
+      "strengths": [
+        "facade tile and concrete tile families that ambientCG's HK set lacks",
+        "arm map provided directly (R=AO, G=roughness, B=metal)"
+      ],
+      "limits": [
+        "no building massing",
+        "JPG-only 1k export for most maps"
+      ]
+    },
+    {
+      "id": "polyhaven_models",
+      "role": "street and podium prop kit",
+      "status": "adopted",
+      "license": "CC0-1.0",
+      "attribution": "Poly Haven contributors (not required, recorded)",
+      "redistribution": "Unrestricted (CC0).",
+      "access": "Public API /files/{id}, glTF 1k export (external .bin + JPG)",
+      "strengths": [
+        "exterior_aircon_unit, modular_fire_escape, rollershutter_door, utility boxes, concrete barriers",
+        "real-world scale, sane topology, PBR materials"
+      ],
+      "limits": [
+        "no high-rise massing models at all (522 assets are props/structures)",
+        "no TANGENT accessor, external textures: needs the GLB packer in fetch_models.py",
+        "modular facade kits measure ~270k triangles / 15 MB after conversion, so they need offline decimation before runtime use"
+      ]
+    },
+    {
+      "id": "sketchfab_cc0",
+      "role": "potential hero landmark / one-off props",
+      "status": "evaluated_not_adopted",
+      "license": "CC0-1.0 per model (verify each)",
+      "attribution": "author + model URL per Sketchfab terms (CC0 does not require it)",
+      "redistribution": "CC0 models may be redistributed, but the download API requires an OAuth token and the site terms forbid implying endorsement.",
+      "access": "public search API; download needs an authenticated token",
+      "strengths": [
+        "occasional scanned or hand-modelled landmark objects"
+      ],
+      "limits": [
+        "no anonymous, CI-reproducible download (OAuth token required)",
+        "five architecture queries returned three CC0 downloadable results in total; the only building-ish item is a 370-vertex wall, so the usable pool is empty",
+        "license label must be re-checked per model; the search surface mixes CC0, CC-BY and unlicensed results"
+      ]
+    },
+    {
+      "id": "osm_buildings_tiles",
+      "role": "prebuilt 3D city tiles",
+      "status": "evaluated_not_adopted",
+      "license": "ODbL-1.0 data, tile service terms on top",
+      "attribution": "\u00a9 OpenStreetMap contributors + tile provider",
+      "redistribution": "Derived data stays ODbL; tile service terms restrict bulk extraction.",
+      "access": "tile API / Cesium ion account depending on provider",
+      "strengths": [
+        "already meshed city with roofs and some facade colour"
+      ],
+      "limits": [
+        "third-party tile terms and availability have to be re-verified at use time",
+        "geometry is not authored for this renderer: no metre UVs, arbitrary material splits",
+        "Cesium OSM Buildings needs an ion token and does not permit offline redistribution"
+      ]
+    }
+  ],
+  "adopted": {
+    "texture_families": [
+      {
+        "id": "cq_board_concrete",
+        "source": "ambientcg",
+        "upstream_url": "https://ambientcg.com/view?id=Concrete034",
+        "license": "CC0-1.0",
+        "author": "ambientCG / Lennart Demes",
+        "metres_per_tile": 3.0,
+        "use": "brutalist slabs, shear cores, retaining walls",
+        "bytes": 310933
+      },
+      {
+        "id": "cq_curtain_glass",
+        "source": "ambientcg",
+        "upstream_url": "https://ambientcg.com/view?id=Facade005",
+        "license": "CC0-1.0",
+        "author": "ambientCG / Lennart Demes",
+        "metres_per_tile": 4.0,
+        "use": "CBD towers >= 120 m, full curtain-wall massing",
+        "bytes": 532102
+      },
+      {
+        "id": "cq_enamel_sign",
+        "source": "ambientcg",
+        "upstream_url": "https://ambientcg.com/view?id=PaintedMetal004",
+        "license": "CC0-1.0",
+        "author": "ambientCG / Lennart Demes",
+        "metres_per_tile": 1.0,
+        "use": "sign housings, brackets, meter cabinets",
+        "bytes": 844585
+      },
+      {
+        "id": "cq_glass_warm_night",
+        "source": "ambientcg",
+        "upstream_url": "https://ambientcg.com/view?id=Facade011",
+        "license": "CC0-1.0",
+        "author": "ambientCG / Lennart Demes",
+        "metres_per_tile": 4.0,
+        "use": "hotel/apartment towers, night hero facades",
+        "bytes": 711263
+      },
+      {
+        "id": "cq_office_grid",
+        "source": "ambientcg",
+        "upstream_url": "https://ambientcg.com/view?id=Facade006",
+        "license": "CC0-1.0",
+        "author": "ambientCG / Lennart Demes",
+        "metres_per_tile": 4.0,
+        "use": "60-120 m office/commercial slabs",
+        "bytes": 326935
+      },
+      {
+        "id": "cq_old_tiles",
+        "source": "ambientcg",
+        "upstream_url": "https://ambientcg.com/view?id=Tiles093",
+        "license": "CC0-1.0",
+        "author": "ambientCG / Lennart Demes",
+        "metres_per_tile": 2.0,
+        "use": "1990s residential towers and podium skins",
+        "bytes": 1095116
+      },
+      {
+        "id": "cq_paving_hex",
+        "source": "ambientcg",
+        "upstream_url": "https://ambientcg.com/view?id=PavingStones130",
+        "license": "CC0-1.0",
+        "author": "ambientCG / Lennart Demes",
+        "metres_per_tile": 2.0,
+        "use": "sidewalks, plazas, raised pedestrian decks",
+        "bytes": 1081883
+      },
+      {
+        "id": "cq_shutter_steel",
+        "source": "ambientcg",
+        "upstream_url": "https://ambientcg.com/view?id=CorrugatedSteel005",
+        "license": "CC0-1.0",
+        "author": "ambientCG / Lennart Demes",
+        "metres_per_tile": 1.5,
+        "use": "podium roll shutters, market stalls, hoardings",
+        "bytes": 667461
+      },
+      {
+        "id": "cq_stained_concrete",
+        "source": "ambientcg",
+        "upstream_url": "https://ambientcg.com/view?id=Concrete036",
+        "license": "CC0-1.0",
+        "author": "ambientCG / Lennart Demes",
+        "metres_per_tile": 2.5,
+        "use": "roof decks, soffits, service cores",
+        "bytes": 678680
+      },
+      {
+        "id": "cq_wet_asphalt",
+        "source": "ambientcg",
+        "upstream_url": "https://ambientcg.com/view?id=Asphalt012",
+        "license": "CC0-1.0",
+        "author": "ambientCG / Lennart Demes",
+        "metres_per_tile": 4.0,
+        "use": "roadway and ramp surfaces",
+        "bytes": 1234066
+      },
+      {
+        "id": "ph_concrete_tile_facade",
+        "source": "polyhaven",
+        "upstream_url": "https://polyhaven.com/a/concrete_tile_facade",
+        "license": "CC0-1.0",
+        "author": "Poly Haven contributors",
+        "metres_per_tile": 3.0,
+        "use": "podium and mid-rise cladding",
+        "bytes": 687673
+      },
+      {
+        "id": "ph_rect_facade_tiles",
+        "source": "polyhaven",
+        "upstream_url": "https://polyhaven.com/a/rectangular_facade_tiles",
+        "license": "CC0-1.0",
+        "author": "Poly Haven contributors",
+        "metres_per_tile": 3.0,
+        "use": "residential infill towers, secondary facades",
+        "bytes": 566696
+      }
+    ],
+    "models": [
+      {
+        "id": "concrete_road_barrier",
+        "upstream_url": "https://polyhaven.com/a/concrete_road_barrier",
+        "license": "CC0-1.0",
+        "author": "Poly Haven contributors",
+        "kind": "street_prop",
+        "use": "road works barrier, ramp closures",
+        "triangles": 60928,
+        "bytes": 3153568
+      },
+      {
+        "id": "exterior_aircon_unit",
+        "upstream_url": "https://polyhaven.com/a/exterior_aircon_unit",
+        "license": "CC0-1.0",
+        "author": "Poly Haven contributors",
+        "kind": "facade_prop",
+        "use": "wall-mounted AC condensers, stacked on residential facades",
+        "triangles": 18986,
+        "bytes": 4421408
+      },
+      {
+        "id": "modular_fire_escape",
+        "upstream_url": "https://polyhaven.com/a/modular_fire_escape",
+        "license": "CC0-1.0",
+        "author": "Poly Haven contributors",
+        "kind": "facade_kit",
+        "use": "external fire escape, Chongqing hillside stair access",
+        "triangles": 11322,
+        "bytes": 3066136
+      },
+      {
+        "id": "rollershutter_door",
+        "upstream_url": "https://polyhaven.com/a/rollershutter_door",
+        "license": "CC0-1.0",
+        "author": "Poly Haven contributors",
+        "kind": "street_prop",
+        "use": "podium shop shutters, market frontage",
+        "triangles": 1104,
+        "bytes": 1217008
+      },
+      {
+        "id": "utility_box_01",
+        "upstream_url": "https://polyhaven.com/a/utility_box_01",
+        "license": "CC0-1.0",
+        "author": "Poly Haven contributors",
+        "kind": "street_prop",
+        "use": "kerbside utility cabinet",
+        "triangles": 4404,
+        "bytes": 1234812
+      }
+    ],
+    "massing": {
+      "source": "map_sources/chongqing/data/chongqing_osm_raw.json",
+      "license": "ODbL-1.0",
+      "chunks_built": 41,
+      "buildings_in_window": 158,
+      "triangles_in_window": 3946,
+      "height_histogram_all": {
+        "<20": 48,
+        "20-45": 310,
+        ">=120": 23,
+        "45-80": 137,
+        "80-120": 16
+      }
+    }
+  },
+  "license_summary": {
+    "CC0-1.0": [
+      "cq_board_concrete",
+      "cq_curtain_glass",
+      "cq_enamel_sign",
+      "cq_glass_warm_night",
+      "cq_office_grid",
+      "cq_old_tiles",
+      "cq_paving_hex",
+      "cq_shutter_steel",
+      "cq_stained_concrete",
+      "cq_wet_asphalt",
+      "ph_concrete_tile_facade",
+      "ph_rect_facade_tiles",
+      "concrete_road_barrier",
+      "exterior_aircon_unit",
+      "modular_fire_escape",
+      "rollershutter_door",
+      "utility_box_01"
+    ],
+    "ODbL-1.0": [
+      "chongqing_osm_raw.json",
+      "models/massing/*.glb"
+    ]
+  }
+}

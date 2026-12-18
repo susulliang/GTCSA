@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "generated_by": "map_sources/chongqing/tools/sketchfab_catalog.py",
+  "note": "Evaluation only. Downloads need an OAuth token, so no Sketchfab asset is committed. Vertex/face counts are the reason bulk use was rejected.",
+  "search": {
+    "skyscraper": [],
+    "office tower": [],
+    "city building": [
+      {
+        "uid": "070cb30f27d24c3fbe4e7c13f0eaebad",
+        "name": "Head from an image of the Buddha, 11th-12th C CE",
+        "author": "artsmia",
+        "license": "CC0 Public Domain",
+        "vertices": 32002,
+        "faces": 64000,
+        "viewer_url": "https://sketchfab.com/3d-models/none-070cb30f27d24c3fbe4e7c13f0eaebad",
+        "downloadable": true
+      },
+      {
+        "uid": "65d92eb4b4404b3289b18f2dd91e0327",
+        "name": "Wall Plain - Free Low Poly",
+        "author": "kadoassets",
+        "license": "CC0 Public Domain",
+        "vertices": 370,
+        "faces": 724,
+        "viewer_url": "https://sketchfab.com/3d-models/none-65d92eb4b4404b3289b18f2dd91e0327",
+        "downloadable": true
+      }
+    ],
+    "facade modular": [
+      {
+        "uid": "65d92eb4b4404b3289b18f2dd91e0327",
+        "name": "Wall Plain - Free Low Poly",
+        "author": "kadoassets",
+        "license": "CC0 Public Domain",
+        "vertices": 370,
+        "faces": 724,
+        "viewer_url": "https://sketchfab.com/3d-models/none-65d92eb4b4404b3289b18f2dd91e0327",
+        "downloadable": true
+      }
+    ],
+    "chinese building": []
+  }
+}

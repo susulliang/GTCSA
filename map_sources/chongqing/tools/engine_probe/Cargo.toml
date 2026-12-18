@@ -1,0 +1,12 @@
+[package]
+name = "engine_probe"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Standalone: keep this helper out of the game workspace so it can never affect
+# the shipping build, clippy/fmt gates or the workspace dependency graph.
+[workspace]
+
+[dependencies]
+engine_render = { path = "../../../../crates/engine_render" }

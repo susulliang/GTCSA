@@ -1,0 +1,358 @@
+{
+  "schema_version": 1,
+  "namespace": "map_sources/chongqing/models",
+  "generated_by": "map_sources/chongqing/tools/fetch_models.py",
+  "note": "Poly Haven CC0 props converted to engine-ready GLB. These are street/podium kit pieces; CBD high-rise massing comes from the OSM footprint extrusion in build_massing.py.",
+  "models": [
+    {
+      "id": "concrete_road_barrier",
+      "kind": "street_prop",
+      "use": "road works barrier, ramp closures",
+      "upstream_id": "concrete_road_barrier",
+      "upstream_url": "https://polyhaven.com/a/concrete_road_barrier",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "Poly Haven contributors",
+      "fetched": "2026-12-18",
+      "file": "map_sources/chongqing/models/concrete_road_barrier/concrete_road_barrier.glb",
+      "bytes": 3153568,
+      "sha256": "ae911aec9e6129e41f8926ff9299e4b06100d22ef209ac6945f0e8eff5df9937",
+      "target_extent_m": 2.4,
+      "conversion": {
+        "container": "GLB (JSON + BIN, embedded PNG images)",
+        "texture_edge": 512,
+        "tangents_generated": 1,
+        "image_count": 3,
+        "notes": "external .bin/JPG packed in; TANGENT added where missing"
+      },
+      "census": {
+        "meshes": 1,
+        "primitives": 1,
+        "materials": 1,
+        "vertices": 31514,
+        "triangles": 60928,
+        "images": 3
+      },
+      "source_files": {
+        "concrete_road_barrier.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/concrete_road_barrier/concrete_road_barrier_1k.gltf",
+          "bytes": 2868,
+          "sha256": "c371e87d303fff3f0c9fbe88520f7837514364e5c66aac3244e115ffa673d061"
+        },
+        "textures/concrete_road_barrier_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/concrete_road_barrier/concrete_road_barrier_nor_gl_1k.jpg",
+          "bytes": 961760,
+          "sha256": "c1072f51ff5c3d7158f0fbb0aa26e82b816b745b9f03639c4816832af2b37c52"
+        },
+        "textures/concrete_road_barrier_arm_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/concrete_road_barrier/concrete_road_barrier_arm_1k.jpg",
+          "bytes": 619502,
+          "sha256": "b940847648012f2db8c24b16e07ad1e39b3bd33ea493203364deca209606e4b4"
+        },
+        "textures/concrete_road_barrier_diff_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/concrete_road_barrier/concrete_road_barrier_diff_1k.jpg",
+          "bytes": 792641,
+          "sha256": "88b2d79829ffec7b11ac4d9c8554328f30b665d2c17f634197fde4f1ca8696fe"
+        },
+        "concrete_road_barrier.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/concrete_road_barrier/concrete_road_barrier.bin",
+          "bytes": 1374016,
+          "sha256": "64a4f9bc6e4af64d714a252c3c13428c430a60569deba3d52ca6b7dd3aa70d8c"
+        }
+      }
+    },
+    {
+      "id": "exterior_aircon_unit",
+      "kind": "facade_prop",
+      "use": "wall-mounted AC condensers, stacked on residential facades",
+      "upstream_id": "exterior_aircon_unit",
+      "upstream_url": "https://polyhaven.com/a/exterior_aircon_unit",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "Poly Haven contributors",
+      "fetched": "2026-12-18",
+      "file": "map_sources/chongqing/models/exterior_aircon_unit/exterior_aircon_unit.glb",
+      "bytes": 4421408,
+      "sha256": "6dd919bed87a45c744c1c407ddb947a593ca6da3d58b57a81e4a22ef9883cce0",
+      "target_extent_m": 0.9,
+      "conversion": {
+        "container": "GLB (JSON + BIN, embedded PNG images)",
+        "texture_edge": 512,
+        "tangents_generated": 4,
+        "image_count": 12,
+        "notes": "external .bin/JPG packed in; TANGENT added where missing"
+      },
+      "census": {
+        "meshes": 2,
+        "primitives": 4,
+        "materials": 4,
+        "vertices": 13682,
+        "triangles": 18986,
+        "images": 12
+      },
+      "source_files": {
+        "exterior_aircon_unit.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/exterior_aircon_unit/exterior_aircon_unit_1k.gltf",
+          "bytes": 9634,
+          "sha256": "f19d85c76948903047c2846068aeaa376d5e956a410675268cb6cb6aac5d97c2"
+        },
+        "textures/exterior_aircon_unit_01_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/exterior_aircon_unit/exterior_aircon_unit_01_nor_gl_1k.jpg",
+          "bytes": 472088,
+          "sha256": "e5a6f3c135b942d6efe62a24496c575d03f6a4316188efe65079035d7faf1c38"
+        },
+        "textures/exterior_aircon_unit_01_opacity_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/exterior_aircon_unit/exterior_aircon_unit_01_opacity_1k.jpg",
+          "bytes": 333675,
+          "sha256": "c19feb434c2b01923fbb3e16ace3aa6d9cb16b05c2a5c479ad237759b2d331d6"
+        },
+        "textures/exterior_aircon_unit_rusted_01_arm_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/exterior_aircon_unit/exterior_aircon_unit_rusted_01_arm_1k.jpg",
+          "bytes": 673246,
+          "sha256": "51c103926b118bf00b902826001db802b15755c6eefa12b00afa24c60d7b341b"
+        },
+        "textures/exterior_aircon_unit_01_arm_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/exterior_aircon_unit/exterior_aircon_unit_01_arm_1k.jpg",
+          "bytes": 651293,
+          "sha256": "14671920f716691dc3b8940432f7aba5c469e3b466441ff8ad500de92d3178fb"
+        },
+        "textures/exterior_aircon_unit_02_arm_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/exterior_aircon_unit/exterior_aircon_unit_02_arm_1k.jpg",
+          "bytes": 484026,
+          "sha256": "1cdfa2d1c938c3af61a5f06510b0d94aeddddd4bdc1832008b3826240dd1535d"
+        },
+        "textures/exterior_aircon_unit_rusted_02_arm_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/exterior_aircon_unit/exterior_aircon_unit_rusted_02_arm_1k.jpg",
+          "bytes": 605557,
+          "sha256": "6ac4cfca6a8d8bec6ef1ff756652eb1f36b780d1ff7d70d9cb3e0f7fe1faf271"
+        },
+        "exterior_aircon_unit.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/exterior_aircon_unit/exterior_aircon_unit.bin",
+          "bytes": 494784,
+          "sha256": "b4b9ad082bdaa8f8b437bc14d9981caeaf318334499d4bf65d616fb2ec0c5ca8"
+        },
+        "textures/exterior_aircon_unit_02_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/exterior_aircon_unit/exterior_aircon_unit_02_nor_gl_1k.jpg",
+          "bytes": 942230,
+          "sha256": "864c0fb1e55aff910d826a8c1f6a2ad459f7db0124b5846445d466cabf0cadf5"
+        },
+        "textures/exterior_aircon_unit_rusted_01_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/exterior_aircon_unit/exterior_aircon_unit_rusted_01_nor_gl_1k.jpg",
+          "bytes": 583620,
+          "sha256": "14f105cda9172290be2e8b23b8e895099b65e222619850af3b13105901d922e2"
+        },
+        "textures/exterior_aircon_unit_rusted_01_diff_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/exterior_aircon_unit/exterior_aircon_unit_rusted_01_diff_1k.jpg",
+          "bytes": 606076,
+          "sha256": "a8771db98ed7f3d46ce48fd70867f58a74a2530666c339f8dcc14f3e5de86d0b"
+        },
+        "textures/exterior_aircon_unit_01_diff_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/exterior_aircon_unit/exterior_aircon_unit_01_diff_1k.jpg",
+          "bytes": 506664,
+          "sha256": "2ae5005b4836d2c91d1e712d9acf425c7dcc4973b7c0fc6f23da9afaa6381da6"
+        },
+        "textures/exterior_aircon_unit_rusted_02_opacity_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/exterior_aircon_unit/exterior_aircon_unit_rusted_02_opacity_1k.jpg",
+          "bytes": 357558,
+          "sha256": "a86bcaf9c4858cf250fd67c9a0ee362504454b9972ff6e1ac44e38bac3213421"
+        },
+        "textures/exterior_aircon_unit_rusted_02_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/exterior_aircon_unit/exterior_aircon_unit_rusted_02_nor_gl_1k.jpg",
+          "bytes": 947477,
+          "sha256": "3af4716b42812b742577594c7a0a342accd79925f02037c152b1da1c5831bb78"
+        }
+      }
+    },
+    {
+      "id": "modular_fire_escape",
+      "kind": "facade_kit",
+      "use": "external fire escape, Chongqing hillside stair access",
+      "upstream_id": "modular_fire_escape",
+      "upstream_url": "https://polyhaven.com/a/modular_fire_escape",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "Poly Haven contributors",
+      "fetched": "2026-12-18",
+      "file": "map_sources/chongqing/models/modular_fire_escape/modular_fire_escape.glb",
+      "bytes": 3066136,
+      "sha256": "bab309e10b3f44eba6c0909965cba8ecab09720aebb6b60ee4b60e1bd2ca685d",
+      "target_extent_m": 4.0,
+      "conversion": {
+        "container": "GLB (JSON + BIN, embedded PNG images)",
+        "texture_edge": 512,
+        "tangents_generated": 7,
+        "image_count": 6,
+        "notes": "external .bin/JPG packed in; TANGENT added where missing"
+      },
+      "census": {
+        "meshes": 7,
+        "primitives": 7,
+        "materials": 3,
+        "vertices": 13982,
+        "triangles": 11322,
+        "images": 6
+      },
+      "source_files": {
+        "modular_fire_escape.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_fire_escape/modular_fire_escape_1k.gltf",
+          "bytes": 13672,
+          "sha256": "3a28e24cf2b6fc32c86f4fd378a372f9c3babfb9c2206036c6276d5bb47df2fd"
+        },
+        "textures/modular_fire_escape_01_arm_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_fire_escape/modular_fire_escape_01_arm_1k.jpg",
+          "bytes": 711858,
+          "sha256": "ca4ada942209b9b880b180f0646e1bf7c86f46b7599b12ff56b4ef6ad533c44d"
+        },
+        "textures/modular_fire_escape_02_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_fire_escape/modular_fire_escape_02_nor_gl_1k.jpg",
+          "bytes": 939689,
+          "sha256": "d9024407844f8baf514d005354ea4a729aff3659753e36cbab92fb09d0df3565"
+        },
+        "textures/modular_fire_escape_02_arm_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_fire_escape/modular_fire_escape_02_arm_1k.jpg",
+          "bytes": 732941,
+          "sha256": "b4b65ebcd05e6c4502240a46eebd6535e9f83c0c65e0baaebaf25dae207c7c95"
+        },
+        "modular_fire_escape.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_fire_escape/modular_fire_escape.bin",
+          "bytes": 515356,
+          "sha256": "5173033f47b33cbfe47fb38fb18ad99e6d78070ab7e1faf6fcc5a002afe98728"
+        },
+        "textures/modular_fire_escape_02_diff_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_fire_escape/modular_fire_escape_02_diff_1k.jpg",
+          "bytes": 615280,
+          "sha256": "9e969f5912b61aee6a6aa6dac3d98a4be3a4c92bf3b8f71e80fedc068493aa18"
+        },
+        "textures/modular_fire_escape_01_diff_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_fire_escape/modular_fire_escape_01_diff_1k.jpg",
+          "bytes": 591379,
+          "sha256": "50b15363269bee95c4c4aeb54a4a4df31a3e52680877fe286259c92885c17b74"
+        },
+        "textures/modular_fire_escape_01_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_fire_escape/modular_fire_escape_01_nor_gl_1k.jpg",
+          "bytes": 685951,
+          "sha256": "2db2bfc1d9d487cec32f68a846883ded440a1d10a328d81d8dcc522be45e7734"
+        }
+      }
+    },
+    {
+      "id": "rollershutter_door",
+      "kind": "street_prop",
+      "use": "podium shop shutters, market frontage",
+      "upstream_id": "rollershutter_door",
+      "upstream_url": "https://polyhaven.com/a/rollershutter_door",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "Poly Haven contributors",
+      "fetched": "2026-12-18",
+      "file": "map_sources/chongqing/models/rollershutter_door/rollershutter_door.glb",
+      "bytes": 1217008,
+      "sha256": "9eee83db2a7942c196e8175d04e3c63a9c2335b961d608ee41e5d4de970af9a3",
+      "target_extent_m": 3.0,
+      "conversion": {
+        "container": "GLB (JSON + BIN, embedded PNG images)",
+        "texture_edge": 512,
+        "tangents_generated": 2,
+        "image_count": 4,
+        "notes": "external .bin/JPG packed in; TANGENT added where missing"
+      },
+      "census": {
+        "meshes": 2,
+        "primitives": 2,
+        "materials": 2,
+        "vertices": 1340,
+        "triangles": 1104,
+        "images": 4
+      },
+      "source_files": {
+        "rollershutter_door.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/rollershutter_door/rollershutter_door_1k.gltf",
+          "bytes": 5378,
+          "sha256": "913b2689f88f99cb75f8a6575e315ee90437e59976a2a3ce0b260d5636a14d30"
+        },
+        "rollershutter_door.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/rollershutter_door/rollershutter_door.bin",
+          "bytes": 46192,
+          "sha256": "155cd44e199d4edd19769503c7ed22b0b4007869166d0193a7e2d5e3134dc38d"
+        },
+        "textures/rollershutter_door_arm_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rollershutter_door/rollershutter_door_arm_1k.jpg",
+          "bytes": 626069,
+          "sha256": "0a45cf8585a339ae542ef891f3aa697258079b98f1755b2d6716ea542d3de14a"
+        },
+        "textures/rollershutter_door_diff_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rollershutter_door/rollershutter_door_diff_1k.jpg",
+          "bytes": 600354,
+          "sha256": "b8cd7ad14fe5c691484fe240213c379bf18f21336afe6622bfa20c731eca010d"
+        },
+        "textures/rollershutter_door_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rollershutter_door/rollershutter_door_nor_gl_1k.jpg",
+          "bytes": 381716,
+          "sha256": "3eaad465ac23e4b3d5fbf2e315b738f8d3039cd244a69ab8adcc7a0e786cdffb"
+        },
+        "textures/rollershutter_door_graffiti_diff_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rollershutter_door/rollershutter_door_graffiti_diff_1k.jpg",
+          "bytes": 683274,
+          "sha256": "7438bee86fc32e3b6ca23ec694f179576749554dff7c3b281f30acd917c250af"
+        }
+      }
+    },
+    {
+      "id": "utility_box_01",
+      "kind": "street_prop",
+      "use": "kerbside utility cabinet",
+      "upstream_id": "utility_box_01",
+      "upstream_url": "https://polyhaven.com/a/utility_box_01",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "Poly Haven contributors",
+      "fetched": "2026-12-18",
+      "file": "map_sources/chongqing/models/utility_box_01/utility_box_01.glb",
+      "bytes": 1234812,
+      "sha256": "f0c91c2739436ade4ce2cd14f0ae2f6dd1effcc201bfeb3b4501940b314f6633",
+      "target_extent_m": 1.2,
+      "conversion": {
+        "container": "GLB (JSON + BIN, embedded PNG images)",
+        "texture_edge": 512,
+        "tangents_generated": 1,
+        "image_count": 3,
+        "notes": "external .bin/JPG packed in; TANGENT added where missing"
+      },
+      "census": {
+        "meshes": 1,
+        "primitives": 1,
+        "materials": 1,
+        "vertices": 3629,
+        "triangles": 4404,
+        "images": 3
+      },
+      "source_files": {
+        "utility_box_01.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/utility_box_01/utility_box_01_1k.gltf",
+          "bytes": 2766,
+          "sha256": "5b9f8c45f2640c9dd831dc3450529e45b24c987208ddcf73010fe717ce8c454e"
+        },
+        "textures/utility_box_01_diff_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/utility_box_01/utility_box_01_diff_1k.jpg",
+          "bytes": 558681,
+          "sha256": "6a703a4cdf20c3fc3d0400fa815e5a1834836c96c207bdb57ba9e4a5db3a5532"
+        },
+        "textures/utility_box_01_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/utility_box_01/utility_box_01_nor_gl_1k.jpg",
+          "bytes": 557001,
+          "sha256": "1c4e377906c13e864c9c7ffbd31a7d86075f28b948bf54872d6ad3ab38a08124"
+        },
+        "textures/utility_box_01_arm_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/utility_box_01/utility_box_01_arm_1k.jpg",
+          "bytes": 716061,
+          "sha256": "e65428774e94b6a8aeb7a23802e0af8f1568952ea79e21a7a3475b957e34956b"
+        },
+        "utility_box_01.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/utility_box_01/utility_box_01.bin",
+          "bytes": 142552,
+          "sha256": "e4249eb754d7802154eed36bb12070dc24c90fc331f355d60ef7570d61fc0f5c"
+        }
+      }
+    }
+  ]
+}

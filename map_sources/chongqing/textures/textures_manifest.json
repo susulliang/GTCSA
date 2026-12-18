@@ -1,0 +1,840 @@
+{
+  "schema_version": 1,
+  "namespace": "map_sources/chongqing/textures",
+  "generated_by": "map_sources/chongqing/tools/fetch_textures.py",
+  "note": "Second city map (Chongqing CBD) source pass. Textures are 1K JPG so the engine's 1024 px streamed mip and 128 px resident mip decode without upscaling. Only CC0 upstream assets are listed.",
+  "families": [
+    {
+      "id": "cq_board_concrete",
+      "source": "ambientcg",
+      "upstream_id": "Concrete034",
+      "family": "board-formed light concrete",
+      "use": "brutalist slabs, shear cores, retaining walls",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "fetched": "2026-12-18",
+      "metres_per_tile": 3.0,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "engine_dir": "map_sources/chongqing/textures/cq_board_concrete",
+      "fallback": {
+        "rgb": [
+          0.55,
+          0.54,
+          0.51
+        ],
+        "roughness": 0.72,
+        "metallic": 0.0
+      },
+      "surface_mask": null,
+      "files": {
+        "albedo.jpg": {
+          "bytes": 85871,
+          "sha256": "abd1db0d6b798c6a3a021ea6d36213678df548f34daade2c3c7fb74e23c0b18b"
+        },
+        "albedo_low.jpg": {
+          "bytes": 2344,
+          "sha256": "f92c358543d536c85a626a1a36e1a682e068558be528064eeea301594668d0a3"
+        },
+        "normal.jpg": {
+          "bytes": 137938,
+          "sha256": "58ca3f3a75354a2cff38fd6f5a49142914669a48674130887f6e3870155aa259"
+        },
+        "normal_low.jpg": {
+          "bytes": 2989,
+          "sha256": "c50bae797bcc3da6d2f5e2f49e2337762eeed0f6c3edad3df2d9ce99a046b872"
+        },
+        "rough.jpg": {
+          "bytes": 18348,
+          "sha256": "6b1318b058ae8093e3371497aa17c33711de09b4ab50e9dd51289e36fd18845c"
+        },
+        "rough_low.jpg": {
+          "bytes": 2863,
+          "sha256": "09faea76d62cf0dd957358a1fca329575132c1ecaf8061405a46d8e8bd3cd659"
+        },
+        "roughness.jpg": {
+          "bytes": 60580,
+          "sha256": "27be37f9c7831b33a7d93742379cd115078d41e7e9e6cd172cd620afbe89df2e"
+        }
+      },
+      "total_bytes": 310933,
+      "upstream_url": "https://ambientcg.com/view?id=Concrete034",
+      "author": "ambientCG / Lennart Demes",
+      "upstream_zip": "Concrete034_1K-JPG.zip",
+      "upstream_zip_bytes": 3657575,
+      "upstream_zip_sha256": "5839d284d94ffb8d2a56df742ec522b13dd311c52dbd42b8fd33f0409ceedb81",
+      "source_maps": [
+        "_color.jpg",
+        "_normalgl.jpg",
+        "_roughness.jpg",
+        "_ambientocclusion.jpg",
+        "_metalness.jpg"
+      ]
+    },
+    {
+      "id": "cq_curtain_glass",
+      "source": "ambientcg",
+      "upstream_id": "Facade005",
+      "family": "modern reflective blue-green glass curtain wall",
+      "use": "CBD towers >= 120 m, full curtain-wall massing",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "fetched": "2026-12-18",
+      "metres_per_tile": 4.0,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "engine_dir": "map_sources/chongqing/textures/cq_curtain_glass",
+      "fallback": {
+        "rgb": [
+          0.3,
+          0.38,
+          0.4
+        ],
+        "roughness": 0.18,
+        "metallic": 0.55
+      },
+      "surface_mask": null,
+      "files": {
+        "albedo.jpg": {
+          "bytes": 175713,
+          "sha256": "06da0f3e435fa47d1b14282bc7c744443db110018608ab3098be537cbb15dc95"
+        },
+        "albedo_low.jpg": {
+          "bytes": 3955,
+          "sha256": "c7a7476b1ebdcf0f2966af71b91843951a25bd9ad57334cefd06cf9562669ef5"
+        },
+        "normal.jpg": {
+          "bytes": 179110,
+          "sha256": "ddd9181f36dae0d93481d73cfdd434b4887340a71107246c7e6295dad09492d1"
+        },
+        "normal_low.jpg": {
+          "bytes": 1261,
+          "sha256": "6899057b70e56f3b5a48eb86aa162115ae0ea2cc0d1b7e26c263df53e62f2a38"
+        },
+        "rough.jpg": {
+          "bytes": 36899,
+          "sha256": "d5671f513f941d87f2af1e90d1defa93d7ecac73ad90383a43611cfcae8bd270"
+        },
+        "rough_low.jpg": {
+          "bytes": 1923,
+          "sha256": "99cd8b07371fb9d39be1c95f47a4c89dcc6155e6e370a9c3c48d21aeea0b7145"
+        },
+        "roughness.jpg": {
+          "bytes": 133241,
+          "sha256": "51ce81cb94fc9dd01238e3ca015988fa8ee06c4182b38357b85792afa72b1f36"
+        }
+      },
+      "total_bytes": 532102,
+      "upstream_url": "https://ambientcg.com/view?id=Facade005",
+      "author": "ambientCG / Lennart Demes",
+      "upstream_zip": "Facade005_1K-JPG.zip",
+      "upstream_zip_bytes": 4127374,
+      "upstream_zip_sha256": "ef2b0a82e670fcba3a9e679b88d9bf75a845229bf6e5013529987a9b6e488ed8",
+      "source_maps": [
+        "_color.jpg",
+        "_normalgl.jpg",
+        "_roughness.jpg",
+        "_ambientocclusion.jpg",
+        "_metalness.jpg"
+      ]
+    },
+    {
+      "id": "cq_enamel_sign",
+      "source": "ambientcg",
+      "upstream_id": "PaintedMetal004",
+      "family": "painted enamel sheet metal",
+      "use": "sign housings, brackets, meter cabinets",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "fetched": "2026-12-18",
+      "metres_per_tile": 1.0,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "engine_dir": "map_sources/chongqing/textures/cq_enamel_sign",
+      "fallback": {
+        "rgb": [
+          0.45,
+          0.16,
+          0.12
+        ],
+        "roughness": 0.42,
+        "metallic": 0.12
+      },
+      "surface_mask": "surface_mask.png",
+      "files": {
+        "albedo.jpg": {
+          "bytes": 355616,
+          "sha256": "db34e11aaaf192139b704a71f8f29b31a9845bd9d0066ad75d2f82cba86157ee"
+        },
+        "albedo_low.jpg": {
+          "bytes": 7205,
+          "sha256": "b19f626f61b09ec4ed25cb8fd6be4fcbcb0b2d0dc77334a34883611312ce9bf5"
+        },
+        "normal.jpg": {
+          "bytes": 210389,
+          "sha256": "ddd75052f1da91a8fbcb9b80c74f9b8f359fa285993268de553d928c3d9e9b7a"
+        },
+        "normal_low.jpg": {
+          "bytes": 913,
+          "sha256": "587cc48d0b1e5de96ff2aa05c5313a5d34aba148da2d49ad19b4ffdab4d0d66f"
+        },
+        "rough.jpg": {
+          "bytes": 76468,
+          "sha256": "f2e66f0dbac49a9f00d7013976605e78ac3d973798618770d642c5ccb3481aaa"
+        },
+        "rough_low.jpg": {
+          "bytes": 4434,
+          "sha256": "6e4a1e9361de6672b234dc1046feecf866bc3fc8eb6f893ed8ddb45da9c10d6e"
+        },
+        "roughness.jpg": {
+          "bytes": 186885,
+          "sha256": "178634c3e73feda5fc1c0578afa9c9627070b500ea9bb8e952ee58d956992550"
+        },
+        "surface_mask.png": {
+          "bytes": 2675,
+          "sha256": "d5646f64b38c14870d2eadf664c9ad5b6dba0a363283772b911d650aef16bea8"
+        }
+      },
+      "total_bytes": 844585,
+      "upstream_url": "https://ambientcg.com/view?id=PaintedMetal004",
+      "author": "ambientCG / Lennart Demes",
+      "upstream_zip": "PaintedMetal004_1K-JPG.zip",
+      "upstream_zip_bytes": 8537287,
+      "upstream_zip_sha256": "02c243e8e8441f0ee24e68645f5d8c9bd6d8ee0a3b9bfa3d952840902653f978",
+      "source_maps": [
+        "_color.jpg",
+        "_normalgl.jpg",
+        "_roughness.jpg",
+        "_ambientocclusion.jpg",
+        "_metalness.jpg"
+      ]
+    },
+    {
+      "id": "cq_glass_warm_night",
+      "source": "ambientcg",
+      "upstream_id": "Facade011",
+      "family": "warm-lit office windows (night albedo)",
+      "use": "hotel/apartment towers, night hero facades",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "fetched": "2026-12-18",
+      "metres_per_tile": 4.0,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "engine_dir": "map_sources/chongqing/textures/cq_glass_warm_night",
+      "fallback": {
+        "rgb": [
+          0.3,
+          0.29,
+          0.26
+        ],
+        "roughness": 0.22,
+        "metallic": 0.3
+      },
+      "surface_mask": null,
+      "files": {
+        "albedo.jpg": {
+          "bytes": 127213,
+          "sha256": "43ed67b75d46379b170632388a70bf6bcb56903b72c9580e9049b82807991c8a"
+        },
+        "albedo_low.jpg": {
+          "bytes": 6167,
+          "sha256": "9a7f7d92cb2b407a1bc4a5fc9196406e2315f84ee54923d98a915dae154d31b0"
+        },
+        "normal.jpg": {
+          "bytes": 262978,
+          "sha256": "5b2c97f4c73f067a5296d9d183fa0b866f03d4dda1f7b2c93480885186d58938"
+        },
+        "normal_low.jpg": {
+          "bytes": 3092,
+          "sha256": "d91c9164411ef81da9447ef6c3d92096094c4903a1b2f07b1a745cfbe56b463c"
+        },
+        "rough.jpg": {
+          "bytes": 86503,
+          "sha256": "71258879735bfccf01a50bbe590b621e76c303677a525c7877922d137d3f70f5"
+        },
+        "rough_low.jpg": {
+          "bytes": 4102,
+          "sha256": "81b563cf4899b1fffb4be6e6ae8b5e54654806127c2124df03c5425d4da195af"
+        },
+        "roughness.jpg": {
+          "bytes": 221208,
+          "sha256": "26a0e2c82913e78e8bb480456a811e2cccab5d2a1e3817ec16987b68940217c6"
+        }
+      },
+      "total_bytes": 711263,
+      "upstream_url": "https://ambientcg.com/view?id=Facade011",
+      "author": "ambientCG / Lennart Demes",
+      "upstream_zip": "Facade011_1K-JPG.zip",
+      "upstream_zip_bytes": 6074553,
+      "upstream_zip_sha256": "9570707240c6229452b615d00f66b887996aae82ac2f783568d77eb8097bcd3a",
+      "source_maps": [
+        "_color.jpg",
+        "_normalgl.jpg",
+        "_roughness.jpg",
+        "_ambientocclusion.jpg",
+        "_metalness.jpg"
+      ]
+    },
+    {
+      "id": "cq_office_grid",
+      "source": "ambientcg",
+      "upstream_id": "Facade006",
+      "family": "office window grid with mullions",
+      "use": "60-120 m office/commercial slabs",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "fetched": "2026-12-18",
+      "metres_per_tile": 4.0,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "engine_dir": "map_sources/chongqing/textures/cq_office_grid",
+      "fallback": {
+        "rgb": [
+          0.34,
+          0.36,
+          0.37
+        ],
+        "roughness": 0.28,
+        "metallic": 0.35
+      },
+      "surface_mask": null,
+      "files": {
+        "albedo.jpg": {
+          "bytes": 115374,
+          "sha256": "d091c1c452655d1afb3c532e1efbd5e9847e6f99c8ef1e4a34dfbf73ded12270"
+        },
+        "albedo_low.jpg": {
+          "bytes": 7422,
+          "sha256": "d94a132b71639c1989755b1ef7097dda6fc1afcefd1d83b99baef74ab5b32aa1"
+        },
+        "normal.jpg": {
+          "bytes": 84634,
+          "sha256": "d9c881483bfae72e360ec3166373642f5bed3840dbec81958d9b418493b0f0c0"
+        },
+        "normal_low.jpg": {
+          "bytes": 1868,
+          "sha256": "e719df8c97f848169fa0f8e7720bc74e5c7888d877dbef1b48a176cc9e8b4a6e"
+        },
+        "rough.jpg": {
+          "bytes": 30906,
+          "sha256": "e69d3b663a8b71a2ba2724db5cda684d65b645d6d9aa75c71b248873fd888882"
+        },
+        "rough_low.jpg": {
+          "bytes": 5385,
+          "sha256": "12d6a5556a48f5eb0276ce9bb9199661e3c66b98105af200429d1e1a428203e3"
+        },
+        "roughness.jpg": {
+          "bytes": 81346,
+          "sha256": "f2ac7b2ca651f6d2644913062c3c4c164d15f43278a89c6fcc352982d1197185"
+        }
+      },
+      "total_bytes": 326935,
+      "upstream_url": "https://ambientcg.com/view?id=Facade006",
+      "author": "ambientCG / Lennart Demes",
+      "upstream_zip": "Facade006_1K-JPG.zip",
+      "upstream_zip_bytes": 2953361,
+      "upstream_zip_sha256": "1a5c82f4f2c261b550a3c77f02a625a7b39841c8da20836a3bb52cd8c5186b81",
+      "source_maps": [
+        "_color.jpg",
+        "_normalgl.jpg",
+        "_roughness.jpg",
+        "_ambientocclusion.jpg",
+        "_metalness.jpg"
+      ]
+    },
+    {
+      "id": "cq_old_tiles",
+      "source": "ambientcg",
+      "upstream_id": "Tiles093",
+      "family": "old dark mosaic/cladding tiles",
+      "use": "1990s residential towers and podium skins",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "fetched": "2026-12-18",
+      "metres_per_tile": 2.0,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "engine_dir": "map_sources/chongqing/textures/cq_old_tiles",
+      "fallback": {
+        "rgb": [
+          0.3,
+          0.3,
+          0.29
+        ],
+        "roughness": 0.55,
+        "metallic": 0.05
+      },
+      "surface_mask": null,
+      "files": {
+        "albedo.jpg": {
+          "bytes": 253413,
+          "sha256": "349fcfff256dec4fc998606ecefc5ef61369fb1a327202ffbb6166a52496ca83"
+        },
+        "albedo_low.jpg": {
+          "bytes": 3957,
+          "sha256": "21553d474569ffe8d3414b236572d1553384c78b573566e6842c5081e2490fa8"
+        },
+        "normal.jpg": {
+          "bytes": 502930,
+          "sha256": "7846d34a2c64dcc259fa4abd5a34a7d62a09380584e7ceca01f4ebe2dde7a3e5"
+        },
+        "normal_low.jpg": {
+          "bytes": 5562,
+          "sha256": "bf7f64bf4fddbc0fe9a98334350904d6664023b28b93147b9dfb85ef77b7484e"
+        },
+        "rough.jpg": {
+          "bytes": 71067,
+          "sha256": "4ba5df1dfa3b9f254d8a87ef3b21c83a3a4fbccb273768c52dcc8b9814dfa4ec"
+        },
+        "rough_low.jpg": {
+          "bytes": 4805,
+          "sha256": "d64605f30ab4889016e301c06d1ecec5fcec30e48ca2e2e7e9998771561cf2cf"
+        },
+        "roughness.jpg": {
+          "bytes": 253382,
+          "sha256": "cdcde98e23f4e78145fd25226932479c8799415b3b3fd7b583dbc7eb4889e877"
+        }
+      },
+      "total_bytes": 1095116,
+      "upstream_url": "https://ambientcg.com/view?id=Tiles093",
+      "author": "ambientCG / Lennart Demes",
+      "upstream_zip": "Tiles093_1K-JPG.zip",
+      "upstream_zip_bytes": 8574136,
+      "upstream_zip_sha256": "b3e67d4c5454610f1aa7108fcdae2100ff0281494abae018730a7245103f56f4",
+      "source_maps": [
+        "_color.jpg",
+        "_normalgl.jpg",
+        "_roughness.jpg",
+        "_ambientocclusion.jpg",
+        "_metalness.jpg"
+      ]
+    },
+    {
+      "id": "cq_paving_hex",
+      "source": "ambientcg",
+      "upstream_id": "PavingStones130",
+      "family": "hexagonal paving stones",
+      "use": "sidewalks, plazas, raised pedestrian decks",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "fetched": "2026-12-18",
+      "metres_per_tile": 2.0,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "engine_dir": "map_sources/chongqing/textures/cq_paving_hex",
+      "fallback": {
+        "rgb": [
+          0.42,
+          0.41,
+          0.39
+        ],
+        "roughness": 0.66,
+        "metallic": 0.0
+      },
+      "surface_mask": null,
+      "files": {
+        "albedo.jpg": {
+          "bytes": 451432,
+          "sha256": "cbcd6e8683d51e29cff7049a7883a648f0d3ce76e125099703b0acc89689ec49"
+        },
+        "albedo_low.jpg": {
+          "bytes": 3007,
+          "sha256": "439eb8ee3bbf3eff50ee7f5278234d79c4ad08135abb0a30b327eb0d231fe23d"
+        },
+        "normal.jpg": {
+          "bytes": 406775,
+          "sha256": "49806c06fc0efb0d9a9aed3988002bb96665085158d06fc69e1b621975305fa6"
+        },
+        "normal_low.jpg": {
+          "bytes": 2294,
+          "sha256": "083e597fc87db0ef315c2a7075777cabedecff5f99c0bb63e53bd86a2d93b18f"
+        },
+        "rough.jpg": {
+          "bytes": 41027,
+          "sha256": "e82ca22bc07b36c25c6aa44c7da9a44787e69ded8e899bedb4eda1d1eea33837"
+        },
+        "rough_low.jpg": {
+          "bytes": 3520,
+          "sha256": "4c5c3686924407d80221cf0e7b3dc708bf67c4c2c119eaea4799f9f82c99e4a6"
+        },
+        "roughness.jpg": {
+          "bytes": 173828,
+          "sha256": "f8cc0cf00e4d7e8add08436443614e3ae4b5faf5d6edae4bb63291c8e853a6d7"
+        }
+      },
+      "total_bytes": 1081883,
+      "upstream_url": "https://ambientcg.com/view?id=PavingStones130",
+      "author": "ambientCG / Lennart Demes",
+      "upstream_zip": "PavingStones130_1K-JPG.zip",
+      "upstream_zip_bytes": 9135555,
+      "upstream_zip_sha256": "94d065307f5389465afd0bbbc0e55ee990838cec24484a892442b027a8dc826c",
+      "source_maps": [
+        "_color.jpg",
+        "_normalgl.jpg",
+        "_roughness.jpg",
+        "_ambientocclusion.jpg",
+        "_metalness.jpg"
+      ]
+    },
+    {
+      "id": "cq_shutter_steel",
+      "source": "ambientcg",
+      "upstream_id": "CorrugatedSteel005",
+      "family": "corrugated painted steel",
+      "use": "podium roll shutters, market stalls, hoardings",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "fetched": "2026-12-18",
+      "metres_per_tile": 1.5,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "engine_dir": "map_sources/chongqing/textures/cq_shutter_steel",
+      "fallback": {
+        "rgb": [
+          0.3,
+          0.32,
+          0.33
+        ],
+        "roughness": 0.48,
+        "metallic": 0.55
+      },
+      "surface_mask": null,
+      "files": {
+        "albedo.jpg": {
+          "bytes": 219611,
+          "sha256": "6e09e58e77643a5a0cd1f0da6c714f7661d3eb21ee011c976c40c464dfb22002"
+        },
+        "albedo_low.jpg": {
+          "bytes": 3478,
+          "sha256": "3ef98a2e1f9bc419e0dacd76f2e646dbf785377bfa0b75a74863cab79bb52649"
+        },
+        "normal.jpg": {
+          "bytes": 136570,
+          "sha256": "7b0d3d6699c7ecc43df0295da41482ca15f94e884e08ab5757f63b16f2f23595"
+        },
+        "normal_low.jpg": {
+          "bytes": 2805,
+          "sha256": "5d9fc97c581f3ccc132368e0b39e524d3c03ef726f0e613b077e9df2ee717d70"
+        },
+        "rough.jpg": {
+          "bytes": 68862,
+          "sha256": "e7ff1e644ff62cbf19fc0e692cee6d1bef06c0deec5b2e2c79d9676c4257eb5f"
+        },
+        "rough_low.jpg": {
+          "bytes": 4778,
+          "sha256": "6c3d49f1801db8f3b351d874097508797d06442ac70c0287f805a6d512db04ab"
+        },
+        "roughness.jpg": {
+          "bytes": 231357,
+          "sha256": "052a24d045f160d7bf9a3ca78148e82243254ee62e148057bcedadb2192b9341"
+        }
+      },
+      "total_bytes": 667461,
+      "upstream_url": "https://ambientcg.com/view?id=CorrugatedSteel005",
+      "author": "ambientCG / Lennart Demes",
+      "upstream_zip": "CorrugatedSteel005_1K-JPG.zip",
+      "upstream_zip_bytes": 5894008,
+      "upstream_zip_sha256": "4198faced790c75c551750d323ef384ea1ab353463b2067f44f8e5f5ff2d1a09",
+      "source_maps": [
+        "_color.jpg",
+        "_normalgl.jpg",
+        "_roughness.jpg",
+        "_ambientocclusion.jpg",
+        "_metalness.jpg"
+      ]
+    },
+    {
+      "id": "cq_stained_concrete",
+      "source": "ambientcg",
+      "upstream_id": "Concrete036",
+      "family": "dark stained concrete",
+      "use": "roof decks, soffits, service cores",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "fetched": "2026-12-18",
+      "metres_per_tile": 2.5,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "engine_dir": "map_sources/chongqing/textures/cq_stained_concrete",
+      "fallback": {
+        "rgb": [
+          0.24,
+          0.24,
+          0.24
+        ],
+        "roughness": 0.8,
+        "metallic": 0.0
+      },
+      "surface_mask": null,
+      "files": {
+        "albedo.jpg": {
+          "bytes": 292615,
+          "sha256": "145d5682f67334b4e1404a99270b73a37b17e7e0fd620c050c86064b9b156783"
+        },
+        "albedo_low.jpg": {
+          "bytes": 4141,
+          "sha256": "10cd61ec29aba255ef3ec8cfa45bd6d62da3e42bae9adf64a7684b81e0844503"
+        },
+        "normal.jpg": {
+          "bytes": 137132,
+          "sha256": "496aa2ac527b342e0fc1d076fdf97961fda73cddf57b2feecf5a21d4fcff98c2"
+        },
+        "normal_low.jpg": {
+          "bytes": 454,
+          "sha256": "ecbf6a0429f3b406c1ae1e48cf4594c3cc092405482678fb169a187d7eabe558"
+        },
+        "rough.jpg": {
+          "bytes": 47773,
+          "sha256": "4a8a8122ca671c3da37a317cf8ede4bc6e3ac4a24881ca27182385c22e104249"
+        },
+        "rough_low.jpg": {
+          "bytes": 3517,
+          "sha256": "79b71b0057983b4a70721a3838230baec211b04015c4406c44abc74145d8117e"
+        },
+        "roughness.jpg": {
+          "bytes": 193048,
+          "sha256": "37353876eba12bea50345441cd7fcca722cc8f96a3485c56f99d6962f6d5dc24"
+        }
+      },
+      "total_bytes": 678680,
+      "upstream_url": "https://ambientcg.com/view?id=Concrete036",
+      "author": "ambientCG / Lennart Demes",
+      "upstream_zip": "Concrete036_1K-JPG.zip",
+      "upstream_zip_bytes": 6483208,
+      "upstream_zip_sha256": "fc46d520135bb9c8aec364ea2694a4794facd58bee1c124b3f64f119a9b74603",
+      "source_maps": [
+        "_color.jpg",
+        "_normalgl.jpg",
+        "_roughness.jpg",
+        "_ambientocclusion.jpg",
+        "_metalness.jpg"
+      ]
+    },
+    {
+      "id": "cq_wet_asphalt",
+      "source": "ambientcg",
+      "upstream_id": "Asphalt012",
+      "family": "cracked asphalt",
+      "use": "roadway and ramp surfaces",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "fetched": "2026-12-18",
+      "metres_per_tile": 4.0,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "engine_dir": "map_sources/chongqing/textures/cq_wet_asphalt",
+      "fallback": {
+        "rgb": [
+          0.14,
+          0.14,
+          0.15
+        ],
+        "roughness": 0.62,
+        "metallic": 0.0
+      },
+      "surface_mask": null,
+      "files": {
+        "albedo.jpg": {
+          "bytes": 335234,
+          "sha256": "1e74c5e33635e4ad639c84e7b92979dd7e690ed5e6a3577f01fbc250e4a9eab1"
+        },
+        "albedo_low.jpg": {
+          "bytes": 2752,
+          "sha256": "15a614a6a9629aca62d9e8cd38794244eab1efcc76c3b5940b7311f36235f525"
+        },
+        "normal.jpg": {
+          "bytes": 489970,
+          "sha256": "e1da768b05c5aaafcb73c4a8c9d70876e1ff545c3bf503207d919b2cca6dd679"
+        },
+        "normal_low.jpg": {
+          "bytes": 1341,
+          "sha256": "3157626daf1821570ae0bf37af95055248f19a7af727015b6a74c80ebfa7541e"
+        },
+        "rough.jpg": {
+          "bytes": 76595,
+          "sha256": "9ec30a430b94302b58df75d9fcb3e7e7f89e32f1f39e58b980fcde2509c8aca8"
+        },
+        "rough_low.jpg": {
+          "bytes": 4412,
+          "sha256": "19ff5f48e8d26356a22b5b3cef822f4ef91b88b6f5c82cebb6b012572c3b1dd4"
+        },
+        "roughness.jpg": {
+          "bytes": 323762,
+          "sha256": "38cbff6d22c78b6d3baba7e1800393b506f50a7bd4d81f18fe21db9ed1fbc462"
+        }
+      },
+      "total_bytes": 1234066,
+      "upstream_url": "https://ambientcg.com/view?id=Asphalt012",
+      "author": "ambientCG / Lennart Demes",
+      "upstream_zip": "Asphalt012_1K-JPG.zip",
+      "upstream_zip_bytes": 8507722,
+      "upstream_zip_sha256": "c077e5d1b21a4333829bb655043ee6a45ddcf82fef850528f91f4305ac11193d",
+      "source_maps": [
+        "_color.jpg",
+        "_normalgl.jpg",
+        "_roughness.jpg",
+        "_ambientocclusion.jpg",
+        "_metalness.jpg"
+      ]
+    },
+    {
+      "id": "ph_concrete_tile_facade",
+      "source": "polyhaven",
+      "upstream_id": "concrete_tile_facade",
+      "family": "concrete tile facade",
+      "use": "podium and mid-rise cladding",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "fetched": "2026-12-18",
+      "metres_per_tile": 3.0,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "engine_dir": "map_sources/chongqing/textures/ph_concrete_tile_facade",
+      "fallback": {
+        "rgb": [
+          0.45,
+          0.44,
+          0.41
+        ],
+        "roughness": 0.62,
+        "metallic": 0.02
+      },
+      "surface_mask": null,
+      "files": {
+        "albedo.jpg": {
+          "bytes": 212360,
+          "sha256": "bb6d2a23dbbee5b05bd9ab2a38965b0c05091f033deea3fe2d723e8aaaf84a4a"
+        },
+        "albedo_low.jpg": {
+          "bytes": 940,
+          "sha256": "4c77bb36ee096b3ae081ce60203a380ee1a49261bb1ddc14a4c22af938f32419"
+        },
+        "normal.jpg": {
+          "bytes": 374911,
+          "sha256": "38f9eea2c7f4a4af0ab7ea147ad860fe75d2597caca67ae2743f195c88810c6c"
+        },
+        "normal_low.jpg": {
+          "bytes": 2432,
+          "sha256": "5994523aad799bb8275a9e7e3374ec220235b26dbd19d66dee74db266c70f041"
+        },
+        "rough.jpg": {
+          "bytes": 52081,
+          "sha256": "b9f165571e6d76d604b440497108a1c969ee538a3801c5ff429f79102946a748"
+        },
+        "rough_low.jpg": {
+          "bytes": 301,
+          "sha256": "8552bd9ff1d618707aa949b8771322895545094f78946707f31fe67010dc1d67"
+        },
+        "roughness.jpg": {
+          "bytes": 44648,
+          "sha256": "60a42c9110a00048e0ca3ae98946961d611571e8aa4e20e086afe6ce563d16ef"
+        }
+      },
+      "total_bytes": 687673,
+      "upstream_url": "https://polyhaven.com/a/concrete_tile_facade",
+      "author": "Poly Haven contributors",
+      "source_maps": {
+        "diffuse": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_tile_facade/concrete_tile_facade_diff_1k.jpg",
+          "sha256": "5ee9dbcaf3351b3d8193a5bd9e024adb484a078a60acf90eb240f7aaae1b53cd",
+          "bytes": 625160
+        },
+        "normal_gl": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_tile_facade/concrete_tile_facade_nor_gl_1k.jpg",
+          "sha256": "a11ac18036dac0a5a548552a3d859ddec778d4f1eb82e051b5169379125fd987",
+          "bytes": 936569
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_tile_facade/concrete_tile_facade_rough_1k.jpg",
+          "sha256": "4b59a6267c5301b61ad9c4498a9a09eaced6d448f1e503164f8b9cbf2408a62e",
+          "bytes": 336419
+        },
+        "ao": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_tile_facade/concrete_tile_facade_ao_1k.jpg",
+          "sha256": "dca6ef41f9c3993c305681a0dd2d2bcd0330498ceb029086cead888d611734d8",
+          "bytes": 669570
+        }
+      }
+    },
+    {
+      "id": "ph_rect_facade_tiles",
+      "source": "polyhaven",
+      "upstream_id": "rectangular_facade_tiles",
+      "family": "rectangular facade tiles, weathered",
+      "use": "residential infill towers, secondary facades",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "fetched": "2026-12-18",
+      "metres_per_tile": 3.0,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "engine_dir": "map_sources/chongqing/textures/ph_rect_facade_tiles",
+      "fallback": {
+        "rgb": [
+          0.4,
+          0.38,
+          0.34
+        ],
+        "roughness": 0.58,
+        "metallic": 0.03
+      },
+      "surface_mask": null,
+      "files": {
+        "albedo.jpg": {
+          "bytes": 162839,
+          "sha256": "fa1cef899ff88da5c89e811fd72273be65327298061edb93391eadf595933d1f"
+        },
+        "albedo_low.jpg": {
+          "bytes": 1928,
+          "sha256": "b33323fa42ae93786888f9c56c80a4c63b971e9b450c0c5b41a5526c1c518459"
+        },
+        "normal.jpg": {
+          "bytes": 298603,
+          "sha256": "4a6cb138fe6ea7055b9a32ad410559a390b511e2567eec97ebe0c60b525e31bb"
+        },
+        "normal_low.jpg": {
+          "bytes": 2736,
+          "sha256": "2ad974452f201ba93b3735f74716da3dd6040b7e5c04da3eee4295cca5c9d07a"
+        },
+        "rough.jpg": {
+          "bytes": 50747,
+          "sha256": "5b02836ae0d7098f639fdf51506bb84c2a0b2805ef955f0a68e3e8c1d667e832"
+        },
+        "rough_low.jpg": {
+          "bytes": 744,
+          "sha256": "83b2b05a4a90d394dcc74c6b517b0d721f435db58d9bf8695819b22f1b3a60e4"
+        },
+        "roughness.jpg": {
+          "bytes": 49099,
+          "sha256": "5bfbd10e55c2f1bc6ac441b679d281c68eba7b93ac9b77865f74dfde673ea643"
+        }
+      },
+      "total_bytes": 566696,
+      "upstream_url": "https://polyhaven.com/a/rectangular_facade_tiles",
+      "author": "Poly Haven contributors",
+      "source_maps": {
+        "diffuse": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rectangular_facade_tiles/rectangular_facade_tiles_diff_1k.jpg",
+          "sha256": "583eafdfc03da4a74509ba545c5ea808c8bdc6e883763a804fcbe859c120afb9",
+          "bytes": 528739
+        },
+        "normal_gl": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rectangular_facade_tiles/rectangular_facade_tiles_nor_gl_1k.jpg",
+          "sha256": "8a7d8db468fe5bd37a2fc14ff6012855b14bec03dd413e034a376902a723b44c",
+          "bytes": 819898
+        },
+        "roughness": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rectangular_facade_tiles/rectangular_facade_tiles_rough_1k.jpg",
+          "sha256": "9ae8bcd63f78799abc5c2f182bb6c6804031bf8d47e0f2a9c9c2c3d2d4cec5cc",
+          "bytes": 248134
+        },
+        "ao": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rectangular_facade_tiles/rectangular_facade_tiles_ao_1k.jpg",
+          "sha256": "866a0377bffabd0651531b750f36ee484743e4227abd99b4801c3c4bb7bf90d1",
+          "bytes": 581632
+        }
+      }
+    }
+  ]
+}
