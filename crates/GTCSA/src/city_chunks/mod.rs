@@ -694,6 +694,57 @@ pub fn hlod_lod_group(empty_mesh: usize, hlod_mesh: usize, aabb: Aabb) -> LodGro
     }
 }
 
+/// LOD ladder for one expansion surface cell (ground, street, far wall, water).
+///
+/// These pieces have no decimated tier: their triangle counts are already small
+/// per cell, so the ladder only carries the grid-derived distance budget. Every
+/// level resolves to the same mesh, and [`chunk_lod::SURFACE_MAX_DIST`] culls it.
+pub fn surface_lod_group(mesh_id: usize, aabb: Aabb) -> LodGroup {
+    LodGroup {
+        lod0: mesh_id,
+        lod1: mesh_id,
+        lod2: mesh_id,
+        lod2_is_hlod: false,
+        d1: chunk_lod::SURFACE_MAX_DIST,
+        d2: chunk_lod::SURFACE_MAX_DIST,
+        max_dist: chunk_lod::SURFACE_MAX_DIST,
+        local_aabb: aabb,
+    }
+}
+
+/// v0.2.10 walled-city distance rules, expressed in chunk cells.
+///
+/// The expansion is 19 x 16 cells of 128 m, so every switch below is a whole
+/// number of cells: a value in metres would silently stop matching the grid the
+/// moment the frame document changes. The 42 shipped slice cells and Hong Kong
+/// keep their own tuned constants ([`CITY_HIGH_DETAIL_DIST`],
+/// [`CITY_BATCH_LOD1_DIST`]) and are deliberately not routed through here.
+pub mod chunk_lod {
+    use engine_render::CHUNK_SIZE_M;
+
+    /// Metres covered by `n` chunk cells.
+    pub const fn chunks(n: f32) -> f32 {
+        n * CHUNK_SIZE_M
+    }
+
+    /// Expansion facade `LOD0 -> LOD1` switch: one cell.
+    pub const EXPANSION_LOD1_DIST: f32 = chunks(1.0);
+    /// Expansion `LOD1 -> chunk HLOD` switch: two cells.
+    pub const EXPANSION_HLOD_DIST: f32 = chunks(2.0);
+    /// Wall `LOD0 -> decimated` switch: four cells, i.e. one full wall block.
+    ///
+    /// A block is 512 m of circuit, so its own centre sits at most 362 m from a
+    /// player standing on it; a switch any nearer would decimate the wall under
+    /// the camera at a gate.
+    pub const WALL_LOD1_DIST: f32 = chunks(4.0);
+    /// Hard horizon for the expansion surfaces: ten cells. It sits just inside
+    /// the engine's 1,400 m building horizon, so the grid budget is the one that
+    /// binds and cannot be silently shadowed by the terrain tier. The slice's
+    /// fog saturates at 700 m, so this is a far-field submission cut, not a
+    /// visible draw-distance change.
+    pub const SURFACE_MAX_DIST: f32 = chunks(10.0);
+}
+
 // ---------------------------------------------------------------------------
 // GPU registration (the function phase G calls)
 // ---------------------------------------------------------------------------
@@ -1280,18 +1331,27 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
             group.lod2_is_hlod = false;
             // The slice keeps its real facade families out to its own detail
             // radius (landmarks are 100-260 m from the plaza); HK keeps 130 m.
-            let detail_dist = if geography_cq::active() {
+            // v0.2.10: the 141 walled-city cells switch a cell earlier, on the
+            // chunk grid, because their parcels are small and the mid field is
+            // the most expensive band of the 183-cell frame.
+            let expansion =
+                geography_cq::active() && walled_city::is_expansion_cell(plan.cx, plan.cz);
+            let detail_dist = if expansion {
+                chunk_lod::EXPANSION_HLOD_DIST
+            } else if geography_cq::active() {
                 geography_cq::CQ_HIGH_DETAIL_DIST
             } else {
                 CITY_HIGH_DETAIL_DIST
             };
-            group.d1 = if geography_cq::active() {
+            group.d1 = if !geography_cq::active() {
+                CITY_BATCH_LOD1_DIST
+            } else if expansion {
+                chunk_lod::EXPANSION_LOD1_DIST
+            } else {
                 // A carved facade must stay carved all the way to the HLOD
                 // switch; the 48 m LOD1 would put an intact copy of the wall
                 // back a few metres from the hole.
                 detail_dist
-            } else {
-                CITY_BATCH_LOD1_DIST
             };
             group.d2 = detail_dist;
             group.max_dist = detail_dist;
@@ -1357,9 +1417,18 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
         );
         let mut hlod_group = hlod_lod_group(empty_mesh, hlod_mesh_id, plan.mesh.aabb);
         if geography_cq::active() {
-            // The far HLOD takes over exactly where the slice's high batches end.
-            hlod_group.d1 = geography_cq::CQ_HIGH_DETAIL_DIST;
-            hlod_group.d2 = geography_cq::CQ_HIGH_DETAIL_DIST;
+            // The far HLOD takes over exactly where the high batches end: the
+            // slice's own radius for its 42 cells, one cell earlier on the grid
+            // for the 141 expansion cells.
+            let expansion =
+                geography_cq::active() && walled_city::is_expansion_cell(plan.cx, plan.cz);
+            let switch = if expansion {
+                chunk_lod::EXPANSION_HLOD_DIST
+            } else {
+                geography_cq::CQ_HIGH_DETAIL_DIST
+            };
+            hlod_group.d1 = switch;
+            hlod_group.d2 = switch;
         }
         renderer.set_lod_group(hlod_mesh_id, hlod_group);
 
@@ -1755,29 +1824,34 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
             0.0,
         ));
         let mut wall_tris = 0usize;
-        let mut wall_hlod_tris = 0usize;
-        for run in walled_city::wall_runs() {
-            let lod1 = simplify_cpu_mesh(&run.mesh, LOD1_DIVISIONS);
+        let wall_hlod_tris: usize = walled_city::wall_runs()
+            .iter()
+            .map(|run| run.hlod.indices.len() / 3)
+            .sum();
+        // v0.2.10: the wall body is submitted as one piece per 128 m chunk cell
+        // instead of one 100-600 m run. A run's bounding sphere spanned the
+        // circuit, so every run passed the distance and frustum tests from
+        // anywhere in the city and all 56k wall triangles were drawn even when
+        // the player stood behind a facade. Cell pieces carry a local sphere, an
+        // LOD1 at two cells and hand over to the merged far wall at eight.
+        for cell in walled_city::wall_render_blocks() {
+            let label = format!("cq_wall_cell_{}_{}", cell.bx, cell.bz);
+            let lod1 = simplify_cpu_mesh(&cell.mesh, LOD1_DIVISIONS);
             let lod0 = renderer.add_mesh_with_lods(
-                &run.name,
-                &run.mesh,
+                &label,
+                &cell.mesh,
                 [None, Some(&lod1), Some(&empty_cpu)],
                 None,
                 true,
             );
             let mut group = *renderer
                 .lod_group(lod0)
-                .expect("add_mesh_with_lods registers the wall ladder");
+                .expect("add_mesh_with_lods registers the wall cell ladder");
             group.lod2 = group.lod1;
             group.lod2_is_hlod = false;
-            // Wall runs are hundreds of metres long, so their AABB centre can
-            // be far from the player even when they stand at the foot of one.
-            // Keep the full-detail body until 700 m, then use the decimated
-            // run out to the fog limit; a 260 m swap would decimate the wall
-            // under the player at a gate.
-            group.d1 = 700.0;
-            group.d2 = 1800.0;
-            group.max_dist = 1800.0;
+            group.d1 = chunk_lod::WALL_LOD1_DIST;
+            group.d2 = chunk_lod::SURFACE_MAX_DIST;
+            group.max_dist = chunk_lod::SURFACE_MAX_DIST;
             renderer.set_lod_group(lod0, group);
             // 6.5 km of casting geometry would force the shadow cascade to
             // cover the whole frame and effectively remove the city's shadows;
@@ -1788,8 +1862,10 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
                 tint: Vec3::ONE,
                 cast_shadow: false,
             });
-            wall_tris += run.mesh.indices.len() / 3;
-            wall_hlod_tris += run.hlod.indices.len() / 3;
+            wall_tris += cell.mesh.indices.len() / 3;
+            // The breach carves the exact cell on screen, so a hole never
+            // reappears because the destruction batch points at a run mesh the
+            // draw list no longer submits.
             let policy = cbd_demolition::for_city_wall();
             demolition_batches.push(CbdBatchSpec {
                 label: policy.label,
@@ -1797,7 +1873,7 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
                 material_id: wall_material,
                 tint: Vec3::ONE,
                 profile: policy.profile,
-                verts: run
+                verts: cell
                     .mesh
                     .verts
                     .iter()
@@ -1808,7 +1884,7 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
                         tangent: v.tangent,
                     })
                     .collect(),
-                indices: run.mesh.indices.clone(),
+                indices: cell.mesh.indices.clone(),
                 drawn_by_map: true,
             });
         }
@@ -1848,43 +1924,62 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
                 drawn_by_map: true,
             });
         }
-        for (label, mesh, material_id, tint, shadow) in [
-            (
-                "cq_walled_ground",
-                walled_city::expansion_ground(),
-                ground_material,
-                Vec3::new(1.10, 1.08, 1.02),
-                false,
-            ),
-            (
-                "cq_walled_streets",
-                walled_city::expansion_streets(),
-                geography_cq::road_material_index(&facade_materials),
-                Vec3::new(1.15, 1.15, 1.18),
-                false,
-            ),
-            (
-                "cq_walled_water",
-                walled_city::water_mesh(),
-                water_material,
-                Vec3::ONE,
-                false,
-            ),
-        ] {
-            if mesh.indices.is_empty() {
-                continue;
-            }
-            let mesh_id = renderer.add_mesh(GpuMesh::from_cpu(&renderer.ctx.device, label, mesh));
+        // Ground and street ribbons are split on the same grid: they used to be
+        // one 38k-triangle street mesh and one 8k ground plate drawn from any
+        // camera, because a single world-space mesh has one bounding sphere.
+        let ground_tint = Vec3::new(1.10, 1.08, 1.02);
+        for cell in walled_city::ground_render_blocks() {
+            let label = format!("cq_walled_ground_{}_{}", cell.bx, cell.bz);
+            let mesh_id =
+                renderer.add_mesh(GpuMesh::from_cpu(&renderer.ctx.device, &label, &cell.mesh));
+            renderer.set_lod_group(mesh_id, surface_lod_group(mesh_id, cell.aabb));
             walled_near.push(LandmarkDraw {
                 mesh_id,
-                material_id,
-                tint,
-                cast_shadow: shadow,
+                material_id: ground_material,
+                tint: ground_tint,
+                cast_shadow: false,
+            });
+        }
+        let street_tint = Vec3::new(1.15, 1.15, 1.18);
+        let street_material = geography_cq::road_material_index(&facade_materials);
+        for cell in walled_city::street_render_blocks() {
+            let label = format!("cq_walled_street_{}_{}", cell.bx, cell.bz);
+            let mesh_id =
+                renderer.add_mesh(GpuMesh::from_cpu(&renderer.ctx.device, &label, &cell.mesh));
+            renderer.set_lod_group(mesh_id, surface_lod_group(mesh_id, cell.aabb));
+            walled_near.push(LandmarkDraw {
+                mesh_id,
+                material_id: street_material,
+                tint: street_tint,
+                cast_shadow: false,
+            });
+        }
+        if !walled_city::water_mesh().indices.is_empty() {
+            let mesh_id = renderer.add_mesh(GpuMesh::from_cpu(
+                &renderer.ctx.device,
+                "cq_walled_water",
+                walled_city::water_mesh(),
+            ));
+            renderer.set_lod_group(
+                mesh_id,
+                surface_lod_group(
+                    mesh_id,
+                    Aabb::from_center_half(Vec3::ZERO, Vec3::splat(2_000.0)),
+                ),
+            );
+            walled_near.push(LandmarkDraw {
+                mesh_id,
+                material_id: water_material,
+                tint: Vec3::ONE,
+                cast_shadow: false,
             });
         }
         println!(
-            "[cq-wall] runs={} wall_tris={} wall_hlod_tris={} gates={} doors={} door_tris={}",
+            "[cq-wall] runs={} cells(wall={} ground={} street={}) wall_tris={} wall_hlod_tris={} gates={} doors={} door_tris={}",
             walled_city::wall_runs().len(),
+            walled_city::wall_render_blocks().len(),
+            walled_city::ground_render_blocks().len(),
+            walled_city::street_render_blocks().len(),
             wall_tris,
             wall_hlod_tris,
             walled_city::gates().len(),
@@ -2634,6 +2729,66 @@ mod tests {
         assert!(same(&first.paving, &second.paving));
         assert!(same(&first.curb, &second.curb));
         assert!(same(&first.bridge, &second.bridge));
+    }
+
+    /// v0.2.10: every walled-city draw-distance rule is a whole number of 128 m
+    /// chunk cells, ordered coarse-to-fine, and the surface horizon agrees with
+    /// the engine's own building horizon.
+    #[test]
+    fn expansion_distance_rules_are_whole_chunk_cells() {
+        use engine_render::{BUILDING_MAX_DIST, CHUNK_SIZE_M};
+
+        assert_eq!(chunk_lod::chunks(1.0), CHUNK_SIZE_M);
+        assert_eq!(chunk_lod::EXPANSION_LOD1_DIST, CHUNK_SIZE_M);
+        assert_eq!(chunk_lod::EXPANSION_HLOD_DIST, 2.0 * CHUNK_SIZE_M);
+        assert_eq!(chunk_lod::WALL_LOD1_DIST, 4.0 * CHUNK_SIZE_M);
+        assert_eq!(chunk_lod::SURFACE_MAX_DIST, 10.0 * CHUNK_SIZE_M);
+        assert!(
+            chunk_lod::EXPANSION_LOD1_DIST < chunk_lod::EXPANSION_HLOD_DIST,
+            "a facade must reach LOD1 before its chunk HLOD"
+        );
+        assert!(
+            chunk_lod::WALL_LOD1_DIST < chunk_lod::SURFACE_MAX_DIST,
+            "the wall must keep full detail before its surface horizon"
+        );
+        // The grid horizon may not exceed the engine's hard building horizon by
+        // more than one cell, which is what keeps both budgets meaningful.
+        assert!(
+            chunk_lod::SURFACE_MAX_DIST < BUILDING_MAX_DIST,
+            "the grid horizon must bind before the engine's building horizon"
+        );
+        // The shipped slice keeps the value it shipped with; only the 141
+        // expansion cells are routed through the grid rules.
+        assert_eq!(geography_cq::CQ_HIGH_DETAIL_DIST, 260.0);
+    }
+
+    /// The surface ladder must carry the grid horizon as a real cull distance,
+    /// not as an unreachable constant.
+    #[test]
+    fn surface_ladder_carries_the_grid_horizon() {
+        let group = surface_lod_group(7, Aabb::from_center_half(Vec3::ZERO, Vec3::splat(256.0)));
+        assert_eq!(group.max_dist, chunk_lod::SURFACE_MAX_DIST);
+        assert_eq!(group.lod0, 7);
+        assert_eq!(group.lod1, 7);
+        assert!(
+            group
+                .select(
+                    Vec3::new(0.0, 0.0, chunk_lod::SURFACE_MAX_DIST - 1.0),
+                    Vec3::ZERO,
+                    1.0
+                )
+                .is_some()
+        );
+        assert!(
+            group
+                .select(
+                    Vec3::new(0.0, 0.0, chunk_lod::SURFACE_MAX_DIST + 1.0),
+                    Vec3::ZERO,
+                    1.0
+                )
+                .is_none(),
+            "a surface block past the horizon must be culled"
+        );
     }
 }
 

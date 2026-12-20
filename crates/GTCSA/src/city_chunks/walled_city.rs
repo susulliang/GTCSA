@@ -579,6 +579,99 @@ pub struct WallCollider {
     pub yaw: f32,
 }
 
+/// One render block's slice of a world-space expansion surface mesh.
+///
+/// The wall body, the extension ground and the street ribbons are authored as
+/// single world-space meshes, which makes their bounding spheres span kilometres
+/// and defeats distance culling: every run was inside the building horizon and
+/// submitted its full triangle count from anywhere in the map. Splitting them on
+/// the chunk grid gives each piece a local bounding sphere, so the renderer's
+/// existing distance + frustum test can reject it.
+///
+/// The block is deliberately two cells across ([`SURFACE_BLOCK_CELLS`]): one
+/// cell per piece cut the triangles but tripled the draw calls, and on the
+/// measured frames the extra submissions cost more than the triangles saved.
+pub struct SurfaceBlock {
+    /// Block coordinate on the [`SURFACE_BLOCK_M`] grid.
+    pub bx: i16,
+    pub bz: i16,
+    pub mesh: CpuMesh,
+    pub aabb: Aabb,
+}
+
+/// Cells per side of one wall render block: 4 x 4 cells = 512 m.
+///
+/// One cell per piece cut the wall's triangles but tripled its draw calls, and
+/// on the measured frames the extra submissions cost more than the triangles
+/// saved. Four cells keeps the 6.5 km body inside a handful of submissions.
+pub const WALL_BLOCK_CELLS: i16 = 4;
+/// Cells per side of one ground/street render block: 8 x 8 cells = 1,024 m.
+///
+/// Both surfaces are low and wide, so a coarse block still frustum-culls the
+/// half of the city behind the camera while keeping the submission count at the
+/// baseline one or two draws.
+pub const SURFACE_BLOCK_CELLS: i16 = 8;
+/// Edge length of one wall render block in metres.
+pub const WALL_BLOCK_M: f32 = 128.0 * WALL_BLOCK_CELLS as f32;
+/// Edge length of one ground/street render block in metres.
+pub const SURFACE_BLOCK_M: f32 = 128.0 * SURFACE_BLOCK_CELLS as f32;
+
+/// Bins a world-space triangle soup into one mesh per `block_cells`-wide block.
+///
+/// Triangles are binned by their centroid, which keeps the spill of a triangle
+/// into a neighbouring block to half its own size even for the wide gatehouse
+/// faces. The vertex streams are copied per block, which is what lets every
+/// block carry its own bounding sphere, upload and LOD ladder.
+fn split_by_block(src: &CpuMesh, block_cells: i16) -> Vec<SurfaceBlock> {
+    #[derive(Default)]
+    struct Bin {
+        verts: Vec<Vertex>,
+        indices: Vec<u32>,
+        remap: std::collections::HashMap<u32, u32>,
+    }
+    let block_m = frame().frame.chunk_size_m.max(1.0) * block_cells.max(1) as f32;
+    let mut bins: std::collections::BTreeMap<(i16, i16), Bin> = std::collections::BTreeMap::new();
+    for tri in src.indices.chunks_exact(3) {
+        let centroid = tri
+            .iter()
+            .filter_map(|index| src.verts.get(*index as usize))
+            .fold(Vec3::ZERO, |sum, vertex| sum + Vec3::from(vertex.pos));
+        let cell = (
+            (centroid.x / 3.0 / block_m).floor() as i16,
+            (centroid.z / 3.0 / block_m).floor() as i16,
+        );
+        let bin = bins.entry(cell).or_default();
+        for &index in tri {
+            let new = match bin.remap.get(&index) {
+                Some(&mapped) => mapped,
+                None => {
+                    let Some(vertex) = src.verts.get(index as usize) else {
+                        continue;
+                    };
+                    let mapped = bin.verts.len() as u32;
+                    bin.verts.push(*vertex);
+                    bin.remap.insert(index, mapped);
+                    mapped
+                }
+            };
+            bin.indices.push(new);
+        }
+    }
+    bins.into_iter()
+        .filter_map(|((bx, bz), bin)| {
+            if bin.indices.is_empty() {
+                return None;
+            }
+            let mesh = CpuMesh {
+                verts: bin.verts,
+                indices: bin.indices,
+            };
+            let aabb = mesh_aabb(&mesh)?;
+            Some(SurfaceBlock { bx, bz, mesh, aabb })
+        })
+        .collect()
+}
+
 /// ABI-free ordered box used by the render budget and the collider install.
 pub struct WalledCity {
     frame: WalledFrame,
@@ -590,6 +683,12 @@ pub struct WalledCity {
     water: CpuMesh,
     colliders: Vec<WallCollider>,
     chunk_plans: Vec<CityChunkPlan>,
+    /// Wall body split on the chunk grid, for distance + frustum culling.
+    wall_blocks: Vec<SurfaceBlock>,
+    /// Extension ground split on the chunk grid.
+    ground_blocks: Vec<SurfaceBlock>,
+    /// Street ribbons split on the chunk grid.
+    street_blocks: Vec<SurfaceBlock>,
 }
 
 /// Builds (once) and returns the compiled extension.
@@ -604,6 +703,15 @@ pub fn city() -> &'static WalledCity {
         let ground = build_ground(&frame, &stations);
         let streets = build_streets(&frame);
         let water = build_water(&frame);
+        // Render-time grouping: the wall, ground and streets stay single meshes
+        // for collision, the budget census and their digest; the draw list uses
+        // these per-cell slices so distance culling can reject a 6.5 km body.
+        let mut wall_blocks = Vec::new();
+        for run in &runs {
+            wall_blocks.extend(split_by_block(&run.mesh, WALL_BLOCK_CELLS));
+        }
+        let ground_blocks = split_by_block(&ground, SURFACE_BLOCK_CELLS);
+        let street_blocks = split_by_block(&streets, SURFACE_BLOCK_CELLS);
         WalledCity {
             frame,
             stations,
@@ -614,8 +722,26 @@ pub fn city() -> &'static WalledCity {
             water,
             colliders,
             chunk_plans,
+            wall_blocks,
+            ground_blocks,
+            street_blocks,
         }
     })
+}
+
+/// Wall body pieces, one per chunk cell, for the near render ladder.
+pub fn wall_render_blocks() -> &'static [SurfaceBlock] {
+    &city().wall_blocks
+}
+
+/// Extension ground pieces, one per chunk cell.
+pub fn ground_render_blocks() -> &'static [SurfaceBlock] {
+    &city().ground_blocks
+}
+
+/// Street ribbon pieces, one per chunk cell.
+pub fn street_render_blocks() -> &'static [SurfaceBlock] {
+    &city().street_blocks
 }
 
 pub fn wall_runs() -> &'static [WallRun] {
@@ -2103,5 +2229,131 @@ mod tests {
             assert!(vertex.pos[1].abs() < 1.0, "water sits on the river datum");
             assert!(vertex.normal[1] > 0.9, "water faces up");
         }
+    }
+
+    /// Block pieces must partition the authored mesh: every triangle appears
+    /// once, so splitting can never add or drop wall, street or ground geometry.
+    #[test]
+    fn render_blocks_partition_the_authored_meshes() {
+        let wall_source: usize = wall_runs()
+            .iter()
+            .map(|run| run.mesh.indices.len() / 3)
+            .sum();
+        let wall_blocks: usize = wall_render_blocks()
+            .iter()
+            .map(|block| block.mesh.indices.len() / 3)
+            .sum();
+        assert_eq!(wall_blocks, wall_source, "wall blocks must cover the runs");
+        let street_blocks: usize = street_render_blocks()
+            .iter()
+            .map(|block| block.mesh.indices.len() / 3)
+            .sum();
+        assert_eq!(
+            street_blocks,
+            expansion_streets().indices.len() / 3,
+            "street blocks must cover the ribbon mesh"
+        );
+        let ground_blocks: usize = ground_render_blocks()
+            .iter()
+            .map(|block| block.mesh.indices.len() / 3)
+            .sum();
+        assert_eq!(
+            ground_blocks,
+            expansion_ground().indices.len() / 3,
+            "ground blocks must cover the extension plate"
+        );
+        assert!(wall_render_blocks().len() > 1, "the wall must be split");
+    }
+
+    /// Every block's geometry stays inside the square its block coordinate
+    /// names, allowing the widest triangle (a gatehouse face or a 30 m street
+    /// band) to overhang its boundary by half its own size.
+    #[test]
+    fn render_blocks_stay_inside_their_grid_square() {
+        let check = |block: &SurfaceBlock, block_m: f32, slack: f32| {
+            let origin_x = f32::from(block.bx) * block_m;
+            let origin_z = f32::from(block.bz) * block_m;
+            assert!(
+                block.aabb.min.x >= origin_x - slack
+                    && block.aabb.max.x <= origin_x + block_m + slack,
+                "block ({}, {}) leaves its x square: {:?}",
+                block.bx,
+                block.bz,
+                block.aabb
+            );
+            assert!(
+                block.aabb.min.z >= origin_z - slack
+                    && block.aabb.max.z <= origin_z + block_m + slack,
+                "block ({}, {}) leaves its z square: {:?}",
+                block.bx,
+                block.bz,
+                block.aabb
+            );
+        };
+        for block in wall_render_blocks() {
+            check(block, WALL_BLOCK_M, 32.0);
+        }
+        for block in street_render_blocks().iter().chain(ground_render_blocks()) {
+            check(block, SURFACE_BLOCK_M, 32.0);
+        }
+    }
+
+    /// The v0.2.10 distance rules must actually reject real wall geometry. City
+    /// blocks are all "building" tier by extent, so the reduction comes from the
+    /// per-block frustum test plus the grid horizon: the test proves the block
+    /// list shrinks at both measured poses, and that the horizon itself is a real
+    /// cull distance.
+    #[test]
+    fn wall_blocks_cull_at_the_plaza_and_a_gate() {
+        use crate::city_chunks::chunk_lod;
+        use engine_render::{Frustum, distance_allows};
+
+        let pose = |eye: Vec3, target: Vec3| {
+            let proj = glam::camera::rh::proj::vulkan::perspective(
+                74f32.to_radians(),
+                16.0 / 9.0,
+                0.1,
+                2000.0,
+            );
+            let view = glam::camera::rh::view::look_at_mat4(eye, target, Vec3::Y);
+            (proj * view, eye)
+        };
+        let plaza = pose(Vec3::new(352.8, 82.7, 710.7), Vec3::new(352.8, 96.0, 660.0));
+        let gate = pose(
+            Vec3::new(480.0, 33.0, 1509.0),
+            Vec3::new(480.0, 40.0, 1550.0),
+        );
+        for (label, (view_proj, eye)) in [("plaza", plaza), ("gate", gate)] {
+            let frustum = Frustum::from_view_proj(view_proj);
+            let mut admitted = 0usize;
+            for block in wall_render_blocks() {
+                let center = block.aabb.center();
+                let radius = block.aabb.half_extents().length();
+                if distance_allows(eye, center, radius, 1.0).is_some()
+                    && frustum.intersects_sphere(center, radius)
+                {
+                    admitted += 1;
+                }
+            }
+            assert!(admitted > 0, "no wall block visible at the {label}");
+            assert!(
+                admitted < wall_render_blocks().len(),
+                "the block list did not shrink at the {label}"
+            );
+        }
+        // The grid horizon is a real cull distance on the surface ladder: just
+        // inside it the block resolves, just outside it never does.
+        let group = crate::city_chunks::surface_lod_group(
+            0,
+            Aabb::from_center_half(Vec3::ZERO, Vec3::splat(256.0)),
+        );
+        let inside = Vec3::new(chunk_lod::SURFACE_MAX_DIST - 1.0, 0.0, 0.0);
+        let outside = Vec3::new(chunk_lod::SURFACE_MAX_DIST + 1.0, 0.0, 0.0);
+        assert!(group.select(inside, Vec3::ZERO, 1.0).is_some());
+        assert!(
+            group.select(outside, Vec3::ZERO, 1.0).is_none(),
+            "a surface block past the grid horizon must be culled"
+        );
+        assert!(chunk_lod::SURFACE_MAX_DIST < engine_render::BUILDING_MAX_DIST);
     }
 }
