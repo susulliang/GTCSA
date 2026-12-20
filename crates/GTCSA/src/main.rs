@@ -886,6 +886,12 @@ impl GameApp {
                     print_stats = true;
                     ai += 1;
                 }
+                // `--pass-costs`: request timestamp queries so a capture prints the
+                // per-pass GPU cost. Capture/diagnostic only; off in normal play.
+                "--pass-costs" => {
+                    render_options.gpu_timestamps = true;
+                    ai += 1;
+                }
                 // `--perf` turns on the W0 profiler without the legacy interval
                 // line; the summary is printed on the same 120-frame cadence.
                 "--perf" => {
@@ -8156,6 +8162,14 @@ impl GameApp {
                 }
                 // Draw-call proxy for automated quality captures.
                 println!("[font] {}", renderer.hud.font_report());
+                println!(
+                    "[capture-look] tod={:.2} grade={} saturation={:.2} fog={:?} sun_dir={:?}",
+                    renderer.weather.time_of_day,
+                    engine_render::grade_preset_label(renderer.weather.time_of_day),
+                    engine_render::GRADE_SATURATION,
+                    renderer.weather.evaluate_fog(),
+                    renderer.weather.evaluate_daylight().0,
+                );
                 println!(
                     "[capture-stats] quality={} hud_verts={}/{} font_missing={} world_draws={} visible_draws={} shadow_draws={} viewmodel_draws={} ambient={} fleet={}",
                     self.settings.quality.label(),

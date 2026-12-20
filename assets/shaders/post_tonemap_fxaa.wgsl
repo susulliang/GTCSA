@@ -6,6 +6,7 @@
 @group(0) @binding(5) var t_depth: texture_depth_2d;
 @group(0) @binding(6) var s_linear: sampler;
 @group(0) @binding(7) var t_streak: texture_2d<f32>;
+@group(0) @binding(8) var t_shafts: texture_2d<f32>;
 
 struct VsOut {
     @builtin(position) clip_pos: vec4<f32>,
@@ -82,17 +83,54 @@ fn fs_composite(in: VsOut) -> @location(0) vec4<f32> {
 
     let bloom = textureSampleLevel(t_bloom, s_linear, suv, 0.0).rgb;
     let vol = textureSampleLevel(t_vol, s_linear, suv, 0.0);
-    var col = (hdr + bloom * 0.52) * (1.0 - vol.a) + vol.rgb;
+    // The bloom weight is part of the time-of-day grade preset (a little stronger
+    // at sunset so the low sun and the neon read as one glow).
+    var col = (hdr + bloom * 0.52 * max(u_frame.grade_shadows.w, 0.0)) * (1.0 - vol.a) + vol.rgb;
 
     // Anamorphic neon streak: cool-tinted, energy-limited horizontal smear.
     let streak = min(textureSampleLevel(t_streak, s_linear, suv, 0.0).rgb, vec3<f32>(3.0));
     col += streak * vec3<f32>(0.55, 0.72, 1.25) * clamp(u_frame.post_params.x, 0.0, 1.0);
+
+    // Sun shafts: the quarter-res depth march already carries the time-of-day
+    // colour and the occlusion mask, so this is one filtered fetch.
+    let shafts = textureSampleLevel(t_shafts, s_linear, suv, 0.0);
+    col += shafts.rgb;
 
     // Eye adaptation. Clamped so a capture-time exposure lock, a bad dt or a NaN
     // cannot drive the whole frame to black or white.
     col *= clamp(u_frame.sky_horizon.w, 0.05, 8.0);
 
     var ldr = tonemap(col);
+
+    // Cheap screen-space sun flare: two analytic ghosts on the sun -> centre axis.
+    // No texture taps (a few ALU), skipped when the preset disables the sun (night)
+    // or when the sun is behind the camera. The night-ops views below overwrite
+    // `ldr` entirely, so the flare never leaks into NVG/thermal.
+    let flare_gain = clamp(u_frame.grade_highlights.w, 0.0, 1.0)
+        * clamp(u_frame.sun_dir.w, 0.0, 4.0) * 0.028;
+    if (flare_gain > 0.001 && u_frame.post_params.w < 0.5) {
+        let far_pt = u_frame.cam_pos.xyz + normalize(u_frame.sun_dir.xyz) * 12000.0;
+        let sun_clip = u_frame.view_proj * vec4<f32>(far_pt, 1.0);
+        if (sun_clip.w > 0.0) {
+            let sun_uv = vec2<f32>(0.5 * sun_clip.x / sun_clip.w + 0.5, 0.5 - 0.5 * sun_clip.y / sun_clip.w);
+            // Ghosts only make sense when the source is actually in frame: a sun
+            // just outside the view would otherwise park a blob on the edge.
+            if (all(sun_uv > vec2<f32>(0.0)) && all(sun_uv < vec2<f32>(1.0))) {
+                let axis = vec2<f32>(0.5) - sun_uv;
+                let g1 = sun_uv + axis * 0.72;
+                let g2 = sun_uv + axis * 1.35;
+                let d1 = length((in.uv - g1) * vec2<f32>(1.0, 0.72));
+                let d2 = length((in.uv - g2) * vec2<f32>(1.0, 0.72));
+                let ghost = exp(-d1 * d1 * 220.0) * 0.40 + exp(-d2 * d2 * 520.0) * 0.22;
+                let ghost_tint = mix(
+                    vec3<f32>(0.45, 0.70, 1.15),
+                    vec3<f32>(1.15, 0.72, 0.38),
+                    smoothstep(0.0, 0.6, length(axis))
+                );
+                ldr += ghost_tint * ghost * flare_gain;
+            }
+        }
+    }
 
     // Flashbang whiteout (applied in display space so it saturates cleanly)
     ldr = mix(ldr, vec3<f32>(1.0), clamp(u_frame.flash_params.x, 0.0, 1.0));

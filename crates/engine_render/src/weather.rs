@@ -50,6 +50,105 @@ struct SnowParticleGpu {
     vel: [f32; 4],
 }
 
+/// Weight of each daylight phase at `hour` (0..24). The three weights sum to 1.
+///
+/// Both the froxel fog look and the post grade presets partition the day through
+/// this single function, so the two systems can never disagree about whether it
+/// is sunset.
+pub fn time_of_day_weights(hour: f32) -> (f32, f32, f32) {
+    let h = if hour.is_finite() {
+        hour.rem_euclid(24.0)
+    } else {
+        12.0
+    };
+    let day = smoothstep(7.5, 9.5, h) * (1.0 - smoothstep(15.6, 17.4, h));
+    let dusk = smoothstep(15.6, 17.4, h) * (1.0 - smoothstep(19.0, 20.4, h));
+    let night = (1.0 - day - dusk).max(0.0);
+    (day, dusk, night)
+}
+
+fn smoothstep(edge0: f32, edge1: f32, x: f32) -> f32 {
+    if (edge1 - edge0).abs() < f32::EPSILON {
+        return if x < edge0 { 0.0 } else { 1.0 };
+    }
+    let t = ((x - edge0) / (edge1 - edge0)).clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+
+/// Participating-medium look for the froxel volumetric pass.
+///
+/// Everything the fog shader needs to stop being a hardcoded constant lives here
+/// and is a pure function of the time of day, so the sunset shafts are a
+/// consequence of the sky model instead of a separate "special effect" switch.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FogLook {
+    /// Ground-level extinction (1/m) before the height and depth terms.
+    pub density: f32,
+    /// Exponential height falloff (1/m): haze pools in the street canyon.
+    pub height_falloff: f32,
+    /// Henyey-Greenstein anisotropy; higher means tighter forward shafts.
+    pub phase_g: f32,
+    /// Multiplier on in-scattered sunlight: the godray strength.
+    pub sun_gain: f32,
+    /// Warm, sun-facing in-scatter colour.
+    pub haze: Vec3,
+    /// Cool, shadow-side in-scatter colour (split-toned against `haze`).
+    pub shadow_haze: Vec3,
+    /// Near-field clarity in 0..1; 0 is uniform fog, 1 clears the first metres.
+    pub depth_bias: f32,
+}
+
+impl FogLook {
+    /// Daytime: thin, almost neutral air with a weak forward lobe.
+    pub const DAY: Self = Self {
+        density: 0.0014,
+        height_falloff: 0.055,
+        phase_g: 0.55,
+        sun_gain: 0.6,
+        haze: Vec3::new(0.66, 0.72, 0.82),
+        shadow_haze: Vec3::new(0.44, 0.51, 0.64),
+        depth_bias: 0.35,
+    };
+
+    /// Sunset: thicker medium, a strong forward lobe and warm in-scatter so the
+    /// low sun carves visible shafts between the towers. The tints stay muted on
+    /// purpose: the shipped look is deliberately desaturated, so the warmth comes
+    /// from hue rather than chroma.
+    pub const SUNSET: Self = Self {
+        density: 0.0022,
+        height_falloff: 0.075,
+        phase_g: 0.80,
+        sun_gain: 2.0,
+        haze: Vec3::new(0.80, 0.71, 0.64),
+        shadow_haze: Vec3::new(0.44, 0.49, 0.59),
+        depth_bias: 0.55,
+    };
+
+    /// Night / blue hour: dense cold haze, no strong sun lobe.
+    pub const NIGHT: Self = Self {
+        density: 0.0030,
+        height_falloff: 0.080,
+        phase_g: 0.60,
+        sun_gain: 0.35,
+        haze: Vec3::new(0.14, 0.18, 0.26),
+        shadow_haze: Vec3::new(0.07, 0.10, 0.18),
+        depth_bias: 0.60,
+    };
+
+    fn mix(a: Self, b: Self, t: f32) -> Self {
+        let t = t.clamp(0.0, 1.0);
+        Self {
+            density: a.density + (b.density - a.density) * t,
+            height_falloff: a.height_falloff + (b.height_falloff - a.height_falloff) * t,
+            phase_g: a.phase_g + (b.phase_g - a.phase_g) * t,
+            sun_gain: a.sun_gain + (b.sun_gain - a.sun_gain) * t,
+            haze: a.haze.lerp(b.haze, t),
+            shadow_haze: a.shadow_haze.lerp(b.shadow_haze, t),
+            depth_bias: a.depth_bias + (b.depth_bias - a.depth_bias) * t,
+        }
+    }
+}
+
 /// Manages shifting daylight sky/sun colors, roof height occlusion map, GPU
 /// snow/rain particles and the HK monsoon wetness state.
 pub struct WeatherSystem {
@@ -424,6 +523,24 @@ impl WeatherSystem {
 
         (dir, sun_color, sun_int, zenith, horizon)
     }
+
+    /// Time-of-day fog look for the froxel pass. Blends the three presets through
+    /// [`time_of_day_weights`], so 17.9 (the slice's scene hour) is pure sunset and
+    /// noon is pure day without a hard switch at either boundary.
+    pub fn evaluate_fog(&self) -> FogLook {
+        fog_look(self.time_of_day)
+    }
+}
+
+/// The pure part of [`WeatherSystem::evaluate_fog`], testable without a GPU.
+pub fn fog_look(hour: f32) -> FogLook {
+    let (day_w, dusk_w, night_w) = time_of_day_weights(hour);
+    // Day and sunset are the same daylight family, so they blend by their relative
+    // share; night then takes over by its own weight. Endpoints reproduce the
+    // presets exactly instead of asymptotically.
+    let daylight = (day_w + dusk_w).max(1e-6);
+    let day_side = FogLook::mix(FogLook::DAY, FogLook::SUNSET, dusk_w / daylight);
+    FogLook::mix(day_side, FogLook::NIGHT, night_w.clamp(0.0, 1.0))
 }
 
 fn f32_to_f16_bits(val: f32) -> u16 {
@@ -437,5 +554,76 @@ fn f32_to_f16_bits(val: f32) -> u16 {
         sign | 0x7C00
     } else {
         sign | ((exp as u16) << 10) | (mant as u16)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fog_weights_partition_the_day() {
+        for hour in [0.0, 6.0, 9.5, 13.0, 17.9, 20.0, 23.5, 26.0, f32::NAN] {
+            let (day, dusk, night) = time_of_day_weights(hour);
+            assert!((day + dusk + night - 1.0).abs() < 1e-5, "hour {hour}");
+            assert!(day >= 0.0 && dusk >= 0.0 && night >= 0.0, "hour {hour}");
+        }
+    }
+
+    #[test]
+    fn scene_hour_is_sunset() {
+        let (day, dusk, night) = time_of_day_weights(17.9);
+        assert!(dusk > 0.99, "17.9 must be sunset, got {dusk}");
+        assert!(day < 0.01 && night < 0.01);
+    }
+
+    #[test]
+    fn noon_is_day() {
+        let (day, dusk, night) = time_of_day_weights(13.0);
+        assert!(day > 0.99, "13:00 must be day, got {day}");
+        assert!(dusk < 0.01 && night < 0.01);
+    }
+
+    #[test]
+    fn sunset_fog_has_a_stronger_forward_lobe_than_day() {
+        assert!(FogLook::SUNSET.phase_g > FogLook::DAY.phase_g);
+        assert!(FogLook::SUNSET.sun_gain > FogLook::DAY.sun_gain * 2.0);
+        assert!(FogLook::SUNSET.density > FogLook::DAY.density);
+        // Warm in-scatter: red above blue at sunset, the other way round by day.
+        assert!(FogLook::SUNSET.haze.x > FogLook::SUNSET.haze.z);
+        assert!(FogLook::DAY.haze.z > FogLook::DAY.haze.x);
+        // The cool shadow side stays cool in both presets.
+        assert!(FogLook::SUNSET.shadow_haze.z > FogLook::SUNSET.shadow_haze.x);
+    }
+
+    #[test]
+    fn fog_look_blends_monotonically_between_presets() {
+        let dusk = FogLook::mix(FogLook::DAY, FogLook::SUNSET, 0.5);
+        assert!(dusk.density > FogLook::DAY.density && dusk.density < FogLook::SUNSET.density);
+        assert!(dusk.sun_gain > FogLook::DAY.sun_gain && dusk.sun_gain < FogLook::SUNSET.sun_gain);
+        assert!(
+            (dusk.phase_g - (FogLook::DAY.phase_g + FogLook::SUNSET.phase_g) * 0.5).abs() < 1e-6
+        );
+        // Endpoints reproduce the presets exactly.
+        assert_eq!(
+            FogLook::mix(FogLook::DAY, FogLook::SUNSET, 0.0),
+            FogLook::DAY
+        );
+        assert_eq!(
+            FogLook::mix(FogLook::DAY, FogLook::SUNSET, 1.0),
+            FogLook::SUNSET
+        );
+    }
+
+    #[test]
+    fn fog_look_tracks_the_scene_hour() {
+        let sunset = fog_look(17.9);
+        let day = fog_look(13.0);
+        let night = fog_look(1.0);
+        assert!((sunset.density - FogLook::SUNSET.density).abs() < 1e-4);
+        assert!((day.density - FogLook::DAY.density).abs() < 1e-4);
+        assert!((night.density - FogLook::NIGHT.density).abs() < 1e-4);
+        // Sunset is the warmest of the three.
+        assert!(sunset.haze.x > day.haze.x && sunset.haze.x > night.haze.x);
     }
 }

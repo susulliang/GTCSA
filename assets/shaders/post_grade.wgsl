@@ -90,10 +90,12 @@ fn fs_grade(in: VsOut) -> @location(0) vec4<f32> {
         rgb = clamp((rgb + (n + s + w + e) * sharp_w) / (1.0 + 4.0 * sharp_w), mn, mx);
     }
 
-    // --- Cinematic grade (cyberpunk teal shadows / warm highlights) ---------
+    // --- Cinematic grade (time-of-day preset: split toning + contrast) -------
     // District grading is deliberately not applied to night-ops optics
     // (`post_params.w` != 0) or to scenes the caller marks as non-HK
     // (`debug_params.w` = 0); HUD glyphs are drawn after this pass and never graded.
+    // The preset only owns contrast, split toning and the black lift: saturation is
+    // `grade_params.x` and stays at the shipped 0.90 desaturation value.
     if (u_frame.post_params.z > 0.5 && u_frame.post_params.w < 0.5 && u_frame.debug_params.w > 0.5) {
         let l = luma(rgb);
         let tint = mix(
@@ -102,7 +104,22 @@ fn fs_grade(in: VsOut) -> @location(0) vec4<f32> {
             smoothstep(0.10, 0.85, l)
         );
         rgb *= mix(vec3<f32>(1.0), tint, 0.60);
-        rgb = mix(vec3<f32>(luma(rgb)), rgb, 0.90);
+
+        // Preset split toning: cool shadow end, warm highlight end. The weights are
+        // luminance-only so saturated neon keeps its hue while the ramp is tinted.
+        let split = clamp(u_frame.grade_params.z, 0.0, 1.0);
+        let shadow_w = (1.0 - smoothstep(0.05, 0.50, l)) * split;
+        let highlight_w = smoothstep(0.50, 1.0, l) * split;
+        rgb *= mix(vec3<f32>(1.0), u_frame.grade_shadows.rgb, shadow_w);
+        rgb *= mix(vec3<f32>(1.0), u_frame.grade_highlights.rgb, highlight_w);
+
+        rgb = mix(vec3<f32>(luma(rgb)), rgb, clamp(u_frame.grade_params.x, 0.0, 1.0));
+
+        // Controlled contrast about the 0.5 pivot, then a black lift so the tower
+        // silhouettes stay readable instead of crushing to pure black.
+        rgb = clamp((rgb - vec3<f32>(0.5)) * u_frame.grade_params.y + vec3<f32>(0.5), vec3<f32>(0.0), vec3<f32>(1.0));
+        let toe = clamp(u_frame.grade_params.w, 0.0, 0.1);
+        rgb = mix(rgb, smoothstep(vec3<f32>(0.0), vec3<f32>(1.0), rgb), toe * 8.0);
         rgb = mix(rgb, smoothstep(vec3<f32>(0.0), vec3<f32>(1.0), rgb), 0.04);
         let d_center = length(in.uv - vec2<f32>(0.5));
         rgb *= 1.0 - smoothstep(0.45, 0.95, d_center) * 0.14;

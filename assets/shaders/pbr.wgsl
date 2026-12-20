@@ -534,7 +534,12 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
 
     var final_col = lo + ambient + emissive;
     let fog_t = mist_weight(in.view_z);
-    let fog_col = mix(u_frame.sky_horizon.rgb * 0.65, vec3<f32>(0.06, 0.13, 0.20), 0.5);
+    // Aerial perspective colour comes from the time-of-day fog look instead of a
+    // fixed blue: cool shadow-side in-scatter near the camera, warm sunlit haze at
+    // the far band, with a little sky bleed so the mist matches the sky behind it.
+    let mist_far_t = smoothstep(max(u_frame.atmosphere.x, 0.0), max(u_frame.atmosphere.z, 0.002), in.view_z);
+    let fog_col = mix(u_frame.fog_shadow.rgb, u_frame.fog_color.rgb, mist_far_t) * 0.80
+        + u_frame.sky_horizon.rgb * 0.12;
     final_col = mix(final_col, fog_col, fog_t);
 
     // Screen-space curvature lift: normal derivatives are converted into world-space

@@ -9,6 +9,7 @@ pub mod lod;
 pub mod material;
 pub mod mesh;
 pub mod minimap;
+pub mod pass_timer;
 pub mod post;
 pub mod quality;
 pub mod renderer;
@@ -55,7 +56,10 @@ pub use minimap::{
     MinimapProjection, MinimapRenderer, MinimapRoad, MinimapRoadClass, MinimapStats, MinimapStyle,
     MinimapView,
 };
-pub use post::{MAX_EXPOSURE, MIN_EXPOSURE};
+pub use pass_timer::{PASS_NAMES, PassTimers};
+pub use post::{
+    GRADE_SATURATION, GradeLook, MAX_EXPOSURE, MIN_EXPOSURE, grade_look, grade_preset_label,
+};
 pub use quality::{QualityChange, QualityPreset, QualitySettings};
 pub use renderer::{
     CameraParams, DrawCmd, FrameParams, FrameStats, GpuInstanceData, INITIAL_INSTANCE_CAPACITY,
@@ -69,4 +73,4 @@ pub use text::{
     ATLAS_BYTES as HUD_ATLAS_BYTES, ATLAS_HEIGHT as HUD_ATLAS_HEIGHT,
     ATLAS_WIDTH as HUD_ATLAS_WIDTH, FontStack,
 };
-pub use weather::WeatherMode;
+pub use weather::{FogLook, WeatherMode, fog_look};

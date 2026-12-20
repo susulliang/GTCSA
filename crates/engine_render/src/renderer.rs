@@ -15,6 +15,7 @@ use crate::lighting::{AtmosphereSettings, DebugView, StreetEnvCard};
 use crate::lod::{LOD1_DIVISIONS, LOD2_DIVISIONS, LodGroup, LodRegistry, simplify_cpu_mesh};
 use crate::material::PbrMaterial;
 use crate::mesh::{CpuMesh, GpuMesh, Vertex};
+use crate::pass_timer::PassTimers;
 use crate::post::PostSystem;
 use crate::quality::{QualityChange, QualityPreset, QualitySettings};
 use crate::shadow::{CSM_COUNT, ShadowCascadeSystem, ShadowCascadeUniform};
@@ -65,6 +66,18 @@ pub struct FrameUniforms {
     pub debug_params: [f32; 4],
     /// Baked local street environment (L0, L1x, L1y, L1z).
     pub street_env_sh: [[f32; 4]; 4],
+    /// Time-of-day fog look: ground extinction, height falloff, HG phase g, sun gain.
+    pub fog_params: [f32; 4],
+    /// Warm sun-facing in-scatter rgb + ray-march distance cap (m).
+    pub fog_color: [f32; 4],
+    /// Cool shadow-side in-scatter rgb + near-field clarity.
+    pub fog_shadow: [f32; 4],
+    /// Grade preset: saturation, contrast, split strength, black lift.
+    pub grade_params: [f32; 4],
+    /// Grade preset shadow tint rgb + bloom gain.
+    pub grade_shadows: [f32; 4],
+    /// Grade preset highlight tint rgb + sun disk gain.
+    pub grade_highlights: [f32; 4],
 }
 
 /// One entry of the world/shadow instance storage buffer. Read in the vertex
@@ -283,6 +296,9 @@ pub struct Renderer {
     shadow_dedup: InstanceDedup,
     instance_scratch: Vec<GpuInstanceData>,
     shadow_instances: Vec<GpuInstanceData>,
+    /// Opt-in GPU pass timings (`--pass-costs`); inert unless the device has
+    /// `TIMESTAMP_QUERY`, so a normal run allocates nothing.
+    pub pass_timers: PassTimers,
 }
 
 impl Renderer {
@@ -810,6 +826,12 @@ impl Renderer {
                 ctx.config.format
             );
         }
+        let pass_timers = PassTimers::new(
+            &ctx.device,
+            ctx.device
+                .features()
+                .contains(wgpu::Features::TIMESTAMP_QUERY),
+        );
 
         Self {
             ctx,
@@ -864,6 +886,7 @@ impl Renderer {
             shadow_dedup: InstanceDedup::new(),
             instance_scratch: Vec::with_capacity(1024),
             shadow_instances: Vec::with_capacity(1024),
+            pass_timers,
         }
     }
 
@@ -1595,6 +1618,17 @@ impl Renderer {
             self.weather.wind.x,
             self.weather.wetness(),
         ];
+        // Time-of-day look tables. Both are pure functions of the scene hour, so
+        // the sunset shafts and the grade preset follow the same clock as the sun
+        // instead of a per-map hardcoded colour.
+        let (fog_params, fog_color, fog_shadow) = crate::post::fog_uniforms(
+            &self.weather.evaluate_fog(),
+            // Step spacing stays 7.5 m: a preset buys shaft reach, not fewer steps.
+            self.quality.volumetric_steps as f32 * 7.5,
+        );
+        let grade_look = crate::post::grade_look(self.weather.time_of_day);
+        let (grade_params, grade_shadows, grade_highlights) =
+            crate::post::grade_uniforms(&grade_look);
 
         let frame_u = FrameUniforms {
             view_proj: view_proj.to_cols_array_2d(),
@@ -1692,7 +1726,8 @@ impl Renderer {
                 active_cascades as f32,
                 self.quality.csm_pcf_taps as f32,
                 if self.quality.csm_soft_pcf { 1.0 } else { 0.0 },
-                0.0,
+                // Spare slot, reused by the sun-shaft pass as its tap count.
+                self.quality.shaft_steps as f32,
             ],
             atmosphere: [
                 self.atmosphere.band_edges_m[0],
@@ -1707,6 +1742,12 @@ impl Renderer {
                 if self.scene_grading { 1.0 } else { 0.0 },
             ],
             street_env_sh: self.street_env_sh,
+            fog_params,
+            fog_color,
+            fog_shadow,
+            grade_params,
+            grade_shadows,
+            grade_highlights,
         };
         self.ctx
             .queue
@@ -1895,6 +1936,7 @@ impl Renderer {
         }
 
         // 2. CSM cascades (distance-tier + frustum culled per active cascade)
+        self.pass_timers.mark(&mut encoder, 0);
         for (ci, cview) in self
             .shadows
             .cascade_views
@@ -1938,6 +1980,7 @@ impl Renderer {
         }
 
         // 3. Main HDR World + Sky + Snow Pass
+        self.pass_timers.mark(&mut encoder, 1);
         {
             let mut rpass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("hdr_world"),
@@ -2035,6 +2078,7 @@ impl Renderer {
         }
 
         // 4. Froxel Volumetric Lighting + 3D Smoke Pass
+        self.pass_timers.mark(&mut encoder, 2);
         {
             let mut rpass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("vol_pass"),
@@ -2057,7 +2101,15 @@ impl Renderer {
             rpass.draw(0..3, 0..1);
         }
 
+        // 4b. Quarter-res screen-space sun shafts, while scene depth is intact.
+        // The performance preset sets zero taps, so it records no pass at all.
+        self.pass_timers.mark(&mut encoder, 3);
+        if self.quality.shaft_steps >= 2 {
+            self.post.render_sun_shafts(&mut encoder);
+        }
+
         // 5. Viewmodel Pass (depth cleared so gun never clips walls, rendered before tonemap)
+        self.pass_timers.mark(&mut encoder, 4);
         if !viewmodel_draws.is_empty() {
             let mut rpass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("viewmodel_pass"),
@@ -2097,10 +2149,12 @@ impl Renderer {
         }
 
         // 5.5. Half-Res GTAO + Contact Shadows + 5-Mip Dual-Kawase HDR Bloom
+        self.pass_timers.mark(&mut encoder, 5);
         self.post.render_pre_passes(&mut encoder);
 
         // 6. Post-Process (GTAO + Bloom + Volumetrics + ACES + FXAA + RCAS) + 2D HUD
         // 6a. HDR scene -> tonemapped display-referred LDR buffer
+        self.pass_timers.mark(&mut encoder, 6);
         self.post.render_composite(&mut encoder);
 
         // 6b. LDR grade (FXAA + RCAS + colour grade + grain) -> swapchain, HUD on top.
@@ -2111,6 +2165,7 @@ impl Renderer {
             // Glyphs rasterised while the HUD was built go to the atlas before
             // the pass samples it.
             self.hud.flush_text(&self.ctx.queue);
+            self.pass_timers.mark(&mut encoder, 7);
             if self.post.retro_enabled() {
                 self.post.render_retro(&mut encoder, &swap_view);
                 let mut rpass = self.post.begin_overlay_pass(&mut encoder, &swap_view);
@@ -2120,6 +2175,7 @@ impl Renderer {
                 self.hud.render(&self.ctx.queue, &mut rpass, self.ctx.size);
             }
         }
+        self.pass_timers.mark(&mut encoder, 8);
 
         if let (Some(ctex), Some(out_path)) = (capture_tex, capture_path) {
             let cw = w.max(1);
@@ -2153,6 +2209,7 @@ impl Renderer {
                     depth_or_array_layers: 1,
                 },
             );
+            self.pass_timers.resolve(&mut encoder);
             self.ctx.queue.submit(std::iter::once(encoder.finish()));
             let slice = staging.slice(..);
             let (tx, rx) = std::sync::mpsc::channel();
@@ -2192,6 +2249,17 @@ impl Renderer {
                     }
                 }
                 staging.unmap();
+            }
+            // Pass costs are read once the capture frame has fully completed, so
+            // the numbers cover real GPU time instead of encode time.
+            if self.pass_timers.enabled()
+                && self
+                    .pass_timers
+                    .read(&self.ctx.device, &self.ctx.queue)
+                    .is_some()
+            {
+                let summary = self.pass_timers.summary();
+                println!("[pass-costs] {summary}");
             }
         } else {
             self.ctx.queue.submit(std::iter::once(encoder.finish()));

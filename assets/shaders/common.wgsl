@@ -31,6 +31,12 @@ struct FrameUniforms {
     atmosphere: vec4<f32>,      // x = near band end m, y = mid band end m, z = far band end m, w = max mist mix
     debug_params: vec4<f32>,    // x = debug view code (0 = off), y = spare, z = street env strength (0 = sky), w = scene grading (0/1)
     street_env_sh: array<vec4<f32>, 4>, // baked local street/sky SH: L0 RGB, L1x RGB, L1y RGB, L1z RGB
+    fog_params: vec4<f32>,      // x = ground extinction /m, y = height falloff /m, z = HG phase g, w = sun shaft gain
+    fog_color: vec4<f32>,       // rgb = warm sun-facing in-scatter, w = ray-march distance cap (m)
+    fog_shadow: vec4<f32>,      // rgb = cool shadow-side in-scatter, w = near-field clarity 0..1
+    grade_params: vec4<f32>,    // x = saturation, y = contrast, z = split-tone strength, w = black lift
+    grade_shadows: vec4<f32>,   // rgb = shadow tint, w = bloom gain
+    grade_highlights: vec4<f32>,// rgb = highlight tint, w = sun disk gain
 };
 
 struct LocalLight {

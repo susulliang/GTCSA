@@ -1,8 +1,145 @@
 use crate::context::RenderContext;
 use crate::quality::QualitySettings;
+use crate::weather::{FogLook, time_of_day_weights};
+use glam::Vec3;
 
 /// Anamorphic streak buffer is sourced from bloom mip 2 (1/8 res) and blurred horizontally.
 const STREAK_MIP: usize = 2;
+
+/// The one saturation value every preset keeps. v0.2.8 shipped a deliberate
+/// desaturation hotfix (1.03 -> 0.90) and the preset table must not walk it back:
+/// presets may change contrast and split toning, never this.
+pub const GRADE_SATURATION: f32 = 0.90;
+
+/// Time-of-day colour grade preset. Contrast and split toning change with the
+/// preset; saturation is pinned to [`GRADE_SATURATION`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GradeLook {
+    /// Luma mix; always [`GRADE_SATURATION`] by design.
+    pub saturation: f32,
+    /// Contrast around the 0.5 pivot (>1 adds punch, <1 flattens).
+    pub contrast: f32,
+    /// Split-tone strength: 0 is neutral, 1 fully tints shadows and highlights.
+    pub split: f32,
+    /// Black lift applied after the contrast curve.
+    pub toe: f32,
+    /// Tint for the shadow end of the ramp.
+    pub shadow_tint: Vec3,
+    /// Tint for the highlight end of the ramp.
+    pub highlight_tint: Vec3,
+    /// Weight of the Dual-Kawase bloom in the composite.
+    pub bloom_gain: f32,
+    /// Gain on the analytic sun disk; 0 disables it (night).
+    pub sun_gain: f32,
+}
+
+impl GradeLook {
+    pub const DAY: Self = Self {
+        saturation: GRADE_SATURATION,
+        contrast: 1.05,
+        split: 0.25,
+        toe: 0.006,
+        shadow_tint: Vec3::new(0.97, 0.99, 1.03),
+        highlight_tint: Vec3::new(1.03, 1.01, 0.98),
+        bloom_gain: 1.0,
+        sun_gain: 1.0,
+    };
+
+    pub const SUNSET: Self = Self {
+        saturation: GRADE_SATURATION,
+        contrast: 1.12,
+        split: 0.42,
+        toe: 0.008,
+        shadow_tint: Vec3::new(0.96, 0.99, 1.05),
+        highlight_tint: Vec3::new(1.06, 1.01, 0.95),
+        bloom_gain: 1.15,
+        sun_gain: 1.0,
+    };
+
+    pub const NIGHT: Self = Self {
+        saturation: GRADE_SATURATION,
+        contrast: 1.14,
+        split: 0.38,
+        toe: 0.014,
+        shadow_tint: Vec3::new(0.90, 0.97, 1.12),
+        highlight_tint: Vec3::new(1.05, 1.00, 1.02),
+        bloom_gain: 1.05,
+        sun_gain: 0.0,
+    };
+
+    fn mix(a: Self, b: Self, t: f32) -> Self {
+        let t = t.clamp(0.0, 1.0);
+        Self {
+            saturation: GRADE_SATURATION,
+            contrast: a.contrast + (b.contrast - a.contrast) * t,
+            split: a.split + (b.split - a.split) * t,
+            toe: a.toe + (b.toe - a.toe) * t,
+            shadow_tint: a.shadow_tint.lerp(b.shadow_tint, t),
+            highlight_tint: a.highlight_tint.lerp(b.highlight_tint, t),
+            bloom_gain: a.bloom_gain + (b.bloom_gain - a.bloom_gain) * t,
+            sun_gain: a.sun_gain + (b.sun_gain - a.sun_gain) * t,
+        }
+    }
+}
+
+/// Grade preset for a scene hour, blended through the same weights the fog uses.
+pub fn grade_look(hour: f32) -> GradeLook {
+    let (day_w, dusk_w, night_w) = time_of_day_weights(hour);
+    let daylight = (day_w + dusk_w).max(1e-6);
+    let day_side = GradeLook::mix(GradeLook::DAY, GradeLook::SUNSET, dusk_w / daylight);
+    GradeLook::mix(day_side, GradeLook::NIGHT, night_w.clamp(0.0, 1.0))
+}
+
+/// Human-readable preset name for logs and the capture manifest.
+pub fn grade_preset_label(hour: f32) -> &'static str {
+    let (day_w, dusk_w, night_w) = time_of_day_weights(hour);
+    if dusk_w >= day_w && dusk_w >= night_w {
+        "sunset"
+    } else if day_w >= night_w {
+        "day"
+    } else {
+        "night"
+    }
+}
+
+/// Compacts a [`GradeLook`] into the three `vec4`s the grade shader reads.
+pub fn grade_uniforms(look: &GradeLook) -> ([f32; 4], [f32; 4], [f32; 4]) {
+    (
+        [look.saturation, look.contrast, look.split, look.toe],
+        [
+            look.shadow_tint.x,
+            look.shadow_tint.y,
+            look.shadow_tint.z,
+            look.bloom_gain,
+        ],
+        [
+            look.highlight_tint.x,
+            look.highlight_tint.y,
+            look.highlight_tint.z,
+            look.sun_gain,
+        ],
+    )
+}
+
+/// Compacts a [`FogLook`] into the three `vec4`s the volumetric shader reads.
+/// `march_distance` is quality-scaled by the caller, never hardcoded in WGSL.
+pub fn fog_uniforms(look: &FogLook, march_distance: f32) -> ([f32; 4], [f32; 4], [f32; 4]) {
+    (
+        [
+            look.density,
+            look.height_falloff,
+            look.phase_g,
+            look.sun_gain,
+        ],
+        [look.haze.x, look.haze.y, look.haze.z, march_distance],
+        [
+            look.shadow_haze.x,
+            look.shadow_haze.y,
+            look.shadow_haze.z,
+            look.depth_bias,
+        ],
+    )
+}
 
 /// Hard bounds for the eye-adaptation exposure so a locked or degenerate value can
 /// never drive the composite to black or pure white.
@@ -30,6 +167,12 @@ pub struct PostSystem {
     pub ldr_view: wgpu::TextureView,
     pub streak_tex: wgpu::Texture,
     pub streak_view: wgpu::TextureView,
+    /// Quarter-res screen-space sun shafts (godrays between the towers).
+    pub shaft_tex: wgpu::Texture,
+    pub shaft_view: wgpu::TextureView,
+    pub shaft_bgl: wgpu::BindGroupLayout,
+    pub shaft_pipeline: wgpu::RenderPipeline,
+    pub shaft_bg: Option<wgpu::BindGroup>,
 
     pub bloom_mips: Vec<(wgpu::Texture, wgpu::TextureView)>,
     pub bloom_bgl: wgpu::BindGroupLayout,
@@ -105,6 +248,7 @@ impl PostSystem {
             create_ao_targets(&ctx.device, rw, rh);
         let (ldr_tex, ldr_view) = create_ldr_target(&ctx.device, rw, rh);
         let (streak_tex, streak_view) = create_streak_target(&ctx.device, rw, rh);
+        let (shaft_tex, shaft_view) = create_shaft_target(&ctx.device, rw, rh);
         let (white_tex, white_view) = create_white_target(&ctx.device, &ctx.queue);
 
         // Dual-Kawase Bloom pipelines
@@ -172,6 +316,34 @@ impl PostSystem {
             &bloom_pl,
             &bloom_shader,
             "fs_streak",
+            wgpu::TextureFormat::Rgba16Float,
+            None,
+        );
+
+        // Sun shafts: a quarter-res depth-march toward the sun's screen position.
+        let shaft_bgl = ctx
+            .device
+            .create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                label: Some("sun_shaft_bgl"),
+                entries: &[uniform_entry(0), depth_entry(1)],
+            });
+        let shaft_shader = ctx.load_shader_with_common(
+            "sun_shafts",
+            include_str!("../../../assets/shaders/sun_shafts.wgsl"),
+        );
+        let shaft_pl = ctx
+            .device
+            .create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label: Some("sun_shaft_pl"),
+                bind_group_layouts: &[Some(&shaft_bgl)],
+                immediate_size: 0,
+            });
+        let shaft_pipeline = make_fs_pipeline(
+            &ctx.device,
+            "sun_shafts",
+            &shaft_pl,
+            &shaft_shader,
+            "fs_main",
             wgpu::TextureFormat::Rgba16Float,
             None,
         );
@@ -244,6 +416,7 @@ impl PostSystem {
                     depth_entry(5),
                     sampler_entry(6),
                     tex2d_entry(7), // anamorphic streak
+                    tex2d_entry(8), // quarter-res sun shafts
                 ],
             });
 
@@ -375,6 +548,11 @@ impl PostSystem {
             ao_blur_pipeline,
             ao_raw_bg: None,
             ao_blur_bg: None,
+            shaft_tex,
+            shaft_view,
+            shaft_bgl,
+            shaft_pipeline,
+            shaft_bg: None,
             white_tex,
             white_view,
             composite_pipeline,
@@ -435,6 +613,9 @@ impl PostSystem {
         let (st, sv) = create_streak_target(device, w, h);
         self.streak_tex = st;
         self.streak_view = sv;
+        let (sht, shv) = create_shaft_target(device, w, h);
+        self.shaft_tex = sht;
+        self.shaft_view = shv;
         self.render_size = (w.max(1), h.max(1));
         self.rebuild_bind_group(device, frame_buf, vol_view, linear_sampler);
         self.rebuild_retro_bind_group(device);
@@ -475,6 +656,9 @@ impl PostSystem {
             let (st, sv) = create_streak_target(device, w, h);
             self.streak_tex = st;
             self.streak_view = sv;
+            let (sht, shv) = create_shaft_target(device, w, h);
+            self.shaft_tex = sht;
+            self.shaft_view = shv;
             self.render_size = (w, h);
         }
         if size_changed || mips_changed {
@@ -528,6 +712,20 @@ impl PostSystem {
             linear_sampler,
             frame_buf,
         ));
+        self.shaft_bg = Some(device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("sun_shaft_bg"),
+            layout: &self.shaft_bgl,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: frame_buf.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::TextureView(&self.depth_view),
+                },
+            ],
+        }));
 
         self.ao_raw_bg = Some(device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("ao_raw_bg"),
@@ -614,6 +812,10 @@ impl PostSystem {
                     binding: 7,
                     resource: wgpu::BindingResource::TextureView(&self.streak_view),
                 },
+                wgpu::BindGroupEntry {
+                    binding: 8,
+                    resource: wgpu::BindingResource::TextureView(&self.shaft_view),
+                },
             ],
         }));
         self.grade_bg = Some(device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -634,6 +836,22 @@ impl PostSystem {
                 },
             ],
         }));
+    }
+
+    /// Quarter-res screen-space sun shafts. Runs while the scene depth buffer is
+    /// still intact (before the viewmodel pass clears it) and after the froxel
+    /// volumetrics, so the composite can add both in one place.
+    pub fn render_sun_shafts(&self, encoder: &mut wgpu::CommandEncoder) {
+        if let Some(bg) = &self.shaft_bg {
+            run_fs_pass(
+                encoder,
+                "sun_shafts",
+                &self.shaft_view,
+                &self.shaft_pipeline,
+                bg,
+                wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
+            );
+        }
     }
 
     /// Runs Half-Res GTAO + Contact Shadows, Bilateral Blur, Dual-Kawase HDR Bloom
@@ -1237,6 +1455,32 @@ fn create_streak_target(
     (tex, view)
 }
 
+/// Quarter-res sun-shaft target. The pass is a soft, low-frequency glow, so a
+/// quarter of the frame's pixels is enough and keeps the 16 taps cheap.
+fn create_shaft_target(
+    device: &wgpu::Device,
+    w: u32,
+    h: u32,
+) -> (wgpu::Texture, wgpu::TextureView) {
+    let tex = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("post_sun_shafts"),
+        size: wgpu::Extent3d {
+            width: (w / 4).max(1),
+            height: (h / 4).max(1),
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba16Float,
+        usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    });
+    let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
+    (tex, view)
+}
+
 fn create_targets(
     device: &wgpu::Device,
     w: u32,
@@ -1314,5 +1558,67 @@ mod tests {
         assert!((0.45..=1.35).contains(&outdoor));
         assert_eq!(indoor, 1.65);
         assert!(exposure_target(0.5, 1.0) > outdoor);
+    }
+
+    #[test]
+    fn every_grade_preset_keeps_the_shipped_desaturation() {
+        // The 1.03 -> 0.90 hotfix must survive the preset table: a new preset may
+        // change contrast and split toning but never walk saturation back up.
+        for look in [GradeLook::DAY, GradeLook::SUNSET, GradeLook::NIGHT] {
+            assert_eq!(look.saturation, GRADE_SATURATION);
+        }
+        assert!((GRADE_SATURATION - 0.90).abs() < 1e-6);
+        for hour in [0.0, 7.0, 13.0, 17.9, 21.0] {
+            assert_eq!(grade_look(hour).saturation, GRADE_SATURATION);
+        }
+    }
+
+    #[test]
+    fn grade_presets_differ_in_contrast_and_split_toning() {
+        let day = grade_look(13.0);
+        let sunset = grade_look(17.9);
+        assert!((day.contrast - GradeLook::DAY.contrast).abs() < 1e-4);
+        assert!((sunset.contrast - GradeLook::SUNSET.contrast).abs() < 1e-4);
+        assert!(sunset.contrast > day.contrast);
+        assert!(sunset.split > day.split);
+        // Sunset pushes warm highlights and cool shadows; day stays near neutral.
+        assert!(sunset.highlight_tint.x > sunset.highlight_tint.z);
+        assert!(sunset.shadow_tint.z > sunset.shadow_tint.x);
+        assert!(
+            day.shadow_tint.z - day.shadow_tint.x < sunset.shadow_tint.z - sunset.shadow_tint.x
+        );
+        // Bloom leans slightly harder into the sunset sun; night drops the disk.
+        assert!(sunset.bloom_gain > day.bloom_gain);
+        assert_eq!(grade_look(1.0).sun_gain, 0.0);
+    }
+
+    #[test]
+    fn grade_labels_follow_the_scene_hour() {
+        assert_eq!(grade_preset_label(17.9), "sunset");
+        assert_eq!(grade_preset_label(13.0), "day");
+        assert_eq!(grade_preset_label(1.0), "night");
+    }
+
+    #[test]
+    fn grade_uniforms_round_trip_the_look() {
+        let (params, shadows, highlights) = grade_uniforms(&GradeLook::SUNSET);
+        assert_eq!(params[0], GRADE_SATURATION);
+        assert_eq!(params[1], GradeLook::SUNSET.contrast);
+        assert_eq!(params[2], GradeLook::SUNSET.split);
+        assert_eq!(shadows[3], GradeLook::SUNSET.bloom_gain);
+        assert_eq!(highlights[3], GradeLook::SUNSET.sun_gain);
+        assert_eq!(highlights[0], GradeLook::SUNSET.highlight_tint.x);
+    }
+
+    #[test]
+    fn fog_uniforms_carry_the_quality_scaled_march() {
+        let look = crate::weather::FogLook::SUNSET;
+        let (params, color, shadow) = fog_uniforms(&look, 180.0);
+        assert_eq!(params[0], look.density);
+        assert_eq!(params[1], look.height_falloff);
+        assert_eq!(params[2], look.phase_g);
+        assert_eq!(params[3], look.sun_gain);
+        assert_eq!(color[3], 180.0);
+        assert_eq!(shadow[3], look.depth_bias);
     }
 }

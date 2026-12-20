@@ -31,13 +31,18 @@ fn hash12(p: vec2<f32>) -> f32 {
 }
 
 fn sample_csm_vol(wp: vec3<f32>) -> f32 {
-    let sc = u_frame.cascade_mats[1] * vec4<f32>(wp, 1.0);
+    // The per-cascade radii are 9.5/24/50/95 m, so the near cascade only covers a
+    // few metres of the march. Sampling the last active cascade keeps the shadow
+    // test meaningful out to the tower line, which is where the shafts between
+    // buildings come from. One tap either way.
+    let ci = u32(clamp(u_frame.csm_params.x, 1.0, 4.0)) - 1u;
+    let sc = u_frame.cascade_mats[ci] * vec4<f32>(wp, 1.0);
     let proj = sc.xyz / sc.w;
     let uv = vec2<f32>(proj.x * 0.5 + 0.5, -proj.y * 0.5 + 0.5);
     if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0 || proj.z < 0.0 || proj.z > 1.0) {
         return 1.0;
     }
-    return textureSampleCompareLevel(t_csm, s_csm, uv, 1, proj.z - 0.002);
+    return textureSampleCompareLevel(t_csm, s_csm, uv, i32(ci), proj.z - 0.002);
 }
 
 fn sample_smoke(wp: vec3<f32>) -> f32 {
@@ -61,16 +66,37 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let far_w = u_frame.inv_view_proj * vec4<f32>(ndc, depth, 1.0);
     let end_pos = far_w.xyz / far_w.w;
     let ray = end_pos - u_frame.cam_pos.xyz;
-    let ray_len = min(length(ray), 64.0);
+    // The march reach comes from the time-of-day fog look (quality-scaled on the
+    // CPU), so a low sun can throw shafts across the whole street canyon instead
+    // of the old fixed 64 m stub.
+    let max_dist = max(u_frame.fog_color.w, 8.0);
+    let ray_len = min(length(ray), max_dist);
     let dir = ray / max(length(ray), 0.0001);
 
+    // Time-of-day medium: extinction, height falloff, forward lobe and how hard the
+    // sun drives the in-scatter are all uniforms owned by the weather system.
+    let fog = u_frame.fog_params;
     let steps = u32(clamp(u_frame.quality1.y, 4.0, 48.0));
     let step_len = ray_len / f32(steps);
     let jitter = hash12(in.clip_pos.xy + vec2<f32>(u_frame.cam_pos.w * 13.7));
     let sun_dir = normalize(u_frame.sun_dir.xyz);
-    let phase_g = 0.66;
+    let phase_g = clamp(fog.z, 0.0, 0.95);
     let cos_theta = dot(dir, sun_dir);
     let hg = (1.0 - phase_g * phase_g) / (4.0 * 3.14159 * pow(1.0 + phase_g * phase_g - 2.0 * phase_g * cos_theta, 1.5));
+
+    // Depth-dependent haze: the first metres stay readable, the far end of the
+    // march picks up the full density. `fog_shadow.w` is the near-field clarity.
+    let near_clear = clamp(u_frame.fog_shadow.w, 0.0, 1.0);
+    let depth_far = max(ray_len * 0.7, 1.0);
+    // Warm-to-cool shift: looking toward the sun picks up the warm in-scatter,
+    // looking away picks up the cool shadow-side tint.
+    let toward = clamp(cos_theta * 0.5 + 0.5, 0.0, 1.0);
+    let ambient_tint = mix(u_frame.fog_shadow.rgb, u_frame.fog_color.rgb, toward);
+    let precip = clamp(u_frame.sky_zenith.w, 0.0, 1.0);
+    // Sky pixels end at the far plane, so an unbounded march would stack a full
+    // 180 m of fog over the sky dome and wash it flat. The sky already models its
+    // own airlight, so only a fraction of the medium applies there.
+    let sky_damp = select(1.0, 0.35, depth >= 0.9998);
 
     var scatter = vec3<f32>(0.0);
     var transmittance = 1.0;
@@ -79,8 +105,9 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         let t = (f32(i) + jitter) * step_len;
         let wp = u_frame.cam_pos.xyz + dir * t;
 
-        let height_falloff = exp(-max(wp.y - 0.5, 0.0) * 0.055);
-        let fog_density = (0.0048 + u_frame.sky_zenith.w * 0.012) * height_falloff;
+        let depth_gain = mix(1.0 - near_clear, 1.0 + 0.35 * near_clear, smoothstep(0.0, depth_far, t));
+        let height_falloff = exp(-max(wp.y - 0.5, 0.0) * fog.y);
+        let fog_density = (fog.x + precip * 0.012) * height_falloff * depth_gain * sky_damp;
         let smoke_d = sample_smoke(wp);
 
         // Tactical flashlight cone: adds a participating dust medium inside the beam
@@ -100,8 +127,11 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
 
         if (density > 0.0005) {
             let sun_vis = sample_csm_vol(wp);
-            var light_in = u_frame.sun_color.rgb * u_frame.sun_dir.w * sun_vis * (0.22 + hg * 2.2);
-            light_in += u_frame.sky_horizon.rgb * 0.42;
+            var light_in = u_frame.sun_color.rgb * u_frame.sun_dir.w * sun_vis * fog.w * (0.18 + hg * 2.2);
+            // Sky ambient split between the warm and the cool end of the look. Kept
+            // well below the sun term: the shafts are the contrast between lit and
+            // shadowed haze, so too much ambient flattens them away.
+            light_in += ambient_tint * 0.14;
 
             // Muzzle flashes & explosions illuminate volumetric smoke. The preset
             // controls how many local lights contribute shafts (8 = full).

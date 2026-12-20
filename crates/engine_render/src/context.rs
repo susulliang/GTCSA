@@ -29,6 +29,9 @@ pub struct ContextOptions {
     /// Frames the swapchain may queue. `None` keeps the driver default (usually 2).
     /// Lower values reduce latency but can starve the GPU.
     pub max_frame_latency: Option<u32>,
+    /// Requests `TIMESTAMP_QUERY` when the adapter offers it, so `--pass-costs` can
+    /// measure each pass. Off by default: gameplay never pays for the queries.
+    pub gpu_timestamps: bool,
 }
 
 /// Owns the core wgpu device, queue, and (for windowed runs) the swapchain surface.
@@ -71,9 +74,28 @@ impl RenderContext {
             info.name, info.backend, info.device_type
         );
 
+        // wgpu splits timestamp support in two: owning a query set, and writing
+        // timestamps straight into a command encoder (what the pass boundaries use).
+        let timestamp_features =
+            wgpu::Features::TIMESTAMP_QUERY | wgpu::Features::TIMESTAMP_QUERY_INSIDE_ENCODERS;
+        let timestamps = options.gpu_timestamps && adapter.features().contains(timestamp_features);
+        if options.gpu_timestamps {
+            println!(
+                "[render] pass timestamps {}",
+                if timestamps {
+                    "enabled"
+                } else {
+                    "unavailable on this adapter"
+                }
+            );
+        }
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             label: Some("cs3_device"),
-            required_features: wgpu::Features::empty(),
+            required_features: if timestamps {
+                timestamp_features
+            } else {
+                wgpu::Features::empty()
+            },
             required_limits: wgpu::Limits::default(),
             memory_hints: wgpu::MemoryHints::Performance,
             trace: wgpu::Trace::Off,
@@ -220,6 +242,10 @@ mod tests {
             (
                 "post_tonemap_fxaa.wgsl",
                 include_str!("../../../assets/shaders/post_tonemap_fxaa.wgsl"),
+            ),
+            (
+                "sun_shafts.wgsl",
+                include_str!("../../../assets/shaders/sun_shafts.wgsl"),
             ),
             (
                 "post_grade.wgsl",
