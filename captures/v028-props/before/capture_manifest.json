@@ -1,0 +1,15 @@
+{
+  "tag": "before",
+  "map": "chongqing_cbd",
+  "quality": "standard",
+  "tod": 17.9,
+  "captures": [
+    {"name": "plaza", "pose": "spawn eye, 14 m south of the monument", "file": "plaza.png", "sha256": "edd0771cf493b40967ecce4106c54fa4ef52aaafaf180bbb6a9f01bfe6eea459"},
+    {"name": "skyline", "pose": "plaza south edge looking north across the towers", "file": "skyline.png", "sha256": "d2c01a5fa94c4ed6ba711fc03741900763ecc1a5acfc63e27e20a464785f8943"},
+    {"name": "reference", "pose": "reference viewpoint: plaza south-east, looking north-west past the monument", "file": "reference.png", "sha256": "2d270ad075bbd6359a57f7ae8f8ef8fec0e31b2a493f24f07d02ebddf745d62b"},
+    {"name": "monument", "pose": "43 m south-east of the cenotaph, full elevation with dome and spike", "file": "monument.png", "sha256": "a594fb1f7670b8df07860e68cd2bb11564a745fe5206ec7791bf723c5f2bc5cb"},
+    {"name": "columns", "pose": "street-level colonnade in front of the 时代广场 faceted podium", "file": "columns.png", "sha256": "cbef78caeaaedd0c59cef0d5e76710baaa00a8ec0c52130b4b2e14b83e710a43"},
+    {"name": "tower_bronze", "pose": "street level under the 时代广场 gold/bronze curtain wall", "file": "tower_bronze.png", "sha256": "b41eb93499d2cf06636e57690df3d8ad92fa6478d8ad36e1fd3fd17bfc518987"},
+    {"name": "tower_teal", "pose": "street level under the blue-green curtain wall of 重庆世界贸易中心", "file": "tower_teal.png", "sha256": "c9f28b96e8ded406134971f2f36b13918e8121d06c4665c6662b129272995866"}
+  ]
+}
