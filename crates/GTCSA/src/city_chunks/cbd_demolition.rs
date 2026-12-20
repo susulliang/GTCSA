@@ -18,6 +18,16 @@
 //! | `cq_podium_facets` | faceted retail glass podium | facets pop like curtain panes |
 //! | `cq_led_*` | LED media wall | bursts on the first round into lit shards |
 //!
+//! The street pass adds four surface rows, all of them families already in the
+//! registry:
+//!
+//! | family | surface | behaviour |
+//! | --- | --- | --- |
+//! | `cq_painted_metal` | dark cast-iron chandelier lamp post, arms, finial | dents, sparks, then tears |
+//! | `cq_lamp_enamel` | bell-shaped lamp shades | glass: the shade pops and falls |
+//! | `cq_monument_granite` | 2.2 x 1.4 m paving slabs | chips and breaches |
+//! | `cq_plaza_granite` | lamp plinths, planter walls | chips and breaches |
+//!
 //! Every textured landmark draw resolves through [`for_prop_texture`], so the
 //! plaza, trees, lamps, storefronts and monument parts use the same live mesh
 //! destruction path as the building shells.
@@ -176,9 +186,11 @@ pub fn for_podium() -> CbdDemolition {
 
 /// Policy for a landmark prop draw, keyed by its texture family.
 ///
-/// The media walls are live-destructible dressing, and so are the three surfaces
-/// the monument-area pass re-materialised: the plaza's anodized metal columns,
-/// the copper dome and the slim spike. Every other prop keeps its authored look.
+/// The media walls are live-destructible dressing, and so are the surfaces the
+/// monument-area and street-furniture passes re-materialised: the plaza's
+/// anodized metal columns, the paving slabs, the chandelier lamp posts and bell
+/// shades, the copper dome and the slim spike. Every other prop keeps its
+/// authored look.
 pub fn for_prop_texture(family: &str) -> Option<CbdDemolition> {
     if family.starts_with("cq_led_") {
         // LED media wall: a diode sheet over the podium face. It bursts on the
@@ -196,7 +208,9 @@ pub fn for_prop_texture(family: &str) -> Option<CbdDemolition> {
         // Curtain glass, shopfront panels and the mall shell shatter together.
         "cq_apple_glass" => Some(curtain_glass("glass_storefront", 0.20, 8.0)),
         // Stone, granite and terracotta dressing chip and breach under a short
-        // sustained burst; these are surface meshes, not structural cores.
+        // sustained burst; these are surface meshes, not structural cores. The
+        // lamp plinths and planter walls are plaza granite, so a shot into the
+        // square chips stone instead of leaving a decal.
         "cq_plaza_granite" => Some(tuned(
             "plaza_stone",
             MaterialKind::Stone,
@@ -219,7 +233,7 @@ pub fn for_prop_texture(family: &str) -> Option<CbdDemolition> {
             42.0,
         )),
         "cq_monument_granite" => Some(tuned(
-            "monument_granite",
+            "granite_stone",
             MaterialKind::Stone,
             SurfaceDamageStyle::ChipAndBreach,
             0.78,
@@ -254,6 +268,9 @@ pub fn for_prop_texture(family: &str) -> Option<CbdDemolition> {
             0.55,
             24.0,
         )),
+        // Dark cast iron of the chandelier lamp posts (and the facade crowns,
+        // which share the painted-metal family): dents and sparks first, then
+        // the post tears open.
         "cq_painted_metal" => Some(tuned(
             "painted_metal",
             MaterialKind::Metal,
@@ -275,7 +292,9 @@ pub fn for_prop_texture(family: &str) -> Option<CbdDemolition> {
             0.30,
             14.0,
         )),
-        "cq_lamp_enamel" => Some(curtain_glass("lamp_glass", 0.20, 8.0)),
+        // Enamel dials and the bell shades of the chandelier lamps: thin glass,
+        // so the first round pops the shade and the shards fall.
+        "cq_lamp_enamel" => Some(curtain_glass("lamp_shade_glass", 0.20, 8.0)),
         // Landscaping takes localized organic/splinter damage without treating
         // the plaza ground itself as destructible geometry.
         "cq_plaza_hedge" => Some(tuned(
@@ -470,6 +489,173 @@ mod tests {
         );
     }
 
+    /// A real rifle burst into every street prop the v0.2.8 pass added.
+    ///
+    /// The six new draws — the dark cast-iron lamp post, the bell shades, the
+    /// granite plinths and the three paving tones — are built from the meshes
+    /// the map actually draws and shot with the AK-47 round the ballistics
+    /// system fires. Each one must resolve a live batch that owns a collider and
+    /// keeps the hollow-shell limitation. The lamps open inside a short burst;
+    /// the paving craters and throws granite but never opens a hole, because the
+    /// engine treats a surface whose normal points up as floor and refuses to
+    /// breach it (a shot-through plaza would drop the player into the void).
+    #[test]
+    fn a_rifle_burst_breaks_every_street_prop() {
+        use crate::city_chunks::geography_cq::{
+            PLAZA_DECK_Y, PLAZA_PAVEMENT_LIFT_M, PropMesh, paving_parts, street_parts,
+        };
+        use engine_physics::{BatchVert, DestructibleBatch, HybridPhysicsWorld};
+        use glam::Vec3;
+
+        /// Builds the live batch the map registers for a prop, with the physics
+        /// world and the face a player would shoot.
+        fn build(prop: &PropMesh) -> (HybridPhysicsWorld, DestructibleBatch, Vec3, Vec3) {
+            let family = prop.texture.expect("street prop has no texture family");
+            let policy = for_prop_texture(family)
+                .unwrap_or_else(|| panic!("street prop texture {family} is not destructible"));
+            assert!(
+                policy.profile.thin_shell,
+                "{family} dropped the hollow-shell limitation"
+            );
+            let mut world = HybridPhysicsWorld::new(1.0 / 128.0);
+            let verts = prop
+                .mesh
+                .verts
+                .iter()
+                .map(|v| BatchVert {
+                    pos: v.pos,
+                    normal: v.normal,
+                    uv: v.uv,
+                    tangent: v.tangent,
+                })
+                .collect();
+            let mut batch = DestructibleBatch::new_with_profile(
+                &mut world,
+                0,
+                policy.profile,
+                0,
+                0,
+                prop.tint,
+                0.0,
+                verts,
+                prop.mesh.indices.clone(),
+            );
+            batch.drawn_by_map = false;
+            assert!(
+                batch.collider.is_some(),
+                "street prop {family} produced no destruction collider"
+            );
+            world.step();
+            // Shoot the face the player sees: the normal most of the mesh
+            // carries, so a paving slab is shot from above and a lamp post from
+            // the side.
+            let face = [
+                Vec3::Y,
+                Vec3::NEG_Y,
+                Vec3::X,
+                Vec3::NEG_X,
+                Vec3::Z,
+                Vec3::NEG_Z,
+            ]
+            .into_iter()
+            .max_by_key(|c| {
+                prop.mesh
+                    .verts
+                    .iter()
+                    .filter(|v| Vec3::from(v.normal).dot(*c) > 0.85)
+                    .count()
+            })
+            .expect("no face normal");
+            let (target, normal) = prop
+                .mesh
+                .indices
+                .chunks_exact(3)
+                .filter_map(|tri| {
+                    let a = Vec3::from(prop.mesh.verts[tri[0] as usize].pos);
+                    let b = Vec3::from(prop.mesh.verts[tri[1] as usize].pos);
+                    let c = Vec3::from(prop.mesh.verts[tri[2] as usize].pos);
+                    let n = (b - a).cross(c - a).normalize_or_zero();
+                    (n.dot(face) > 0.85).then_some(((a + b + c) / 3.0, n))
+                })
+                .next()
+                .expect("the street prop has no face to shoot");
+            (world, batch, target, normal)
+        }
+
+        let deck = PLAZA_DECK_Y + PLAZA_PAVEMENT_LIFT_M;
+
+        // Iron post, bell shades and granite plinth: a burst opens each one.
+        let mut fired: Vec<(&'static str, usize)> = Vec::new();
+        for prop in street_parts(deck) {
+            let (mut world, mut batch, target, normal) = build(&prop);
+            let family = prop.texture.expect("texture family");
+            let mut opened = None;
+            for shot in 1..=6 {
+                let res = batch.apply_impact(&world, target, normal, -normal, 0.065, 12.5, 2.6);
+                batch.rebuild_collider(&mut world);
+                world.step();
+                if res.breached || batch.has_hole {
+                    opened = Some(shot);
+                    break;
+                }
+            }
+            let opened = opened.unwrap_or_else(|| panic!("{family} survived six rifle rounds"));
+            fired.push((family, opened));
+        }
+        assert_eq!(fired.len(), 3, "post, bell shades and plinth");
+
+        // Paving slabs: the same burst carves the slab and throws granite, and
+        // the floor rule keeps the square walkable so no hole ever opens.
+        let mut slabs = 0usize;
+        for prop in paving_parts(deck) {
+            let (mut world, mut batch, target, normal) = build(&prop);
+            let family = prop.texture.expect("texture family");
+            let tris_before = batch.indices.len();
+            let mut shards = 0usize;
+            for _ in 0..3 {
+                let res = batch.apply_impact(&world, target, normal, -normal, 0.065, 12.5, 2.6);
+                shards += res.debris_shards.len();
+                batch.rebuild_collider(&mut world);
+                world.step();
+            }
+            assert!(
+                batch.indices.len() > tris_before,
+                "{family} paving slab was not carved by the burst"
+            );
+            assert!(shards > 0, "{family} paving slab threw no granite");
+            assert!(!batch.has_hole, "{family} opened a hole in the plaza floor");
+            slabs += 1;
+        }
+        assert_eq!(slabs, 3, "light, course and border paving tones");
+
+        // Materials per surface: the post is metal, the shades glass, the
+        // plinths and slabs stone.
+        for (family, kind) in [
+            ("cq_painted_metal", MaterialKind::Metal),
+            ("cq_lamp_enamel", MaterialKind::Glass),
+            ("cq_monument_granite", MaterialKind::Stone),
+            ("cq_plaza_granite", MaterialKind::Stone),
+        ] {
+            assert_eq!(
+                for_prop_texture(family).expect("policy").profile.props.kind,
+                kind,
+                "{family} has the wrong material baseline"
+            );
+        }
+        // Glass pops on one round; iron and granite take a burst.
+        for (family, shots) in &fired {
+            assert!(
+                *shots <= 4,
+                "{family} needed {shots} rounds, more than a short burst"
+            );
+            if *family == "cq_lamp_enamel" {
+                assert_eq!(*shots, 1, "the bell shade held for {shots} rounds");
+            } else {
+                assert!(*shots > 1, "{family} opened on the first round");
+            }
+        }
+    }
+
     #[test]
     fn concrete_and_stone_need_sustained_fire() {
         for family in [
@@ -559,7 +745,9 @@ mod tests {
         let mut world = HybridPhysicsWorld::new(1.0 / 128.0);
         let mut registered = 0;
         for prop in props.iter().filter(|prop| !prop.mesh.indices.is_empty()) {
-            let family = prop.texture.expect("CQ landmark model has no texture family");
+            let family = prop
+                .texture
+                .expect("CQ landmark model has no texture family");
             let policy = for_prop_texture(family)
                 .unwrap_or_else(|| panic!("landmark model texture {family} is not destructible"));
             let verts = prop
@@ -653,13 +841,7 @@ mod tests {
                 continue;
             }
             let target = (a + b + c) / 3.0;
-            hit = engine_physics::cast_ray(
-                &world,
-                target + normal * 1.5,
-                -normal,
-                3.0,
-                true,
-            );
+            hit = engine_physics::cast_ray(&world, target + normal * 1.5, -normal, 3.0, true);
             if hit.is_some() {
                 break;
             }

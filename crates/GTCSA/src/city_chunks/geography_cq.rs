@@ -1638,10 +1638,26 @@ pub fn waypoints() -> Vec<Vec3> {
 // ---------------------------------------------------------------------------
 
 /// Apothem (centre-to-face distance) of the eight-sided shaft.
-const SHAFT_APOTHEM: f32 = 2.12;
+///
+/// The reference photograph reads far slimmer than the old 2.12 m shaft: at
+/// 1.86 m the plinth-to-shaft ratio lands on the photo's 1.45, and the shaft
+/// stops looking like a cylinder from the plaza edge.
+const SHAFT_APOTHEM: f32 = 1.86;
 /// Shaft foot and head, measured from the plaza.
-const SHAFT_Y0: f32 = 3.24;
-const SHAFT_Y1: f32 = 18.60;
+const SHAFT_Y0: f32 = 3.10;
+const SHAFT_Y1: f32 = 19.30;
+/// Thin dark cornice that closes the shaft and opens the clock stage.
+const SHAFT_CORNICE_Y1: f32 = 19.42;
+/// The dark enamel clock band sits directly under the crown moulding, one
+/// stage between the shaft cornice and the dome. The old band started 2.5 m
+/// lower and carried the gallery roof, which made the crown read bottom-heavy
+/// against the photo's single slender silhouette.
+const CLOCK_BAND_Y1: f32 = 21.10;
+const CLOCK_BAND_APOTHEM: f32 = 2.02;
+/// Centre of the four clock faces inside the band.
+const CLOCK_CENTRE_Y: f32 = 20.26;
+/// Enamel dial radius; the gilded bezel runs a further 0.14 m out.
+const CLOCK_DIAL_R_M: f32 = 0.64;
 
 fn monument_vertex(pos: Vec3, normal: Vec3) -> Vertex {
     Vertex {
@@ -1836,6 +1852,9 @@ fn yaw_box(
 ///
 /// The reference has four faces, one per cardinal elevation, so `ang` is 0,
 /// PI/2, PI and 3PI/2 while `apothem` is the clock-stage face distance.
+/// `dial_r` is the enamel dial radius; the bezel, ticks and hands are laid out
+/// proportionally, so the face scales with the band height instead of
+/// overflowing a slimmer clock stage.
 fn clock_face(
     dial: &mut CpuMesh,
     gold: &mut CpuMesh,
@@ -1845,60 +1864,72 @@ fn clock_face(
     apothem: f32,
     ang: f32,
     centre_y: f32,
+    dial_r: f32,
 ) {
     use std::f32::consts::TAU;
     let normal = Vec3::new(ang.cos(), 0.0, ang.sin());
     let right = Vec3::new(-ang.sin(), 0.0, ang.cos());
     let origin = Vec3::new(cx, centre_y, cz) + normal * apothem;
     let at = |u: f32, v: f32, d: f32| origin + right * u + Vec3::Y * v + normal * d;
+    // Every offset below was authored for a 0.78 m dial; `k` keeps the
+    // proportion when the clock stage shrinks.
+    let k = (dial_r / 0.78).max(0.35);
     // Enamel dial.
-    let radius = 0.78;
+    let radius = dial_r;
     let segments = 20usize;
     let centre = dial.verts.len() as u32;
     dial.verts.push(monument_vertex(at(0.0, 0.0, 0.02), normal));
     let first = dial.verts.len() as u32;
-    for k in 0..=segments {
-        let a = k as f32 / segments as f32 * TAU;
+    for k2 in 0..=segments {
+        let a = k2 as f32 / segments as f32 * TAU;
         dial.verts.push(monument_vertex(
             at(a.cos() * radius, a.sin() * radius, 0.02),
             normal,
         ));
     }
-    for k in 0..segments as u32 {
+    for k2 in 0..segments as u32 {
         dial.indices
-            .extend_from_slice(&[centre, first + k, first + k + 1]);
+            .extend_from_slice(&[centre, first + k2, first + k2 + 1]);
     }
     // Gilded bezel.
     let ring_segments = 24usize;
-    for k in 0..ring_segments {
-        let a0 = k as f32 / ring_segments as f32 * TAU;
-        let a1 = (k + 1) as f32 / ring_segments as f32 * TAU;
+    for k2 in 0..ring_segments {
+        let a0 = k2 as f32 / ring_segments as f32 * TAU;
+        let a1 = (k2 + 1) as f32 / ring_segments as f32 * TAU;
         monument_quad(
             gold,
             [
-                at(a0.cos() * 0.78, a0.sin() * 0.78, 0.05),
-                at(a1.cos() * 0.78, a1.sin() * 0.78, 0.05),
-                at(a1.cos() * 0.92, a1.sin() * 0.92, 0.05),
-                at(a0.cos() * 0.92, a0.sin() * 0.92, 0.05),
+                at(a0.cos() * radius, a0.sin() * radius, 0.05),
+                at(a1.cos() * radius, a1.sin() * radius, 0.05),
+                at(
+                    a1.cos() * (radius + 0.14 * k),
+                    a1.sin() * (radius + 0.14 * k),
+                    0.05,
+                ),
+                at(
+                    a0.cos() * (radius + 0.14 * k),
+                    a0.sin() * (radius + 0.14 * k),
+                    0.05,
+                ),
             ],
             normal,
         );
     }
     // Twelve hour marks.
-    for k in 0..12 {
-        let a = k as f32 / 12.0 * TAU;
+    for k2 in 0..12 {
+        let a = k2 as f32 / 12.0 * TAU;
         let (cos, sin) = a.sin_cos();
         let (u, v) = (cos, sin);
         let (pu, pv) = (-sin, cos);
-        let inner = 0.60;
-        let outer = if k % 3 == 0 { 0.72 } else { 0.68 };
+        let inner = 0.60 * k;
+        let outer = if k2 % 3 == 0 { 0.72 } else { 0.68 } * k;
         monument_quad(
             ink,
             [
-                at(u * inner + pu * 0.035, v * inner + pv * 0.035, 0.06),
-                at(u * inner - pu * 0.035, v * inner - pv * 0.035, 0.06),
-                at(u * outer - pu * 0.035, v * outer - pv * 0.035, 0.06),
-                at(u * outer + pu * 0.035, v * outer + pv * 0.035, 0.06),
+                at(u * inner + pu * 0.035 * k, v * inner + pv * 0.035 * k, 0.06),
+                at(u * inner - pu * 0.035 * k, v * inner - pv * 0.035 * k, 0.06),
+                at(u * outer - pu * 0.035 * k, v * outer - pv * 0.035 * k, 0.06),
+                at(u * outer + pu * 0.035 * k, v * outer + pv * 0.035 * k, 0.06),
             ],
             normal,
         );
@@ -1914,16 +1945,24 @@ fn clock_face(
         monument_quad(
             ink,
             [
-                at(pu * width, pv * width, 0.08),
-                at(-pu * width, -pv * width, 0.08),
-                at(du * length - pu * width, dv * length - pv * width, 0.08),
-                at(du * length + pu * width, dv * length + pv * width, 0.08),
+                at(pu * width * k, pv * width * k, 0.08),
+                at(-pu * width * k, -pv * width * k, 0.08),
+                at(
+                    du * length * k - pu * width * k,
+                    dv * length * k - pv * width * k,
+                    0.08,
+                ),
+                at(
+                    du * length * k + pu * width * k,
+                    dv * length * k + pv * width * k,
+                    0.08,
+                ),
             ],
             normal,
         );
     }
     // Hub.
-    let hub = 0.09;
+    let hub = 0.09 * k;
     monument_quad(
         ink,
         [
@@ -2040,9 +2079,13 @@ fn oct_ribbed_ring(
 /// enamel clock dials and near-black clock furniture. The massing follows the
 /// reference photograph: three granite step rings, a plinth with a recessed
 /// entrance, a cream shaft with recessed vertical ribs, a dark clock band with
-/// four faces, an open eight-post gallery with railings under a slab roof, a
-/// grey-green copper dome with a lantern, and the slim spike that tops out at
-/// [`MONUMENT_HEIGHT_M`].
+/// four faces directly under the crown moulding, two stone moulding steps, a
+/// grey-green copper dome with a short lantern, and the slim spike that tops out
+/// at [`MONUMENT_HEIGHT_M`].
+///
+/// The reference reads as one slender silhouette: no gallery roof, a clock stage
+/// only 1.7 m tall, and a dome that grows out of the moulding instead of sitting
+/// on a 3.1 m hat. Those three ratios are what this pass corrects.
 pub fn monument_meshes() -> Vec<PropMesh> {
     use std::f32::consts::{FRAC_PI_4, PI};
     let mut stone = CpuMesh {
@@ -2089,45 +2132,46 @@ pub fn monument_meshes() -> Vec<PropMesh> {
     let (cx, cz) = (MONUMENT_X, MONUMENT_Z);
 
     // Stepped granite base: three shallow octagonal steps, a platform, the
-    // plinth block and its cornice.
+    // plinth block and its cornice. The apothems follow the slimmer shaft, so
+    // the plinth stays 1.5x the shaft instead of the old 1.35x on a fat post.
     for (apothem, y0, y1) in [
-        (4.20, 0.00, 0.20),
-        (3.90, 0.20, 0.40),
-        (3.62, 0.40, 0.60),
-        (3.30, 0.60, 1.30),
-        (2.86, 1.30, 3.00),
-        (3.02, 3.00, 3.24),
+        (3.90, 0.00, 0.20),
+        (3.62, 0.20, 0.40),
+        (3.36, 0.40, 0.60),
+        (3.06, 0.60, 1.20),
+        (2.66, 1.20, 2.86),
+        (2.80, 2.86, SHAFT_Y0),
     ] {
         oct_ring(&mut granite, cx, cz, apothem, my + y0, my + y1);
     }
-    oct_lid(&mut granite, cx, cz, 3.30, my + 1.30);
+    oct_lid(&mut granite, cx, cz, 3.06, my + 1.20);
     // South stair: seven risers from the plaza to the plinth, with cheeks.
     for i in 0..7 {
-        let top = 1.30 - 0.162 * (i + 1) as f32;
-        let z0 = cz + 3.30 + i as f32 * 0.36;
+        let top = 1.20 - 0.15 * (i + 1) as f32;
+        let z0 = cz + 3.06 + i as f32 * 0.34;
         axis_box(
             &mut granite,
-            Vec3::new(cx - 2.70, my, z0),
-            Vec3::new(cx + 2.70, my + top, z0 + 0.36),
+            Vec3::new(cx - 2.55, my, z0),
+            Vec3::new(cx + 2.55, my + top, z0 + 0.34),
         );
     }
     for side in [-1.0f32, 1.0] {
-        let x = cx + side * 2.86;
+        let x = cx + side * 2.66;
         axis_box(
             &mut granite,
-            Vec3::new(x - 0.16, my, cz + 3.30),
-            Vec3::new(x + 0.16, my + 1.42, cz + 5.70),
+            Vec3::new(x - 0.15, my, cz + 3.06),
+            Vec3::new(x + 0.15, my + 1.32, cz + 5.45),
         );
     }
     // Recessed entrance on the plinth's south face.
-    let door_z = cz + 2.87;
+    let door_z = cz + 2.67;
     monument_quad(
         &mut ink,
         [
-            Vec3::new(cx - 0.72, my + 1.30, door_z),
-            Vec3::new(cx + 0.72, my + 1.30, door_z),
-            Vec3::new(cx + 0.72, my + 2.86, door_z),
-            Vec3::new(cx - 0.72, my + 2.86, door_z),
+            Vec3::new(cx - 0.68, my + 1.20, door_z),
+            Vec3::new(cx + 0.68, my + 1.20, door_z),
+            Vec3::new(cx + 0.68, my + 2.72, door_z),
+            Vec3::new(cx - 0.68, my + 2.72, door_z),
         ],
         Vec3::Z,
     );
@@ -2159,11 +2203,25 @@ pub fn monument_meshes() -> Vec<PropMesh> {
             yaw,
         );
     }
-    // Dark cornice closing the shaft and opening the clock band.
-    oct_ring(&mut band, cx, cz, 2.20, my + 18.60, my + 18.82);
+    // Thin dark cornice closing the shaft and opening the clock band.
+    oct_ring(
+        &mut band,
+        cx,
+        cz,
+        SHAFT_APOTHEM + 0.10,
+        my + SHAFT_Y1,
+        my + SHAFT_CORNICE_Y1,
+    );
 
     // Clock stage: the dark enamel band, four faces at the cardinal elevations.
-    oct_ring(&mut band, cx, cz, 2.48, my + 18.82, my + 21.20);
+    oct_ring(
+        &mut band,
+        cx,
+        cz,
+        CLOCK_BAND_APOTHEM,
+        my + SHAFT_CORNICE_Y1,
+        my + CLOCK_BAND_Y1,
+    );
     for k in 0..4 {
         clock_face(
             &mut dial,
@@ -2171,96 +2229,98 @@ pub fn monument_meshes() -> Vec<PropMesh> {
             &mut ink,
             cx,
             cz,
-            2.48,
+            CLOCK_BAND_APOTHEM,
             k as f32 * FRAC_PI_4 * 2.0,
-            my + 20.00,
+            my + CLOCK_CENTRE_Y,
+            CLOCK_DIAL_R_M,
         );
     }
 
-    // Open gallery: floor slab, inner drum, eight posts, three rails, slab roof.
-    oct_ring(&mut stone, cx, cz, 2.98, my + 21.20, my + 21.55);
-    oct_lid(&mut stone, cx, cz, 2.98, my + 21.55);
-    oct_ring(&mut stone, cx, cz, 1.62, my + 21.55, my + 23.40);
-    for k in 0..8 {
-        let ang = k as f32 * FRAC_PI_4;
-        let (sin, cos) = ang.sin_cos();
-        yaw_box(
-            &mut stone,
-            cx + cos * 2.62,
-            cz + sin * 2.62,
-            my + 21.55,
-            my + 23.40,
-            0.13,
-            0.13,
-            ang,
-        );
-    }
-    for (y0, y1) in [(21.72f32, 21.84f32), (22.52, 22.62), (22.98, 23.10)] {
-        oct_ring(&mut stone, cx, cz, 2.62, my + y0, my + y1);
-    }
-    oct_ring(&mut stone, cx, cz, 3.00, my + 23.40, my + 23.72);
-    oct_ring(&mut stone, cx, cz, 3.12, my + 23.72, my + 23.86);
-    oct_lid(&mut stone, cx, cz, 3.12, my + 23.86);
-    oct_ring(&mut gold, cx, cz, 3.12, my + 23.86, my + 23.92);
+    // Crown moulding under the dome: two stone steps, the wider one capping the
+    // clock band. The old open gallery (3.12 m slab roof over eight posts and
+    // three rails) is gone: the reference photograph shows a slim moulding
+    // directly under the dome, and that hat was what made the crown read wide.
+    oct_ring(
+        &mut stone,
+        cx,
+        cz,
+        CLOCK_BAND_APOTHEM + 0.10,
+        my + 21.10,
+        my + 21.24,
+    );
+    oct_ring(
+        &mut stone,
+        cx,
+        cz,
+        CLOCK_BAND_APOTHEM - 0.02,
+        my + 21.24,
+        my + 21.36,
+    );
+    oct_lid(&mut stone, cx, cz, CLOCK_BAND_APOTHEM - 0.02, my + 21.36);
 
-    // Grey-green copper dome: a bell profile from the gallery roof up to a
-    // 0.36 m lantern drum, then the slim spike. The bell is eight-sided like the
-    // rest of the cenotaph, so the facets stay readable at plaza distance.
+    // Grey-green copper dome: a squat bell whose height is about 1.15x its
+    // radius, which is what the photo's silhouette measures. The old dome was
+    // 3.2 m tall on the same base and read as a helmet; shortening it is the
+    // "smaller dome" half of the crown correction.
     for (a0, a1, y0, y1) in [
-        (2.42f32, 2.34f32, 23.92f32, 24.42f32),
-        (2.34, 2.16, 24.42, 24.92),
-        (2.16, 1.84, 24.92, 25.36),
-        (1.84, 1.44, 25.36, 25.76),
-        (1.44, 0.98, 25.76, 26.10),
-        (0.98, 0.56, 26.10, 26.36),
-        (0.56, 0.30, 26.36, 26.54),
+        (2.02f32, 2.01f32, 21.36f32, 21.66f32),
+        (2.01, 1.97, 21.66, 21.94),
+        (1.97, 1.89, 21.94, 22.24),
+        (1.89, 1.77, 22.24, 22.56),
+        (1.77, 1.58, 22.56, 22.88),
+        (1.58, 1.32, 22.88, 23.18),
+        (1.32, 1.00, 23.18, 23.44),
+        (1.00, 0.62, 23.44, 23.60),
+        (0.62, 0.32, 23.60, 23.66),
     ] {
         oct_frustum(&mut dome, cx, cz, a0, a1, my + y0, my + y1);
     }
-    oct_lid(&mut dome, cx, cz, 0.30, my + 26.54);
-    // Lantern: an open drum with eight posts under a small copper eave.
-    oct_ring(&mut dome, cx, cz, 0.36, my + 26.54, my + 26.60);
+    oct_lid(&mut dome, cx, cz, 0.32, my + 23.66);
+    // Lantern: a short open drum with eight posts under a small copper eave. It
+    // stays narrower than the dome cap, so the crown tapers instead of ending
+    // on a wider hat.
+    oct_ring(&mut dome, cx, cz, 0.26, my + 23.66, my + 23.78);
     for k in 0..8 {
         let ang = k as f32 * FRAC_PI_4;
         let (sin, cos) = ang.sin_cos();
         yaw_box(
             &mut dome,
-            cx + cos * 0.30,
-            cz + sin * 0.30,
-            my + 26.60,
-            my + 26.92,
-            0.045,
-            0.045,
+            cx + cos * 0.20,
+            cz + sin * 0.20,
+            my + 23.78,
+            my + 24.14,
+            0.036,
+            0.036,
             ang,
         );
     }
-    oct_lid(&mut dome, cx, cz, 0.36, my + 26.92);
-    oct_ring(&mut dome, cx, cz, 0.42, my + 26.92, my + 26.98);
-    oct_lid(&mut dome, cx, cz, 0.42, my + 26.98);
+    oct_lid(&mut dome, cx, cz, 0.26, my + 24.14);
+    oct_ring(&mut dome, cx, cz, 0.34, my + 24.14, my + 24.26);
+    oct_lid(&mut dome, cx, cz, 0.34, my + 24.26);
 
     // Slim spike: a thin rod with a finial collar and a tapered tip that lands
     // exactly on MONUMENT_HEIGHT_M.
-    const ROD: f32 = 0.045;
+    const ROD: f32 = 0.040;
     axis_box(
         &mut spike,
-        Vec3::new(cx - ROD, my + 26.98, cz - ROD),
-        Vec3::new(cx + ROD, my + 27.40, cz + ROD),
+        Vec3::new(cx - ROD, my + 24.26, cz - ROD),
+        Vec3::new(cx + ROD, my + 27.30, cz + ROD),
     );
     for k in 0..8 {
         let ang = k as f32 * FRAC_PI_4;
         let (sin, cos) = ang.sin_cos();
         yaw_box(
             &mut spike,
-            cx + cos * 0.10,
-            cz + sin * 0.10,
-            my + 27.12,
-            my + 27.20,
-            0.02,
-            0.02,
+            cx + cos * 0.09,
+            cz + sin * 0.09,
+            my + 27.30,
+            my + 27.38,
+            0.018,
+            0.018,
             ang,
         );
     }
-    oct_frustum(&mut spike, cx, cz, 0.05, 0.012, my + 27.40, my + 27.50);
+    oct_frustum(&mut spike, cx, cz, 0.045, 0.012, my + 27.38, my + 27.50);
 
     // Vertical gilded inscription: one plaque per character of 人民解放纪念碑.
     for k in 0..7 {
@@ -2349,7 +2409,7 @@ pub fn monument_meshes() -> Vec<PropMesh> {
             "cq_monument_dome",
             0.46,
             0.72,
-            Vec3::new(0.94, 1.00, 0.94),
+            Vec3::new(1.10, 1.14, 1.08),
             false,
         ),
         // Slim spike and finial.
@@ -2558,39 +2618,6 @@ fn prop_sphere(out: &mut CpuMesh, centre: Vec3, r: f32, segments: usize, rings: 
             prop_quad(out, [p00, p01, p11, p10], normal);
         }
     }
-}
-
-/// Liang-Barsky segment clip against the plaza rectangle, in XZ.
-fn clip_xz(p0: Vec2, p1: Vec2, x0: f32, x1: f32, z0: f32, z1: f32) -> Option<(Vec2, Vec2)> {
-    let d = p1 - p0;
-    let mut t0 = 0.0f32;
-    let mut t1 = 1.0f32;
-    for (p, q) in [
-        (-d.x, p0.x - x0),
-        (d.x, x1 - p0.x),
-        (-d.y, p0.y - z0),
-        (d.y, z1 - p0.y),
-    ] {
-        if p.abs() < 1e-6 {
-            if q < 0.0 {
-                return None;
-            }
-        } else {
-            let r = q / p;
-            if p < 0.0 {
-                if r > t1 {
-                    return None;
-                }
-                t0 = t0.max(r);
-            } else {
-                if r < t0 {
-                    return None;
-                }
-                t1 = t1.min(r);
-            }
-        }
-    }
-    (t0 < t1).then(|| (p0 + d * t0, p0 + d * t1))
 }
 
 /// The deck the plaza props stand on (the 2 cm pavement lift included).
@@ -3176,15 +3203,384 @@ fn sunken_court(deck: f32) -> Vec<PropMesh> {
 }
 
 // ---------------------------------------------------------------------------
+// 石板铺装 — large stone-slab paving
+// ---------------------------------------------------------------------------
+
+/// Slab module: 2.2 m along the paving grid's `u` axis and 1.4 m along `v`,
+/// laid in a running bond 30 degrees off the slice axes so the courses follow
+/// the street cross instead of the map grid.
+pub const PAVING_SLAB_U_M: f32 = 2.20;
+/// Slab module width along the paving grid's `v` axis.
+pub const PAVING_SLAB_V_M: f32 = 1.40;
+/// Joint gap between slabs. The plaza deck plate is the joint bed, so the lines
+/// read as recessed shadows instead of a painted grid.
+pub const PAVING_JOINT_M: f32 = 0.045;
+/// Slab top above the plaza deck. The player still walks on the deck plate, so
+/// this is the lip of real stone rather than a second floor.
+const PAVING_LIFT_M: f32 = 0.018;
+/// Every fifth course is a darker granite band: the reference's broad diagonal
+/// inlay, kept subtle so it stays paving rather than a graphic.
+const PAVING_BAND_EVERY: i32 = 5;
+/// The outer 2.4 m of the square takes the darkest granite border course.
+const PAVING_BORDER_M: f32 = 2.4;
+
+/// Clips a convex XZ polygon against an axis-aligned rectangle.
+///
+/// Boundary slabs are cut by the plaza edge and the court opening, so the
+/// paving reads as a stone field laid into the deck instead of a floating
+/// rectangle that stops short of the kerb.
+fn clip_poly_xz(poly: &[Vec2], x0: f32, x1: f32, z0: f32, z1: f32) -> Option<Vec<Vec2>> {
+    let mut out = poly.to_vec();
+    for (axis, bound, keep_above) in [
+        (0u8, x0, true),
+        (0, x1, false),
+        (1, z0, true),
+        (1, z1, false),
+    ] {
+        if out.is_empty() {
+            return None;
+        }
+        let at = |p: Vec2| if axis == 0 { p.x } else { p.y };
+        let inside = |v: f32| {
+            if keep_above {
+                v >= bound - 1e-5
+            } else {
+                v <= bound + 1e-5
+            }
+        };
+        let mut next = Vec::with_capacity(out.len() + 2);
+        for i in 0..out.len() {
+            let a = out[i];
+            let b = out[(i + 1) % out.len()];
+            let (pa, pb) = (at(a), at(b));
+            if inside(pa) {
+                next.push(a);
+            }
+            if inside(pa) != inside(pb) {
+                let t = (bound - pa) / (pb - pa);
+                next.push(a + (b - a) * t);
+            }
+        }
+        out = next;
+    }
+    (out.len() >= 3).then_some(out)
+}
+
+/// Fan-triangulates a convex XZ polygon with an upward normal.
+fn push_poly_xz(out: &mut CpuMesh, poly: &[Vec2], y: f32) {
+    let base = out.verts.len() as u32;
+    for p in poly {
+        out.verts
+            .push(monument_vertex(Vec3::new(p.x, y, p.y), Vec3::Y));
+    }
+    for k in 1..poly.len() as u32 - 1 {
+        out.indices
+            .extend_from_slice(&[base, base + k, base + k + 1]);
+    }
+}
+
+/// Large stone-slab paving for the 解放碑 deck, in three granite tones.
+///
+/// The old plaza drew two families of 0.44 m diagonal strips on a flat deck,
+/// which read as painted tiles. This lays a real slab field: 2.2 x 1.4 m
+/// granite in a running bond, 45 mm open joints over the deck plate, a darker
+/// band every fifth course and a border course at the square edge. The sunken
+/// 国泰 court opening is skipped so no slab floats over the -6 m pit.
+pub fn paving_parts(ground: f32) -> Vec<PropMesh> {
+    let deck = ground + PAVING_LIFT_M;
+    let mut light = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut course = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut border = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let (x0, x1) = (
+        MONUMENT_X - PLAZA_SIZE_X_M * 0.5,
+        MONUMENT_X + PLAZA_SIZE_X_M * 0.5,
+    );
+    let (z0, z1) = (
+        MONUMENT_Z - PLAZA_SIZE_Z_M * 0.5,
+        MONUMENT_Z + PLAZA_SIZE_Z_M * 0.5,
+    );
+    // One slab inside the deck edge, so the paving lip never overhangs the kerb.
+    let inset = 0.60;
+    let (ix0, ix1, iz0, iz1) = (x0 + inset, x1 - inset, z0 + inset, z1 - inset);
+    let angle = STREET_CROSS_ROTATION_DEG.to_radians();
+    let u = Vec2::new(angle.cos(), angle.sin());
+    let v = Vec2::new(-angle.sin(), angle.cos());
+    let centre = Vec2::new(MONUMENT_X, MONUMENT_Z);
+    // The grid has to cover the plaza's footprint in its own rotated frame.
+    let half_u = (PLAZA_SIZE_X_M * u.x.abs() + PLAZA_SIZE_Z_M * u.y.abs()) * 0.5;
+    let half_v = (PLAZA_SIZE_X_M * v.x.abs() + PLAZA_SIZE_Z_M * v.y.abs()) * 0.5;
+    let nu = (half_u / PAVING_SLAB_U_M).ceil() as i32 + 1;
+    let nv = (half_v / PAVING_SLAB_V_M).ceil() as i32 + 1;
+    let hu = (PAVING_SLAB_U_M - PAVING_JOINT_M) * 0.5;
+    let hv = (PAVING_SLAB_V_M - PAVING_JOINT_M) * 0.5;
+    // A slab whose centre is this close to the court opening would overhang it.
+    let pit_clear = 1.5;
+    for iv in -nv..=nv {
+        // Running bond: every other course shifts half a slab along `u`.
+        let shift = if iv.rem_euclid(2) == 0 { 0.0 } else { hu };
+        for iu in -nu..=nu {
+            let c = centre
+                + u * (iu as f32 * PAVING_SLAB_U_M + shift)
+                + v * (iv as f32 * PAVING_SLAB_V_M);
+            if (PIT_X0 - pit_clear..=PIT_X1 + pit_clear).contains(&c.x)
+                && (PIT_Z0 - pit_clear..=PIT_Z1 + pit_clear).contains(&c.y)
+            {
+                continue;
+            }
+            // The monument's granite base covers its own footprint; no point
+            // laying slabs under it.
+            if c.distance(centre) < 4.4 {
+                continue;
+            }
+            let corners = [
+                c + u * -hu + v * -hv,
+                c + u * hu + v * -hv,
+                c + u * hu + v * hv,
+                c + u * -hu + v * hv,
+            ];
+            let Some(poly) = clip_poly_xz(&corners, ix0, ix1, iz0, iz1) else {
+                continue;
+            };
+            let on_border = c.x < ix0 + PAVING_BORDER_M
+                || c.x > ix1 - PAVING_BORDER_M
+                || c.y < iz0 + PAVING_BORDER_M
+                || c.y > iz1 - PAVING_BORDER_M;
+            let target = if on_border {
+                &mut border
+            } else if iv.rem_euclid(PAVING_BAND_EVERY) == 0 {
+                &mut course
+            } else {
+                &mut light
+            };
+            push_poly_xz(target, &poly, deck);
+        }
+    }
+    let mut out = Vec::new();
+    for (mut mesh, tint) in [
+        (light, Vec3::new(0.76, 0.76, 0.74)),
+        (course, Vec3::new(0.58, 0.58, 0.56)),
+        (border, Vec3::new(0.44, 0.44, 0.43)),
+    ] {
+        repair_winding(&mut mesh);
+        // The plain speckled granite, not the paving family: `cq_plaza_granite`
+        // carries its own 4 x 4 baked tile grid, which at any UV scale draws a
+        // second, finer joint pattern across these slabs.
+        reproject_uvs(&mut mesh, 1.6);
+        out.push(
+            PropMesh::textured(mesh, "cq_monument_granite", 0.62, 0.0, tint, false).no_shadow(),
+        );
+    }
+    out
+}
+
+// ---------------------------------------------------------------------------
+// 街灯 — multi-bell chandelier street lamps
+// ---------------------------------------------------------------------------
+
+/// Overall lamp height above the deck: the finial tip clears the player's head
+/// by two and a half body lengths, matching the photo's posts.
+pub const LAMP_HEIGHT_M: f32 = 4.55;
+/// Bell shades per post: four on the curved arms plus the crown bell.
+pub const LAMP_BELLS_PER_POST: usize = 5;
+/// Lamps on the ring around the monument, and the ring radius in metres.
+pub const LAMP_COUNT: usize = 8;
+pub const LAMP_RING_R_M: f32 = 27.0;
+/// Radius of the four-arm chandelier ring at the arm tips.
+const LAMP_ARM_REACH_M: f32 = 0.92;
+
+/// Square-section bar from `a` to `b` whose faces look along `out_dir`.
+///
+/// Six of these chained together read as the photo's curved wrought-iron arm
+/// without needing a spline: the segment length is short enough that the joint
+/// is hidden at plaza distance.
+fn prop_bar(out: &mut CpuMesh, a: Vec3, b: Vec3, radius: f32, out_dir: Vec3) {
+    let axis = (b - a).normalize_or_zero();
+    if axis.length_squared() < 0.5 {
+        return;
+    }
+    let side = axis.cross(out_dir).normalize_or_zero() * radius;
+    let up = side.cross(axis).normalize_or_zero() * radius;
+    if side.length_squared() < 1e-6 || up.length_squared() < 1e-6 {
+        return;
+    }
+    prop_quad(
+        out,
+        [a - side - up, b - side - up, b + side - up, a + side - up],
+        -up,
+    );
+    prop_quad(
+        out,
+        [a - side + up, b - side + up, b + side + up, a + side + up],
+        up,
+    );
+    prop_quad(
+        out,
+        [a - side - up, b - side - up, b - side + up, a - side + up],
+        -side,
+    );
+    prop_quad(
+        out,
+        [a + side - up, b + side - up, b + side + up, a + side + up],
+        side,
+    );
+}
+
+/// One chandelier lamp: granite plinth, dark cast-iron post, four curved arms
+/// and five bell-shaped shades (four on the arms, one at the crown).
+fn push_lamp(
+    stone: &mut CpuMesh,
+    iron: &mut CpuMesh,
+    bells: &mut CpuMesh,
+    x: f32,
+    z: f32,
+    base: f32,
+) {
+    use std::f32::consts::{FRAC_PI_4, TAU};
+    // Granite plinth: two shallow steps so the post reads as street furniture
+    // anchored in the paving rather than a pole sunk into it.
+    oct_ring(stone, x, z, 0.38, base, base + 0.16);
+    oct_ring(stone, x, z, 0.31, base + 0.16, base + 0.42);
+    // Cast-iron pedestal, collar and slim octagonal post.
+    oct_frustum(iron, x, z, 0.22, 0.15, base + 0.42, base + 1.02);
+    oct_ring(iron, x, z, 0.155, base + 1.02, base + 1.10);
+    oct_ring(iron, x, z, 0.095, base + 1.10, base + 3.42);
+    oct_ring(iron, x, z, 0.135, base + 3.42, base + 3.52);
+    oct_ring(iron, x, z, 0.16, base + 3.52, base + 3.66);
+    // Four arms out of the hub, curving up to the ring the bells hang from.
+    for arm in 0..4 {
+        let ang = TAU * arm as f32 / 4.0 + FRAC_PI_4 * 0.5;
+        let (sin, cos) = ang.sin_cos();
+        let radial = Vec3::new(cos, 0.0, sin);
+        let mut prev = Vec3::new(x, base + 3.58, z) + radial * 0.08;
+        for step in 1..=6 {
+            let t = step as f32 / 6.0;
+            let r = 0.08 + (LAMP_ARM_REACH_M - 0.08) * t;
+            let y = base + 3.58 + 0.44 * t * t;
+            let next = Vec3::new(x, y, z) + radial * r;
+            prop_bar(iron, prev, next, 0.034, radial);
+            prev = next;
+        }
+        // Hanger from the arm tip down to the bell throat.
+        let tip = Vec3::new(x, base + 4.02, z) + radial * LAMP_ARM_REACH_M;
+        prop_bar(
+            iron,
+            tip,
+            Vec3::new(x, base + 3.92, z) + radial * LAMP_ARM_REACH_M,
+            0.026,
+            radial,
+        );
+        // Bell shade: narrow throat under the hanger, flaring to the open mouth.
+        // The photo's bells are tall cones (0.54 m over a 0.54 m mouth), not the
+        // squat globes they replaced.
+        let (bx, bz) = (x + cos * LAMP_ARM_REACH_M, z + sin * LAMP_ARM_REACH_M);
+        for (a0, a1, y0, y1) in [
+            (0.11f32, 0.14f32, 3.92f32, 3.80f32),
+            (0.14, 0.18, 3.80, 3.66),
+            (0.18, 0.22, 3.66, 3.52),
+            (0.22, 0.25, 3.52, 3.40),
+            (0.25, 0.27, 3.40, 3.34),
+        ] {
+            oct_frustum(bells, bx, bz, a0, a1, base + y0, base + y1);
+        }
+        // The mouth is a lit lens, so the shade reads hollow without a second
+        // inner shell.
+        prop_disc(bells, bx, bz, 0.27, base + 3.34, 8, false);
+    }
+    // Crown bell above the hub, then the finial that tops out at LAMP_HEIGHT_M.
+    oct_ring(iron, x, z, 0.085, base + 3.66, base + 3.90);
+    for (a0, a1, y0, y1) in [
+        (0.30f32, 0.23f32, 3.90f32, 4.08f32),
+        (0.23, 0.17, 4.08, 4.20),
+        (0.17, 0.12, 4.20, 4.30),
+    ] {
+        oct_frustum(bells, x, z, a0, a1, base + y0, base + y1);
+    }
+    prop_disc(bells, x, z, 0.30, base + 3.90, 8, false);
+    oct_ring(iron, x, z, 0.030, base + 4.30, base + 4.44);
+    oct_frustum(iron, x, z, 0.05, 0.012, base + 4.44, base + LAMP_HEIGHT_M);
+}
+
+/// The chandelier lamp ring: one draw per surface family.
+///
+/// Dark cast iron carries the post, arms and hangers; the bells are lantern
+/// glass; the plinth is the plaza granite, so a burst resolves through the same
+/// material-keyed demolition policies as the rest of the square.
+pub fn street_parts(ground: f32) -> Vec<PropMesh> {
+    use std::f32::consts::TAU;
+    let mut stone = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut iron = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut bells = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    for k in 0..LAMP_COUNT {
+        let a = TAU * k as f32 / LAMP_COUNT as f32 + TAU / 16.0;
+        push_lamp(
+            &mut stone,
+            &mut iron,
+            &mut bells,
+            MONUMENT_X + a.cos() * LAMP_RING_R_M,
+            MONUMENT_Z + a.sin() * LAMP_RING_R_M,
+            ground,
+        );
+    }
+    let mut out = Vec::new();
+    for (mut mesh, tile, rough, metallic, tint, family) in [
+        (
+            iron,
+            0.8f32,
+            0.40f32,
+            0.82f32,
+            Vec3::new(0.30, 0.31, 0.32),
+            "cq_painted_metal",
+        ),
+        (
+            bells,
+            0.5,
+            0.26,
+            0.0,
+            Vec3::new(1.95, 1.58, 1.10),
+            "cq_lamp_enamel",
+        ),
+        (
+            stone,
+            1.2,
+            0.80,
+            0.0,
+            Vec3::new(0.52, 0.51, 0.49),
+            "cq_plaza_granite",
+        ),
+    ] {
+        repair_winding(&mut mesh);
+        reproject_uvs(&mut mesh, tile);
+        out.push(PropMesh::textured(
+            mesh, family, rough, metallic, tint, false,
+        ));
+    }
+    out
+}
+
+// ---------------------------------------------------------------------------
 // 解放碑 plaza build-out: paving, ring, planting, LEDs, trees and lamps
 // ---------------------------------------------------------------------------
 fn plaza_props(ground: f32) -> Vec<PropMesh> {
     use std::f32::consts::TAU;
     let deck = ground;
-    let mut bands = CpuMesh {
-        verts: Vec::new(),
-        indices: Vec::new(),
-    };
     let mut perimeter = CpuMesh {
         verts: Vec::new(),
         indices: Vec::new(),
@@ -3209,14 +3605,6 @@ fn plaza_props(ground: f32) -> Vec<PropMesh> {
         verts: Vec::new(),
         indices: Vec::new(),
     };
-    let mut lamp_metal = CpuMesh {
-        verts: Vec::new(),
-        indices: Vec::new(),
-    };
-    let mut globes = CpuMesh {
-        verts: Vec::new(),
-        indices: Vec::new(),
-    };
     // Decorative anodized metal columns (no emissive channel): the blue elements
     // flanking the monument in the old build were light props, the reference has
     // real columns.
@@ -3233,50 +3621,20 @@ fn plaza_props(ground: f32) -> Vec<PropMesh> {
         indices: Vec::new(),
     };
 
-    let (px0, px1) = (
-        MONUMENT_X - PLAZA_SIZE_X_M * 0.5,
-        MONUMENT_X + PLAZA_SIZE_X_M * 0.5,
-    );
-    let (pz0, pz1) = (
-        MONUMENT_Z - PLAZA_SIZE_Z_M * 0.5,
-        MONUMENT_Z + PLAZA_SIZE_Z_M * 0.5,
-    );
+    // Large stone-slab paving, built in its own function so the plaza proper
+    // stays a composition of bands, planting and street furniture.
+    let mut paving = paving_parts(deck);
 
-    // Diagonal paving grid, 30 degrees off the slice axes like the street cross.
-    for angle in [
-        STREET_CROSS_ROTATION_DEG.to_radians(),
-        (90.0 + STREET_CROSS_ROTATION_DEG).to_radians(),
-    ] {
-        let dir = Vec2::new(angle.cos(), angle.sin());
-        let nrm = Vec2::new(-angle.sin(), angle.cos());
-        let centre = Vec2::new(MONUMENT_X, MONUMENT_Z);
-        for i in -9..=9 {
-            let base = centre + nrm * (i as f32 * 8.5);
-            let p0 = base - dir * 90.0;
-            let p1 = base + dir * 90.0;
-            let Some((a, b)) = clip_xz(p0, p1, px0 + 1.0, px1 - 1.0, pz0 + 1.0, pz1 - 1.0) else {
-                continue;
-            };
-            let h = 0.22;
-            let y = deck + 0.006;
-            let corners = [
-                Vec3::new(a.x - nrm.x * h, y, a.y - nrm.y * h),
-                Vec3::new(b.x - nrm.x * h, y, b.y - nrm.y * h),
-                Vec3::new(b.x + nrm.x * h, y, b.y + nrm.y * h),
-                Vec3::new(a.x + nrm.x * h, y, a.y + nrm.y * h),
-            ];
-            prop_quad(&mut bands, corners, Vec3::Y);
-        }
-    }
-
-    // Terracotta ring around the monument, outside the planted band.
+    // Terracotta ring around the monument, outside the planted band. It sits
+    // 8 mm proud of the paving slabs so the inlay stays visible instead of
+    // disappearing under the new stone field.
     prop_annulus(
         &mut ring,
         MONUMENT_X,
         MONUMENT_Z,
         17.2,
         23.6,
-        deck + 0.012,
+        deck + PAVING_LIFT_M + 0.008,
         72,
         true,
     );
@@ -3377,55 +3735,10 @@ fn plaza_props(ground: f32) -> Vec<PropMesh> {
         prop_sphere(&mut foliage, Vec3::new(x, deck + 6.0, z), 1.25, 8, 5);
     }
 
-    // White lamp clusters: eight poles on the 27 m ring, five globes each.
-    for k in 0..8 {
-        let a = TAU * k as f32 / 8.0 + TAU / 16.0;
-        let x = MONUMENT_X + a.cos() * 27.0;
-        let z = MONUMENT_Z + a.sin() * 27.0;
-        prop_wall_arc(
-            &mut lamp_metal,
-            x,
-            z,
-            0.11,
-            0.0,
-            TAU,
-            deck,
-            deck + 4.6,
-            8,
-            false,
-        );
-        prop_sphere(&mut globes, Vec3::new(x, deck + 5.0, z), 0.42, 8, 5);
-        for arm in 0..4 {
-            let b = TAU * arm as f32 / 4.0;
-            let gx = x + b.cos() * 0.85;
-            let gz = z + b.sin() * 0.85;
-            // Radial arm from the pole to the globe ring.
-            yaw_box(
-                &mut lamp_metal,
-                x + b.cos() * 0.45,
-                z + b.sin() * 0.45,
-                deck + 4.17,
-                deck + 4.25,
-                0.04,
-                0.42,
-                b,
-            );
-            // Curved hanger from the arm down to the globe.
-            prop_wall_arc(
-                &mut lamp_metal,
-                gx,
-                gz,
-                0.035,
-                0.0,
-                TAU,
-                deck + 4.25,
-                deck + 4.46,
-                6,
-                false,
-            );
-            prop_sphere(&mut globes, Vec3::new(gx, deck + 4.34, gz), 0.31, 8, 5);
-        }
-    }
+    // Street furniture and paving are built by their own functions: the
+    // chandelier lamps replaced the old five-globe clusters, and the slab
+    // paving replaced the flat diagonal band grid.
+    let mut street = street_parts(deck);
 
     // Decorative metal columns along the podium frontages that frame the square.
     // The old build put cyan LED media walls here; in the reference these are
@@ -3473,44 +3786,32 @@ fn plaza_props(ground: f32) -> Vec<PropMesh> {
     );
 
     for part in [
-        &mut bands,
         &mut perimeter,
         &mut ring,
         &mut planter_stone,
         &mut hedge,
         &mut bark,
         &mut foliage,
-        &mut lamp_metal,
-        &mut globes,
         &mut columns,
         &mut led_amber,
         &mut led_red,
     ] {
         repair_winding(part);
     }
-    reproject_uvs(&mut bands, 3.2);
     reproject_uvs(&mut perimeter, 3.2);
     reproject_uvs(&mut ring, 6.0);
     reproject_uvs(&mut planter_stone, 2.0);
     reproject_uvs(&mut hedge, 1.5);
     reproject_uvs(&mut bark, 1.2);
     reproject_uvs(&mut foliage, 1.8);
-    reproject_uvs(&mut lamp_metal, 1.0);
-    reproject_uvs(&mut globes, 1.0);
     reproject_uvs(&mut columns, 1.4);
     reproject_uvs(&mut led_amber, 8.0);
     reproject_uvs(&mut led_red, 8.0);
 
-    vec![
-        PropMesh::textured(
-            bands,
-            "cq_plaza_granite",
-            0.74,
-            0.0,
-            Vec3::new(0.42, 0.44, 0.42),
-            false,
-        )
-        .no_shadow(),
+    let mut props = Vec::new();
+    props.append(&mut paving);
+    props.append(&mut street);
+    props.extend([
         PropMesh::textured(
             perimeter,
             "cq_plaza_granite",
@@ -3557,23 +3858,6 @@ fn plaza_props(ground: f32) -> Vec<PropMesh> {
             Vec3::splat(0.95),
             false,
         ),
-        PropMesh::textured(
-            lamp_metal,
-            "cq_apple_metal",
-            0.34,
-            0.85,
-            Vec3::splat(0.95),
-            false,
-        ),
-        // Night reference: the globe clusters are the brightest small source.
-        PropMesh::textured(
-            globes,
-            "cq_lamp_enamel",
-            0.34,
-            0.0,
-            Vec3::splat(2.35),
-            false,
-        ),
         // Decorative anodized metal columns: metallic, mid roughness, and a tint
         // at 1.0 so `pbr.wgsl` never adds an emissive term.
         PropMesh::textured(columns, "cq_metal_column", 0.38, 0.85, Vec3::ONE, false),
@@ -3593,7 +3877,8 @@ fn plaza_props(ground: f32) -> Vec<PropMesh> {
             Vec3::new(3.05, 1.65, 1.55),
             false,
         ),
-    ]
+    ]);
+    props
 }
 
 /// Decorative anodized metal column of the plaza colonnades: height and radius
@@ -5814,8 +6099,7 @@ mod tests {
         );
         assert!(
             landmark_props().iter().any(|prop| {
-                prop.texture == Some("cq_apple_glass")
-                    && !prop.mesh.indices.is_empty()
+                prop.texture == Some("cq_apple_glass") && !prop.mesh.indices.is_empty()
             }),
             "the Apple Store glass shell has no mesh collider source"
         );
@@ -5871,12 +6155,41 @@ mod tests {
                 .unwrap_or_else(|| panic!("no {family} prop"))
         };
 
-        // Dark paving grid: two diagonal directions, 19 lines each.
-        let bands = &by_texture("cq_plaza_granite").mesh;
+        // Stone-slab paving: 2.2 x 1.4 m granite in a running bond, open joints
+        // over the deck plate, a darker course every fifth row and a border.
+        let paving = paving_parts(deck);
+        assert_eq!(
+            paving.len(),
+            3,
+            "light / dark course / border granite tones"
+        );
+        let slab_verts: usize = paving.iter().map(|p| p.mesh.verts.len()).sum();
         assert!(
-            bands.verts.len() >= 2 * 2 * 4 * 8,
-            "paving grid has only {} vertices",
-            bands.verts.len()
+            slab_verts >= 2_000 * 4,
+            "the plaza only carries {slab_verts} slab vertices"
+        );
+        for part in &paving {
+            assert!(
+                part.mesh
+                    .verts
+                    .iter()
+                    .all(|v| (v.pos[1] - (deck + 0.018)).abs() < 1e-3),
+                "{:?} paving does not sit on the deck",
+                part.texture
+            );
+            assert!(!part.cast_shadow, "flat paving shadows the plaza");
+            // No slab may float over the sunken 国泰 court.
+            assert!(
+                !part.mesh.verts.iter().any(|v| {
+                    (PIT_X0..=PIT_X1).contains(&v.pos[0]) && (PIT_Z0..=PIT_Z1).contains(&v.pos[2])
+                }),
+                "a paving slab overhangs the court opening"
+            );
+        }
+        let tones: Vec<f32> = paving.iter().map(|p| p.tint.x).collect();
+        assert!(
+            tones[0] > tones[1] && tones[1] > tones[2],
+            "paving tones {tones:?} are not ordered light -> dark"
         );
 
         // Terracotta ring around the monument.
@@ -5900,14 +6213,70 @@ mod tests {
             .fold(f32::NEG_INFINITY, f32::max);
         assert!((top - (deck + 0.44)).abs() < 0.02);
 
-        // Trees and lamp globes exist and are emissive at night.
+        // Trees, and the chandelier lamps that replaced the old globe clusters:
+        // a dark cast-iron post, a granite plinth and five bell shades each.
         let bark = &by_texture("cq_tree_bark").mesh;
         assert!(bark.verts.len() > 16 * 8 * 4, "too few trees");
-        let globes = props
+        let lamps = street_parts(deck);
+        assert_eq!(lamps.len(), 3, "iron / bell glass / granite plinth");
+        let iron = lamps
+            .iter()
+            .find(|p| p.texture == Some("cq_painted_metal"))
+            .expect("no lamp post");
+        let bells = lamps
             .iter()
             .find(|p| p.texture == Some("cq_lamp_enamel"))
-            .expect("no lamp globes");
-        assert!(globes.tint.max_element() > 2.0, "lamp globes do not glow");
+            .expect("no lamp shades");
+        let plinths = lamps
+            .iter()
+            .find(|p| p.texture == Some("cq_plaza_granite"))
+            .expect("no lamp plinth");
+        // Dark painted metal, not a light prop.
+        assert!(iron.tint.max_element() < 1.0, "the lamp post emits");
+        assert_eq!(iron.metallic, 0.82);
+        // The bell glass is the only lit surface on the post, warm at dusk.
+        assert!(
+            bells.tint.max_element() > 1.4,
+            "the lamp shades do not glow"
+        );
+        assert!(bells.tint.x > bells.tint.z, "the lamp shades are not warm");
+        // Five bells per post over eight posts: four bell frusta plus the mouth
+        // lens and the crown bell, all eight-sided.
+        let bells_per_post = LAMP_BELLS_PER_POST;
+        assert!(
+            bells.mesh.indices.len() >= LAMP_COUNT * bells_per_post * 8 * 3 * 2,
+            "only {} bell triangles for {} posts",
+            bells.mesh.indices.len() / 3,
+            LAMP_COUNT
+        );
+        let lamp_top = iron
+            .mesh
+            .verts
+            .iter()
+            .map(|v| v.pos[1])
+            .fold(f32::NEG_INFINITY, f32::max);
+        assert!(
+            (lamp_top - (deck + LAMP_HEIGHT_M)).abs() < 0.02,
+            "the lamp finial reaches {:.2} m, not {:.2} m",
+            lamp_top - deck,
+            LAMP_HEIGHT_M
+        );
+        // Bells hang above the player's head (1.7 m eye height), not at knee.
+        let bell_mouth = bells
+            .mesh
+            .verts
+            .iter()
+            .map(|v| v.pos[1])
+            .fold(f32::INFINITY, f32::min);
+        assert!(
+            bell_mouth - deck > 3.0,
+            "the bell mouths hang at {:.2} m",
+            bell_mouth - deck
+        );
+        assert!(
+            !plinths.mesh.verts.is_empty(),
+            "the lamp has no granite plinth"
+        );
 
         // Two LED media families plus the gold shopfront band stay lit; the blue
         // elements flanking the monument are metal columns now, so no `cq_led_*`
@@ -6026,7 +6395,7 @@ mod tests {
         assert!(PIT_STAIR_Z0 > PIT_Z0 && PIT_STAIR_Z1 < PIT_Z1);
     }
 
-    /// The paving carries the darker 1.2 m border and the diagonal grid, and the
+    /// The paving carries the darker border course and the slab field, and the
     /// granite family has a real albedo/normal/rough pack (no flat colour).
     #[test]
     fn paving_has_a_border_grid_and_a_pbr_family() {
