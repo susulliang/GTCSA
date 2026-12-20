@@ -371,6 +371,8 @@ pub struct FlatStats {
     pub overlay_vertices: usize,
     /// Overlay draw calls (0 or 1).
     pub overlay_draws: usize,
+    /// Triangles summed over every issued batch and its instances.
+    pub tris: usize,
 }
 
 struct FlatMaterialGpu {
@@ -778,6 +780,14 @@ impl FlatRenderer {
             .expect("flat depth attachment created above");
         let batches = self.batches.len();
         let overlay_vertices = self.line_scratch.len();
+        let tris: usize = self
+            .batches
+            .iter()
+            .map(|batch| {
+                (scene.meshes[batch.mesh_id].index_count as usize / 3)
+                    * batch.instance_count as usize
+            })
+            .sum();
         {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("flat_editor_pass"),
@@ -845,6 +855,7 @@ impl FlatRenderer {
             batches,
             overlay_vertices,
             overlay_draws: usize::from(overlay_vertices > 0),
+            tris,
         }
     }
 }

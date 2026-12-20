@@ -8231,6 +8231,16 @@ impl GameApp {
                         .map_or(0, |pool| pool.vehicles().len()),
                     self.vehicles.actors.len(),
                 );
+                // Per-frame cost evidence for the performance pass: LOD-resolved
+                // triangles, instanced draw calls and the CPU draw-list build time.
+                println!(
+                    "[capture-perf] frame_tris={} shadow_tris={} draw_batches={} shadow_batches={} cull_ms={:.3}",
+                    renderer.stats.frame_tris,
+                    renderer.stats.shadow_tris,
+                    renderer.stats.draw_batches,
+                    renderer.stats.shadow_batches,
+                    renderer.stats.cull_ms,
+                );
                 println!(
                     "[capture-budget] hero_draws={hero_draws} city_draws={city_draws} fleet_traffic_draws={vehicle_draws} world_draws={} visible_draws={}",
                     renderer.stats.world_draws, renderer.stats.visible_draws

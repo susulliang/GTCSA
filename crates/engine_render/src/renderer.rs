@@ -223,6 +223,17 @@ pub struct FrameStats {
     pub visible_draws: usize,
     pub shadow_draws: usize,
     pub viewmodel_draws: usize,
+    /// Triangles submitted by the visible world draws, after LOD/HLOD resolve.
+    pub frame_tris: usize,
+    /// Triangles submitted across every active shadow cascade.
+    pub shadow_tris: usize,
+    /// Instanced world batches actually issued (`draw_indexed` calls).
+    pub draw_batches: usize,
+    /// Instanced shadow batches issued across every cascade.
+    pub shadow_batches: usize,
+    /// CPU time spent building this frame's draw list: visibility, LOD resolve,
+    /// sort, instance fill and batch grouping. Excludes GPU work.
+    pub cull_ms: f32,
 }
 
 pub struct Renderer {
@@ -1412,6 +1423,11 @@ impl Renderer {
             visible_draws: stats.world_draws,
             shadow_draws: 0,
             viewmodel_draws: 0,
+            frame_tris: stats.tris,
+            shadow_tris: 0,
+            draw_batches: stats.batches,
+            shadow_batches: 0,
+            cull_ms: 0.0,
         };
         // Editor HUD (v0.2.4 E): the inspector, snap/save state and command help
         // are ordinary 2D HUD vertices, drawn in their own load pass after the
@@ -1513,6 +1529,9 @@ impl Renderer {
         for cvec in &mut self.cascade_draw_indices {
             cvec.clear();
         }
+        let cull_start = std::time::Instant::now();
+        let mut frame_tris = 0usize;
+        let mut shadow_tris = 0usize;
 
         for (di, cmd) in world_draws.iter().enumerate() {
             let Some(mesh) = self.meshes.get(cmd.mesh_id) else {
@@ -1558,6 +1577,7 @@ impl Renderer {
                 double_sided: resolved.double_sided,
                 alpha: self.materials[cmd.material_id].alpha_blend,
             });
+            frame_tris += resolved.index_count as usize / 3;
             if cmd.cast_shadow && wr >= 0.16 {
                 for (ci, cf) in csm_frustums.iter().enumerate().take(active_cascades) {
                     if !culling::casts_shadow_in_cascade(&cull, cf, wc, wr) {
@@ -1567,6 +1587,7 @@ impl Renderer {
                         continue;
                     }
                     self.cascade_draw_indices[ci].push((di, cull.mesh_id));
+                    shadow_tris += resolved.index_count as usize / 3;
                 }
             }
         }
@@ -1856,6 +1877,9 @@ impl Renderer {
         // draws, one decode worker feeds the queue, at most two uploads per frame.
         self.residency
             .observe_draws(cam.pos, world_draws, &self.meshes);
+        // Timed after residency observation so `cull_ms` covers only the draw-list
+        // build (visibility, LOD resolve, sort, instances, batch grouping).
+        let cull_ms = cull_start.elapsed().as_secs_f32() * 1000.0;
         self.residency.update(
             &self.ctx.device,
             &self.ctx.queue,
@@ -1868,6 +1892,11 @@ impl Renderer {
             visible_draws: visible_world_count + viewmodel_draws.len(),
             shadow_draws: total_shadow_draws,
             viewmodel_draws: viewmodel_draws.len(),
+            frame_tris,
+            shadow_tris,
+            draw_batches: self.draw_batches.len(),
+            shadow_batches: self.shadow_batches.len(),
+            cull_ms,
         };
 
         let (w, h) = self.ctx.size;
