@@ -688,9 +688,12 @@ mod tests {
         let mut menu = SplashMenu::new();
         let mut settings = SettingsValues::default();
 
+        // The MAP row is a launch row ("START LOADS IT"): its digit starts the
+        // currently selected single-player mode, which then boots the chosen
+        // city through the `--map` relaunch path.
         assert_eq!(
             menu.handle(MenuNav::Digit(2), &mut settings),
-            MenuAction::None
+            MenuAction::StartSinglePlayer(GameMode::BombDefusal)
         );
         assert_eq!(menu.selected_item(), SplashItem::Map);
 
