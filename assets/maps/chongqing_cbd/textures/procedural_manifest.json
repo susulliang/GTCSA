@@ -323,20 +323,20 @@
       "note": "generated from fixed seeds; no external imagery",
       "files": {
         "albedo.jpg": {
-          "bytes": 19298,
-          "sha256": "b6926dbb4590c5659b7ad850bfa8e52bcb0be5a8e6b604652053890587d807a9"
+          "bytes": 24422,
+          "sha256": "1312c5d60bcc65204bae25284d32df0b4db77f04e70d90ccba85e729a86ee66f"
         },
         "albedo_low.jpg": {
-          "bytes": 3196,
-          "sha256": "41ab55246f91058a371833a738388f33f4bd9defbd7f968ba40c8cda3502cf8b"
+          "bytes": 5999,
+          "sha256": "1eb718f5dd524a8f60f88eb68e45d6a2de1ef3c5b67b57d2bd77eb1252e1b1e4"
         },
         "normal.jpg": {
-          "bytes": 44634,
-          "sha256": "45484fd3590d7d2f16724102b3aad5357a5283d1707551358fbd2c1523fe1587"
+          "bytes": 61527,
+          "sha256": "c1e35f70420dac0314fc534121e45f4567da403a7dfeb6d1ac06e9fbf9ad6260"
         },
         "normal_low.jpg": {
-          "bytes": 8938,
-          "sha256": "c53b2488758b5ab9bfc1262bde9bcf7ea237e24ad45a82e2ab68362b92cb91ff"
+          "bytes": 13465,
+          "sha256": "29cf00b5b1710b43549758d2f541ffa72fe8c85ff4f58218556e0cd846d44d4e"
         },
         "rough.jpg": {
           "bytes": 17151,
@@ -345,6 +345,40 @@
         "rough_low.jpg": {
           "bytes": 2683,
           "sha256": "3778afb99cc7e48bfbac0e455efcffefe19d2d6d463d480f722fe2e1661918f7"
+        }
+      }
+    },
+    {
+      "id": "cq_tree_foliage_broad",
+      "source": "procedural",
+      "generator": "tools/make_cq_proc_textures.py",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "note": "generated from fixed seeds; no external imagery",
+      "files": {
+        "albedo.jpg": {
+          "bytes": 24898,
+          "sha256": "16bb5d65659f2ea8a13d911fab34e449a246450e082d766dca4f95174c5900eb"
+        },
+        "albedo_low.jpg": {
+          "bytes": 6449,
+          "sha256": "ba948d820f442d0076a2d8f73c81fbfbdd976788d19c73e3bd36334456050e98"
+        },
+        "normal.jpg": {
+          "bytes": 55354,
+          "sha256": "fd270bd1dd00b831b8e76f21bc505446f24256b47cc782aee3ff6a8d74723fe7"
+        },
+        "normal_low.jpg": {
+          "bytes": 12645,
+          "sha256": "cb15e2c5ffd9442e4dca712551883691b41efce57f31716dfac37c0eb7243bec"
+        },
+        "rough.jpg": {
+          "bytes": 17150,
+          "sha256": "1ffa0ff138f61b6fffecae2f0ce2ffb4c290017d7c618763336dc6f4e3752e73"
+        },
+        "rough_low.jpg": {
+          "bytes": 2660,
+          "sha256": "a624b25d4bf47a50a2eb8aeed1f6242042310bab70ae6df3987d33e9bafb8eb2"
         }
       }
     },
@@ -379,6 +413,40 @@
         "rough_low.jpg": {
           "bytes": 2814,
           "sha256": "1302f6b040bddc1ba728dcc12f1e7a84541f5c96b28436c1ed8b4e3f2b6e7475"
+        }
+      }
+    },
+    {
+      "id": "cq_planter_stone",
+      "source": "procedural",
+      "generator": "tools/make_cq_proc_textures.py",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "note": "generated from fixed seeds; no external imagery",
+      "files": {
+        "albedo.jpg": {
+          "bytes": 21748,
+          "sha256": "27abd463bdb390a76b3056c8fb02f27eb595e758802571eae082c8b209578e35"
+        },
+        "albedo_low.jpg": {
+          "bytes": 3347,
+          "sha256": "b0ed5edf475904ada897f4df34e406fb863db740f4dc7794b00c2b67a32eadbb"
+        },
+        "normal.jpg": {
+          "bytes": 44207,
+          "sha256": "29060912c7dd5bedf03c1627bec64cdd1849a3f3018d47f1d1cfcb786841653e"
+        },
+        "normal_low.jpg": {
+          "bytes": 7921,
+          "sha256": "cb969169db5e79f67114fab64a9d55f4ac76275d43b6cbedd1f937b0a9d8ff2a"
+        },
+        "rough.jpg": {
+          "bytes": 17749,
+          "sha256": "18a314df9a86b0b59a410fb675ba28beb071b584e09318423cbfae977b6fc940"
+        },
+        "rough_low.jpg": {
+          "bytes": 2837,
+          "sha256": "ae47428f44e40703104878cde80c94ce9b76f638969123928ef3f03a5796097e"
         }
       }
     },

@@ -19,6 +19,7 @@
 pub mod archetypes;
 pub mod cbd_demolition;
 pub mod district_plan;
+pub mod foliage_cq;
 pub mod frontage;
 pub mod geography;
 pub mod geography_cq;

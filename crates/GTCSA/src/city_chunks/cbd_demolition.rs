@@ -204,6 +204,15 @@ pub fn for_prop_texture(family: &str) -> Option<CbdDemolition> {
             0.72,
             48.0,
         )),
+        // v0.2.8 cast-stone tree planters: smaller, thinner walls than the
+        // paving, so a short burst opens a planter and spills its soil.
+        "cq_planter_stone" => Some(tuned(
+            "planter_stone",
+            MaterialKind::Stone,
+            SurfaceDamageStyle::ChipAndBreach,
+            0.58,
+            30.0,
+        )),
         "cq_monument_stone" => Some(tuned(
             "monument_stone",
             MaterialKind::Stone,
@@ -299,6 +308,15 @@ pub fn for_prop_texture(family: &str) -> Option<CbdDemolition> {
             0.42,
             18.0,
         )),
+        // The 法桐 canopy uses the broader-leaf family; same organic carve,
+        // slightly softer so one burst tears a readable hole.
+        "cq_tree_foliage_broad" => Some(tuned(
+            "tree_foliage_broad",
+            MaterialKind::Wood,
+            SurfaceDamageStyle::Organic,
+            0.40,
+            16.0,
+        )),
         _ => None,
     }
 }
@@ -319,6 +337,89 @@ mod tests {
                 "facade family {family} has no demolition policy"
             );
         }
+    }
+
+    #[test]
+    fn v028_foliage_hard_props_are_live() {
+        use crate::city_chunks::foliage_cq;
+
+        // The cast-stone planter is a hard prop: stone spall, not a decal.
+        let planter = for_prop_texture("cq_planter_stone").expect("planter stone");
+        assert_eq!(planter.label, "planter_stone");
+        assert_eq!(planter.profile.props.kind, MaterialKind::Stone);
+        assert!(planter.profile.props.destructible);
+        assert!(
+            planter.profile.breach_threshold > 12.5,
+            "a planter must not open on one rifle round"
+        );
+        // The broadleaf canopy joins the same organic carve path as the other
+        // species; foliage stays a soft target, never a structural shell.
+        let broad = for_prop_texture("cq_tree_foliage_broad").expect("broadleaf canopy");
+        assert_eq!(broad.profile.props.kind, MaterialKind::Wood);
+        assert_eq!(broad.profile.props.style, SurfaceDamageStyle::Organic);
+
+        // Every family the foliage pass emits resolves through the registry.
+        for prop in foliage_cq::plaza_foliage(foliage_cq::plaza_deck()) {
+            let family = prop.texture.expect("foliage prop has no texture family");
+            assert!(
+                for_prop_texture(family).is_some(),
+                "{family} is drawn by the foliage pass but not live-destructible"
+            );
+        }
+    }
+
+    #[test]
+    fn a_rifle_burst_opens_a_tree_planter() {
+        use crate::city_chunks::foliage_cq;
+        use engine_physics::{BatchVert, DestructibleBatch, HybridPhysicsWorld};
+        use glam::Vec3;
+
+        let prop = foliage_cq::plaza_foliage(foliage_cq::plaza_deck())
+            .into_iter()
+            .find(|prop| prop.texture == Some("cq_planter_stone"))
+            .expect("planter mesh");
+        let policy = for_prop_texture("cq_planter_stone").expect("planter policy");
+        let mut world = HybridPhysicsWorld::new(1.0 / 128.0);
+        let verts = prop
+            .mesh
+            .verts
+            .iter()
+            .map(|v| BatchVert {
+                pos: v.pos,
+                normal: v.normal,
+                uv: v.uv,
+                tangent: v.tangent,
+            })
+            .collect();
+        let mut batch = DestructibleBatch::new_with_profile(
+            &mut world,
+            0,
+            policy.profile,
+            0,
+            0,
+            prop.tint,
+            0.0,
+            verts,
+            prop.mesh.indices.clone(),
+        );
+        batch.drawn_by_map = false;
+        world.step();
+        let (target, normal) = prop
+            .mesh
+            .verts
+            .iter()
+            .map(|v| (Vec3::from(v.pos), Vec3::from(v.normal)))
+            .find(|(_, n)| n.y.abs() < 0.3 && n.x.abs() + n.z.abs() > 0.5)
+            .expect("the planter has no side face");
+        for _ in 0..12 {
+            let res = batch.apply_impact(&world, target, normal, -normal, 0.065, 12.5, 2.6);
+            batch.rebuild_collider(&mut world);
+            world.step();
+            if res.breached || batch.has_hole {
+                return;
+            }
+        }
+        panic!("the tree planter never opened under a rifle burst");
     }
 
     #[test]
@@ -559,7 +660,9 @@ mod tests {
         let mut world = HybridPhysicsWorld::new(1.0 / 128.0);
         let mut registered = 0;
         for prop in props.iter().filter(|prop| !prop.mesh.indices.is_empty()) {
-            let family = prop.texture.expect("CQ landmark model has no texture family");
+            let family = prop
+                .texture
+                .expect("CQ landmark model has no texture family");
             let policy = for_prop_texture(family)
                 .unwrap_or_else(|| panic!("landmark model texture {family} is not destructible"));
             let verts = prop
@@ -653,13 +756,7 @@ mod tests {
                 continue;
             }
             let target = (a + b + c) / 3.0;
-            hit = engine_physics::cast_ray(
-                &world,
-                target + normal * 1.5,
-                -normal,
-                3.0,
-                true,
-            );
+            hit = engine_physics::cast_ray(&world, target + normal * 1.5, -normal, 3.0, true);
             if hit.is_some() {
                 break;
             }

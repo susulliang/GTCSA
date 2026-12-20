@@ -1,0 +1,11 @@
+{
+  "tag": "before",
+  "map": "chongqing_cbd",
+  "quality": "performance",
+  "tod": 15.2,
+  "size": "1280x720",
+  "captures": [
+    {"name": "plaza", "note": "3/4 view from the south-east paving across the tree rows to the cenotaph", "pose": "--cam-pos 398.0,84.0,738.0 --look-at 330.0,86.0,700.0", "file": "plaza.png", "sha256": "116ed6d904605ee4e8ec1199fc6fa2a9d9420b9b8281f761dfc53eca16fc68bc"},
+    {"name": "street", "note": "eye level beside the east row, looking north along the planter/tree line", "pose": "--cam-pos 403.0,83.2,728.0 --look-at 400.2,84.8,660.0", "file": "street.png", "sha256": "f0be69af0798ed4040bcd3a9bb1a2bf467962de03d73735468eae65a2e292d23"}
+  ]
+}

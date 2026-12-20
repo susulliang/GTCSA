@@ -51,7 +51,9 @@ PROC_FAMILIES = [
     "cq_led_red",
     "cq_tree_bark",
     "cq_tree_foliage",
+    "cq_tree_foliage_broad",
     "cq_plaza_hedge",
+    "cq_planter_stone",
     "cq_lamp_enamel",
     "cq_glass_tower_teal",
     "cq_glass_tower_bronze",
@@ -370,24 +372,133 @@ def bark() -> None:
     )
 
 
-def foliage() -> None:
+def leaf_canopy(
+    name: str,
+    seed: int,
+    base: tuple[int, int, int],
+    palette: list[tuple[int, int, int]],
+    leaf_count: int,
+    leaf_radius: int,
+    rough: float,
+) -> None:
+    """Irregular leaf-cluster canopy.
+
+    The earlier `cq_tree_foliage` used a sine lattice, which tiled into a visible
+    checkerboard on the low-poly crown shells. This paints overlapping leaf
+    ellipses at fixed seeds instead, so no orientation or scale reads as a grid.
+    """
     size = PROP_SIZE
-    seed = SEED + 81
     rng = random.Random(seed)
-    image = Image.new("RGB", (size, size), (36, 62, 38))
+    image = Image.new("RGB", (size, size), base)
+    pixels = image.load()
+    height = [0.45] * (size * size)
+    for y in range(size):
+        for x in range(size):
+            grain = rng.randint(-7, 7)
+            pixels[x, y] = (
+                clamp8(base[0] + grain),
+                clamp8(base[1] + grain),
+                clamp8(base[2] + grain),
+            )
+            height[y * size + x] = 0.45 + grain / 40.0
+    for _ in range(leaf_count):
+        cx = rng.randrange(size)
+        cy = rng.randrange(size)
+        rx = rng.randint(max(2, leaf_radius // 2), leaf_radius)
+        ry = rng.randint(max(2, leaf_radius // 2), leaf_radius)
+        tint = palette[rng.randrange(len(palette))]
+        for y in range(cy - ry, cy + ry + 1):
+            for x in range(cx - rx, cx + rx + 1):
+                dx = (x - cx) / rx
+                dy = (y - cy) / ry
+                distance = dx * dx + dy * dy
+                if distance > 1.0:
+                    continue
+                px = x % size
+                py = y % size
+                shade = 1.0 - 0.34 * distance
+                pixels[px, py] = (
+                    clamp8(tint[0] * shade),
+                    clamp8(tint[1] * shade),
+                    clamp8(tint[2] * shade),
+                )
+                height[py * size + px] = 0.80 - 0.30 * distance
+    save_family(
+        name,
+        image,
+        write_normal(height, size, 2.6),
+        write_arm(size, rough, 0.0, 0.03, seed + 1),
+    )
+
+
+def foliage() -> None:
+    leaf_canopy(
+        "cq_tree_foliage",
+        SEED + 81,
+        (28, 52, 30),
+        [
+            (36, 74, 38),
+            (48, 92, 44),
+            (60, 108, 50),
+            (30, 62, 32),
+            (82, 118, 54),
+        ],
+        leaf_count=720,
+        leaf_radius=5,
+        rough=0.84,
+    )
+
+
+def broadleaf() -> None:
+    """Large broadleaf canopy: bigger leaf clusters than `cq_tree_foliage`.
+
+    The v0.2.8 法桐 (plane) crowns use this family; the medium camphor and the
+    narrow ginkgo keep the finer `cq_tree_foliage` leaves so the three species
+    read apart by texture as well as silhouette.
+    """
+    leaf_canopy(
+        "cq_tree_foliage_broad",
+        SEED + 171,
+        (30, 60, 32),
+        [
+            (42, 88, 46),
+            (58, 110, 52),
+            (76, 128, 58),
+            (34, 70, 36),
+            (96, 136, 64),
+        ],
+        leaf_count=430,
+        leaf_radius=9,
+        rough=0.88,
+    )
+
+
+def planter_stone() -> None:
+    """Cast-stone planter: warm pale aggregate with sawn coping joints."""
+    size = PROP_SIZE
+    seed = SEED + 161
+    rng = random.Random(seed)
+    image = Image.new("RGB", (size, size), (178, 174, 164))
     pixels = image.load()
     height = [0.5] * (size * size)
     for y in range(size):
         for x in range(size):
-            blob = math.sin(x * 0.11) * math.cos(y * 0.13) * 0.5 + 0.5
-            shade = 34 + blob * 30 + rng.randint(-8, 8)
-            pixels[x, y] = (clamp8(shade - 8), clamp8(shade + 18), clamp8(shade - 4))
-            height[y * size + x] = blob + rng.uniform(-0.08, 0.08)
+            grain = rng.randint(-10, 10)
+            aggregate = 8 if (x * 7 + y * 13) % 23 == 0 else 0
+            shade = 176 + grain + aggregate
+            pixels[x, y] = (clamp8(shade), clamp8(shade - 3), clamp8(shade - 11))
+            height[y * size + x] = 0.5 + grain / 70.0 + aggregate / 30.0
+    # Coping joint and the vertical form joint of the mould.
+    for y in range(size):
+        for x in range(size):
+            if y % 64 < 2 or x % 128 < 2:
+                pixels[x, y] = (146, 142, 134)
+                height[y * size + x] = 0.15
     save_family(
-        "cq_tree_foliage",
+        "cq_planter_stone",
         image,
-        write_normal(height, size, 2.2),
-        write_arm(size, 0.84, 0.0, 0.03, seed + 1),
+        write_normal(height, size, 1.1),
+        write_arm(size, 0.80, 0.0, 0.03, seed + 1),
     )
 
 
@@ -679,45 +790,57 @@ def write_manifest() -> int:
 def main() -> int:
     if "--manifest-only" in sys.argv[1:]:
         return write_manifest()
-    granite()
-    terracotta()
-    hedge()
-    monument_stone()
-    apple_glass()
-    apple_metal()
-    led_media("cq_led_cyan", (40, 170, 235), (230, 250, 255), SEED + 61)
-    led_media("cq_led_amber", (240, 168, 40), (255, 236, 190), SEED + 62)
-    led_media("cq_led_red", (222, 48, 58), (255, 210, 190), SEED + 63)
-    bark()
-    foliage()
-    lamp_enamel()
-    # 解放碑 CBD facade library additions: the blue-green and gold/bronze glass
-    # towers that frame the monument, their faceted retail podium, and the
-    # non-emissive metal the plaza columns and the monument crown are made of.
-    glass_curtain(
-        "cq_glass_tower_teal",
-        panel=(38, 82, 84),
-        reflection=(126, 172, 164),
-        spandrel=(30, 58, 58),
-        rough=0.13,
-        metal=0.55,
-        seed=SEED + 101,
-    )
-    glass_curtain(
-        "cq_glass_tower_bronze",
-        panel=(78, 58, 32),
-        reflection=(190, 150, 92),
-        spandrel=(52, 40, 24),
-        rough=0.16,
-        metal=0.62,
-        seed=SEED + 102,
-    )
-    podium_facets()
-    metal_column()
-    monument_band()
-    monument_dome()
-    monument_spike()
-    print(f"[cq] wrote {len(PROC_FAMILIES)} procedural texture families to {TEX_ROOT}")
+    # Per-family generators. `--only <family>` rebuilds one pack without
+    # restamping the committed JPEGs of every other family; the v0.2.8 foliage
+    # pass uses it to add its two new maps reproducibly.
+    builders = {
+        "cq_plaza_granite": granite,
+        "cq_plaza_terracotta": terracotta,
+        "cq_monument_stone": monument_stone,
+        "cq_apple_glass": apple_glass,
+        "cq_apple_metal": apple_metal,
+        "cq_led_cyan": lambda: led_media("cq_led_cyan", (40, 170, 235), (230, 250, 255), SEED + 61),
+        "cq_led_amber": lambda: led_media("cq_led_amber", (240, 168, 40), (255, 236, 190), SEED + 62),
+        "cq_led_red": lambda: led_media("cq_led_red", (222, 48, 58), (255, 210, 190), SEED + 63),
+        "cq_tree_bark": bark,
+        "cq_tree_foliage": foliage,
+        "cq_tree_foliage_broad": broadleaf,
+        "cq_plaza_hedge": hedge,
+        "cq_planter_stone": planter_stone,
+        "cq_lamp_enamel": lamp_enamel,
+        "cq_glass_tower_teal": lambda: glass_curtain(
+            "cq_glass_tower_teal",
+            panel=(38, 82, 84),
+            reflection=(126, 172, 164),
+            spandrel=(30, 58, 58),
+            rough=0.13,
+            metal=0.55,
+            seed=SEED + 101,
+        ),
+        "cq_glass_tower_bronze": lambda: glass_curtain(
+            "cq_glass_tower_bronze",
+            panel=(78, 58, 32),
+            reflection=(190, 150, 92),
+            spandrel=(52, 40, 24),
+            rough=0.16,
+            metal=0.62,
+            seed=SEED + 102,
+        ),
+        "cq_podium_facets": podium_facets,
+        "cq_metal_column": metal_column,
+        "cq_monument_band": monument_band,
+        "cq_monument_dome": monument_dome,
+        "cq_monument_spike": monument_spike,
+    }
+    only = [arg for arg in sys.argv[1:] if not arg.startswith("--")]
+    unknown = [family for family in only if family not in builders]
+    if unknown:
+        print(f"[cq] unknown procedural family: {', '.join(unknown)}", file=sys.stderr)
+        return 2
+    selected = only or PROC_FAMILIES
+    for family in selected:
+        builders[family]()
+    print(f"[cq] wrote {len(selected)} procedural texture families to {TEX_ROOT}")
     return write_manifest()
 
 
