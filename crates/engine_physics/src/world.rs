@@ -153,6 +153,26 @@ impl HybridPhysicsWorld {
         ch
     }
 
+    /// Static box turned about +Y by `yaw` radians (v0.2.9 city wall).
+    ///
+    /// The generated city walls are long chords at arbitrary bearings; an
+    /// axis-aligned box would either cut the street behind a diagonal wall or
+    /// leave a gap in front of it.
+    pub fn add_static_box_oriented(
+        &mut self,
+        center: Vec3,
+        half: Vec3,
+        yaw: f32,
+        tag: ColliderTag,
+    ) -> ColliderHandle {
+        let rb = RigidBodyBuilder::fixed()
+            .translation(to_rapier(center))
+            .rotation(to_rapier(Vec3::new(0.0, yaw, 0.0)));
+        let col = ColliderBuilder::cuboid(half.x, half.y, half.z).user_data(tag.pack());
+        let (_rbh, ch) = self.inner.insert(rb, col);
+        ch
+    }
+
     pub fn add_dynamic_box(
         &mut self,
         center: Vec3,

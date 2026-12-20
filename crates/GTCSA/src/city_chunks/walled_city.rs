@@ -1,0 +1,2048 @@
+//! Walled old city: the v0.2.9 expansion of the Chongqing frame.
+//!
+//! The shipped playable slice (`geography_cq`) is 42 chunks around Jiefangbei.
+//! This module adds the other 141 cells of the 19 x 16 walled frame from
+//! `assets/maps/chongqing_cbd/walled_frame.json` — the runtime document
+//! `tools/build_cq_walled_frame.py` compiles out of
+//! `map_sources/chongqing/plan/` — and meshes the Ming-Qing city wall with all
+//! 17 gates:
+//!
+//! * **chunks** — every measured OSM footprint becomes a lot and goes through
+//!   the same rounded-corner massing, cream facade families and HLOD merge the
+//!   shipped slice uses, so a distant cell is one simplified draw;
+//! * **wall** — the 6,545 m circuit is resampled every 2 m and extruded with
+//!   thickness, batter and a coping course, broken at each gate opening;
+//! * **gates** — gatehouses scale with the research grade
+//!   (`surveyed` > `derived` > `inferred`) and the `openness` field decides
+//!   whether the opening is a passage or carries a breachable timber door;
+//! * **surface** — rivers, the road network and the extension ground are
+//!   separate meshes, so the shipped slice's own paving and streets stay
+//!   untouched.
+//!
+//! The 42 shipped cells are **not** in the document and are never rebuilt here:
+//! the extension is additive at the cell level, which is what keeps the shipped
+//! chunk rows byte-identical (`walled_frame.json#frame.shipped_window`).
+//!
+//! Datum: river surface = 0 m, exactly like the slice; the ground blend band
+//! (`frame.blend_band_m`) stitches the extension terrain into the slice at the
+//! old window edge so the seam does not step.
+
+#![allow(dead_code)]
+
+use std::sync::OnceLock;
+
+use engine_core::Aabb;
+use engine_render::mesh::{CpuMesh, Vertex};
+use glam::{Vec2, Vec3};
+use serde::Deserialize;
+
+use crate::city_chunks::archetypes::{Archetype, ChunkBatch, ChunkMesh, FacadeMaterial, LotSpec};
+use crate::city_chunks::geography_cq as gq;
+use crate::city_chunks::{CityChunkPlan, LotRow};
+
+/// Embedded runtime document (`tools/build_cq_walled_frame.py`).
+const WALLED_FRAME_JSON: &str =
+    include_str!("../../../../assets/maps/chongqing_cbd/walled_frame.json");
+
+/// Wall body tile in metres (`u` along the circuit, `v` up the face).
+const WALL_TILE_M: f32 = 1.6;
+/// Station spacing of the meshed circuit.
+const WALL_STEP_M: f32 = 2.0;
+/// Chord length of one wall collision box.
+const WALL_COLLIDER_STEP_M: f32 = 8.0;
+/// Extension ground grid (metres). The DEM itself is finer; the mesh is not.
+const GROUND_STEP_M: f32 = 32.0;
+/// Street ribbon resample step.
+const STREET_STEP_M: f32 = 6.0;
+/// Water surface sits this far above the river datum.
+const WATER_LIFT_M: f32 = 0.12;
+
+// ---------------------------------------------------------------------------
+// Document
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct WalledFrame {
+    pub doc: String,
+    pub schema_version: u32,
+    pub city: String,
+    pub frame: Frame,
+    pub dem: Dem,
+    pub wall: WallDoc,
+    pub gates: Vec<GateDoc>,
+    pub water: Vec<WaterDoc>,
+    pub streets: Vec<StreetDoc>,
+    pub districts: Vec<DistrictDoc>,
+    pub chunks: Vec<ChunkDoc>,
+    pub counts: CountsDoc,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct Frame {
+    pub chunk_size_m: f32,
+    pub datum_m: f32,
+    pub bounds_m: Bounds,
+    pub blend_band_m: f32,
+    pub expansion_cells: u32,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct Bounds {
+    pub min: [f32; 2],
+    pub max: [f32; 2],
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct Dem {
+    pub origin: [f32; 2],
+    pub cell_m: f32,
+    pub cols: usize,
+    pub rows: usize,
+    pub heights_m: Vec<f32>,
+}
+
+impl Dem {
+    fn height(&self, x: f32, z: f32) -> f32 {
+        if self.cols < 2 || self.rows < 2 || self.heights_m.len() < self.cols * self.rows {
+            return 0.0;
+        }
+        let fx = ((x - self.origin[0]) / self.cell_m).clamp(0.0, (self.cols - 1) as f32 - 1e-3);
+        let fz = ((z - self.origin[1]) / self.cell_m).clamp(0.0, (self.rows - 1) as f32 - 1e-3);
+        let (ix, iz) = (fx.floor() as usize, fz.floor() as usize);
+        let (tx, tz) = (fx - ix as f32, fz - iz as f32);
+        let i00 = iz * self.cols + ix;
+        let (h00, h10, h01, h11) = (
+            self.heights_m[i00],
+            self.heights_m[i00 + 1],
+            self.heights_m[i00 + self.cols],
+            self.heights_m[i00 + self.cols + 1],
+        );
+        let top = h00 + (h10 - h00) * tx;
+        let bottom = h01 + (h11 - h01) * tx;
+        top + (bottom - top) * tz
+    }
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct WallDoc {
+    pub name_zh: String,
+    pub period: String,
+    pub confidence: String,
+    pub length_m: f32,
+    pub area_km2: f32,
+    pub section: WallSection,
+    pub ring: Vec<[f32; 2]>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct WallSection {
+    pub height_m: f32,
+    pub base_thickness_m: f32,
+    pub top_thickness_m: f32,
+    pub coping_height_m: f32,
+    pub coping_overhang_m: f32,
+    pub foundation_depth_m: f32,
+    pub material: String,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct GateDoc {
+    pub id: String,
+    pub name_zh: String,
+    pub name_en: String,
+    pub name_pinyin: String,
+    pub openness: String,
+    pub confidence: String,
+    pub pos: [f32; 2],
+    pub station_m: f32,
+    pub bank_offset_m: f32,
+    pub note: String,
+    pub clear_width_m: f32,
+    pub tower_size_m: f32,
+    pub tower_height_m: f32,
+    pub lintel_height_m: f32,
+}
+
+impl GateDoc {
+    pub fn open(&self) -> bool {
+        self.openness == "open"
+    }
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct WaterDoc {
+    pub id: String,
+    pub name_zh: String,
+    pub name_en: String,
+    pub kind: String,
+    pub level_m: f32,
+    pub ring: Vec<[f32; 2]>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct StreetDoc {
+    pub id: String,
+    pub class: String,
+    pub name: String,
+    pub width_m: f32,
+    pub bridge: bool,
+    pub tunnel: bool,
+    pub points: Vec<[f32; 2]>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct DistrictDoc {
+    pub id: String,
+    pub label: String,
+    pub label_zh: String,
+    pub chunks: Vec<[i16; 2]>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct ChunkDoc {
+    pub cx: i16,
+    pub cz: i16,
+    pub district: String,
+    pub lots: Vec<WalledLot>,
+    pub facilities: Vec<WalledFacility>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct WalledLot {
+    pub stable_id: String,
+    pub archetype: String,
+    pub center: [f32; 2],
+    pub size: [f32; 2],
+    pub yaw_rad: f32,
+    pub floors: u16,
+    pub height_m: f32,
+    pub support_level_m: Option<f32>,
+    #[serde(default)]
+    pub land_use: String,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct WalledFacility {
+    pub kind: String,
+    pub center: [f32; 2],
+    pub size: [f32; 2],
+    pub yaw_rad: f32,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct CountsDoc {
+    pub chunks: u32,
+    pub lots: u32,
+    pub facilities: u32,
+    pub gates: u32,
+    pub gates_open: u32,
+    pub gates_closed: u32,
+    pub wall_ring_stations: u32,
+    pub streets: u32,
+    pub water_bodies: u32,
+}
+
+/// Parsed runtime document, validated once at first use.
+pub fn frame() -> &'static WalledFrame {
+    static FRAME: OnceLock<WalledFrame> = OnceLock::new();
+    FRAME.get_or_init(|| {
+        let frame: WalledFrame = serde_json::from_str(WALLED_FRAME_JSON)
+            .expect("assets/maps/chongqing_cbd/walled_frame.json must stay schema-valid");
+        assert_eq!(frame.schema_version, 1, "walled frame schema");
+        assert_eq!(frame.doc, "cq_walled_frame");
+        assert_eq!(frame.gates.len() as u32, frame.counts.gates);
+        assert!(frame.chunks.len() as u32 <= frame.counts.chunks);
+        frame
+    })
+}
+
+/// True for an expansion cell (never one of the 42 shipped slice cells).
+pub fn is_expansion_cell(cx: i16, cz: i16) -> bool {
+    frame().chunks.iter().any(|c| c.cx == cx && c.cz == cz)
+}
+
+// ---------------------------------------------------------------------------
+// Terrain: DEM + the blend band that stitches the extension to the slice
+// ---------------------------------------------------------------------------
+
+/// Extension ground height at a frame point (metres above the river datum).
+///
+/// Inside [`BLEND_BAND`](Frame::blend_band_m) of the shipped window the value
+/// is a smooth blend from the slice height field to the Copernicus sample, so
+/// the two generators agree exactly on the old window edge and the seam cannot
+/// step. Water is never lifted above the river datum.
+pub fn terrain_y(x: f32, z: f32) -> f32 {
+    let frame = frame();
+    let raw = (frame.dem.height(x, z)).max(-2.0);
+    let band = frame.frame.blend_band_m.max(1.0);
+    // Distance outside the shipped 768 x 896 m window.
+    let dx = (-x).max(x - 768.0).max(0.0);
+    let dz = (-z).max(z - 896.0).max(0.0);
+    let dist = (dx * dx + dz * dz).sqrt();
+    if dist >= band || !gq::active() {
+        return raw.max(0.0);
+    }
+    // `t = 0` at the window edge (slice owns it), `t = 1` at the band edge.
+    let t = dist / band;
+    let w = t * t * (3.0 - 2.0 * t);
+    let slice = gq::terrain_y(x, z);
+    (slice * (1.0 - w) + raw * w).max(0.0)
+}
+
+/// Highest terrain sample under a footprint (or wall station).
+///
+/// The rendered ground is a 32 m mesh while the height field is 16 m, so the
+/// analytic value at a point can sit a couple of metres under the triangle the
+/// player actually sees. Sampling the footprint and taking the maximum keeps
+/// walls and parcels above the drawn ground instead of half-burying them.
+fn crest(x: f32, z: f32, reach: f32) -> f32 {
+    let mut best = terrain_y(x, z);
+    for (dx, dz) in [
+        (reach, 0.0),
+        (-reach, 0.0),
+        (0.0, reach),
+        (0.0, -reach),
+        (reach, reach),
+        (-reach, reach),
+        (reach, -reach),
+        (-reach, -reach),
+    ] {
+        best = best.max(terrain_y(x + dx, z + dz));
+    }
+    best
+}
+
+/// Ground under one extension parcel: the measured grade, never below the
+/// drawn terrain under its footprint, so a parcel on a slope neither floats
+/// nor sinks.
+pub fn lot_grade(lot: &WalledLot) -> f32 {
+    let measured = lot.support_level_m.unwrap_or(0.0);
+    let reach = (lot.size[0].max(lot.size[1]) * 0.5).clamp(4.0, 24.0);
+    measured.max(crest(lot.center[0], lot.center[1], reach))
+}
+
+/// Ground the wall stands on: the crest of its own footprint, so a 9.5 m wall
+/// never gets swallowed by an interpolated ground triangle.
+fn wall_ground(x: f32, z: f32) -> f32 {
+    let section_half = frame().wall.section.base_thickness_m * 0.5;
+    crest(x, z, section_half + 2.0)
+}
+
+fn lot_corners(lot: &WalledLot) -> [Vec2; 4] {
+    let (sin, cos) = lot.yaw_rad.sin_cos();
+    let hx = lot.size[0] * 0.5;
+    let hz = lot.size[1] * 0.5;
+    [
+        Vec2::new(-hx, -hz),
+        Vec2::new(hx, -hz),
+        Vec2::new(hx, hz),
+        Vec2::new(-hx, hz),
+    ]
+    .map(|p| {
+        Vec2::new(
+            lot.center[0] + p.x * cos - p.y * sin,
+            lot.center[1] + p.x * sin + p.y * cos,
+        )
+    })
+}
+
+fn lot_bottom(lot: &WalledLot) -> f32 {
+    lot_corners(lot)
+        .iter()
+        .map(|p| terrain_y(p.x, p.y))
+        .fold(f32::INFINITY, f32::min)
+        - 0.35
+}
+
+fn lot_row(lot: &WalledLot, id: u32) -> LotRow {
+    LotRow {
+        id,
+        lot_id: Some(lot.stable_id.clone()),
+        name: String::new(),
+        support_level_m: Some(lot_grade(lot)),
+        archetype: lot.archetype.clone(),
+        center: lot.center,
+        size: lot.size,
+        yaw_rad: lot.yaw_rad,
+        floors: lot.floors,
+        height_m: lot.height_m,
+        osm_id: None,
+        // The plan already resolved the height (OSM height/levels or a measured
+        // estimate); the slice's own re-profiling must not override it.
+        height_source: Some("osm_height".to_string()),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Chunk massing (the same rounded-corner parcel path as the slice)
+// ---------------------------------------------------------------------------
+
+/// Compiles every non-empty extension cell through the shared parcel mesher.
+///
+/// Rounded corners, facade families, podium band and the merged far HLOD come
+/// from [`geography_cq`]; only the ground query is different (the DEM instead
+/// of the slice height field) and the far HLOD is decimated, because 141 new
+/// cells would otherwise submit the full facade triangle count at the horizon.
+pub fn chunk_plans() -> Vec<CityChunkPlan> {
+    city().chunk_plans.clone()
+}
+
+fn build_chunk_plans(frame: &WalledFrame) -> Vec<CityChunkPlan> {
+    let mut plans = Vec::new();
+    for chunk in &frame.chunks {
+        if chunk.lots.is_empty() {
+            continue;
+        }
+        let rows: Vec<(LotRow, &WalledLot)> = chunk
+            .lots
+            .iter()
+            .enumerate()
+            .map(|(index, lot)| (lot_row(lot, index as u32), lot))
+            .collect();
+        let specs: Vec<LotSpec> = rows
+            .iter()
+            .filter_map(|(row, _)| {
+                Some(LotSpec {
+                    id: row.id,
+                    archetype: Archetype::parse(&row.archetype)?,
+                    center: Vec2::from(row.center),
+                    size: Vec2::from(row.size),
+                    yaw_rad: row.yaw_rad,
+                    floors: row.floors,
+                    height_m: gq::lot_height(row),
+                })
+            })
+            .collect();
+        let mut families: Vec<CpuMesh> = (0..gq::FACADE_FAMILIES.len())
+            .map(|_| CpuMesh {
+                verts: Vec::new(),
+                indices: Vec::new(),
+            })
+            .collect();
+        let mut podium = CpuMesh {
+            verts: Vec::new(),
+            indices: Vec::new(),
+        };
+        let mut facets = CpuMesh {
+            verts: Vec::new(),
+            indices: Vec::new(),
+        };
+        for (row, lot) in &rows {
+            let base = gq::lot_grade(row);
+            let bottom = lot_bottom(lot);
+            let height = gq::lot_height(row).max(3.0);
+            let family = gq::facade_family(row);
+            if base - bottom > 0.02 {
+                gq::push_parcel(
+                    &mut families[family],
+                    row.center,
+                    (row.size[0] * 0.5 + 0.06, row.size[1] * 0.5 + 0.06),
+                    row.yaw_rad,
+                    bottom,
+                    base + 0.02,
+                    gq::FACADE_TILE_UV_M[family],
+                    false,
+                );
+            }
+            gq::push_tower(
+                &mut families[family],
+                row.center,
+                (row.size[0] * 0.5, row.size[1] * 0.5),
+                row.yaw_rad,
+                base - 0.05,
+                height + 0.05,
+                gq::lot_tiers(row),
+                gq::FACADE_TILE_UV_M[family],
+            );
+            let podium_family = gq::podium_family(row);
+            let target = if podium_family == gq::FACET_PODIUM_FAMILY {
+                &mut facets
+            } else {
+                &mut podium
+            };
+            gq::push_parcel(
+                target,
+                row.center,
+                (row.size[0] * 0.5 + 0.2, row.size[1] * 0.5 + 0.2),
+                row.yaw_rad,
+                base - 0.1,
+                base + 4.2,
+                gq::FACADE_TILE_UV_M[podium_family],
+                false,
+            );
+        }
+
+        let mut high_batches = Vec::new();
+        let mut hlod = CpuMesh {
+            verts: Vec::new(),
+            indices: Vec::new(),
+        };
+        for (family, mut mesh) in families.into_iter().enumerate() {
+            if mesh.indices.is_empty() {
+                continue;
+            }
+            gq::repair_winding(&mut mesh);
+            let far = engine_render::simplify_cpu_mesh(&mesh, engine_render::LOD1_DIVISIONS);
+            gq::merge_meshes(&mut hlod, &far);
+            high_batches.push(ChunkBatch {
+                material: gq::facade_tag(family),
+                mesh,
+            });
+        }
+        for (mesh, material) in [
+            (
+                &mut podium,
+                FacadeMaterial::TerrazzoPodiumStone,
+            ),
+            (
+                &mut facets,
+                gq::facade_tag(gq::FACET_PODIUM_FAMILY),
+            ),
+        ] {
+            if mesh.indices.is_empty() {
+                continue;
+            }
+            gq::repair_winding(mesh);
+            let far = engine_render::simplify_cpu_mesh(mesh, engine_render::LOD1_DIVISIONS);
+            gq::merge_meshes(&mut hlod, &far);
+            high_batches.push(ChunkBatch {
+                material,
+                mesh: mesh.clone(),
+            });
+        }
+        if high_batches.is_empty() {
+            continue;
+        }
+        let aabb = mesh_aabb(&hlod).unwrap_or(Aabb::from_center_half(Vec3::ZERO, Vec3::ONE));
+        plans.push(CityChunkPlan {
+            cx: chunk.cx,
+            cz: chunk.cz,
+            district: chunk.district.clone(),
+            lot_count: specs.len(),
+            waterfront: false,
+            mesh: ChunkMesh {
+                cx: chunk.cx,
+                cz: chunk.cz,
+                lot_count: specs.len(),
+                high_batches,
+                hlod,
+                aabb,
+                degenerate_uv_faces: 0,
+            },
+        });
+    }
+    plans
+}
+
+fn mesh_aabb(mesh: &CpuMesh) -> Option<Aabb> {
+    if mesh.verts.is_empty() {
+        return None;
+    }
+    let mut min = Vec3::splat(f32::INFINITY);
+    let mut max = Vec3::splat(f32::NEG_INFINITY);
+    for vertex in &mesh.verts {
+        let p = Vec3::from(vertex.pos);
+        min = min.min(p);
+        max = max.max(p);
+    }
+    Some(Aabb { min, max })
+}
+
+// ---------------------------------------------------------------------------
+// Wall circuit
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Station {
+    p: Vec2,
+    s: f32,
+    y: f32,
+}
+
+/// One meshed wall run between two gates (the `near` LOD0 and the decimated
+/// HLOD, both in world coordinates).
+pub struct WallRun {
+    pub name: String,
+    pub mesh: CpuMesh,
+    pub hlod: CpuMesh,
+    pub aabb: Aabb,
+    pub gate_doors: usize,
+}
+
+/// One closed gate's breachable timber door.
+pub struct GateDoor {
+    pub id: String,
+    pub gate: String,
+    pub mesh: CpuMesh,
+    pub aabb: Aabb,
+}
+
+/// One static wall chord the player cannot cross.
+#[derive(Clone, Copy, Debug)]
+pub struct WallCollider {
+    pub center: Vec3,
+    pub half: Vec3,
+    pub yaw: f32,
+}
+
+/// ABI-free ordered box used by the render budget and the collider install.
+pub struct WalledCity {
+    frame: WalledFrame,
+    stations: Vec<Station>,
+    runs: Vec<WallRun>,
+    doors: Vec<GateDoor>,
+    ground: CpuMesh,
+    streets: CpuMesh,
+    water: CpuMesh,
+    colliders: Vec<WallCollider>,
+    chunk_plans: Vec<CityChunkPlan>,
+}
+
+/// Builds (once) and returns the compiled extension.
+pub fn city() -> &'static WalledCity {
+    static CITY: OnceLock<WalledCity> = OnceLock::new();
+    CITY.get_or_init(|| {
+        let frame = frame().clone();
+        let stations = ring_stations(&frame);
+        let chunk_plans = build_chunk_plans(&frame);
+        let (runs, doors) = build_wall(&frame, &stations);
+        let colliders = build_wall_colliders(&frame, &stations);
+        let ground = build_ground(&frame, &stations);
+        let streets = build_streets(&frame);
+        let water = build_water(&frame);
+        WalledCity {
+            frame,
+            stations,
+            runs,
+            doors,
+            ground,
+            streets,
+            water,
+            colliders,
+            chunk_plans,
+        }
+    })
+}
+
+pub fn wall_runs() -> &'static [WallRun] {
+    &city().runs
+}
+
+pub fn gate_doors() -> &'static [GateDoor] {
+    &city().doors
+}
+
+pub fn expansion_ground() -> &'static CpuMesh {
+    &city().ground
+}
+
+pub fn expansion_streets() -> &'static CpuMesh {
+    &city().streets
+}
+
+pub fn water_mesh() -> &'static CpuMesh {
+    &city().water
+}
+
+/// Collision form of the extension ground, so the player can walk the new
+/// cells instead of dropping through the slice's terrain trimesh.
+pub fn ground_trimesh() -> (Vec<Vec3>, Vec<[u32; 3]>) {
+    let mesh = &city().ground;
+    let verts = mesh
+        .verts
+        .iter()
+        .map(|v| Vec3::from(v.pos))
+        .collect::<Vec<_>>();
+    let tris = mesh
+        .indices
+        .chunks_exact(3)
+        .map(|tri| [tri[0], tri[1], tri[2]])
+        .collect::<Vec<_>>();
+    (verts, tris)
+}
+
+pub fn wall_colliders() -> &'static [WallCollider] {
+    &city().colliders
+}
+
+pub fn gates() -> &'static [GateDoc] {
+    &frame().gates
+}
+
+pub(crate) fn stations() -> &'static [Station] {
+    &city().stations
+}
+
+pub fn ring_length() -> f32 {
+    city().stations.last().map(|s| s.s).unwrap_or(0.0)
+}
+
+/// Resamples the closed circuit every [`WALL_STEP_M`] with the DEM under it.
+fn ring_stations(frame: &WalledFrame) -> Vec<Station> {
+    let ring = &frame.wall.ring;
+    let mut out: Vec<Station> = Vec::new();
+    if ring.len() < 3 {
+        return out;
+    }
+    let mut s = 0.0f32;
+    for i in 0..ring.len() {
+        let a = Vec2::from(ring[i]);
+        let b = Vec2::from(ring[(i + 1) % ring.len()]);
+        let len = a.distance(b);
+        if len < 1e-4 {
+            continue;
+        }
+        let steps = (len / WALL_STEP_M).ceil().max(1.0) as usize;
+        for k in 0..steps {
+            let t = k as f32 / steps as f32;
+            let p = a.lerp(b, t);
+            out.push(Station {
+                p,
+                s: s + len * t,
+                y: wall_ground(p.x, p.y),
+            });
+        }
+        s += len;
+    }
+    if let Some(first) = out.first().copied() {
+        out.push(Station {
+            p: first.p,
+            s,
+            y: first.y,
+        });
+    }
+    out
+}
+
+/// Arc station of a gate point projected on the resampled ring.
+fn station_of(stations: &[Station], point: Vec2) -> f32 {
+    let mut best = (f32::INFINITY, 0.0f32);
+    for pair in stations.windows(2) {
+        let (a, b) = (pair[0], pair[1]);
+        let ab = b.p - a.p;
+        let len2 = ab.length_squared();
+        if len2 < 1e-6 {
+            continue;
+        }
+        let t = ((point - a.p).dot(ab) / len2).clamp(0.0, 1.0);
+        let d = a.p.lerp(b.p, t).distance(point);
+        if d < best.0 {
+            best = (d, a.s + (b.s - a.s) * t);
+        }
+    }
+    best.1
+}
+
+fn circular_delta(a: f32, b: f32, length: f32) -> f32 {
+    let mut d = a - b;
+    while d > length * 0.5 {
+        d -= length;
+    }
+    while d < -length * 0.5 {
+        d += length;
+    }
+    d
+}
+
+fn opening_half(gate: &GateDoc) -> f32 {
+    // Clear width plus the jamb the gatehouse adds on each side.
+    gate.clear_width_m * 0.5 + 0.45
+}
+
+fn gate_stations(frame: &WalledFrame, stations: &[Station]) -> Vec<(usize, f32)> {
+    let length = stations.last().map(|s| s.s).unwrap_or(1.0);
+    frame
+        .gates
+        .iter()
+        .enumerate()
+        .map(|(index, gate)| {
+            let projected = station_of(stations, Vec2::from(gate.pos));
+            let _ = circular_delta(gate.station_m, projected, length);
+            (index, projected)
+        })
+        .collect()
+}
+
+fn inside_opening(frame: &WalledFrame, s: f32, length: f32, gates: &[(usize, f32)]) -> bool {
+    gates.iter().any(|(index, station)| {
+        circular_delta(s, *station, length).abs() < opening_half(&frame.gates[*index])
+    })
+}
+
+/// Splits the circuit at the 17 gate openings and meshes each remaining run.
+fn build_wall(frame: &WalledFrame, stations: &[Station]) -> (Vec<WallRun>, Vec<GateDoor>) {
+    let length = stations.last().map(|s| s.s).unwrap_or(1.0);
+    let gates = gate_stations(frame, stations);
+    let open: Vec<bool> = stations
+        .iter()
+        .map(|station| inside_opening(frame, station.s, length, &gates))
+        .collect();
+
+    // Rotate so the walk starts outside every opening (the ring is closed).
+    let start = open.iter().position(|flag| !flag).unwrap_or(0);
+    let mut runs: Vec<Vec<Station>> = Vec::new();
+    let mut current: Vec<Station> = Vec::new();
+    for step in 0..stations.len() {
+        let index = (start + step) % stations.len();
+        if open[index] {
+            if current.len() >= 2 {
+                runs.push(std::mem::take(&mut current));
+            } else {
+                current.clear();
+            }
+        } else {
+            current.push(stations[index]);
+        }
+    }
+    if current.len() >= 2 {
+        runs.push(current);
+    }
+
+    // Each gatehouse belongs to the run that ends closest to it, so the far
+    // HLOD swaps the gatehouse and the wall together and nothing pops.
+    let mut gate_owner: Vec<usize> = vec![0; frame.gates.len()];
+    for (gate_index, station) in &gates {
+        let mut best = (f32::INFINITY, 0usize);
+        for (run_index, run) in runs.iter().enumerate() {
+            let candidates = [run.first().map(|s| s.s), run.last().map(|s| s.s)];
+            for candidate in candidates.into_iter().flatten() {
+                let d = circular_delta(*station, candidate, length).abs();
+                if d < best.0 {
+                    best = (d, run_index);
+                }
+            }
+        }
+        gate_owner[*gate_index] = best.1;
+    }
+
+    let mut out = Vec::new();
+    for (index, run) in runs.iter().enumerate() {
+        let mut mesh = CpuMesh {
+            verts: Vec::new(),
+            indices: Vec::new(),
+        };
+        for pair in run.windows(2) {
+            push_wall_segment(&mut mesh, frame, pair[0], pair[1]);
+        }
+        // Jamb faces close both ends of the run.
+        if let (Some(first), Some(last)) = (run.first(), run.last()) {
+            push_wall_end(&mut mesh, frame, stations, *first, true);
+            push_wall_end(&mut mesh, frame, stations, *last, false);
+        }
+        let mut gates_in_run = 0;
+        for (gate_index, station) in &gates {
+            if gate_owner[*gate_index] != index {
+                continue;
+            }
+            gates_in_run += 1;
+            push_gatehouse(&mut mesh, frame, stations, &frame.gates[*gate_index], *station);
+        }
+        let aabb = mesh_aabb(&mesh).unwrap_or(Aabb::from_center_half(Vec3::ZERO, Vec3::ONE));
+        let hlod = engine_render::simplify_cpu_mesh(&mesh, engine_render::LOD1_DIVISIONS);
+        let label = if gates_in_run > 0 {
+            format!("cq_wall_run_{index}_gates_{gates_in_run}")
+        } else {
+            format!("cq_wall_run_{index}")
+        };
+        out.push(WallRun {
+            name: label,
+            mesh,
+            hlod,
+            aabb,
+            gate_doors: gates_in_run,
+        });
+    }
+
+    // Closed gates carry a timber door; an open gate has no door mesh at all.
+    let mut doors = Vec::new();
+    for gate in &frame.gates {
+        if gate.open() {
+            continue;
+        }
+        let station = gates
+            .iter()
+            .find(|(index, _)| frame.gates[*index].id == gate.id)
+            .map(|(_, station)| *station)
+            .unwrap_or_else(|| station_of(stations, Vec2::from(gate.pos)));
+        let door = build_door(frame, gate, station, stations);
+        doors.push(door);
+    }
+    (out, doors)
+}
+
+fn push_vertex(out: &mut CpuMesh, p: Vec3, n: Vec3, uv: [f32; 2]) {
+    out.verts.push(Vertex {
+        pos: p.to_array(),
+        normal: n.to_array(),
+        uv,
+        tangent: [1.0, 0.0, 0.0, 1.0],
+    });
+}
+
+fn push_quad(out: &mut CpuMesh, p: [Vec3; 4], n: Vec3, uv: [[f32; 2]; 4]) {
+    let base = out.verts.len() as u32;
+    for index in 0..4 {
+        push_vertex(out, p[index], n, uv[index]);
+    }
+    out.indices.extend_from_slice(&[
+        base,
+        base + 1,
+        base + 2,
+        base,
+        base + 2,
+        base + 3,
+    ]);
+}
+
+/// One 2 m wall piece: battered faces plus the coping course.
+fn push_wall_segment(out: &mut CpuMesh, frame: &WalledFrame, a: Station, b: Station) {
+    let section = &frame.wall.section;
+    let dir = b.p - a.p;
+    let len = dir.length();
+    if len < 1e-4 {
+        return;
+    }
+    let tangent = dir / len;
+    let normal = Vec2::new(-tangent.y, tangent.x);
+    let base_half = section.base_thickness_m * 0.5;
+    let top_half = section.top_thickness_m * 0.5;
+    let cope_half = top_half + section.coping_overhang_m;
+    let y0a = a.y - section.foundation_depth_m;
+    let y0b = b.y - section.foundation_depth_m;
+    let y1a = a.y + section.height_m;
+    let y1b = b.y + section.height_m;
+    let y2a = y1a + section.coping_height_m;
+    let y2b = y1b + section.coping_height_m;
+
+    let offset = |station: Station, distance: f32| -> Vec2 { station.p + normal * distance };
+    let v = |p: Vec2, y: f32| Vec3::new(p.x, y, p.y);
+    let uv_wall = |station: Station, y: f32| {
+        [
+            station.s / WALL_TILE_M,
+            (y - (station.y - section.foundation_depth_m)) / WALL_TILE_M,
+        ]
+    };
+
+    // Outer and inner battered faces.
+    for (side, flip) in [(1.0f32, false), (-1.0f32, true)] {
+        let outward = if side > 0.0 { normal } else { -normal };
+        let mut uv = [
+            uv_wall(a, y0a),
+            uv_wall(b, y0b),
+            uv_wall(b, y1b),
+            uv_wall(a, y1a),
+        ];
+        if flip {
+            uv.reverse();
+        }
+        let mut corners = [
+            v(offset(a, side * base_half), y0a),
+            v(offset(b, side * base_half), y0b),
+            v(offset(b, side * top_half), y1b),
+            v(offset(a, side * top_half), y1a),
+        ];
+        if flip {
+            corners.reverse();
+        }
+        push_quad(
+            out,
+            corners,
+            Vec3::new(outward.x, 0.0, outward.y),
+            uv,
+        );
+        // Coping course face, overhanging the wall body.
+        let mut cope = [
+            v(offset(a, side * top_half), y1a),
+            v(offset(b, side * top_half), y1b),
+            v(offset(b, side * cope_half), y2b),
+            v(offset(a, side * cope_half), y2a),
+        ];
+        let mut cope_uv = [
+            uv_wall(a, y1a),
+            uv_wall(b, y1b),
+            uv_wall(b, y2b),
+            uv_wall(a, y2a),
+        ];
+        if flip {
+            cope.reverse();
+            cope_uv.reverse();
+        }
+        push_quad(
+            out,
+            cope,
+            Vec3::new(outward.x, 0.0, outward.y),
+            cope_uv,
+        );
+    }
+
+    // Coping top (the wall walk), wound to face +Y.
+    let top_uv = [
+        [a.s / WALL_TILE_M, -cope_half / WALL_TILE_M],
+        [a.s / WALL_TILE_M, cope_half / WALL_TILE_M],
+        [b.s / WALL_TILE_M, cope_half / WALL_TILE_M],
+        [b.s / WALL_TILE_M, -cope_half / WALL_TILE_M],
+    ];
+    push_quad(
+        out,
+        [
+            v(offset(a, -cope_half), y2a),
+            v(offset(a, cope_half), y2a),
+            v(offset(b, cope_half), y2b),
+            v(offset(b, -cope_half), y2b),
+        ],
+        Vec3::Y,
+        top_uv,
+    );
+    // Underside of the coping overhang, both sides (visible from below).
+    for side in [1.0f32, -1.0f32] {
+        let mut corners = [
+            v(offset(a, side * top_half), y1a),
+            v(offset(b, side * top_half), y1b),
+            v(offset(b, side * cope_half), y1b),
+            v(offset(a, side * cope_half), y1a),
+        ];
+        if side < 0.0 {
+            corners.reverse();
+        }
+        push_quad(
+            out,
+            corners,
+            Vec3::NEG_Y,
+            [
+                [0.0, 0.0],
+                [len / WALL_TILE_M, 0.0],
+                [len / WALL_TILE_M, 1.0],
+                [0.0, 1.0],
+            ],
+        );
+    }
+}
+
+/// Vertical jamb closing a wall run at a gate opening.
+fn push_wall_end(
+    out: &mut CpuMesh,
+    frame: &WalledFrame,
+    stations_ref: &[Station],
+    station: Station,
+    start: bool,
+) {
+    let section = &frame.wall.section;
+    let base_half = section.base_thickness_m * 0.5;
+    let top_half = section.top_thickness_m * 0.5;
+    let y0 = station.y - section.foundation_depth_m;
+    let y1 = station.y + section.height_m + section.coping_height_m;
+    let normal = Vec2::new(0.0, 0.0);
+    let _ = normal;
+    // The jamb faces along the circuit; its direction is the local tangent,
+    // which the caller does not carry here, so take it from the ring order.
+    let tangent = end_tangent(stations_ref, station, start);
+    let outward = if start { -tangent } else { tangent };
+    let side = Vec2::new(-outward.y, outward.x);
+    let corners = [
+        Vec3::new(station.p.x - side.x * base_half, y0, station.p.y - side.y * base_half),
+        Vec3::new(station.p.x + side.x * base_half, y0, station.p.y + side.y * base_half),
+        Vec3::new(station.p.x + side.x * top_half, y1, station.p.y + side.y * top_half),
+        Vec3::new(station.p.x - side.x * top_half, y1, station.p.y - side.y * top_half),
+    ];
+    push_quad(
+        out,
+        corners,
+        Vec3::new(outward.x, 0.0, outward.y),
+        [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]],
+    );
+}
+
+fn end_tangent(stations_ref: &[Station], station: Station, start: bool) -> Vec2 {
+    // `station_of` returns a fractional arc station, so the nearest station is
+    // not necessarily an exact match. Picking station 0 here silently used the
+    // tangent at the circuit's first point for every gatehouse.
+    let index = stations_ref
+        .iter()
+        .enumerate()
+        .min_by(|(_, a), (_, b)| {
+            (a.s - station.s)
+                .abs()
+                .partial_cmp(&(b.s - station.s).abs())
+                .unwrap_or(std::cmp::Ordering::Equal)
+        })
+        .map(|(index, _)| index)
+        .unwrap_or(0);
+    let pair = if start {
+        (index, (index + 1).min(stations_ref.len() - 1))
+    } else {
+        (index.saturating_sub(1), index)
+    };
+    let dir = stations_ref[pair.1].p - stations_ref[pair.0].p;
+    if dir.length_squared() > 1e-6 {
+        dir.normalize()
+    } else {
+        Vec2::X
+    }
+}
+
+/// Gatehouse: two flanking towers, a lintel across the opening and merlons on
+/// the towers. The evidence grade controls how much of that is built.
+fn push_gatehouse(
+    out: &mut CpuMesh,
+    frame: &WalledFrame,
+    stations_ref: &[Station],
+    gate: &GateDoc,
+    station: f32,
+) {
+    let section = &frame.wall.section;
+    let gate_point = Vec2::from(gate.pos);
+    let tangent = end_tangent(stations_ref, Station { p: gate_point, s: station, y: 0.0 }, true);
+    let yaw = tangent.y.atan2(tangent.x);
+    let half_open = gate.clear_width_m * 0.5;
+    let tile = (WALL_TILE_M, WALL_TILE_M);
+    let tower_half = gate.tower_size_m * 0.5;
+    let ground = gate_platform(gate, tangent);
+
+    if gate.confidence != "inferred" {
+        for side in [1.0f32, -1.0] {
+            let centre = gate_point + tangent * side * (half_open + tower_half);
+            let base = ground;
+            gq::push_parcel(
+                out,
+                centre.to_array(),
+                (tower_half, tower_half),
+                yaw,
+                base - 1.2,
+                base + gate.tower_height_m,
+                tile,
+                true,
+            );
+            // Three merlons on the tower's outer edge.
+            for step in 0..3 {
+                let offset = (step as f32 - 1.0) * tower_half * 0.55;
+                let merlon = centre + Vec2::new(-tangent.y, tangent.x) * offset;
+                gq::push_parcel(
+                    out,
+                    merlon.to_array(),
+                    (0.55, 0.42),
+                    yaw,
+                    base + gate.tower_height_m,
+                    base + gate.tower_height_m + 1.1,
+                    tile,
+                    false,
+                );
+            }
+        }
+    } else {
+        // Inferred gates keep two stone posts instead of towers.
+        for side in [1.0f32, -1.0] {
+            let centre = gate_point + tangent * side * (half_open + 0.7);
+            gq::push_parcel(
+                out,
+                centre.to_array(),
+                (0.7, section.top_thickness_m * 0.5 + 0.3),
+                yaw,
+                ground - 1.0,
+                ground + gate.lintel_height_m + 0.8,
+                tile,
+                false,
+            );
+        }
+    }
+
+    // Lintel over the passage, spanning the clear width.
+    gq::push_parcel(
+        out,
+        gate_point.to_array(),
+        (half_open + 0.9, section.top_thickness_m * 0.5),
+        yaw,
+        ground + gate.lintel_height_m,
+        ground + gate.lintel_height_m + 1.4,
+        tile,
+        false,
+    );
+    // A shallow relieving arch band above the lintel, one block per 1.4 m.
+    let blocks = (gate.clear_width_m / 1.4).ceil().max(3.0) as usize;
+    for step in 0..blocks {
+        let t = (step as f32 + 0.5) / blocks as f32 - 0.5;
+        let centre = gate_point + tangent * t * gate.clear_width_m;
+        gq::push_parcel(
+            out,
+            centre.to_array(),
+            (0.62, section.top_thickness_m * 0.5 + 0.08),
+            yaw,
+            ground + gate.lintel_height_m + 1.4,
+            ground + gate.lintel_height_m + 1.9,
+            tile,
+            false,
+        );
+    }
+}
+
+/// One level footing for a whole gatehouse: the gate point and both tower
+/// centres, whichever is highest. The towers then stand clear of the wall
+/// instead of being flushed into the slope beside the opening.
+fn gate_platform(gate: &GateDoc, tangent: Vec2) -> f32 {
+    let point = Vec2::from(gate.pos);
+    let mut ground = wall_ground(point.x, point.y).max(0.2);
+    if gate.confidence != "inferred" {
+        for side in [1.0f32, -1.0] {
+            let centre = point + tangent * side * (gate.clear_width_m * 0.5 + gate.tower_size_m * 0.5);
+            ground = ground.max(wall_ground(centre.x, centre.y).max(0.15));
+        }
+    }
+    ground
+}
+
+fn build_door(
+    frame: &WalledFrame,
+    gate: &GateDoc,
+    station: f32,
+    stations_ref: &[Station],
+) -> GateDoor {
+    let gate_point = Vec2::from(gate.pos);
+    let tangent = end_tangent(stations_ref, Station { p: gate_point, s: station, y: 0.0 }, true);
+    let yaw = tangent.y.atan2(tangent.x);
+    let ground = gate_platform(gate, tangent);
+    // The door fills the clear width (0.05 m reveal each side) so a closed
+    // gate cannot be slipped past the frame instead of being breached.
+    let width = gate.clear_width_m - 0.1;
+    let thickness = 0.34;
+    let mut mesh = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let tile = (WALL_TILE_M, WALL_TILE_M);
+    gq::push_parcel(
+        &mut mesh,
+        gate_point.to_array(),
+        (width * 0.5, thickness),
+        yaw,
+        ground + 0.05,
+        ground + gate.lintel_height_m - 0.3,
+        tile,
+        false,
+    );
+    // Vertical planks, so the door reads as timber instead of a slab.
+    let planks = (width / 0.55).ceil().max(4.0) as usize;
+    for step in 0..planks {
+        let t = (step as f32 + 0.5) / planks as f32 - 0.5;
+        let centre = gate_point + tangent * t * width;
+        gq::push_parcel(
+            &mut mesh,
+            centre.to_array(),
+            (0.13, thickness + 0.06),
+            yaw,
+            ground + 0.1,
+            ground + gate.lintel_height_m - 0.35,
+            tile,
+            false,
+        );
+    }
+    // Two iron bands.
+    for height in [1.1f32, 2.9] {
+        gq::push_parcel(
+            &mut mesh,
+            gate_point.to_array(),
+            (width * 0.5, thickness + 0.1),
+            yaw,
+            ground + height,
+            ground + height + 0.18,
+            tile,
+            false,
+        );
+    }
+    let _ = frame;
+    GateDoor {
+        id: format!("{}_door", gate.id),
+        gate: gate.name_zh.clone(),
+        aabb: mesh_aabb(&mesh).unwrap_or(Aabb::from_center_half(Vec3::ZERO, Vec3::ONE)),
+        mesh,
+    }
+}
+
+/// Wall chords the character controller collides with: one box per 8 m of
+/// circuit, oriented along the local tangent, broken at the gate openings.
+fn build_wall_colliders(frame: &WalledFrame, stations: &[Station]) -> Vec<WallCollider> {
+    let length = stations.last().map(|s| s.s).unwrap_or(1.0);
+    let gates = gate_stations(frame, stations);
+    let section = &frame.wall.section;
+    let open: Vec<bool> = stations
+        .iter()
+        .map(|station| inside_opening(frame, station.s, length, &gates))
+        .collect();
+    let mut out = Vec::new();
+    let mut anchor: Option<Station> = None;
+    for (index, station) in stations.iter().enumerate() {
+        if open[index] {
+            anchor = None;
+            continue;
+        }
+        match anchor {
+            None => anchor = Some(*station),
+            Some(start) => {
+                if station.s - start.s >= WALL_COLLIDER_STEP_M {
+                    push_wall_chord(&mut out, section, start, *station);
+                    anchor = Some(*station);
+                }
+            }
+        }
+    }
+    if let (Some(start), Some(last)) = (anchor, stations.last()) {
+        if last.s - start.s > 0.5 {
+            push_wall_chord(&mut out, section, start, *last);
+        }
+    }
+    // Gate towers are solid too (the opening between them is the passage).
+    for gate in &frame.gates {
+        if gate.confidence == "inferred" {
+            continue;
+        }
+        let station = station_of(stations, Vec2::from(gate.pos));
+        let tangent = end_tangent(stations, Station { p: Vec2::from(gate.pos), s: station, y: 0.0 }, true);
+        let yaw = tangent.y.atan2(tangent.x);
+        for side in [1.0f32, -1.0] {
+            let centre = Vec2::from(gate.pos) + tangent * side * (gate.clear_width_m * 0.5 + gate.tower_size_m * 0.5);
+            let ground = wall_ground(centre.x, centre.y).max(0.15);
+            out.push(WallCollider {
+                center: Vec3::new(
+                    centre.x,
+                    ground + gate.tower_height_m * 0.5 - 1.2,
+                    centre.y,
+                ),
+                half: Vec3::new(
+                    gate.tower_size_m * 0.5,
+                    gate.tower_height_m * 0.5 + 1.2,
+                    gate.tower_size_m * 0.5,
+                ),
+                yaw,
+            });
+        }
+    }
+    out
+}
+
+fn push_wall_chord(out: &mut Vec<WallCollider>, section: &WallSection, a: Station, b: Station) {
+    let dir = b.p - a.p;
+    let len = dir.length();
+    if len < 0.5 {
+        return;
+    }
+    let yaw = dir.y.atan2(dir.x);
+    let ground = (a.y + b.y) * 0.5;
+    let height = section.height_m + section.coping_height_m + section.foundation_depth_m;
+    out.push(WallCollider {
+        center: Vec3::new((a.p.x + b.p.x) * 0.5, ground - section.foundation_depth_m + height * 0.5, (a.p.y + b.p.y) * 0.5),
+        half: Vec3::new(len * 0.5 + 0.2, height * 0.5, section.base_thickness_m * 0.5),
+        yaw,
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Ground, streets and water
+// ---------------------------------------------------------------------------
+
+fn build_ground(frame: &WalledFrame, stations: &[Station]) -> CpuMesh {
+    let bounds = &frame.frame.bounds_m;
+    let x0 = (bounds.min[0] / GROUND_STEP_M).floor() * GROUND_STEP_M;
+    let z0 = (bounds.min[1] / GROUND_STEP_M).floor() * GROUND_STEP_M;
+    let cols = (((bounds.max[0] - x0) / GROUND_STEP_M).ceil() as usize) + 1;
+    let rows = (((bounds.max[1] - z0) / GROUND_STEP_M).ceil() as usize) + 1;
+    // Spatial index of the circuit: a ground vertex only needs the stations in
+    // its own 32 m bucket ring to know whether it sits on the wall bench.
+    use std::collections::HashMap;
+    let mut buckets: HashMap<(i32, i32), Vec<Station>> = HashMap::new();
+    for station in stations {
+        buckets
+            .entry((
+                (station.p.x / GROUND_STEP_M).floor() as i32,
+                (station.p.y / GROUND_STEP_M).floor() as i32,
+            ))
+            .or_default()
+            .push(*station);
+    }
+    let shelf = |x: f32, z: f32| -> Option<(f32, f32)> {
+        let cx = (x / GROUND_STEP_M).floor() as i32;
+        let cz = (z / GROUND_STEP_M).floor() as i32;
+        let mut best = (f32::INFINITY, 0.0f32);
+        for i in -1..=1 {
+            for j in -1..=1 {
+                if let Some(list) = buckets.get(&(cx + i, cz + j)) {
+                    for station in list {
+                        let d = station.p.distance(Vec2::new(x, z));
+                        if d < best.0 {
+                            best = (d, station.y);
+                        }
+                    }
+                }
+            }
+        }
+        (best.0 < 20.0).then_some(best)
+    };
+    // A wall needs a level bench: within 7 m of the circuit the ground is
+    // pinned just under the wall footing, then blends back to the terrain over
+    // the next 8 m. Without it a 32 m ground triangle on a slope can swallow a
+    // 9.5 m wall, which is exactly what the first capture showed.
+    let ground_y = |x: f32, z: f32| -> f32 {
+        let terrain = terrain_y(x, z);
+        match shelf(x, z) {
+            Some((distance, wall_y)) => {
+                let bench = wall_y - 0.15;
+                if distance <= 7.0 {
+                    bench.min(terrain.max(bench - 0.9))
+                } else {
+                    let t = ((distance - 7.0) / 12.0).clamp(0.0, 1.0);
+                    let t = t * t * (3.0 - 2.0 * t);
+                    bench * (1.0 - t) + terrain * t
+                }
+            }
+            None => terrain,
+        }
+    };
+    let mut mesh = CpuMesh {
+        verts: Vec::with_capacity(cols * rows),
+        indices: Vec::with_capacity(cols * rows * 6),
+    };
+    for row in 0..rows {
+        for col in 0..cols {
+            let x = x0 + col as f32 * GROUND_STEP_M;
+            let z = z0 + row as f32 * GROUND_STEP_M;
+            let y = ground_y(x, z);
+            let hl = ground_y(x - GROUND_STEP_M, z);
+            let hr = ground_y(x + GROUND_STEP_M, z);
+            let hu = ground_y(x, z - GROUND_STEP_M);
+            let hd = ground_y(x, z + GROUND_STEP_M);
+            let normal = Vec3::new(
+                -(hr - hl) / (2.0 * GROUND_STEP_M),
+                1.0,
+                -(hd - hu) / (2.0 * GROUND_STEP_M),
+            )
+            .normalize();
+            push_vertex(&mut mesh, Vec3::new(x, y, z), normal, [x / 8.0, z / 8.0]);
+        }
+    }
+    for row in 0..rows.saturating_sub(1) {
+        for col in 0..cols.saturating_sub(1) {
+            let a = (row * cols + col) as u32;
+            let b = a + 1;
+            let c = a + cols as u32;
+            let d = c + 1;
+            let centre_x = x0 + (col as f32 + 0.5) * GROUND_STEP_M;
+            let centre_z = z0 + (row as f32 + 0.5) * GROUND_STEP_M;
+            // The shipped slice owns its own paving; skip its cells entirely.
+            if (0.0..768.0).contains(&centre_x) && (0.0..896.0).contains(&centre_z) {
+                continue;
+            }
+            mesh.indices.extend_from_slice(&[a, c, b, b, c, d]);
+        }
+    }
+    mesh
+}
+
+fn build_streets(frame: &WalledFrame) -> CpuMesh {
+    let mut mesh = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    for street in &frame.streets {
+        if street.tunnel || street.points.len() < 2 {
+            continue;
+        }
+        let half = (street.width_m.max(3.0) * 0.5).clamp(1.5, 13.0);
+        for pair in street.points.windows(2) {
+            let a = Vec2::from(pair[0]);
+            let b = Vec2::from(pair[1]);
+            let dir = b - a;
+            let len = dir.length();
+            if len < 0.4 {
+                continue;
+            }
+            let dir = dir / len;
+            let side = Vec2::new(-dir.y, dir.x) * half;
+            let steps = (len / STREET_STEP_M).ceil().max(1.0) as usize;
+            for step in 0..steps {
+                let t0 = step as f32 / steps as f32;
+                let t1 = (step + 1) as f32 / steps as f32;
+                let p0 = a.lerp(b, t0);
+                let p1 = a.lerp(b, t1);
+                let mid = (p0 + p1) * 0.5;
+                if (0.0..768.0).contains(&mid.x) && (0.0..896.0).contains(&mid.y) {
+                    continue;
+                }
+                let lift = 0.1;
+                let corners = [
+                    Vec3::new(p0.x + side.x, terrain_y(p0.x + side.x, p0.y + side.y) + lift, p0.y + side.y),
+                    Vec3::new(p1.x + side.x, terrain_y(p1.x + side.x, p1.y + side.y) + lift, p1.y + side.y),
+                    Vec3::new(p1.x - side.x, terrain_y(p1.x - side.x, p1.y - side.y) + lift, p1.y - side.y),
+                    Vec3::new(p0.x - side.x, terrain_y(p0.x - side.x, p0.y - side.y) + lift, p0.y - side.y),
+                ];
+                let uv = [
+                    [p0.x / 8.0, p0.y / 8.0],
+                    [p1.x / 8.0, p1.y / 8.0],
+                    [p1.x / 8.0, p1.y / 8.0],
+                    [p0.x / 8.0, p0.y / 8.0],
+                ];
+                push_quad(&mut mesh, corners, Vec3::Y, uv);
+            }
+        }
+    }
+    mesh
+}
+
+fn build_water(frame: &WalledFrame) -> CpuMesh {
+    let mut mesh = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let bounds = &frame.frame.bounds_m;
+    for body in &frame.water {
+        let ring: Vec<Vec2> = body
+            .ring
+            .iter()
+            .map(|p| Vec2::from(*p))
+            .collect();
+        let Some(clipped) = clip_polygon(&ring, bounds.min, bounds.max) else {
+            continue;
+        };
+        let y = body.level_m + WATER_LIFT_M;
+        let base = mesh.verts.len() as u32;
+        for point in &clipped {
+            push_vertex(&mut mesh, Vec3::new(point.x, y, point.y), Vec3::Y, [point.x / 40.0, point.y / 40.0]);
+        }
+        for triangle in ear_clip(&clipped) {
+            mesh.indices
+                .extend_from_slice(&[base + triangle[0], base + triangle[1], base + triangle[2]]);
+        }
+    }
+    mesh
+}
+
+/// Sutherland-Hodgman clip of an XZ ring to an axis-aligned rectangle.
+fn clip_polygon(ring: &[Vec2], min: [f32; 2], max: [f32; 2]) -> Option<Vec<Vec2>> {
+    let mut poly: Vec<Vec2> = ring.to_vec();
+    let planes: [(Vec2, f32, bool); 4] = [
+        (Vec2::X, min[0], true),
+        (Vec2::X, max[0], false),
+        (Vec2::Y, min[1], true),
+        (Vec2::Y, max[1], false),
+    ];
+    for (axis, value, keep_greater) in planes {
+        if poly.is_empty() {
+            return None;
+        }
+        let mut out = Vec::with_capacity(poly.len() + 4);
+        for index in 0..poly.len() {
+            let a = poly[index];
+            let b = poly[(index + 1) % poly.len()];
+            let da = if keep_greater { axis.dot(a) - value } else { value - axis.dot(a) };
+            let db = if keep_greater { axis.dot(b) - value } else { value - axis.dot(b) };
+            if da >= 0.0 {
+                out.push(a);
+            }
+            if (da >= 0.0) != (db >= 0.0) {
+                let t = da / (da - db);
+                out.push(a.lerp(b, t));
+            }
+        }
+        poly = out;
+    }
+    (poly.len() >= 3).then_some(poly)
+}
+
+/// Ear clipping for a simple ring; returns index triples wound +Y.
+fn ear_clip(poly: &[Vec2]) -> Vec<[u32; 3]> {
+    let n = poly.len();
+    if n < 3 {
+        return Vec::new();
+    }
+    let mut indices: Vec<usize> = (0..n).collect();
+    // Ensure counter-clockwise seen from +Y (x right, z down => negative area is
+    // CCW in this frame's screen sense); we only need a consistent orientation
+    // and flip the final triangles to face +Y.
+    let area: f32 = (0..n)
+        .map(|i| poly[i].x * poly[(i + 1) % n].y - poly[(i + 1) % n].x * poly[i].y)
+        .sum();
+    if area < 0.0 {
+        indices.reverse();
+    }
+    let mut out = Vec::new();
+    let mut guard = 0;
+    while indices.len() > 3 && guard < n * n {
+        guard += 1;
+        let count = indices.len();
+        let mut clipped = false;
+        for k in 0..count {
+            let i0 = indices[(k + count - 1) % count];
+            let i1 = indices[k];
+            let i2 = indices[(k + 1) % count];
+            let (a, b, c) = (poly[i0], poly[i1], poly[i2]);
+            let cross = (b - a).perp_dot(c - a);
+            if cross <= 0.0 {
+                continue;
+            }
+            let mut contains = false;
+            for &other in &indices {
+                if other == i0 || other == i1 || other == i2 {
+                    continue;
+                }
+                if point_in_triangle(poly[other], a, b, c) {
+                    contains = true;
+                    break;
+                }
+            }
+            if contains {
+                continue;
+            }
+            let flip = area > 0.0;
+            out.push(if flip {
+                [i0 as u32, i2 as u32, i1 as u32]
+            } else {
+                [i0 as u32, i1 as u32, i2 as u32]
+            });
+            indices.remove(k);
+            clipped = true;
+            break;
+        }
+        if !clipped {
+            break;
+        }
+    }
+    if indices.len() == 3 {
+        let flip = area > 0.0;
+        out.push(if flip {
+            [indices[0] as u32, indices[2] as u32, indices[1] as u32]
+        } else {
+            [indices[0] as u32, indices[1] as u32, indices[2] as u32]
+        });
+    }
+    out
+}
+
+fn point_in_triangle(p: Vec2, a: Vec2, b: Vec2, c: Vec2) -> bool {
+    let d1 = (p - a).perp_dot(b - a);
+    let d2 = (p - b).perp_dot(c - b);
+    let d3 = (p - c).perp_dot(a - c);
+    (d1 >= 0.0 && d2 >= 0.0 && d3 >= 0.0) || (d1 <= 0.0 && d2 <= 0.0 && d3 <= 0.0)
+}
+
+// ---------------------------------------------------------------------------
+// Census / budget
+// ---------------------------------------------------------------------------
+
+/// Per-cell triangle budget of the complete 183-cell frame.
+pub struct ChunkBudget {
+    pub cx: i16,
+    pub cz: i16,
+    pub district: String,
+    pub shipped: bool,
+    pub lots: usize,
+    pub high_tris: usize,
+    pub hlod_tris: usize,
+    pub wall_tris: usize,
+}
+
+pub struct WalledBudget {
+    pub chunks: Vec<ChunkBudget>,
+    pub wall_runs: usize,
+    pub wall_tris: usize,
+    pub wall_hlod_tris: usize,
+    pub gate_doors: usize,
+    pub gate_door_tris: usize,
+    pub ground_tris: usize,
+    pub street_tris: usize,
+    pub water_tris: usize,
+    pub high_tris: usize,
+    pub hlod_tris: usize,
+}
+
+/// Full-frame budget: every one of the 183 cells appears once, shipped cells
+/// with the geometry the slice already compiles and expansion cells from this
+/// module. Wall triangles are filed under the cell that owns their midpoint.
+pub fn budget() -> WalledBudget {    use std::collections::BTreeMap;
+    let frame = frame();
+    let mut rows: BTreeMap<(i16, i16), ChunkBudget> = BTreeMap::new();
+    for chunk in &frame.chunks {
+        rows.insert(
+            (chunk.cx, chunk.cz),
+            ChunkBudget {
+                cx: chunk.cx,
+                cz: chunk.cz,
+                district: chunk.district.clone(),
+                shipped: false,
+                lots: chunk.lots.len(),
+                high_tris: 0,
+                hlod_tris: 0,
+                wall_tris: 0,
+            },
+        );
+    }
+    for cx in 0..=5i16 {
+        for cz in 0..=6i16 {
+            rows.entry((cx, cz)).or_insert(ChunkBudget {
+                cx,
+                cz,
+                district: "shipped_slice".to_string(),
+                shipped: true,
+                lots: 0,
+                high_tris: 0,
+                hlod_tris: 0,
+                wall_tris: 0,
+            });
+        }
+    }
+    // Shipped cells keep their district and lot count from the runtime slice.
+    for chunk in &gq::lots().chunks {
+        if let Some(row) = rows.get_mut(&(chunk.cx, chunk.cz)) {
+            row.shipped = true;
+            row.district = chunk.district.clone();
+            row.lots = chunk.lots.len();
+        }
+    }
+    for plan in gq::chunk_plans() {
+        if let Some(row) = rows.get_mut(&(plan.cx, plan.cz)) {
+            row.high_tris = plan.mesh.high_tris();
+            row.hlod_tris = plan.mesh.hlod_tris();
+        }
+    }
+    // Wall triangles filed by midpoint cell.
+    let mut wall_tris = 0;
+    let mut wall_hlod_tris = 0;
+    for run in wall_runs() {
+        wall_tris += run.mesh.indices.len() / 3;
+        wall_hlod_tris += run.hlod.indices.len() / 3;
+        let mut by_cell: BTreeMap<(i16, i16), usize> = BTreeMap::new();
+        for index in run.mesh.indices.chunks_exact(3) {
+            let p = run
+                .mesh
+                .verts
+                .get(index[0] as usize)
+                .map(|v| Vec3::from(v.pos))
+                .unwrap_or(Vec3::ZERO);
+            let cell = (
+                (p.x / frame.frame.chunk_size_m).floor() as i16,
+                (p.z / frame.frame.chunk_size_m).floor() as i16,
+            );
+            *by_cell.entry(cell).or_insert(0) += 1;
+        }
+        for (cell, count) in by_cell {
+            if let Some(row) = rows.get_mut(&cell) {
+                row.wall_tris += count;
+            }
+        }
+    }
+    let chunks: Vec<ChunkBudget> = rows.into_values().collect();
+    WalledBudget {
+        high_tris: chunks.iter().map(|row| row.high_tris).sum(),
+        hlod_tris: chunks.iter().map(|row| row.hlod_tris).sum(),
+        wall_runs: wall_runs().len(),
+        wall_tris,
+        wall_hlod_tris,
+        gate_doors: gate_doors().len(),
+        gate_door_tris: gate_doors()
+            .iter()
+            .map(|door| door.mesh.indices.len() / 3)
+            .sum(),
+        ground_tris: expansion_ground().indices.len() / 3,
+        street_tris: expansion_streets().indices.len() / 3,
+        water_tris: water_mesh().indices.len() / 3,
+        chunks,
+    }
+}
+
+/// FNV-1a digest of the geometry the 42 shipped cells compile to.
+///
+/// The extension is additive: this module never rewrites a shipped cell, so the
+/// digest below must not change when the walled frame is enabled. The test in
+/// this module pins the value measured before the expansion landed.
+pub fn shipped_chunk_digest() -> u64 {
+    fn mix(hash: &mut u64, bytes: &[u8]) {
+        for byte in bytes {
+            *hash ^= *byte as u64;
+            *hash = hash.wrapping_mul(0x1000_0000_01b3);
+        }
+    }
+    fn mix_mesh(hash: &mut u64, mesh: &CpuMesh) {
+        for vertex in &mesh.verts {
+            for value in vertex.pos {
+                mix(hash, &value.to_bits().to_le_bytes());
+            }
+            for value in vertex.normal {
+                mix(hash, &value.to_bits().to_le_bytes());
+            }
+        }
+        for index in &mesh.indices {
+            mix(hash, &index.to_le_bytes());
+        }
+    }
+
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    let mut plans: Vec<CityChunkPlan> = gq::chunk_plans()
+        .into_iter()
+        .filter(|plan| (0..=5).contains(&plan.cx) && (0..=6).contains(&plan.cz))
+        .collect();
+    plans.sort_by_key(|plan| (plan.cx, plan.cz));
+    for plan in &plans {
+        mix(&mut hash, &plan.cx.to_le_bytes());
+        mix(&mut hash, &plan.cz.to_le_bytes());
+        mix(&mut hash, &(plan.lot_count as u32).to_le_bytes());
+        for batch in &plan.mesh.high_batches {
+            mix(&mut hash, &(batch.material.id().len() as u32).to_le_bytes());
+            mix(&mut hash, batch.material.id().as_bytes());
+            mix_mesh(&mut hash, &batch.mesh);
+        }
+        mix_mesh(&mut hash, &plan.mesh.hlod);
+    }
+    hash
+}
+
+/// JSON form of [`budget`], written by `--cq-wall-budget <path>`.
+pub fn budget_json() -> String {
+    let budget = budget();
+    let frame = frame();
+    let chunks: Vec<serde_json::Value> = budget
+        .chunks
+        .iter()
+        .map(|row| {
+            serde_json::json!({
+                "cx": row.cx,
+                "cz": row.cz,
+                "district": row.district,
+                "shipped": row.shipped,
+                "lots": row.lots,
+                "high_tris": row.high_tris,
+                "hlod_tris": row.hlod_tris,
+                "wall_tris": row.wall_tris,
+                "near_frame_tris": row.high_tris + row.wall_tris,
+            })
+        })
+        .collect();
+    let document = serde_json::json!({
+        "doc": "cq_walled_budget",
+        "schema_version": 1,
+        "city": "chongqing_cbd",
+        "source": "assets/maps/chongqing_cbd/walled_frame.json + assets/maps/chongqing_cbd/building_lots.json",
+        "frame": {
+            "chunk_size_m": frame.frame.chunk_size_m,
+            "cells": budget.chunks.len(),
+            "shipped_cells": budget.chunks.iter().filter(|row| row.shipped).count(),
+            "expansion_cells": budget.chunks.iter().filter(|row| !row.shipped).count(),
+            "wall_length_m": frame.wall.length_m,
+            "wall_ring_stations": stations().len(),
+            "wall_ring_points": frame.wall.ring.len(),
+            "wall_meshed_length_m": ring_length(),
+            "gates": frame.gates.len(),
+            "gates_open": frame.counts.gates_open,
+            "gates_closed": frame.counts.gates_closed,
+            "wall_section": {
+                "height_m": frame.wall.section.height_m,
+                "base_thickness_m": frame.wall.section.base_thickness_m,
+                "top_thickness_m": frame.wall.section.top_thickness_m,
+                "coping_height_m": frame.wall.section.coping_height_m,
+                "foundation_depth_m": frame.wall.section.foundation_depth_m,
+            },
+        },
+        "totals": {
+            "near_frame_tris": budget.high_tris + budget.wall_tris + budget.gate_door_tris + budget.ground_tris + budget.street_tris + budget.water_tris,
+            "chunk_high_tris": budget.high_tris,
+            "chunk_hlod_tris": budget.hlod_tris,
+            "wall_tris": budget.wall_tris,
+            "wall_hlod_tris": budget.wall_hlod_tris,
+            "gate_door_tris": budget.gate_door_tris,
+            "ground_tris": budget.ground_tris,
+            "street_tris": budget.street_tris,
+            "water_tris": budget.water_tris,
+            "hlod_ratio": if budget.high_tris + budget.wall_tris > 0 {
+                (budget.hlod_tris + budget.wall_hlod_tris) as f64
+                    / (budget.high_tris + budget.wall_tris) as f64
+            } else {
+                0.0
+            },
+        },
+        "wall_runs": budget.wall_runs,
+        "gate_doors": budget.gate_doors,
+        "chunks": chunks,
+    });
+    serde_json::to_string_pretty(&document).expect("budget document serialises")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn document_matches_the_plan_frame() {
+        let frame = frame();
+        assert_eq!(frame.chunks.len(), 141, "141 expansion cells");
+        assert_eq!(frame.gates.len(), 17);
+        assert_eq!(frame.counts.gates_open, 9);
+        assert_eq!(frame.counts.gates_closed, 8);
+        assert_eq!(frame.water.len(), 2);
+        // The shipped window must never be claimed by the extension document.
+        for chunk in &frame.chunks {
+            assert!(
+                chunk.cx < 0 || chunk.cx > 5 || chunk.cz < 0 || chunk.cz > 6,
+                "cell {} x {} belongs to the shipped slice",
+                chunk.cx,
+                chunk.cz
+            );
+        }
+    }
+
+    #[test]
+    fn ring_meshes_the_planned_circuit() {
+        let frame = frame();
+        let length = ring_length();
+        assert!(
+            (length - frame.wall.length_m).abs() < 8.0,
+            "meshed length {length} vs plan {}",
+            frame.wall.length_m
+        );
+        assert!(stations().len() > 3000, "2 m station spacing");
+    }
+
+    #[test]
+    fn wall_runs_leave_a_hole_at_every_gate() {
+        let frame = frame();
+        let stations_ref = stations();
+        let colliders = wall_colliders();
+        assert!(!colliders.is_empty());
+        for gate in &frame.gates {
+            let station = station_of(stations_ref, Vec2::from(gate.pos));
+            let half = opening_half(gate);
+            // No wall collider may cover the middle of an opening.
+            for collider in colliders {
+                let dx = collider.center.x - gate.pos[0];
+                let dz = collider.center.z - gate.pos[1];
+                let along = dx * (-collider.yaw.sin()) + dz * collider.yaw.cos();
+                let across = dx * collider.yaw.cos() + dz * collider.yaw.sin();
+                let in_opening = along.abs() < half - 0.5 && across.abs() < collider.half.z + 0.4;
+                assert!(
+                    !in_opening,
+                    "{} is blocked by a wall collider ({} m from the opening axis)",
+                    gate.name_en, along
+                );
+            }
+            assert!(station.is_finite());
+        }
+        // The gatehouse bearing must follow the wall at that gate, not the
+        // circuit's first station (the v0.2.9 first cut had exactly that bug).
+        for gate in &frame.gates {
+            let station = station_of(stations_ref, Vec2::from(gate.pos));
+            let tangent = end_tangent(
+                stations_ref,
+                Station {
+                    p: Vec2::from(gate.pos),
+                    s: station,
+                    y: 0.0,
+                },
+                true,
+            );
+            let sample = stations_ref
+                .iter()
+                .min_by(|a, b| {
+                    (a.s - station)
+                        .abs()
+                        .partial_cmp(&(b.s - station).abs())
+                        .unwrap()
+                })
+                .expect("station");
+            let ring = if let Some(next) = stations_ref
+                .iter()
+                .find(|s| s.s > sample.s + 0.5)
+            {
+                next.p - sample.p
+            } else {
+                sample.p - stations_ref[0].p
+            };
+            let ring = ring.normalize_or_zero();
+            assert!(
+                tangent.dot(ring) > 0.96,
+                "{} gatehouse bearing {tangent:?} is off the wall {ring:?}",
+                gate.name_en
+            );
+        }
+
+        // Nine open gates must not carry a door; eight closed gates must.
+        assert_eq!(gate_doors().len(), 8);
+        for door in gate_doors() {
+            let gate = frame
+                .gates
+                .iter()
+                .find(|gate| gate.name_zh == door.gate)
+                .expect("door names its gate");
+            assert!(!gate.open(), "an open gate must not get a door");
+        }
+    }
+
+    #[test]
+    fn shipped_cells_are_byte_identical() {
+        // Measured on the v0.2.8 slice before the walled frame was enabled.
+        const PINNED: u64 = 0x7c59_0d81_cae3_36ad;
+        let digest = shipped_chunk_digest();
+        assert_eq!(
+            digest, PINNED,
+            "the 42 shipped cell meshes changed (digest {digest:#018x})"
+        );
+    }
+
+    #[test]
+    fn wall_section_is_thick_and_battered() {
+        let frame = frame();
+        let gate = &frame.gates[7];
+        let station = station_of(stations(), Vec2::from(gate.pos));
+        let target = (station + 40.0) % ring_length();
+        let sample = stations()
+            .iter()
+            .find(|s| (s.s - target).abs() < 1.5)
+            .copied()
+            .expect("station at target");
+        let tangent = end_tangent(stations(), sample, true);
+        let normal = Vec2::new(-tangent.y, tangent.x);
+        let mut base = 0.0f32;
+        let mut top = 0.0f32;
+        let mut found = 0usize;
+        for run in wall_runs() {
+            for v in &run.mesh.verts {
+                let p = Vec2::new(v.pos[0], v.pos[2]);
+                if p.distance(sample.p) < 7.0 {
+                    found += 1;
+                    let lateral = (p - sample.p).dot(normal).abs();
+                    let height = v.pos[1] - sample.y;
+                    if height < 0.0 {
+                        base = base.max(lateral);
+                    }
+                    if height > frame.wall.section.height_m - 0.3 {
+                        top = top.max(lateral);
+                    }
+                }
+            }
+        }
+        assert!(found > 0, "no wall geometry at the sample station");
+        let base_half = frame.wall.section.base_thickness_m * 0.5;
+        let top_half = frame.wall.section.top_thickness_m * 0.5;
+        assert!((base - base_half).abs() < 0.5, "base half {base} vs {base_half}");
+        assert!(
+            (top - (top_half + frame.wall.section.coping_overhang_m)).abs() < 0.5,
+            "top half {top} vs {top_half} + overhang"
+        );
+        assert!(base > top, "the wall must batter inwards ({base} vs {top})");
+    }
+
+    #[test]
+    fn every_extension_cell_is_budgeted_once() {
+        let budget = budget();
+        assert_eq!(budget.chunks.len(), 183);
+        let shipped = budget.chunks.iter().filter(|row| row.shipped).count();
+        assert_eq!(shipped, 42);
+        assert_eq!(budget.chunks.len() - shipped, 141);
+        assert!(budget.wall_tris > 20_000);
+        assert!(budget.wall_hlod_tris > 0);
+        assert!(budget.wall_hlod_tris < budget.wall_tris);
+        assert!(budget.gate_doors == 8);
+    }
+
+    #[test]
+    fn water_is_flat_and_below_the_wall_base() {
+        let water = water_mesh();
+        assert!(!water.indices.is_empty());
+        for vertex in &water.verts {
+            assert!(vertex.pos[1].abs() < 1.0, "water sits on the river datum");
+            assert!(vertex.normal[1] > 0.9, "water faces up");
+        }
+    }
+}

@@ -30,6 +30,7 @@ pub mod massing_proto;
 pub mod pilot;
 pub mod slice_build;
 pub mod street_net;
+pub mod walled_city;
 
 use std::path::PathBuf;
 use std::sync::OnceLock;
@@ -860,6 +861,9 @@ pub struct HkCityMap {
     pub kit_draws: Vec<(usize, usize)>,
     /// Second-city landmark/prop draws (monument, Apple Store, plaza detail).
     pub landmark_draws: Vec<LandmarkDraw>,
+    /// v0.2.9 walled old city: the wall runs, gatehouses and the closed gates'
+    /// timber doors, drawn inside [`CITY_HIGH_DETAIL_DIST`].
+    pub walled_near: Vec<LandmarkDraw>,
     /// Chongqing facade batches that register as live destructibles once the
     /// caller has a physics world, resolved by material ID (see
     /// [`cbd_demolition`]). Empty for the Hong Kong city.
@@ -922,6 +926,19 @@ impl HkCityMap {
             });
         }
         for draw in &self.landmark_draws {
+            out.push(DrawCmd {
+                mesh_id: draw.mesh_id,
+                material_id: draw.material_id,
+                model: Mat4::IDENTITY,
+                tint: draw.tint,
+                snow_weight: 0.0,
+                cast_shadow: draw.cast_shadow,
+            });
+        }
+        // Walled old city: wall runs, gatehouses, doors and the extension
+        // surface. The runs carry their own LOD ladder whose second tier is the
+        // decimated body, so the horizon cost is the HLOD, not the full wall.
+        for draw in &self.walled_near {
             out.push(DrawCmd {
                 mesh_id: draw.mesh_id,
                 material_id: draw.material_id,
@@ -1700,6 +1717,183 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
     } else {
         Vec::new()
     };
+    // v0.2.9 walled old city. The 141 extension cells are already inside
+    // `city_chunk_plans()`; this block uploads the things that are not parcels:
+    // the 6.5 km wall (near runs + their decimated HLOD), the 17 gatehouses,
+    // the eight closed gates' timber doors, both rivers and the extension
+    // ground/street ribbons. It never runs for Hong Kong.
+    let mut walled_near: Vec<LandmarkDraw> = Vec::new();
+    if geography_cq::active() {
+        let stone_dir = crate::runtime_paths::asset_path(
+            "assets/maps/chongqing_cbd/textures/cq_monument_granite",
+        );
+        let wall_material = renderer.add_material(PbrMaterial::from_dir_or_solid(
+            &renderer.ctx.device,
+            &renderer.ctx.queue,
+            &renderer.mat_layout,
+            Some(&stone_dir),
+            Vec3::new(0.82, 0.80, 0.76),
+            0.92,
+            0.0,
+        ));
+        let door_material = renderer.add_material(PbrMaterial::from_dir_or_solid(
+            &renderer.ctx.device,
+            &renderer.ctx.queue,
+            &renderer.mat_layout,
+            None,
+            Vec3::new(0.34, 0.16, 0.11),
+            0.74,
+            0.0,
+        ));
+        let water_material = renderer.add_material(PbrMaterial::from_dir_or_solid(
+            &renderer.ctx.device,
+            &renderer.ctx.queue,
+            &renderer.mat_layout,
+            None,
+            Vec3::new(0.05, 0.12, 0.14),
+            0.12,
+            0.0,
+        ));
+        let mut wall_tris = 0usize;
+        let mut wall_hlod_tris = 0usize;
+        for run in walled_city::wall_runs() {
+            let lod1 = simplify_cpu_mesh(&run.mesh, LOD1_DIVISIONS);
+            let lod0 = renderer.add_mesh_with_lods(
+                &run.name,
+                &run.mesh,
+                [None, Some(&lod1), Some(&empty_cpu)],
+                None,
+                true,
+            );
+            let mut group = *renderer
+                .lod_group(lod0)
+                .expect("add_mesh_with_lods registers the wall ladder");
+            group.lod2 = group.lod1;
+            group.lod2_is_hlod = false;
+            // Wall runs are hundreds of metres long, so their AABB centre can
+            // be far from the player even when they stand at the foot of one.
+            // Keep the full-detail body until 700 m, then use the decimated
+            // run out to the fog limit; a 260 m swap would decimate the wall
+            // under the player at a gate.
+            group.d1 = 700.0;
+            group.d2 = 1800.0;
+            group.max_dist = 1800.0;
+            renderer.set_lod_group(lod0, group);
+            // 6.5 km of casting geometry would force the shadow cascade to
+            // cover the whole frame and effectively remove the city's shadows;
+            // the wall stays a receiver, not a caster.
+            walled_near.push(LandmarkDraw {
+                mesh_id: lod0,
+                material_id: wall_material,
+                tint: Vec3::ONE,
+                cast_shadow: false,
+            });
+            wall_tris += run.mesh.indices.len() / 3;
+            wall_hlod_tris += run.hlod.indices.len() / 3;
+            let policy = cbd_demolition::for_city_wall();
+            demolition_batches.push(CbdBatchSpec {
+                label: policy.label,
+                mesh_id: lod0,
+                material_id: wall_material,
+                tint: Vec3::ONE,
+                profile: policy.profile,
+                verts: run
+                    .mesh
+                    .verts
+                    .iter()
+                    .map(|v| BatchVert {
+                        pos: v.pos,
+                        normal: v.normal,
+                        uv: v.uv,
+                        tangent: v.tangent,
+                    })
+                    .collect(),
+                indices: run.mesh.indices.clone(),
+                drawn_by_map: true,
+            });
+        }
+        let mut door_tris = 0usize;
+        for door in walled_city::gate_doors() {
+            let mesh_id = renderer.add_mesh(GpuMesh::from_cpu(
+                &renderer.ctx.device,
+                &door.id,
+                &door.mesh,
+            ));
+            door_tris += door.mesh.indices.len() / 3;
+            walled_near.push(LandmarkDraw {
+                mesh_id,
+                material_id: door_material,
+                tint: Vec3::new(1.45, 1.20, 1.05),
+                cast_shadow: true,
+            });
+            let policy = cbd_demolition::for_gate_door();
+            demolition_batches.push(CbdBatchSpec {
+                label: policy.label,
+                mesh_id,
+                material_id: door_material,
+                tint: Vec3::ONE,
+                profile: policy.profile,
+                verts: door
+                    .mesh
+                    .verts
+                    .iter()
+                    .map(|v| BatchVert {
+                        pos: v.pos,
+                        normal: v.normal,
+                        uv: v.uv,
+                        tangent: v.tangent,
+                    })
+                    .collect(),
+                indices: door.mesh.indices.clone(),
+                drawn_by_map: true,
+            });
+        }
+        for (label, mesh, material_id, tint, shadow) in [
+            (
+                "cq_walled_ground",
+                walled_city::expansion_ground(),
+                ground_material,
+                Vec3::new(1.10, 1.08, 1.02),
+                false,
+            ),
+            (
+                "cq_walled_streets",
+                walled_city::expansion_streets(),
+                geography_cq::road_material_index(&facade_materials),
+                Vec3::new(1.15, 1.15, 1.18),
+                false,
+            ),
+            (
+                "cq_walled_water",
+                walled_city::water_mesh(),
+                water_material,
+                Vec3::ONE,
+                false,
+            ),
+        ] {
+            if mesh.indices.is_empty() {
+                continue;
+            }
+            let mesh_id =
+                renderer.add_mesh(GpuMesh::from_cpu(&renderer.ctx.device, label, mesh));
+            walled_near.push(LandmarkDraw {
+                mesh_id,
+                material_id,
+                tint,
+                cast_shadow: shadow,
+            });
+        }
+        println!(
+            "[cq-wall] runs={} wall_tris={} wall_hlod_tris={} gates={} doors={} door_tris={}",
+            walled_city::wall_runs().len(),
+            wall_tris,
+            wall_hlod_tris,
+            walled_city::gates().len(),
+            walled_city::gate_doors().len(),
+            door_tris,
+        );
+    }
+
     HkCityMap {
         chunks,
         facade_materials,
@@ -1711,6 +1905,7 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
         kit_hlod,
         ground_material,
         landmark_draws,
+        walled_near,
         demolition_batches,
         city_far_ground_mesh,
         surface_materials,
@@ -2052,6 +2247,7 @@ mod tests {
             street_draws: Vec::new(),
             kit_draws: Vec::new(),
             landmark_draws: Vec::new(),
+            walled_near: Vec::new(),
             demolition_batches: Vec::new(),
             kit_hlod: None,
             ground_material: 1,

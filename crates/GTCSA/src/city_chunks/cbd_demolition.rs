@@ -184,6 +184,38 @@ pub fn for_podium() -> CbdDemolition {
     )
 }
 
+/// Policy for the Ming-Qing city wall (v0.2.9).
+///
+/// The wall is 8 m thick rammed stone, not a 20 cm facade skin, so it needs a
+/// far higher sustained-damage threshold: a short burst chips the face, a
+/// magazine of sustained fire is what opens a breach. It stays `thin_shell`
+/// because the meshed faces are still one-sided quads; a breach opens the
+/// visible skin and rebuilds the batch collider, exactly like a CBD facade.
+pub fn for_city_wall() -> CbdDemolition {
+    tuned(
+        "city_wall_stone",
+        MaterialKind::Stone,
+        SurfaceDamageStyle::ChipAndBreach,
+        2.40,
+        210.0,
+    )
+}
+
+/// Policy for a closed gate's timber door (v0.2.9).
+///
+/// The door is the one part of a closed gate that must give way: lacquered
+/// timber planks splinter, and the batch collider rebuilds from the carved
+/// triangles, so the passage opens when the door is breached.
+pub fn for_gate_door() -> CbdDemolition {
+    tuned(
+        "gate_timber_door",
+        MaterialKind::Wood,
+        SurfaceDamageStyle::Splinter,
+        0.32,
+        16.0,
+    )
+}
+
 /// Policy for a landmark prop draw, keyed by its texture family.
 ///
 /// The media walls are live-destructible dressing, and so are the surfaces the

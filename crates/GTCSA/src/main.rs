@@ -2860,6 +2860,50 @@ impl GameApp {
                 "[city] cq terrain trimesh collider installed={}",
                 collider.is_some()
             );
+
+            // v0.2.9: the 141 extension cells need their own ground under the
+            // player; the slice trimesh above only covers the old 768 x 896 m
+            // window.
+            let (ground_verts, ground_tris) = crate::city_chunks::walled_city::ground_trimesh();
+            if !ground_tris.is_empty() {
+                let ground = self.physics.add_static_trimesh(
+                    ground_verts,
+                    ground_tris,
+                    engine_physics::ColliderTag {
+                        kind: engine_physics::ColliderKind::StaticWorld,
+                        id: 0,
+                        material: engine_core::MaterialKind::Concrete,
+                    },
+                );
+                println!(
+                    "[cq-wall] extension ground trimesh installed={}",
+                    ground.is_some()
+                );
+            }
+
+            // v0.2.9: the walled city's 6.5 km circuit is solid. Each 8 m chord
+            // is an oriented box, so a diagonal wall stops the player without an
+            // axis-aligned box cutting the street behind it. The gate openings
+            // were already cut out of the collider list, so an open gate is a
+            // passage; a closed gate's timber door collides through its
+            // destructible batch and stops being solid once it is breached.
+            let walls = crate::city_chunks::walled_city::wall_colliders();
+            for wall in walls {
+                let _ = self.physics.add_static_box_oriented(
+                    wall.center,
+                    wall.half,
+                    wall.yaw,
+                    engine_physics::ColliderTag {
+                        kind: engine_physics::ColliderKind::StaticWorld,
+                        id: 0,
+                        material: engine_core::MaterialKind::Stone,
+                    },
+                );
+            }
+            println!(
+                "[cq-wall] colliders oriented={} (wall chords + gate towers; gate doors collide through their breachable batch)",
+                walls.len()
+            );
         }
 
         // CQ facades and textured landmark models join destruction by material
@@ -13721,6 +13765,27 @@ fn main() {
         && overlay.cpu
     {
         std::process::exit(v027_overlay::run_cpu(&overlay));
+    }
+    // v0.2.9 walled frame: headless triangle budget. Compiles the full 183-cell
+    // frame (42 shipped + 141 expansion cells) plus the wall, gates, ground,
+    // streets and water, writes the census and exits before any GPU work.
+    let cq_args: Vec<String> = std::env::args().collect();
+    if let Some(index) = cq_args.iter().position(|arg| arg == "--cq-wall-budget") {
+        let path = cq_args
+            .get(index + 1)
+            .cloned()
+            .unwrap_or_else(|| "cq_walled_budget.json".to_string());
+        let json = crate::city_chunks::walled_city::budget_json();
+        match std::fs::write(&path, &json) {
+            Ok(()) => {
+                println!("[cq-wall] budget written to {path} ({} bytes)", json.len());
+                std::process::exit(0);
+            }
+            Err(err) => {
+                eprintln!("[cq-wall] cannot write {path}: {err}");
+                std::process::exit(2);
+            }
+        }
     }
     let event_loop = EventLoop::new().expect("create event loop");
     event_loop.set_control_flow(ControlFlow::Poll);

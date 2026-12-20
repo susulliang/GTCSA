@@ -4485,7 +4485,7 @@ pub fn parcel_coverage() -> (f32, f32) {
 
 /// Flips any triangle whose winding disagrees with its vertex normals, so the
 /// opaque pass can never cull a wall the player stands in front of.
-fn repair_winding(mesh: &mut CpuMesh) {
+pub(crate) fn repair_winding(mesh: &mut CpuMesh) {
     for tri in mesh.indices.chunks_exact_mut(3) {
         let p = [
             Vec3::from(mesh.verts[tri[0] as usize].pos),
@@ -4540,7 +4540,7 @@ const PARAPET_DROP_M: f32 = 0.40;
 /// Every vertical edge, the roofline and (when `crown`) the parapet run through
 /// [`massing_proto::round_convex_corners`] / [`massing_proto::inset_convex`],
 /// the same solver the W3 massing prototypes use; no parallel rounding exists.
-fn push_parcel(
+pub(crate) fn push_parcel(
     out: &mut CpuMesh,
     center: [f32; 2],
     half: (f32, f32),
@@ -4722,7 +4722,7 @@ const TIER_SHARES: [[f32; 3]; 3] = [[1.0, 0.0, 0.0], [0.68, 0.32, 0.0], [0.55, 0
 /// One parcel as a stack of setback tiers: each tier keeps the parcel's yaw but
 /// steps its footprint in, so landmark towers get a real crown instead of one
 /// extruded cap. The top of the last tier is exactly `y0 + height`.
-fn push_tower(
+pub(crate) fn push_tower(
     out: &mut CpuMesh,
     center: [f32; 2],
     half: (f32, f32),
@@ -4760,7 +4760,7 @@ fn push_tower(
 
 /// Appends `src` to `dst`, rebasing indices. Used for the far HLOD, which must
 /// carry every facade family instead of only the first batch.
-fn merge_meshes(dst: &mut CpuMesh, src: &CpuMesh) {
+pub(crate) fn merge_meshes(dst: &mut CpuMesh, src: &CpuMesh) {
     let base = dst.verts.len() as u32;
     dst.verts.extend(src.verts.iter().copied());
     dst.indices
@@ -4833,8 +4833,11 @@ pub const FACADE_TILE_M: [f32; FACADE_FAMILIES.len()] = [
 /// Unlike HK, the slice emits up to one batch per CC0 facade family (plus the
 /// podium band), and the far HLOD is the union of all of them so distant chunks
 /// keep the full silhouette instead of only the first batch.
+///
+/// v0.2.9 appends the 141 walled-frame cells ([`walled_city`](super::walled_city))
+/// after the 42 shipped ones; the shipped rows themselves are not touched.
 pub fn chunk_plans() -> Vec<CityChunkPlan> {
-    lots()
+    let mut plans: Vec<CityChunkPlan> = lots()
         .chunks
         .iter()
         .filter_map(|chunk| {
@@ -4983,7 +4986,11 @@ pub fn chunk_plans() -> Vec<CityChunkPlan> {
                 mesh,
             })
         })
-        .collect()
+        .collect();
+    if active() {
+        plans.extend(super::walled_city::chunk_plans());
+    }
+    plans
 }
 
 /// Highest massing vertex in the slice (metres, river datum).
