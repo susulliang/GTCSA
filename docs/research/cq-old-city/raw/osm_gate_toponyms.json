@@ -1,0 +1,946 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-07-28T02:16:18Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 2822140371,
+  "lat": 29.5668575,
+  "lon": 106.5877245,
+  "tags": {
+    "amenity": "ferry_terminal",
+    "ferry": "yes",
+    "name": "朝天门11码头",
+    "public_transport": "stop_position",
+    "seamark:name": "朝天门十一码头",
+    "seamark:type": "berth"
+  }
+},
+{
+  "type": "node",
+  "id": 3424860793,
+  "lat": 29.5670688,
+  "lon": 106.5854211,
+  "tags": {
+    "amenity": "ferry_terminal",
+    "ferry": "yes",
+    "name": "朝天门13码头",
+    "public_transport": "stop_position",
+    "waterway:sign": "ferry"
+  }
+},
+{
+  "type": "node",
+  "id": 4644398192,
+  "lat": 29.5695910,
+  "lon": 106.5868977,
+  "tags": {
+    "amenity": "ferry_terminal",
+    "ferry": "yes",
+    "name": "朝天门7码头",
+    "public_transport": "stop_position"
+  }
+},
+{
+  "type": "node",
+  "id": 5860938784,
+  "lat": 29.5705018,
+  "lon": 106.5843743,
+  "tags": {
+    "name": "朝天门",
+    "name:en": "Chaotian Gate",
+    "place": "locality",
+    "wikidata": "Q11092528"
+  }
+},
+{
+  "type": "node",
+  "id": 6898635501,
+  "lat": 29.5672922,
+  "lon": 106.5824925,
+  "tags": {
+    "name": "朝天门",
+    "name:en": "Chaotianmen",
+    "network": "重庆轨道交通",
+    "network:en": "Chongqing Rail Transit",
+    "network:short": "CRT",
+    "network:wikidata": "Q1190894",
+    "network:zh": "重庆轨道交通",
+    "operator": "重庆轨道交通运营",
+    "operator:wikidata": "Q136485962",
+    "public_transport": "stop_position",
+    "railway": "stop",
+    "subway": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 8106182214,
+  "lat": 29.5641069,
+  "lon": 106.5821014,
+  "tags": {
+    "name": "朝天门商场",
+    "name:en": "Chaotianmen Mall",
+    "name:zh": "朝天门商场",
+    "shop": "mall"
+  }
+},
+{
+  "type": "node",
+  "id": 8796379144,
+  "lat": 29.5678993,
+  "lon": 106.5876753,
+  "tags": {
+    "amenity": "ferry_terminal",
+    "ferry": "yes",
+    "name": "朝天门9码头",
+    "public_transport": "stop_position",
+    "seamark:name": "朝天门9码头",
+    "seamark:type": "berth"
+  }
+},
+{
+  "type": "node",
+  "id": 9159661016,
+  "lat": 29.5672895,
+  "lon": 106.5825137,
+  "tags": {
+    "name": "朝天门",
+    "name:en": "Chaotianmen",
+    "network": "重庆轨道交通",
+    "network:en": "Chongqing Rail Transit",
+    "network:short": "CRT",
+    "network:wikidata": "Q1190894",
+    "network:zh": "重庆轨道交通",
+    "operator": "重庆轨道交通运营",
+    "operator:wikidata": "Q136485962",
+    "public_transport": "station",
+    "railway": "station",
+    "station": "subway",
+    "subway": "yes",
+    "wikidata": "Q10566667"
+  }
+},
+{
+  "type": "node",
+  "id": 9457722013,
+  "lat": 29.5539766,
+  "lon": 106.5616083,
+  "tags": {
+    "historic": "city_gate",
+    "name": "金汤门"
+  }
+},
+{
+  "type": "node",
+  "id": 9948486859,
+  "lat": 29.5672612,
+  "lon": 106.5825893,
+  "tags": {
+    "name": "朝天门",
+    "name:en": "Chaotianmen",
+    "network": "重庆轨道交通",
+    "network:en": "Chongqing Rail Transit",
+    "network:short": "CRT",
+    "network:wikidata": "Q1190894",
+    "network:zh": "重庆轨道交通",
+    "operator": "重庆轨道交通运营",
+    "operator:wikidata": "Q136485962",
+    "public_transport": "stop_position",
+    "railway": "stop",
+    "subway": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 12770325115,
+  "lat": 29.5736948,
+  "lon": 106.5724221,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "千厮门大桥北",
+    "name:en": "North Qiansimen Bridge",
+    "name:zh": "千厮门大桥北",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 12770325116,
+  "lat": 29.5745527,
+  "lon": 106.5704286,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "千厮门大桥北",
+    "name:en": "North Qiansimen Bridge",
+    "name:zh": "千厮门大桥北",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 13136998569,
+  "lat": 29.5643344,
+  "lon": 106.5868434,
+  "tags": {
+    "harbour": "yes",
+    "name": "朝天门码头",
+    "name:en": "Chaotianmen Dock",
+    "port_of_entry": "no",
+    "seamark:harbour:category": "passenger",
+    "seamark:type": "harbour"
+  }
+},
+{
+  "type": "node",
+  "id": 13163902950,
+  "lat": 29.5655227,
+  "lon": 106.5857904,
+  "tags": {
+    "name": "朝天门码头",
+    "name:en": "Chaotianmen Dock",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 13733301324,
+  "lat": 29.5606208,
+  "lon": 106.5850802,
+  "tags": {
+    "amenity": "ferry_terminal",
+    "ferry": "yes",
+    "name": "朝天门17码头",
+    "public_transport": "stop_position"
+  }
+},
+{
+  "type": "node",
+  "id": 13733301325,
+  "lat": 29.5625026,
+  "lon": 106.5857017,
+  "tags": {
+    "amenity": "ferry_terminal",
+    "ferry": "yes",
+    "name": "朝天门15码头",
+    "public_transport": "stop_position",
+    "seamark:type": "berth",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13733301326,
+  "lat": 29.5694592,
+  "lon": 106.5818026,
+  "tags": {
+    "amenity": "ferry_terminal",
+    "ferry": "yes",
+    "name": "朝天门8码头",
+    "public_transport": "stop_position"
+  }
+},
+{
+  "type": "node",
+  "id": 13733301327,
+  "lat": 29.5700103,
+  "lon": 106.5824504,
+  "tags": {
+    "amenity": "ferry_terminal",
+    "ferry": "yes",
+    "name": "朝天门6码头",
+    "public_transport": "stop_position"
+  }
+},
+{
+  "type": "way",
+  "id": 59146740,
+  "center": {
+    "lat": 29.5642505,
+    "lon": 106.5810906
+  },
+  "tags": {
+    "highway": "primary",
+    "lanes": "2",
+    "layer": "-1",
+    "name": "朝天门隧道",
+    "oneway": "yes",
+    "tunnel": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 176330523,
+  "center": {
+    "lat": 29.5648447,
+    "lon": 106.5802801
+  },
+  "tags": {
+    "highway": "tertiary",
+    "name": "千厮门行街"
+  }
+},
+{
+  "type": "way",
+  "id": 176330527,
+  "center": {
+    "lat": 29.5641203,
+    "lon": 106.5809328
+  },
+  "tags": {
+    "highway": "primary",
+    "lanes": "2",
+    "layer": "-1",
+    "name": "朝天门隧道",
+    "oneway": "yes",
+    "tunnel": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 176330529,
+  "center": {
+    "lat": 29.5603406,
+    "lon": 106.5836068
+  },
+  "tags": {
+    "bridge": "yes",
+    "highway": "primary",
+    "lanes": "2",
+    "layer": "1",
+    "name": "朝天门隧道",
+    "oneway": "yes",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 176330532,
+  "center": {
+    "lat": 29.5603474,
+    "lon": 106.5835345
+  },
+  "tags": {
+    "bridge": "yes",
+    "highway": "primary",
+    "lanes": "2",
+    "layer": "1",
+    "name": "朝天门隧道",
+    "oneway": "yes",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 230583762,
+  "center": {
+    "lat": 29.5695693,
+    "lon": 106.5840916
+  },
+  "tags": {
+    "alt_name:en": "Chaotian Gate Square",
+    "building": "yes",
+    "building:levels": "1",
+    "layer": "-1",
+    "name": "朝天门广场",
+    "name:en": "Chaotianmen Square",
+    "place": "square"
+  }
+},
+{
+  "type": "way",
+  "id": 345984427,
+  "center": {
+    "lat": 29.5690644,
+    "lon": 106.5747322
+  },
+  "tags": {
+    "bridge": "yes",
+    "highway": "primary",
+    "lanes": "2",
+    "layer": "4",
+    "name": "千厮门大桥",
+    "oneway": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 407993740,
+  "center": {
+    "lat": 29.5592167,
+    "lon": 106.5831998
+  },
+  "tags": {
+    "highway": "primary",
+    "name": "朝天门隧道",
+    "oneway": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 407993742,
+  "center": {
+    "lat": 29.5591686,
+    "lon": 106.5833149
+  },
+  "tags": {
+    "highway": "primary",
+    "name": "朝天门隧道",
+    "oneway": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 407993744,
+  "center": {
+    "lat": 29.5619672,
+    "lon": 106.5834523
+  },
+  "tags": {
+    "highway": "primary",
+    "lanes": "2",
+    "name": "朝天门隧道",
+    "oneway": "yes",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 407993746,
+  "center": {
+    "lat": 29.5618696,
+    "lon": 106.5832919
+  },
+  "tags": {
+    "highway": "primary",
+    "lanes": "2",
+    "name": "朝天门隧道",
+    "oneway": "yes",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 754858727,
+  "center": {
+    "lat": 29.5697831,
+    "lon": 106.5832893
+  },
+  "tags": {
+    "abandoned": "funicular",
+    "abandoned:railway": "funicular",
+    "bridge": "yes",
+    "layer": "1",
+    "name": "朝天门码头观光缆车",
+    "railway": "abandoned",
+    "railway:traffic_mode": "passenger"
+  }
+},
+{
+  "type": "way",
+  "id": 754858728,
+  "center": {
+    "lat": 29.5697800,
+    "lon": 106.5833097
+  },
+  "tags": {
+    "abandoned": "funicular",
+    "abandoned:railway": "funicular",
+    "bridge": "yes",
+    "layer": "1",
+    "name": "朝天门码头观光缆车",
+    "railway": "abandoned",
+    "railway:traffic_mode": "passenger"
+  }
+},
+{
+  "type": "way",
+  "id": 804790928,
+  "center": {
+    "lat": 29.5689465,
+    "lon": 106.5748880
+  },
+  "tags": {
+    "bridge": "yes",
+    "highway": "primary",
+    "lanes": "2",
+    "layer": "4",
+    "name": "千厮门大桥",
+    "oneway": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 804790930,
+  "center": {
+    "lat": 29.5630437,
+    "lon": 106.5792201
+  },
+  "tags": {
+    "highway": "primary",
+    "lanes": "2",
+    "layer": "-2",
+    "maxheight": "4.5",
+    "name": "千厮门隧道",
+    "oneway": "yes",
+    "tunnel": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 804790931,
+  "center": {
+    "lat": 29.5633690,
+    "lon": 106.5791526
+  },
+  "tags": {
+    "highway": "primary",
+    "lanes": "2",
+    "layer": "-2",
+    "maxheight": "4.5",
+    "name": "千厮门隧道",
+    "oneway": "yes",
+    "tunnel": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 815777214,
+  "center": {
+    "lat": 29.5642674,
+    "lon": 106.5765645
+  },
+  "tags": {
+    "bicycle": "no",
+    "bus": "no",
+    "foot": "no",
+    "goods": "no",
+    "hazmat": "no",
+    "highway": "secondary_link",
+    "lanes": "1",
+    "layer": "-2",
+    "maxheight": "2.3",
+    "maxspeed": "30",
+    "maxwidth": "3",
+    "mofa": "no",
+    "moped": "no",
+    "motorcycle": "no",
+    "name": "千厮门地下道",
+    "oneway": "yes",
+    "tunnel": "yes",
+    "vehicle": "yes @ (Mo-Su 6:30-24:00)"
+  }
+},
+{
+  "type": "way",
+  "id": 950173507,
+  "center": {
+    "lat": 29.5649151,
+    "lon": 106.5796934
+  },
+  "tags": {
+    "amenity": "kindergarten",
+    "name": "红岩幼儿园(朝天门隧道)"
+  }
+},
+{
+  "type": "way",
+  "id": 1257167362,
+  "center": {
+    "lat": 29.5686153,
+    "lon": 106.5749850
+  },
+  "tags": {
+    "bridge:structure": "cable-stayed",
+    "layer": "1",
+    "man_made": "bridge",
+    "name": "千厮门嘉陵江大桥"
+  }
+},
+{
+  "type": "way",
+  "id": 1297385297,
+  "center": {
+    "lat": 29.5474439,
+    "lon": 106.5642168
+  },
+  "tags": {
+    "layer": "1",
+    "man_made": "bridge",
+    "name": "南纪门轨道大桥"
+  }
+},
+{
+  "type": "way",
+  "id": 1329402396,
+  "center": {
+    "lat": 29.5580188,
+    "lon": 106.5631908
+  },
+  "tags": {
+    "historic": "city_gate",
+    "name": "通远门",
+    "name:en": "Tongyuan Gate"
+  }
+},
+{
+  "type": "way",
+  "id": 1376750848,
+  "center": {
+    "lat": 29.5581266,
+    "lon": 106.5634126
+  },
+  "tags": {
+    "leisure": "park",
+    "name": "通远门城墙遗址公园"
+  }
+},
+{
+  "type": "way",
+  "id": 1416554081,
+  "center": {
+    "lat": 29.5688918,
+    "lon": 106.5751751
+  },
+  "tags": {
+    "bridge": "yes",
+    "footway": "sidewalk",
+    "highway": "footway",
+    "layer": "4",
+    "name": "千厮门大桥"
+  }
+},
+{
+  "type": "way",
+  "id": 1416554082,
+  "center": {
+    "lat": 29.5682052,
+    "lon": 106.5749867
+  },
+  "tags": {
+    "access": "no",
+    "bridge": "yes",
+    "footway": "sidewalk",
+    "highway": "footway",
+    "layer": "4",
+    "name": "千厮门大桥",
+    "note": "In 2025-09 the western sidewalk over the bridge was blocked."
+  }
+},
+{
+  "type": "way",
+  "id": 1499800766,
+  "center": {
+    "lat": 29.5649426,
+    "lon": 106.5765537
+  },
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "layer": "-2",
+    "maxheight": "4.5",
+    "name": "千厮门隧道",
+    "oneway": "yes",
+    "tunnel": "yes",
+    "turn:lanes": "through|through|right"
+  }
+},
+{
+  "type": "way",
+  "id": 1499800767,
+  "center": {
+    "lat": 29.5651916,
+    "lon": 106.5764511
+  },
+  "tags": {
+    "highway": "primary",
+    "lanes": "3",
+    "layer": "-2",
+    "maxheight": "4.5",
+    "name": "千厮门隧道",
+    "oneway": "yes",
+    "tunnel": "yes",
+    "turn:lanes": "through|through|through;right"
+  }
+},
+{
+  "type": "way",
+  "id": 1499800768,
+  "center": {
+    "lat": 29.5653777,
+    "lon": 106.5763780
+  },
+  "tags": {
+    "bridge": "yes",
+    "highway": "primary",
+    "lanes": "3",
+    "layer": "4",
+    "name": "千厮门大桥",
+    "oneway": "yes",
+    "placement": "transition"
+  }
+},
+{
+  "type": "way",
+  "id": 1500157007,
+  "center": {
+    "lat": 29.5689818,
+    "lon": 106.5820421
+  },
+  "tags": {
+    "abandoned": "funicular",
+    "abandoned:railway": "funicular",
+    "bridge": "yes",
+    "layer": "1",
+    "name": "重庆港朝天门客运设施",
+    "railway": "abandoned",
+    "railway:traffic_mode": "passenger"
+  }
+},
+{
+  "type": "way",
+  "id": 1500157008,
+  "center": {
+    "lat": 29.5690624,
+    "lon": 106.5821528
+  },
+  "tags": {
+    "abandoned": "funicular",
+    "abandoned:railway": "funicular",
+    "bridge": "yes",
+    "layer": "1",
+    "name": "重庆港朝天门客运设施",
+    "railway": "abandoned",
+    "railway:traffic_mode": "passenger"
+  }
+},
+{
+  "type": "way",
+  "id": 1500157009,
+  "center": {
+    "lat": 29.5691187,
+    "lon": 106.5822295
+  },
+  "tags": {
+    "abandoned": "funicular",
+    "abandoned:railway": "funicular",
+    "bridge": "yes",
+    "layer": "1",
+    "name": "重庆港朝天门客运设施",
+    "railway": "abandoned",
+    "railway:traffic_mode": "passenger"
+  }
+},
+{
+  "type": "way",
+  "id": 1500157010,
+  "center": {
+    "lat": 29.5691936,
+    "lon": 106.5823385
+  },
+  "tags": {
+    "abandoned": "funicular",
+    "abandoned:railway": "funicular",
+    "bridge": "yes",
+    "layer": "1",
+    "name": "重庆港朝天门客运设施",
+    "railway": "abandoned",
+    "railway:traffic_mode": "passenger"
+  }
+},
+{
+  "type": "way",
+  "id": 1500158811,
+  "center": {
+    "lat": 29.5695363,
+    "lon": 106.5832397
+  },
+  "tags": {
+    "abandoned": "funicular",
+    "abandoned:railway": "funicular",
+    "bridge": "yes",
+    "layer": "1",
+    "name": "朝天门码头观光缆车",
+    "railway": "abandoned",
+    "railway:traffic_mode": "passenger"
+  }
+},
+{
+  "type": "way",
+  "id": 1504290471,
+  "center": {
+    "lat": 29.5700004,
+    "lon": 106.5833320
+  },
+  "tags": {
+    "bridge": "yes",
+    "disused": "funicular",
+    "disused:railway": "funicular",
+    "layer": "1",
+    "name": "朝天门码头观光缆车",
+    "railway": "disused",
+    "railway:traffic_mode": "passenger"
+  }
+},
+{
+  "type": "way",
+  "id": 1504290472,
+  "center": {
+    "lat": 29.5699937,
+    "lon": 106.5833727
+  },
+  "tags": {
+    "bridge": "yes",
+    "disused": "funicular",
+    "disused:railway": "funicular",
+    "layer": "1",
+    "name": "朝天门码头观光缆车",
+    "railway": "disused",
+    "railway:traffic_mode": "passenger"
+  }
+},
+{
+  "type": "relation",
+  "id": 2336456,
+  "center": {
+    "lat": 29.5764725,
+    "lon": 106.4055511
+  },
+  "tags": {
+    "colour": "#E4002B",
+    "from": "璧山",
+    "name": "重庆轨道交通1号线：璧山 → 朝天门",
+    "name:en": "Line 1: Bishan → Chaotianmen",
+    "name:zh": "重庆轨道交通1号线：璧山 → 朝天门",
+    "network": "重庆轨道交通",
+    "network:en": "Chongqing Rail Transit",
+    "network:short": "CRT",
+    "network:wikidata": "Q1190894",
+    "network:zh": "重庆轨道交通",
+    "operator": "重庆轨道交通运营",
+    "operator:wikidata": "Q136485962",
+    "public_transport:version": "2",
+    "ref": "1",
+    "route": "subway",
+    "to": "朝天门",
+    "type": "route",
+    "wikidata": "Q263572"
+  }
+},
+{
+  "type": "relation",
+  "id": 2336457,
+  "center": {
+    "lat": 29.5765344,
+    "lon": 106.4054676
+  },
+  "tags": {
+    "colour": "#E4002B",
+    "from": "朝天门",
+    "name": "重庆轨道交通1号线：朝天门 → 璧山",
+    "name:en": "Line 1: Chaotianmen → Bishan",
+    "name:zh": "重庆轨道交通1号线：朝天门 → 璧山",
+    "network": "重庆轨道交通",
+    "network:en": "Chongqing Rail Transit",
+    "network:short": "CRT",
+    "network:wikidata": "Q1190894",
+    "network:zh": "重庆轨道交通",
+    "operator": "重庆轨道交通运营",
+    "operator:wikidata": "Q136485962",
+    "public_transport:version": "2",
+    "ref": "1",
+    "route": "subway",
+    "to": "璧山",
+    "type": "route",
+    "wikidata": "Q263572"
+  }
+},
+{
+  "type": "relation",
+  "id": 11353827,
+  "center": {
+    "lat": 29.5725769,
+    "lon": 106.5780975
+  },
+  "tags": {
+    "name": "朝天门 - 江北嘴 - 弹子石",
+    "ref": "朝天门 - 江北嘴 - 弹子石",
+    "route": "ferry",
+    "type": "route"
+  }
+},
+{
+  "type": "relation",
+  "id": 11353828,
+  "center": {
+    "lat": 29.5897459,
+    "lon": 106.5098431
+  },
+  "tags": {
+    "name": "朝天门 - 大竹林",
+    "ref": "朝天门 - 大竹林",
+    "route": "ferry",
+    "type": "route"
+  }
+},
+{
+  "type": "relation",
+  "id": 13064960,
+  "center": {
+    "lat": 29.5636018,
+    "lon": 106.5797132
+  },
+  "tags": {
+    "admin_level": "8",
+    "boundary": "administrative",
+    "name": "朝天门街道",
+    "type": "boundary"
+  }
+},
+{
+  "type": "relation",
+  "id": 13064961,
+  "center": {
+    "lat": 29.5516455,
+    "lon": 106.5722784
+  },
+  "tags": {
+    "admin_level": "8",
+    "boundary": "administrative",
+    "name": "南纪门街道",
+    "type": "boundary"
+  }
+},
+{
+  "type": "relation",
+  "id": 13305712,
+  "center": {
+    "lat": 29.5670146,
+    "lon": 106.5825367
+  },
+  "tags": {
+    "name": "朝天门",
+    "name:en": "Chaotianmen",
+    "network": "重庆轨道交通",
+    "network:en": "Chongqing Rail Transit",
+    "network:short": "CRT",
+    "network:wikidata": "Q1190894",
+    "network:zh": "重庆轨道交通",
+    "operator": "重庆轨道交通运营",
+    "operator:wikidata": "Q136485962",
+    "public_transport": "stop_area",
+    "public_transport:version": "2",
+    "type": "public_transport",
+    "wikidata": "Q10566667"
+  }
+}
+
+  ]
+}

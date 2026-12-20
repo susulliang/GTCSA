@@ -1,0 +1,10166 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-20T12:48:51Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "way",
+  "id": 64902246,
+  "center": {
+    "lat": 29.5607135,
+    "lon": 106.5709199
+  },
+  "tags": {
+    "addr:district": "渝中区",
+    "addr:housenumber": "131",
+    "addr:postcode": "400010",
+    "addr:province": "重庆市",
+    "addr:street": "邹容路",
+    "building": "tower",
+    "building:levels": "60",
+    "building:use": "office",
+    "height": "262",
+    "name": "重庆世界贸易中心",
+    "name:en": "World Trade Centre Chongqing",
+    "name:zh": "重庆世界贸易中心",
+    "wikidata": "Q1076164"
+  }
+},
+{
+  "type": "way",
+  "id": 176283803,
+  "center": {
+    "lat": 29.5571100,
+    "lon": 106.5681962
+  },
+  "tags": {
+    "building": "yes",
+    "name": "日月光中心广场",
+    "name:en": "SML Center Shopping Center",
+    "shop": "mall"
+  }
+},
+{
+  "type": "way",
+  "id": 230583760,
+  "center": {
+    "lat": 29.5596394,
+    "lon": 106.5749243
+  },
+  "tags": {
+    "addr:housenumber": "68",
+    "addr:street": "邹容路",
+    "building": "hotel",
+    "height": "137",
+    "name": "凯悦解放碑",
+    "name:en": "Hyatt Regency Liberation Square"
+  }
+},
+{
+  "type": "way",
+  "id": 230583762,
+  "center": {
+    "lat": 29.5695693,
+    "lon": 106.5840916
+  },
+  "tags": {
+    "alt_name:en": "Chaotian Gate Square",
+    "building": "yes",
+    "building:levels": "1",
+    "layer": "-1",
+    "name": "朝天门广场",
+    "name:en": "Chaotianmen Square",
+    "place": "square"
+  }
+},
+{
+  "type": "way",
+  "id": 296824570,
+  "center": {
+    "lat": 29.5609418,
+    "lon": 106.5675993
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 296824571,
+  "center": {
+    "lat": 29.5601573,
+    "lon": 106.5634405
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 296824573,
+  "center": {
+    "lat": 29.5596021,
+    "lon": 106.5628377
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 296824574,
+  "center": {
+    "lat": 29.5599897,
+    "lon": 106.5629253
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 296824576,
+  "center": {
+    "lat": 29.5603536,
+    "lon": 106.5629960
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 412612144,
+  "center": {
+    "lat": 29.5610472,
+    "lon": 106.5733067
+  },
+  "tags": {
+    "building": "yes",
+    "height": "195",
+    "name": "重庆时代广场",
+    "name:en": "Chongqing Time Square",
+    "shop": "mall"
+  }
+},
+{
+  "type": "way",
+  "id": 412612145,
+  "center": {
+    "lat": 29.5601997,
+    "lon": 106.5740316
+  },
+  "tags": {
+    "building": "commercial"
+  }
+},
+{
+  "type": "way",
+  "id": 412612146,
+  "center": {
+    "lat": 29.5601855,
+    "lon": 106.5742949
+  },
+  "tags": {
+    "building": "hotel",
+    "name": "扬子岛酒店",
+    "name:en": "Yangtze Island Hotel"
+  }
+},
+{
+  "type": "way",
+  "id": 412612147,
+  "center": {
+    "lat": 29.5605046,
+    "lon": 106.5753844
+  },
+  "tags": {
+    "building": "yes",
+    "name": "重庆大都会广场",
+    "name:en": "Metropolitan Mall",
+    "shop": "mall"
+  }
+},
+{
+  "type": "way",
+  "id": 412612148,
+  "center": {
+    "lat": 29.5590975,
+    "lon": 106.5760344
+  },
+  "tags": {
+    "building": "commercial",
+    "name": "半岛国际大厦",
+    "name:en": "Peninsula International Mansion"
+  }
+},
+{
+  "type": "way",
+  "id": 412612149,
+  "center": {
+    "lat": 29.5604938,
+    "lon": 106.5766362
+  },
+  "tags": {
+    "building": "commercial"
+  }
+},
+{
+  "type": "way",
+  "id": 412612150,
+  "center": {
+    "lat": 29.5601088,
+    "lon": 106.5771860
+  },
+  "tags": {
+    "building": "commercial"
+  }
+},
+{
+  "type": "way",
+  "id": 412612151,
+  "center": {
+    "lat": 29.5598467,
+    "lon": 106.5763791
+  },
+  "tags": {
+    "addr:district": "渝中区",
+    "addr:housenumber": "222",
+    "addr:postcode": "400010",
+    "addr:province": "重庆市",
+    "addr:street": "新华路",
+    "building": "commercial",
+    "height": "245",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "name": "解放碑威斯汀酒店",
+    "name:en": "The Westin Chongqing Liberation Square",
+    "rooms": "333",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "way",
+  "id": 412612152,
+  "center": {
+    "lat": 29.5613642,
+    "lon": 106.5771858
+  },
+  "tags": {
+    "building": "commercial"
+  }
+},
+{
+  "type": "way",
+  "id": 412612153,
+  "center": {
+    "lat": 29.5598784,
+    "lon": 106.5727066
+  },
+  "tags": {
+    "building": "yes",
+    "height": "28",
+    "name": "重庆百货",
+    "name:en": "Chongqing Mall",
+    "shop": "mall"
+  }
+},
+{
+  "type": "way",
+  "id": 412612154,
+  "center": {
+    "lat": 29.5621859,
+    "lon": 106.5716322
+  },
+  "tags": {
+    "building": "commercial"
+  }
+},
+{
+  "type": "way",
+  "id": 412612155,
+  "center": {
+    "lat": 29.5615042,
+    "lon": 106.5713085
+  },
+  "tags": {
+    "building": "commercial"
+  }
+},
+{
+  "type": "way",
+  "id": 412612156,
+  "center": {
+    "lat": 29.5628513,
+    "lon": 106.5734905
+  },
+  "tags": {
+    "alt_name:en": "Guotai Artistic Center",
+    "amenity": "arts_centre",
+    "building": "yes",
+    "name": "重庆国泰艺术中心",
+    "name:en": "Cathay Arts Centre",
+    "name:zh": "重庆国泰艺术中心"
+  }
+},
+{
+  "type": "way",
+  "id": 412612160,
+  "center": {
+    "lat": 29.5586956,
+    "lon": 106.5714893
+  },
+  "tags": {
+    "building": "yes",
+    "name": "英利国际购物中心",
+    "shop": "mall"
+  }
+},
+{
+  "type": "way",
+  "id": 439938678,
+  "center": {
+    "lat": 29.5607325,
+    "lon": 106.5743741
+  },
+  "tags": {
+    "building": "yes",
+    "height": "228",
+    "name": "金渝大厦"
+  }
+},
+{
+  "type": "way",
+  "id": 439938681,
+  "center": {
+    "lat": 29.5613970,
+    "lon": 106.5795758
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 439938682,
+  "center": {
+    "lat": 29.5640820,
+    "lon": 106.5675217
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 439938683,
+  "center": {
+    "lat": 29.5619083,
+    "lon": 106.5813462
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 439938684,
+  "center": {
+    "lat": 29.5636777,
+    "lon": 106.5681429
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 439938686,
+  "center": {
+    "lat": 29.5619345,
+    "lon": 106.5734064
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 439938687,
+  "center": {
+    "lat": 29.5620992,
+    "lon": 106.5808164
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 439938688,
+  "center": {
+    "lat": 29.5636477,
+    "lon": 106.5676797
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 439938690,
+  "center": {
+    "lat": 29.5640789,
+    "lon": 106.5679931
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 464928512,
+  "center": {
+    "lat": 29.5601409,
+    "lon": 106.5785484
+  },
+  "tags": {
+    "building": "commercial"
+  }
+},
+{
+  "type": "way",
+  "id": 486221582,
+  "center": {
+    "lat": 29.5599193,
+    "lon": 106.5671651
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "61",
+    "height": "286.8",
+    "name": "重庆宾馆保利国际广场",
+    "name:en": "Chongqing Poly Tower",
+    "name:zh": "重庆宾馆保利国际广场",
+    "start_date": "2013",
+    "wikidata": "Q1076137",
+    "wikipedia": "en:Chongqing Poly Tower"
+  }
+},
+{
+  "type": "way",
+  "id": 486221583,
+  "center": {
+    "lat": 29.5598769,
+    "lon": 106.5649509
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 486221584,
+  "center": {
+    "lat": 29.5623020,
+    "lon": 106.5614497
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 486221585,
+  "center": {
+    "lat": 29.5618941,
+    "lon": 106.5609795
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 486221586,
+  "center": {
+    "lat": 29.5627699,
+    "lon": 106.5609369
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 486221587,
+  "center": {
+    "lat": 29.5639804,
+    "lon": 106.5613696
+  },
+  "tags": {
+    "building": "office",
+    "building:levels": "24",
+    "name": "科协大厦"
+  }
+},
+{
+  "type": "way",
+  "id": 486221588,
+  "center": {
+    "lat": 29.5646034,
+    "lon": 106.5653649
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 486221589,
+  "center": {
+    "lat": 29.5648155,
+    "lon": 106.5647978
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 486221591,
+  "center": {
+    "lat": 29.5628693,
+    "lon": 106.5639447
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 486221601,
+  "center": {
+    "lat": 29.5584517,
+    "lon": 106.5733694
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 486221602,
+  "center": {
+    "lat": 29.5587564,
+    "lon": 106.5727662
+  },
+  "tags": {
+    "building": "yes",
+    "ele": "239",
+    "height": "239",
+    "name": "新华国际",
+    "name:en": "Xinhua International Building",
+    "roof:height": "239"
+  }
+},
+{
+  "type": "way",
+  "id": 486221603,
+  "center": {
+    "lat": 29.5568729,
+    "lon": 106.5703289
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 486221604,
+  "center": {
+    "lat": 29.5572267,
+    "lon": 106.5697405
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 486221605,
+  "center": {
+    "lat": 29.5571693,
+    "lon": 106.5687422
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "55",
+    "height": "194"
+  }
+},
+{
+  "type": "way",
+  "id": 486221606,
+  "center": {
+    "lat": 29.5583146,
+    "lon": 106.5678325
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 486221607,
+  "center": {
+    "lat": 29.5569127,
+    "lon": 106.5657254
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 486221608,
+  "center": {
+    "lat": 29.5570278,
+    "lon": 106.5653964
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 486221616,
+  "center": {
+    "lat": 29.5662567,
+    "lon": 106.5832121
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "24",
+    "name": "海韵大厦"
+  }
+},
+{
+  "type": "way",
+  "id": 486221617,
+  "center": {
+    "lat": 29.5643765,
+    "lon": 106.5837095
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 486221620,
+  "center": {
+    "lat": 29.5637341,
+    "lon": 106.5845080
+  },
+  "tags": {
+    "building": "residential",
+    "building:levels": "52",
+    "building:min_level": "3",
+    "layer": "1",
+    "ref": "A",
+    "roof:height": "207"
+  }
+},
+{
+  "type": "way",
+  "id": 486221623,
+  "center": {
+    "lat": 29.5715611,
+    "lon": 106.5704091
+  },
+  "tags": {
+    "building": "yes",
+    "name": "国华金融中心A座"
+  }
+},
+{
+  "type": "way",
+  "id": 486221624,
+  "center": {
+    "lat": 29.5715931,
+    "lon": 106.5698522
+  },
+  "tags": {
+    "building": "yes",
+    "name": "国华金融中心B座"
+  }
+},
+{
+  "type": "way",
+  "id": 486221626,
+  "center": {
+    "lat": 29.5719781,
+    "lon": 106.5692957
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 584370214,
+  "center": {
+    "lat": 29.5606590,
+    "lon": 106.5790993
+  },
+  "tags": {
+    "aerialway": "station",
+    "building": "transportation",
+    "name": "新华路",
+    "name:en": "Xinhua Road",
+    "name:zh": "新华路",
+    "public_transport": "station",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "way",
+  "id": 584370215,
+  "center": {
+    "lat": 29.5555727,
+    "lon": 106.5898107
+  },
+  "tags": {
+    "aerialway": "station",
+    "building": "transportation",
+    "name": "上新街",
+    "name:en": "Shangxin Street",
+    "name:zh": "上新街",
+    "public_transport": "station"
+  }
+},
+{
+  "type": "way",
+  "id": 585541369,
+  "center": {
+    "lat": 29.5554689,
+    "lon": 106.5684818
+  },
+  "tags": {
+    "building": "yes",
+    "name": "重庆穆斯林大厦"
+  }
+},
+{
+  "type": "way",
+  "id": 585541370,
+  "center": {
+    "lat": 29.5552620,
+    "lon": 106.5680323
+  },
+  "tags": {
+    "building": "apartments",
+    "name": "渝亚大厦"
+  }
+},
+{
+  "type": "way",
+  "id": 585541371,
+  "center": {
+    "lat": 29.5535341,
+    "lon": 106.5629190
+  },
+  "tags": {
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "check_date": "2026-02-22",
+    "name": "仁爱堂",
+    "religion": "christian",
+    "wikidata": "Q110106984"
+  }
+},
+{
+  "type": "way",
+  "id": 589752618,
+  "center": {
+    "lat": 29.5601014,
+    "lon": 106.5733572
+  },
+  "tags": {
+    "alt_name": "重庆人民解放纪念碑",
+    "alt_name:en": "Anti-Japanese War Victory Monument",
+    "building": "tower",
+    "height": "27.5",
+    "heritage": "2",
+    "heritage:operator": "ncha",
+    "heritage:operator:wikidata": "Q7603002",
+    "heritage:operator:wikipedia": "zh:国家文物局",
+    "heritage:since": "1987",
+    "historic": "monument",
+    "historic:civilization": "modern_chinese",
+    "historic:period": "modern;1947",
+    "material": "concrete",
+    "memorial": "war_memorial",
+    "name": "抗战胜利纪功碑暨人民解放纪念碑",
+    "name:en": "People's Liberation Monument",
+    "name:es": "Monumento a la Liberación del Pueblo",
+    "name:zh": "抗战胜利纪功碑暨人民解放纪念碑",
+    "ncha:inscription_date": "2013-03-05",
+    "ncha:name": "抗战胜利纪功碑暨人民解放纪念碑",
+    "ncha:type": "近现代重要史迹及代表性建筑",
+    "old_name": "抗战胜利纪功碑;精神堡垒",
+    "protection_title": "全国重点文物保护单位",
+    "ref:heritage:CN": "7-1885-5-278",
+    "short_name": "解放碑",
+    "start_date": "1947-10-10",
+    "wikidata": "Q6683399",
+    "wikipedia": "zh:抗战胜利纪功碑暨人民解放纪念碑"
+  }
+},
+{
+  "type": "way",
+  "id": 620331955,
+  "center": {
+    "lat": 29.5669824,
+    "lon": 106.5818381
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 661717188,
+  "center": {
+    "lat": 29.5680080,
+    "lon": 106.5836720
+  },
+  "tags": {
+    "building": "yes",
+    "check_date": "2021-04-22",
+    "height": "276.5",
+    "layer": "1",
+    "min_height": "250",
+    "name": "水晶连廊",
+    "name:en": "The Crystal",
+    "source:height": "https://en.wikipedia.org/wiki/Raffles_City_Chongqing"
+  }
+},
+{
+  "type": "way",
+  "id": 661717190,
+  "center": {
+    "lat": 29.5683939,
+    "lon": 106.5826843
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "46",
+    "check_date": "2021-04-22",
+    "height": "250",
+    "name": "T2塔楼",
+    "name:en": "Tower 2",
+    "ref": "T2",
+    "source:height": "https://en.wikipedia.org/wiki/Raffles_City_Chongqing"
+  }
+},
+{
+  "type": "way",
+  "id": 661717191,
+  "center": {
+    "lat": 29.5682295,
+    "lon": 106.5834050
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "46",
+    "check_date": "2021-04-22",
+    "height": "250",
+    "name": "T3S塔楼",
+    "name:en": "Tower 3 South",
+    "ref": "T3S",
+    "source:height": "https://en.wikipedia.org/wiki/Raffles_City_Chongqing"
+  }
+},
+{
+  "type": "way",
+  "id": 669062036,
+  "center": {
+    "lat": 29.5579747,
+    "lon": 106.5739971
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 669062037,
+  "center": {
+    "lat": 29.5560767,
+    "lon": 106.5761258
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 702617705,
+  "center": {
+    "lat": 29.5553276,
+    "lon": 106.5794027
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "17"
+  }
+},
+{
+  "type": "way",
+  "id": 702617706,
+  "center": {
+    "lat": 29.5545436,
+    "lon": 106.5785604
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "34"
+  }
+},
+{
+  "type": "way",
+  "id": 702617707,
+  "center": {
+    "lat": 29.5549347,
+    "lon": 106.5789828
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "34"
+  }
+},
+{
+  "type": "way",
+  "id": 702617708,
+  "center": {
+    "lat": 29.5569861,
+    "lon": 106.5797834
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 702617709,
+  "center": {
+    "lat": 29.5573685,
+    "lon": 106.5799794
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 702617712,
+  "center": {
+    "lat": 29.5562193,
+    "lon": 106.5797681
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 702617713,
+  "center": {
+    "lat": 29.5567692,
+    "lon": 106.5803030
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 702617714,
+  "center": {
+    "lat": 29.5569806,
+    "lon": 106.5809941
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "30"
+  }
+},
+{
+  "type": "way",
+  "id": 702617715,
+  "center": {
+    "lat": 29.5635831,
+    "lon": 106.5799492
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 702617716,
+  "center": {
+    "lat": 29.5656056,
+    "lon": 106.5789574
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "32"
+  }
+},
+{
+  "type": "way",
+  "id": 704006706,
+  "center": {
+    "lat": 29.5522232,
+    "lon": 106.5669372
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1",
+    "name": "火柴原料厂旧址"
+  }
+},
+{
+  "type": "way",
+  "id": 704006707,
+  "center": {
+    "lat": 29.5526282,
+    "lon": 106.5681489
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006708,
+  "center": {
+    "lat": 29.5527237,
+    "lon": 106.5685307
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006709,
+  "center": {
+    "lat": 29.5524378,
+    "lon": 106.5685765
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006710,
+  "center": {
+    "lat": 29.5523014,
+    "lon": 106.5680466
+  },
+  "tags": {
+    "building": "hotel",
+    "building:levels": "1",
+    "name": "维也纳国际酒店",
+    "name:en": "Vienna International Hotel"
+  }
+},
+{
+  "type": "way",
+  "id": 704006716,
+  "center": {
+    "lat": 29.5516150,
+    "lon": 106.5699108
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006717,
+  "center": {
+    "lat": 29.5520825,
+    "lon": 106.5689396
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "30",
+    "name": "长滨大楼"
+  }
+},
+{
+  "type": "way",
+  "id": 704006718,
+  "center": {
+    "lat": 29.5515670,
+    "lon": 106.5693798
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006719,
+  "center": {
+    "lat": 29.5515935,
+    "lon": 106.5689431
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006720,
+  "center": {
+    "lat": 29.5516064,
+    "lon": 106.5685311
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006721,
+  "center": {
+    "lat": 29.5515959,
+    "lon": 106.5681613
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006722,
+  "center": {
+    "lat": 29.5516272,
+    "lon": 106.5678381
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006723,
+  "center": {
+    "lat": 29.5516630,
+    "lon": 106.5674389
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006724,
+  "center": {
+    "lat": 29.5517127,
+    "lon": 106.5669846
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006725,
+  "center": {
+    "lat": 29.5517802,
+    "lon": 106.5664441
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "26"
+  }
+},
+{
+  "type": "way",
+  "id": 704006726,
+  "center": {
+    "lat": 29.5518585,
+    "lon": 106.5659287
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "29"
+  }
+},
+{
+  "type": "way",
+  "id": 704006728,
+  "center": {
+    "lat": 29.5545666,
+    "lon": 106.5618297
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006729,
+  "center": {
+    "lat": 29.5546898,
+    "lon": 106.5620942
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006730,
+  "center": {
+    "lat": 29.5541979,
+    "lon": 106.5622308
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006731,
+  "center": {
+    "lat": 29.5544340,
+    "lon": 106.5621739
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006732,
+  "center": {
+    "lat": 29.5548724,
+    "lon": 106.5619799
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006733,
+  "center": {
+    "lat": 29.5548856,
+    "lon": 106.5623150
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006734,
+  "center": {
+    "lat": 29.5551551,
+    "lon": 106.5617158
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006735,
+  "center": {
+    "lat": 29.5553824,
+    "lon": 106.5615542
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006736,
+  "center": {
+    "lat": 29.5555108,
+    "lon": 106.5614404
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006737,
+  "center": {
+    "lat": 29.5557351,
+    "lon": 106.5617265
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006738,
+  "center": {
+    "lat": 29.5556330,
+    "lon": 106.5619649
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006739,
+  "center": {
+    "lat": 29.5555168,
+    "lon": 106.5620942
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006740,
+  "center": {
+    "lat": 29.5557487,
+    "lon": 106.5624438
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006741,
+  "center": {
+    "lat": 29.5553167,
+    "lon": 106.5622939
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006742,
+  "center": {
+    "lat": 29.5559337,
+    "lon": 106.5627304
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006743,
+  "center": {
+    "lat": 29.5554464,
+    "lon": 106.5630456
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006744,
+  "center": {
+    "lat": 29.5556003,
+    "lon": 106.5627220
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006746,
+  "center": {
+    "lat": 29.5564954,
+    "lon": 106.5640790
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006747,
+  "center": {
+    "lat": 29.5565159,
+    "lon": 106.5633571
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006748,
+  "center": {
+    "lat": 29.5565960,
+    "lon": 106.5635696
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006749,
+  "center": {
+    "lat": 29.5566910,
+    "lon": 106.5638628
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006750,
+  "center": {
+    "lat": 29.5567950,
+    "lon": 106.5637293
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006751,
+  "center": {
+    "lat": 29.5569858,
+    "lon": 106.5635076
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006752,
+  "center": {
+    "lat": 29.5572803,
+    "lon": 106.5631943
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006753,
+  "center": {
+    "lat": 29.5576256,
+    "lon": 106.5635606
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "9"
+  }
+},
+{
+  "type": "way",
+  "id": 704006754,
+  "center": {
+    "lat": 29.5566614,
+    "lon": 106.5623504
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "8"
+  }
+},
+{
+  "type": "way",
+  "id": 704006755,
+  "center": {
+    "lat": 29.5566478,
+    "lon": 106.5627405
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006756,
+  "center": {
+    "lat": 29.5567739,
+    "lon": 106.5620591
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006757,
+  "center": {
+    "lat": 29.5564390,
+    "lon": 106.5620886
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006758,
+  "center": {
+    "lat": 29.5570155,
+    "lon": 106.5619078
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006759,
+  "center": {
+    "lat": 29.5572433,
+    "lon": 106.5625979
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006760,
+  "center": {
+    "lat": 29.5576606,
+    "lon": 106.5613562
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006761,
+  "center": {
+    "lat": 29.5575520,
+    "lon": 106.5617669
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "10"
+  }
+},
+{
+  "type": "way",
+  "id": 704006773,
+  "center": {
+    "lat": 29.5597577,
+    "lon": 106.5590983
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006776,
+  "center": {
+    "lat": 29.5592041,
+    "lon": 106.5593499
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006777,
+  "center": {
+    "lat": 29.5591495,
+    "lon": 106.5597925
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006778,
+  "center": {
+    "lat": 29.5587886,
+    "lon": 106.5597385
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "9"
+  }
+},
+{
+  "type": "way",
+  "id": 704006779,
+  "center": {
+    "lat": 29.5597580,
+    "lon": 106.5610153
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006780,
+  "center": {
+    "lat": 29.5602794,
+    "lon": 106.5598289
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006781,
+  "center": {
+    "lat": 29.5604484,
+    "lon": 106.5598192
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006782,
+  "center": {
+    "lat": 29.5601845,
+    "lon": 106.5600510
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006783,
+  "center": {
+    "lat": 29.5602086,
+    "lon": 106.5596661
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006784,
+  "center": {
+    "lat": 29.5595717,
+    "lon": 106.5597273
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006785,
+  "center": {
+    "lat": 29.5597625,
+    "lon": 106.5598810
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006786,
+  "center": {
+    "lat": 29.5599747,
+    "lon": 106.5599250
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006787,
+  "center": {
+    "lat": 29.5599273,
+    "lon": 106.5595054
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006892,
+  "center": {
+    "lat": 29.5620018,
+    "lon": 106.5594639
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006893,
+  "center": {
+    "lat": 29.5620036,
+    "lon": 106.5600678
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006894,
+  "center": {
+    "lat": 29.5624583,
+    "lon": 106.5602142
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006895,
+  "center": {
+    "lat": 29.5622007,
+    "lon": 106.5603767
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006896,
+  "center": {
+    "lat": 29.5629219,
+    "lon": 106.5601947
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006897,
+  "center": {
+    "lat": 29.5633107,
+    "lon": 106.5606772
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006900,
+  "center": {
+    "lat": 29.5643332,
+    "lon": 106.5598510
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006902,
+  "center": {
+    "lat": 29.5636450,
+    "lon": 106.5600394
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006903,
+  "center": {
+    "lat": 29.5636188,
+    "lon": 106.5596237
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006912,
+  "center": {
+    "lat": 29.5611579,
+    "lon": 106.5673914
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006915,
+  "center": {
+    "lat": 29.5613503,
+    "lon": 106.5686890
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006916,
+  "center": {
+    "lat": 29.5613294,
+    "lon": 106.5690411
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006917,
+  "center": {
+    "lat": 29.5612804,
+    "lon": 106.5694213
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006918,
+  "center": {
+    "lat": 29.5615431,
+    "lon": 106.5700044
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006919,
+  "center": {
+    "lat": 29.5616758,
+    "lon": 106.5694385
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006920,
+  "center": {
+    "lat": 29.5627042,
+    "lon": 106.5692076
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006921,
+  "center": {
+    "lat": 29.5609491,
+    "lon": 106.5669426
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006923,
+  "center": {
+    "lat": 29.5610179,
+    "lon": 106.5656461
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006924,
+  "center": {
+    "lat": 29.5606788,
+    "lon": 106.5654578
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006925,
+  "center": {
+    "lat": 29.5603027,
+    "lon": 106.5652715
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006926,
+  "center": {
+    "lat": 29.5574804,
+    "lon": 106.5677199
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "58",
+    "height": "203"
+  }
+},
+{
+  "type": "way",
+  "id": 704006928,
+  "center": {
+    "lat": 29.5570369,
+    "lon": 106.5673269
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "69",
+    "height": "237"
+  }
+},
+{
+  "type": "way",
+  "id": 704006929,
+  "center": {
+    "lat": 29.5568723,
+    "lon": 106.5664792
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006931,
+  "center": {
+    "lat": 29.5599193,
+    "lon": 106.5697406
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006933,
+  "center": {
+    "lat": 29.5594099,
+    "lon": 106.5684978
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006934,
+  "center": {
+    "lat": 29.5592649,
+    "lon": 106.5679995
+  },
+  "tags": {
+    "building": "residential",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006935,
+  "center": {
+    "lat": 29.5593648,
+    "lon": 106.5653760
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006936,
+  "center": {
+    "lat": 29.5589342,
+    "lon": 106.5650953
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006937,
+  "center": {
+    "lat": 29.5602103,
+    "lon": 106.5646810
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006938,
+  "center": {
+    "lat": 29.5605260,
+    "lon": 106.5645321
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006939,
+  "center": {
+    "lat": 29.5601663,
+    "lon": 106.5641787
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006940,
+  "center": {
+    "lat": 29.5608901,
+    "lon": 106.5644081
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006943,
+  "center": {
+    "lat": 29.5611819,
+    "lon": 106.5640026
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006944,
+  "center": {
+    "lat": 29.5611019,
+    "lon": 106.5637726
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006945,
+  "center": {
+    "lat": 29.5609384,
+    "lon": 106.5634875
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006946,
+  "center": {
+    "lat": 29.5609805,
+    "lon": 106.5630728
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006947,
+  "center": {
+    "lat": 29.5613526,
+    "lon": 106.5632031
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006948,
+  "center": {
+    "lat": 29.5612464,
+    "lon": 106.5627056
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006949,
+  "center": {
+    "lat": 29.5608834,
+    "lon": 106.5626158
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006955,
+  "center": {
+    "lat": 29.5657667,
+    "lon": 106.5612540
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "6"
+  }
+},
+{
+  "type": "way",
+  "id": 704006956,
+  "center": {
+    "lat": 29.5649602,
+    "lon": 106.5594890
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "28"
+  }
+},
+{
+  "type": "way",
+  "id": 704006957,
+  "center": {
+    "lat": 29.5646578,
+    "lon": 106.5591668
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006958,
+  "center": {
+    "lat": 29.5639272,
+    "lon": 106.5594105
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704006959,
+  "center": {
+    "lat": 29.5636116,
+    "lon": 106.5590081
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704024913,
+  "center": {
+    "lat": 29.5584135,
+    "lon": 106.5707707
+  },
+  "tags": {
+    "addr:district": "渝中区",
+    "addr:housenumber": "77",
+    "addr:postcode": "400010",
+    "addr:province": "重庆市",
+    "addr:street": "青年路",
+    "alt_name": "Marriott",
+    "brand": "Marriott",
+    "brand:wikidata": "Q3918608",
+    "brand:wikipedia": "en:Marriott International",
+    "building": "hotel",
+    "cuisine": "american",
+    "height": "157",
+    "internet_access": "wlan",
+    "name": "重庆万豪行政公寓",
+    "name:en": "Marriott Executive Apartments Chongqing",
+    "name:zh": "重庆万豪行政公寓",
+    "operator": "Marriott",
+    "phone": "+86 23-6881 7777",
+    "rooms": "178",
+    "tourism": "hotel",
+    "website": "https://www.marriott.com.cn/hotels/ckger-marriott-executive-apartments-chongqing/overview/"
+  }
+},
+{
+  "type": "way",
+  "id": 704024914,
+  "center": {
+    "lat": 29.5578465,
+    "lon": 106.5698884
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704024916,
+  "center": {
+    "lat": 29.5619624,
+    "lon": 106.5683088
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704024917,
+  "center": {
+    "lat": 29.5620937,
+    "lon": 106.5683356
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704024918,
+  "center": {
+    "lat": 29.5620825,
+    "lon": 106.5687606
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704024919,
+  "center": {
+    "lat": 29.5622748,
+    "lon": 106.5680701
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704024920,
+  "center": {
+    "lat": 29.5626280,
+    "lon": 106.5679288
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704024921,
+  "center": {
+    "lat": 29.5629463,
+    "lon": 106.5684406
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "7"
+  }
+},
+{
+  "type": "way",
+  "id": 704024922,
+  "center": {
+    "lat": 29.5622895,
+    "lon": 106.5686300
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704024923,
+  "center": {
+    "lat": 29.5623430,
+    "lon": 106.5687592
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704024924,
+  "center": {
+    "lat": 29.5624460,
+    "lon": 106.5683649
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704024925,
+  "center": {
+    "lat": 29.5626844,
+    "lon": 106.5683440
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704024926,
+  "center": {
+    "lat": 29.5626103,
+    "lon": 106.5686587
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704024927,
+  "center": {
+    "lat": 29.5630466,
+    "lon": 106.5680593
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704024928,
+  "center": {
+    "lat": 29.5629560,
+    "lon": 106.5677830
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704024929,
+  "center": {
+    "lat": 29.5619798,
+    "lon": 106.5622224
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704024930,
+  "center": {
+    "lat": 29.5619366,
+    "lon": 106.5631700
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704024931,
+  "center": {
+    "lat": 29.5619250,
+    "lon": 106.5629006
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704024932,
+  "center": {
+    "lat": 29.5617007,
+    "lon": 106.5629646
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704024933,
+  "center": {
+    "lat": 29.5619408,
+    "lon": 106.5625779
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704024934,
+  "center": {
+    "lat": 29.5636117,
+    "lon": 106.5645341
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704024935,
+  "center": {
+    "lat": 29.5639020,
+    "lon": 106.5642286
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704026252,
+  "center": {
+    "lat": 29.5594673,
+    "lon": 106.5705064
+  },
+  "tags": {
+    "addr:district": "渝中区",
+    "addr:housenumber": "38",
+    "addr:postcode": "400010",
+    "addr:province": "重庆市",
+    "addr:street": "青年路",
+    "building": "office",
+    "name": "重庆国贸中心A栋"
+  }
+},
+{
+  "type": "way",
+  "id": 704026253,
+  "center": {
+    "lat": 29.5598659,
+    "lon": 106.5709238
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "11"
+  }
+},
+{
+  "type": "way",
+  "id": 704026255,
+  "center": {
+    "lat": 29.5600577,
+    "lon": 106.5724287
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 704026256,
+  "center": {
+    "lat": 29.5585019,
+    "lon": 106.5715786
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "65",
+    "height": "288",
+    "name": "英利国际购物中心",
+    "name:en": "Yingli Tower",
+    "name:zh": "英利国际购物中心",
+    "start_date": "2012",
+    "wikidata": "Q1092242",
+    "wikipedia": "en:Yingli Tower"
+  }
+},
+{
+  "type": "way",
+  "id": 705733969,
+  "center": {
+    "lat": 29.5644535,
+    "lon": 106.5790113
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 706243098,
+  "center": {
+    "lat": 29.5613360,
+    "lon": 106.5667716
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 748910914,
+  "center": {
+    "lat": 29.5668680,
+    "lon": 106.5835924
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "6",
+    "name": "基良广场",
+    "name:en": "Kiliang Square"
+  }
+},
+{
+  "type": "way",
+  "id": 748910916,
+  "center": {
+    "lat": 29.5688112,
+    "lon": 106.5835905
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "77",
+    "check_date": "2021-04-22",
+    "height": "350",
+    "name": "T3N塔楼",
+    "name:en": "Tower 3 North",
+    "ref": "T3N",
+    "source:height": "https://en.wikipedia.org/wiki/Raffles_City_Chongqing",
+    "wikipedia": "en:Raffles City Chongqing"
+  }
+},
+{
+  "type": "way",
+  "id": 748910917,
+  "center": {
+    "lat": 29.5685407,
+    "lon": 106.5843585
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "77",
+    "check_date": "2021-04-22",
+    "height": "350",
+    "name": "T4N塔楼",
+    "name:en": "Tower 4 North",
+    "ref": "T4N",
+    "source:height": "https://en.wikipedia.org/wiki/Raffles_City_Chongqing/raffles-city-chongqing/raffles-city-chongqing-elevation/"
+  }
+},
+{
+  "type": "way",
+  "id": 748910918,
+  "center": {
+    "lat": 29.5680162,
+    "lon": 106.5840299
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "46",
+    "check_date": "2021-04-22",
+    "height": "250",
+    "name": "T4S塔楼",
+    "name:en": "Tower 4 South",
+    "ref": "T4S",
+    "source:height": "https://en.wikipedia.org/wiki/Raffles_City_Chongqing"
+  }
+},
+{
+  "type": "way",
+  "id": 748910919,
+  "center": {
+    "lat": 29.5677021,
+    "lon": 106.5846773
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "46",
+    "height": "250",
+    "name": "T5塔楼",
+    "name:en": "Tower 5",
+    "ref": "T5",
+    "source:height": "https://en.wikipedia.org/wiki/Raffles_City_Chongqing"
+  }
+},
+{
+  "type": "way",
+  "id": 748910920,
+  "center": {
+    "lat": 29.5677610,
+    "lon": 106.5817710
+  },
+  "tags": {
+    "building": "yes",
+    "height": "250",
+    "name": "T1塔楼",
+    "name:en": "Tower 1",
+    "ref": "T1",
+    "source:height": "https://en.wikipedia.org/wiki/Raffles_City_Chongqing"
+  }
+},
+{
+  "type": "way",
+  "id": 748910921,
+  "center": {
+    "lat": 29.5666818,
+    "lon": 106.5848326
+  },
+  "tags": {
+    "building": "yes",
+    "height": "250",
+    "name": "T6塔楼",
+    "name:en": "Tower 6",
+    "ref": "T6",
+    "source:height": "https://en.wikipedia.org/wiki/Raffles_City_Chongqing"
+  }
+},
+{
+  "type": "way",
+  "id": 748940001,
+  "center": {
+    "lat": 29.5647362,
+    "lon": 106.5846146
+  },
+  "tags": {
+    "addr:city": "Chongqing",
+    "addr:district": "Yuzhong District",
+    "addr:housenumber": "17",
+    "addr:street": "Changjiang Binjiang Road",
+    "building": "residential",
+    "building:levels": "3",
+    "landuse": "residential",
+    "name": "庆隆海客瀛洲",
+    "name:en": "Haikeyingzhou",
+    "name:zh": "庆隆海客瀛洲",
+    "residential": "apartments"
+  }
+},
+{
+  "type": "way",
+  "id": 748940002,
+  "center": {
+    "lat": 29.5655156,
+    "lon": 106.5846586
+  },
+  "tags": {
+    "building": "construction",
+    "construction": "residential",
+    "layer": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 748940003,
+  "center": {
+    "lat": 29.5656422,
+    "lon": 106.5771941
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "35"
+  }
+},
+{
+  "type": "way",
+  "id": 748940004,
+  "center": {
+    "lat": 29.5640030,
+    "lon": 106.5786224
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "6"
+  }
+},
+{
+  "type": "way",
+  "id": 749140113,
+  "center": {
+    "lat": 29.5659283,
+    "lon": 106.5837093
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "17"
+  }
+},
+{
+  "type": "way",
+  "id": 749140114,
+  "center": {
+    "lat": 29.5657659,
+    "lon": 106.5839870
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "11"
+  }
+},
+{
+  "type": "way",
+  "id": 749140115,
+  "center": {
+    "lat": 29.5659499,
+    "lon": 106.5833201
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "14"
+  }
+},
+{
+  "type": "way",
+  "id": 749140116,
+  "center": {
+    "lat": 29.5657929,
+    "lon": 106.5832159
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "3"
+  }
+},
+{
+  "type": "way",
+  "id": 749140117,
+  "center": {
+    "lat": 29.5658756,
+    "lon": 106.5830122
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "8"
+  }
+},
+{
+  "type": "way",
+  "id": 749140119,
+  "center": {
+    "lat": 29.5657036,
+    "lon": 106.5836736
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "10"
+  }
+},
+{
+  "type": "way",
+  "id": 809248549,
+  "center": {
+    "lat": 29.5546321,
+    "lon": 106.5738013
+  },
+  "tags": {
+    "building": "apartments",
+    "building:levels": "50"
+  }
+},
+{
+  "type": "way",
+  "id": 809248550,
+  "center": {
+    "lat": 29.5549284,
+    "lon": 106.5744504
+  },
+  "tags": {
+    "building": "apartments",
+    "building:levels": "50"
+  }
+},
+{
+  "type": "way",
+  "id": 809248551,
+  "center": {
+    "lat": 29.5553009,
+    "lon": 106.5750926
+  },
+  "tags": {
+    "building": "apartments",
+    "building:levels": "50"
+  }
+},
+{
+  "type": "way",
+  "id": 809248553,
+  "center": {
+    "lat": 29.5558296,
+    "lon": 106.5755683
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 809248555,
+  "center": {
+    "lat": 29.5566928,
+    "lon": 106.5759594
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809248556,
+  "center": {
+    "lat": 29.5567882,
+    "lon": 106.5760690
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809248562,
+  "center": {
+    "lat": 29.5561830,
+    "lon": 106.5746019
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809248563,
+  "center": {
+    "lat": 29.5560967,
+    "lon": 106.5744463
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809248566,
+  "center": {
+    "lat": 29.5558227,
+    "lon": 106.5737763
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809248567,
+  "center": {
+    "lat": 29.5557215,
+    "lon": 106.5738603
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809248568,
+  "center": {
+    "lat": 29.5556201,
+    "lon": 106.5735481
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809248569,
+  "center": {
+    "lat": 29.5555584,
+    "lon": 106.5734187
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809248570,
+  "center": {
+    "lat": 29.5554340,
+    "lon": 106.5731766
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271233,
+  "center": {
+    "lat": 29.5587041,
+    "lon": 106.5790973
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271241,
+  "center": {
+    "lat": 29.5579337,
+    "lon": 106.5784379
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271242,
+  "center": {
+    "lat": 29.5582053,
+    "lon": 106.5786897
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 809271243,
+  "center": {
+    "lat": 29.5579717,
+    "lon": 106.5794033
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271248,
+  "center": {
+    "lat": 29.5591672,
+    "lon": 106.5746995
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271249,
+  "center": {
+    "lat": 29.5588840,
+    "lon": 106.5747643
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271250,
+  "center": {
+    "lat": 29.5584600,
+    "lon": 106.5744988
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271251,
+  "center": {
+    "lat": 29.5548702,
+    "lon": 106.5729130
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271252,
+  "center": {
+    "lat": 29.5546172,
+    "lon": 106.5726925
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271253,
+  "center": {
+    "lat": 29.5545207,
+    "lon": 106.5722296
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271254,
+  "center": {
+    "lat": 29.5543284,
+    "lon": 106.5718097
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271255,
+  "center": {
+    "lat": 29.5544994,
+    "lon": 106.5718719
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271256,
+  "center": {
+    "lat": 29.5546526,
+    "lon": 106.5715273
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271257,
+  "center": {
+    "lat": 29.5551112,
+    "lon": 106.5715974
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271258,
+  "center": {
+    "lat": 29.5548951,
+    "lon": 106.5713794
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271259,
+  "center": {
+    "lat": 29.5548756,
+    "lon": 106.5718512
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271260,
+  "center": {
+    "lat": 29.5548766,
+    "lon": 106.5726736
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 809271261,
+  "center": {
+    "lat": 29.5548618,
+    "lon": 106.5724412
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 809271262,
+  "center": {
+    "lat": 29.5551051,
+    "lon": 106.5733437
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271263,
+  "center": {
+    "lat": 29.5552139,
+    "lon": 106.5735465
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271264,
+  "center": {
+    "lat": 29.5553550,
+    "lon": 106.5738247
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271265,
+  "center": {
+    "lat": 29.5555242,
+    "lon": 106.5741336
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271266,
+  "center": {
+    "lat": 29.5557330,
+    "lon": 106.5745037
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271268,
+  "center": {
+    "lat": 29.5540491,
+    "lon": 106.5773753
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271269,
+  "center": {
+    "lat": 29.5538965,
+    "lon": 106.5772061
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271270,
+  "center": {
+    "lat": 29.5538156,
+    "lon": 106.5769583
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271271,
+  "center": {
+    "lat": 29.5539681,
+    "lon": 106.5767644
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271272,
+  "center": {
+    "lat": 29.5541189,
+    "lon": 106.5766842
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271273,
+  "center": {
+    "lat": 29.5543361,
+    "lon": 106.5767108
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271274,
+  "center": {
+    "lat": 29.5551078,
+    "lon": 106.5778266
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 809271275,
+  "center": {
+    "lat": 29.5550320,
+    "lon": 106.5773478
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271276,
+  "center": {
+    "lat": 29.5548086,
+    "lon": 106.5766248
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271277,
+  "center": {
+    "lat": 29.5554376,
+    "lon": 106.5758150
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271278,
+  "center": {
+    "lat": 29.5551297,
+    "lon": 106.5758662
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271279,
+  "center": {
+    "lat": 29.5555047,
+    "lon": 106.5765825
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 809271280,
+  "center": {
+    "lat": 29.5556454,
+    "lon": 106.5769538
+  },
+  "tags": {
+    "building": "apartments"
+  }
+},
+{
+  "type": "way",
+  "id": 809271281,
+  "center": {
+    "lat": 29.5558248,
+    "lon": 106.5774569
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271282,
+  "center": {
+    "lat": 29.5561472,
+    "lon": 106.5770167
+  },
+  "tags": {
+    "building": "apartments"
+  }
+},
+{
+  "type": "way",
+  "id": 809271283,
+  "center": {
+    "lat": 29.5567817,
+    "lon": 106.5768798
+  },
+  "tags": {
+    "building": "apartments"
+  }
+},
+{
+  "type": "way",
+  "id": 809271284,
+  "center": {
+    "lat": 29.5571362,
+    "lon": 106.5765640
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271285,
+  "center": {
+    "lat": 29.5571701,
+    "lon": 106.5762017
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271286,
+  "center": {
+    "lat": 29.5573905,
+    "lon": 106.5766909
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271287,
+  "center": {
+    "lat": 29.5578029,
+    "lon": 106.5765930
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809271288,
+  "center": {
+    "lat": 29.5586967,
+    "lon": 106.5756605
+  },
+  "tags": {
+    "building": "yes",
+    "name": "韩国光复军总司令部旧址",
+    "name:ko": "한국광복군총사령부 구지",
+    "tourism": "museum"
+  }
+},
+{
+  "type": "way",
+  "id": 809271289,
+  "center": {
+    "lat": 29.5578431,
+    "lon": 106.5750439
+  },
+  "tags": {
+    "building": "yes",
+    "name": "恒大解放碑中心",
+    "name:en": "Evergrande Liberation Monument Centre"
+  }
+},
+{
+  "type": "way",
+  "id": 809271290,
+  "center": {
+    "lat": 29.5573827,
+    "lon": 106.5748357
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "46",
+    "building:material": "glass",
+    "height": "223",
+    "name": "恒大解放碑中心",
+    "name:en": "Evergrande Liberation Monument Centre Tower 1",
+    "roof:shape": "flat"
+  }
+},
+{
+  "type": "way",
+  "id": 809273568,
+  "center": {
+    "lat": 29.5532707,
+    "lon": 106.5713008
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809273569,
+  "center": {
+    "lat": 29.5534965,
+    "lon": 106.5713893
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809273570,
+  "center": {
+    "lat": 29.5537565,
+    "lon": 106.5712779
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809273571,
+  "center": {
+    "lat": 29.5529478,
+    "lon": 106.5714986
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809273572,
+  "center": {
+    "lat": 29.5534251,
+    "lon": 106.5724207
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809273573,
+  "center": {
+    "lat": 29.5528872,
+    "lon": 106.5735146
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809273574,
+  "center": {
+    "lat": 29.5526111,
+    "lon": 106.5731287
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809273575,
+  "center": {
+    "lat": 29.5523088,
+    "lon": 106.5731013
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 809273576,
+  "center": {
+    "lat": 29.5523556,
+    "lon": 106.5728301
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809273577,
+  "center": {
+    "lat": 29.5520525,
+    "lon": 106.5723808
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 809273580,
+  "center": {
+    "lat": 29.5572388,
+    "lon": 106.5771216
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 809273582,
+  "center": {
+    "lat": 29.5561457,
+    "lon": 106.5781098
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809273583,
+  "center": {
+    "lat": 29.5562810,
+    "lon": 106.5775982
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809273584,
+  "center": {
+    "lat": 29.5565102,
+    "lon": 106.5773176
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809273585,
+  "center": {
+    "lat": 29.5567087,
+    "lon": 106.5785298
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 809273588,
+  "center": {
+    "lat": 29.5591368,
+    "lon": 106.5779141
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809273589,
+  "center": {
+    "lat": 29.5587857,
+    "lon": 106.5773128
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809273590,
+  "center": {
+    "lat": 29.5587422,
+    "lon": 106.5771647
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809273591,
+  "center": {
+    "lat": 29.5590337,
+    "lon": 106.5772556
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809273592,
+  "center": {
+    "lat": 29.5591906,
+    "lon": 106.5770120
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809273593,
+  "center": {
+    "lat": 29.5589570,
+    "lon": 106.5769088
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809273594,
+  "center": {
+    "lat": 29.5590117,
+    "lon": 106.5768033
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 809273595,
+  "center": {
+    "lat": 29.5588961,
+    "lon": 106.5771079
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809273596,
+  "center": {
+    "lat": 29.5587997,
+    "lon": 106.5775177
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809273597,
+  "center": {
+    "lat": 29.5585472,
+    "lon": 106.5773533
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809273598,
+  "center": {
+    "lat": 29.5584717,
+    "lon": 106.5770842
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 809273599,
+  "center": {
+    "lat": 29.5587048,
+    "lon": 106.5767881
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 809273600,
+  "center": {
+    "lat": 29.5577507,
+    "lon": 106.5771329
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809273601,
+  "center": {
+    "lat": 29.5576532,
+    "lon": 106.5779772
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809273602,
+  "center": {
+    "lat": 29.5574930,
+    "lon": 106.5777877
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809273603,
+  "center": {
+    "lat": 29.5573353,
+    "lon": 106.5775877
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713441,
+  "center": {
+    "lat": 29.5633339,
+    "lon": 106.5712119
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713444,
+  "center": {
+    "lat": 29.5627496,
+    "lon": 106.5722598
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 809713447,
+  "center": {
+    "lat": 29.5618993,
+    "lon": 106.5725532
+  },
+  "tags": {
+    "building": "yes",
+    "name": "重庆国泰广场",
+    "shop": "mall"
+  }
+},
+{
+  "type": "way",
+  "id": 809713449,
+  "center": {
+    "lat": 29.5627756,
+    "lon": 106.5711441
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713450,
+  "center": {
+    "lat": 29.5627825,
+    "lon": 106.5708102
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713451,
+  "center": {
+    "lat": 29.5626171,
+    "lon": 106.5705150
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713452,
+  "center": {
+    "lat": 29.5631525,
+    "lon": 106.5719121
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713453,
+  "center": {
+    "lat": 29.5631797,
+    "lon": 106.5715741
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713456,
+  "center": {
+    "lat": 29.5632429,
+    "lon": 106.5760096
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713457,
+  "center": {
+    "lat": 29.5632378,
+    "lon": 106.5756675
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713458,
+  "center": {
+    "lat": 29.5634928,
+    "lon": 106.5762046
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713460,
+  "center": {
+    "lat": 29.5635673,
+    "lon": 106.5767332
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713461,
+  "center": {
+    "lat": 29.5636945,
+    "lon": 106.5765723
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713462,
+  "center": {
+    "lat": 29.5638604,
+    "lon": 106.5765412
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713463,
+  "center": {
+    "lat": 29.5639379,
+    "lon": 106.5769217
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713464,
+  "center": {
+    "lat": 29.5641086,
+    "lon": 106.5773131
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713465,
+  "center": {
+    "lat": 29.5637231,
+    "lon": 106.5771656
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713466,
+  "center": {
+    "lat": 29.5644461,
+    "lon": 106.5772593
+  },
+  "tags": {
+    "building": "apartments",
+    "building:levels": "28"
+  }
+},
+{
+  "type": "way",
+  "id": 809713467,
+  "center": {
+    "lat": 29.5647630,
+    "lon": 106.5771197
+  },
+  "tags": {
+    "building": "apartments",
+    "building:levels": "28"
+  }
+},
+{
+  "type": "way",
+  "id": 809713468,
+  "center": {
+    "lat": 29.5643029,
+    "lon": 106.5769095
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713470,
+  "center": {
+    "lat": 29.5645800,
+    "lon": 106.5765716
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713471,
+  "center": {
+    "lat": 29.5647906,
+    "lon": 106.5764376
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713472,
+  "center": {
+    "lat": 29.5646311,
+    "lon": 106.5762122
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713473,
+  "center": {
+    "lat": 29.5643619,
+    "lon": 106.5763099
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713474,
+  "center": {
+    "lat": 29.5644069,
+    "lon": 106.5765174
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713475,
+  "center": {
+    "lat": 29.5642167,
+    "lon": 106.5766562
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713476,
+  "center": {
+    "lat": 29.5640815,
+    "lon": 106.5763998
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713477,
+  "center": {
+    "lat": 29.5640951,
+    "lon": 106.5759318
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713478,
+  "center": {
+    "lat": 29.5639144,
+    "lon": 106.5760494
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713479,
+  "center": {
+    "lat": 29.5638266,
+    "lon": 106.5757484
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713480,
+  "center": {
+    "lat": 29.5636805,
+    "lon": 106.5755233
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713482,
+  "center": {
+    "lat": 29.5638393,
+    "lon": 106.5751212
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713483,
+  "center": {
+    "lat": 29.5639291,
+    "lon": 106.5754726
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713484,
+  "center": {
+    "lat": 29.5641331,
+    "lon": 106.5754109
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713485,
+  "center": {
+    "lat": 29.5643770,
+    "lon": 106.5756468
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713486,
+  "center": {
+    "lat": 29.5642562,
+    "lon": 106.5750538
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713487,
+  "center": {
+    "lat": 29.5628286,
+    "lon": 106.5746755
+  },
+  "tags": {
+    "building": "yes",
+    "name": "地王广场",
+    "name:zh-Hans": "地王广场",
+    "name:zh-Hant": "地王廣場"
+  }
+},
+{
+  "type": "way",
+  "id": 809713488,
+  "center": {
+    "lat": 29.5631156,
+    "lon": 106.5746588
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 809713490,
+  "center": {
+    "lat": 29.5641261,
+    "lon": 106.5698491
+  },
+  "tags": {
+    "building": "commercial",
+    "name": "高盛创富展示中心"
+  }
+},
+{
+  "type": "way",
+  "id": 809713491,
+  "center": {
+    "lat": 29.5637412,
+    "lon": 106.5690298
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713492,
+  "center": {
+    "lat": 29.5634983,
+    "lon": 106.5691370
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713493,
+  "center": {
+    "lat": 29.5632971,
+    "lon": 106.5689830
+  },
+  "tags": {
+    "building": "residential",
+    "name": "文华大厦"
+  }
+},
+{
+  "type": "way",
+  "id": 809713494,
+  "center": {
+    "lat": 29.5632848,
+    "lon": 106.5723519
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 809713497,
+  "center": {
+    "lat": 29.5634376,
+    "lon": 106.5728572
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713507,
+  "center": {
+    "lat": 29.5645038,
+    "lon": 106.5743884
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 809713509,
+  "center": {
+    "lat": 29.5647365,
+    "lon": 106.5735543
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713517,
+  "center": {
+    "lat": 29.5635174,
+    "lon": 106.5709392
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713518,
+  "center": {
+    "lat": 29.5637446,
+    "lon": 106.5711456
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713519,
+  "center": {
+    "lat": 29.5638772,
+    "lon": 106.5712162
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713520,
+  "center": {
+    "lat": 29.5636509,
+    "lon": 106.5715508
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713521,
+  "center": {
+    "lat": 29.5638770,
+    "lon": 106.5715075
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713522,
+  "center": {
+    "lat": 29.5638926,
+    "lon": 106.5718388
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713523,
+  "center": {
+    "lat": 29.5638277,
+    "lon": 106.5721338
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713524,
+  "center": {
+    "lat": 29.5640131,
+    "lon": 106.5720699
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713525,
+  "center": {
+    "lat": 29.5639623,
+    "lon": 106.5726755
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713526,
+  "center": {
+    "lat": 29.5639714,
+    "lon": 106.5729336
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713527,
+  "center": {
+    "lat": 29.5639964,
+    "lon": 106.5734211
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713528,
+  "center": {
+    "lat": 29.5638289,
+    "lon": 106.5734590
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713529,
+  "center": {
+    "lat": 29.5636887,
+    "lon": 106.5735523
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713530,
+  "center": {
+    "lat": 29.5637199,
+    "lon": 106.5732695
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713531,
+  "center": {
+    "lat": 29.5636743,
+    "lon": 106.5728501
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713534,
+  "center": {
+    "lat": 29.5637042,
+    "lon": 106.5723814
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713535,
+  "center": {
+    "lat": 29.5635258,
+    "lon": 106.5719925
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713537,
+  "center": {
+    "lat": 29.5642568,
+    "lon": 106.5733371
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713538,
+  "center": {
+    "lat": 29.5643609,
+    "lon": 106.5737744
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713539,
+  "center": {
+    "lat": 29.5640349,
+    "lon": 106.5738891
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713540,
+  "center": {
+    "lat": 29.5638215,
+    "lon": 106.5738349
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809713541,
+  "center": {
+    "lat": 29.5641811,
+    "lon": 106.5741948
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809715465,
+  "center": {
+    "lat": 29.5711444,
+    "lon": 106.5757957
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 809887592,
+  "center": {
+    "lat": 29.5578908,
+    "lon": 106.5662212
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887593,
+  "center": {
+    "lat": 29.5591707,
+    "lon": 106.5667852
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887594,
+  "center": {
+    "lat": 29.5592466,
+    "lon": 106.5665598
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887595,
+  "center": {
+    "lat": 29.5595004,
+    "lon": 106.5661920
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887596,
+  "center": {
+    "lat": 29.5594053,
+    "lon": 106.5663204
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887597,
+  "center": {
+    "lat": 29.5593017,
+    "lon": 106.5664481
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887605,
+  "center": {
+    "lat": 29.5577545,
+    "lon": 106.5681812
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887606,
+  "center": {
+    "lat": 29.5577950,
+    "lon": 106.5667646
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887610,
+  "center": {
+    "lat": 29.5597303,
+    "lon": 106.5671066
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 809887611,
+  "center": {
+    "lat": 29.5589516,
+    "lon": 106.5664369
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887612,
+  "center": {
+    "lat": 29.5583371,
+    "lon": 106.5666119
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887613,
+  "center": {
+    "lat": 29.5581944,
+    "lon": 106.5667095
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887614,
+  "center": {
+    "lat": 29.5585212,
+    "lon": 106.5664956
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887616,
+  "center": {
+    "lat": 29.5591485,
+    "lon": 106.5682511
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887617,
+  "center": {
+    "lat": 29.5587437,
+    "lon": 106.5683202
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887618,
+  "center": {
+    "lat": 29.5589074,
+    "lon": 106.5683892
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887619,
+  "center": {
+    "lat": 29.5590442,
+    "lon": 106.5683082
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887620,
+  "center": {
+    "lat": 29.5585658,
+    "lon": 106.5682780
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887621,
+  "center": {
+    "lat": 29.5585898,
+    "lon": 106.5681354
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887622,
+  "center": {
+    "lat": 29.5586507,
+    "lon": 106.5680612
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887623,
+  "center": {
+    "lat": 29.5588383,
+    "lon": 106.5678191
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887624,
+  "center": {
+    "lat": 29.5579563,
+    "lon": 106.5685134
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887625,
+  "center": {
+    "lat": 29.5581211,
+    "lon": 106.5686626
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887626,
+  "center": {
+    "lat": 29.5584101,
+    "lon": 106.5673184
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887627,
+  "center": {
+    "lat": 29.5585699,
+    "lon": 106.5673345
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887628,
+  "center": {
+    "lat": 29.5587200,
+    "lon": 106.5673021
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887629,
+  "center": {
+    "lat": 29.5587157,
+    "lon": 106.5671602
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887630,
+  "center": {
+    "lat": 29.5588302,
+    "lon": 106.5670740
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887631,
+  "center": {
+    "lat": 29.5589196,
+    "lon": 106.5670002
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887632,
+  "center": {
+    "lat": 29.5584879,
+    "lon": 106.5668868
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887633,
+  "center": {
+    "lat": 29.5583622,
+    "lon": 106.5669922
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887634,
+  "center": {
+    "lat": 29.5582542,
+    "lon": 106.5670890
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887635,
+  "center": {
+    "lat": 29.5586129,
+    "lon": 106.5667863
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887636,
+  "center": {
+    "lat": 29.5587282,
+    "lon": 106.5666849
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809887639,
+  "center": {
+    "lat": 29.5578720,
+    "lon": 106.5645801
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889593,
+  "center": {
+    "lat": 29.5548741,
+    "lon": 106.5663474
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889594,
+  "center": {
+    "lat": 29.5551291,
+    "lon": 106.5660130
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889595,
+  "center": {
+    "lat": 29.5556993,
+    "lon": 106.5663415
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889596,
+  "center": {
+    "lat": 29.5553896,
+    "lon": 106.5663478
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889597,
+  "center": {
+    "lat": 29.5563882,
+    "lon": 106.5638864
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889598,
+  "center": {
+    "lat": 29.5561077,
+    "lon": 106.5635252
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889599,
+  "center": {
+    "lat": 29.5557043,
+    "lon": 106.5633654
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889600,
+  "center": {
+    "lat": 29.5552800,
+    "lon": 106.5631421
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889601,
+  "center": {
+    "lat": 29.5551749,
+    "lon": 106.5625181
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889602,
+  "center": {
+    "lat": 29.5550805,
+    "lon": 106.5630172
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889603,
+  "center": {
+    "lat": 29.5543734,
+    "lon": 106.5655167
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889604,
+  "center": {
+    "lat": 29.5541942,
+    "lon": 106.5651204
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889606,
+  "center": {
+    "lat": 29.5553645,
+    "lon": 106.5645264
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889607,
+  "center": {
+    "lat": 29.5561199,
+    "lon": 106.5658303
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889611,
+  "center": {
+    "lat": 29.5563970,
+    "lon": 106.5657275
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889612,
+  "center": {
+    "lat": 29.5554025,
+    "lon": 106.5659988
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889615,
+  "center": {
+    "lat": 29.5554703,
+    "lon": 106.5653524
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 809889618,
+  "center": {
+    "lat": 29.5562513,
+    "lon": 106.5667296
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889619,
+  "center": {
+    "lat": 29.5552345,
+    "lon": 106.5670014
+  },
+  "tags": {
+    "building": "residential",
+    "name": "下回水沟1号楼"
+  }
+},
+{
+  "type": "way",
+  "id": 809889620,
+  "center": {
+    "lat": 29.5547815,
+    "lon": 106.5671357
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889621,
+  "center": {
+    "lat": 29.5544985,
+    "lon": 106.5664320
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889622,
+  "center": {
+    "lat": 29.5534997,
+    "lon": 106.5634947
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889623,
+  "center": {
+    "lat": 29.5526562,
+    "lon": 106.5643836
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889624,
+  "center": {
+    "lat": 29.5530717,
+    "lon": 106.5647089
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889625,
+  "center": {
+    "lat": 29.5536300,
+    "lon": 106.5656386
+  },
+  "tags": {
+    "building": "residential",
+    "building:levels": "37"
+  }
+},
+{
+  "type": "way",
+  "id": 809889626,
+  "center": {
+    "lat": 29.5529718,
+    "lon": 106.5651418
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889627,
+  "center": {
+    "lat": 29.5533115,
+    "lon": 106.5651051
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889628,
+  "center": {
+    "lat": 29.5536844,
+    "lon": 106.5646651
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889629,
+  "center": {
+    "lat": 29.5538636,
+    "lon": 106.5647254
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889630,
+  "center": {
+    "lat": 29.5542042,
+    "lon": 106.5644835
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889631,
+  "center": {
+    "lat": 29.5547877,
+    "lon": 106.5653540
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889632,
+  "center": {
+    "lat": 29.5546398,
+    "lon": 106.5645216
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 809889635,
+  "center": {
+    "lat": 29.5550034,
+    "lon": 106.5649819
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810032660,
+  "center": {
+    "lat": 29.5640132,
+    "lon": 106.5831618
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810032661,
+  "center": {
+    "lat": 29.5640529,
+    "lon": 106.5829519
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810032662,
+  "center": {
+    "lat": 29.5640995,
+    "lon": 106.5827647
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810032663,
+  "center": {
+    "lat": 29.5639227,
+    "lon": 106.5825476
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810032664,
+  "center": {
+    "lat": 29.5641112,
+    "lon": 106.5825816
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810032667,
+  "center": {
+    "lat": 29.5636242,
+    "lon": 106.5825081
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810032673,
+  "center": {
+    "lat": 29.5646209,
+    "lon": 106.5819671
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810032674,
+  "center": {
+    "lat": 29.5646224,
+    "lon": 106.5816776
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810032675,
+  "center": {
+    "lat": 29.5648240,
+    "lon": 106.5813560
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810032676,
+  "center": {
+    "lat": 29.5638770,
+    "lon": 106.5814457
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810032677,
+  "center": {
+    "lat": 29.5637227,
+    "lon": 106.5817842
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810032679,
+  "center": {
+    "lat": 29.5652257,
+    "lon": 106.5831143
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810032680,
+  "center": {
+    "lat": 29.5660833,
+    "lon": 106.5822735
+  },
+  "tags": {
+    "building": "residential",
+    "building:levels": "49",
+    "height": "249"
+  }
+},
+{
+  "type": "way",
+  "id": 810049685,
+  "center": {
+    "lat": 29.5529043,
+    "lon": 106.5898883
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810049686,
+  "center": {
+    "lat": 29.5534610,
+    "lon": 106.5897062
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810049688,
+  "center": {
+    "lat": 29.5551839,
+    "lon": 106.5893479
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810049689,
+  "center": {
+    "lat": 29.5550845,
+    "lon": 106.5901481
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810335106,
+  "center": {
+    "lat": 29.5561456,
+    "lon": 106.5789545
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810335107,
+  "center": {
+    "lat": 29.5534088,
+    "lon": 106.5770919
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 810335111,
+  "center": {
+    "lat": 29.5523179,
+    "lon": 106.5761082
+  },
+  "tags": {
+    "building": "roof"
+  }
+},
+{
+  "type": "way",
+  "id": 810335112,
+  "center": {
+    "lat": 29.5530974,
+    "lon": 106.5739053
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810335114,
+  "center": {
+    "lat": 29.5538237,
+    "lon": 106.5775438
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810335115,
+  "center": {
+    "lat": 29.5522528,
+    "lon": 106.5714689
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810335116,
+  "center": {
+    "lat": 29.5523782,
+    "lon": 106.5712832
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810335117,
+  "center": {
+    "lat": 29.5541707,
+    "lon": 106.5720354
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810335118,
+  "center": {
+    "lat": 29.5555319,
+    "lon": 106.5782575
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810335119,
+  "center": {
+    "lat": 29.5554401,
+    "lon": 106.5782858
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810335121,
+  "center": {
+    "lat": 29.5532917,
+    "lon": 106.5766079
+  },
+  "tags": {
+    "addr:city": "重庆",
+    "addr:housenumber": "151号",
+    "addr:street": "长江滨江路",
+    "air_conditioning": "yes",
+    "brand": "Ascott",
+    "building": "yes",
+    "building:levels": "16",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "internet_access:ssid": "ChinaNet-(room number)",
+    "name": "somerset Yangtze River",
+    "operator": "Ascott",
+    "reservation": "yes",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "way",
+  "id": 810335124,
+  "center": {
+    "lat": 29.5529493,
+    "lon": 106.5760152
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "24"
+  }
+},
+{
+  "type": "way",
+  "id": 810335125,
+  "center": {
+    "lat": 29.5544299,
+    "lon": 106.5756140
+  },
+  "tags": {
+    "building": "residential",
+    "building:levels": "3"
+  }
+},
+{
+  "type": "way",
+  "id": 810335128,
+  "center": {
+    "lat": 29.5534241,
+    "lon": 106.5754864
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810335129,
+  "center": {
+    "lat": 29.5533253,
+    "lon": 106.5757492
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810335132,
+  "center": {
+    "lat": 29.5529930,
+    "lon": 106.5750570
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810335133,
+  "center": {
+    "lat": 29.5540820,
+    "lon": 106.5750513
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810335134,
+  "center": {
+    "lat": 29.5538861,
+    "lon": 106.5751525
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810335135,
+  "center": {
+    "lat": 29.5538359,
+    "lon": 106.5750144
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810335136,
+  "center": {
+    "lat": 29.5537907,
+    "lon": 106.5747646
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810335137,
+  "center": {
+    "lat": 29.5534432,
+    "lon": 106.5745948
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810335138,
+  "center": {
+    "lat": 29.5536650,
+    "lon": 106.5744492
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810335998,
+  "center": {
+    "lat": 29.5542312,
+    "lon": 106.5899457
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810335999,
+  "center": {
+    "lat": 29.5543602,
+    "lon": 106.5899186
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336013,
+  "center": {
+    "lat": 29.5512158,
+    "lon": 106.5890581
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336014,
+  "center": {
+    "lat": 29.5505392,
+    "lon": 106.5881934
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336015,
+  "center": {
+    "lat": 29.5504615,
+    "lon": 106.5884770
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336016,
+  "center": {
+    "lat": 29.5507688,
+    "lon": 106.5883463
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336017,
+  "center": {
+    "lat": 29.5507367,
+    "lon": 106.5885387
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336018,
+  "center": {
+    "lat": 29.5506167,
+    "lon": 106.5884919
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336019,
+  "center": {
+    "lat": 29.5507755,
+    "lon": 106.5888441
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336020,
+  "center": {
+    "lat": 29.5509504,
+    "lon": 106.5888906
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336021,
+  "center": {
+    "lat": 29.5508446,
+    "lon": 106.5893862
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336022,
+  "center": {
+    "lat": 29.5507075,
+    "lon": 106.5892379
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336023,
+  "center": {
+    "lat": 29.5506053,
+    "lon": 106.5894463
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336024,
+  "center": {
+    "lat": 29.5507058,
+    "lon": 106.5896015
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336025,
+  "center": {
+    "lat": 29.5508773,
+    "lon": 106.5898778
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336026,
+  "center": {
+    "lat": 29.5509467,
+    "lon": 106.5897585
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336027,
+  "center": {
+    "lat": 29.5510582,
+    "lon": 106.5898832
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336031,
+  "center": {
+    "lat": 29.5508981,
+    "lon": 106.5900705
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336032,
+  "center": {
+    "lat": 29.5506420,
+    "lon": 106.5898035
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336033,
+  "center": {
+    "lat": 29.5505531,
+    "lon": 106.5895496
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336034,
+  "center": {
+    "lat": 29.5501650,
+    "lon": 106.5894825
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336035,
+  "center": {
+    "lat": 29.5502911,
+    "lon": 106.5894813
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336036,
+  "center": {
+    "lat": 29.5504074,
+    "lon": 106.5894374
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336037,
+  "center": {
+    "lat": 29.5503751,
+    "lon": 106.5893290
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336038,
+  "center": {
+    "lat": 29.5503026,
+    "lon": 106.5891934
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336039,
+  "center": {
+    "lat": 29.5503421,
+    "lon": 106.5889741
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336040,
+  "center": {
+    "lat": 29.5501661,
+    "lon": 106.5888947
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336041,
+  "center": {
+    "lat": 29.5501135,
+    "lon": 106.5888532
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336042,
+  "center": {
+    "lat": 29.5499254,
+    "lon": 106.5886856
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336043,
+  "center": {
+    "lat": 29.5499343,
+    "lon": 106.5892999
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336044,
+  "center": {
+    "lat": 29.5499028,
+    "lon": 106.5890486
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336045,
+  "center": {
+    "lat": 29.5499279,
+    "lon": 106.5889701
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336046,
+  "center": {
+    "lat": 29.5498445,
+    "lon": 106.5890439
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336047,
+  "center": {
+    "lat": 29.5498585,
+    "lon": 106.5889475
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336048,
+  "center": {
+    "lat": 29.5496762,
+    "lon": 106.5890409
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336049,
+  "center": {
+    "lat": 29.5496575,
+    "lon": 106.5892602
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336050,
+  "center": {
+    "lat": 29.5497643,
+    "lon": 106.5893736
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336051,
+  "center": {
+    "lat": 29.5496506,
+    "lon": 106.5893796
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336052,
+  "center": {
+    "lat": 29.5493966,
+    "lon": 106.5891383
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336067,
+  "center": {
+    "lat": 29.5499153,
+    "lon": 106.5896139
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336068,
+  "center": {
+    "lat": 29.5494814,
+    "lon": 106.5895214
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336069,
+  "center": {
+    "lat": 29.5491403,
+    "lon": 106.5894359
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336074,
+  "center": {
+    "lat": 29.5502731,
+    "lon": 106.5884004
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 810336075,
+  "center": {
+    "lat": 29.5511587,
+    "lon": 106.5870405
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 815816611,
+  "center": {
+    "lat": 29.5639564,
+    "lon": 106.5666389
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 843677777,
+  "center": {
+    "lat": 29.5554609,
+    "lon": 106.5694180
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677778,
+  "center": {
+    "lat": 29.5554998,
+    "lon": 106.5692601
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677779,
+  "center": {
+    "lat": 29.5553607,
+    "lon": 106.5692582
+  },
+  "tags": {
+    "building": "yes",
+    "name": "山城记忆馆",
+    "tourism": "museum"
+  }
+},
+{
+  "type": "way",
+  "id": 843677780,
+  "center": {
+    "lat": 29.5552396,
+    "lon": 106.5689909
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677781,
+  "center": {
+    "lat": 29.5552209,
+    "lon": 106.5690992
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677782,
+  "center": {
+    "lat": 29.5551591,
+    "lon": 106.5690397
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677783,
+  "center": {
+    "lat": 29.5550554,
+    "lon": 106.5689908
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677784,
+  "center": {
+    "lat": 29.5550822,
+    "lon": 106.5691914
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677785,
+  "center": {
+    "lat": 29.5549794,
+    "lon": 106.5691334
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677786,
+  "center": {
+    "lat": 29.5548794,
+    "lon": 106.5689843
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677787,
+  "center": {
+    "lat": 29.5548303,
+    "lon": 106.5691025
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677788,
+  "center": {
+    "lat": 29.5546633,
+    "lon": 106.5690936
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677789,
+  "center": {
+    "lat": 29.5546961,
+    "lon": 106.5690397
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677790,
+  "center": {
+    "lat": 29.5545840,
+    "lon": 106.5690343
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677791,
+  "center": {
+    "lat": 29.5545981,
+    "lon": 106.5688766
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677792,
+  "center": {
+    "lat": 29.5547092,
+    "lon": 106.5689118
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677805,
+  "center": {
+    "lat": 29.5541293,
+    "lon": 106.5712331
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677806,
+  "center": {
+    "lat": 29.5556017,
+    "lon": 106.5718906
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677807,
+  "center": {
+    "lat": 29.5557114,
+    "lon": 106.5717686
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677808,
+  "center": {
+    "lat": 29.5564721,
+    "lon": 106.5714088
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677809,
+  "center": {
+    "lat": 29.5566589,
+    "lon": 106.5713411
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677810,
+  "center": {
+    "lat": 29.5563885,
+    "lon": 106.5709102
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677811,
+  "center": {
+    "lat": 29.5562759,
+    "lon": 106.5710292
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677812,
+  "center": {
+    "lat": 29.5560368,
+    "lon": 106.5711929
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677813,
+  "center": {
+    "lat": 29.5558134,
+    "lon": 106.5711450
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677814,
+  "center": {
+    "lat": 29.5556459,
+    "lon": 106.5710269
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677815,
+  "center": {
+    "lat": 29.5532964,
+    "lon": 106.5730331
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677816,
+  "center": {
+    "lat": 29.5534788,
+    "lon": 106.5733250
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677818,
+  "center": {
+    "lat": 29.5535096,
+    "lon": 106.5717934
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677819,
+  "center": {
+    "lat": 29.5538496,
+    "lon": 106.5715513
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677820,
+  "center": {
+    "lat": 29.5539442,
+    "lon": 106.5717583
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677821,
+  "center": {
+    "lat": 29.5538263,
+    "lon": 106.5720920
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677822,
+  "center": {
+    "lat": 29.5537813,
+    "lon": 106.5722830
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677823,
+  "center": {
+    "lat": 29.5539773,
+    "lon": 106.5722644
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677824,
+  "center": {
+    "lat": 29.5539877,
+    "lon": 106.5732774
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677825,
+  "center": {
+    "lat": 29.5545028,
+    "lon": 106.5729204
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677826,
+  "center": {
+    "lat": 29.5543507,
+    "lon": 106.5724539
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677849,
+  "center": {
+    "lat": 29.5524303,
+    "lon": 106.5720031
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677850,
+  "center": {
+    "lat": 29.5525497,
+    "lon": 106.5719104
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677851,
+  "center": {
+    "lat": 29.5526848,
+    "lon": 106.5721462
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677852,
+  "center": {
+    "lat": 29.5528974,
+    "lon": 106.5720094
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677853,
+  "center": {
+    "lat": 29.5551744,
+    "lon": 106.5700274
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677854,
+  "center": {
+    "lat": 29.5547817,
+    "lon": 106.5701921
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677855,
+  "center": {
+    "lat": 29.5549114,
+    "lon": 106.5699389
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677856,
+  "center": {
+    "lat": 29.5547722,
+    "lon": 106.5698263
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677857,
+  "center": {
+    "lat": 29.5546902,
+    "lon": 106.5700109
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677858,
+  "center": {
+    "lat": 29.5546745,
+    "lon": 106.5699077
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677859,
+  "center": {
+    "lat": 29.5545038,
+    "lon": 106.5700787
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677860,
+  "center": {
+    "lat": 29.5543784,
+    "lon": 106.5703138
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677861,
+  "center": {
+    "lat": 29.5544360,
+    "lon": 106.5697924
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677862,
+  "center": {
+    "lat": 29.5543146,
+    "lon": 106.5704932
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677863,
+  "center": {
+    "lat": 29.5542870,
+    "lon": 106.5707450
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677864,
+  "center": {
+    "lat": 29.5543585,
+    "lon": 106.5709027
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677867,
+  "center": {
+    "lat": 29.5541449,
+    "lon": 106.5716053
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677869,
+  "center": {
+    "lat": 29.5539437,
+    "lon": 106.5708807
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677870,
+  "center": {
+    "lat": 29.5539463,
+    "lon": 106.5706894
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677876,
+  "center": {
+    "lat": 29.5542232,
+    "lon": 106.5695573
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677877,
+  "center": {
+    "lat": 29.5543782,
+    "lon": 106.5695836
+  },
+  "tags": {
+    "building": "yes",
+    "name": "储奇门小巷子"
+  }
+},
+{
+  "type": "way",
+  "id": 843677878,
+  "center": {
+    "lat": 29.5546386,
+    "lon": 106.5693033
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677879,
+  "center": {
+    "lat": 29.5542246,
+    "lon": 106.5692017
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677880,
+  "center": {
+    "lat": 29.5535676,
+    "lon": 106.5689615
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677881,
+  "center": {
+    "lat": 29.5538614,
+    "lon": 106.5685839
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677882,
+  "center": {
+    "lat": 29.5539319,
+    "lon": 106.5684510
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677883,
+  "center": {
+    "lat": 29.5540643,
+    "lon": 106.5687917
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677884,
+  "center": {
+    "lat": 29.5541601,
+    "lon": 106.5688457
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677885,
+  "center": {
+    "lat": 29.5542024,
+    "lon": 106.5688643
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677886,
+  "center": {
+    "lat": 29.5541186,
+    "lon": 106.5685991
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 843677887,
+  "center": {
+    "lat": 29.5542197,
+    "lon": 106.5686672
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 846585478,
+  "center": {
+    "lat": 29.5659311,
+    "lon": 106.5592284
+  },
+  "tags": {
+    "building": "apartments"
+  }
+},
+{
+  "type": "way",
+  "id": 846585482,
+  "center": {
+    "lat": 29.5662690,
+    "lon": 106.5595636
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 846585499,
+  "center": {
+    "lat": 29.5653540,
+    "lon": 106.5589925
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 846586984,
+  "center": {
+    "lat": 29.5627424,
+    "lon": 106.5765344
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 846586985,
+  "center": {
+    "lat": 29.5624668,
+    "lon": 106.5759966
+  },
+  "tags": {
+    "building": "yes",
+    "hotel": "yes",
+    "note": "K·W High Altitude View Hotel"
+  }
+},
+{
+  "type": "way",
+  "id": 846586986,
+  "center": {
+    "lat": 29.5625246,
+    "lon": 106.5761789
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 846586987,
+  "center": {
+    "lat": 29.5614116,
+    "lon": 106.5762491
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 846586989,
+  "center": {
+    "lat": 29.5618876,
+    "lon": 106.5763661
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "31"
+  }
+},
+{
+  "type": "way",
+  "id": 846586990,
+  "center": {
+    "lat": 29.5616506,
+    "lon": 106.5762151
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 846586991,
+  "center": {
+    "lat": 29.5615879,
+    "lon": 106.5759268
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "14"
+  }
+},
+{
+  "type": "way",
+  "id": 846586992,
+  "center": {
+    "lat": 29.5621237,
+    "lon": 106.5755500
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 846586993,
+  "center": {
+    "lat": 29.5619541,
+    "lon": 106.5753972
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 846586994,
+  "center": {
+    "lat": 29.5616814,
+    "lon": 106.5751862
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "8"
+  }
+},
+{
+  "type": "way",
+  "id": 846586995,
+  "center": {
+    "lat": 29.5614295,
+    "lon": 106.5749818
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "28"
+  }
+},
+{
+  "type": "way",
+  "id": 847288591,
+  "center": {
+    "lat": 29.5628190,
+    "lon": 106.5807090
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 847288592,
+  "center": {
+    "lat": 29.5629708,
+    "lon": 106.5810080
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 847288593,
+  "center": {
+    "lat": 29.5626838,
+    "lon": 106.5809305
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 847288594,
+  "center": {
+    "lat": 29.5625227,
+    "lon": 106.5811647
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 847288595,
+  "center": {
+    "lat": 29.5625062,
+    "lon": 106.5814926
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 847288596,
+  "center": {
+    "lat": 29.5627791,
+    "lon": 106.5813057
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 847288597,
+  "center": {
+    "lat": 29.5628264,
+    "lon": 106.5815990
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 847288598,
+  "center": {
+    "lat": 29.5629587,
+    "lon": 106.5812880
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 847288607,
+  "center": {
+    "lat": 29.5634560,
+    "lon": 106.5809390
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 847288608,
+  "center": {
+    "lat": 29.5635689,
+    "lon": 106.5806814
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 847288609,
+  "center": {
+    "lat": 29.5638457,
+    "lon": 106.5808982
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 847288611,
+  "center": {
+    "lat": 29.5638737,
+    "lon": 106.5802126
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 847288612,
+  "center": {
+    "lat": 29.5641323,
+    "lon": 106.5803380
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 847288617,
+  "center": {
+    "lat": 29.5645215,
+    "lon": 106.5801225
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 847288618,
+  "center": {
+    "lat": 29.5647617,
+    "lon": 106.5798744
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 847288621,
+  "center": {
+    "lat": 29.5649387,
+    "lon": 106.5777328
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "9"
+  }
+},
+{
+  "type": "way",
+  "id": 847288622,
+  "center": {
+    "lat": 29.5648472,
+    "lon": 106.5787204
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "16"
+  }
+},
+{
+  "type": "way",
+  "id": 847288623,
+  "center": {
+    "lat": 29.5652555,
+    "lon": 106.5787592
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "16"
+  }
+},
+{
+  "type": "way",
+  "id": 847288624,
+  "center": {
+    "lat": 29.5652320,
+    "lon": 106.5781051
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "16"
+  }
+},
+{
+  "type": "way",
+  "id": 847288625,
+  "center": {
+    "lat": 29.5654987,
+    "lon": 106.5778121
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 847288631,
+  "center": {
+    "lat": 29.5653887,
+    "lon": 106.5775062
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088558,
+  "center": {
+    "lat": 29.5612661,
+    "lon": 106.5818991
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088559,
+  "center": {
+    "lat": 29.5611503,
+    "lon": 106.5819513
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088560,
+  "center": {
+    "lat": 29.5613227,
+    "lon": 106.5820148
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088564,
+  "center": {
+    "lat": 29.5614373,
+    "lon": 106.5825359
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088565,
+  "center": {
+    "lat": 29.5612896,
+    "lon": 106.5826493
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088566,
+  "center": {
+    "lat": 29.5615470,
+    "lon": 106.5828119
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088567,
+  "center": {
+    "lat": 29.5614415,
+    "lon": 106.5830413
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088568,
+  "center": {
+    "lat": 29.5613792,
+    "lon": 106.5832100
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088569,
+  "center": {
+    "lat": 29.5614170,
+    "lon": 106.5832952
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088570,
+  "center": {
+    "lat": 29.5613389,
+    "lon": 106.5830550
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088571,
+  "center": {
+    "lat": 29.5603383,
+    "lon": 106.5826511
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088572,
+  "center": {
+    "lat": 29.5611445,
+    "lon": 106.5831495
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088573,
+  "center": {
+    "lat": 29.5612014,
+    "lon": 106.5829983
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088576,
+  "center": {
+    "lat": 29.5609788,
+    "lon": 106.5831766
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088577,
+  "center": {
+    "lat": 29.5608416,
+    "lon": 106.5834246
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088578,
+  "center": {
+    "lat": 29.5605572,
+    "lon": 106.5833620
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088579,
+  "center": {
+    "lat": 29.5604188,
+    "lon": 106.5833319
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088580,
+  "center": {
+    "lat": 29.5603065,
+    "lon": 106.5832013
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088581,
+  "center": {
+    "lat": 29.5603457,
+    "lon": 106.5831041
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088582,
+  "center": {
+    "lat": 29.5604091,
+    "lon": 106.5829334
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088585,
+  "center": {
+    "lat": 29.5598283,
+    "lon": 106.5830712
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088586,
+  "center": {
+    "lat": 29.5599928,
+    "lon": 106.5831869
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088587,
+  "center": {
+    "lat": 29.5600544,
+    "lon": 106.5830068
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088588,
+  "center": {
+    "lat": 29.5601520,
+    "lon": 106.5827929
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088589,
+  "center": {
+    "lat": 29.5603184,
+    "lon": 106.5823302
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088593,
+  "center": {
+    "lat": 29.5603859,
+    "lon": 106.5824778
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088594,
+  "center": {
+    "lat": 29.5605342,
+    "lon": 106.5823889
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088595,
+  "center": {
+    "lat": 29.5604498,
+    "lon": 106.5825823
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088596,
+  "center": {
+    "lat": 29.5605048,
+    "lon": 106.5824796
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088597,
+  "center": {
+    "lat": 29.5605558,
+    "lon": 106.5826275
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088598,
+  "center": {
+    "lat": 29.5606855,
+    "lon": 106.5826742
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088599,
+  "center": {
+    "lat": 29.5608658,
+    "lon": 106.5827300
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088602,
+  "center": {
+    "lat": 29.5607706,
+    "lon": 106.5829581
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088603,
+  "center": {
+    "lat": 29.5608586,
+    "lon": 106.5830500
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088604,
+  "center": {
+    "lat": 29.5609342,
+    "lon": 106.5828797
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088605,
+  "center": {
+    "lat": 29.5609786,
+    "lon": 106.5827718
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088606,
+  "center": {
+    "lat": 29.5608594,
+    "lon": 106.5825343
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088607,
+  "center": {
+    "lat": 29.5610805,
+    "lon": 106.5825275
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088608,
+  "center": {
+    "lat": 29.5572862,
+    "lon": 106.5806335
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088609,
+  "center": {
+    "lat": 29.5575264,
+    "lon": 106.5807228
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088610,
+  "center": {
+    "lat": 29.5578449,
+    "lon": 106.5808210
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088615,
+  "center": {
+    "lat": 29.5583563,
+    "lon": 106.5817327
+  },
+  "tags": {
+    "building": "garage",
+    "layer": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 866088616,
+  "center": {
+    "lat": 29.5581682,
+    "lon": 106.5820258
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088617,
+  "center": {
+    "lat": 29.5579525,
+    "lon": 106.5818023
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088618,
+  "center": {
+    "lat": 29.5579831,
+    "lon": 106.5816043
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088621,
+  "center": {
+    "lat": 29.5580445,
+    "lon": 106.5810585
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088622,
+  "center": {
+    "lat": 29.5571543,
+    "lon": 106.5813404
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088623,
+  "center": {
+    "lat": 29.5572307,
+    "lon": 106.5812176
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088624,
+  "center": {
+    "lat": 29.5573519,
+    "lon": 106.5810776
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 866088625,
+  "center": {
+    "lat": 29.5576622,
+    "lon": 106.5814259
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "21"
+  }
+},
+{
+  "type": "way",
+  "id": 866088626,
+  "center": {
+    "lat": 29.5575474,
+    "lon": 106.5809448
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 870016459,
+  "center": {
+    "lat": 29.5559851,
+    "lon": 106.5674743
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 870016460,
+  "center": {
+    "lat": 29.5528421,
+    "lon": 106.5709413
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 870016461,
+  "center": {
+    "lat": 29.5560775,
+    "lon": 106.5720656
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 870022293,
+  "center": {
+    "lat": 29.5589664,
+    "lon": 106.5799113
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "4"
+  }
+},
+{
+  "type": "way",
+  "id": 870022295,
+  "center": {
+    "lat": 29.5591920,
+    "lon": 106.5801571
+  },
+  "tags": {
+    "building": "apartments",
+    "building:levels": "28"
+  }
+},
+{
+  "type": "way",
+  "id": 870022296,
+  "center": {
+    "lat": 29.5596491,
+    "lon": 106.5791732
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 870022297,
+  "center": {
+    "lat": 29.5593649,
+    "lon": 106.5795908
+  },
+  "tags": {
+    "building": "apartments"
+  }
+},
+{
+  "type": "way",
+  "id": 870022298,
+  "center": {
+    "lat": 29.5595171,
+    "lon": 106.5805499
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "36"
+  }
+},
+{
+  "type": "way",
+  "id": 870022299,
+  "center": {
+    "lat": 29.5598237,
+    "lon": 106.5799189
+  },
+  "tags": {
+    "building": "apartments"
+  }
+},
+{
+  "type": "way",
+  "id": 870022300,
+  "center": {
+    "lat": 29.5600941,
+    "lon": 106.5793233
+  },
+  "tags": {
+    "building": "apartments"
+  }
+},
+{
+  "type": "way",
+  "id": 870022301,
+  "center": {
+    "lat": 29.5605896,
+    "lon": 106.5800766
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 870022302,
+  "center": {
+    "lat": 29.5606563,
+    "lon": 106.5806369
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 870022303,
+  "center": {
+    "lat": 29.5607809,
+    "lon": 106.5801982
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 870022304,
+  "center": {
+    "lat": 29.5608727,
+    "lon": 106.5798021
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 870022305,
+  "center": {
+    "lat": 29.5611159,
+    "lon": 106.5800024
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 870022306,
+  "center": {
+    "lat": 29.5612833,
+    "lon": 106.5800335
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 870022307,
+  "center": {
+    "lat": 29.5611447,
+    "lon": 106.5805090
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 870026499,
+  "center": {
+    "lat": 29.5643315,
+    "lon": 106.5810411
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 870026500,
+  "center": {
+    "lat": 29.5643897,
+    "lon": 106.5808875
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 870026501,
+  "center": {
+    "lat": 29.5641891,
+    "lon": 106.5816904
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 870026502,
+  "center": {
+    "lat": 29.5642463,
+    "lon": 106.5814953
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 870026503,
+  "center": {
+    "lat": 29.5640708,
+    "lon": 106.5819744
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 923828978,
+  "center": {
+    "lat": 29.5615444,
+    "lon": 106.5789434
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 923828980,
+  "center": {
+    "lat": 29.5618347,
+    "lon": 106.5791894
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 923828981,
+  "center": {
+    "lat": 29.5618758,
+    "lon": 106.5788381
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 923828982,
+  "center": {
+    "lat": 29.5628522,
+    "lon": 106.5785846
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 923828983,
+  "center": {
+    "lat": 29.5628524,
+    "lon": 106.5786518
+  },
+  "tags": {
+    "building": "yes",
+    "name": "中国人寿大厦"
+  }
+},
+{
+  "type": "way",
+  "id": 923828984,
+  "center": {
+    "lat": 29.5623226,
+    "lon": 106.5792713
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "19"
+  }
+},
+{
+  "type": "way",
+  "id": 923828985,
+  "center": {
+    "lat": 29.5621442,
+    "lon": 106.5789183
+  },
+  "tags": {
+    "building": "roof"
+  }
+},
+{
+  "type": "way",
+  "id": 923828986,
+  "center": {
+    "lat": 29.5621757,
+    "lon": 106.5787346
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 923828987,
+  "center": {
+    "lat": 29.5624799,
+    "lon": 106.5789049
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 923828992,
+  "center": {
+    "lat": 29.5621825,
+    "lon": 106.5798997
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 923828996,
+  "center": {
+    "lat": 29.5628805,
+    "lon": 106.5793459
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "27",
+    "name": "泛华大厦"
+  }
+},
+{
+  "type": "way",
+  "id": 923829979,
+  "center": {
+    "lat": 29.5594827,
+    "lon": 106.5735358
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 939578294,
+  "center": {
+    "lat": 29.5650734,
+    "lon": 106.5752958
+  },
+  "tags": {
+    "alt_name:en": "Hongya Cave",
+    "building": "retail",
+    "landuse": "retail",
+    "name": "洪崖洞",
+    "name:en": "Hong Ya Dong",
+    "opening_hours": "Su-Sa 11:00-23:00",
+    "tourism": "attraction",
+    "wikidata": "Q32171478",
+    "wikimedia_commons": "Category:Hongya Cave",
+    "wikipedia": "en:Hongya Cave"
+  }
+},
+{
+  "type": "way",
+  "id": 950180120,
+  "center": {
+    "lat": 29.5662216,
+    "lon": 106.5838107
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "20",
+    "name": "烟草大厦"
+  }
+},
+{
+  "type": "way",
+  "id": 950181627,
+  "center": {
+    "lat": 29.5654415,
+    "lon": 106.5804082
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 950181628,
+  "center": {
+    "lat": 29.5651207,
+    "lon": 106.5805913
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 950181629,
+  "center": {
+    "lat": 29.5652163,
+    "lon": 106.5801460
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 950181630,
+  "center": {
+    "lat": 29.5659307,
+    "lon": 106.5804976
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 950181631,
+  "center": {
+    "lat": 29.5661133,
+    "lon": 106.5798827
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 950181632,
+  "center": {
+    "lat": 29.5660015,
+    "lon": 106.5798915
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 950181633,
+  "center": {
+    "lat": 29.5658572,
+    "lon": 106.5795922
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "12"
+  }
+},
+{
+  "type": "way",
+  "id": 950181634,
+  "center": {
+    "lat": 29.5660924,
+    "lon": 106.5795495
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "12"
+  }
+},
+{
+  "type": "way",
+  "id": 950181635,
+  "center": {
+    "lat": 29.5662100,
+    "lon": 106.5798578
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "12"
+  }
+},
+{
+  "type": "way",
+  "id": 950181636,
+  "center": {
+    "lat": 29.5662433,
+    "lon": 106.5800509
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "12"
+  }
+},
+{
+  "type": "way",
+  "id": 950181637,
+  "center": {
+    "lat": 29.5662794,
+    "lon": 106.5803138
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "12"
+  }
+},
+{
+  "type": "way",
+  "id": 950181638,
+  "center": {
+    "lat": 29.5662840,
+    "lon": 106.5806333
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "12"
+  }
+},
+{
+  "type": "way",
+  "id": 950181639,
+  "center": {
+    "lat": 29.5665019,
+    "lon": 106.5809574
+  },
+  "tags": {
+    "building": "residential",
+    "building:levels": "32",
+    "name": "时代天骄"
+  }
+},
+{
+  "type": "way",
+  "id": 950181640,
+  "center": {
+    "lat": 29.5669558,
+    "lon": 106.5812671
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "16"
+  }
+},
+{
+  "type": "way",
+  "id": 951637956,
+  "center": {
+    "lat": 29.5614997,
+    "lon": 106.5648426
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "5"
+  }
+},
+{
+  "type": "way",
+  "id": 951637961,
+  "center": {
+    "lat": 29.5633265,
+    "lon": 106.5671897
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 951637962,
+  "center": {
+    "lat": 29.5629263,
+    "lon": 106.5668661
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 951637965,
+  "center": {
+    "lat": 29.5620714,
+    "lon": 106.5648426
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 951637966,
+  "center": {
+    "lat": 29.5624540,
+    "lon": 106.5651374
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 951637968,
+  "center": {
+    "lat": 29.5631694,
+    "lon": 106.5651950
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 951637969,
+  "center": {
+    "lat": 29.5628932,
+    "lon": 106.5656025
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 951637971,
+  "center": {
+    "lat": 29.5626746,
+    "lon": 106.5647042
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 951637972,
+  "center": {
+    "lat": 29.5623790,
+    "lon": 106.5643510
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 951637973,
+  "center": {
+    "lat": 29.5620241,
+    "lon": 106.5640622
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 951637974,
+  "center": {
+    "lat": 29.5616906,
+    "lon": 106.5637108
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 966988452,
+  "center": {
+    "lat": 29.5616000,
+    "lon": 106.5840641
+  },
+  "tags": {
+    "building": "yes",
+    "historic": "city_gate",
+    "name": "东水门"
+  }
+},
+{
+  "type": "way",
+  "id": 1025797978,
+  "center": {
+    "lat": 29.5557106,
+    "lon": 106.5658596
+  },
+  "tags": {
+    "addr:city": "重庆",
+    "addr:district": "渝中区",
+    "addr:housenumber": "9号",
+    "addr:street": "管家巷",
+    "amenity": "police",
+    "building": "yes",
+    "name": "渝中区公安局",
+    "operator": "中华人民共和国公安部",
+    "operator:en": "Ministry of Public Security",
+    "operator:wikidata": "Q2346285",
+    "operator:wikipedia": "zh:中华人民共和国公安部",
+    "operator:zh": "中华人民共和国公安部"
+  }
+},
+{
+  "type": "way",
+  "id": 1073325705,
+  "center": {
+    "lat": 29.5588590,
+    "lon": 106.5692047
+  },
+  "tags": {
+    "addr:district": "渝中区",
+    "addr:housenumber": "99",
+    "addr:province": "重庆市",
+    "addr:street": "民生路",
+    "building": "yes",
+    "building:levels": "3",
+    "historic": "building",
+    "name": "民生路99号",
+    "note": "建筑位于鲁祖庙传统风貌区核心保护范围内，重庆市第四批历史建筑",
+    "start_date": "1950年"
+  }
+},
+{
+  "type": "way",
+  "id": 1076160161,
+  "center": {
+    "lat": 29.5611289,
+    "lon": 106.5651828
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1128460274,
+  "center": {
+    "lat": 29.5667618,
+    "lon": 106.5800729
+  },
+  "tags": {
+    "building": "apartments",
+    "building:levels": "35"
+  }
+},
+{
+  "type": "way",
+  "id": 1128460275,
+  "center": {
+    "lat": 29.5665752,
+    "lon": 106.5795429
+  },
+  "tags": {
+    "building": "apartments",
+    "building:levels": "35"
+  }
+},
+{
+  "type": "way",
+  "id": 1128462224,
+  "center": {
+    "lat": 29.5658682,
+    "lon": 106.5781840
+  },
+  "tags": {
+    "building": "apartments",
+    "building:levels": "32"
+  }
+},
+{
+  "type": "way",
+  "id": 1128467252,
+  "center": {
+    "lat": 29.5631304,
+    "lon": 106.5846403
+  },
+  "tags": {
+    "building": "apartments",
+    "building:levels": "12"
+  }
+},
+{
+  "type": "way",
+  "id": 1128467253,
+  "center": {
+    "lat": 29.5625348,
+    "lon": 106.5844651
+  },
+  "tags": {
+    "building": "apartments",
+    "building:levels": "12"
+  }
+},
+{
+  "type": "way",
+  "id": 1128648941,
+  "center": {
+    "lat": 29.5520500,
+    "lon": 106.5652598
+  },
+  "tags": {
+    "building": "apartments",
+    "building:levels": "40"
+  }
+},
+{
+  "type": "way",
+  "id": 1179975775,
+  "center": {
+    "lat": 29.5593324,
+    "lon": 106.5719894
+  },
+  "tags": {
+    "building": "yes",
+    "name": "解放碑时尚文化城",
+    "shop": "mall"
+  }
+},
+{
+  "type": "way",
+  "id": 1184841474,
+  "center": {
+    "lat": 29.5555241,
+    "lon": 106.5674658
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1184841475,
+  "center": {
+    "lat": 29.5563345,
+    "lon": 106.5649215
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1184929730,
+  "center": {
+    "lat": 29.5590788,
+    "lon": 106.5633417
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1184929731,
+  "center": {
+    "lat": 29.5598432,
+    "lon": 106.5637668
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1184929732,
+  "center": {
+    "lat": 29.5596377,
+    "lon": 106.5632253
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1184929733,
+  "center": {
+    "lat": 29.5584741,
+    "lon": 106.5618638
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1184929734,
+  "center": {
+    "lat": 29.5592863,
+    "lon": 106.5618516
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1255198717,
+  "center": {
+    "lat": 29.5618739,
+    "lon": 106.5838735
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1255198718,
+  "center": {
+    "lat": 29.5619478,
+    "lon": 106.5839002
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1255198719,
+  "center": {
+    "lat": 29.5620258,
+    "lon": 106.5839180
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1255198720,
+  "center": {
+    "lat": 29.5621144,
+    "lon": 106.5839335
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1278748727,
+  "center": {
+    "lat": 29.5714667,
+    "lon": 106.5752037
+  },
+  "tags": {
+    "building": "yes",
+    "museum": "history",
+    "name": "重庆嘉陵江索道博物馆",
+    "name:en": "Chongqing Jialing River Cableway Museum",
+    "name:zh": "重庆嘉陵江索道博物馆",
+    "tourism": "museum",
+    "was:aerialway": "station",
+    "was:alt_name": "金沙街",
+    "was:name": "北站",
+    "was:public_transport": "station"
+  }
+},
+{
+  "type": "way",
+  "id": 1307164454,
+  "center": {
+    "lat": 29.5675971,
+    "lon": 106.5832049
+  },
+  "tags": {
+    "building": "commercial",
+    "check_date": "2024-08-12",
+    "layer": "-1",
+    "name": "重庆来福士广场",
+    "name:en": "Raffles City Chongqing",
+    "shop": "mall",
+    "wikidata": "Q55908607",
+    "wikipedia": "zh:重庆来福士广场"
+  }
+},
+{
+  "type": "way",
+  "id": 1309512032,
+  "center": {
+    "lat": 29.5625147,
+    "lon": 106.5779120
+  },
+  "tags": {
+    "building": "temple",
+    "name": "大雄宝殿",
+    "name:en": "Mahavira Hall",
+    "name:zh": "大雄宝殿",
+    "source:geometry": "Bing Aerial Imagery",
+    "wikipedia": "en:Mahavira_Hall"
+  }
+},
+{
+  "type": "way",
+  "id": 1309512033,
+  "center": {
+    "lat": 29.5629099,
+    "lon": 106.5774910
+  },
+  "tags": {
+    "building": "commercial",
+    "height": "213",
+    "name": "复星国际中心"
+  }
+},
+{
+  "type": "way",
+  "id": 1314075403,
+  "center": {
+    "lat": 29.5619092,
+    "lon": 106.5741998
+  },
+  "tags": {
+    "addr:city": "Chongqing",
+    "addr:housenumber": "77",
+    "addr:street": "民族路",
+    "alt_name:en": "Global Financial Building",
+    "building": "commercial",
+    "building:levels": "72",
+    "height": "340",
+    "name": "重庆环球金融中心",
+    "name:en": "Chongqing World Financial Center",
+    "short_name:en": "WFC",
+    "start_date": "2014",
+    "wikidata": "Q1076144",
+    "wikipedia": "en:Chongqing World Financial Center"
+  }
+},
+{
+  "type": "way",
+  "id": 1328811300,
+  "center": {
+    "lat": 29.5554559,
+    "lon": 106.5788838
+  },
+  "tags": {
+    "building": "yes",
+    "historic": "city_gate",
+    "historic:civilization": "imperial_chinese",
+    "name": "太平门"
+  }
+},
+{
+  "type": "way",
+  "id": 1335306665,
+  "center": {
+    "lat": 29.5535865,
+    "lon": 106.5643218
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1335306666,
+  "center": {
+    "lat": 29.5534915,
+    "lon": 106.5639384
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1335306667,
+  "center": {
+    "lat": 29.5533345,
+    "lon": 106.5638126
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1335306668,
+  "center": {
+    "lat": 29.5569262,
+    "lon": 106.5613683
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1335306669,
+  "center": {
+    "lat": 29.5567898,
+    "lon": 106.5616349
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1335306670,
+  "center": {
+    "lat": 29.5570916,
+    "lon": 106.5627444
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1335306671,
+  "center": {
+    "lat": 29.5562888,
+    "lon": 106.5626142
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1335306672,
+  "center": {
+    "lat": 29.5567372,
+    "lon": 106.5631910
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1348500536,
+  "center": {
+    "lat": 29.5531267,
+    "lon": 106.5606298
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1348500537,
+  "center": {
+    "lat": 29.5531949,
+    "lon": 106.5604035
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1348500538,
+  "center": {
+    "lat": 29.5532411,
+    "lon": 106.5605482
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1348500539,
+  "center": {
+    "lat": 29.5533256,
+    "lon": 106.5605678
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1348500543,
+  "center": {
+    "lat": 29.5528477,
+    "lon": 106.5592123
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1348500545,
+  "center": {
+    "lat": 29.5517224,
+    "lon": 106.5622185
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1348500546,
+  "center": {
+    "lat": 29.5520534,
+    "lon": 106.5614982
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1348500547,
+  "center": {
+    "lat": 29.5576387,
+    "lon": 106.5589298
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1348500548,
+  "center": {
+    "lat": 29.5576088,
+    "lon": 106.5596234
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1374780309,
+  "center": {
+    "lat": 29.5528957,
+    "lon": 106.5673442
+  },
+  "tags": {
+    "addr:district": "渝中区",
+    "addr:housenumber": "31号",
+    "addr:province": "重庆市",
+    "addr:street": "凤凰台路",
+    "alt_name": "同盟国驻渝外交机构旧址群 法国领事馆旧址",
+    "building": "yes",
+    "historic": "building",
+    "name": "法国领事馆旧址",
+    "name:zh": "法国领事馆旧址",
+    "start_date": "1898"
+  }
+},
+{
+  "type": "way",
+  "id": 1374780313,
+  "center": {
+    "lat": 29.5526143,
+    "lon": 106.5660882
+  },
+  "tags": {
+    "building": "residential",
+    "building:levels": "42",
+    "name": "T2幢"
+  }
+},
+{
+  "type": "way",
+  "id": 1374780314,
+  "center": {
+    "lat": 29.5526181,
+    "lon": 106.5667718
+  },
+  "tags": {
+    "building": "residential",
+    "building:levels": "42",
+    "name": "T1幢"
+  }
+},
+{
+  "type": "way",
+  "id": 1374780315,
+  "center": {
+    "lat": 29.5536448,
+    "lon": 106.5672039
+  },
+  "tags": {
+    "building": "residential",
+    "building:levels": "59",
+    "name": "T3A幢"
+  }
+},
+{
+  "type": "way",
+  "id": 1374780316,
+  "center": {
+    "lat": 29.5542272,
+    "lon": 106.5674649
+  },
+  "tags": {
+    "building": "residential",
+    "building:levels": "59"
+  }
+},
+{
+  "type": "way",
+  "id": 1374780317,
+  "center": {
+    "lat": 29.5543737,
+    "lon": 106.5681065
+  },
+  "tags": {
+    "building": "residential",
+    "building:levels": "24"
+  }
+},
+{
+  "type": "way",
+  "id": 1374802390,
+  "center": {
+    "lat": 29.5665379,
+    "lon": 106.5589560
+  },
+  "tags": {
+    "building": "apartments"
+  }
+},
+{
+  "type": "way",
+  "id": 1374802393,
+  "center": {
+    "lat": 29.5664173,
+    "lon": 106.5596826
+  },
+  "tags": {
+    "building": "roof",
+    "layer": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 1374802397,
+  "center": {
+    "lat": 29.5656682,
+    "lon": 106.5598321
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1374948899,
+  "center": {
+    "lat": 29.5585820,
+    "lon": 106.5705454
+  },
+  "tags": {
+    "building": "yes",
+    "name": "万摩购物中心",
+    "name:en": "ONEMALL",
+    "name:zh": "万摩购物中心",
+    "shop": "mall"
+  }
+},
+{
+  "type": "way",
+  "id": 1375053754,
+  "center": {
+    "lat": 29.5599681,
+    "lon": 106.5712997
+  },
+  "tags": {
+    "addr:district": "渝中区",
+    "addr:housenumber": "168号",
+    "addr:province": "重庆市",
+    "addr:street": "中华路",
+    "building": "yes",
+    "building:levels": "3",
+    "historic": "building",
+    "name": "国民参政会旧址",
+    "name:zh": "国民参政会旧址",
+    "start_date": "1930",
+    "wikidata": "Q21051592"
+  }
+},
+{
+  "type": "way",
+  "id": 1375242611,
+  "center": {
+    "lat": 29.5524794,
+    "lon": 106.5743786
+  },
+  "tags": {
+    "building": "office",
+    "name": "重庆市渝中城市建设投资有限公司"
+  }
+},
+{
+  "type": "way",
+  "id": 1413081560,
+  "center": {
+    "lat": 29.5538442,
+    "lon": 106.5639183
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 1413081561,
+  "center": {
+    "lat": 29.5540478,
+    "lon": 106.5633921
+  },
+  "tags": {
+    "building": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 1417501986,
+  "center": {
+    "lat": 29.5633573,
+    "lon": 106.5815801
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1422094280,
+  "center": {
+    "lat": 29.5589614,
+    "lon": 106.5625026
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1423606094,
+  "center": {
+    "lat": 29.5618448,
+    "lon": 106.5742757
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1430301264,
+  "center": {
+    "lat": 29.5709876,
+    "lon": 106.5735685
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1430314851,
+  "center": {
+    "lat": 29.5626512,
+    "lon": 106.5698992
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1430321870,
+  "center": {
+    "lat": 29.5553667,
+    "lon": 106.5699601
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1430321871,
+  "center": {
+    "lat": 29.5553257,
+    "lon": 106.5700743
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1430321873,
+  "center": {
+    "lat": 29.5550177,
+    "lon": 106.5705801
+  },
+  "tags": {
+    "building": "retail"
+  }
+},
+{
+  "type": "way",
+  "id": 1430321874,
+  "center": {
+    "lat": 29.5549417,
+    "lon": 106.5710180
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1430534886,
+  "center": {
+    "lat": 29.5606303,
+    "lon": 106.5709358
+  },
+  "tags": {
+    "building": "yes",
+    "height": "283"
+  }
+},
+{
+  "type": "way",
+  "id": 1443464982,
+  "center": {
+    "lat": 29.5540559,
+    "lon": 106.5761873
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1443464983,
+  "center": {
+    "lat": 29.5537860,
+    "lon": 106.5761084
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1443464984,
+  "center": {
+    "lat": 29.5537638,
+    "lon": 106.5757841
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1443465495,
+  "center": {
+    "lat": 29.5541464,
+    "lon": 106.5757533
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1446705831,
+  "center": {
+    "lat": 29.5604260,
+    "lon": 106.5774407
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1446705832,
+  "center": {
+    "lat": 29.5607441,
+    "lon": 106.5778773
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1446705833,
+  "center": {
+    "lat": 29.5610944,
+    "lon": 106.5781712
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1446707827,
+  "center": {
+    "lat": 29.5604932,
+    "lon": 106.5719313
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1446707828,
+  "center": {
+    "lat": 29.5618592,
+    "lon": 106.5714271
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1466350770,
+  "center": {
+    "lat": 29.5649567,
+    "lon": 106.5845696
+  },
+  "tags": {
+    "building": "residential",
+    "building:levels": "52",
+    "building:min_level": "3",
+    "layer": "1",
+    "ref": "C",
+    "roof:height": "207"
+  }
+},
+{
+  "type": "way",
+  "id": 1466350771,
+  "center": {
+    "lat": 29.5643509,
+    "lon": 106.5845557
+  },
+  "tags": {
+    "building": "residential",
+    "building:levels": "52",
+    "building:min_level": "3",
+    "layer": "1",
+    "ref": "B",
+    "roof:height": "207"
+  }
+},
+{
+  "type": "way",
+  "id": 1466531382,
+  "center": {
+    "lat": 29.5590030,
+    "lon": 106.5815344
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "20"
+  }
+},
+{
+  "type": "way",
+  "id": 1466531389,
+  "center": {
+    "lat": 29.5586000,
+    "lon": 106.5821117
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "20"
+  }
+},
+{
+  "type": "way",
+  "id": 1467098045,
+  "center": {
+    "lat": 29.5579021,
+    "lon": 106.5726319
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1479510814,
+  "center": {
+    "lat": 29.5593796,
+    "lon": 106.5717175
+  },
+  "tags": {
+    "building": "yes",
+    "height": "300"
+  }
+},
+{
+  "type": "way",
+  "id": 1479515567,
+  "center": {
+    "lat": 29.5567658,
+    "lon": 106.5742193
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1479516695,
+  "center": {
+    "lat": 29.5608666,
+    "lon": 106.5757529
+  },
+  "tags": {
+    "building": "yes",
+    "height": "145"
+  }
+},
+{
+  "type": "way",
+  "id": 1500019186,
+  "center": {
+    "lat": 29.5666674,
+    "lon": 106.5812966
+  },
+  "tags": {
+    "building": "yes",
+    "building:levels": "16"
+  }
+},
+{
+  "type": "way",
+  "id": 1504446988,
+  "center": {
+    "lat": 29.5632550,
+    "lon": 106.5698922
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1533567437,
+  "center": {
+    "lat": 29.5592534,
+    "lon": 106.5689474
+  },
+  "tags": {
+    "addr:district": "渝中区",
+    "addr:province": "重庆市",
+    "addr:street": "民生路",
+    "building": "yes",
+    "historic": "building",
+    "name": "鲁祖庙73号",
+    "note": "鲁祖庙73号，砖木结构，三层，外廊式建筑风格。建筑形式为砖柱连拱外廊式建筑，青砖砌筑横纵墙体，室内结构采用木结构承重。建筑正立面采用清水砖墙面，每层外墙面设置砖叠涩腰线，前廊设拱形砖券，砖券设凹凸线条，使建筑外立面造型丰富。建筑临街山墙受功能影响采用素面混水抹灰墙面，与临街建筑风貌统一。室内建筑装饰考究，工艺精细，具有西式建筑元素。重庆市第八批历史建筑。"
+  }
+},
+{
+  "type": "way",
+  "id": 1533567438,
+  "center": {
+    "lat": 29.5592675,
+    "lon": 106.5691448
+  },
+  "tags": {
+    "addr:district": "渝中区",
+    "addr:province": "重庆市",
+    "addr:street": "民生路",
+    "building": "yes",
+    "historic": "building",
+    "name": "鲁祖庙2号",
+    "note": "鲁祖庙2号，砖木结构，主要结构采用砖柱、抬梁作为竖向和横向承重构件。悬山组合式屋顶，小青瓦屋面，建筑山墙面顶部开圆形孔洞，以便通风。建筑正立面采用清水砖墙面，每层外墙面窗台处设置砖叠饰条，整体简洁、质朴，具有民国时期山城老街区建筑的典型特征。重庆市第八批历史建筑。"
+  }
+},
+{
+  "type": "way",
+  "id": 1533567439,
+  "center": {
+    "lat": 29.5590138,
+    "lon": 106.5693869
+  },
+  "tags": {
+    "addr:district": "渝中区",
+    "addr:housenumber": "105",
+    "addr:province": "重庆市",
+    "addr:street": "民生路",
+    "building": "yes",
+    "historic": "building",
+    "name": "民生路105号"
+  }
+},
+{
+  "type": "way",
+  "id": 1533567440,
+  "center": {
+    "lat": 29.5594187,
+    "lon": 106.5690277
+  },
+  "tags": {
+    "building": "yes",
+    "historic": "building"
+  }
+},
+{
+  "type": "way",
+  "id": 1533567441,
+  "center": {
+    "lat": 29.5594418,
+    "lon": 106.5691849
+  },
+  "tags": {
+    "building": "yes",
+    "historic": "building"
+  }
+},
+{
+  "type": "way",
+  "id": 1533567445,
+  "center": {
+    "lat": 29.5590334,
+    "lon": 106.5688678
+  },
+  "tags": {
+    "building": "yes",
+    "historic": "building"
+  }
+},
+{
+  "type": "way",
+  "id": 1533567446,
+  "center": {
+    "lat": 29.5590122,
+    "lon": 106.5690228
+  },
+  "tags": {
+    "building": "yes",
+    "historic": "building"
+  }
+},
+{
+  "type": "way",
+  "id": 1533567447,
+  "center": {
+    "lat": 29.5590336,
+    "lon": 106.5695304
+  },
+  "tags": {
+    "building": "yes",
+    "historic": "building"
+  }
+},
+{
+  "type": "way",
+  "id": 1533567448,
+  "center": {
+    "lat": 29.5588015,
+    "lon": 106.5697030
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1533567449,
+  "center": {
+    "lat": 29.5587358,
+    "lon": 106.5693902
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1533567450,
+  "center": {
+    "lat": 29.5586163,
+    "lon": 106.5692361
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1533567451,
+  "center": {
+    "lat": 29.5586432,
+    "lon": 106.5687799
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1533567452,
+  "center": {
+    "lat": 29.5584121,
+    "lon": 106.5689875
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1533567457,
+  "center": {
+    "lat": 29.5589249,
+    "lon": 106.5691031
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1533567470,
+  "center": {
+    "lat": 29.5589802,
+    "lon": 106.5692230
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1533567473,
+  "center": {
+    "lat": 29.5591085,
+    "lon": 106.5690040
+  },
+  "tags": {
+    "building": "roof",
+    "layer": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 1533567474,
+  "center": {
+    "lat": 29.5591322,
+    "lon": 106.5689900
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1539442123,
+  "center": {
+    "lat": 29.5595180,
+    "lon": 106.5623069
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1539442124,
+  "center": {
+    "lat": 29.5600105,
+    "lon": 106.5621450
+  },
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1548338129,
+  "center": {
+    "lat": 29.5591317,
+    "lon": 106.5699857
+  },
+  "tags": {
+    "addr:district": "渝中区",
+    "addr:housenumber": "66",
+    "addr:postcode": "400010",
+    "addr:province": "重庆市",
+    "addr:street": "青年路",
+    "brand": "Glenview",
+    "building": "yes",
+    "name": "重庆国贸格兰维大酒店",
+    "name:en": "Glenview ITC PLAZA Chongqing",
+    "name:zh": "重庆国贸格兰维大酒店",
+    "tourism": "hotel"
+  }
+},
+{
+  "type": "way",
+  "id": 1548338130,
+  "center": {
+    "lat": 29.5595029,
+    "lon": 106.5700482
+  },
+  "tags": {
+    "building": "office"
+  }
+},
+{
+  "type": "way",
+  "id": 1548338132,
+  "center": {
+    "lat": 29.5590043,
+    "lon": 106.5701239
+  },
+  "tags": {
+    "building": "roof",
+    "layer": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 1560811273,
+  "center": {
+    "lat": 29.5597151,
+    "lon": 106.5779062
+  },
+  "tags": {
+    "building": "yes",
+    "check_date": "2026-09-20",
+    "shop": "mall"
+  }
+}
+
+  ]
+}

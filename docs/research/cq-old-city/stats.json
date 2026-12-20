@@ -1,0 +1,99 @@
+{
+ "dataset": "cq_old_city_wall v0.2.9 research",
+ "crs": "EPSG:4326 (WGS84 lon/lat); local working frame = the shipped Chongqing slice frame (x=(lon-106.575)*96898.57+512, z=(29.571-lat)*110845.24-512)",
+ "licence": "ODbL-1.0",
+ "attribution": "(c) OpenStreetMap contributors",
+ "wall": {
+  "length_m": 6545.2,
+  "area_km2": 2.387,
+  "bbox_local": [
+   -785.5,
+   -271.8,
+   1513.3,
+   1642.6
+  ],
+  "bbox_wgs84": [
+   [
+    106.56161,
+    29.5515617
+   ],
+   [
+    106.5853332,
+    29.568833
+   ]
+  ],
+  "size_m": [
+   2299.0,
+   1914.0
+  ],
+  "documented_length_m": 8720,
+  "documented_surviving_m": 4364
+ },
+ "gates": {
+  "total": 17,
+  "open": 9,
+  "closed": 8,
+  "surveyed": 8,
+  "derived": 4,
+  "inferred": 5,
+  "bank_offset_m": {
+   "chaotianmen": 39.4,
+   "cuiweimen": 71.2,
+   "dongshuimen": 89.7,
+   "taianmen": 162.8,
+   "taipingmen": 131.7,
+   "renhemen": 149.1,
+   "chuqimen": 149.2,
+   "jinzimen": 214.3,
+   "fenghuangmen": 166.1,
+   "nanjimen": 218.1,
+   "jintangmen": 282.1,
+   "tongyuanmen": 755.1,
+   "dingyuanmen": 399.4,
+   "linjiangmen": 55.0,
+   "hongyamen": 72.1,
+   "qiansimen": 71.9,
+   "xishuimen": 48.5
+  }
+ },
+ "chunks": {
+  "grid_origin": "x=0, z=0 of the shipped slice (128 m cells)",
+  "touched": 179,
+  "touched_ge50pct": 145,
+  "existing_slice_chunks": 42,
+  "added_chunks": 141,
+  "axis_aligned_bbox_chunks": [
+   19,
+   16
+  ],
+  "total_with_slice": 183,
+  "water_share_of_bbox": 0.244
+ },
+ "buildings": {
+  "queried_bbox": 866,
+  "inside_wall": 626,
+  "inside_shipped_slice": 140
+ },
+ "streets": {
+  "count": 20,
+  "length_km": 22.11
+ },
+ "shipped_slice": {
+  "bounds_local": [
+   0.0,
+   0.0,
+   768.0,
+   896.0
+  ],
+  "chunks": 42,
+  "size_m": [
+   768.0,
+   896.0
+  ],
+  "overlap_km2": 0.566
+ },
+ "rivers": {
+  "yangtze_edge_m": 3871.9,
+  "jialing_edge_m": 2655.5
+ }
+}

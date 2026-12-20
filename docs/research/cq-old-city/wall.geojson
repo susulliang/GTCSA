@@ -1,0 +1,1641 @@
+{
+ "type": "FeatureCollection",
+ "name": "cq_old_city_wall",
+ "description": "Walled city of Chongqing (渝中半岛东端), 朝天门 → 通远门. WGS84 lon/lat; see sources.md and plan.md §2.",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      106.5853332,
+      29.5649218
+     ],
+     [
+      106.5852841,
+      29.56479
+     ],
+     [
+      106.5852351,
+      29.5646581
+     ],
+     [
+      106.5851861,
+      29.5645263
+     ],
+     [
+      106.585137,
+      29.5643945
+     ],
+     [
+      106.585088,
+      29.5642627
+     ],
+     [
+      106.5850389,
+      29.5641308
+     ],
+     [
+      106.5849899,
+      29.563999
+     ],
+     [
+      106.5849408,
+      29.5638672
+     ],
+     [
+      106.5848918,
+      29.5637353
+     ],
+     [
+      106.5848427,
+      29.5636035
+     ],
+     [
+      106.5847978,
+      29.5634705
+     ],
+     [
+      106.5847518,
+      29.5633378
+     ],
+     [
+      106.5847103,
+      29.5632038
+     ],
+     [
+      106.5846676,
+      29.5630702
+     ],
+     [
+      106.5846239,
+      29.5629368
+     ],
+     [
+      106.5845847,
+      29.5628022
+     ],
+     [
+      106.5845443,
+      29.5626679
+     ],
+     [
+      106.5844988,
+      29.5625351
+     ],
+     [
+      106.5844532,
+      29.5624022
+     ],
+     [
+      106.584402,
+      29.562271
+     ],
+     [
+      106.5843508,
+      29.5621398
+     ],
+     [
+      106.5842996,
+      29.5620086
+     ],
+     [
+      106.5842467,
+      29.5618778
+     ],
+     [
+      106.5841938,
+      29.5617471
+     ],
+     [
+      106.584107,
+      29.561626
+     ],
+     [
+      106.5840802,
+      29.5614708
+     ],
+     [
+      106.5839861,
+      29.5613607
+     ],
+     [
+      106.5838923,
+      29.5612505
+     ],
+     [
+      106.5837974,
+      29.5611409
+     ],
+     [
+      106.5836979,
+      29.5610346
+     ],
+     [
+      106.583603,
+      29.5609251
+     ],
+     [
+      106.5835081,
+      29.5608156
+     ],
+     [
+      106.5834132,
+      29.5607061
+     ],
+     [
+      106.5833184,
+      29.5605966
+     ],
+     [
+      106.5832281,
+      29.5604839
+     ],
+     [
+      106.5831379,
+      29.5603713
+     ],
+     [
+      106.5830477,
+      29.5602586
+     ],
+     [
+      106.5829575,
+      29.560146
+     ],
+     [
+      106.5828626,
+      29.5600365
+     ],
+     [
+      106.5827678,
+      29.5599269
+     ],
+     [
+      106.5826729,
+      29.5598174
+     ],
+     [
+      106.5825686,
+      29.5597142
+     ],
+     [
+      106.5824644,
+      29.559611
+     ],
+     [
+      106.5823602,
+      29.5595078
+     ],
+     [
+      106.5822586,
+      29.5594027
+     ],
+     [
+      106.5821602,
+      29.5592956
+     ],
+     [
+      106.582,
+      29.55923
+     ],
+     [
+      106.5819606,
+      29.559086
+     ],
+     [
+      106.5818737,
+      29.558972
+     ],
+     [
+      106.5817866,
+      29.5588582
+     ],
+     [
+      106.5817072,
+      29.5587395
+     ],
+     [
+      106.5816279,
+      29.5586208
+     ],
+     [
+      106.5815437,
+      29.5585051
+     ],
+     [
+      106.5814596,
+      29.5583893
+     ],
+     [
+      106.5813755,
+      29.5582736
+     ],
+     [
+      106.5812866,
+      29.5581609
+     ],
+     [
+      106.5811977,
+      29.5580483
+     ],
+     [
+      106.581104,
+      29.5579386
+     ],
+     [
+      106.5810151,
+      29.5578259
+     ],
+     [
+      106.5809262,
+      29.5577132
+     ],
+     [
+      106.5808325,
+      29.5576035
+     ],
+     [
+      106.5807388,
+      29.5574939
+     ],
+     [
+      106.5806499,
+      29.5573812
+     ],
+     [
+      106.580561,
+      29.5572685
+     ],
+     [
+      106.5804625,
+      29.5571619
+     ],
+     [
+      106.5803688,
+      29.5570522
+     ],
+     [
+      106.5802751,
+      29.5569425
+     ],
+     [
+      106.5801814,
+      29.5568329
+     ],
+     [
+      106.5800878,
+      29.5567232
+     ],
+     [
+      106.5799941,
+      29.5566135
+     ],
+     [
+      106.5798956,
+      29.5565069
+     ],
+     [
+      106.5798019,
+      29.5563972
+     ],
+     [
+      106.5797035,
+      29.5562906
+     ],
+     [
+      106.579605,
+      29.5561839
+     ],
+     [
+      106.5795065,
+      29.5560773
+     ],
+     [
+      106.5794033,
+      29.5559736
+     ],
+     [
+      106.5793,
+      29.55587
+     ],
+     [
+      106.5792016,
+      29.5557634
+     ],
+     [
+      106.5791081,
+      29.5556536
+     ],
+     [
+      106.5790123,
+      29.5555452
+     ],
+     [
+      106.57888,
+      29.55546
+     ],
+     [
+      106.5788026,
+      29.5553264
+     ],
+     [
+      106.5786833,
+      29.5552371
+     ],
+     [
+      106.5785628,
+      29.555149
+     ],
+     [
+      106.5784439,
+      29.5550592
+     ],
+     [
+      106.578325,
+      29.5549694
+     ],
+     [
+      106.5781986,
+      29.5548876
+     ],
+     [
+      106.5780797,
+      29.5547978
+     ],
+     [
+      106.577957,
+      29.554712
+     ],
+     [
+      106.5778344,
+      29.5546261
+     ],
+     [
+      106.5777117,
+      29.5545403
+     ],
+     [
+      106.5775891,
+      29.5544545
+     ],
+     [
+      106.5774664,
+      29.5543687
+     ],
+     [
+      106.5773438,
+      29.5542828
+     ],
+     [
+      106.5772173,
+      29.554201
+     ],
+     [
+      106.5770909,
+      29.5541191
+     ],
+     [
+      106.5769683,
+      29.5540333
+     ],
+     [
+      106.5768456,
+      29.5539475
+     ],
+     [
+      106.576723,
+      29.5538616
+     ],
+     [
+      106.5766012,
+      29.5537749
+     ],
+     [
+      106.5764801,
+      29.5536874
+     ],
+     [
+      106.57634,
+      29.55362
+     ],
+     [
+      106.5762654,
+      29.5534522
+     ],
+     [
+      106.5761284,
+      29.5533782
+     ],
+     [
+      106.5759936,
+      29.5533007
+     ],
+     [
+      106.5758633,
+      29.5532165
+     ],
+     [
+      106.5757301,
+      29.5531368
+     ],
+     [
+      106.5755939,
+      29.5530616
+     ],
+     [
+      106.5754547,
+      29.5529908
+     ],
+     [
+      106.5753125,
+      29.5529244
+     ],
+     [
+      106.5751674,
+      29.5528625
+     ],
+     [
+      106.5750253,
+      29.5527961
+     ],
+     [
+      106.5748819,
+      29.5527316
+     ],
+     [
+      106.57467,
+      29.55277
+     ],
+     [
+      106.5744738,
+      29.5524929
+     ],
+     [
+      106.5743098,
+      29.5525208
+     ],
+     [
+      106.5741447,
+      29.5525384
+     ],
+     [
+      106.5739806,
+      29.5525654
+     ],
+     [
+      106.5738159,
+      29.5525873
+     ],
+     [
+      106.5736513,
+      29.5526092
+     ],
+     [
+      106.5734861,
+      29.552626
+     ],
+     [
+      106.5733204,
+      29.5526383
+     ],
+     [
+      106.57318,
+      29.55289
+     ],
+     [
+      106.5730571,
+      29.552755
+     ],
+     [
+      106.572909,
+      29.5527091
+     ],
+     [
+      106.5727604,
+      29.5526652
+     ],
+     [
+      106.5726164,
+      29.5526051
+     ],
+     [
+      106.5724667,
+      29.5525651
+     ],
+     [
+      106.5723198,
+      29.552515
+     ],
+     [
+      106.572173,
+      29.5524649
+     ],
+     [
+      106.5720261,
+      29.5524148
+     ],
+     [
+      106.5718793,
+      29.5523647
+     ],
+     [
+      106.5717324,
+      29.5523147
+     ],
+     [
+      106.5715841,
+      29.5522696
+     ],
+     [
+      106.5714401,
+      29.5522095
+     ],
+     [
+      106.5712918,
+      29.5521644
+     ],
+     [
+      106.5711422,
+      29.5521244
+     ],
+     [
+      106.5709925,
+      29.5520843
+     ],
+     [
+      106.5708428,
+      29.5520442
+     ],
+     [
+      106.5706931,
+      29.5520042
+     ],
+     [
+      106.5705449,
+      29.5519591
+     ],
+     [
+      106.5703952,
+      29.551919
+     ],
+     [
+      106.5702455,
+      29.551879
+     ],
+     [
+      106.5700958,
+      29.5518389
+     ],
+     [
+      106.5699462,
+      29.5517988
+     ],
+     [
+      106.5697951,
+      29.5517638
+     ],
+     [
+      106.569644,
+      29.5517287
+     ],
+     [
+      106.5694929,
+      29.5516936
+     ],
+     [
+      106.5693418,
+      29.5516586
+     ],
+     [
+      106.5691893,
+      29.5516285
+     ],
+     [
+      106.569034,
+      29.5516085
+     ],
+     [
+      106.5688759,
+      29.5515984
+     ],
+     [
+      106.5687178,
+      29.5515884
+     ],
+     [
+      106.5685568,
+      29.5515884
+     ],
+     [
+      106.5684,
+      29.5515737
+     ],
+     [
+      106.5682424,
+      29.5515617
+     ],
+     [
+      106.56802,
+      29.55178
+     ],
+     [
+      106.5678509,
+      29.5517779
+     ],
+     [
+      106.5677036,
+      29.5518244
+     ],
+     [
+      106.5675583,
+      29.551875
+     ],
+     [
+      106.5674117,
+      29.5519232
+     ],
+     [
+      106.5672652,
+      29.5519713
+     ],
+     [
+      106.5671166,
+      29.5520146
+     ],
+     [
+      106.5669679,
+      29.552058
+     ],
+     [
+      106.5668214,
+      29.5521061
+     ],
+     [
+      106.5666748,
+      29.5521542
+     ],
+     [
+      106.5665262,
+      29.5521976
+     ],
+     [
+      106.5663775,
+      29.5522409
+     ],
+     [
+      106.566231,
+      29.552289
+     ],
+     [
+      106.5660844,
+      29.5523372
+     ],
+     [
+      106.5659379,
+      29.5523853
+     ],
+     [
+      106.5657893,
+      29.5524286
+     ],
+     [
+      106.5656427,
+      29.5524768
+     ],
+     [
+      106.5654962,
+      29.5525249
+     ],
+     [
+      106.5653497,
+      29.552573
+     ],
+     [
+      106.565201,
+      29.5526164
+     ],
+     [
+      106.5650545,
+      29.5526645
+     ],
+     [
+      106.564908,
+      29.5527126
+     ],
+     [
+      106.5647615,
+      29.5527608
+     ],
+     [
+      106.5646128,
+      29.5528041
+     ],
+     [
+      106.5644663,
+      29.5528522
+     ],
+     [
+      106.5643197,
+      29.5529004
+     ],
+     [
+      106.5641732,
+      29.5529485
+     ],
+     [
+      106.5640245,
+      29.5529919
+     ],
+     [
+      106.5638759,
+      29.5530352
+     ],
+     [
+      106.5637294,
+      29.5530833
+     ],
+     [
+      106.5635828,
+      29.5531315
+     ],
+     [
+      106.5634342,
+      29.5531748
+     ],
+     [
+      106.5632855,
+      29.5532181
+     ],
+     [
+      106.563139,
+      29.5532663
+     ],
+     [
+      106.5629946,
+      29.5533192
+     ],
+     [
+      106.5628524,
+      29.5533769
+     ],
+     [
+      106.562708,
+      29.5534299
+     ],
+     [
+      106.562568,
+      29.5534924
+     ],
+     [
+      106.5624301,
+      29.5535597
+     ],
+     [
+      106.5622922,
+      29.553627
+     ],
+     [
+      106.5621543,
+      29.5536944
+     ],
+     [
+      106.5620164,
+      29.5537617
+     ],
+     [
+      106.5618742,
+      29.5538196
+     ],
+     [
+      106.5617345,
+      29.5538829
+     ],
+     [
+      106.56161,
+      29.55398
+     ],
+     [
+      106.56319,
+      29.55802
+     ],
+     [
+      106.5707176,
+      29.5644481
+     ],
+     [
+      106.5708692,
+      29.5645056
+     ],
+     [
+      106.5710267,
+      29.5645298
+     ],
+     [
+      106.5711845,
+      29.5645527
+     ],
+     [
+      106.5713423,
+      29.5645755
+     ],
+     [
+      106.5715001,
+      29.5645978
+     ],
+     [
+      106.571657,
+      29.5646257
+     ],
+     [
+      106.5718139,
+      29.5646536
+     ],
+     [
+      106.5719698,
+      29.5646866
+     ],
+     [
+      106.5721258,
+      29.5647196
+     ],
+     [
+      106.5722808,
+      29.5647577
+     ],
+     [
+      106.5724359,
+      29.5647958
+     ],
+     [
+      106.5725891,
+      29.5648441
+     ],
+     [
+      106.5727442,
+      29.5648822
+     ],
+     [
+      106.5728993,
+      29.5649202
+     ],
+     [
+      106.5730552,
+      29.5649532
+     ],
+     [
+      106.5732112,
+      29.5649862
+     ],
+     [
+      106.573369,
+      29.565009
+     ],
+     [
+      106.5735267,
+      29.5650319
+     ],
+     [
+      106.5736854,
+      29.5650496
+     ],
+     [
+      106.5738468,
+      29.565052
+     ],
+     [
+      106.57401,
+      29.5650442
+     ],
+     [
+      106.5741732,
+      29.5650365
+     ],
+     [
+      106.5743364,
+      29.5650287
+     ],
+     [
+      106.5744987,
+      29.5650261
+     ],
+     [
+      106.574661,
+      29.5650234
+     ],
+     [
+      106.5748224,
+      29.5650258
+     ],
+     [
+      106.5749815,
+      29.5650412
+     ],
+     [
+      106.5751396,
+      29.5650619
+     ],
+     [
+      106.5753,
+      29.56507
+     ],
+     [
+      106.5754416,
+      29.565148
+     ],
+     [
+      106.5755958,
+      29.5651925
+     ],
+     [
+      106.5757501,
+      29.5652369
+     ],
+     [
+      106.5759061,
+      29.5652766
+     ],
+     [
+      106.5760606,
+      29.5653203
+     ],
+     [
+      106.5762153,
+      29.5653636
+     ],
+     [
+      106.57638,
+      29.56538
+     ],
+     [
+      106.5765517,
+      29.5655898
+     ],
+     [
+      106.5767112,
+      29.5656179
+     ],
+     [
+      106.5768707,
+      29.5656461
+     ],
+     [
+      106.5770326,
+      29.5657104
+     ],
+     [
+      106.5771945,
+      29.5657747
+     ],
+     [
+      106.5773564,
+      29.565839
+     ],
+     [
+      106.5775183,
+      29.5659033
+     ],
+     [
+      106.5776806,
+      29.5659728
+     ],
+     [
+      106.5778425,
+      29.5660371
+     ],
+     [
+      106.5780041,
+      29.5660962
+     ],
+     [
+      106.578166,
+      29.5661605
+     ],
+     [
+      106.5783279,
+      29.5662248
+     ],
+     [
+      106.5784898,
+      29.5662892
+     ],
+     [
+      106.5786521,
+      29.5663586
+     ],
+     [
+      106.578814,
+      29.5664229
+     ],
+     [
+      106.5789773,
+      29.5665078
+     ],
+     [
+      106.5791413,
+      29.566603
+     ],
+     [
+      106.5793043,
+      29.5666827
+     ],
+     [
+      106.5794672,
+      29.5667625
+     ],
+     [
+      106.5796302,
+      29.5668422
+     ],
+     [
+      106.5797931,
+      29.566922
+     ],
+     [
+      106.5799561,
+      29.5670017
+     ],
+     [
+      106.5801187,
+      29.5670763
+     ],
+     [
+      106.5802816,
+      29.5671561
+     ],
+     [
+      106.5804456,
+      29.5672513
+     ],
+     [
+      106.5806103,
+      29.5673567
+     ],
+     [
+      106.5807757,
+      29.5674725
+     ],
+     [
+      106.5809414,
+      29.5675934
+     ],
+     [
+      106.5811078,
+      29.5677246
+     ],
+     [
+      106.5812745,
+      29.567861
+     ],
+     [
+      106.5814412,
+      29.5679974
+     ],
+     [
+      106.5816083,
+      29.5681389
+     ],
+     [
+      106.5817754,
+      29.5682804
+     ],
+     [
+      106.5819422,
+      29.5684167
+     ],
+     [
+      106.5821081,
+      29.568541
+     ],
+     [
+      106.5822727,
+      29.5686447
+     ],
+     [
+      106.5824355,
+      29.5687226
+     ],
+     [
+      106.5825969,
+      29.5687798
+     ],
+     [
+      106.582757,
+      29.5688165
+     ],
+     [
+      106.5829157,
+      29.5688325
+     ],
+     [
+      106.5830733,
+      29.568833
+     ],
+     [
+      106.5832304,
+      29.568825
+     ],
+     [
+      106.5833875,
+      29.5688169
+     ],
+     [
+      106.5835445,
+      29.5688089
+     ],
+     [
+      106.5837016,
+      29.5688009
+     ],
+     [
+      106.5838587,
+      29.5687928
+     ],
+     [
+      106.5839796,
+      29.5682444
+     ],
+     [
+      106.5841005,
+      29.567696
+     ],
+     [
+      106.5842214,
+      29.5671476
+     ],
+     [
+      106.5843422,
+      29.5665992
+     ],
+     [
+      106.5844631,
+      29.5660508
+     ],
+     [
+      106.584584,
+      29.5655024
+     ],
+     [
+      106.5847049,
+      29.564954
+     ],
+     [
+      106.584862,
+      29.5649459
+     ],
+     [
+      106.585019,
+      29.5649379
+     ],
+     [
+      106.5851761,
+      29.5649299
+     ],
+     [
+      106.5853332,
+      29.5649218
+     ]
+    ]
+   },
+   "properties": {
+    "name_zh": "重庆古城墙",
+    "name_en": "Chongqing city wall",
+    "name_pinyin": "Chong Qing Gu Cheng Qiang",
+    "feature": "wall_circuit",
+    "period": "Ming Hongwu 1371 – Qing (razed from 1927)",
+    "wall_length_m": 6545.2,
+    "confidence": "reconstructed",
+    "method": "gates anchored on OSM evidence; shoreline offset interpolated between anchors; two riverless stretches drawn as chords",
+    "source_osm": "OpenStreetMap via Overpass (river areas 9087399/12982622, gate ways 966988452 / 1328811300 / 1329402396 / 1316609607, gate nodes)",
+    "licence": "ODbL-1.0",
+    "attribution": "(c) OpenStreetMap contributors"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.5853332,
+     29.5649218
+    ]
+   },
+   "properties": {
+    "name_zh": "朝天门",
+    "name_en": "Chaotian Gate",
+    "name_pinyin": "Chao Tian Men",
+    "feature": "city_gate",
+    "gate_id": "chaotianmen",
+    "openness": "open",
+    "gate_kind": "open",
+    "evidence": "derived",
+    "note": "east tip where the Jialing meets the Yangtze; placed on the wall at the easternmost point of the land polygon. The largest of the nine open gates.",
+    "osm_lon": null,
+    "osm_lat": null,
+    "licence": "ODbL-1.0",
+    "attribution": "(c) OpenStreetMap contributors"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.5847855,
+     29.563435
+    ]
+   },
+   "properties": {
+    "name_zh": "翠微门",
+    "name_en": "Cuiwei Gate",
+    "name_pinyin": "Cui Wei Men",
+    "feature": "city_gate",
+    "gate_id": "cuiweimen",
+    "openness": "closed",
+    "gate_kind": "closed",
+    "evidence": "inferred",
+    "note": "no coordinate evidence; placed by documented order between 朝天门 and 东水门.",
+    "osm_lon": null,
+    "osm_lat": null,
+    "licence": "ODbL-1.0",
+    "attribution": "(c) OpenStreetMap contributors"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.584107,
+     29.561626
+    ]
+   },
+   "properties": {
+    "name_zh": "东水门",
+    "name_en": "Dongshui Gate",
+    "name_pinyin": "Dong Shui Men",
+    "feature": "city_gate",
+    "gate_id": "dongshuimen",
+    "openness": "open",
+    "gate_kind": "open",
+    "evidence": "surveyed",
+    "note": "OSM way 966988452 — surviving gate building, historic=city_gate.",
+    "osm_lon": 106.584107,
+    "osm_lat": 29.561626,
+    "licence": "ODbL-1.0",
+    "attribution": "(c) OpenStreetMap contributors"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.582,
+     29.55923
+    ]
+   },
+   "properties": {
+    "name_zh": "太安门",
+    "name_en": "Tai'an Gate",
+    "name_pinyin": "Tai An Men",
+    "feature": "city_gate",
+    "gate_id": "taianmen",
+    "openness": "closed",
+    "gate_kind": "closed",
+    "evidence": "derived",
+    "note": "OSM way 1316609607 “太安门城墙遗址” — the surviving wall stub, not the gate.",
+    "osm_lon": 106.582,
+    "osm_lat": 29.55923,
+    "licence": "ODbL-1.0",
+    "attribution": "(c) OpenStreetMap contributors"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.57888,
+     29.55546
+    ]
+   },
+   "properties": {
+    "name_zh": "太平门",
+    "name_en": "Taiping Gate",
+    "name_pinyin": "Tai Ping Men",
+    "feature": "city_gate",
+    "gate_id": "taipingmen",
+    "openness": "open",
+    "gate_kind": "open",
+    "evidence": "surveyed",
+    "note": "OSM way 1328811300 — surviving gate with barbican, historic=city_gate.",
+    "osm_lon": 106.57888,
+    "osm_lat": 29.55546,
+    "licence": "ODbL-1.0",
+    "attribution": "(c) OpenStreetMap contributors"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.57634,
+     29.55362
+    ]
+   },
+   "properties": {
+    "name_zh": "人和门",
+    "name_en": "Renhe Gate",
+    "name_pinyin": "Ren He Men",
+    "feature": "city_gate",
+    "gate_id": "renhemen",
+    "openness": "closed",
+    "gate_kind": "closed",
+    "evidence": "surveyed",
+    "note": "OSM node 12294008825, historic=archaeological_site.",
+    "osm_lon": 106.57634,
+    "osm_lat": 29.55362,
+    "licence": "ODbL-1.0",
+    "attribution": "(c) OpenStreetMap contributors"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.57467,
+     29.55277
+    ]
+   },
+   "properties": {
+    "name_zh": "储奇门",
+    "name_en": "Chuqi Gate",
+    "name_pinyin": "Chu Qi Men",
+    "feature": "city_gate",
+    "gate_id": "chuqimen",
+    "openness": "open",
+    "gate_kind": "open",
+    "evidence": "surveyed",
+    "note": "OSM node 12294008826, historic=archaeological_site.",
+    "osm_lon": 106.57467,
+    "osm_lat": 29.55277,
+    "licence": "ODbL-1.0",
+    "attribution": "(c) OpenStreetMap contributors"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.57318,
+     29.55289
+    ]
+   },
+   "properties": {
+    "name_zh": "金紫门",
+    "name_en": "Jinzi Gate",
+    "name_pinyin": "Jin Zi Men",
+    "feature": "city_gate",
+    "gate_id": "jinzimen",
+    "openness": "open",
+    "gate_kind": "open",
+    "evidence": "surveyed",
+    "note": "OSM node 12294008830, historic=archaeological_site (明代名单写作 金子门).",
+    "osm_lon": 106.57318,
+    "osm_lat": 29.55289,
+    "licence": "ODbL-1.0",
+    "attribution": "(c) OpenStreetMap contributors"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.56802,
+     29.55178
+    ]
+   },
+   "properties": {
+    "name_zh": "凤凰门",
+    "name_en": "Fenghuang Gate",
+    "name_pinyin": "Feng Huang Men",
+    "feature": "city_gate",
+    "gate_id": "fenghuangmen",
+    "openness": "closed",
+    "gate_kind": "closed",
+    "evidence": "surveyed",
+    "note": "OSM node 12294008833, historic=archaeological_site.",
+    "osm_lon": 106.56802,
+    "osm_lat": 29.55178,
+    "licence": "ODbL-1.0",
+    "attribution": "(c) OpenStreetMap contributors"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.5647589,
+     29.5527615
+    ]
+   },
+   "properties": {
+    "name_zh": "南纪门",
+    "name_en": "Nanji Gate",
+    "name_pinyin": "Nan Ji Men",
+    "feature": "city_gate",
+    "gate_id": "nanjimen",
+    "openness": "open",
+    "gate_kind": "open",
+    "evidence": "inferred",
+    "note": "no gate tag in OSM; placed by order between 凤凰门 and 金汤门 at the 南纪门 toponym's longitude. The toponym (station, bridge) is ~250 m inland.",
+    "osm_lon": null,
+    "osm_lat": null,
+    "licence": "ODbL-1.0",
+    "attribution": "(c) OpenStreetMap contributors"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.56161,
+     29.55398
+    ]
+   },
+   "properties": {
+    "name_zh": "金汤门",
+    "name_en": "Jintang Gate",
+    "name_pinyin": "Jin Tang Men",
+    "feature": "city_gate",
+    "gate_id": "jintangmen",
+    "openness": "closed",
+    "gate_kind": "closed",
+    "evidence": "surveyed",
+    "note": "OSM node 9457722013, historic=city_gate; 金汤街 runs north from it.",
+    "osm_lon": 106.56161,
+    "osm_lat": 29.55398,
+    "licence": "ODbL-1.0",
+    "attribution": "(c) OpenStreetMap contributors"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.56319,
+     29.55802
+    ]
+   },
+   "properties": {
+    "name_zh": "通远门",
+    "name_en": "Tongyuan Gate",
+    "name_pinyin": "Tong Yuan Men",
+    "feature": "city_gate",
+    "gate_id": "tongyuanmen",
+    "openness": "open",
+    "gate_kind": "open",
+    "evidence": "surveyed",
+    "note": "OSM way 1329402396 plus 通远门城墙遗址公园 — the only land gate, to 成都.",
+    "osm_lon": 106.56319,
+    "osm_lat": 29.55802,
+    "licence": "ODbL-1.0",
+    "attribution": "(c) OpenStreetMap contributors"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.5669538,
+     29.5612341
+    ]
+   },
+   "properties": {
+    "name_zh": "定远门",
+    "name_en": "Dingyuan Gate",
+    "name_pinyin": "Ding Yuan Men",
+    "feature": "city_gate",
+    "gate_id": "dingyuanmen",
+    "openness": "closed",
+    "gate_kind": "closed",
+    "evidence": "inferred",
+    "note": "no coordinate evidence; placed by order on the 通远门–临江门 diagonal.",
+    "osm_lon": null,
+    "osm_lat": null,
+    "licence": "ODbL-1.0",
+    "attribution": "(c) OpenStreetMap contributors"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.5707176,
+     29.5644481
+    ]
+   },
+   "properties": {
+    "name_zh": "临江门",
+    "name_en": "Linjiang Gate",
+    "name_pinyin": "Lin Jiang Men",
+    "feature": "city_gate",
+    "gate_id": "linjiangmen",
+    "openness": "open",
+    "gate_kind": "open",
+    "evidence": "inferred",
+    "note": "OSM node 4139951945 (historic=yes) sits ~380 m inland of the Jialing shore and reads as the modern toponym (metro station, bus stops); the gate is put on the wall at that node's longitude.",
+    "osm_lon": null,
+    "osm_lat": null,
+    "licence": "ODbL-1.0",
+    "attribution": "(c) OpenStreetMap contributors"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.5753,
+     29.56507
+    ]
+   },
+   "properties": {
+    "name_zh": "洪崖门",
+    "name_en": "Hongya Gate",
+    "name_pinyin": "Hong Ya Men",
+    "feature": "city_gate",
+    "gate_id": "hongyamen",
+    "openness": "closed",
+    "gate_kind": "closed",
+    "evidence": "derived",
+    "note": "OSM way 939578294 “洪崖洞” — the attraction occupies the gate's site.",
+    "osm_lon": 106.5753,
+    "osm_lat": 29.56507,
+    "licence": "ODbL-1.0",
+    "attribution": "(c) OpenStreetMap contributors"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.57638,
+     29.56538
+    ]
+   },
+   "properties": {
+    "name_zh": "千厮门",
+    "name_en": "Qiansi Gate",
+    "name_pinyin": "Qian Si Men",
+    "feature": "city_gate",
+    "gate_id": "qiansimen",
+    "openness": "open",
+    "gate_kind": "open",
+    "evidence": "derived",
+    "note": "south abutment of 千厮门大桥 (OSM way 1499800768), named for the gate.",
+    "osm_lon": 106.57638,
+    "osm_lat": 29.56538,
+    "licence": "ODbL-1.0",
+    "attribution": "(c) OpenStreetMap contributors"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.5821339,
+     29.5685573
+    ]
+   },
+   "properties": {
+    "name_zh": "西水门",
+    "name_en": "Xishui Gate",
+    "name_pinyin": "Xi Shui Men",
+    "feature": "city_gate",
+    "gate_id": "xishuimen",
+    "openness": "closed",
+    "gate_kind": "closed",
+    "evidence": "inferred",
+    "note": "no coordinate evidence; 明代 gazetteers give this gate as 福兴门 — plan.md §5.",
+    "osm_lon": null,
+    "osm_lat": null,
+    "licence": "ODbL-1.0",
+    "attribution": "(c) OpenStreetMap contributors"
+   }
+  }
+ ]
+}

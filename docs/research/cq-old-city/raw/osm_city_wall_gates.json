@@ -1,0 +1,479 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-07-28T02:16:18Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 661062521,
+  "lat": 29.5610280,
+  "lon": 106.5711112,
+  "tags": {
+    "monorail": "yes",
+    "name": "临江门",
+    "name:en": "Linjiangmen",
+    "name:zh": "临江门",
+    "name:zh-Latn-pinyin": "Línjiāngmén",
+    "network": "重庆轨道交通",
+    "network:en": "Chongqing Rail Transit",
+    "network:short": "CRT",
+    "network:wikidata": "Q1190894",
+    "network:zh": "重庆轨道交通",
+    "operator": "重庆轨道交通运营",
+    "operator:wikidata": "Q136485962",
+    "public_transport": "stop_position",
+    "railway": "stop",
+    "ref": "2/02"
+  }
+},
+{
+  "type": "node",
+  "id": 4139951945,
+  "lat": 29.5614166,
+  "lon": 106.5706856,
+  "tags": {
+    "historic": "yes",
+    "name": "临江门",
+    "name:en": "Linjiang Gate",
+    "name:zh": "临江门"
+  }
+},
+{
+  "type": "node",
+  "id": 5860938784,
+  "lat": 29.5705018,
+  "lon": 106.5843743,
+  "tags": {
+    "name": "朝天门",
+    "name:en": "Chaotian Gate",
+    "place": "locality",
+    "wikidata": "Q11092528"
+  }
+},
+{
+  "type": "node",
+  "id": 6898635501,
+  "lat": 29.5672922,
+  "lon": 106.5824925,
+  "tags": {
+    "name": "朝天门",
+    "name:en": "Chaotianmen",
+    "network": "重庆轨道交通",
+    "network:en": "Chongqing Rail Transit",
+    "network:short": "CRT",
+    "network:wikidata": "Q1190894",
+    "network:zh": "重庆轨道交通",
+    "operator": "重庆轨道交通运营",
+    "operator:wikidata": "Q136485962",
+    "public_transport": "stop_position",
+    "railway": "stop",
+    "subway": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9159661016,
+  "lat": 29.5672895,
+  "lon": 106.5825137,
+  "tags": {
+    "name": "朝天门",
+    "name:en": "Chaotianmen",
+    "network": "重庆轨道交通",
+    "network:en": "Chongqing Rail Transit",
+    "network:short": "CRT",
+    "network:wikidata": "Q1190894",
+    "network:zh": "重庆轨道交通",
+    "operator": "重庆轨道交通运营",
+    "operator:wikidata": "Q136485962",
+    "public_transport": "station",
+    "railway": "station",
+    "station": "subway",
+    "subway": "yes",
+    "wikidata": "Q10566667"
+  }
+},
+{
+  "type": "node",
+  "id": 9457722013,
+  "lat": 29.5539766,
+  "lon": 106.5616083,
+  "tags": {
+    "historic": "city_gate",
+    "name": "金汤门"
+  }
+},
+{
+  "type": "node",
+  "id": 9948486859,
+  "lat": 29.5672612,
+  "lon": 106.5825893,
+  "tags": {
+    "name": "朝天门",
+    "name:en": "Chaotianmen",
+    "network": "重庆轨道交通",
+    "network:en": "Chongqing Rail Transit",
+    "network:short": "CRT",
+    "network:wikidata": "Q1190894",
+    "network:zh": "重庆轨道交通",
+    "operator": "重庆轨道交通运营",
+    "operator:wikidata": "Q136485962",
+    "public_transport": "stop_position",
+    "railway": "stop",
+    "subway": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 10177654724,
+  "lat": 29.5611542,
+  "lon": 106.5712203,
+  "tags": {
+    "monorail": "yes",
+    "name": "临江门",
+    "name:en": "Linjiangmen",
+    "name:zh": "临江门",
+    "name:zh-Latn-pinyin": "Línjiāngmén",
+    "network": "重庆轨道交通",
+    "network:en": "Chongqing Rail Transit",
+    "network:short": "CRT",
+    "network:wikidata": "Q1190894",
+    "network:zh": "重庆轨道交通",
+    "operator": "重庆轨道交通运营",
+    "operator:wikidata": "Q136485962",
+    "public_transport": "stop_position",
+    "railway": "stop",
+    "ref": "2/02"
+  }
+},
+{
+  "type": "node",
+  "id": 10177654725,
+  "lat": 29.5610912,
+  "lon": 106.5711552,
+  "tags": {
+    "monorail": "yes",
+    "name": "临江门",
+    "name:en": "Linjiangmen",
+    "name:zh": "临江门",
+    "name:zh-Latn-pinyin": "Línjiāngmén",
+    "network": "重庆轨道交通",
+    "network:en": "Chongqing Rail Transit",
+    "network:short": "CRT",
+    "network:wikidata": "Q1190894",
+    "network:zh": "重庆轨道交通",
+    "operator": "重庆轨道交通运营",
+    "operator:wikidata": "Q136485962",
+    "public_transport": "station",
+    "railway": "station",
+    "station": "monorail",
+    "wikidata": "Q10877127"
+  }
+},
+{
+  "type": "node",
+  "id": 12255776737,
+  "lat": 29.5619397,
+  "lon": 106.5696073,
+  "tags": {
+    "bench": "yes",
+    "bin": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "lit": "yes",
+    "name": "临江门",
+    "name:en": "Linjiangmen",
+    "name:zh": "临江门",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 12294008825,
+  "lat": 29.5536174,
+  "lon": 106.5763415,
+  "tags": {
+    "historic": "archaeological_site",
+    "historic:civilization": "imperial_chinese",
+    "name": "人和门",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 12294008826,
+  "lat": 29.5527702,
+  "lon": 106.5746730,
+  "tags": {
+    "historic": "archaeological_site",
+    "historic:civilization": "imperial_chinese",
+    "name": "储奇门",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 12294008830,
+  "lat": 29.5528883,
+  "lon": 106.5731784,
+  "tags": {
+    "historic": "archaeological_site",
+    "historic:civilization": "imperial_chinese",
+    "name": "金紫门",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 12294008833,
+  "lat": 29.5517820,
+  "lon": 106.5680152,
+  "tags": {
+    "historic": "archaeological_site",
+    "historic:civilization": "imperial_chinese",
+    "name": "凤凰门",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "node",
+  "id": 13564388666,
+  "lat": 29.5621184,
+  "lon": 106.5695540,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "临江门",
+    "name:en": "Linjiangmen",
+    "name:zh": "临江门",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 13912494325,
+  "lat": 29.5631428,
+  "lon": 106.5683459,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "临江门",
+    "name:en": "Linjiangmen",
+    "name:zh": "临江门",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 13912494326,
+  "lat": 29.5633520,
+  "lon": 106.5682690,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "临江门",
+    "name:en": "Linjiangmen",
+    "name:zh": "临江门",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 13965605568,
+  "lat": 29.5631717,
+  "lon": 106.5683534,
+  "tags": {
+    "bus": "yes",
+    "name": "临江门",
+    "name:en": "Linjiangmen",
+    "name:zh": "临江门",
+    "public_transport": "stop_position"
+  }
+},
+{
+  "type": "node",
+  "id": 13965605569,
+  "lat": 29.5633125,
+  "lon": 106.5682363,
+  "tags": {
+    "bus": "yes",
+    "name": "临江门",
+    "name:en": "Linjiangmen",
+    "name:zh": "临江门",
+    "public_transport": "stop_position"
+  }
+},
+{
+  "type": "node",
+  "id": 13965605570,
+  "lat": 29.5620766,
+  "lon": 106.5695709,
+  "tags": {
+    "bus": "yes",
+    "name": "临江门",
+    "name:en": "Linjiangmen",
+    "name:zh": "临江门",
+    "public_transport": "stop_position"
+  }
+},
+{
+  "type": "node",
+  "id": 13965605571,
+  "lat": 29.5620152,
+  "lon": 106.5696056,
+  "tags": {
+    "bus": "yes",
+    "name": "临江门",
+    "name:en": "Linjiangmen",
+    "name:zh": "临江门",
+    "public_transport": "stop_position"
+  }
+},
+{
+  "type": "node",
+  "id": 13987481151,
+  "lat": 29.5623131,
+  "lon": 106.5693070,
+  "tags": {
+    "bus": "yes",
+    "name": "临江门",
+    "name:en": "Linjiangmen",
+    "name:zh": "临江门",
+    "public_transport": "stop_position"
+  }
+},
+{
+  "type": "node",
+  "id": 13987481152,
+  "lat": 29.5623847,
+  "lon": 106.5693082,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "临江门",
+    "name:en": "Linjiangmen",
+    "name:zh": "临江门",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "way",
+  "id": 966988452,
+  "bounds": {
+    "minlat": 29.5615598,
+    "minlon": 106.5840208,
+    "maxlat": 29.5616403,
+    "maxlon": 106.5841074
+  },
+  "geometry": [
+    { "lat": 29.5616259, "lon": 106.5841074 },
+    { "lat": 29.5615598, "lon": 106.5840866 },
+    { "lat": 29.5615698, "lon": 106.5840540 },
+    { "lat": 29.5615800, "lon": 106.5840208 },
+    { "lat": 29.5616403, "lon": 106.5840434 },
+    { "lat": 29.5616326, "lon": 106.5840778 },
+    { "lat": 29.5616259, "lon": 106.5841074 }
+  ],
+  "tags": {
+    "building": "yes",
+    "historic": "city_gate",
+    "name": "东水门"
+  }
+},
+{
+  "type": "way",
+  "id": 1271204042,
+  "bounds": {
+    "minlat": 29.5716007,
+    "minlon": 106.5765691,
+    "maxlat": 29.5716450,
+    "maxlon": 106.5771718
+  },
+  "geometry": [
+    { "lat": 29.5716007, "lon": 106.5765691 },
+    { "lat": 29.5716129, "lon": 106.5767819 },
+    { "lat": 29.5716160, "lon": 106.5768344 },
+    { "lat": 29.5716450, "lon": 106.5771718 }
+  ],
+  "tags": {
+    "barrier": "city_wall"
+  }
+},
+{
+  "type": "way",
+  "id": 1316609607,
+  "bounds": {
+    "minlat": 29.5591771,
+    "minlon": 106.5816200,
+    "maxlat": 29.5593756,
+    "maxlon": 106.5825948
+  },
+  "geometry": [
+    { "lat": 29.5592152, "lon": 106.5816347 },
+    { "lat": 29.5593241, "lon": 106.5816200 },
+    { "lat": 29.5593756, "lon": 106.5820577 },
+    { "lat": 29.5592094, "lon": 106.5823120 },
+    { "lat": 29.5591866, "lon": 106.5824677 },
+    { "lat": 29.5591771, "lon": 106.5825948 }
+  ],
+  "tags": {
+    "barrier": "city_wall",
+    "material": "brick",
+    "name": "太安门城墙遗址"
+  }
+},
+{
+  "type": "way",
+  "id": 1328811300,
+  "bounds": {
+    "minlat": 29.5553510,
+    "minlon": 106.5787695,
+    "maxlat": 29.5555608,
+    "maxlon": 106.5789980
+  },
+  "geometry": [
+    { "lat": 29.5555608, "lon": 106.5789236 },
+    { "lat": 29.5555026, "lon": 106.5788646 },
+    { "lat": 29.5554161, "lon": 106.5787695 },
+    { "lat": 29.5553510, "lon": 106.5788543 },
+    { "lat": 29.5554459, "lon": 106.5789393 },
+    { "lat": 29.5555113, "lon": 106.5789980 },
+    { "lat": 29.5555608, "lon": 106.5789236 }
+  ],
+  "tags": {
+    "building": "yes",
+    "historic": "city_gate",
+    "historic:civilization": "imperial_chinese",
+    "name": "太平门"
+  }
+},
+{
+  "type": "way",
+  "id": 1329402396,
+  "bounds": {
+    "minlat": 29.5578245,
+    "minlon": 106.5629886,
+    "maxlat": 29.5582131,
+    "maxlon": 106.5633931
+  },
+  "geometry": [
+    { "lat": 29.5579550, "lon": 106.5629886 },
+    { "lat": 29.5578245, "lon": 106.5631198 },
+    { "lat": 29.5581071, "lon": 106.5633931 },
+    { "lat": 29.5582131, "lon": 106.5633150 },
+    { "lat": 29.5580501, "lon": 106.5631354 },
+    { "lat": 29.5579550, "lon": 106.5629886 }
+  ],
+  "tags": {
+    "historic": "city_gate",
+    "name": "通远门",
+    "name:en": "Tongyuan Gate"
+  }
+}
+
+  ]
+}
