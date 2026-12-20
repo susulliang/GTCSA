@@ -258,6 +258,36 @@ class FacadeLibraryTest(unittest.TestCase):
                     f"{family}/{name} hash drifted from the manifest",
                 )
 
+    def test_generator_family_list_matches_the_manifest(self):
+        """The generator script is the only writer of the procedural manifest."""
+        source = (ROOT / "tools" / "make_cq_proc_textures.py").read_text(encoding="utf-8")
+        block = re.search(r"PROC_FAMILIES = \[(.*?)\]", source, re.S)
+        self.assertIsNotNone(block, "PROC_FAMILIES not found in the generator")
+        generated = re.findall(r'"([^"]+)"', block.group(1))
+        self.assertTrue(generated, "the generator declares no families")
+        self.assertEqual(len(generated), len(set(generated)), "duplicate family id")
+
+        manifest = {
+            entry["id"]: entry
+            for entry in load(SLICE / "textures" / "procedural_manifest.json")["families"]
+        }
+        self.assertEqual(sorted(generated), sorted(manifest))
+
+        required = {"normal.jpg", "normal_low.jpg", "rough.jpg", "rough_low.jpg"}
+        for family in generated:
+            self.assertTrue(
+                (SLICE / "textures" / family).is_dir(),
+                f"{family} is generated but not shipped",
+            )
+            entry = manifest[family]
+            self.assertEqual(entry["generator"], "tools/make_cq_proc_textures.py")
+            files = set(entry["files"])
+            self.assertTrue(required <= files, f"{family} records an incomplete PBR pack")
+            self.assertTrue(
+                "albedo.jpg" in files or "albedo.png" in files,
+                f"{family} records no albedo",
+            )
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

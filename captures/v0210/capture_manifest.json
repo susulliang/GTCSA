@@ -1,0 +1,13 @@
+{
+  "tag": "v0.2.10-stone",
+  "map": "chongqing_cbd",
+  "quality": "standard",
+  "tod": 17.9,
+  "driver": "/usr/share/vulkan/icd.d/lvp_icd.json",
+  "captures": [
+    {"name": "monument_square", "kind": "still", "pose": "43 m south-east of the cenotaph, dome and spike in frame", "file": "monument_square.png", "bytes": 1585959, "sha256": "26355cdaa3d65bd27987c6a31b9cf195c5ca6001dc253c45535d0ab66532289f"},
+    {"name": "plaza_paving", "kind": "still", "pose": "north-west across the 2.2 x 1.4 m slab field and lamp ring", "file": "plaza_paving.png", "bytes": 1704831, "sha256": "1388c3048c531fb3a23c70457bf9cfdd53229b886c1948c40c50e3d8c06f45b2"},
+    {"name": "burst_monument_stone", "kind": "burst", "pose": "AK burst into the cream shaft from 18 m south, mid-shaft height", "file": "burst_monument_stone.png", "bytes": 1678716, "sha256": "e30c0a2b986bfec6b32a8b5513c35a0a2cfffc6dce2a4a726edd59a2ec4847c1", "burst": "[cq-capture] burst batch=444 pos=Vec3(352.8, 95.44252, 698.4) rounds=26 breached=15 smashed=26 debris=134|[cq-capture] batch=444 material=Stone style=ChipAndBreach tris=168->36275 hole=true bbox=Vec3(350.68, 84.1, 694.58)..Vec3(354.91998, 102.36, 698.82) drawn_by_map=false far_vert=11.96"},
+    {"name": "burst_plaza_granite", "kind": "burst", "pose": "AK burst into the granite plinth face from 7 m south", "file": "burst_plaza_granite.png", "bytes": 1705146, "sha256": "5203df6ccfd551500954791d2851338ac4a7d7e9a16c4136c5447b578ef8f3e8", "burst": "[cq-capture] burst batch=445 pos=Vec3(352.8, 82.26803, 699.36) rounds=26 breached=15 smashed=26 debris=134|[cq-capture] batch=445 material=Stone style=ChipAndBreach tris=384->20716 hole=true bbox=Vec3(348.9, 81.0, 692.8)..Vec3(356.69998, 84.1, 702.15) drawn_by_map=false far_vert=6.87"}
+  ]
+}

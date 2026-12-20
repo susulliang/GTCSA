@@ -5807,17 +5807,196 @@ mod tests {
             .mesh;
         let ground = chunk_ground_y(MONUMENT_X, MONUMENT_Z).unwrap_or(0.0);
         for height in [0.20, 0.40, 0.60] {
-            let tops = base
-                .indices
-                .chunks_exact(3)
-                .filter(|tri| {
-                    tri.iter().all(|&i| {
-                        let v = &base.verts[i as usize];
-                        v.normal[1] > 0.999 && (v.pos[1] - ground - height).abs() < 1e-4
-                    })
-                })
-                .count();
+            let mut tops = 0usize;
+            for tri in base.indices.chunks_exact(3) {
+                let (a, b, c) = (
+                    Vec3::from(base.verts[tri[0] as usize].pos),
+                    Vec3::from(base.verts[tri[1] as usize].pos),
+                    Vec3::from(base.verts[tri[2] as usize].pos),
+                );
+                let cross = (b - a).cross(c - a);
+                // A collapsed quad still carries the +Y vertex normal the
+                // frustum writes, so counting vertices alone would accept a
+                // tread that draws no pixels.
+                if cross.length() * 0.5 < 1e-5 {
+                    continue;
+                }
+                let on_tread = [a, b, c]
+                    .iter()
+                    .all(|p| (p.y - ground - height).abs() < 1e-4);
+                if !on_tread {
+                    continue;
+                }
+                assert!(
+                    cross.normalize().y > 0.999,
+                    "tread at {height} is not wound upward"
+                );
+                tops += 1;
+            }
             assert!(tops >= 16, "missing octagonal tread at {height}");
+        }
+    }
+
+    /// v0.2.10 compatibility: PR #2 refined the steps, entrance, clock and
+    /// stone UVs, but it must not undo v0.2.9's reproportioned silhouette.
+    #[test]
+    fn v0210_stone_pass_keeps_the_v029_monument_proportions() {
+        // The slim shaft, raised head and low clock stage the v0.2.8/v0.2.9
+        // passes settled on; the PR diff is detail, not a re-proportion.
+        assert_eq!(SHAFT_APOTHEM, 1.86);
+        assert_eq!(SHAFT_Y0, 3.10);
+        assert_eq!(SHAFT_Y1, 19.30);
+        assert_eq!(CLOCK_BAND_Y1, 21.10);
+        assert_eq!(CLOCK_DIAL_R_M, 0.64);
+        // The clock stage stays the photo's 1.7 m band, not the old gallery.
+        assert!(
+            (CLOCK_BAND_Y1 - SHAFT_CORNICE_Y1 - 1.68).abs() < 0.02,
+            "clock stage changed height"
+        );
+        // Slender silhouette: shaft height is more than four times its width.
+        let slenderness = (SHAFT_Y1 - SHAFT_Y0) / (2.0 * SHAFT_APOTHEM);
+        assert!(
+            slenderness > 4.0,
+            "shaft is back to a fat post ({slenderness})"
+        );
+
+        let parts = monument_meshes();
+        let ground = chunk_ground_y(MONUMENT_X, MONUMENT_Z).unwrap_or(0.0);
+        let top = parts
+            .iter()
+            .flat_map(|part| &part.mesh.verts)
+            .map(|v| v.pos[1])
+            .fold(f32::MIN, f32::max);
+        assert!(
+            (top - ground - MONUMENT_HEIGHT_M).abs() < 1e-3,
+            "spike tops out at {:.2} m, not {MONUMENT_HEIGHT_M}",
+            top - ground
+        );
+        // The dome cap stays no wider than the clock band it grows from, so
+        // the crown still tapers instead of ending on a hat.
+        let dome = parts
+            .iter()
+            .find(|part| part.texture == Some("cq_monument_dome"))
+            .expect("dome")
+            .mesh
+            .verts
+            .iter()
+            .map(|v| Vec3::new(v.pos[0] - MONUMENT_X, 0.0, v.pos[2] - MONUMENT_Z).length())
+            .fold(0.0f32, f32::max);
+        let band_radius = CLOCK_BAND_APOTHEM / (std::f32::consts::PI / 8.0).cos();
+        assert!(
+            dome <= band_radius + 1e-3,
+            "dome radius {dome} is wider than the clock band ({band_radius})"
+        );
+    }
+
+    /// v0.2.10 compatibility: the cream facade pass and the rounded parcel
+    /// extrusion are untouched by PR #2 and must stay in force.
+    #[test]
+    fn v0210_cream_facades_and_rounded_parcels_survive() {
+        assert_eq!(FACADE_FALLBACKS.len(), FACADE_FAMILIES.len());
+        assert_eq!(FACADE_TILE_UV_M.len(), FACADE_FAMILIES.len());
+        assert_eq!(FACADE_SURFACES.len(), FACADE_FAMILIES.len());
+        assert_eq!(CREAM_LOOK, 2.0);
+        for slot in 0..FACADE_FAMILIES.len() {
+            let tint = facade_tint(slot);
+            assert!(
+                tint.min_element() >= 0.65 && tint.max_element() <= 1.0,
+                "facade slot {slot} lost its cream tone: {tint:?}"
+            );
+        }
+
+        // The shared corner solver still rounds a parcel footprint instead of
+        // emitting four square corners.
+        let half = (9.0f32, 6.5f32);
+        let radius = corner_radius_m(half);
+        assert!(radius > 0.0);
+        let corners = [
+            Vec2::new(-half.0, -half.1),
+            Vec2::new(half.0, -half.1),
+            Vec2::new(half.0, half.1),
+            Vec2::new(-half.0, half.1),
+        ];
+        let ring = massing_proto::round_convex_corners(&corners, radius, corner_segments(radius));
+        assert!(ring.len() > 4, "parcel footprint is no longer rounded");
+
+        let mut mesh = CpuMesh {
+            verts: Vec::new(),
+            indices: Vec::new(),
+        };
+        push_parcel(
+            &mut mesh,
+            [0.0, 0.0],
+            half,
+            0.3,
+            0.0,
+            24.0,
+            (24.0, 39.0),
+            true,
+        );
+        assert!(!mesh.indices.is_empty());
+        let vertical = mesh
+            .verts
+            .iter()
+            .filter(|v| Vec3::from(v.normal).y.abs() < 0.2)
+            .count();
+        assert!(
+            vertical > 16,
+            "the extruded shell only has {vertical} vertical vertices, not a rounded ring"
+        );
+    }
+
+    /// v0.2.10 compatibility: the chandelier lamps and the 2.2 x 1.4 m slab
+    /// paving are still emitted with the families the demolition registry knows.
+    #[test]
+    fn v0210_chandelier_lamps_and_slab_paving_survive() {
+        assert_eq!(LAMP_COUNT, 8);
+        assert_eq!(LAMP_BELLS_PER_POST, 5);
+        let deck = PLAZA_DECK_Y + PLAZA_PAVEMENT_LIFT_M;
+        let street = street_parts(deck);
+        let families: Vec<_> = street.iter().filter_map(|prop| prop.texture).collect();
+        assert_eq!(
+            families,
+            ["cq_painted_metal", "cq_lamp_enamel", "cq_plaza_granite"],
+            "the street pass no longer draws post, bell shades and plinth"
+        );
+
+        assert_eq!(PAVING_SLAB_U_M, 2.20);
+        assert_eq!(PAVING_SLAB_V_M, 1.40);
+        assert_eq!(PAVING_JOINT_M, 0.045);
+        let paving = paving_parts(deck);
+        assert_eq!(paving.len(), 3, "light, course and border tones");
+        for prop in &paving {
+            // The slab field stays on the plain granite family: PR #2's
+            // `cq_plaza_granite` carries a baked 4 x 4 tile grid that would
+            // draw a second joint pattern across the 2.2 m slabs.
+            assert_eq!(prop.texture, Some("cq_monument_granite"));
+            assert!(!prop.cast_shadow, "a slab field must not cast 1 cm shadows");
+        }
+    }
+
+    /// v0.2.10 compatibility: PR #2 was authored before the v0.2.9 wall and
+    /// gate runtime existed, so the merged tree must still carry all of it.
+    #[test]
+    fn v0210_wall_and_gates_survive_the_stone_pass() {
+        use crate::city_chunks::walled_city;
+
+        assert_eq!(
+            walled_city::gates().len(),
+            17,
+            "gates dropped from the ring"
+        );
+        assert_eq!(
+            walled_city::gate_doors().len(),
+            8,
+            "closed gates lost their breachable doors"
+        );
+        let runs = walled_city::wall_runs();
+        assert!(!runs.is_empty());
+        for run in runs {
+            assert!(!run.mesh.indices.is_empty(), "{} is empty", run.name);
+            assert_eq!(run.mesh.indices.len() % 3, 0);
+            assert!(!run.hlod.indices.is_empty(), "{} has no HLOD", run.name);
         }
     }
 
