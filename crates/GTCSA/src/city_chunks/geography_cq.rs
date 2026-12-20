@@ -42,6 +42,7 @@ use glam::{Vec2, Vec3};
 use engine_render::mesh::{CpuMesh, Vertex};
 
 use crate::city_chunks::archetypes::{self, Archetype, FacadeMaterial, LotSpec};
+use crate::city_chunks::massing_proto;
 use crate::city_chunks::{
     BuildingLotsDocument, CityChunkPlan, ExpansionCollider, ExpansionColliderKind, LotRow,
 };
@@ -1043,22 +1044,43 @@ pub const CQ_ROAD_FAMILY: &str = "cq_old_tiles";
 /// Asphalt fallback albedo / roughness / metallic.
 pub const ROAD_FALLBACK: (Vec3, f32, f32) = (Vec3::new(0.22, 0.22, 0.21), 0.84, 0.0);
 
-/// Declared fallback albedo, roughness and metallic of each facade family,
-/// copied from `map_sources/chongqing/textures/textures_manifest.json` so an
-/// absent pack still shades as the family it stands for.
+/// Declared fallback albedo, roughness and metallic of each facade family, so
+/// an absent pack still shades as the family it stands for.
+///
+/// v0.2.8 cream pass: every slot is a warm off-white / cream / sand plaster
+/// tone at high roughness and zero metalness, keyed by building type exactly
+/// like [`FACADE_FAMILIES`] (glass slots 0/1/8/9 keep their pane pattern but
+/// now read as cream precast around it). [`facade_tint`] hands the same tone to
+/// the PBR cream term, so a missing pack and a shipped pack agree.
 pub const FACADE_FALLBACKS: [(Vec3, f32, f32); 11] = [
-    (Vec3::new(0.22, 0.27, 0.31), 0.14, 0.55), // blue glass curtain wall
-    (Vec3::new(0.34, 0.40, 0.39), 0.26, 0.30), // ribbon spandrel offices
-    (Vec3::new(0.30, 0.31, 0.32), 0.40, 0.18), // dark granite piers
-    (Vec3::new(0.52, 0.44, 0.38), 0.58, 0.04), // tan stone department store
-    (Vec3::new(0.42, 0.40, 0.37), 0.42, 0.20), // stone fin tower
-    (Vec3::new(0.55, 0.54, 0.51), 0.72, 0.0),  // board-formed concrete
-    (Vec3::new(0.36, 0.37, 0.38), 0.50, 0.06), // grey panel mid-rise
-    (Vec3::new(0.42, 0.35, 0.28), 0.36, 0.10), // warm retail podium
-    (Vec3::new(0.21, 0.36, 0.36), 0.13, 0.55), // blue-green glass (west frame)
-    (Vec3::new(0.38, 0.30, 0.19), 0.16, 0.62), // gold/bronze glass (时代广场)
-    (Vec3::new(0.44, 0.36, 0.28), 0.26, 0.32), // faceted retail podium
+    (Vec3::new(0.98, 0.94, 0.86), 0.86, 0.0), // off-white curtain tower
+    (Vec3::new(0.95, 0.90, 0.78), 0.84, 0.0), // cream ribbon offices
+    (Vec3::new(0.90, 0.83, 0.70), 0.88, 0.0), // sand granite piers
+    (Vec3::new(0.93, 0.88, 0.76), 0.87, 0.0), // warm cream department store
+    (Vec3::new(0.92, 0.87, 0.76), 0.86, 0.0), // pale sand fin tower
+    (Vec3::new(0.88, 0.85, 0.78), 0.90, 0.0), // bone board-formed concrete
+    (Vec3::new(0.93, 0.90, 0.83), 0.88, 0.0), // off-white panel mid-rise
+    (Vec3::new(0.86, 0.79, 0.66), 0.82, 0.0), // sand retail podium
+    (Vec3::new(0.95, 0.91, 0.81), 0.85, 0.0), // cream, monument west frame
+    (Vec3::new(0.92, 0.85, 0.72), 0.84, 0.0), // sand, monument east frame
+    (Vec3::new(0.95, 0.90, 0.78), 0.80, 0.0), // warm cream faceted podium
 ];
+
+/// Cream tone one facade slot shades with, sampled from [`FACADE_FALLBACKS`].
+///
+/// The draw path passes this as the batch tint; the PBR cream term uses it as
+/// the albedo target, so the per-building-type family drives both the fallback
+/// and the graded texture without a second palette.
+pub fn facade_tint(family: usize) -> Vec3 {
+    FACADE_FALLBACKS[family % FACADE_FALLBACKS.len()].0
+}
+
+/// Per-draw look flag for cream massing, carried in the instance `snow_weight`
+/// channel (`0.0`-`1.0` stays snow, `2.0` is the cream plaster family).
+///
+/// `pbr.wgsl` interprets `>= 2.0` as the cream material and zeroes the snow
+/// weight, so the atmosphere pass keeps its own snow value.
+pub const CREAM_LOOK: f32 = 2.0;
 
 /// Ground paving fallback (light grey granite).
 pub const GROUND_FALLBACK: (Vec3, f32, f32) = (Vec3::new(0.55, 0.55, 0.53), 0.62, 0.0);
@@ -4234,8 +4256,44 @@ fn repair_winding(mesh: &mut CpuMesh) {
     }
 }
 
-/// One closed parcel box: four walls plus a roof cap, wound outward, with
-/// facade UVs in real metres (`tile` is the family's U/V repeat).
+/// Corner radius of one massing ring, scaled to the smaller footprint side.
+///
+/// A 12 m infill lot rounds at 1.1 m, a 40 m landmark at the 2.6 m cap, so the
+/// radius reads as a soft precast return instead of a stadium plan and never
+/// eats the flat frontage a street-facing parcel needs. The same rule feeds the
+/// tower tiers, the parapet ring and the podium band.
+fn corner_radius_m(half: (f32, f32)) -> f32 {
+    let min_side = (half.0.min(half.1) * 2.0).max(0.5);
+    (min_side * 0.09).clamp(0.45, 2.6)
+}
+
+/// Segments used by [`massing_proto::round_convex_corners`] for one corner.
+///
+/// A rectangular parcel turns 90° at every corner, so 2-4 segments is already a
+/// smooth arc at street distance while keeping the merged HLOD small.
+fn corner_segments(radius: f32) -> usize {
+    if radius >= 1.6 {
+        4
+    } else if radius >= 0.8 {
+        3
+    } else {
+        2
+    }
+}
+
+/// Depth of the roof rim (parapet) from the facade to its inner face.
+const PARAPET_DEPTH_M: f32 = 0.36;
+/// How far the roof plate sits below the parapet rim. The rim stays at the
+/// parcel roof, so the massing top still equals `base + lot_height`.
+const PARAPET_DROP_M: f32 = 0.40;
+
+/// One closed parcel mass: a rounded footprint ring extruded to `y1`, with a
+/// rounded parapet rim and roof plate, wound outward, with facade UVs in real
+/// metres (`tile` is the family's U/V repeat).
+///
+/// Every vertical edge, the roofline and (when `crown`) the parapet run through
+/// [`massing_proto::round_convex_corners`] / [`massing_proto::inset_convex`],
+/// the same solver the W3 massing prototypes use; no parallel rounding exists.
 fn push_parcel(
     out: &mut CpuMesh,
     center: [f32; 2],
@@ -4244,33 +4302,43 @@ fn push_parcel(
     y0: f32,
     y1: f32,
     tile: (f32, f32),
+    crown: bool,
 ) {
     let bay = tile.0.max(1.0);
     let storey = tile.1.max(1.0);
     let (sin, cos) = yaw.sin_cos();
-    let at = |sx: f32, sz: f32, y: f32| {
+    let to_world = |p: Vec2, y: f32| {
         Vec3::new(
-            center[0] + sx * cos - sz * sin,
+            center[0] + p.x * cos - p.y * sin,
             y,
-            center[1] + sx * sin + sz * cos,
+            center[1] + p.x * sin + p.y * cos,
         )
     };
-    let mut quad = |a: Vec3,
-                    b: Vec3,
-                    c: Vec3,
-                    d: Vec3,
-                    n: Vec3,
-                    u0: f32,
-                    u1: f32,
-                    out: &mut CpuMesh| {
+    let to_world_dir = |p: Vec2| Vec3::new(p.x * cos - p.y * sin, 0.0, p.x * sin + p.y * cos);
+
+    let corners = [
+        Vec2::new(-half.0, -half.1),
+        Vec2::new(half.0, -half.1),
+        Vec2::new(half.0, half.1),
+        Vec2::new(-half.0, half.1),
+    ];
+    let radius = corner_radius_m(half);
+    let ring = massing_proto::round_convex_corners(&corners, radius, corner_segments(radius));
+    let n = ring.len();
+    if n < 3 {
+        return;
+    }
+
+    let quad = |a: Vec3,
+                b: Vec3,
+                c: Vec3,
+                d: Vec3,
+                n: Vec3,
+                uv: [[f32; 2]; 4],
+                out: &mut CpuMesh| {
         let base = out.verts.len() as u32;
         let geo = (b - a).cross(d - a);
-        for (pos, uv) in [
-            (a, [u0, (a.y - y0) / storey]),
-            (b, [u1, (b.y - y0) / storey]),
-            (c, [u1, (c.y - y0) / storey]),
-            (d, [u0, (d.y - y0) / storey]),
-        ] {
+        for (pos, uv) in [(a, uv[0]), (b, uv[1]), (c, uv[2]), (d, uv[3])] {
             out.verts.push(Vertex {
                 pos: pos.into(),
                 normal: n.into(),
@@ -4286,61 +4354,119 @@ fn push_parcel(
                 .extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
         }
     };
-    let width = half.0 * 2.0;
-    let depth = half.1 * 2.0;
-    for (a, b, n, len) in [
-        (
-            at(-half.0, -half.1, 0.0),
-            at(-half.0, half.1, 0.0),
-            Vec3::new(-cos, 0.0, -sin),
-            depth,
-        ),
-        (
-            at(half.0, -half.1, 0.0),
-            at(half.0, half.1, 0.0),
-            Vec3::new(cos, 0.0, sin),
-            depth,
-        ),
-        (
-            at(-half.0, -half.1, 0.0),
-            at(half.0, -half.1, 0.0),
-            Vec3::new(sin, 0.0, -cos),
-            width,
-        ),
-        (
-            at(-half.0, half.1, 0.0),
-            at(half.0, half.1, 0.0),
-            Vec3::new(-sin, 0.0, cos),
-            width,
-        ),
-    ] {
+    let tri = |a: Vec3, b: Vec3, c: Vec3, n: Vec3, out: &mut CpuMesh| {
+        let base = out.verts.len() as u32;
+        let geo = (b - a).cross(c - a);
+        for pos in [a, b, c] {
+            out.verts.push(Vertex {
+                pos: pos.into(),
+                normal: n.into(),
+                uv: [pos.x / bay, pos.z / bay],
+                tangent: [1.0, 0.0, 0.0, 1.0],
+            });
+        }
+        if geo.dot(n) < 0.0 {
+            out.indices.extend_from_slice(&[base, base + 2, base + 1]);
+        } else {
+            out.indices.extend_from_slice(&[base, base + 1, base + 2]);
+        }
+    };
+
+    // Rounded vertical shell, one continuous perimeter station so the arc
+    // shares the family's texture band instead of restarting per chamfer.
+    let mut station = 0.0f32;
+    let height = (y1 - y0).max(0.01);
+    for i in 0..n {
+        let a = ring[i];
+        let b = ring[(i + 1) % n];
+        let len = (b - a).length();
+        if len < 1e-4 {
+            continue;
+        }
+        let outward = massing_proto::edge_normal(a, b);
+        let u0 = station / bay;
+        let u1 = (station + len) / bay;
         quad(
-            Vec3::new(a.x, y0, a.z),
-            Vec3::new(b.x, y0, b.z),
-            Vec3::new(b.x, y1, b.z),
-            Vec3::new(a.x, y1, a.z),
-            n,
-            0.0,
-            len / bay,
+            to_world(a, y0),
+            to_world(b, y0),
+            to_world(b, y1),
+            to_world(a, y1),
+            to_world_dir(outward),
+            [
+                [u0, 0.0],
+                [u1, 0.0],
+                [u1, height / storey],
+                [u0, height / storey],
+            ],
+            out,
+        );
+        station += len;
+    }
+
+    if crown && height > 1.0 {
+        // Parapet: the rim stays at the parcel roof, the plate drops by
+        // `PARAPET_DROP_M`, so the rounded roofline reads as a soft cap.
+        let depth = PARAPET_DEPTH_M.min(0.18 * half.0.min(half.1));
+        let inner = massing_proto::inset_convex(&ring, depth);
+        let plate = y1 - PARAPET_DROP_M;
+        if inner.len() == n {
+            for i in 0..n {
+                let j = (i + 1) % n;
+                // Rim annulus.
+                quad(
+                    to_world(ring[i], y1),
+                    to_world(ring[j], y1),
+                    to_world(inner[j], y1),
+                    to_world(inner[i], y1),
+                    Vec3::Y,
+                    [
+                        [ring[i].x / bay, ring[i].y / bay],
+                        [ring[j].x / bay, ring[j].y / bay],
+                        [inner[j].x / bay, inner[j].y / bay],
+                        [inner[i].x / bay, inner[i].y / bay],
+                    ],
+                    out,
+                );
+                // Inner rim face, looking into the roof well.
+                let inward = -massing_proto::edge_normal(ring[i], ring[j]);
+                quad(
+                    to_world(inner[i], plate),
+                    to_world(inner[j], plate),
+                    to_world(inner[j], y1),
+                    to_world(inner[i], y1),
+                    to_world_dir(inward),
+                    [
+                        [0.0, 0.0],
+                        [1.0, 0.0],
+                        [1.0, PARAPET_DROP_M / storey],
+                        [0.0, PARAPET_DROP_M / storey],
+                    ],
+                    out,
+                );
+            }
+            for i in 1..n - 1 {
+                tri(
+                    to_world(inner[0], plate),
+                    to_world(inner[i], plate),
+                    to_world(inner[i + 1], plate),
+                    Vec3::Y,
+                    out,
+                );
+            }
+            return;
+        }
+    }
+
+    // No parapet (foundation skirt / podium band): one rounded roof plate.
+    for i in 1..n - 1 {
+        tri(
+            to_world(ring[0], y1),
+            to_world(ring[i], y1),
+            to_world(ring[i + 1], y1),
+            Vec3::Y,
             out,
         );
     }
-    let c0 = at(-half.0, -half.1, y1);
-    let c1 = at(half.0, -half.1, y1);
-    let c2 = at(half.0, half.1, y1);
-    let c3 = at(-half.0, half.1, y1);
-    let base = out.verts.len() as u32;
-    for pos in [c0, c1, c2, c3] {
-        out.verts.push(Vertex {
-            pos: pos.into(),
-            normal: [0.0, 1.0, 0.0],
-            uv: [pos.x / bay, pos.z / bay],
-            tangent: [1.0, 0.0, 0.0, 1.0],
-        });
-    }
-    // Roof cap, wound +Y like the ground plate so it survives back-face culling.
-    out.indices
-        .extend_from_slice(&[base, base + 2, base + 1, base, base + 3, base + 2]);
 }
 
 /// Footprint scale and height share of each setback tier (1-3 tiers).
@@ -4379,6 +4505,7 @@ fn push_tower(
                 base_y,
                 top_y,
                 tile,
+                true,
             );
         }
         base_y = top_y;
@@ -4524,6 +4651,7 @@ pub fn chunk_plans() -> Vec<CityChunkPlan> {
                         bottom,
                         base + 0.02,
                         FACADE_TILE_UV_M[family],
+                        false,
                     );
                 }
                 push_tower(
@@ -4552,6 +4680,7 @@ pub fn chunk_plans() -> Vec<CityChunkPlan> {
                     base - 0.1,
                     base + 4.2,
                     FACADE_TILE_UV_M[podium_family],
+                    false,
                 );
             }
             let mut hlod = CpuMesh {

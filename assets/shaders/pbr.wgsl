@@ -342,6 +342,14 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
 
     let tbn = mat3x3<f32>(t_n, b_n, n_n);
     var n = normalize(tbn * n_ts);
+    // v0.2.8 cream facade flag: the Chongqing massing draws with a look flag in
+    // `tint_snow.w == 2.0` and its building-type tone in `tint_snow.rgb`. The
+    // flag is stripped from the snow weight below, so weather and atmosphere
+    // are unchanged for every other surface.
+    let cream = select(0.0, 1.0, in.tint_snow.w >= 1.5);
+    // Softened normals: a cream plaster wall keeps the pack's window relief at
+    // low amplitude instead of a hard normal-mapped bevel.
+    n = normalize(mix(n, n_n, cream * 0.35));
     var albedo = alb_s.rgb * in.tint_snow.rgb;
     var ao = arm.r;
     var rough = clamp(arm.g, 0.06, 0.98);
@@ -353,21 +361,41 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     let roof_y = textureSampleLevel(t_roof_height, s_linear, map_uv, 0.0).r;
     let under_roof = step(in.world_pos.y + 0.35, roof_y);
     let snow_up = smoothstep(0.45, 0.85, n.y) * (1.0 - under_roof);
-    let snow_amt = snow_up * max(in.tint_snow.w, 0.0) * clamp(0.35 + u_frame.sky_zenith.w * 0.65, 0.0, 1.0);
+    let snow_w = select(max(in.tint_snow.w, 0.0), 0.0, cream > 0.5);
+    let snow_amt = snow_up * snow_w * clamp(0.35 + u_frame.sky_zenith.w * 0.65, 0.0, 1.0);
     albedo = mix(albedo, vec3<f32>(0.88, 0.92, 0.98), snow_amt);
     rough = mix(rough, 0.55, snow_amt);
+
+    // ---- v0.2.8 cream butter-plaster family ---------------------------------
+    // Warm off-white / cream / sand albedo with the pack's dark texels (glazing,
+    // reveals, mullion shadows) graded to a deeper cream, so the facade keeps
+    // its window rhythm. High roughness and zero metalness give the soft,
+    // broad specular of the reference car body. This term lives in the building
+    // PBR shader only; `post_grade.wgsl` is deliberately untouched.
+    if (cream > 0.5) {
+        let tone = in.tint_snow.rgb;
+        let luma = dot(albedo, vec3<f32>(0.299, 0.587, 0.114));
+        // Steep luma remap: the CC0 facade packs sit at 0.25-0.48 mean, so a
+        // linear lift would flatten the window bands. 0.09 -> deep cream,
+        // 0.52 -> the family's lit cream tone.
+        albedo = tone * mix(0.20, 1.02, smoothstep(0.09, 0.52, luma));
+        rough = clamp(max(rough, 0.82), 0.06, 0.98);
+        metallic = 0.0;
+    }
 
     // ---- World-space procedural weathering (texture-free) --------------------
     // Grime settles on sheltered concrete, rust drips down metal panels and rain
     // streaks run down vertical faces during the monsoon. Everything is keyed to
     // world position, so batched, rotated or non-uniformly scaled boxes (buildings,
-    // rails, cars) all get a consistent scale without extra UV channels.
+    // rails, cars) all get a consistent scale without extra UV channels. Cream
+    // precast stays clean: the reference is a fresh butter surface, not a
+    // streaked one, and the blotches would break the soft edge shading.
     let t_now = u_frame.cam_pos.w;
     let wp = in.world_pos;
     let wet = clamp(u_frame.weather.w, 0.0, 1.0);
     let vertical = 1.0 - smoothstep(0.25, 0.75, abs(n.y));
 
-    if (metallic < 0.35) {
+    if (cream < 0.5 && metallic < 0.35) {
         let g1 = vnoise2(wp.xz * 0.7 + vec2<f32>(wp.y * 0.35));
         let g2 = vnoise2(vec2<f32>(wp.x + wp.z, wp.y) * 2.3 + vec2<f32>(7.0, 3.0));
         let grime = smoothstep(0.46, 0.86, g1 * 0.65 + g2 * 0.35);
@@ -376,7 +404,7 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
         ao *= 1.0 - 0.22 * grime;
     }
 
-    if (metallic > 0.25) {
+    if (cream < 0.5 && metallic > 0.25) {
         let dn = vnoise2(vec2<f32>(wp.x * 2.1 + wp.z * 2.1, wp.y * 0.32) + vec2<f32>(0.0, wet * 0.4));
         let drip = smoothstep(0.58, 0.88, dn) * smoothstep(0.15, 0.55, metallic);
         albedo = mix(albedo, vec3<f32>(0.24, 0.10, 0.045), drip * 0.72);
@@ -384,7 +412,7 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
         metallic *= 1.0 - 0.85 * drip;
     }
 
-    if (wet > 0.02 && vertical > 0.25) {
+    if (cream < 0.5 && wet > 0.02 && vertical > 0.25) {
         let rp = vec2<f32>((wp.x + wp.z) * 4.5, wp.y * 1.1 - t_now * 1.9);
         let streak = smoothstep(0.63, 0.94, vnoise2(rp * vec2<f32>(2.2, 0.55)));
         albedo *= 1.0 - 0.26 * streak * wet;
@@ -429,18 +457,23 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     let outside_player = !cap_active || dist_point_seg_sq(in.world_pos, cap_lo, cap_hi) > 0.09;
 
     // Directional Sun Light + CSM
+    // Cream surfaces use a small wrap term (0.18) on the diffuse lobe only: the
+    // terminator rolls off instead of cutting, which is the butter-like read of
+    // the reference. `n_dot_l` stays the true cosine for specular and shadows.
     let l_sun = normalize(u_frame.sun_dir.xyz);
     let n_dot_l = max(dot(n, l_sun), 0.0);
-    if (n_dot_l > 0.0 && u_frame.sun_dir.w > 0.0) {
-        let shadow = sample_csm(in.world_pos + n * 0.015, in.view_z, n_dot_l);
+    let wrap_l = clamp((n_dot_l + cream * 0.18) / (1.0 + cream * 0.18), 0.0, 1.0);
+    let spec_soft = mix(1.0, 0.65, cream);
+    if (wrap_l > 0.0 && u_frame.sun_dir.w > 0.0) {
+        let shadow = sample_csm(in.world_pos + n * 0.015, in.view_z, max(n_dot_l, 0.02));
         let h = normalize(v + l_sun);
         let ndf = distribution_ggx(max(dot(n, h), 0.0), rough);
-        let g = geometry_smith(max(dot(n, v), 0.0), n_dot_l, rough);
+        let g = geometry_smith(max(dot(n, v), 0.0), max(n_dot_l, 0.02), rough);
         let f = fresnel_schlick(max(dot(h, v), 0.0), f0);
-        let spec = (ndf * g * f) / (4.0 * max(dot(n, v), 0.0) * n_dot_l + 0.001);
+        let spec = (ndf * g * f) / (4.0 * max(dot(n, v), 0.0) * max(n_dot_l, 0.02) + 0.001);
         let kd = (vec3<f32>(1.0) - f) * (1.0 - metallic);
         let rad = u_frame.sun_color.rgb * u_frame.sun_dir.w * shadow;
-        lo += (kd * albedo / PI + spec) * rad * n_dot_l;
+        lo += (kd * albedo / PI * wrap_l + spec * n_dot_l * spec_soft) * rad;
     }
 
     // Local point lights (indoor lamps, neon canopies, vehicle taillights, explosions)
@@ -452,14 +485,15 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
         let dist = length(to_l);
         if (dist < lt.pos_radius.w && dist > 0.01) {
             let l = to_l / dist;
-            let nl = max(dot(n, l), 0.0);
+            let nl_raw = max(dot(n, l), 0.0);
+            let nl = clamp((nl_raw + cream * 0.25) / (1.0 + cream * 0.25), 0.0, 1.0);
             if (nl > 0.0) {
                 let falloff = pow(clamp(1.0 - dist / lt.pos_radius.w, 0.0, 1.0), 2.0);
                 let h = normalize(v + l);
                 let ndf = distribution_ggx(max(dot(n, h), 0.0), rough);
-                let g = geometry_smith(max(dot(n, v), 0.0), nl, rough);
+                let g = geometry_smith(max(dot(n, v), 0.0), max(nl_raw, 0.02), rough);
                 let f = fresnel_schlick(max(dot(h, v), 0.0), f0);
-                var spec = (ndf * g * f) / (4.0 * max(dot(n, v), 0.0) * nl + 0.001);
+                var spec = (ndf * g * f) / (4.0 * max(dot(n, v), 0.0) * max(nl_raw, 0.02) + 0.001);
                 if (is_wet_puddle) {
                     spec *= 2.4;
                 }
@@ -470,7 +504,7 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
                     let occ = smoothstep(0.14, 0.36, d_ray);
                     rad *= mix(0.18, 1.0, occ);
                 }
-                lo += (kd * albedo / PI + spec) * rad * nl;
+                lo += (kd * albedo / PI * nl + spec * nl_raw * spec_soft) * rad;
             }
         }
     }
@@ -483,16 +517,17 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
         if (dist > 0.03 && dist < u_frame.spot_pos.w) {
             let l = -to_f / dist;
             let cone = smoothstep(u_frame.spot_dir.w, u_frame.spot_dir.w + 0.05, dot(to_f / dist, normalize(u_frame.spot_dir.xyz)));
-            let nl = max(dot(n, l), 0.0);
+            let nl_raw = max(dot(n, l), 0.0);
+            let nl = clamp((nl_raw + cream * 0.25) / (1.0 + cream * 0.25), 0.0, 1.0);
             if (cone > 0.001 && nl > 0.0) {
                 let falloff = cone * pow(clamp(1.0 - dist / u_frame.spot_pos.w, 0.0, 1.0), 1.7);
                 let h = normalize(v + l);
                 let ndf = distribution_ggx(max(dot(n, h), 0.0), rough);
-                let g = geometry_smith(max(dot(n, v), 0.0), nl, rough);
+                let g = geometry_smith(max(dot(n, v), 0.0), max(nl_raw, 0.02), rough);
                 let f = fresnel_schlick(max(dot(h, v), 0.0), f0);
-                let spec = (ndf * g * f) / (4.0 * max(dot(n, v), 0.0) * nl + 0.001);
+                let spec = (ndf * g * f) / (4.0 * max(dot(n, v), 0.0) * max(nl_raw, 0.02) + 0.001);
                 let kd = (vec3<f32>(1.0) - f) * (1.0 - metallic);
-                lo += (kd * albedo / PI + spec) * u_frame.spot_color.rgb * u_frame.spot_color.w * falloff * nl;
+                lo += (kd * albedo / PI * nl + spec * nl_raw * spec_soft) * u_frame.spot_color.rgb * u_frame.spot_color.w * falloff;
             }
         }
     }
@@ -550,6 +585,14 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     let edge_lift = min(edge * (0.10 + metallic * 0.75) * (1.1 - rough * 0.45) * (0.2 + 0.8 * grazing), 0.8);
     let edge_tint = mix(u_frame.sky_horizon.rgb * 0.8 + u_frame.sun_color.rgb * 0.25, vec3<f32>(1.0), 0.3);
     final_col += edge_tint * edge_lift * (0.25 + 0.8 * wet) * 0.3;
+
+    // Cream edge shading: a gentle, warm roll-off along the rounded silhouette
+    // and parapet returns, replacing the neon metal rim with a soft plaster
+    // sheen. The rounded ring geometry supplies the curvature this reads from.
+    if (cream > 0.5) {
+        let soft_rim = pow(clamp(1.0 - abs(dot(n_n, v)), 0.0, 1.0), 2.2);
+        final_col += mix(u_frame.sky_horizon.rgb, in.tint_snow.rgb, 0.55) * (0.03 * soft_rim);
+    }
 
     let bt = clamp(u_frame.player_foot_r.w, 0.0, 1.0);
     let is_bt_target = in.tint_snow.w < -1.5;

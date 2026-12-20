@@ -1833,7 +1833,7 @@ fn is_convex_ccw(poly: &[Vec2]) -> bool {
     true
 }
 
-fn edge_normal(a: Vec2, b: Vec2) -> Vec2 {
+pub(crate) fn edge_normal(a: Vec2, b: Vec2) -> Vec2 {
     let d = b - a;
     let len = d.length();
     if len < 1e-6 {
@@ -1891,7 +1891,7 @@ fn poly_bounds(poly: &[Vec2]) -> (Vec2, Vec2) {
 }
 
 /// Offsets every edge inward by `distance` and re-intersects neighbours.
-fn inset_convex(poly: &[Vec2], distance: f32) -> Vec<Vec2> {
+pub(crate) fn inset_convex(poly: &[Vec2], distance: f32) -> Vec<Vec2> {
     let n = poly.len();
     if n < 3 || distance <= 0.0 {
         return poly.to_vec();
@@ -1922,7 +1922,10 @@ fn inset_convex(poly: &[Vec2], distance: f32) -> Vec<Vec2> {
 }
 
 /// Rounds every convex corner with a shared segment count per LOD.
-fn round_convex_corners(poly: &[Vec2], radius: f32, segments: usize) -> Vec<Vec2> {
+///
+/// Shared with the shipped Chongqing massing (`geography_cq`) so the CBD and the
+/// W3 prototypes round a footprint with exactly one solver.
+pub(crate) fn round_convex_corners(poly: &[Vec2], radius: f32, segments: usize) -> Vec<Vec2> {
     let n = poly.len();
     if n < 3 || radius <= 0.01 {
         return poly.to_vec();

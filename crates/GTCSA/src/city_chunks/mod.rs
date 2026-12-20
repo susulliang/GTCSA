@@ -701,6 +701,9 @@ pub fn hlod_lod_group(empty_mesh: usize, hlod_mesh: usize, aabb: Aabb) -> LodGro
 pub struct HkBatchDraw {
     pub material_id: usize,
     pub mesh_id: usize,
+    /// Cream tone of this batch's building type. `Vec3::ONE` on Hong Kong, the
+    /// family tone on the Chongqing slice (see `geography_cq::facade_tint`).
+    pub tint: Vec3,
 }
 
 /// One uploaded generated chunk.
@@ -980,8 +983,14 @@ impl HkCityMap {
                     mesh_id: batch.mesh_id,
                     material_id: batch.material_id,
                     model,
-                    tint: Vec3::ONE,
-                    snow_weight: 0.0,
+                    tint: batch.tint,
+                    // 2.0 flags the cream plaster family in `pbr.wgsl`; the
+                    // shader strips it before snow, so atmosphere is untouched.
+                    snow_weight: if geography_cq::active() {
+                        geography_cq::CREAM_LOOK
+                    } else {
+                        0.0
+                    },
                     cast_shadow: true,
                 });
             }
@@ -989,8 +998,18 @@ impl HkCityMap {
                 mesh_id: chunk.hlod_mesh_id,
                 material_id: self.atlas_material,
                 model,
-                tint: Vec3::ONE,
-                snow_weight: 0.0,
+                // The far HLOD atlas carries every family at once, so it shades
+                // with the mid cream tone instead of one parcel's tint.
+                tint: if geography_cq::active() {
+                    geography_cq::facade_tint(1)
+                } else {
+                    Vec3::ONE
+                },
+                snow_weight: if geography_cq::active() {
+                    geography_cq::CREAM_LOOK
+                } else {
+                    0.0
+                },
                 cast_shadow: false,
             });
         }
@@ -1267,6 +1286,15 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
             high_batches.push(HkBatchDraw {
                 material_id,
                 mesh_id: lod0,
+                tint: if geography_cq::active() {
+                    // The family slot (not the tag index) owns the cream tone:
+                    // the podium sentinel reads as the retail sand band.
+                    let family = geography_cq::family_of_tag(batch.material)
+                        .unwrap_or(geography_cq::PODIUM_FAMILY);
+                    geography_cq::facade_tint(family)
+                } else {
+                    Vec3::ONE
+                },
             });
             if geography_cq::active() {
                 // One live-destructible batch per facade family per chunk: the
@@ -1990,10 +2018,12 @@ mod tests {
                         HkBatchDraw {
                             material_id: 1,
                             mesh_id: 10,
+                            tint: Vec3::ONE,
                         },
                         HkBatchDraw {
                             material_id: 2,
                             mesh_id: 11,
+                            tint: Vec3::ONE,
                         },
                     ],
                     hlod_mesh_id: 12,
@@ -2006,6 +2036,7 @@ mod tests {
                     high_batches: vec![HkBatchDraw {
                         material_id: 1,
                         mesh_id: 20,
+                        tint: Vec3::ONE,
                     }],
                     hlod_mesh_id: 21,
                     lot_count: 7,
