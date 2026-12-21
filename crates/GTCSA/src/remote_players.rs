@@ -84,6 +84,7 @@ pub struct CharacterTemplates {
     pub swat: Option<CharacterTemplate>,
     pub scifi: Option<CharacterTemplate>,
     pub punk: Option<CharacterTemplate>,
+    pub ronan: Option<CharacterTemplate>,
 }
 
 impl CharacterTemplates {
@@ -95,6 +96,7 @@ impl CharacterTemplates {
             CharacterChoice::Swat => self.swat.as_ref(),
             CharacterChoice::SciFi => self.scifi.as_ref(),
             CharacterChoice::Punk => self.punk.as_ref(),
+            CharacterChoice::Ronan => self.ronan.as_ref(),
         }
     }
 
@@ -419,6 +421,7 @@ impl RemotePlayer {
                 aim_pitch: self.pitch,
                 aim_yaw_delta,
                 recoil_kick: self.recoil_kick,
+                unarmed: self.weapon_idx == UNARMED_WEAPON_IDX,
                 holding_knife: w_kind == WeaponKind::Knife,
                 holding_pistol: w_kind == WeaponKind::Deagle,
                 holding_grenade: w_kind.is_grenade(),

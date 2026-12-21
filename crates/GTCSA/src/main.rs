@@ -1,6 +1,7 @@
 mod acoustics;
 mod ballistics;
 mod bots;
+mod character_choice;
 mod character_custom;
 mod character_rig;
 mod city_chunks;
@@ -1163,6 +1164,7 @@ impl GameApp {
         // Automated screenshot runs bypass the splash so existing capture
         // tooling keeps producing in-game frames.
         let mut menu = SplashMenu::new();
+        menu.seed_character_choice(start_character.unwrap_or(CharacterChoice::Sul));
         // The launch selector opens on the map this process booted with, so
         // `--map` / `GTCSA_MAP` still act as overrides.
         menu.seed_map_choice(
@@ -1464,7 +1466,7 @@ impl GameApp {
     /// boot, so the selector hands its choice to the exact `--map` path the CLI
     /// uses and the new process boots that city. Returns true when a relaunch
     /// was started, and the caller must stop.
-    fn relaunch_for_selected_map(&self, mode: GameMode) -> bool {
+    fn relaunch_for_selected_map(&self, mode: GameMode, character: CharacterChoice) -> bool {
         let desired = self.menu.map_choice_for_mode(mode);
         let active = if crate::city_chunks::geography_cq::active() {
             MapChoice::Chongqing
@@ -1485,17 +1487,22 @@ impl GameApp {
         let mut filtered = Vec::new();
         let mut args = std::env::args().skip(1);
         while let Some(arg) = args.next() {
-            if arg == "--map" || arg == "--menu-screen" {
+            if arg == "--map" || arg == "--menu-screen" || arg == "--character" {
                 let _ = args.next();
                 continue;
             }
-            if arg.starts_with("--map=") || arg.starts_with("--menu-screen=") {
+            if arg.starts_with("--map=")
+                || arg.starts_with("--menu-screen=")
+                || arg.starts_with("--character=")
+            {
                 continue;
             }
             filtered.push(arg);
         }
         filtered.push("--map".to_string());
         filtered.push(desired.id().to_string());
+        filtered.push("--character".to_string());
+        filtered.push(character.as_str().to_string());
         match std::process::Command::new(&exe).args(&filtered).spawn() {
             Ok(_) => {
                 println!("[map] relaunching into {}", desired.id());
@@ -1509,12 +1516,16 @@ impl GameApp {
     }
 
     fn start_single_player(&mut self, mode: GameMode) {
+        let character = self.menu.selected_character();
         // The launch selector reuses the `--map` path: when the chosen city is
         // not the one this process booted, relaunch into it before touching the
         // match state. Selecting HK (the default) never relaunches, so the HK
         // launch path is unchanged.
-        if self.relaunch_for_selected_map(mode) {
+        if self.relaunch_for_selected_map(mode, character) {
             return;
+        }
+        if self.selected_char != Some(character) {
+            self.select_local_character(character);
         }
         self.menu.close();
         self.lobby_open = false;
@@ -1567,7 +1578,12 @@ impl GameApp {
             KeyCode::Digit4 => MenuNav::Digit(4),
             _ => return,
         };
+        let previous_character = self.menu.selected_character();
         let action = self.menu.handle(nav, &mut self.settings);
+        let selected_character = self.menu.selected_character();
+        if selected_character != previous_character {
+            self.select_local_character(selected_character);
+        }
         match action {
             MenuAction::StartSinglePlayer(mode) => self.start_single_player(mode),
             MenuAction::OpenMultiplayer => self.open_multiplayer_lobby(),
@@ -1597,9 +1613,8 @@ impl GameApp {
     }
 
     fn setup_mode_world(&mut self) {
-        // chongqing_cbd is a map-only build: no bots, NPCs, traffic or parked
-        // vehicles exist, so no game-mode world is staged on it. The player gets
-        // a free-roam sandbox over the authored plaza instead.
+        // CQ has no ambient traffic or authored actors outside GTA. Its GTA
+        // sandbox adds the lone neutral Ronan civilian around the monument.
         if crate::city_chunks::geography_cq::active() {
             if self.mode() == GameMode::Gta {
                 self.start_gta_sandbox();
@@ -1710,9 +1725,10 @@ impl GameApp {
         println!("[gta] profile store {}", self.gta_stash.path().display());
         if crate::city_chunks::geography_cq::active() {
             self.match_state.status_banner =
-                String::from("GTA: CHONGQING FREE ROAM - RADIO [P]  [F9/F10] TRACK");
+                String::from("GTA: CQ FREE ROAM - RONAN CIVILIAN - RADIO [P] [F9/F10]");
+            self.spawn_cq_ronan_civilian();
             println!(
-                "[gta] CQ sandbox active; HK-only contacts, robbery props and patrol routes skipped"
+                "[gta] CQ sandbox active; HK-only contacts, robbery props and faction patrols skipped"
             );
             return;
         }
@@ -1725,6 +1741,60 @@ impl GameApp {
         self.sync_gta_response();
         self.apply_gta_demo_setup();
         self.stage_character_demo();
+    }
+
+    fn spawn_cq_ronan_civilian(&mut self) {
+        let route = crate::city_chunks::geography_cq::ronan_monument_walk_route();
+        let spawn = route[0];
+        let index = if let Some(index) = self.bots.iter().position(|bot| bot.name == "RONAN") {
+            self.bots[index].respawn(&mut self.physics, spawn);
+            index
+        } else {
+            let index = self.bots.len();
+            self.bots.push(Bot::spawn_with_profile(
+                &mut self.physics,
+                index as u32,
+                String::from("RONAN"),
+                Team::T,
+                spawn,
+                1,
+                BotProfile::CyberRunner,
+            ));
+            index
+        };
+
+        let bot = &mut self.bots[index];
+        bot.profile = BotProfile::CyberRunner;
+        bot.weapon = WeaponKind::Deagle;
+        bot.hp = 100.0;
+        bot.max_hp = 100.0;
+        bot.armor = 0.0;
+        bot.has_helmet = false;
+        bot.neutral_until_attacked = true;
+        bot.hide_weapon_until_attacked = true;
+        bot.patrol_route = route.into();
+        bot.patrol_speed_scale = 0.42;
+        bot.waypoint_idx = 1;
+        bot.tint = Vec3::ONE;
+        bot.sync_colliders(&mut self.physics);
+
+        if bot.rig.is_none() {
+            let rig = match (self.renderer.as_mut(), self.char_templates.as_ref()) {
+                (Some(renderer), Some(templates)) => {
+                    templates.instantiate(renderer, CharacterChoice::Ronan)
+                }
+                _ => None,
+            };
+            if let Some(rig) = rig {
+                bot.set_rig(rig);
+                bot.sync_colliders(&mut self.physics);
+            } else {
+                eprintln!("[gta] WARN Ronan civilian rig could not be instantiated");
+            }
+        }
+        println!(
+            "[gta] neutral civilian RONAN strolling around Jiefangbei; pistol draws when provoked"
+        );
     }
 
     /// Samples the generated lane route against the live map and logs the
@@ -5477,7 +5547,7 @@ impl GameApp {
             return;
         }
         let Some(ch) = self.selected_char else {
-            self.lobby_status = "ERROR: CHOOSE A CHARACTER [1]-[6]".into();
+            self.lobby_status = "ERROR: CHOOSE A CHARACTER [1]-[7]".into();
             return;
         };
         if let Some(mut old) = self.net.take() {
@@ -7601,6 +7671,7 @@ impl GameApp {
                     aim_pitch: self.player.pitch + self.player.recoil_pitch,
                     aim_yaw_delta,
                     recoil_kick: self.player.viewmodel_kick,
+                    unarmed: w_kind.is_none(),
                     holding_knife: matches!(w_kind, Some(WeaponKind::Knife)),
                     holding_pistol: matches!(w_kind, Some(WeaponKind::Deagle)),
                     holding_grenade: w_kind.is_some_and(|k| k.is_grenade()),
@@ -8755,6 +8826,16 @@ impl ApplicationHandler for GameApp {
             &mut renderer,
             &crate::runtime_paths::asset_path("assets/characters/punk_rigged.glb"),
         );
+        let bot_ronan = RiggedCharacter::load(
+            &mut renderer,
+            &crate::runtime_paths::asset_path("assets/characters/ronan_rigged.glb"),
+        );
+        if bot_ronan.is_some() {
+            println!(
+                "[character] Ronan <- {} (1.80 m, 17-bone AnimGraph2 rig)",
+                crate::runtime_paths::asset_path("assets/characters/ronan_rigged.glb").display()
+            );
+        }
         let mut rng = rand::rng();
         let flip = rng.random_range(0..5usize);
         let bot_pool: Vec<&RiggedCharacter> = [
@@ -8780,6 +8861,7 @@ impl ApplicationHandler for GameApp {
             swat: bot_swat.map(|r| CharacterTemplate::new(r, 1.8)),
             scifi: bot_scifi.map(|r| CharacterTemplate::new(r, 1.8)),
             punk: bot_punk.map(|r| CharacterTemplate::new(r, 1.8)),
+            ronan: bot_ronan.map(|r| CharacterTemplate::new(r, 1.8)),
         };
         let initial_character = self.start_character.unwrap_or(CharacterChoice::Sul);
         self.character_rig = templates
@@ -8793,9 +8875,7 @@ impl ApplicationHandler for GameApp {
             );
             std::process::exit(1);
         }
-        if self.selected_char.is_none() {
-            self.selected_char = self.start_character;
-        }
+        self.selected_char = Some(initial_character);
         self.char_templates = Some(templates);
         // v0.2.2 Fixer NPCs: `<id>/<id>.glb` under assets/characters, ordered
         // like FixerId::ALL. Same 17-bone / 1.80 m / single-primitive contract.
@@ -9001,6 +9081,12 @@ impl ApplicationHandler for GameApp {
                                 if !self.lobby_focus_code || self.lobby_code.len() == 4 =>
                             {
                                 self.select_local_character(CharacterChoice::Punk);
+                                return;
+                            }
+                            KeyCode::Digit7
+                                if !self.lobby_focus_code || self.lobby_code.len() == 4 =>
+                            {
+                                self.select_local_character(CharacterChoice::Ronan);
                                 return;
                             }
                             KeyCode::F4 => {

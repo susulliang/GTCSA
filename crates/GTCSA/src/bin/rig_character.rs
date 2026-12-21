@@ -202,6 +202,11 @@ fn main() {
         .unwrap_or("assets/characters/sul_rigged.glb");
     let in_path = Path::new(in_str);
     let out_path = Path::new(out_str);
+    let output_stem = out_path
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .unwrap_or("character");
+    let character_name = output_stem.strip_suffix("_rigged").unwrap_or(output_stem);
 
     println!("Loading {}...", in_path.display());
     let raw_glb = fs::read(in_path).expect("read input glb");
@@ -566,7 +571,8 @@ fn main() {
             children_of[p].push(i + 1); // node index = bone + 1
         }
     }
-    let mut nodes_json = vec![r#"{"name":"sul_character","mesh":0,"skin":0}"#.to_string()];
+    let mut nodes_json =
+        vec![format!(r#"{{"name":"{character_name}_character","mesh":0,"skin":0}}"#)];
     for (i, b) in bones.iter().enumerate() {
         let rel = if let Some(p) = b.parent {
             b.pos - bones[p].pos
@@ -600,7 +606,7 @@ fn main() {
     let vcount = out_pos.len();
     let icount = out_indices.len();
     let json_str = format!(
-        r#"{{"asset":{{"version":"2.0","generator":"CS3_AutoRigger"}},"scene":0,"scenes":[{{"nodes":[0,1]}}],"nodes":[{nodes}],"skins":[{{"inverseBindMatrices":6,"skeleton":1,"joints":[{joints}]}}],"meshes":[{{"name":"sul_rigged_mesh","primitives":[{{"attributes":{{"POSITION":0,"NORMAL":1,"TEXCOORD_0":2,"JOINTS_0":3,"WEIGHTS_0":4}},"indices":5,"material":0}}]}}],"materials":[{mat}],"images":[{imgs}]{texs},"buffers":[{{"byteLength":{bin_len}}}],"bufferViews":[{{"buffer":0,"byteOffset":{pos_off},"byteLength":{pos_len},"target":34962}},{{"buffer":0,"byteOffset":{nrm_off},"byteLength":{nrm_len},"target":34962}},{{"buffer":0,"byteOffset":{uv_off},"byteLength":{uv_len},"target":34962}},{{"buffer":0,"byteOffset":{jnt_off},"byteLength":{jnt_len},"target":34962}},{{"buffer":0,"byteOffset":{wgt_off},"byteLength":{wgt_len},"target":34962}},{{"buffer":0,"byteOffset":{idx_off},"byteLength":{idx_len},"target":34963}},{{"buffer":0,"byteOffset":{ibm_off},"byteLength":{ibm_len}}}{extra_bvs}],"accessors":[{{"bufferView":0,"componentType":5126,"count":{vcount},"type":"VEC3","min":[{:.6},{:.6},{:.6}],"max":[{:.6},{:.6},{:.6}]}},{{"bufferView":1,"componentType":5126,"count":{vcount},"type":"VEC3"}},{{"bufferView":2,"componentType":5126,"count":{vcount},"type":"VEC2"}},{{"bufferView":3,"componentType":5121,"count":{vcount},"type":"VEC4"}},{{"bufferView":4,"componentType":5126,"count":{vcount},"type":"VEC4"}},{{"bufferView":5,"componentType":5125,"count":{icount},"type":"SCALAR"}},{{"bufferView":6,"componentType":5126,"count":17,"type":"MAT4"}}]}}"#,
+        r#"{{"asset":{{"version":"2.0","generator":"CS3_AutoRigger"}},"scene":0,"scenes":[{{"nodes":[0,1]}}],"nodes":[{nodes}],"skins":[{{"inverseBindMatrices":6,"skeleton":1,"joints":[{joints}]}}],"meshes":[{{"name":"{character_name}_rigged_mesh","primitives":[{{"attributes":{{"POSITION":0,"NORMAL":1,"TEXCOORD_0":2,"JOINTS_0":3,"WEIGHTS_0":4}},"indices":5,"material":0}}]}}],"materials":[{mat}],"images":[{imgs}]{texs},"buffers":[{{"byteLength":{bin_len}}}],"bufferViews":[{{"buffer":0,"byteOffset":{pos_off},"byteLength":{pos_len},"target":34962}},{{"buffer":0,"byteOffset":{nrm_off},"byteLength":{nrm_len},"target":34962}},{{"buffer":0,"byteOffset":{uv_off},"byteLength":{uv_len},"target":34962}},{{"buffer":0,"byteOffset":{jnt_off},"byteLength":{jnt_len},"target":34962}},{{"buffer":0,"byteOffset":{wgt_off},"byteLength":{wgt_len},"target":34962}},{{"buffer":0,"byteOffset":{idx_off},"byteLength":{idx_len},"target":34963}},{{"buffer":0,"byteOffset":{ibm_off},"byteLength":{ibm_len}}}{extra_bvs}],"accessors":[{{"bufferView":0,"componentType":5126,"count":{vcount},"type":"VEC3","min":[{:.6},{:.6},{:.6}],"max":[{:.6},{:.6},{:.6}]}},{{"bufferView":1,"componentType":5126,"count":{vcount},"type":"VEC3"}},{{"bufferView":2,"componentType":5126,"count":{vcount},"type":"VEC2"}},{{"bufferView":3,"componentType":5121,"count":{vcount},"type":"VEC4"}},{{"bufferView":4,"componentType":5126,"count":{vcount},"type":"VEC4"}},{{"bufferView":5,"componentType":5125,"count":{icount},"type":"SCALAR"}},{{"bufferView":6,"componentType":5126,"count":17,"type":"MAT4"}}]}}"#,
         bmin.x,
         bmin.y,
         bmin.z,
@@ -654,6 +660,7 @@ fn main() {
     assert!(vr.read_joints(0).is_some(), "JOINTS_0 missing");
     assert!(vr.read_weights(0).is_some(), "WEIGHTS_0 missing");
     println!(
-        "Verified sul_rigged.glb OK (1 skin, 17 joints, 3 textures, JOINTS_0 + WEIGHTS_0 valid)"
+        "Verified {} OK (1 skin, 17 joints, 3 textures, JOINTS_0 + WEIGHTS_0 valid)",
+        out_path.display()
     );
 }

@@ -1,6 +1,6 @@
 {
-  "version": "v0.2.3",
-  "generated_by": "tools/gen_fixer_characters.py + tools/gen_police_character.py + tools/gen_character_attachments.py + tools/gen_fallback_character.py",
+  "version": "v0.2.11",
+  "generated_by": "tools/gen_fixer_characters.py + tools/gen_police_character.py + tools/gen_character_attachments.py + tools/gen_fallback_character.py + crates/GTCSA/src/bin/rig_character.rs",
   "license": "CC0-1.0",
   "author": "GTCSA team (procedural)",
   "single_source_of_truth": "assets/characters/character_manifest.json (the v0.2.2 police-only manifest) was merged into this file in v0.2.3; there is exactly one character manifest now.",
@@ -701,6 +701,37 @@
       "license": "CC0-1.0",
       "source": "procedural, tools/gen_police_character.py (self-authored)",
       "notes": "Tactical variant of the police rig: black BDU shirt, dark trousers, plate carrier with mag pouches, ballistic helmet with rails and NVG mount."
+    },
+    {
+      "id": "ronan",
+      "label": "Ronan",
+      "role": "Selectable player character and neutral Chongqing civilian",
+      "glb": "assets/characters/ronan_rigged.glb",
+      "glb_bytes": 11001552,
+      "sha256": "d45734f5a3c885dc3ef23afd7b998758e6f6cb53540051cd4ee82cddfef5c4ed",
+      "draw_calls": 1,
+      "triangles": 61656,
+      "vertices": 53124,
+      "bbox_m": [
+        0.7657,
+        1.8,
+        0.3415
+      ],
+      "height": 1.8,
+      "feet_y": 0.001,
+      "skeleton": "CS3-17",
+      "joints": 17,
+      "mesh_count": 1,
+      "primitive_count": 1,
+      "material_count": 1,
+      "bones": 17,
+      "materials": 1,
+      "textures": {
+        "embedded": true,
+        "count": 3
+      },
+      "license": "user-provided",
+      "source": "user-provided ronan_highpoly.glb, auto-rigged with the Sul 17-bone pipeline"
     },
     {
       "id": "fallback_player",

@@ -341,6 +341,12 @@ pub struct Bot {
     pub flinch_timer: f32,
     pub fire_cooldown: f32,
     pub waypoint_idx: usize,
+    /// Optional character-specific patrol loop; empty uses the map's waypoints.
+    pub patrol_route: Vec<Vec3>,
+    /// Scales patrol gait without changing combat movement speed.
+    pub patrol_speed_scale: f32,
+    /// Hides a carried weapon until this neutral character is provoked.
+    pub hide_weapon_until_attacked: bool,
     pub body_col: ColliderHandle,
     pub head_col: ColliderHandle,
     pub vel: Vec3,
@@ -451,6 +457,9 @@ impl Bot {
             flinch_timer: 0.0,
             fire_cooldown: 0.8 + (id as f32 * 0.35),
             waypoint_idx,
+            patrol_route: Vec::new(),
+            patrol_speed_scale: 1.0,
+            hide_weapon_until_attacked: false,
             body_col,
             head_col,
             vel: Vec3::ZERO,
@@ -486,6 +495,10 @@ impl Bot {
         self.height_m = rig.height_m;
         self.metrics = CharacterMetrics::new(self.height_m);
         self.rig = Some(rig);
+    }
+
+    pub fn weapon_visible(&self) -> bool {
+        !self.hide_weapon_until_attacked || !self.neutral_until_attacked
     }
 
     /// Applies a per-character authored height before colliders are synced.
@@ -525,6 +538,9 @@ impl Bot {
         self.frag_cooldown = 0.0;
         self.suppression_timer = 0.0;
         self.laser_on = false;
+        self.patrol_route.clear();
+        self.patrol_speed_scale = 1.0;
+        self.hide_weapon_until_attacked = false;
         if let Some(rig) = &mut self.rig {
             rig.reset_dismemberment();
         }
@@ -973,17 +989,27 @@ impl Bot {
                 self.alert = AlertState::Patrol;
             }
             self.sync_colliders(world);
-        } else if !waypoints.is_empty() {
-            let wp = waypoints[self.waypoint_idx % waypoints.len()];
+        } else if !self.patrol_route.is_empty() || !waypoints.is_empty() {
+            let route_len = if self.patrol_route.is_empty() {
+                waypoints.len()
+            } else {
+                self.patrol_route.len()
+            };
+            let route_index = self.waypoint_idx % route_len;
+            let wp = if self.patrol_route.is_empty() {
+                waypoints[route_index]
+            } else {
+                self.patrol_route[route_index]
+            };
             let delta = Vec3::new(wp.x - self.pos.x, 0.0, wp.z - self.pos.z);
             if delta.length() < 1.2 {
-                self.waypoint_idx = (self.waypoint_idx + 1) % waypoints.len();
+                self.waypoint_idx = (self.waypoint_idx + 1) % route_len;
                 self.blocked_timer = 0.0;
             } else {
                 let speed = if self.has_lost_leg() {
                     1.35
                 } else {
-                    profile.move_speed()
+                    profile.move_speed() * self.patrol_speed_scale
                 };
                 if let Some(move_dir) = self.try_step(world, delta.normalize(), speed * dt) {
                     self.blocked_timer = 0.0;
@@ -992,7 +1018,7 @@ impl Bot {
                     self.blocked_timer += dt;
                     if self.blocked_timer > 0.35 {
                         self.blocked_timer = 0.0;
-                        self.waypoint_idx = (self.waypoint_idx + 1) % waypoints.len();
+                        self.waypoint_idx = (self.waypoint_idx + 1) % route_len;
                     }
                 }
                 self.sync_colliders(world);
@@ -1147,6 +1173,7 @@ impl Bot {
         if !self.alive {
             return;
         }
+        let holding_pistol = self.weapon == WeaponKind::Deagle && self.weapon_visible();
         let Some(rig) = &mut self.rig else { return };
         let body_yaw = self.yaw + std::f32::consts::PI;
         let anim = CharacterAnimState {
@@ -1167,8 +1194,9 @@ impl Bot {
             },
             aim_yaw_delta: 0.0,
             recoil_kick: self.recoil_kick,
+            unarmed: self.hide_weapon_until_attacked && self.neutral_until_attacked,
             holding_knife: false,
-            holding_pistol: false,
+            holding_pistol,
             holding_grenade: false,
         };
         rig.update_and_skin(renderer, &anim);
@@ -1194,15 +1222,21 @@ impl Bot {
                 snow_weight: target_snow,
                 cast_shadow: true,
             });
-            let w_model = rig.weapon_hand_matrix(char_world, false, false);
-            out.push(DrawCmd {
-                mesh_id: w_mesh,
-                material_id: w_material,
-                model: w_model,
-                tint: self.tint,
-                snow_weight: target_snow,
-                cast_shadow: true,
-            });
+            if self.weapon_visible() {
+                let w_model = rig.weapon_hand_matrix(
+                    char_world,
+                    false,
+                    self.weapon == WeaponKind::Deagle,
+                );
+                out.push(DrawCmd {
+                    mesh_id: w_mesh,
+                    material_id: w_material,
+                    model: w_model,
+                    tint: self.tint,
+                    snow_weight: target_snow,
+                    cast_shadow: true,
+                });
+            }
             if self.laser_on {
                 append_laser_draw(assets, self, &mut *out);
             }
@@ -1244,20 +1278,22 @@ impl Bot {
             snow_weight: 0.1,
             cast_shadow: true,
         });
-        // Held weapon
-        let gun_pos = self.pos
-            + Vec3::Y * 1.15 * scale
-            + rot.transform_vector3(Vec3::new(0.28, 0.0, -0.35) * scale);
-        out.push(DrawCmd {
-            mesh_id: w_mesh,
-            material_id: w_material,
-            model: Mat4::from_translation(gun_pos)
-                * rot
-                * Mat4::from_rotation_y(std::f32::consts::FRAC_PI_2),
-            tint: self.tint,
-            snow_weight: 0.0,
-            cast_shadow: true,
-        });
+        if self.weapon_visible() {
+            // Held weapon
+            let gun_pos = self.pos
+                + Vec3::Y * 1.15 * scale
+                + rot.transform_vector3(Vec3::new(0.28, 0.0, -0.35) * scale);
+            out.push(DrawCmd {
+                mesh_id: w_mesh,
+                material_id: w_material,
+                model: Mat4::from_translation(gun_pos)
+                    * rot
+                    * Mat4::from_rotation_y(std::f32::consts::FRAC_PI_2),
+                tint: self.tint,
+                snow_weight: 0.0,
+                cast_shadow: true,
+            });
+        }
     }
 }
 
@@ -1653,6 +1689,73 @@ mod tests {
         bot.frag_pending = true;
         assert!(bot.take_frag());
         assert!(!bot.take_frag());
+    }
+
+    #[test]
+    fn neutral_ronan_strolls_with_hidden_pistol_then_returns_fire_when_attacked() {
+        let mut world = world();
+        world.add_static_box(
+            Vec3::new(0.0, -0.25, 0.0),
+            Vec3::new(20.0, 0.25, 20.0),
+            ColliderTag {
+                kind: ColliderKind::StaticWorld,
+                id: 0,
+                material: MaterialKind::Concrete,
+            },
+        );
+        world.step();
+        let mut bot = Bot::spawn_with_profile(
+            &mut world,
+            0,
+            String::from("RONAN"),
+            Team::T,
+            Vec3::ZERO,
+            1,
+            BotProfile::CyberRunner,
+        );
+        bot.weapon = WeaponKind::Deagle;
+        bot.neutral_until_attacked = true;
+        bot.hide_weapon_until_attacked = true;
+        bot.patrol_speed_scale = 0.35;
+        bot.patrol_route = vec![Vec3::ZERO, Vec3::new(0.0, 0.0, -10.0)];
+        bot.fire_cooldown = 0.0;
+
+        assert!(!bot.weapon_visible());
+        let start = bot.pos;
+        for _ in 0..64 {
+            assert!(
+                bot.update(
+                    &mut world,
+                    &[],
+                    Vec3::new(0.0, 0.0, -6.0),
+                    Vec3::ZERO,
+                    true,
+                    1.0 / 128.0,
+                )
+                .is_none(),
+                "neutral civilian must not fire"
+            );
+        }
+        let stroll_distance = bot.pos.distance(start);
+        assert!(
+            stroll_distance > 0.25 && stroll_distance < 1.25,
+            "neutral stroll should be slow and continuous, moved {stroll_distance:.2} m"
+        );
+        assert!(bot.neutral_until_attacked);
+
+        bot.provoke(Vec3::new(0.0, 0.0, -6.0));
+        bot.fire_cooldown = 0.0;
+        assert!(bot.weapon_visible());
+        let shot = bot.update(
+            &mut world,
+            &[],
+            Vec3::new(0.0, 0.0, -6.0),
+            Vec3::ZERO,
+            true,
+            1.0 / 128.0,
+        );
+        assert!(shot.is_some(), "provoked Ronan should return pistol fire");
+        assert_eq!(bot.weapon, WeaponKind::Deagle);
     }
 
     #[test]

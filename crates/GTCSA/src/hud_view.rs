@@ -449,7 +449,7 @@ pub fn build_splash_menu(
     ui.hud
         .push_rect(0.0, h - footer_h, w, footer_h, [0.03, 0.05, 0.08, 0.92]);
     let footer = match menu.screen() {
-        SplashScreen::Main => "UP/DOWN SELECT   LEFT/RIGHT MAP   ENTER CONFIRM   ESC QUIT",
+        SplashScreen::Main => "UP/DOWN SELECT   LEFT/RIGHT MAP / CHARACTER   ENTER CONFIRM   ESC QUIT",
         SplashScreen::ModeSelect => "UP/DOWN SELECT MODE   ENTER START   ESC BACK",
         SplashScreen::Settings => "UP/DOWN SELECT   LEFT/RIGHT ADJUST   [R] RESET   ENTER/ESC BACK",
     };
@@ -638,27 +638,40 @@ fn draw_splash_main(ui: &mut Ui<'_>, menu: &SplashMenu, x: f32) {
             [0.80, 0.86, 0.94, 1.0]
         };
         ui.text_in(row, 26.0, 16.0, 3.0, item.label(), label_col);
-        if *item == SplashItem::Map {
-            // The map row shows the currently chosen city instead of a hotkey,
-            // so the selector reads at a glance without entering a submenu.
-            ui.text_right_in(
-                row,
-                20.0,
-                20.0,
-                1.9,
-                menu.selected_map().label(),
-                if selected { NEON_AMBER } else { MUTED_TEXT },
-            );
-        } else {
-            let num = format!("[{}]", idx + 1);
-            ui.text_right_in(
-                row,
-                20.0,
-                22.0,
-                1.9,
-                &num,
-                if selected { NEON_AMBER } else { MUTED_TEXT },
-            );
+        match item {
+            SplashItem::Map => {
+                // Keep the active map visible without entering another page.
+                ui.text_right_in(
+                    row,
+                    20.0,
+                    20.0,
+                    1.9,
+                    menu.selected_map().label(),
+                    if selected { NEON_AMBER } else { MUTED_TEXT },
+                );
+            }
+            SplashItem::Character => {
+                let character = menu.selected_character().display_name().to_ascii_uppercase();
+                ui.text_right_in(
+                    row,
+                    20.0,
+                    20.0,
+                    1.9,
+                    &character,
+                    if selected { NEON_AMBER } else { MUTED_TEXT },
+                );
+            }
+            _ => {
+                let num = format!("[{}]", idx + 1);
+                ui.text_right_in(
+                    row,
+                    20.0,
+                    22.0,
+                    1.9,
+                    &num,
+                    if selected { NEON_AMBER } else { MUTED_TEXT },
+                );
+            }
         }
     }
 
@@ -3122,6 +3135,7 @@ fn push_lobby_overlay(ui: &mut Ui<'_>, lobby: &LobbyHudState<'_>) {
         ("[4] SWAT", CharacterChoice::Swat),
         ("[5] SCI-FI", CharacterChoice::SciFi),
         ("[6] PUNK", CharacterChoice::Punk),
+        ("[7] RONAN", CharacterChoice::Ronan),
     ];
     for (idx, (label, ch)) in chars.iter().enumerate() {
         let selected = lobby.selected_char == Some(*ch);
@@ -3242,7 +3256,7 @@ fn push_lobby_overlay(ui: &mut Ui<'_>, lobby: &LobbyHudState<'_>) {
             lobby.lobby_mode.label()
         )
     } else {
-        "ENTER USERNAME, 4-DIGIT ID, AND PICK [1]-[6] CHARACTER".to_string()
+        "ENTER USERNAME, 4-DIGIT ID, AND PICK [1]-[7] CHARACTER".to_string()
     };
     let act_col = if ready || lobby.connected {
         [0.45, 0.95, 0.65, 1.0]

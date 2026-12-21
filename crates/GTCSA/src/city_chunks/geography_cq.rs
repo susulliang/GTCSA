@@ -1634,6 +1634,18 @@ pub fn waypoints() -> Vec<Vec3> {
         .collect()
 }
 
+/// Slow loop for the neutral Ronan civilian, kept on the Jiefangbei plaza
+/// rather than sending a casual pedestrian through the wider road network.
+pub fn ronan_monument_walk_route() -> [Vec3; 12] {
+    std::array::from_fn(|index| {
+        let angle = std::f32::consts::TAU * index as f32 / 12.0;
+        let x = MONUMENT_X + angle.cos() * 18.0;
+        let z = MONUMENT_Z + angle.sin() * 18.0;
+        let ground = chunk_ground_y(x, z).unwrap_or(PLAZA_DECK_Y);
+        Vec3::new(x, ground + PLAZA_PAVEMENT_LIFT_M, z)
+    })
+}
+
 // ---------------------------------------------------------------------------
 // 解放碑 — People's Liberation Monument
 // ---------------------------------------------------------------------------
@@ -5379,6 +5391,20 @@ mod tests {
             bounds_contain(spawn),
             "spawn {spawn:?} is outside the slice"
         );
+    }
+
+    #[test]
+    fn ronan_walk_route_stays_on_the_monument_plaza() {
+        let route = ronan_monument_walk_route();
+        assert_eq!(route.len(), 12);
+        for point in route {
+            let radius = Vec2::new(point.x - MONUMENT_X, point.z - MONUMENT_Z).length();
+            assert!((radius - 18.0).abs() < 1e-3);
+            assert!(
+                (point.y - (PLAZA_DECK_Y + PLAZA_PAVEMENT_LIFT_M)).abs() < 1e-3,
+                "route point left the plaza deck: {point:?}"
+            );
+        }
     }
 
     #[test]

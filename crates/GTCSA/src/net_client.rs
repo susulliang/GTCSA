@@ -11,6 +11,8 @@ use std::time::Duration;
 use tungstenite::stream::MaybeTlsStream;
 use tungstenite::{Message, WebSocket};
 
+pub use crate::character_choice::CharacterChoice;
+
 pub const DEFAULT_SFU_URL: &str = "wss://gtcsa-sfu.econote.workers.dev";
 
 #[cfg(test)]
@@ -26,57 +28,13 @@ mod character_choice_tests {
             CharacterChoice::Swat,
             CharacterChoice::SciFi,
             CharacterChoice::Punk,
+            CharacterChoice::Ronan,
         ] {
             assert_eq!(CharacterChoice::from_str(ch.as_str()), ch);
             assert!(!ch.display_name().is_empty());
         }
         assert_eq!(CharacterChoice::from_str("sci-fi"), CharacterChoice::SciFi);
         assert_eq!(CharacterChoice::from_str("unknown"), CharacterChoice::Sul);
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CharacterChoice {
-    Sul,
-    Botty,
-    Ninja,
-    Swat,
-    SciFi,
-    Punk,
-}
-
-impl CharacterChoice {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Sul => "sul",
-            Self::Botty => "botty",
-            Self::Ninja => "ninja",
-            Self::Swat => "swat",
-            Self::SciFi => "scifi",
-            Self::Punk => "punk",
-        }
-    }
-
-    pub fn display_name(self) -> &'static str {
-        match self {
-            Self::Sul => "Sul",
-            Self::Botty => "Botty",
-            Self::Ninja => "Ninja",
-            Self::Swat => "Swat",
-            Self::SciFi => "Sci-Fi",
-            Self::Punk => "Punk",
-        }
-    }
-
-    pub fn from_str(s: &str) -> Self {
-        match s.trim().to_ascii_lowercase().as_str() {
-            "botty" => Self::Botty,
-            "ninja" => Self::Ninja,
-            "swat" => Self::Swat,
-            "scifi" | "sci-fi" => Self::SciFi,
-            "punk" => Self::Punk,
-            _ => Self::Sul,
-        }
     }
 }
 

@@ -174,6 +174,7 @@ pub struct CharacterAnimState {
     pub aim_pitch: f32,
     pub aim_yaw_delta: f32,
     pub recoil_kick: f32,
+    pub unarmed: bool,
     pub holding_knife: bool,
     pub holding_pistol: bool,
     pub holding_grenade: bool,
@@ -966,6 +967,16 @@ impl RiggedCharacter {
             rots[BONE_UPPER_ARM_L] = swing_s_l.slerp(q_sl, left_hold);
             rots[BONE_FORE_ARM_L] = swing_f_l.slerp(q_fl, left_hold);
             w_mat
+        } else if anim.unarmed {
+            let swing_s_r = Quat::from_rotation_z(0.22) * Quat::from_rotation_x(-arm_phase_s);
+            let swing_f_r = Quat::from_rotation_x(
+                -0.25 - cycle_rad.sin().max(0.0) * (0.45 + 0.30 * sprint_t) * mw,
+            );
+            rots[BONE_UPPER_ARM_L] = swing_s_l;
+            rots[BONE_FORE_ARM_L] = swing_f_l;
+            rots[BONE_UPPER_ARM_R] = swing_s_r;
+            rots[BONE_FORE_ARM_R] = swing_f_r;
+            Mat4::IDENTITY
         } else {
             // Two-handed rifle grip: Idle/Walk low-ready -> Run/Sprint chest port -> Aim shouldered
             let idle_pos = Vec3::new(-0.02, -0.15 + breath_y, 0.25);

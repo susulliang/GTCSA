@@ -6,6 +6,8 @@
 use engine_core::GameMode;
 use engine_render::QualityPreset;
 
+use crate::character_choice::CharacterChoice;
+
 /// City chosen on the launch screen. The id is the same string `--map` and
 /// `GTCSA_MAP` accept, so the selector feeds the existing map-selection path.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -52,14 +54,16 @@ impl MapChoice {
 pub enum SplashItem {
     SinglePlayer,
     Map,
+    Character,
     Multiplayer,
     Settings,
 }
 
 impl SplashItem {
-    pub const ALL: [SplashItem; 4] = [
+    pub const ALL: [SplashItem; 5] = [
         Self::SinglePlayer,
         Self::Map,
+        Self::Character,
         Self::Multiplayer,
         Self::Settings,
     ];
@@ -68,6 +72,7 @@ impl SplashItem {
         match self {
             Self::SinglePlayer => "SINGLE PLAYER",
             Self::Map => "MAP",
+            Self::Character => "CHARACTER",
             Self::Multiplayer => "MULTIPLAYER",
             Self::Settings => "SETTINGS",
         }
@@ -77,6 +82,7 @@ impl SplashItem {
         match self {
             Self::SinglePlayer => "OFFLINE MATCH VS TACTICAL BOTS",
             Self::Map => "CHOOSE THE CITY - LEFT/RIGHT - START LOADS IT",
+            Self::Character => "CHOOSE YOUR PLAYER MODEL - LEFT/RIGHT TO CHANGE",
             Self::Multiplayer => "JOIN A 4-DIGIT SFU LOBBY",
             Self::Settings => "WEATHER, SNOW AND POST-PROCESSING",
         }
@@ -302,6 +308,7 @@ pub struct SplashMenu {
     settings_index: usize,
     map_choice: MapChoice,
     map_choice_overridden: bool,
+    selected_character: CharacterChoice,
 }
 
 impl Default for SplashMenu {
@@ -314,6 +321,7 @@ impl Default for SplashMenu {
             settings_index: 0,
             map_choice: MapChoice::HongKong,
             map_choice_overridden: false,
+            selected_character: CharacterChoice::Sul,
         }
     }
 }
@@ -366,6 +374,10 @@ impl SplashMenu {
         self.map_choice
     }
 
+    pub fn selected_character(&self) -> CharacterChoice {
+        self.selected_character
+    }
+
     /// City the selected mode should launch in when no map override was set.
     pub fn map_choice_for_mode(&self, mode: GameMode) -> MapChoice {
         if self.map_choice_overridden {
@@ -382,6 +394,10 @@ impl SplashMenu {
     pub fn seed_map_choice(&mut self, choice: MapChoice, overridden: bool) {
         self.map_choice = choice;
         self.map_choice_overridden = overridden;
+    }
+
+    pub fn seed_character_choice(&mut self, choice: CharacterChoice) {
+        self.selected_character = choice;
     }
 
     pub fn selected_item(&self) -> SplashItem {
@@ -424,6 +440,11 @@ impl SplashMenu {
                 self.map_choice_overridden = true;
                 MenuAction::None
             }
+            MenuNav::Left | MenuNav::Right if self.selected_item() == SplashItem::Character => {
+                let direction = if nav == MenuNav::Left { -1 } else { 1 };
+                self.selected_character = self.selected_character.cycle(direction);
+                MenuAction::None
+            }
             MenuNav::Confirm => self.activate(),
             MenuNav::Back => MenuAction::Quit,
             _ => MenuAction::None,
@@ -438,6 +459,7 @@ impl SplashMenu {
                 MenuAction::None
             }
             SplashItem::Map => MenuAction::StartSinglePlayer(self.selected_single_mode()),
+            SplashItem::Character => MenuAction::None,
             SplashItem::Multiplayer => MenuAction::OpenMultiplayer,
             SplashItem::Settings => {
                 self.screen = SplashScreen::Settings;
@@ -611,6 +633,8 @@ mod tests {
         menu.handle(MenuNav::Down, &mut settings);
         assert_eq!(menu.selected_item(), SplashItem::Map);
         menu.handle(MenuNav::Down, &mut settings);
+        assert_eq!(menu.selected_item(), SplashItem::Character);
+        menu.handle(MenuNav::Down, &mut settings);
         assert_eq!(menu.selected_item(), SplashItem::Multiplayer);
     }
 
@@ -634,6 +658,22 @@ mod tests {
         menu.seed_map_choice(MapChoice::from_id(" chongqing_cbd "), true);
         assert_eq!(menu.selected_map(), MapChoice::Chongqing);
         assert_eq!(MapChoice::from_id("hk_downtown"), MapChoice::HongKong);
+    }
+
+    #[test]
+    fn startup_character_row_cycles_and_seeds_ronan() {
+        let mut menu = SplashMenu::new();
+        let mut settings = SettingsValues::default();
+        assert_eq!(menu.selected_character(), CharacterChoice::Sul);
+
+        menu.handle(MenuNav::Down, &mut settings);
+        menu.handle(MenuNav::Down, &mut settings);
+        assert_eq!(menu.selected_item(), SplashItem::Character);
+        menu.handle(MenuNav::Left, &mut settings);
+        assert_eq!(menu.selected_character(), CharacterChoice::Ronan);
+
+        menu.seed_character_choice(CharacterChoice::Ronan);
+        assert_eq!(menu.selected_character().display_name(), "Ronan");
     }
 
     #[test]
@@ -716,6 +756,7 @@ mod tests {
 
         menu.handle(MenuNav::Down, &mut settings);
         menu.handle(MenuNav::Down, &mut settings);
+        menu.handle(MenuNav::Down, &mut settings);
         let action = menu.handle(MenuNav::Confirm, &mut settings);
         assert_eq!(action, MenuAction::OpenMultiplayer);
     }
@@ -736,12 +777,18 @@ mod tests {
 
         assert_eq!(
             menu.handle(MenuNav::Digit(3), &mut settings),
+            MenuAction::None
+        );
+        assert_eq!(menu.selected_item(), SplashItem::Character);
+
+        assert_eq!(
+            menu.handle(MenuNav::Digit(4), &mut settings),
             MenuAction::OpenMultiplayer
         );
         assert_eq!(menu.selected_item(), SplashItem::Multiplayer);
 
         assert_eq!(
-            menu.handle(MenuNav::Digit(4), &mut settings),
+            menu.handle(MenuNav::Digit(5), &mut settings),
             MenuAction::OpenSettings
         );
         assert_eq!(menu.screen(), SplashScreen::Settings);
@@ -757,6 +804,7 @@ mod tests {
         let mut menu = SplashMenu::new();
         let mut settings = SettingsValues::default();
 
+        menu.handle(MenuNav::Down, &mut settings);
         menu.handle(MenuNav::Down, &mut settings);
         menu.handle(MenuNav::Down, &mut settings);
         menu.handle(MenuNav::Down, &mut settings);
@@ -780,6 +828,7 @@ mod tests {
         let mut menu = SplashMenu::new();
         let mut settings = SettingsValues::default();
 
+        menu.handle(MenuNav::Down, &mut settings);
         menu.handle(MenuNav::Down, &mut settings);
         menu.handle(MenuNav::Down, &mut settings);
         menu.handle(MenuNav::Down, &mut settings);
