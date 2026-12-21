@@ -90,6 +90,147 @@ fn rebase_cq_street_document(document: &mut cq_street_contract::StreetDocument) 
     }
 }
 
+/// How the host bent the compiled document onto the authored square.
+///
+/// The square and the monument are the hero area and are authored at
+/// [`geography_cq::PLAZA_DECK_ASL_M`]; the OSM-derived street nodes around them
+/// read up to 19 m higher, which left the square as a bowl. The document is
+/// re-graded in place before any consumer reads it: inside the core band every
+/// ground station sits exactly at the plaza walking height, and the correction
+/// ramps back to the OSM grade at the radius.
+#[derive(Clone, Debug, Default)]
+pub struct PlazaDatumReport {
+    /// Band around the rim held exactly at the plaza level (m).
+    pub core_m: f32,
+    /// Distance past the rim where the document is back at its OSM grade (m).
+    pub radius_m: f32,
+    /// Section points whose elevation moved more than 1 mm.
+    pub points: usize,
+    /// Largest single-point correction (m).
+    pub max_correction_m: f32,
+    /// Section that owns the largest correction.
+    pub max_section: Option<String>,
+    /// Sections whose post-bend gradient exceeds 25 %: the OSM grade cannot be
+    /// bent into the square without a cut this steep, so the residual is named
+    /// here instead of being hidden.
+    pub steep: Vec<(String, f32)>,
+    /// Sections where the 12 m cut cap bit: `(id, requested, applied)`. These
+    /// keep part of their OSM grade, and the residual is stated rather than
+    /// silently flattened.
+    pub clamped: Vec<(String, f32, f32)>,
+}
+
+/// Largest cut the host will make at one station (m).
+///
+/// Chongqing has stair streets that climb 20-40 m within a hundred metres of
+/// the square; cutting one of those to plaza level would flatten a real street
+/// into a wall of retained earth, so the correction stops here and the section
+/// is reported as remaining off the datum.
+pub const PLAZA_DATUM_CUT_M: f32 = 12.0;
+
+static PLAZA_DATUM: OnceLock<PlazaDatumReport> = OnceLock::new();
+
+/// The plaza reconciliation the running document was built with.
+pub fn plaza_datum_report() -> Option<&'static PlazaDatumReport> {
+    PLAZA_DATUM.get()
+}
+
+/// Bends every ground-level station onto the authored plaza datum.
+///
+/// A point `d` metres outside the rim is moved by `(target - y) * w(d)`, so a
+/// point inside the core band lands exactly on the plaza level, a point at the
+/// radius keeps its OSM elevation, and two sections that share a node get the
+/// same correction because the weight and the target depend only on position.
+/// Decks (layer != 0) are untouched: they are carried by their own structure,
+/// and their piers are built to whatever the field became.
+fn reconcile_cq_plaza_datum(document: &mut cq_street_contract::StreetDocument) -> PlazaDatumReport {
+    let target = geography_cq::plaza_walk_y();
+    let mut report = PlazaDatumReport {
+        core_m: geography_cq::PLAZA_DATUM_CORE_M,
+        radius_m: geography_cq::PLAZA_RECONCILE_R_M,
+        ..PlazaDatumReport::default()
+    };
+    for section in &mut document.sections {
+        if section.layer != 0 || section.xyz_m.len() < 2 {
+            continue;
+        }
+        let mut touched = false;
+        let mut clamped: Option<(f32, f32)> = None;
+        for point in &mut section.xyz_m {
+            let distance = geography_cq::plaza_outside_m(point[0], point[2]);
+            let weight = geography_cq::plaza_datum_weight(distance);
+            if weight <= 0.0 {
+                continue;
+            }
+            let requested = (target - point[1]) * weight;
+            if requested.abs() <= 1e-3 {
+                continue;
+            }
+            // The square itself must be flat: a station inside its footprint is
+            // always put exactly on the plate, because a road tilting across the
+            // hero area is the defect being fixed.  The cut cap only protects
+            // the streets outside, where a deep cut would flatten a real slope.
+            let delta = if distance <= 0.0 {
+                requested
+            } else {
+                requested.clamp(-PLAZA_DATUM_CUT_M, PLAZA_DATUM_CUT_M)
+            };
+            if (requested - delta).abs() > 0.01 {
+                clamped = Some((requested, delta));
+            }
+            point[1] += delta;
+            touched = true;
+            report.points += 1;
+            if delta.abs() > report.max_correction_m {
+                report.max_correction_m = delta.abs();
+                report.max_section = Some(section.id.clone());
+            }
+        }
+        if let Some((requested, applied)) = clamped {
+            report
+                .clamped
+                .push((section.id.clone(), requested, requested - applied));
+        }
+        if !touched {
+            continue;
+        }
+        let mut gradient: f32 = 0.0;
+        for pair in section.xyz_m.windows(2) {
+            let run = ((pair[1][0] - pair[0][0]).powi(2) + (pair[1][2] - pair[0][2]).powi(2)).sqrt();
+            if run > 0.5 {
+                gradient = gradient.max((pair[1][1] - pair[0][1]).abs() / run);
+            }
+        }
+        if gradient > 0.25 {
+            report.steep.push((section.id.clone(), gradient));
+        }
+    }
+    println!(
+        "[cq-streets] plaza datum core={:.1} m radius={:.1} m target={:.2} m cut_cap={:.1} m points={} max_correction={:.2} m at {} clamped_sections={} steep_sections={}",
+        report.core_m,
+        report.radius_m,
+        target,
+        PLAZA_DATUM_CUT_M,
+        report.points,
+        report.max_correction_m,
+        report.max_section.as_deref().unwrap_or("-"),
+        report.clamped.len(),
+        report.steep.len()
+    );
+    for (id, requested, residual) in &report.clamped {
+        println!(
+            "[cq-streets] plaza datum cap: {id} needs {requested:.1} m, applied 12.0 m, residual {residual:.1} m of OSM grade"
+        );
+    }
+    for (id, gradient) in &report.steep {
+        println!(
+            "[cq-streets] plaza datum residual: {id} needs a {:.0}% ramp to meet the square from its OSM grade",
+            gradient * 100.0
+        );
+    }
+    report
+}
+
 /// The compiled document carries no shop frontages yet (V leaves them to S).
 ///
 /// The gold route needs a real frontage to open, so the host authors a small,
@@ -186,6 +327,8 @@ pub fn cq_street_document() -> Option<&'static cq_street_contract::StreetDocumen
                 }
             };
             rebase_cq_street_document(&mut document);
+            let datum = reconcile_cq_plaza_datum(&mut document);
+            let _ = PLAZA_DATUM.set(datum);
             append_authored_cq_frontages(&mut document);
             println!(
                 "[cq-streets] document {} sections={} junctions={} names={} frontages={} envelopes={} crossings={} data_gaps={}",
@@ -3366,9 +3509,27 @@ mod tests {
         let zourong = document
             .section("s:w589450449:0")
             .expect("Zourong gold-route section");
+        // Rebased from ASL to the slice frame once (267.72 - 168 = 99.72), then
+        // bent onto the authored square: the end inside the footprint sits on
+        // the plate, and the north-east end keeps its OSM grade minus the 12 m
+        // cut cap the host applies outside the core band.
+        let entry = zourong.xyz_m.last().expect("Zourong has geometry");
         assert!(
-            (zourong.xyz_m[0][1] - (267.72 - geography_cq::CQ_RIVER_DATUM_M)).abs() < 0.01,
-            "the document must be rebased from ASL to the slice frame exactly once"
+            (entry[1] - geography_cq::plaza_walk_y()).abs() < 0.05,
+            "the Zourong end inside the square must sit at plaza level, not {:.2} m",
+            entry[1]
+        );
+        let rebased = 267.72 - geography_cq::CQ_RIVER_DATUM_M;
+        assert!(
+            (zourong.xyz_m[0][1] - (rebased - PLAZA_DATUM_CUT_M)).abs() < 0.15,
+            "the north-east end must keep its rebased OSM grade minus the cut cap: {:.2}",
+            zourong.xyz_m[0][1]
+        );
+        let datum = plaza_datum_report().expect("the plaza reconciliation ran");
+        assert_eq!(datum.radius_m, geography_cq::PLAZA_RECONCILE_R_M);
+        assert!(
+            datum.max_correction_m > 1.0,
+            "the OSM grade around the square really is metres off"
         );
         let network = cq_roads::build_network(document, &cq_roads::RoadTuning::default())
             .expect("the packaged document must build a road network");
@@ -3394,6 +3555,54 @@ mod tests {
         assert!(network.stats.deck_piers > 0);
         assert!(network.stats.deck_structure_tris > 0);
         assert!(!network.structure.indices.is_empty());
+    }
+
+    /// The authored square is the datum: every ground station at its perimeter
+    /// (and through the core band) has to sit at the plaza walking height, or
+    /// the hero area reads as a bowl again.
+    #[test]
+    fn plaza_perimeter_matches_the_adjacent_section_edges() {
+        let document = cq_street_document().expect("packaged streets_v012.json");
+        let target = geography_cq::plaza_walk_y();
+        assert!(
+            (target
+                - (geography_cq::PLAZA_DECK_ASL_M - geography_cq::CQ_RIVER_DATUM_M
+                    + geography_cq::PLAZA_PAVEMENT_LIFT_M))
+                .abs()
+                < 1e-3,
+            "the plaza walking height must stay the authored 249 m deck"
+        );
+        let mut checked = 0;
+        let mut worst = 0.0_f32;
+        for section in &document.sections {
+            if section.layer != 0 {
+                continue;
+            }
+            for point in &section.xyz_m {
+                let distance = geography_cq::plaza_outside_m(point[0], point[2]);
+                if distance > 20.0 {
+                    continue;
+                }
+                checked += 1;
+                let off = (point[1] - target).abs();
+                worst = worst.max(off);
+                assert!(
+                    off <= 0.05,
+                    "{} point ({:.1}, {:.1}) is {distance:.1} m from the plaza edge but {off:.3} m off its level",
+                    section.id,
+                    point[0],
+                    point[2]
+                );
+            }
+        }
+        assert!(
+            checked >= 12,
+            "only {checked} ground stations sit at the plaza perimeter; the reconciliation did not run"
+        );
+        assert!(
+            worst <= 0.05,
+            "worst perimeter offset {worst:.3} m exceeds 5 cm"
+        );
     }
 
     /// The committed Overpass answer has ways only, so the bake must say so:

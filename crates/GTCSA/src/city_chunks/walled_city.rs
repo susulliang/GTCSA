@@ -2161,8 +2161,8 @@ mod tests {
         // the workspace toolchain.  A CPU that contracts a multiply-add would
         // move these values again, which is why the pin is per profile rather
         // than one number for every host.
-        const PINNED_DEBUG: u64 = 0x9479_97be_24a7_f3cf;
-        const PINNED_RELEASE: u64 = 0xf958_5513_a0f2_7705;
+        const PINNED_DEBUG: u64 = 0x92c1_4f1e_785a_c20f;
+        const PINNED_RELEASE: u64 = 0x1016_cf77_c978_b1c5;
         let pinned = if cfg!(debug_assertions) {
             PINNED_DEBUG
         } else {

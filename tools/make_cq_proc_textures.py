@@ -921,23 +921,25 @@ def glass_curtain(
 
 
 def podium_facets() -> None:
-    """Colourful faceted retail podium: diamond glazing in a dark metal frame.
+    """Faceted retail podium: smoked diamond glazing in a dark metal frame.
 
-    One tile is a harlequin field of triangular facets in the 时代广场 podium
-    palette (amber, green, blue, orange, magenta, cream). Every facet is split
-    along its diagonal into two shades, so a flat band still reads as folded
-    glass.
+    One tile is a field of triangular facets split along the diagonal into two
+    shades, so a flat band still reads as folded glass.  The palette stays
+    inside one glazing family (graphite, smoked teal, bronze reflection, muted
+    amber, one pale signage panel): the earlier six-hue harlequin read as a
+    debug palette at gameplay distance, because a 4.2 m band tiles around a
+    whole podium.
     """
     size = SIZE
     seed = SEED + 111
     rng = random.Random(seed)
     palette = [
-        (206, 172, 62),
-        (92, 158, 84),
-        (58, 120, 186),
-        (198, 96, 52),
-        (150, 74, 132),
-        (214, 208, 190),
+        (40, 46, 50),
+        (34, 56, 58),
+        (92, 74, 46),
+        (140, 104, 44),
+        (66, 74, 80),
+        (176, 166, 146),
     ]
     cols, rows = 4, 6
     cw = size // cols

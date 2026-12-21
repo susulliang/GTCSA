@@ -573,6 +573,51 @@ fn plaza_rect() -> (f32, f32, f32, f32) {
     )
 }
 
+// ---------------------------------------------------------------------------
+// Plaza datum
+// ---------------------------------------------------------------------------
+
+/// How far past its rim the authored square owns the street grade (m).
+///
+/// Inside this band a ground section sits exactly at [`plaza_walk_y`], so the
+/// square and the streets that meet it share one level and the roads cannot
+/// tilt across the plate.  Beyond it the compiled document ramps back to its
+/// OSM elevations, reaching them at [`PLAZA_RECONCILE_R_M`].
+pub const PLAZA_DATUM_CORE_M: f32 = 25.0;
+/// Radius from the plaza rim where the street document is back at its OSM
+/// grade (m).
+pub const PLAZA_RECONCILE_R_M: f32 = 200.0;
+
+/// Walking height of the authored square (metres, river datum).
+pub fn plaza_walk_y() -> f32 {
+    PLAZA_DECK_Y + PLAZA_PAVEMENT_LIFT_M
+}
+
+/// Plaza footprint in slice metres: `(x0, x1, z0, z1)`.
+pub fn plaza_rect_m() -> (f32, f32, f32, f32) {
+    plaza_rect()
+}
+
+/// Signed distance from the plaza footprint, negative inside (m).
+pub fn plaza_outside_m(x: f32, z: f32) -> f32 {
+    let (x0, x1, z0, z1) = plaza_rect();
+    rect_distance(x, z, x0, x1, z0, z1)
+}
+
+/// Weight the plaza datum has on a point `distance` metres outside its rim.
+///
+/// `1` from the rim through [`PLAZA_DATUM_CORE_M`], then a smooth ramp to `0`
+/// at [`PLAZA_RECONCILE_R_M`]; points inside the footprint always keep `1`.
+pub fn plaza_datum_weight(distance: f32) -> f32 {
+    if distance <= PLAZA_DATUM_CORE_M {
+        1.0
+    } else if distance >= PLAZA_RECONCILE_R_M {
+        0.0
+    } else {
+        smoothstep(1.0 - (distance - PLAZA_DATUM_CORE_M) / (PLAZA_RECONCILE_R_M - PLAZA_DATUM_CORE_M))
+    }
+}
+
 fn smoothstep(t: f32) -> f32 {
     let t = t.clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
@@ -5900,9 +5945,17 @@ mod tests {
             "plaza ground {ground} is not the verified deck {PLAZA_DECK_Y}"
         );
         let deck_y = PLAZA_DECK_Y + PLAZA_PAVEMENT_LIFT_M;
+        // The streets around the square now sit at the same level, so the deck
+        // is measured inside its own footprint instead of by height alone.
+        let (px0, px1, pz0, pz1) = plaza_rect();
         let (mut min, mut max) = (Vec2::splat(f32::INFINITY), Vec2::splat(f32::NEG_INFINITY));
         for vertex in &ground_mesh().verts {
-            if (vertex.pos[1] - deck_y).abs() < 1e-4 {
+            if (vertex.pos[1] - deck_y).abs() < 1e-4
+                && vertex.pos[0] >= px0 - 0.1
+                && vertex.pos[0] <= px1 + 0.1
+                && vertex.pos[2] >= pz0 - 0.1
+                && vertex.pos[2] <= pz1 + 0.1
+            {
                 let xz = Vec2::new(vertex.pos[0], vertex.pos[2]);
                 min = min.min(xz);
                 max = max.max(xz);

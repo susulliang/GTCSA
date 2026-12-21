@@ -599,12 +599,12 @@
       "note": "generated from fixed seeds; no external imagery",
       "files": {
         "albedo.jpg": {
-          "bytes": 83653,
-          "sha256": "84a2ccb0564001e437d52e58961ed4a66da352f1bee5fdfb58db3da8a8ed4999"
+          "bytes": 75874,
+          "sha256": "00e8d54b1e411780517c55d376f284245151a4c3c76fcdb2db710ceb2458cdc1"
         },
         "albedo_low.jpg": {
-          "bytes": 7117,
-          "sha256": "cf58b73a96491d7e453f49f9055b6fbb8ac65691b30c299adc95311b1b15c5c1"
+          "bytes": 5852,
+          "sha256": "2bc61d4f5a154a7885e7efba0e54f0f8c461f80a000d00454223519195cf79f4"
         },
         "normal.jpg": {
           "bytes": 111258,
