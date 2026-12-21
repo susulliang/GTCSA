@@ -9,21 +9,11 @@
 //! * **香樟 / camphor** — 8.3 m rounded evergreen crown on five low limbs;
 //! * **银杏 / ginkgo** — 7.6 m narrow street tree, three upright limbs.
 //!
-//! Each crown is clustered low-poly geometry (overlapping ellipsoid blobs with a
-//! deterministic per-vertex wobble), not a single sphere, so the silhouette has
-//! the layered broadleaf mass the 2026-12-20 reference shows. Trunks flare at
-//! grade and fork into tapered limbs and twigs; the branch structure stays
-//! visible below the crown.
-//!
-//! The square also gains square stone tree planters, cast-iron grates, a
-//! perimeter planter strip with clipped shrubs, and street trees in every third
-//! strip. Placement rows are the same coordinates `geography_cq::plaza_props`
-//! used, with the same Apple Store / monument clearances, so this is a mesh and
-//! material replacement rather than a re-layout.
-//!
-//! Only one call connects this module to `geography_cq`:
-//! `plaza_foliage(deck)` is appended at the end of `plaza_props`. The parallel
-//! street-prop pass can keep editing its own block of that file.
+//! Tapered limbs support an inner canopy, alpha-tested leaf clusters and
+//! two-sided branch sprays. Each species retains its own shape and tint.
+//! The original outer rows are supplemented by paired pedestrian approaches.
+//! Planters and grates follow the tree centres. The raised monument beds
+//! leave four clear passages aligned to the stair openings.
 //!
 //! Destruction: stone planters use the `cq_planter_stone` family and grates
 //! `cq_apple_metal`; both resolve through
@@ -93,8 +83,8 @@ impl Species {
 
     fn canopy_tint(self) -> Vec3 {
         match self {
-            Species::Plane => Vec3::new(1.04, 1.15, 0.92),
-            Species::Camphor => Vec3::new(0.88, 1.04, 0.80),
+            Species::Plane => Vec3::new(1.02, 0.89, 0.95),
+            Species::Camphor => Vec3::new(0.92, 0.81, 0.88),
             // The street row reads a little warmer, like the reference's late
             // summer ginkgo edge.
             Species::Ginkgo => Vec3::new(1.10, 1.02, 0.74),
@@ -124,9 +114,106 @@ pub fn plaza_deck() -> f32 {
 
 /// Every tree in the pass: the existing square rows plus the street strips.
 pub fn tree_placements() -> Vec<TreePlacement> {
-    let mut out = legacy_rows();
+    let mut out = avenue_rows();
     out.extend(strip_trees(&perimeter_strips()));
     out
+}
+
+/// Extend the outer rows along the pedestrian approaches. Keep the two
+/// crossing axes, sunken court and chandelier ring clear.
+fn avenue_rows() -> Vec<TreePlacement> {
+    let mut rows = legacy_rows();
+    for side in [-1., 1.] {
+        for (dx, dz) in [
+            (10., 32.),
+            (22., 31.),
+            (32., 19.),
+            (33., 6.),
+            (33., -7.),
+            (31., -20.),
+            (17., -32.),
+            (6., -33.),
+        ] {
+            let p = Vec2::new(MONUMENT_X + side * dx, MONUMENT_Z + dz);
+            if planter_clear(p, Vec2::splat(2.5), 0.) {
+                rows.push(TreePlacement {
+                    x: p.x,
+                    z: p.y,
+                    species: if dz > 0. {
+                        Species::Plane
+                    } else {
+                        Species::Camphor
+                    },
+                });
+            }
+        }
+    }
+    rows
+}
+
+/// Three staggered planting heights, interrupted at each stair. The outer
+/// leaves use the same alpha-tested material as the camphor crowns.
+pub(super) fn flower_beds(y: f32, inner: f32, outer: f32, gap: f32) -> [PropMesh; 2] {
+    let mut shrubs = MeshBuilder::new();
+    let mut blooms = MeshBuilder::new();
+    for quarter in 0..4 {
+        for row in 0..4 {
+            let radius = inner + (outer - inner) * (row as f32 + 0.5) / 4.;
+            for i in 0..30 {
+                let seed = quarter * 120 + row * 30 + i;
+                let angle = quarter as f32 * FRAC_PI_2
+                    + gap
+                    + (FRAC_PI_2 - 2. * gap) * (i as f32 + 0.5) / 30.;
+                let r = radius + 0.18 * (hash01(seed, 1, 2) - 0.5);
+                let p = Vec3::new(
+                    MONUMENT_X + angle.cos() * r,
+                    y,
+                    MONUMENT_Z + angle.sin() * r,
+                );
+                let h =
+                    0.22 + 0.18 * hash01(seed, 2, 3) + if row == 1 || row == 2 { 0.25 } else { 0. };
+                shrubs.blob(
+                    p + Vec3::Y * h * 0.35,
+                    Vec3::new(0.62, h, 0.62),
+                    4,
+                    7,
+                    0.26,
+                    seed,
+                );
+                if row == 0 || row == 3 {
+                    for j in 0..6 {
+                        let offset =
+                            Vec3::new(hash01(seed, j, 8) - 0.5, 0., hash01(seed, j, 9) - 0.5)
+                                * 0.63;
+                        let centre = p + offset + Vec3::Y * (h * 1.27 + hash01(seed, j, 7) * 0.14);
+                        let tilt = Vec3::new(offset.x * 2., 1., offset.z * 2.).normalize();
+                        let radius = 0.045 + 0.035 * hash01(seed, j, 12);
+                        blooms.flower(centre, tilt, radius, TAU * hash01(seed, j, 13));
+                    }
+                }
+            }
+        }
+    }
+    shrubs.finish(1.35);
+    blooms.finish(0.44);
+    [
+        prop(
+            shrubs.into_mesh(),
+            "cq_tree_foliage",
+            0.84,
+            0.,
+            Vec3::new(1.12, 0.90, 0.84),
+            true,
+        ),
+        prop(
+            blooms.into_mesh(),
+            "cq_petals",
+            0.78,
+            0.,
+            Vec3::splat(1.18),
+            false,
+        ),
+    ]
 }
 
 /// The two long rows and the east row of the existing square layout.
@@ -284,6 +371,7 @@ fn overlaps(centre: Vec2, ex: f32, ez: f32, min: Vec2, max: Vec2, margin: f32) -
 /// The caller appends this to `plaza_props`, so the return type is the existing
 /// [`PropMesh`] list and the rest of the map build is untouched.
 pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
+    let mut sprays = MeshBuilder::new();
     let mut plane_bark = MeshBuilder::new();
     let mut plane_canopy = MeshBuilder::new();
     let mut camphor_bark = MeshBuilder::new();
@@ -300,7 +388,7 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
     let mut grates = MeshBuilder::new();
     let mut hedges = MeshBuilder::new();
 
-    for (index, tree) in legacy_rows().into_iter().enumerate() {
+    for (index, tree) in avenue_rows().into_iter().enumerate() {
         let seed = 0x5EED_0000 ^ (index as u32).wrapping_mul(2_654_435_761);
         let bark = bark_for(
             tree.species,
@@ -314,7 +402,16 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
             &mut camphor_canopy,
             &mut ginkgo_canopy,
         );
-        grow_tree(bark, canopy, tree.x, tree.z, deck, tree.species, seed);
+        grow_tree(
+            bark,
+            canopy,
+            &mut sprays,
+            tree.x,
+            tree.z,
+            deck,
+            tree.species,
+            seed,
+        );
         grow_inner_canopy(
             inner_for(
                 tree.species,
@@ -417,6 +514,7 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
             grow_tree(
                 &mut ginkgo_bark,
                 &mut ginkgo_canopy,
+                &mut sprays,
                 strip.centre.x,
                 strip.centre.y,
                 deck,
@@ -460,7 +558,17 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
         mesh.finish(tile);
     }
 
+    // Preserve the explicit cutout UVs on the branch cards.
+    fix_winding(&mut sprays.mesh);
     let props = vec![
+        prop(
+            sprays.into_mesh(),
+            "cq_leaf_spray",
+            0.78,
+            0.,
+            Vec3::new(0.96, 0.86, 0.98),
+            false,
+        ),
         prop(
             plane_bark.into_mesh(),
             "cq_tree_bark",
@@ -848,6 +956,7 @@ static GINKGO: SpeciesShape = SpeciesShape {
 fn grow_tree(
     bark: &mut MeshBuilder,
     canopy: &mut MeshBuilder,
+    sprays: &mut MeshBuilder,
     x: f32,
     z: f32,
     deck: f32,
@@ -945,7 +1054,7 @@ fn grow_tree(
     for (tier_index, tier) in shape.tiers.iter().enumerate() {
         let y = deck + tier.y;
         let centre = Vec3::new(x, y, z);
-        let s = 0.96 + 0.10 * hash01(seed, tier_index as u32, 31);
+        let s = 1.04 + 0.16 * hash01(seed, tier_index as u32, 31);
         if tier.centre {
             canopy.blob(
                 centre,
@@ -960,15 +1069,30 @@ fn grow_tree(
             let a = TAU * k as f32 / tier.count as f32
                 + 0.40
                 + hash01(seed, tier_index as u32, k as u32) * 0.70;
-            let r = tier.ring * (0.82 + 0.36 * hash01(seed, k as u32, tier_index as u32 + 41));
-            let dy = (hash01(seed, k as u32, tier_index as u32 + 53) - 0.5) * 0.38;
-            let s2 = 0.82 + 0.32 * hash01(seed, k as u32, tier_index as u32 + 61);
+            let r = tier.ring * (0.96 + 0.44 * hash01(seed, k as u32, tier_index as u32 + 41));
+            let dy = (hash01(seed, k as u32, tier_index as u32 + 53) - 0.5) * 0.88;
+            let s2 = 0.84 + 0.49 * hash01(seed, k as u32, tier_index as u32 + 61);
+            let centre = Vec3::new(x + a.cos() * r, y + dy, z + a.sin() * r);
+            // Vary the tilt and depth so the crown edge stays irregular
+            // when viewed both from the plaza and through the branches.
+            for spray in 0..3 {
+                let angle = a + (spray as f32 - 1.) * 1.14;
+                let dir = Vec3::new(angle.cos(), 0., angle.sin());
+                let u = hash01(seed, spray + 3 * tier_index as u32, k as u32 + 111);
+                let p = centre
+                    + Vec3::new(dir.x * tier.rx, (u - 0.44) * tier.ry, dir.z * tier.rz) * s2 * 0.82;
+                let roll = (u - 0.5) * 0.94;
+                let side = (Vec3::Y.cross(dir) + Vec3::Y * roll) * tier.rx * 0.68;
+                let lift =
+                    (Vec3::Y - dir * (u - 0.55) - Vec3::Y.cross(dir) * roll) * tier.ry * 0.85;
+                sprays.spray(p, side, lift);
+            }
             canopy.blob(
-                Vec3::new(x + a.cos() * r, y + dy, z + a.sin() * r),
-                Vec3::new(tier.rx * s2, tier.ry * s2, tier.rz * s2),
+                centre,
+                Vec3::new(tier.rx, tier.ry, tier.rz) * s2 * 0.75,
                 shape.blob_rings,
                 shape.blob_segments,
-                0.16,
+                0.32,
                 seed ^ (tier_index as u32 * 131) ^ (k as u32 * 17),
             );
         }
@@ -1177,7 +1301,9 @@ impl MeshBuilder {
 
     fn finish(&mut self, tile: f32) {
         fix_winding(&mut self.mesh);
-        project_uvs(&mut self.mesh, tile);
+        for v in &mut self.mesh.verts {
+            v.uv = (Vec2::from(v.uv) / tile).to_array();
+        }
     }
 
     fn vertex(&mut self, pos: Vec3, normal: Vec3) -> u32 {
@@ -1191,11 +1317,54 @@ impl MeshBuilder {
         index
     }
 
+    // Five overlapping petals curve up from the centre. Both faces remain
+    // visible at eye height using twenty triangles per bloom.
+    fn flower(&mut self, p: Vec3, axis: Vec3, radius: f32, phase: f32) {
+        let x = axis.cross(Vec3::Z).normalize();
+        let z = axis.cross(x);
+        for i in 0..5 {
+            let angle = phase + TAU * i as f32 / 5.;
+            let ray = x * angle.cos() + z * angle.sin();
+            let width = axis.cross(ray) * radius * 0.45;
+            let shoulder = p + (ray * 0.60 + axis * 0.21) * radius;
+            let tip = p + (ray + axis * 0.53) * radius;
+            let n = (axis - ray * 0.53).normalize();
+            for normal in [n, -n] {
+                self.quad([p, shoulder - width, tip, shoulder + width], normal);
+            }
+        }
+    }
+
+    fn spray(&mut self, p: Vec3, side: Vec3, lift: Vec3) {
+        let outward = side.cross(lift).normalize();
+        for n in [outward, -outward] {
+            let first = self.mesh.verts.len();
+            self.quad(
+                [
+                    p - side - lift,
+                    p + side - lift,
+                    p + side + lift,
+                    p - side + lift,
+                ],
+                n,
+            );
+            for (v, uv) in
+                self.mesh.verts[first..]
+                    .iter_mut()
+                    .zip([[0., 1.], [1., 1.], [1., 0.], [0., 0.]])
+            {
+                v.uv = uv;
+                v.tangent = side.normalize().extend(-n.dot(outward).signum()).to_array();
+            }
+        }
+    }
+
     fn quad(&mut self, points: [Vec3; 4], normal: Vec3) {
         let base = self.vertex(points[0], normal);
         self.vertex(points[1], normal);
         self.vertex(points[2], normal);
         self.vertex(points[3], normal);
+        project_face(&mut self.mesh.verts[base as usize..]);
         self.mesh
             .indices
             .extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
@@ -1206,6 +1375,7 @@ impl MeshBuilder {
         self.vertex(points[1], normals[1]);
         self.vertex(points[2], normals[2]);
         self.vertex(points[3], normals[3]);
+        project_face(&mut self.mesh.verts[base as usize..]);
         self.mesh
             .indices
             .extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
@@ -1215,6 +1385,7 @@ impl MeshBuilder {
         let base = self.vertex(points[0], normals[0]);
         self.vertex(points[1], normals[1]);
         self.vertex(points[2], normals[2]);
+        project_face(&mut self.mesh.verts[base as usize..]);
         self.mesh
             .indices
             .extend_from_slice(&[base, base + 1, base + 2]);
@@ -1393,18 +1564,29 @@ fn fix_winding(mesh: &mut CpuMesh) {
     }
 }
 
-fn project_uvs(mesh: &mut CpuMesh, tile_m: f32) {
-    let tile = tile_m.max(0.25);
-    for vertex in &mut mesh.verts {
-        let n = Vec3::from(vertex.normal);
+/// Use one projection per primitive. Projecting each smooth vertex through
+/// a different plane interpolates hundreds of metres across one leaf cluster,
+/// forcing the shader to sample the last, nearly solid mip.
+fn project_face(face: &mut [Vertex]) {
+    let axis = face
+        .iter()
+        .map(|v| Vec3::from(v.normal))
+        .sum::<Vec3>()
+        .normalize_or_zero();
+    let u = if axis.y.abs() > 0.7 {
+        Vec3::X
+    } else {
+        Vec3::Y.cross(axis).normalize_or_zero()
+    };
+    let v = axis.cross(u).normalize_or_zero();
+    for vertex in face {
         let p = Vec3::from(vertex.pos);
-        let (u, v) = if n.y.abs() > 0.7 {
-            (p.x, p.z)
-        } else {
-            let t = Vec3::new(n.z, 0.0, -n.x).normalize_or_zero();
-            (t.x * p.x + t.z * p.z, p.y)
-        };
-        vertex.uv = [u / tile, v / tile];
+        let n = Vec3::from(vertex.normal);
+        vertex.uv = [p.dot(u), p.dot(v)];
+        let tangent = (u - n * n.dot(u))
+            .try_normalize()
+            .unwrap_or_else(|| n.any_orthonormal_vector());
+        vertex.tangent = tangent.extend(1.).to_array();
     }
 }
 
@@ -1505,6 +1687,7 @@ mod tests {
             .filter(|prop| {
                 prop.texture == Some("cq_tree_foliage")
                     || prop.texture == Some("cq_tree_foliage_broad")
+                    || prop.texture == Some("cq_leaf_spray")
             })
             .map(|prop| tri_count(&prop.mesh))
             .sum();

@@ -47,20 +47,20 @@
       "note": "generated from fixed seeds; no external imagery",
       "files": {
         "albedo.jpg": {
-          "bytes": 21401,
-          "sha256": "11ccc582b72aca4a37cd6a01e0787dc04d244913e70b093e1ce936919b9d3423"
+          "bytes": 16962,
+          "sha256": "6cbcbf781060d1be6ff2c1f1678223c8bbacfcad4ab00b76fd6ed824894b7e5a"
         },
         "albedo_low.jpg": {
-          "bytes": 3868,
-          "sha256": "6358ebc92215e0500f57653fc543d585ea81eabb82d3ed8fd92e82f8014e71c7"
+          "bytes": 3681,
+          "sha256": "d73c18e70becf16206abc6587f5ce8bbb362347fff8bbc9bbc40e2e4eeaa435d"
         },
         "normal.jpg": {
-          "bytes": 53841,
-          "sha256": "ec0d050ad9b05601cec9acf426841c38d1e10f28828da98c5428a329691dd21a"
+          "bytes": 16125,
+          "sha256": "5305e71896de6f777edf7bdbe8bfe72ff4bba5c40ffe16cc2c4158518e149caa"
         },
         "normal_low.jpg": {
-          "bytes": 10188,
-          "sha256": "3671312314ed7c9e54b1faf1578c63d081846c5845a55e75653a8ff8097694f9"
+          "bytes": 3509,
+          "sha256": "600600f477f3981f7a57b8b7130d07a780f4fcce7b2e75801020033b91f745a9"
         },
         "rough.jpg": {
           "bytes": 24128,
@@ -322,29 +322,33 @@
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "note": "generated from fixed seeds; no external imagery",
       "files": {
-        "albedo.jpg": {
-          "bytes": 24422,
-          "sha256": "1312c5d60bcc65204bae25284d32df0b4db77f04e70d90ccba85e729a86ee66f"
+        "albedo.png": {
+          "bytes": 271163,
+          "sha256": "9d3729c6b0315a30a6d731be45bb53788e2a8f709bf53e5dda3edac514aa824e"
         },
         "albedo_low.jpg": {
-          "bytes": 5999,
-          "sha256": "1eb718f5dd524a8f60f88eb68e45d6a2de1ef3c5b67b57d2bd77eb1252e1b1e4"
+          "bytes": 9730,
+          "sha256": "e77dfeae2fa54f638b55e5e0ec87cb6dbfb16ccbc3375d6c06ffd90e068570ab"
+        },
+        "albedo_low.png": {
+          "bytes": 54589,
+          "sha256": "e2994b08156858eaaf9091c655e2dfb8411c139634ff51e4c4b3d9b83af700d7"
         },
         "normal.jpg": {
-          "bytes": 61527,
-          "sha256": "c1e35f70420dac0314fc534121e45f4567da403a7dfeb6d1ac06e9fbf9ad6260"
+          "bytes": 95933,
+          "sha256": "ed7ad683e5f64a934ea9e64f5d76cec45cb1ef92ac9f798e59c47fc86b2da686"
         },
         "normal_low.jpg": {
-          "bytes": 13465,
-          "sha256": "29cf00b5b1710b43549758d2f541ffa72fe8c85ff4f58218556e0cd846d44d4e"
+          "bytes": 6116,
+          "sha256": "4eee3d37a3d5a87ce45cd3f2d2d2c99df01d1aa1244418fcb73a77182bc56398"
         },
         "rough.jpg": {
-          "bytes": 17151,
-          "sha256": "e8a30e8e39d3889970f0e7e4b913b760c4d6b32f4462f248b0fc318da805984f"
+          "bytes": 66768,
+          "sha256": "2ece456cb26b90055285dc8d9188d2fe9f9d5d279f6ef35af24cc130a26d23a6"
         },
         "rough_low.jpg": {
-          "bytes": 2683,
-          "sha256": "3778afb99cc7e48bfbac0e455efcffefe19d2d6d463d480f722fe2e1661918f7"
+          "bytes": 1763,
+          "sha256": "1fdcedcbfff6cefcaef399324aefd9d750804f7f61ae5903fa29397342c7f132"
         }
       }
     },
@@ -356,29 +360,67 @@
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "note": "generated from fixed seeds; no external imagery",
       "files": {
-        "albedo.jpg": {
-          "bytes": 24898,
-          "sha256": "16bb5d65659f2ea8a13d911fab34e449a246450e082d766dca4f95174c5900eb"
+        "albedo.png": {
+          "bytes": 258217,
+          "sha256": "882eb1f17478026a026b2b0c8966d3c63f3034b2673019cc31a1d94f01146c6c"
         },
         "albedo_low.jpg": {
-          "bytes": 6449,
-          "sha256": "ba948d820f442d0076a2d8f73c81fbfbdd976788d19c73e3bd36334456050e98"
+          "bytes": 9617,
+          "sha256": "7409f153d1db2b1e6faeb02e4493b9390e10f55f0f0611d474eccac63c751bfc"
+        },
+        "albedo_low.png": {
+          "bytes": 48189,
+          "sha256": "27bbf7ac9aad51260c414b690c9fba54a7eaaa6f9dc98e8a7d3da1392dd926f1"
         },
         "normal.jpg": {
-          "bytes": 55354,
-          "sha256": "fd270bd1dd00b831b8e76f21bc505446f24256b47cc782aee3ff6a8d74723fe7"
+          "bytes": 75428,
+          "sha256": "ff4fe822c180ea27d12f400da5c4e0bd895c07b03a858513fd1d872318bb9ab8"
         },
         "normal_low.jpg": {
-          "bytes": 12645,
-          "sha256": "cb15e2c5ffd9442e4dca712551883691b41efce57f31716dfac37c0eb7243bec"
+          "bytes": 4772,
+          "sha256": "7d9102d2a12dcdbefe3115fe1039608b5d876ebd08af3018afed1a0541d3b170"
         },
         "rough.jpg": {
-          "bytes": 17150,
-          "sha256": "1ffa0ff138f61b6fffecae2f0ce2ffb4c290017d7c618763336dc6f4e3752e73"
+          "bytes": 66808,
+          "sha256": "f75af2012e49311b6a3f8f89113a7561f5bbce4c56af74398da2dccffbd0d559"
         },
         "rough_low.jpg": {
-          "bytes": 2660,
-          "sha256": "a624b25d4bf47a50a2eb8aeed1f6242042310bab70ae6df3987d33e9bafb8eb2"
+          "bytes": 1774,
+          "sha256": "83de71f6d42e0b95f5a8fc6ba6a8fee0b111fed9ca2af68ea63bf2c901fb6cb4"
+        }
+      }
+    },
+    {
+      "id": "cq_petals",
+      "source": "procedural",
+      "generator": "tools/make_cq_proc_textures.py",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "note": "generated from fixed seeds; no external imagery",
+      "files": {
+        "albedo.jpg": {
+          "bytes": 5478,
+          "sha256": "f890e814a2df2d4b728c73e7b3ac8eaec7064a5724b4cba51e4866fa22211eb2"
+        },
+        "albedo_low.jpg": {
+          "bytes": 2241,
+          "sha256": "1f97d9423c551944758a429e2c4f02fe96ff741e49fff0032803eddf75b332a6"
+        },
+        "normal.jpg": {
+          "bytes": 3260,
+          "sha256": "c1182c32decf284ffd1c7f9889eef78a1c2812d3c8d3eacc30ca4391b7d954a1"
+        },
+        "normal_low.jpg": {
+          "bytes": 1490,
+          "sha256": "cfd8368989f9ed70ac6f926223e87975f4db2ee10d88deac3620d19817dfb769"
+        },
+        "rough.jpg": {
+          "bytes": 1655,
+          "sha256": "a5cfd9d4d4ac144e2cb20a0cc048ce2b78a8319874879821b4f858ba21d6aece"
+        },
+        "rough_low.jpg": {
+          "bytes": 887,
+          "sha256": "9643c8efedca1f92bef64fdd7368547da5e2bd7beaedb6224aa584cba1afbc46"
         }
       }
     },

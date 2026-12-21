@@ -1873,8 +1873,8 @@ fn yaw_box(
 
 /// One clock face: enamel dial, gold ring, minute track, hour + minute hands.
 ///
-/// The reference has four faces, one per cardinal elevation, so `ang` is 0,
-/// PI/2, PI and 3PI/2 while `apothem` is the clock-stage face distance.
+/// The four faces are spaced a quarter turn apart, starting above the
+/// inscription. The apothem is the clock-stage face distance.
 /// `dial_r` is the enamel dial radius; the bezel, ticks and hands are laid out
 /// proportionally, so the face scales with the band height instead of
 /// overflowing a slimmer clock stage.
@@ -2040,8 +2040,10 @@ fn oct_ribbed_ring(
         let n = Vec3::new(mid.cos(), 0.0, mid.sin());
         let t = Vec3::new(-mid.sin(), 0.0, mid.cos());
         let centre = Vec3::new(cx, 0.0, cz) + n * apothem;
-        // `d` pushes a point into the wall, away from the outward normal.
-        let at = |u: f32, y: f32, d: f32| centre + t * u + Vec3::Y * y - n * d;
+        // Splay the jambs so their faces stay visible head-on. This avoids
+        // subpixel slivers of dark stone along the slot at street level.
+        let at =
+            |u: f32, y: f32, d: f32| centre + t * (u - u.signum() * d * 0.35) + Vec3::Y * y - n * d;
         for (u0, u1) in [(-half, -SHAFT_RIB_HALF_W), (SHAFT_RIB_HALF_W, half)] {
             monument_quad(
                 face,
@@ -2074,7 +2076,7 @@ fn oct_ribbed_ring(
                 at(-SHAFT_RIB_HALF_W, y1, 0.0),
                 at(-SHAFT_RIB_HALF_W, y1, SHAFT_RIB_DEPTH),
             ],
-            t,
+            (t + n * 0.35).normalize(),
         );
         monument_quad(
             shadow,
@@ -2084,7 +2086,7 @@ fn oct_ribbed_ring(
                 at(SHAFT_RIB_HALF_W, y1, SHAFT_RIB_DEPTH),
                 at(SHAFT_RIB_HALF_W, y1, 0.0),
             ],
-            -t,
+            (-t + n * 0.35).normalize(),
         );
         // Soffit and sill closing the slot at both ends.
         monument_quad(
@@ -2112,7 +2114,7 @@ fn oct_ribbed_ring(
 
 /// 解放碑 parts, split by material: (mesh, solid colour, roughness, metallic).
 ///
-/// Seven materials, all non-emissive: cream limestone, dark granite base, a
+/// Non-emissive finishes include cream limestone, dark granite base, a
 /// darker limestone for the rib shadows, the dark enamel clock band, gold trim,
 /// enamel clock dials and near-black clock furniture. The massing follows the
 /// reference photograph: three granite step rings, a plinth with a recessed
@@ -2272,7 +2274,7 @@ pub fn monument_meshes() -> Vec<PropMesh> {
         my + SHAFT_CORNICE_Y1,
     );
 
-    // Clock stage: the dark enamel band, four faces at the cardinal elevations.
+    // Clock stage: the dark enamel band, four faces aligned to the plaza approaches.
     oct_ring(
         &mut band,
         cx,
@@ -2289,7 +2291,7 @@ pub fn monument_meshes() -> Vec<PropMesh> {
             cx,
             cz,
             CLOCK_BAND_APOTHEM,
-            k as f32 * FRAC_PI_4 * 2.0,
+            (2 * k + 1) as f32 * FRAC_PI_4,
             my + CLOCK_CENTRE_Y,
             CLOCK_DIAL_R_M,
         );
@@ -2381,21 +2383,43 @@ pub fn monument_meshes() -> Vec<PropMesh> {
     }
     oct_frustum(&mut spike, cx, cz, 0.045, 0.012, my + 27.38, my + 27.50);
 
-    // Vertical gilded inscription: one plaque per character of 人民解放纪念碑.
-    for k in 0..7 {
-        let y0 = 9.30 + k as f32 * 0.50;
-        let z = cz + SHAFT_APOTHEM + 0.02;
-        monument_quad(
-            &mut gold,
-            [
-                Vec3::new(cx - 0.20, my + y0, z),
-                Vec3::new(cx + 0.20, my + y0, z),
-                Vec3::new(cx + 0.20, my + y0 + 0.44, z),
-                Vec3::new(cx - 0.20, my + y0 + 0.44, z),
-            ],
-            Vec3::Z,
+    // The main approach runs diagonally across the octagon. Bridge the
+    // rib with a dressed stone tablet and keep one continuous top-down UV.
+    let mut inscription = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let n = (Vec3::X + Vec3::Z).normalize();
+    let t = Vec3::Y.cross(n);
+    let origin = Vec3::new(cx, my + 11.55, cz) + n * SHAFT_APOTHEM;
+    let at = |x: f32, y: f32, d: f32| origin + t * x + Vec3::Y * y + n * d;
+    let frame = |out: &mut CpuMesh, x, y, d, w: f32, h: f32, depth: f32| {
+        let p = at(x, y, d);
+        yaw_box(
+            out,
+            p.x,
+            p.z,
+            p.y - h * 0.5,
+            p.y + h * 0.5,
+            w * 0.5,
+            depth * 0.5,
+            FRAC_PI_4,
         );
+    };
+    frame(&mut rib_shadow, 0., 0., -0.065, 0.59, 9.6, 0.15);
+    for side in [-1., 1.] {
+        frame(&mut stone, side * 0.60, 0., 0.055, 0.075, 9.32, 0.15);
+        frame(&mut stone, 0., side * 4.71, 0.065, 1.29, 0.10, 0.17);
     }
+    for (u, v) in [(0., 1.), (1., 1.), (1., 0.), (0., 0.)] {
+        inscription.verts.push(Vertex {
+            pos: at((u - 0.5) * 1.16, (0.5 - v) * 9.32, 0.035).to_array(),
+            normal: n.to_array(),
+            tangent: t.extend(-1.).to_array(),
+            uv: [u, v],
+        });
+    }
+    inscription.indices.extend_from_slice(&[0, 1, 2, 0, 2, 3]);
 
     // Per-part UV repeat: the limestone shaft is a 1.5 m ashlar module, the rib
     // slots a tighter 0.9 m sheet so the jambs keep their own grain, and the
@@ -2458,7 +2482,7 @@ pub fn monument_meshes() -> Vec<PropMesh> {
             "cq_lamp_enamel",
             0.34,
             0.0,
-            Vec3::new(1.36, 1.35, 1.28),
+            Vec3::new(0.91, 0.89, 0.82),
             false,
         ),
         PropMesh::textured(ink, "cq_apple_metal", 0.46, 0.30, Vec3::splat(0.12), false),
@@ -2471,6 +2495,7 @@ pub fn monument_meshes() -> Vec<PropMesh> {
             Vec3::new(1.10, 1.14, 1.08),
             false,
         ),
+        PropMesh::textured(inscription, "cq_inscription", 0.70, 0., Vec3::ONE, false),
         // Slim spike and finial.
         PropMesh::textured(
             spike,
@@ -3275,9 +3300,6 @@ fn sunken_court(deck: f32) -> Vec<PropMesh> {
 pub const PAVING_SLAB_U_M: f32 = 2.20;
 /// Slab module width along the paving grid's `v` axis.
 pub const PAVING_SLAB_V_M: f32 = 1.40;
-/// Joint gap between slabs. The plaza deck plate is the joint bed, so the lines
-/// read as recessed shadows instead of a painted grid.
-pub const PAVING_JOINT_M: f32 = 0.045;
 /// Slab top above the plaza deck. The player still walks on the deck plate, so
 /// this is the lip of real stone rather than a second floor.
 const PAVING_LIFT_M: f32 = 0.018;
@@ -3346,7 +3368,7 @@ fn push_poly_xz(out: &mut CpuMesh, poly: &[Vec2], y: f32) {
 ///
 /// The old plaza drew two families of 0.44 m diagonal strips on a flat deck,
 /// which read as painted tiles. This lays a real slab field: 2.2 x 1.4 m
-/// granite in a running bond, 45 mm open joints over the deck plate, a darker
+/// granite in a running bond, joints supplied by the stone scan, a darker
 /// band every fifth course and a border course at the square edge. The sunken
 /// 国泰 court opening is skipped so no slab floats over the -6 m pit.
 pub fn paving_parts(ground: f32) -> Vec<PropMesh> {
@@ -3383,8 +3405,8 @@ pub fn paving_parts(ground: f32) -> Vec<PropMesh> {
     let half_v = (PLAZA_SIZE_X_M * v.x.abs() + PLAZA_SIZE_Z_M * v.y.abs()) * 0.5;
     let nu = (half_u / PAVING_SLAB_U_M).ceil() as i32 + 1;
     let nv = (half_v / PAVING_SLAB_V_M).ceil() as i32 + 1;
-    let hu = (PAVING_SLAB_U_M - PAVING_JOINT_M) * 0.5;
-    let hv = (PAVING_SLAB_V_M - PAVING_JOINT_M) * 0.5;
+    let hu = PAVING_SLAB_U_M * 0.5;
+    let hv = PAVING_SLAB_V_M * 0.5;
     // A slab whose centre is this close to the court opening would overhang it.
     let pit_clear = 1.5;
     for iv in -nv..=nv {
@@ -3424,23 +3446,35 @@ pub fn paving_parts(ground: f32) -> Vec<PropMesh> {
             } else {
                 &mut light
             };
+            let first = target.verts.len();
             push_poly_xz(target, &poly, deck);
+            // The scan has a 5 × 5 grid. A mesh slab spans three stones by
+            // two, offset to the first grout line at U ≈ 0.095. Vary the
+            // source cell per slab without rotating the scan off the street.
+            let tile = Vec2::new(
+                (iu * 3 + iv).rem_euclid(5) as f32,
+                (iv * 2 - iu).rem_euclid(5) as f32,
+            );
+            for vertex in &mut target.verts[first..] {
+                let offset = Vec2::new(vertex.pos[0], vertex.pos[2]) - c;
+                let local = Vec2::new(
+                    offset.dot(u) / PAVING_SLAB_U_M,
+                    offset.dot(v) / PAVING_SLAB_V_M,
+                ) + Vec2::splat(0.5);
+                vertex.uv =
+                    (Vec2::new(0.095, 0.) + (tile + local * Vec2::new(3., 2.)) / 5.).to_array();
+                vertex.tangent = [u.x, 0., u.y, -1.];
+            }
         }
     }
     let mut out = Vec::new();
     for (mut mesh, tint) in [
-        (light, Vec3::new(0.76, 0.76, 0.74)),
-        (course, Vec3::new(0.58, 0.58, 0.56)),
-        (border, Vec3::new(0.44, 0.44, 0.43)),
+        (light, Vec3::new(1.12, 1.24, 1.40)),
+        (course, Vec3::new(0.75, 0.85, 1.04)),
+        (border, Vec3::new(0.50, 0.62, 0.76)),
     ] {
         repair_winding(&mut mesh);
-        // The plain speckled granite, not the paving family: `cq_plaza_granite`
-        // carries its own 4 x 4 baked tile grid, which at any UV scale draws a
-        // second, finer joint pattern across these slabs.
-        reproject_uvs(&mut mesh, 1.6);
-        out.push(
-            PropMesh::textured(mesh, "cq_monument_granite", 0.62, 0.0, tint, false).no_shadow(),
-        );
+        out.push(PropMesh::textured(mesh, "cq_paving_stone", 0.74, 0., tint, false).no_shadow());
     }
     out
 }
@@ -3602,6 +3636,53 @@ pub fn street_parts(ground: f32) -> Vec<PropMesh> {
             ground,
         );
     }
+    // Paired slatted benches beside the lamps, outside the main crossing.
+    for k in 0..LAMP_COUNT {
+        let a = TAU * k as f32 / LAMP_COUNT as f32 + TAU / 16.0;
+        let n = Vec2::new(a.cos(), a.sin());
+        let t = Vec2::new(-n.y, n.x);
+        for side in [-1., 1.] {
+            let centre = Vec2::new(MONUMENT_X, MONUMENT_Z) + n * LAMP_RING_R_M + t * side * 2.4;
+            if (PIT_X0 - 2.0..PIT_X1 + 2.0).contains(&centre.x)
+                && (PIT_Z0 - 2.0..PIT_Z1 + 2.0).contains(&centre.y)
+            {
+                continue;
+            }
+            for x in [-0.84, 0.84] {
+                let p = centre + t * x;
+                yaw_box(&mut stone, p.x, p.y, ground, ground + 0.41, 0.12, 0.29, a);
+                let p = p + n * 0.28;
+                yaw_box(
+                    &mut iron,
+                    p.x,
+                    p.y,
+                    ground + 0.35,
+                    ground + 0.92,
+                    0.045,
+                    0.045,
+                    a,
+                );
+            }
+            for i in 0..5 {
+                let p = centre + n * (i as f32 * 0.11 - 0.22);
+                yaw_box(
+                    &mut iron,
+                    p.x,
+                    p.y,
+                    ground + 0.41,
+                    ground + 0.47,
+                    1.10,
+                    0.048,
+                    a,
+                );
+            }
+            for i in 0..3 {
+                let p = centre + n * 0.22;
+                let y = ground + 0.59 + i as f32 * 0.12;
+                yaw_box(&mut iron, p.x, p.y, y, y + 0.10, 1.10, 0.024, a);
+            }
+        }
+    }
     let mut out = Vec::new();
     for (mut mesh, tile, rough, metallic, tint, family) in [
         (
@@ -3688,11 +3769,25 @@ fn plaza_props(ground: f32) -> Vec<PropMesh> {
         MONUMENT_X,
         MONUMENT_Z,
         17.2,
-        23.6,
+        18.5,
         deck + PAVING_LIFT_M + 0.008,
         72,
         true,
     );
+
+    // Twin charcoal granite inlays frame the narrow brick course.
+    for (inner, outer) in [(16.92, 17.2), (18.5, 18.78)] {
+        prop_annulus(
+            &mut perimeter,
+            MONUMENT_X,
+            MONUMENT_Z,
+            inner,
+            outer,
+            deck + PAVING_LIFT_M + 0.008,
+            72,
+            true,
+        );
+    }
 
     // Planted band with four stair openings (E / S / W / N).
     let band_inner = 12.0;
@@ -3769,6 +3864,7 @@ fn plaza_props(ground: f32) -> Vec<PropMesh> {
         }
     }
 
+    let beds = crate::city_chunks::foliage_cq::flower_beds(band_top, band_inner, band_outer, gap);
     // Trees, shrubs and planters live in `foliage_cq` (v0.2.8 foliage pass).
     // Street furniture and paving are built by their own functions: the
     // chandelier lamps replaced the old five-globe clusters, and the slab
@@ -3832,7 +3928,18 @@ fn plaza_props(ground: f32) -> Vec<PropMesh> {
         repair_winding(part);
     }
     reproject_uvs(&mut perimeter, 3.2);
-    reproject_uvs(&mut ring, 6.0);
+    // Wrap 24 repeats around the circumference. Each wedge has separate
+    // end vertices so the closing seam never interpolates backwards.
+    let wedges = ring.verts.len() / 4;
+    for (k, quad) in ring.verts.chunks_exact_mut(4).enumerate() {
+        for (i, vertex) in quad.iter_mut().enumerate() {
+            let step = k + usize::from(i >= 2);
+            let theta = std::f32::consts::TAU * step as f32 / wedges as f32;
+            let radial = if i == 1 || i == 2 { 0.5 } else { 0.0 };
+            vertex.uv = [24.0 * step as f32 / wedges as f32, radial];
+            vertex.tangent = [-theta.sin(), 0., theta.cos(), 1.];
+        }
+    }
     reproject_uvs(&mut planter_stone, 2.0);
     reproject_uvs(&mut hedge, 1.5);
     reproject_uvs(&mut columns, 1.4);
@@ -3842,6 +3949,7 @@ fn plaza_props(ground: f32) -> Vec<PropMesh> {
     let mut props = Vec::new();
     props.append(&mut paving);
     props.append(&mut street);
+    props.extend(beds);
     props.extend([
         PropMesh::textured(
             perimeter,
@@ -3852,14 +3960,13 @@ fn plaza_props(ground: f32) -> Vec<PropMesh> {
             false,
         )
         .no_shadow(),
-        // The ring and the planted band are uplit in the night reference, so
-        // both carry a light emissive tint (> 1.4) instead of pure albedo.
+        // Muted brick inlay between the two granite courses.
         PropMesh::textured(
             ring,
             "cq_plaza_terracotta",
             0.82,
             0.0,
-            Vec3::new(1.32, 0.94, 0.82),
+            Vec3::new(0.56, 0.86, 0.98),
             false,
         )
         .no_shadow(),
@@ -3876,7 +3983,7 @@ fn plaza_props(ground: f32) -> Vec<PropMesh> {
             "cq_plaza_hedge",
             0.86,
             0.0,
-            Vec3::new(1.18, 1.38, 1.12),
+            Vec3::new(0.60, 0.64, 0.52),
             false,
         )
         .no_shadow(),
@@ -4417,6 +4524,8 @@ fn facade_dressing() -> Vec<PropMesh> {
     ]
 }
 
+mod retail;
+
 /// Every second-city prop draw: the monument parts first, then the plaza and
 /// the Apple Store.
 pub fn landmark_props() -> Vec<PropMesh> {
@@ -4426,6 +4535,7 @@ pub fn landmark_props() -> Vec<PropMesh> {
     out.extend(apple_store(deck));
     out.extend(plaza_props(deck));
     out.extend(facade_dressing());
+    out.extend(retail::frontages());
     out
 }
 
@@ -4625,12 +4735,19 @@ pub(crate) fn push_parcel(
                 out: &mut CpuMesh| {
         let base = out.verts.len() as u32;
         let geo = (b - a).cross(d - a);
+        // Follow the perimeter on vertical panels. Roof UVs use local XZ.
+        let tangent = if n.y.abs() > 0.7 {
+            Vec3::new(cos, 0., sin).extend(-1.)
+        } else {
+            let t = (b - a).normalize_or_zero();
+            t.extend(n.cross(t).dot(Vec3::Y).signum())
+        };
         for (pos, uv) in [(a, uv[0]), (b, uv[1]), (c, uv[2]), (d, uv[3])] {
             out.verts.push(Vertex {
                 pos: pos.into(),
                 normal: n.into(),
                 uv,
-                tangent: [1.0, 0.0, 0.0, 1.0],
+                tangent: tangent.to_array(),
             });
         }
         if geo.dot(n) < 0.0 {
@@ -5963,14 +6080,22 @@ mod tests {
 
         assert_eq!(PAVING_SLAB_U_M, 2.20);
         assert_eq!(PAVING_SLAB_V_M, 1.40);
-        assert_eq!(PAVING_JOINT_M, 0.045);
         let paving = paving_parts(deck);
         assert_eq!(paving.len(), 3, "light, course and border tones");
         for prop in &paving {
-            // The slab field stays on the plain granite family: PR #2's
-            // `cq_plaza_granite` carries a baked 4 x 4 tile grid that would
-            // draw a second joint pattern across the 2.2 m slabs.
-            assert_eq!(prop.texture, Some("cq_monument_granite"));
+            // Joints are baked into the scan. An intact slab must span
+            // the full module or the bright deck shows through at its edges.
+            assert_eq!(prop.texture, Some("cq_paving_stone"));
+            let diagonal = PAVING_SLAB_U_M.hypot(PAVING_SLAB_V_M);
+            assert!(prop.mesh.indices.chunks_exact(3).any(|tri| {
+                let a = &prop.mesh.verts[tri[0] as usize];
+                tri[1..].iter().any(|&i| {
+                    let b = &prop.mesh.verts[i as usize];
+                    let span = Vec3::from(a.pos).distance(Vec3::from(b.pos));
+                    let uv = (Vec2::from(a.uv) - Vec2::from(b.uv)).abs();
+                    (span - diagonal).abs() < 0.001 && uv.abs_diff_eq(Vec2::new(0.6, 0.4), 0.001)
+                })
+            }));
             assert!(!prop.cast_shadow, "a slab field must not cast 1 cm shadows");
         }
     }
@@ -6001,12 +6126,41 @@ mod tests {
     }
 
     #[test]
+    fn inscription_faces_the_plaza_and_reads_top_down() {
+        let parts = monument_meshes();
+        let panel = parts
+            .iter()
+            .find(|p| p.texture == Some("cq_inscription"))
+            .unwrap();
+        let v = &panel.mesh.verts;
+        assert_eq!(v.len(), 4);
+        let normal = Vec3::from(v[0].normal);
+        assert!(normal.dot((Vec3::X + Vec3::Z).normalize()) > 0.99);
+        let dial = parts
+            .iter()
+            .find(|p| p.texture == Some("cq_lamp_enamel"))
+            .unwrap();
+        assert!(
+            dial.mesh
+                .verts
+                .iter()
+                .any(|v| Vec3::from(v.normal).dot(normal) > 0.999)
+        );
+        let right = Vec3::from(v[1].pos) - Vec3::from(v[0].pos);
+        let up = Vec3::from(v[3].pos) - Vec3::from(v[0].pos);
+        assert!(right.dot(Vec3::Y.cross(normal)) > 1.0 && up.y > 9.0);
+        assert_eq!(v[3].uv, [0., 0.]);
+        assert_eq!(v[1].uv, [1., 1.]);
+        assert!((up.length() / right.length() - 8.).abs() < 0.1);
+    }
+
+    #[test]
     fn monument_parts_are_multi_material() {
         let parts = monument_meshes();
         assert_eq!(
             parts.len(),
-            9,
-            "cream stone, granite, rib shadow, clock band, gold, dial, ink, dome, spike"
+            10,
+            "inscription, cream stone, granite, rib shadow, clock band, gold, dial, ink, dome, spike"
         );
         for prop in &parts {
             assert!(!prop.mesh.verts.is_empty() && !prop.mesh.indices.is_empty());
@@ -6134,7 +6288,7 @@ mod tests {
             proud > SHAFT_APOTHEM + 0.15,
             "the corner pilasters reach {proud:.2} m, shaft panel is at {SHAFT_APOTHEM:.2} m"
         );
-        // Four clock faces, one per cardinal elevation.
+        // Four clock faces, a quarter turn apart.
         let gold = parts
             .iter()
             .find(|prop| prop.texture == Some("cq_apple_metal") && prop.metallic > 0.8)
@@ -6502,8 +6656,7 @@ mod tests {
                 .unwrap_or_else(|| panic!("no {family} prop"))
         };
 
-        // Stone-slab paving: 2.2 x 1.4 m granite in a running bond, open joints
-        // over the deck plate, a darker course every fifth row and a border.
+        // Stone-slab paving: 2.2 x 1.4 m granite in a running bond, scanned joints, a darker course every fifth row and a border.
         let paving = paving_parts(deck);
         assert_eq!(
             paving.len(),
@@ -6525,6 +6678,20 @@ mod tests {
                 part.texture
             );
             assert!(!part.cast_shadow, "flat paving shadows the plaza");
+            assert_eq!(part.texture, Some("cq_paving_stone"));
+            let mut cells = std::collections::HashSet::new();
+            for vertex in &part.mesh.verts {
+                let [x, y, z, sign] = vertex.tangent;
+                assert!((Vec3::new(x, y, z).length() - 1.).abs() < 1e-5);
+                assert_eq!((y, sign), (0., -1.));
+                let [u, v] = vertex.uv;
+                let grid = Vec2::new(u - 0.095, v) * 5.;
+                // Exclude clipped edge vertices when checking the scan grid.
+                if (grid - grid.round()).abs().max_element() < 0.001 {
+                    cells.insert(grid.round().as_ivec2());
+                }
+            }
+            assert!(cells.len() >= 4, "expected distinct grout intersections");
             // No slab may float over the sunken 国泰 court.
             assert!(
                 !part.mesh.verts.iter().any(|v| {

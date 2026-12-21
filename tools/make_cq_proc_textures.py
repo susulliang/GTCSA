@@ -13,9 +13,9 @@ pack layout as the committed CC0 families:
     <family>/normal.jpg      normal_low.jpg
     <family>/rough.jpg       rough_low.jpg
 
-`cq_apple_glass` is the one exception: its albedo is `albedo.png`, because the
-glass opacity lives in the albedo alpha channel (the PBR shader cuts out
-anything below 0.45 and blends by the alpha of the survivor).
+Glass and tree crowns use `albedo.png` for alpha. The
+PBR shader cuts out
+anything below 0.45 and blends by the alpha of the survivor.
 
 The script also writes `procedural_manifest.json` next to the families: unlike
 the CC0 photo packs in `map_sources/chongqing/textures/textures_manifest.json`,
@@ -52,6 +52,7 @@ PROC_FAMILIES = [
     "cq_tree_bark",
     "cq_tree_foliage",
     "cq_tree_foliage_broad",
+    "cq_petals",
     "cq_plaza_hedge",
     "cq_planter_stone",
     "cq_lamp_enamel",
@@ -212,19 +213,21 @@ def terracotta() -> None:
     image = Image.new("RGB", (size, size), (152, 82, 62))
     pixels = image.load()
     height = [0.5] * (size * size)
-    # Long radial pavers: 6 x 2 blocks in the tile.
+    # The annular UVs use half a repeat across the two radial courses.
+    grain = mineral_field(size, 18, rng)
+    tones = [rng.randint(-9, 9) for _ in range(24)]
     for y in range(size):
         for x in range(size):
-            jitter = rng.randint(-9, 9)
-            tile = ((x // 42) + (y // 64)) % 2
-            base = 152 + tile * 6 + jitter
-            pixels[x, y] = (clamp8(base), clamp8(82 + jitter), clamp8(62 + jitter // 2))
-            height[y * size + x] = 0.5 + jitter / 40.0
-    for y in range(size):
-        for x in range(size):
-            if x % 42 < 2 or y % 64 < 2:
-                pixels[x, y] = (104, 58, 46)
-                height[y * size + x] = 0.08
+            column, u = divmod(x * 6, size)
+            row, v = divmod(y * 4, size)
+            tint = tones[row * 6 + column]
+            noise = (grain.getpixel((x, y)) - 128) * 0.18 + rng.randint(-5, 5)
+            value = tint + noise
+            pixels[x, y] = tuple(clamp8(base + value) for base in (154, 87, 68))
+            height[y * size + x] = 0.5 + noise / 340.0
+            if u < 6 or v < 4:
+                pixels[x, y] = (98, 71, 60)
+                height[y * size + x] = 0.34
     save_family(
         "cq_plaza_terracotta",
         image,
@@ -380,54 +383,48 @@ def leaf_canopy(
     leaf_radius: int,
     rough: float,
 ) -> None:
-    """Irregular leaf-cluster canopy.
-
-    The earlier `cq_tree_foliage` used a sine lattice, which tiled into a visible
-    checkerboard on the low-poly crown shells. This paints overlapping leaf
-    ellipses at fixed seeds instead, so no orientation or scale reads as a grid.
-    """
-    size = PROP_SIZE
+    """Layer pointed leaves over gaps that survive the shader's alpha test."""
+    size = SIZE
     rng = random.Random(seed)
-    image = Image.new("RGB", (size, size), base)
+    image = Image.new("RGBA", (size, size), (*base, 0))
     pixels = image.load()
     height = [0.45] * (size * size)
+    for _ in range(leaf_count * 2):
+        cx, cy = rng.randrange(size), rng.randrange(size)
+        length = rng.uniform(1.6, 3.2) * leaf_radius
+        width = length * rng.uniform(0.37, 0.62)
+        angle = rng.random() * math.tau
+        c, s = math.cos(angle), math.sin(angle)
+        tint = rng.choice(palette)
+        edge = math.ceil(length)
+        for y in range(-edge, edge + 1):
+            for x in range(-edge, edge + 1):
+                u, v = (x * c + y * s) / length, (y * c - x * s) / width
+                if abs(v) + u * u > 1:
+                    continue
+                px, py = (cx + x) % size, (cy + y) % size
+                light = 1.24 + 0.22 * u + 0.28 * v + (0.35 if abs(v) < 0.08 else 0)
+                pixels[px, py] = (*[clamp8(channel * light) for channel in tint], 255)
+                height[py * size + px] = 0.52 + 0.14 * (1 - abs(v) - u * u)
+    save_family(
+        name, image, write_normal(height, size, 1.7),
+        write_arm(size, rough, 0.0, 0.03, seed + 1), albedo_ext="png",
+    )
+
+
+def petals() -> None:
+    """Soft red and coral variation within each bedding plant."""
+    size = PROP_SIZE
+    rng = random.Random(SEED + 153)
+    pigment = mineral_field(size, 6, rng)
+    image = Image.new("RGB", (size, size))
+    height = []
     for y in range(size):
         for x in range(size):
-            grain = rng.randint(-7, 7)
-            pixels[x, y] = (
-                clamp8(base[0] + grain),
-                clamp8(base[1] + grain),
-                clamp8(base[2] + grain),
-            )
-            height[y * size + x] = 0.45 + grain / 40.0
-    for _ in range(leaf_count):
-        cx = rng.randrange(size)
-        cy = rng.randrange(size)
-        rx = rng.randint(max(2, leaf_radius // 2), leaf_radius)
-        ry = rng.randint(max(2, leaf_radius // 2), leaf_radius)
-        tint = palette[rng.randrange(len(palette))]
-        for y in range(cy - ry, cy + ry + 1):
-            for x in range(cx - rx, cx + rx + 1):
-                dx = (x - cx) / rx
-                dy = (y - cy) / ry
-                distance = dx * dx + dy * dy
-                if distance > 1.0:
-                    continue
-                px = x % size
-                py = y % size
-                shade = 1.0 - 0.34 * distance
-                pixels[px, py] = (
-                    clamp8(tint[0] * shade),
-                    clamp8(tint[1] * shade),
-                    clamp8(tint[2] * shade),
-                )
-                height[py * size + px] = 0.80 - 0.30 * distance
-    save_family(
-        name,
-        image,
-        write_normal(height, size, 2.6),
-        write_arm(size, rough, 0.0, 0.03, seed + 1),
-    )
+            t = pigment.getpixel((x, y)) / 255
+            image.putpixel((x, y), (int(162 + 90 * t), int(17 + 96 * t), int(39 + 25 * t)))
+            height.append(0.5 + t * 0.24)
+    save_family("cq_petals", image, write_normal(height, size), write_arm(size, 0.69, 0))
 
 
 def foliage() -> None:
@@ -805,6 +802,7 @@ def main() -> int:
         "cq_tree_foliage": foliage,
         "cq_tree_foliage_broad": broadleaf,
         "cq_plaza_hedge": hedge,
+        "cq_petals": petals,
         "cq_planter_stone": planter_stone,
         "cq_lamp_enamel": lamp_enamel,
         "cq_glass_tower_teal": lambda: glass_curtain(

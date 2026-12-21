@@ -346,7 +346,11 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     // `tint_snow.w == 2.0` and its building-type tone in `tint_snow.rgb`. The
     // flag is stripped from the snow weight below, so weather and atmosphere
     // are unchanged for every other surface.
-    let cream = select(0.0, 1.0, in.tint_snow.w >= 1.5);
+    let cq_facade = in.tint_snow.w >= 1.5;
+    // Separate polished panels from plaster using the original packed ARM.
+    // Keep the plaster treatment on the opaque piers and spandrels only.
+    let glass = smoothstep(0.18, 0.55, arm.b) * (1.0 - smoothstep(0.32, 0.62, arm.g));
+    let cream = select(0.0, 1.0 - glass, cq_facade);
     // Softened normals: a cream plaster wall keeps the pack's window relief at
     // low amplitude instead of a hard normal-mapped bevel.
     n = normalize(mix(n, n_n, cream * 0.35));
@@ -361,26 +365,25 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     let roof_y = textureSampleLevel(t_roof_height, s_linear, map_uv, 0.0).r;
     let under_roof = step(in.world_pos.y + 0.35, roof_y);
     let snow_up = smoothstep(0.45, 0.85, n.y) * (1.0 - under_roof);
-    let snow_w = select(max(in.tint_snow.w, 0.0), 0.0, cream > 0.5);
+    let snow_w = select(max(in.tint_snow.w, 0.0), 0.0, cq_facade);
     let snow_amt = snow_up * snow_w * clamp(0.35 + u_frame.sky_zenith.w * 0.65, 0.0, 1.0);
     albedo = mix(albedo, vec3<f32>(0.88, 0.92, 0.98), snow_amt);
     rough = mix(rough, 0.55, snow_amt);
 
-    // ---- v0.2.8 cream butter-plaster family ---------------------------------
-    // Warm off-white / cream / sand albedo with the pack's dark texels (glazing,
-    // reveals, mullion shadows) graded to a deeper cream, so the facade keeps
-    // its window rhythm. High roughness and zero metalness give the soft,
-    // broad specular of the reference car body. This term lives in the building
-    // PBR shader only; `post_grade.wgsl` is deliberately untouched.
-    if (cream > 0.5) {
+    if (cq_facade) {
         let tone = in.tint_snow.rgb;
         let luma = dot(albedo, vec3<f32>(0.299, 0.587, 0.114));
-        // Steep luma remap: the CC0 facade packs sit at 0.25-0.48 mean, so a
-        // linear lift would flatten the window bands. 0.09 -> deep cream,
-        // 0.52 -> the family's lit cream tone.
-        albedo = tone * mix(0.20, 1.02, smoothstep(0.09, 0.52, luma));
-        rough = clamp(max(rough, 0.82), 0.06, 0.98);
-        metallic = 0.0;
+        let plaster = tone * mix(0.20, 1.02, smoothstep(0.09, 0.52, luma));
+        // Partly drawn blinds behind individual panes break the identical
+        // exposure of successive floors while retaining the scanned frames.
+        let pane = floor(in.uv * vec2<f32>(8.0, 10.0));
+        let exposure = hash21(pane);
+        let blind = smoothstep(0.71, 0.92, exposure) * 0.28;
+        let glazing = mix(alb_s.rgb, vec3<f32>(luma) * vec3<f32>(0.82, 0.98, 1.15), 0.48);
+        let window = mix(glazing * (0.80 + 0.36 * exposure), vec3<f32>(0.56, 0.52, 0.44), blind);
+        albedo = mix(window, plaster, cream);
+        rough = mix(max(rough, 0.14), max(rough, 0.82), cream);
+        metallic *= 0.55 * glass;
     }
 
     // ---- World-space procedural weathering (texture-free) --------------------
@@ -395,7 +398,7 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     let wet = clamp(u_frame.weather.w, 0.0, 1.0);
     let vertical = 1.0 - smoothstep(0.25, 0.75, abs(n.y));
 
-    if (cream < 0.5 && metallic < 0.35) {
+    if (!cq_facade && metallic < 0.35) {
         let g1 = vnoise2(wp.xz * 0.7 + vec2<f32>(wp.y * 0.35));
         let g2 = vnoise2(vec2<f32>(wp.x + wp.z, wp.y) * 2.3 + vec2<f32>(7.0, 3.0));
         let grime = smoothstep(0.46, 0.86, g1 * 0.65 + g2 * 0.35);
@@ -404,7 +407,7 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
         ao *= 1.0 - 0.22 * grime;
     }
 
-    if (cream < 0.5 && metallic > 0.25) {
+    if (!cq_facade && metallic > 0.25) {
         let dn = vnoise2(vec2<f32>(wp.x * 2.1 + wp.z * 2.1, wp.y * 0.32) + vec2<f32>(0.0, wet * 0.4));
         let drip = smoothstep(0.58, 0.88, dn) * smoothstep(0.15, 0.55, metallic);
         albedo = mix(albedo, vec3<f32>(0.24, 0.10, 0.045), drip * 0.72);
@@ -412,7 +415,7 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
         metallic *= 1.0 - 0.85 * drip;
     }
 
-    if (cream < 0.5 && wet > 0.02 && vertical > 0.25) {
+    if (!cq_facade && wet > 0.02 && vertical > 0.25) {
         let rp = vec2<f32>((wp.x + wp.z) * 4.5, wp.y * 1.1 - t_now * 1.9);
         let streak = smoothstep(0.63, 0.94, vnoise2(rp * vec2<f32>(2.2, 0.55)));
         albedo *= 1.0 - 0.26 * streak * wet;
@@ -546,6 +549,15 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     if (env_strength > 0.001) {
         let card = eval_street_env(refl_dir) * (1.0 - rough * 0.55);
         spec_env = mix(spec_env, card, env_strength);
+    }
+    // A coarse skyline in reflection space gives the glass a view-dependent
+    // horizon. Use the daylight uniforms so it also falls away at dusk.
+    if (cq_facade && glass > 0.01) {
+        let azimuth = atan2(refl_dir.z, refl_dir.x) * (32.0 / PI);
+        let height = 0.13 + 0.55 * hash21(vec2<f32>(floor(azimuth), 7.0));
+        let sky = smoothstep(height - 0.035, height + 0.035, refl_dir.y);
+        let haze = mix(u_frame.sky_horizon.rgb, u_frame.sky_zenith.rgb, saturate(refl_dir.y));
+        spec_env = mix(spec_env, haze * (0.24 + 0.95 * sky), glass * (1.0 - rough));
     }
     var ambient = (kd_env * albedo * gi_irr + f_env * spec_env) * ao;
     if (cap_active && n.y > 0.45 && in.world_pos.y <= ground_y + 0.035) {

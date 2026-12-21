@@ -25,7 +25,7 @@
 //! | --- | --- | --- |
 //! | `cq_painted_metal` | dark cast-iron chandelier lamp post, arms, finial | dents, sparks, then tears |
 //! | `cq_lamp_enamel` | bell-shaped lamp shades | glass: the shade pops and falls |
-//! | `cq_monument_granite` | 2.2 x 1.4 m paving slabs | chips and breaches |
+//! | `cq_paving_stone` | 2.2 x 1.4 m paving slabs | chips and breaches |
 //! | `cq_plaza_granite` | lamp plinths, planter walls | chips and breaches |
 //!
 //! Every textured landmark draw resolves through [`for_prop_texture`], so the
@@ -238,7 +238,9 @@ pub fn for_prop_texture(family: &str) -> Option<CbdDemolition> {
     }
     match family {
         // Curtain glass, shopfront panels and the mall shell shatter together.
-        "cq_apple_glass" => Some(curtain_glass("glass_storefront", 0.20, 8.0)),
+        "cq_apple_glass" | "cq_retail" | "cq_retail_glass" => {
+            Some(curtain_glass("glass_storefront", 0.20, 8.0))
+        }
         // Stone, granite and terracotta dressing chip and breach under a short
         // sustained burst; these are surface meshes, not structural cores. The
         // lamp plinths and planter walls are plaza granite, so a shot into the
@@ -259,7 +261,7 @@ pub fn for_prop_texture(family: &str) -> Option<CbdDemolition> {
             0.58,
             30.0,
         )),
-        "cq_monument_stone" => Some(tuned(
+        "cq_monument_stone" | "cq_inscription" => Some(tuned(
             "monument_stone",
             MaterialKind::Stone,
             SurfaceDamageStyle::ChipAndBreach,
@@ -273,7 +275,7 @@ pub fn for_prop_texture(family: &str) -> Option<CbdDemolition> {
             0.68,
             42.0,
         )),
-        "cq_monument_granite" => Some(tuned(
+        "cq_monument_granite" | "cq_paving_stone" => Some(tuned(
             "granite_stone",
             MaterialKind::Stone,
             SurfaceDamageStyle::ChipAndBreach,
@@ -338,7 +340,7 @@ pub fn for_prop_texture(family: &str) -> Option<CbdDemolition> {
         "cq_lamp_enamel" => Some(curtain_glass("lamp_shade_glass", 0.20, 8.0)),
         // Landscaping takes localized organic/splinter damage without treating
         // the plaza ground itself as destructible geometry.
-        "cq_plaza_hedge" => Some(tuned(
+        "cq_plaza_hedge" | "cq_petals" => Some(tuned(
             "hedge",
             MaterialKind::Wood,
             SurfaceDamageStyle::Organic,
@@ -352,7 +354,7 @@ pub fn for_prop_texture(family: &str) -> Option<CbdDemolition> {
             0.52,
             28.0,
         )),
-        "cq_tree_foliage" => Some(tuned(
+        "cq_tree_foliage" | "cq_leaf_spray" => Some(tuned(
             "tree_foliage",
             MaterialKind::Wood,
             SurfaceDamageStyle::Organic,
@@ -767,6 +769,7 @@ mod tests {
             ("cq_painted_metal", MaterialKind::Metal),
             ("cq_lamp_enamel", MaterialKind::Glass),
             ("cq_monument_granite", MaterialKind::Stone),
+            ("cq_paving_stone", MaterialKind::Stone),
             ("cq_plaza_granite", MaterialKind::Stone),
         ] {
             assert_eq!(
@@ -913,16 +916,20 @@ mod tests {
             );
             registered += 1;
         }
-        // The v0.2.10 stone pass rebuilt these three monument parts; they must
-        // keep registering as live batches, not fall back to static draws.
-        for family in ["cq_monument_stone", "cq_plaza_granite", "cq_monument_band"] {
+        assert_eq!(registered as usize, props.len(), "empty landmark draw");
+        // Both original and refreshed stone families must remain live batches.
+        for family in [
+            "cq_monument_stone",
+            "cq_plaza_granite",
+            "cq_monument_band",
+            "cq_inscription",
+            "cq_paving_stone",
+        ] {
             assert!(
                 families.contains(family),
                 "{family} is no longer uploaded as a destructible landmark"
             );
         }
-        assert!(props.iter().any(|prop| prop.mesh.indices.is_empty()));
-        assert!(registered > 0);
     }
 
     /// v0.2.10 compatibility: every stone family the refreshed monument, plaza
