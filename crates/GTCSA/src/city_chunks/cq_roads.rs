@@ -4759,6 +4759,9 @@ mod tests {
             .next()
             .expect("八一路 climbs");
         let (flight_start, flight_end) = (flight_span.start_m, flight_span.end_m);
+        // Pose 02 is the same station/lateral pair the gate test prints, measured
+        // off the section: eye 18 m into 邹容路 on the west pavement, looking
+        // across and up the road at the shop row on the east side.
         let poses = [
             ("02", zourong, 18.0, -7.0, 1.70, 30.0, -10.4, 1.9),
             (

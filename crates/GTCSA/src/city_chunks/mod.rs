@@ -4014,7 +4014,6 @@ mod tests {
         let baiyi = document
             .section("s:w59146720:0")
             .expect("the 八一路 flight");
-        let half = cq_roads::carriageway_width(zourong) * 0.5;
         // 04 is derived from the flight, not typed: the eye three metres up the
         // flight and 14 m to the side, aimed at the middle of the run.  The
         // stations are offsets from the stair span, so a re-graded document
@@ -4026,9 +4025,10 @@ mod tests {
             .expect("八一路 climbs");
         let (flight_start, flight_end) = (flight_span.start_m, flight_span.end_m);
         // (label, section, eye station, eye lateral, eye height, target
-        // station, target lateral, target height)
+        // station, target lateral, target height).  02 is the same pair the
+        // capture test draws, so the printed eye and look are the frame.
         let poses = [
-            ("02", zourong, 10.0, half * 0.5, 1.75, 30.0, -(half - 0.3), 2.1),
+            ("02", zourong, 18.0, -7.0, 1.70, 30.0, -10.4, 1.9),
             (
                 "04",
                 baiyi,
