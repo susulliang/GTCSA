@@ -1,0 +1,19 @@
+# v0.2.12 physical key replay (winit event path + polled InputState)
+event KeyM Pressed repeat=false -> Defer
+poll -> OpenMap (map=false lobby=false)
+event KeyM Pressed repeat=true -> Defer
+poll -> Defer (map=true lobby=false)
+event KeyM Released repeat=false -> Defer
+poll -> Defer (map=true lobby=false)
+event Escape Pressed repeat=false -> CloseMap (map=true lobby=false)
+poll -> Defer (map=false lobby=false)
+event KeyZ Pressed repeat=false -> Defer
+poll -> OpenLobby (map=false lobby=false)
+event KeyZ Pressed repeat=true -> Defer
+poll -> Defer (map=false lobby=true)
+event KeyZ Released repeat=false -> Defer
+poll -> Defer (map=false lobby=true)
+event KeyZ Pressed repeat=false -> CloseLobby (map=false lobby=true)
+poll -> Defer (map=false lobby=false)
+event KeyZ Released repeat=false -> Defer
+poll -> Defer (map=false lobby=false)
