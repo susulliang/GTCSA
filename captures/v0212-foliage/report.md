@@ -2,8 +2,8 @@
 
 Branch: `v0212/foliage`, based on `origin/v0212/base` (`2221b5e`).
 Commits: `0344b69` (leaf pass), `a64e005` (far-tier density), `befb540` (CPU
-evidence + this report). No version bump, no push. Worktree stays on the branch
-(not detached).
+evidence + this report), plus report-only follow-ups (see `git log v0212/foliage`).
+No version bump, no push. Worktree stays on the branch (not detached).
 
 ## 1. What replaced what
 
@@ -129,7 +129,7 @@ not lit frames.
 * `cargo fmt --all` (unrelated formatting noise reverted).
 * `cargo check --workspace --all-targets` — clean except the pre-existing
   `unused_mut` warning in `geography_cq.rs`.
-* `cargo test --workspace` — 984 passed, 0 failed, 1 ignored.
+* `cargo test --workspace` — 985 passed, 0 failed, 1 ignored.
 * `cargo test -p engine_render --lib` — includes the naga parse test for
   `shadow_masked.wgsl` and the new LOD hysteresis test.
 * `cargo build --locked --release -p GTCSA --bin GTCSA`.
