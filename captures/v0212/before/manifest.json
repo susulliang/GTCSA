@@ -1,0 +1,604 @@
+{
+  "binary": "/workspace/GTCSA-n1in20ls/target/release/GTCSA",
+  "binary_sha256": "71ec0c7ac4627ab899d2ce2e00355df69d0b03a19f34feb1a0cf3ba77b9ee643",
+  "commit": "beded05cb43b62bbbc72165085b324c7b6cae1ff",
+  "cost_runs_per_pose": 3,
+  "cost_summary": {
+    "01_monument_chaotianmen": {
+      "last_draws": 729,
+      "last_visible_draws": 162,
+      "max_ms": 453.1,
+      "median_ms": 448.83,
+      "perf_frames": 119,
+      "perf_p50_ms": 394.55,
+      "perf_p95_ms": 428.54,
+      "runs": 3,
+      "stats_samples": 3
+    },
+    "02_shop_street_linjiang": {
+      "last_draws": 729,
+      "last_visible_draws": 157,
+      "max_ms": 301.69,
+      "median_ms": 247.54,
+      "perf_frames": 359,
+      "perf_p50_ms": 246.19,
+      "perf_p95_ms": 269.51,
+      "runs": 3,
+      "stats_samples": 9
+    },
+    "03_junction_wusi_youqing": {
+      "last_draws": 729,
+      "last_visible_draws": 103,
+      "max_ms": 301.07,
+      "median_ms": 245.41,
+      "perf_frames": 359,
+      "perf_p50_ms": 242.36,
+      "perf_p95_ms": 266.77,
+      "runs": 3,
+      "stats_samples": 9
+    },
+    "04_sloping_side_street": {
+      "last_draws": 729,
+      "last_visible_draws": 179,
+      "max_ms": 283.01,
+      "median_ms": 229.1,
+      "perf_frames": 359,
+      "perf_p50_ms": 226.09,
+      "perf_p95_ms": 246.33,
+      "runs": 3,
+      "stats_samples": 9
+    },
+    "05_stacked_crossing_jiabin": {
+      "last_draws": 729,
+      "last_visible_draws": 137,
+      "max_ms": 248.33,
+      "median_ms": 189.38,
+      "perf_frames": 479,
+      "perf_p50_ms": 189.06,
+      "perf_p95_ms": 208.34,
+      "runs": 3,
+      "stats_samples": 12
+    }
+  },
+  "cost_wall_clock_cap_s": 100,
+  "costs_enabled": true,
+  "display": ":99",
+  "evidence_class": "software-raster (lavapipe/llvmpipe under Xvfb) when renderer_adapter names llvmpipe; otherwise the adapter line records the real GPU. Software frames prove layout and geometry presence, never visual parity or frame time on target hardware.",
+  "frames": [
+    {
+      "cam_pos": [
+        322.0,
+        82.72,
+        748.0
+      ],
+      "capture_budget": "hero_draws=52 city_draws=673 fleet_traffic_draws=0 world_draws=725 visible_draws=158",
+      "capture_cam": "cam=Vec3(322.0, 82.72, 748.0) player=Vec3(352.8, 81.376045, 710.6589) driven=None car=None",
+      "capture_look": "tod=13.51 grade=day saturation=0.90 fog=FogLook { density: 0.0014, height_falloff: 0.055, phase_g: 0.55, sun_gain: 0.6, haze: Vec3(0.66, 0.72, 0.82), shadow_haze: Vec3(0.44, 0.51, 0.64), depth_bias: 0.35 } sun_dir=Vec3(-0.26754498, 0.85483235, 0.44461378)",
+      "capture_perf": "frame_tris=171364 shadow_tris=240640 draw_batches=151 shadow_batches=174 cull_ms=0.109",
+      "capture_stats": "quality=STANDARD hud_verts=0/65536 font_missing=0 world_draws=725 visible_draws=158 shadow_draws=174 viewmodel_draws=0 ambient=0 fleet=0",
+      "city_streets": "verts=23528 tris=11764 material=71",
+      "city_wall": "runs=17 cells(wall=35 ground=9 street=20) wall_tris=56172 wall_hlod_tris=7544 gates=17 doors=8 door_tris=5814",
+      "kind": "gold",
+      "log": "logs/01_monument_chaotianmen_1280x720.log",
+      "look_at": [
+        352.8,
+        96.0,
+        690.0
+      ],
+      "minimap": "roads=612 buildings=139 districts=60 markers=14 overview_roads=1",
+      "name": "01_monument_chaotianmen",
+      "png": "01_monument_chaotianmen_1280x720.png",
+      "png_bytes": 1699307,
+      "png_sha256": "da96c489ae4d4a5a2f1baf172cd61dfcf7097c453903bf81b70b2c86a4787e06",
+      "quality": "standard",
+      "renderer_adapter": "llvmpipe (LLVM 19.1.7, 256 bits) | backend Vulkan | Cpu",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "gold_route_start",
+      "software_raster": true,
+      "tod_hour": 13.5,
+      "visual_parity_verdict": false,
+      "warmup_frames": 40,
+      "weather": "clear"
+    },
+    {
+      "cam_pos": [
+        322.0,
+        82.72,
+        748.0
+      ],
+      "capture_budget": "hero_draws=52 city_draws=673 fleet_traffic_draws=0 world_draws=725 visible_draws=149",
+      "capture_cam": "cam=Vec3(322.0, 82.72, 748.0) player=Vec3(352.8, 81.376045, 710.6589) driven=None car=None",
+      "capture_look": "tod=13.51 grade=day saturation=0.90 fog=FogLook { density: 0.0014, height_falloff: 0.055, phase_g: 0.55, sun_gain: 0.6, haze: Vec3(0.66, 0.72, 0.82), shadow_haze: Vec3(0.44, 0.51, 0.64), depth_bias: 0.35 } sun_dir=Vec3(-0.26754498, 0.85483235, 0.44461378)",
+      "capture_perf": "frame_tris=169270 shadow_tris=240328 draw_batches=143 shadow_batches=172 cull_ms=0.120",
+      "capture_stats": "quality=STANDARD hud_verts=0/65536 font_missing=0 world_draws=725 visible_draws=149 shadow_draws=172 viewmodel_draws=0 ambient=0 fleet=0",
+      "city_streets": "verts=23528 tris=11764 material=71",
+      "city_wall": "runs=17 cells(wall=35 ground=9 street=20) wall_tris=56172 wall_hlod_tris=7544 gates=17 doors=8 door_tris=5814",
+      "kind": "gold",
+      "log": "logs/01_monument_chaotianmen_1920x1080.log",
+      "look_at": [
+        352.8,
+        96.0,
+        690.0
+      ],
+      "minimap": "roads=612 buildings=139 districts=60 markers=14 overview_roads=1",
+      "name": "01_monument_chaotianmen",
+      "png": "01_monument_chaotianmen_1920x1080.png",
+      "png_bytes": 2339407,
+      "png_sha256": "8878f5c5ca94c0873709cdf411e97e63cc79454d3712545d950dca2aad806dd6",
+      "quality": "standard",
+      "renderer_adapter": "llvmpipe (LLVM 19.1.7, 256 bits) | backend Vulkan | Cpu",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "role": "gold_route_start",
+      "software_raster": true,
+      "tod_hour": 13.5,
+      "visual_parity_verdict": false,
+      "warmup_frames": 40,
+      "weather": "clear"
+    },
+    {
+      "cam_pos": [
+        550.0,
+        100.9,
+        349.0
+      ],
+      "capture_budget": "hero_draws=52 city_draws=673 fleet_traffic_draws=0 world_draws=725 visible_draws=157",
+      "capture_cam": "cam=Vec3(550.0, 100.9, 349.0) player=Vec3(352.8, 81.376045, 710.6589) driven=None car=None",
+      "capture_look": "tod=13.51 grade=day saturation=0.90 fog=FogLook { density: 0.0014, height_falloff: 0.055, phase_g: 0.55, sun_gain: 0.6, haze: Vec3(0.66, 0.72, 0.82), shadow_haze: Vec3(0.44, 0.51, 0.64), depth_bias: 0.35 } sun_dir=Vec3(-0.26754498, 0.85483235, 0.44461378)",
+      "capture_perf": "frame_tris=154857 shadow_tris=41288 draw_batches=151 shadow_batches=70 cull_ms=0.116",
+      "capture_stats": "quality=STANDARD hud_verts=0/65536 font_missing=0 world_draws=725 visible_draws=157 shadow_draws=70 viewmodel_draws=0 ambient=0 fleet=0",
+      "city_streets": "verts=23528 tris=11764 material=71",
+      "city_wall": "runs=17 cells(wall=35 ground=9 street=20) wall_tris=56172 wall_hlod_tris=7544 gates=17 doors=8 door_tris=5814",
+      "kind": "gold",
+      "log": "logs/02_shop_street_linjiang_1280x720.log",
+      "look_at": [
+        564.7,
+        97.9,
+        379.0
+      ],
+      "minimap": "roads=612 buildings=139 districts=60 markers=14 overview_roads=1",
+      "name": "02_shop_street_linjiang",
+      "png": "02_shop_street_linjiang_1280x720.png",
+      "png_bytes": 1586331,
+      "png_sha256": "480b50ba79a7670bb8a5ba741fb10276cf3234664f538c8c682fbe58f506a1b4",
+      "quality": "standard",
+      "renderer_adapter": "llvmpipe (LLVM 19.1.7, 256 bits) | backend Vulkan | Cpu",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "named_shopping_street",
+      "software_raster": true,
+      "tod_hour": 13.5,
+      "visual_parity_verdict": false,
+      "warmup_frames": 40,
+      "weather": "clear"
+    },
+    {
+      "cam_pos": [
+        550.0,
+        100.9,
+        349.0
+      ],
+      "capture_budget": "hero_draws=52 city_draws=673 fleet_traffic_draws=0 world_draws=725 visible_draws=137",
+      "capture_cam": "cam=Vec3(550.0, 100.9, 349.0) player=Vec3(352.8, 81.376045, 710.6589) driven=None car=None",
+      "capture_look": "tod=13.51 grade=day saturation=0.90 fog=FogLook { density: 0.0014, height_falloff: 0.055, phase_g: 0.55, sun_gain: 0.6, haze: Vec3(0.66, 0.72, 0.82), shadow_haze: Vec3(0.44, 0.51, 0.64), depth_bias: 0.35 } sun_dir=Vec3(-0.26754498, 0.85483235, 0.44461378)",
+      "capture_perf": "frame_tris=142505 shadow_tris=40224 draw_batches=131 shadow_batches=68 cull_ms=0.096",
+      "capture_stats": "quality=STANDARD hud_verts=0/65536 font_missing=0 world_draws=725 visible_draws=137 shadow_draws=68 viewmodel_draws=0 ambient=0 fleet=0",
+      "city_streets": "verts=23528 tris=11764 material=71",
+      "city_wall": "runs=17 cells(wall=35 ground=9 street=20) wall_tris=56172 wall_hlod_tris=7544 gates=17 doors=8 door_tris=5814",
+      "kind": "gold",
+      "log": "logs/02_shop_street_linjiang_1920x1080.log",
+      "look_at": [
+        564.7,
+        97.9,
+        379.0
+      ],
+      "minimap": "roads=612 buildings=139 districts=60 markers=14 overview_roads=1",
+      "name": "02_shop_street_linjiang",
+      "png": "02_shop_street_linjiang_1920x1080.png",
+      "png_bytes": 2106170,
+      "png_sha256": "2d0391f412c1fbc0517f8ec82de20a34142b8594507d636a071598a70767defc",
+      "quality": "standard",
+      "renderer_adapter": "llvmpipe (LLVM 19.1.7, 256 bits) | backend Vulkan | Cpu",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "role": "named_shopping_street",
+      "software_raster": true,
+      "tod_hour": 13.5,
+      "visual_parity_verdict": false,
+      "warmup_frames": 40,
+      "weather": "clear"
+    },
+    {
+      "cam_pos": [
+        331.6,
+        87.45,
+        548.3
+      ],
+      "capture_budget": "hero_draws=52 city_draws=673 fleet_traffic_draws=0 world_draws=725 visible_draws=103",
+      "capture_cam": "cam=Vec3(331.6, 87.45, 548.3) player=Vec3(352.8, 81.376045, 710.6589) driven=None car=None",
+      "capture_look": "tod=13.51 grade=day saturation=0.90 fog=FogLook { density: 0.0014, height_falloff: 0.055, phase_g: 0.55, sun_gain: 0.6, haze: Vec3(0.66, 0.72, 0.82), shadow_haze: Vec3(0.44, 0.51, 0.64), depth_bias: 0.35 } sun_dir=Vec3(-0.26754498, 0.85483235, 0.44461378)",
+      "capture_perf": "frame_tris=98958 shadow_tris=28828 draw_batches=97 shadow_batches=50 cull_ms=0.109",
+      "capture_stats": "quality=STANDARD hud_verts=0/65536 font_missing=0 world_draws=725 visible_draws=103 shadow_draws=50 viewmodel_draws=0 ambient=0 fleet=0",
+      "city_streets": "verts=23528 tris=11764 material=71",
+      "city_wall": "runs=17 cells(wall=35 ground=9 street=20) wall_tris=56172 wall_hlod_tris=7544 gates=17 doors=8 door_tris=5814",
+      "kind": "gold",
+      "log": "logs/03_junction_wusi_youqing_1280x720.log",
+      "look_at": [
+        346.5,
+        87.2,
+        524.5
+      ],
+      "minimap": "roads=612 buildings=139 districts=60 markers=14 overview_roads=1",
+      "name": "03_junction_wusi_youqing",
+      "png": "03_junction_wusi_youqing_1280x720.png",
+      "png_bytes": 1582042,
+      "png_sha256": "d2376facdab7ce97dfc83e0e3a0386194e60329a871ba332d336b61f7aba64c4",
+      "quality": "standard",
+      "renderer_adapter": "llvmpipe (LLVM 19.1.7, 256 bits) | backend Vulkan | Cpu",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "same_level_junction",
+      "software_raster": true,
+      "tod_hour": 13.5,
+      "visual_parity_verdict": false,
+      "warmup_frames": 40,
+      "weather": "clear"
+    },
+    {
+      "cam_pos": [
+        331.6,
+        87.45,
+        548.3
+      ],
+      "capture_budget": "hero_draws=52 city_draws=673 fleet_traffic_draws=0 world_draws=725 visible_draws=92",
+      "capture_cam": "cam=Vec3(331.6, 87.45, 548.3) player=Vec3(352.8, 81.376045, 710.6589) driven=None car=None",
+      "capture_look": "tod=13.51 grade=day saturation=0.90 fog=FogLook { density: 0.0014, height_falloff: 0.055, phase_g: 0.55, sun_gain: 0.6, haze: Vec3(0.66, 0.72, 0.82), shadow_haze: Vec3(0.44, 0.51, 0.64), depth_bias: 0.35 } sun_dir=Vec3(-0.26754498, 0.85483235, 0.44461378)",
+      "capture_perf": "frame_tris=95037 shadow_tris=28620 draw_batches=86 shadow_batches=49 cull_ms=0.111",
+      "capture_stats": "quality=STANDARD hud_verts=0/65536 font_missing=0 world_draws=725 visible_draws=92 shadow_draws=49 viewmodel_draws=0 ambient=0 fleet=0",
+      "city_streets": "verts=23528 tris=11764 material=71",
+      "city_wall": "runs=17 cells(wall=35 ground=9 street=20) wall_tris=56172 wall_hlod_tris=7544 gates=17 doors=8 door_tris=5814",
+      "kind": "gold",
+      "log": "logs/03_junction_wusi_youqing_1920x1080.log",
+      "look_at": [
+        346.5,
+        87.2,
+        524.5
+      ],
+      "minimap": "roads=612 buildings=139 districts=60 markers=14 overview_roads=1",
+      "name": "03_junction_wusi_youqing",
+      "png": "03_junction_wusi_youqing_1920x1080.png",
+      "png_bytes": 2139843,
+      "png_sha256": "2ed5e794ead87f9f8e17d6a0ff196f1e5378a0f9f78f170562950e833b5734f3",
+      "quality": "standard",
+      "renderer_adapter": "llvmpipe (LLVM 19.1.7, 256 bits) | backend Vulkan | Cpu",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "role": "same_level_junction",
+      "software_raster": true,
+      "tod_hour": 13.5,
+      "visual_parity_verdict": false,
+      "warmup_frames": 40,
+      "weather": "clear"
+    },
+    {
+      "cam_pos": [
+        616.0,
+        73.6,
+        464.0
+      ],
+      "capture_budget": "hero_draws=52 city_draws=673 fleet_traffic_draws=0 world_draws=725 visible_draws=179",
+      "capture_cam": "cam=Vec3(616.0, 73.6, 464.0) player=Vec3(352.8, 81.376045, 710.6589) driven=None car=None",
+      "capture_look": "tod=13.51 grade=day saturation=0.90 fog=FogLook { density: 0.0014, height_falloff: 0.055, phase_g: 0.55, sun_gain: 0.6, haze: Vec3(0.66, 0.72, 0.82), shadow_haze: Vec3(0.44, 0.51, 0.64), depth_bias: 0.35 } sun_dir=Vec3(-0.26754498, 0.85483235, 0.44461378)",
+      "capture_perf": "frame_tris=169603 shadow_tris=38252 draw_batches=173 shadow_batches=97 cull_ms=0.106",
+      "capture_stats": "quality=STANDARD hud_verts=0/65536 font_missing=0 world_draws=725 visible_draws=179 shadow_draws=97 viewmodel_draws=0 ambient=0 fleet=0",
+      "city_streets": "verts=23528 tris=11764 material=71",
+      "city_wall": "runs=17 cells(wall=35 ground=9 street=20) wall_tris=56172 wall_hlod_tris=7544 gates=17 doors=8 door_tris=5814",
+      "kind": "gold",
+      "log": "logs/04_sloping_side_street_1280x720.log",
+      "look_at": [
+        566.0,
+        88.0,
+        522.0
+      ],
+      "minimap": "roads=612 buildings=139 districts=60 markers=14 overview_roads=1",
+      "name": "04_sloping_side_street",
+      "png": "04_sloping_side_street_1280x720.png",
+      "png_bytes": 1506506,
+      "png_sha256": "2b80e79a3cac68bb0a4f3ab656bf18190383d7b8b7ee7a629e67b71de8a5f7a9",
+      "quality": "standard",
+      "renderer_adapter": "llvmpipe (LLVM 19.1.7, 256 bits) | backend Vulkan | Cpu",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "sloping_side_street",
+      "software_raster": true,
+      "tod_hour": 13.5,
+      "visual_parity_verdict": false,
+      "warmup_frames": 40,
+      "weather": "clear"
+    },
+    {
+      "cam_pos": [
+        616.0,
+        73.6,
+        464.0
+      ],
+      "capture_budget": "hero_draws=52 city_draws=673 fleet_traffic_draws=0 world_draws=725 visible_draws=175",
+      "capture_cam": "cam=Vec3(616.0, 73.6, 464.0) player=Vec3(352.8, 81.376045, 710.6589) driven=None car=None",
+      "capture_look": "tod=13.51 grade=day saturation=0.90 fog=FogLook { density: 0.0014, height_falloff: 0.055, phase_g: 0.55, sun_gain: 0.6, haze: Vec3(0.66, 0.72, 0.82), shadow_haze: Vec3(0.44, 0.51, 0.64), depth_bias: 0.35 } sun_dir=Vec3(-0.26754498, 0.85483235, 0.44461378)",
+      "capture_perf": "frame_tris=165503 shadow_tris=38252 draw_batches=169 shadow_batches=97 cull_ms=0.116",
+      "capture_stats": "quality=STANDARD hud_verts=0/65536 font_missing=0 world_draws=725 visible_draws=175 shadow_draws=97 viewmodel_draws=0 ambient=0 fleet=0",
+      "city_streets": "verts=23528 tris=11764 material=71",
+      "city_wall": "runs=17 cells(wall=35 ground=9 street=20) wall_tris=56172 wall_hlod_tris=7544 gates=17 doors=8 door_tris=5814",
+      "kind": "gold",
+      "log": "logs/04_sloping_side_street_1920x1080.log",
+      "look_at": [
+        566.0,
+        88.0,
+        522.0
+      ],
+      "minimap": "roads=612 buildings=139 districts=60 markers=14 overview_roads=1",
+      "name": "04_sloping_side_street",
+      "png": "04_sloping_side_street_1920x1080.png",
+      "png_bytes": 2038294,
+      "png_sha256": "2f20ef89c3cc15c170c470f56b90360fc9630dcb432dcd46e51673d0f0d4c4d1",
+      "quality": "standard",
+      "renderer_adapter": "llvmpipe (LLVM 19.1.7, 256 bits) | backend Vulkan | Cpu",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "role": "sloping_side_street",
+      "software_raster": true,
+      "tod_hour": 13.5,
+      "visual_parity_verdict": false,
+      "warmup_frames": 40,
+      "weather": "clear"
+    },
+    {
+      "cam_pos": [
+        600.0,
+        110.0,
+        55.0
+      ],
+      "capture_budget": "hero_draws=52 city_draws=673 fleet_traffic_draws=0 world_draws=725 visible_draws=137",
+      "capture_cam": "cam=Vec3(600.0, 110.0, 55.0) player=Vec3(352.8, 81.376045, 710.6589) driven=None car=None",
+      "capture_look": "tod=13.51 grade=day saturation=0.90 fog=FogLook { density: 0.0014, height_falloff: 0.055, phase_g: 0.55, sun_gain: 0.6, haze: Vec3(0.66, 0.72, 0.82), shadow_haze: Vec3(0.44, 0.51, 0.64), depth_bias: 0.35 } sun_dir=Vec3(-0.26754498, 0.85483235, 0.44461378)",
+      "capture_perf": "frame_tris=164988 shadow_tris=21212 draw_batches=136 shadow_batches=21 cull_ms=0.105",
+      "capture_stats": "quality=STANDARD hud_verts=0/65536 font_missing=0 world_draws=725 visible_draws=137 shadow_draws=21 viewmodel_draws=0 ambient=0 fleet=0",
+      "city_streets": "verts=23528 tris=11764 material=71",
+      "city_wall": "runs=17 cells(wall=35 ground=9 street=20) wall_tris=56172 wall_hlod_tris=7544 gates=17 doors=8 door_tris=5814",
+      "kind": "gold",
+      "log": "logs/05_stacked_crossing_jiabin_1280x720.log",
+      "look_at": [
+        440.0,
+        20.0,
+        150.0
+      ],
+      "minimap": "roads=612 buildings=139 districts=60 markers=14 overview_roads=1",
+      "name": "05_stacked_crossing_jiabin",
+      "png": "05_stacked_crossing_jiabin_1280x720.png",
+      "png_bytes": 1583087,
+      "png_sha256": "23ac7a443c25d8c59b0dd10488233aa25e73200bf582ec7cbafeca7311b2965c",
+      "quality": "standard",
+      "renderer_adapter": "llvmpipe (LLVM 19.1.7, 256 bits) | backend Vulkan | Cpu",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "stacked_crossing",
+      "software_raster": true,
+      "tod_hour": 13.5,
+      "visual_parity_verdict": false,
+      "warmup_frames": 40,
+      "weather": "clear"
+    },
+    {
+      "cam_pos": [
+        600.0,
+        110.0,
+        55.0
+      ],
+      "capture_budget": "hero_draws=52 city_draws=673 fleet_traffic_draws=0 world_draws=725 visible_draws=133",
+      "capture_cam": "cam=Vec3(600.0, 110.0, 55.0) player=Vec3(352.8, 81.376045, 710.6589) driven=None car=None",
+      "capture_look": "tod=13.51 grade=day saturation=0.90 fog=FogLook { density: 0.0014, height_falloff: 0.055, phase_g: 0.55, sun_gain: 0.6, haze: Vec3(0.66, 0.72, 0.82), shadow_haze: Vec3(0.44, 0.51, 0.64), depth_bias: 0.35 } sun_dir=Vec3(-0.26754498, 0.85483235, 0.44461378)",
+      "capture_perf": "frame_tris=163911 shadow_tris=21212 draw_batches=132 shadow_batches=21 cull_ms=0.117",
+      "capture_stats": "quality=STANDARD hud_verts=0/65536 font_missing=0 world_draws=725 visible_draws=133 shadow_draws=21 viewmodel_draws=0 ambient=0 fleet=0",
+      "city_streets": "verts=23528 tris=11764 material=71",
+      "city_wall": "runs=17 cells(wall=35 ground=9 street=20) wall_tris=56172 wall_hlod_tris=7544 gates=17 doors=8 door_tris=5814",
+      "kind": "gold",
+      "log": "logs/05_stacked_crossing_jiabin_1920x1080.log",
+      "look_at": [
+        440.0,
+        20.0,
+        150.0
+      ],
+      "minimap": "roads=612 buildings=139 districts=60 markers=14 overview_roads=1",
+      "name": "05_stacked_crossing_jiabin",
+      "png": "05_stacked_crossing_jiabin_1920x1080.png",
+      "png_bytes": 2165225,
+      "png_sha256": "9e5a3c3cf5ea8d0d8f1578a7d308b2be88c948332cb690c8e2903b83089df268",
+      "quality": "standard",
+      "renderer_adapter": "llvmpipe (LLVM 19.1.7, 256 bits) | backend Vulkan | Cpu",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "role": "stacked_crossing",
+      "software_raster": true,
+      "tod_hour": 13.5,
+      "visual_parity_verdict": false,
+      "warmup_frames": 40,
+      "weather": "clear"
+    },
+    {
+      "cam_pos": [
+        322.0,
+        82.72,
+        748.0
+      ],
+      "capture_budget": "hero_draws=52 city_draws=673 fleet_traffic_draws=0 world_draws=725 visible_draws=158",
+      "capture_cam": "cam=Vec3(322.0, 82.72, 748.0) player=Vec3(352.8, 81.376045, 710.6589) driven=None car=None",
+      "capture_look": "tod=20.51 grade=night saturation=0.90 fog=FogLook { density: 0.003, height_falloff: 0.08, phase_g: 0.6, sun_gain: 0.35, haze: Vec3(0.14, 0.18, 0.26), shadow_haze: Vec3(0.07, 0.1, 0.18), depth_bias: 0.6 } sun_dir=Vec3(-0.7734802, 0.104199454, 0.62519675)",
+      "capture_perf": "frame_tris=171364 shadow_tris=252836 draw_batches=151 shadow_batches=198 cull_ms=0.111",
+      "capture_stats": "quality=STANDARD hud_verts=0/65536 font_missing=0 world_draws=725 visible_draws=158 shadow_draws=198 viewmodel_draws=0 ambient=0 fleet=0",
+      "city_streets": "verts=23528 tris=11764 material=71",
+      "city_wall": "runs=17 cells(wall=35 ground=9 street=20) wall_tris=56172 wall_hlod_tris=7544 gates=17 doors=8 door_tris=5814",
+      "kind": "control",
+      "log": "logs/01_monument_chaotianmen_night_1280x720.log",
+      "look_at": [
+        352.8,
+        96.0,
+        690.0
+      ],
+      "minimap": "roads=612 buildings=139 districts=60 markers=14 overview_roads=1",
+      "name": "01_monument_chaotianmen_night",
+      "png": "01_monument_chaotianmen_night_1280x720.png",
+      "png_bytes": 1434740,
+      "png_sha256": "430b6e99b50986520e364778642d9591b1278155e4d85e89e107fa5c53cec273",
+      "quality": "standard",
+      "renderer_adapter": "llvmpipe (LLVM 19.1.7, 256 bits) | backend Vulkan | Cpu",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "gold_route_start",
+      "software_raster": true,
+      "tod_hour": 20.5,
+      "visual_parity_verdict": false,
+      "warmup_frames": 40,
+      "weather": "clear"
+    },
+    {
+      "cam_pos": [
+        550.0,
+        100.9,
+        349.0
+      ],
+      "capture_budget": "hero_draws=52 city_draws=673 fleet_traffic_draws=0 world_draws=725 visible_draws=157",
+      "capture_cam": "cam=Vec3(550.0, 100.9, 349.0) player=Vec3(352.8, 81.376045, 710.6589) driven=None car=None",
+      "capture_look": "tod=13.51 grade=day saturation=0.90 fog=FogLook { density: 0.0014, height_falloff: 0.055, phase_g: 0.55, sun_gain: 0.6, haze: Vec3(0.66, 0.72, 0.82), shadow_haze: Vec3(0.44, 0.51, 0.64), depth_bias: 0.35 } sun_dir=Vec3(-0.26754498, 0.85483235, 0.44461378)",
+      "capture_perf": "frame_tris=154857 shadow_tris=41288 draw_batches=151 shadow_batches=70 cull_ms=0.110",
+      "capture_stats": "quality=STANDARD hud_verts=0/65536 font_missing=0 world_draws=725 visible_draws=157 shadow_draws=70 viewmodel_draws=0 ambient=0 fleet=0",
+      "city_streets": "verts=23528 tris=11764 material=71",
+      "city_wall": "runs=17 cells(wall=35 ground=9 street=20) wall_tris=56172 wall_hlod_tris=7544 gates=17 doors=8 door_tris=5814",
+      "kind": "control",
+      "log": "logs/02_shop_street_linjiang_wet_1280x720.log",
+      "look_at": [
+        564.7,
+        97.9,
+        379.0
+      ],
+      "minimap": "roads=612 buildings=139 districts=60 markers=14 overview_roads=1",
+      "name": "02_shop_street_linjiang_wet",
+      "png": "02_shop_street_linjiang_wet_1280x720.png",
+      "png_bytes": 1589260,
+      "png_sha256": "6201522926d70113345344543a318a763e12221d3841bf718e84cb2eb7656106",
+      "quality": "standard",
+      "renderer_adapter": "llvmpipe (LLVM 19.1.7, 256 bits) | backend Vulkan | Cpu",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "named_shopping_street",
+      "software_raster": true,
+      "tod_hour": 13.5,
+      "visual_parity_verdict": false,
+      "warmup_frames": 40,
+      "weather": "rain"
+    }
+  ],
+  "frames_captured": 12,
+  "frames_failed": 0,
+  "gpu_cost_frames": [
+    {
+      "capture_perf": "frame_tris=171364 shadow_tris=240640 draw_batches=151 shadow_batches=174 cull_ms=0.108",
+      "capture_stats": "quality=STANDARD hud_verts=0/65536 font_missing=0 world_draws=725 visible_draws=158 shadow_draws=174 viewmodel_draws=0 ambient=0 fleet=0",
+      "log": "gpu-logs/01_monument_chaotianmen_1280x720.log",
+      "pass_costs": "shadow=44.56 world=252.84 volumetric=4.00 sun_shafts=0.46 viewmodel=0.02 gtao_bloom=28.87 composite=11.42 grade=14.59 total=356.76",
+      "pose": "01_monument_chaotianmen",
+      "resolution": [
+        1280,
+        720
+      ],
+      "stem": "01_monument_chaotianmen_1280x720",
+      "timestamps_enabled": true
+    },
+    {
+      "capture_perf": "frame_tris=154857 shadow_tris=41288 draw_batches=151 shadow_batches=70 cull_ms=0.107",
+      "capture_stats": "quality=STANDARD hud_verts=0/65536 font_missing=0 world_draws=725 visible_draws=157 shadow_draws=70 viewmodel_draws=0 ambient=0 fleet=0",
+      "log": "gpu-logs/02_shop_street_linjiang_1280x720.log",
+      "pass_costs": "shadow=31.36 world=122.70 volumetric=4.00 sun_shafts=0.41 viewmodel=0.02 gtao_bloom=43.10 composite=11.49 grade=14.49 total=227.57",
+      "pose": "02_shop_street_linjiang",
+      "resolution": [
+        1280,
+        720
+      ],
+      "stem": "02_shop_street_linjiang_1280x720",
+      "timestamps_enabled": true
+    },
+    {
+      "capture_perf": "frame_tris=98958 shadow_tris=28828 draw_batches=97 shadow_batches=50 cull_ms=0.134",
+      "capture_stats": "quality=STANDARD hud_verts=0/65536 font_missing=0 world_draws=725 visible_draws=103 shadow_draws=50 viewmodel_draws=0 ambient=0 fleet=0",
+      "log": "gpu-logs/03_junction_wusi_youqing_1280x720.log",
+      "pass_costs": "shadow=20.78 world=128.04 volumetric=4.30 sun_shafts=1.72 viewmodel=0.05 gtao_bloom=44.69 composite=11.52 grade=14.46 total=225.55",
+      "pose": "03_junction_wusi_youqing",
+      "resolution": [
+        1280,
+        720
+      ],
+      "stem": "03_junction_wusi_youqing_1280x720",
+      "timestamps_enabled": true
+    },
+    {
+      "capture_perf": "frame_tris=169603 shadow_tris=38252 draw_batches=173 shadow_batches=97 cull_ms=0.116",
+      "capture_stats": "quality=STANDARD hud_verts=0/65536 font_missing=0 world_draws=725 visible_draws=179 shadow_draws=97 viewmodel_draws=0 ambient=0 fleet=0",
+      "log": "gpu-logs/04_sloping_side_street_1280x720.log",
+      "pass_costs": "shadow=24.22 world=110.77 volumetric=5.04 sun_shafts=0.51 viewmodel=0.04 gtao_bloom=27.39 composite=11.33 grade=14.67 total=193.96",
+      "pose": "04_sloping_side_street",
+      "resolution": [
+        1280,
+        720
+      ],
+      "stem": "04_sloping_side_street_1280x720",
+      "timestamps_enabled": true
+    },
+    {
+      "capture_perf": "frame_tris=164988 shadow_tris=21212 draw_batches=136 shadow_batches=21 cull_ms=0.097",
+      "capture_stats": "quality=STANDARD hud_verts=0/65536 font_missing=0 world_draws=725 visible_draws=137 shadow_draws=21 viewmodel_draws=0 ambient=0 fleet=0",
+      "log": "gpu-logs/05_stacked_crossing_jiabin_1280x720.log",
+      "pass_costs": "shadow=5.92 world=98.64 volumetric=22.93 sun_shafts=0.47 viewmodel=0.01 gtao_bloom=27.23 composite=11.53 grade=13.79 total=180.51",
+      "pose": "05_stacked_crossing_jiabin",
+      "resolution": [
+        1280,
+        720
+      ],
+      "stem": "05_stacked_crossing_jiabin_1280x720",
+      "timestamps_enabled": true
+    }
+  ],
+  "hashes_file": "frames.sha256",
+  "map": "chongqing_cbd",
+  "quality": "standard",
+  "renderer_adapter": "llvmpipe (LLVM 19.1.7, 256 bits) | backend Vulkan | Cpu",
+  "resolution_request": "both",
+  "route": "cbd-gold",
+  "schema": "gtcsa/v0212-captures/1",
+  "tag": "before",
+  "vk_icd_filenames": "/usr/share/vulkan/icd.d/lvp_icd.json",
+  "warmup_frames": 40
+}

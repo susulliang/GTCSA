@@ -1,0 +1,125 @@
+{
+  "schema": "gtcsa/v0212-poses/1",
+  "map": "chongqing_cbd",
+  "frame": "cq_slice_xz_m (river datum 168 m; +z south; eye height 1.70 m above the walking surface)",
+  "notes": [
+    "Poses are fixed camera XYZ + look-at in the slice frame, so two captures at different commits are comparable pixel-for-pixel.",
+    "Coordinates come from assets/maps/chongqing_cbd/metamap.json (lane control points, intersections, bridge flags) and the CQ constants in crates/GTCSA/src/city_chunks/geography_cq.rs; no pose is eyeballed.",
+    "Every pose is a capture pose, not a gameplay route: the binary renders from --cam-pos/--look-at for the whole run, so the same numbers drive a cost run.",
+    "Software Vulkan (lavapipe/llvmpipe) has no visual-parity authority. The frames prove layout, presence/absence of geometry and material family, not real-GPU shading or frame time."
+  ],
+  "routes": {
+    "cbd-gold": {
+      "description": "Plan section 0 gold route skeleton: monument toward Chaotianmen with the Apple Store on the left, a named shopping street, a real same-level junction, a sloping side street and a stacked crossing. Way IDs are not asserted yet; the poses stand on inventoried lane segments.",
+      "poses": [
+        {
+          "name": "01_monument_chaotianmen",
+          "role": "gold_route_start",
+          "cam_pos": [
+            322.0,
+            82.72,
+            748.0
+          ],
+          "look_at": [
+            352.8,
+            96.0,
+            690.0
+          ],
+          "tod": 13.5,
+          "weather": "clear",
+          "note": "Plaza south-west, looking north-east past the monument toward Chaotianmen. Apple Store glass cube (APPLE_X 314, APPLE_Z 664) sits left of the monument: the brief's 'monument facing Chaotianmen, Apple Store to the left'."
+        },
+        {
+          "name": "02_shop_street_linjiang",
+          "role": "named_shopping_street",
+          "cam_pos": [
+            550.0,
+            100.9,
+            349.0
+          ],
+          "look_at": [
+            564.7,
+            97.9,
+            379.0
+          ],
+          "tod": 13.5,
+          "weather": "clear",
+          "note": "临江支路 lane 591, the densest two-sided frontage in the shipped slice (lot footprints within 7-16 m on both sides of the 14 m carriageway; control points 550.1,99.2,352.9 -> 564.7,96.8,378.1). Eye height on the west pavement looking south-east down the street; the baseline has no shopfront kit, so the frame is the bare podium wall."
+        },
+        {
+          "name": "03_junction_wusi_youqing",
+          "role": "same_level_junction",
+          "cam_pos": [
+            331.6,
+            87.45,
+            548.3
+          ],
+          "look_at": [
+            346.5,
+            87.2,
+            524.5
+          ],
+          "tod": 13.5,
+          "weather": "clear",
+          "note": "Same-level T-junction 五四路 x 青年路 (metamap intersection 青年路_6, centre 346.5,86.54,524.5; both approach lanes bridge=false tunnel=false). Approach view down 青年路 lane 102."
+        },
+        {
+          "name": "04_sloping_side_street",
+          "role": "sloping_side_street",
+          "cam_pos": [
+            616.0,
+            73.6,
+            464.0
+          ],
+          "look_at": [
+            566.0,
+            88.0,
+            522.0
+          ],
+          "tod": 13.5,
+          "weather": "clear",
+          "note": "八一路 lane 301 at the steepest grade in the shipped slice: 40 m rise over 75 m (53.5%), control points 609.9,72.1,473.4 -> 558.0,112.1,527.2. Camera at the bottom looking up the slope."
+        },
+        {
+          "name": "05_stacked_crossing_jiabin",
+          "role": "stacked_crossing",
+          "cam_pos": [
+            600.0,
+            110.0,
+            55.0
+          ],
+          "look_at": [
+            440.0,
+            20.0,
+            150.0
+          ],
+          "tod": 13.5,
+          "weather": "clear",
+          "note": "嘉陵江滨江路 elevated lane at y 22.0 crossing an unnamed ground lane at y 9.8 at slice XZ 437.7,139.6 (12.2 m vertical separation). View from over the Jialing river looking back south-east at the riverside corridor. geography_cq::street_mesh skips bridge and tunnel lanes, so the baseline shows the cliff and the corridor with no deck: that absence is the evidence, not a capture error."
+        }
+      ],
+      "controls": [
+        {
+          "name": "01_monument_chaotianmen_night",
+          "copies": "01_monument_chaotianmen",
+          "tod": 20.5,
+          "weather": "clear",
+          "resolutions": [
+            "1280x720"
+          ],
+          "note": "Night grade control for the gold-route start: emissive shop bands and lamps must survive the grade."
+        },
+        {
+          "name": "02_shop_street_linjiang_wet",
+          "copies": "02_shop_street_linjiang",
+          "tod": 13.5,
+          "weather": "rain",
+          "resolutions": [
+            "1280x720"
+          ],
+          "note": "Monsoon/wet control: material differences must remain readable when the street is wet."
+        }
+      ]
+    }
+  }
+}
