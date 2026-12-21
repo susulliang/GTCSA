@@ -49,8 +49,7 @@ use glam::{Vec2, Vec3};
 
 use crate::city_chunks::archetypes::MeshBuilder;
 use crate::city_chunks::cq_street_contract::{
-    Access, EnvelopePurpose, Frontage, Section, SectionSample, Side, StreetDocument,
-    WorldEnvelope,
+    Access, EnvelopePurpose, Frontage, Section, SectionSample, Side, StreetDocument, WorldEnvelope,
 };
 use crate::city_chunks::geography::CITY_CHUNK_SIZE_M;
 use crate::city_chunks::geography_cq::{APPLE_PLATFORM_R_M, APPLE_X, APPLE_Z};
@@ -826,7 +825,10 @@ impl ShopfrontPlan {
     }
 
     pub fn skip_count(&self, reason: SkipReason) -> usize {
-        self.skips.iter().filter(|skip| skip.reason == reason).count()
+        self.skips
+            .iter()
+            .filter(|skip| skip.reason == reason)
+            .count()
     }
 
     /// Deterministic digest of the plan and its geometry.  Two runs over the same
@@ -1133,7 +1135,10 @@ fn polygons_overlap(a: &[[f32; 2]], b: &[[f32; 2]]) -> bool {
 
 /// The kerb line a frontage faces: half of the section's own declared width.
 fn front_lateral_m(section: &Section) -> Option<f32> {
-    section.width_m.filter(|width| *width > 0.0).map(|width| width * 0.5)
+    section
+        .width_m
+        .filter(|width| *width > 0.0)
+        .map(|width| width * 0.5)
 }
 
 /// Point on the front plane at `station`, at the deck height of that station.
@@ -1186,20 +1191,11 @@ fn deck_y(section: &Section, station: f32) -> Option<f32> {
 
 fn tangent_at(section: &Section, station: f32) -> Option<Vec3> {
     let sample = section.sample(station).ok()?;
-    Some(Vec3::new(
-        sample.tangent[0],
-        0.0,
-        sample.tangent[2],
-    )
-    .normalize_or_zero())
+    Some(Vec3::new(sample.tangent[0], 0.0, sample.tangent[2]).normalize_or_zero())
 }
 
 /// Station spans of a reserved envelope projected onto this frontage.
-fn envelope_span(
-    envelope: &WorldEnvelope,
-    section: &Section,
-    side: Side,
-) -> Option<(f32, f32)> {
+fn envelope_span(envelope: &WorldEnvelope, section: &Section, side: Side) -> Option<(f32, f32)> {
     let half = front_lateral_m(section)?;
     let mut stations: Vec<f32> = Vec::new();
     for vertex in &envelope.polygon_xz {
@@ -1293,7 +1289,11 @@ fn usable_runs(s0: f32, s1: f32, obstacles: &[ObstacleSpan]) -> Vec<UsableRun> {
             index += 1;
             continue;
         };
-        let gap = if neighbour < index { previous_gap } else { next_gap };
+        let gap = if neighbour < index {
+            previous_gap
+        } else {
+            next_gap
+        };
         let merged_width = runs[neighbour].width() + runs[index].width() + gap;
         if gap > NARROW_GAP_M || merged_width > BAY_MAX_M * 2.0 {
             index += 1;
@@ -1510,7 +1510,12 @@ fn push_board(
         frame,
         surface,
         corners,
-        [Vec2::new(0.0, 0.0), Vec2::new(1.0, 0.0), Vec2::new(1.0, 1.0), Vec2::new(0.0, 1.0)],
+        [
+            Vec2::new(0.0, 0.0),
+            Vec2::new(1.0, 0.0),
+            Vec2::new(1.0, 1.0),
+            Vec2::new(0.0, 1.0),
+        ],
         normal,
     );
     EmittedFace { corners }
@@ -1539,7 +1544,10 @@ fn emit_bay(batches: &mut BatchMap, signs: &mut Vec<SignSocket>, section: &Secti
         sill: bay.sill_y_m,
         chunk: bay.chunk,
         panel: (stable_hash(
-            &format!("{}|{}|{:?}|{}", bay.lot_id, bay.section_id, bay.side, bay.index),
+            &format!(
+                "{}|{}|{:?}|{}",
+                bay.lot_id, bay.section_id, bay.side, bay.index
+            ),
             0x9E37,
         ) & 0xFFFF) as u16,
     };
@@ -1569,7 +1577,12 @@ fn emit_bay(batches: &mut BatchMap, signs: &mut Vec<SignSocket>, section: &Secti
             frame.p(len, sill, 0.0),
             frame.p(0.0, sill, 0.0),
         ],
-        [Vec2::new(0.0, 0.0), Vec2::new(len, 0.0), Vec2::new(len, sill), Vec2::new(0.0, sill)],
+        [
+            Vec2::new(0.0, 0.0),
+            Vec2::new(len, 0.0),
+            Vec2::new(len, sill),
+            Vec2::new(0.0, sill),
+        ],
         frame.n,
     );
 
@@ -1654,7 +1667,11 @@ fn emit_bay(batches: &mut BatchMap, signs: &mut Vec<SignSocket>, section: &Secti
         } else {
             recipe.glazing
         };
-        let z = if bay.shuttered { -0.12 } else { -GLAZING_RECESS_M };
+        let z = if bay.shuttered {
+            -0.12
+        } else {
+            -GLAZING_RECESS_M
+        };
         emit_tiled(
             batches,
             &frame,
@@ -1959,7 +1976,11 @@ fn emit_bay(batches: &mut BatchMap, signs: &mut Vec<SignSocket>, section: &Secti
             kind: SignKind::Blade,
             surface: blade,
             center_m: [centre.x, centre.y, centre.z],
-            half_m: [BLADE_WIDTH_M * 0.5, BLADE_HEIGHT_M * 0.5, BLADE_PROJECT_M * 0.5],
+            half_m: [
+                BLADE_WIDTH_M * 0.5,
+                BLADE_HEIGHT_M * 0.5,
+                BLADE_PROJECT_M * 0.5,
+            ],
             yaw_rad: frame.n.z.atan2(frame.n.x),
             no_collision: true,
             min_clearance_m: y0 + frame.deck0 - bay.deck_low_m,
@@ -2111,7 +2132,12 @@ fn emit_band_edges(batches: &mut BatchMap, frame: &BayGeom, x0: f32, x1: f32, y0
             frame.p(x1, y1, z),
             frame.p(x0, y1, z),
         ],
-        [Vec2::new(x0, z), Vec2::new(x1, z), Vec2::new(x1, z), Vec2::new(x0, z)],
+        [
+            Vec2::new(x0, z),
+            Vec2::new(x1, z),
+            Vec2::new(x1, z),
+            Vec2::new(x0, z),
+        ],
         Vec3::Y,
     );
     emit_tiled(
@@ -2124,7 +2150,12 @@ fn emit_band_edges(batches: &mut BatchMap, frame: &BayGeom, x0: f32, x1: f32, y0
             frame.p(x1, y0 - 0.05, z),
             frame.p(x0, y0 - 0.05, z),
         ],
-        [Vec2::new(x0, z), Vec2::new(x1, z), Vec2::new(x1, z), Vec2::new(x0, z)],
+        [
+            Vec2::new(x0, z),
+            Vec2::new(x1, z),
+            Vec2::new(x1, z),
+            Vec2::new(x0, z),
+        ],
         -Vec3::Y,
     );
 }
@@ -2308,13 +2339,7 @@ fn deck_overhead(
 }
 
 /// XZ band between the front plane and `depth` metres behind it.
-fn band_polygon(
-    section: &Section,
-    side: Side,
-    s0: f32,
-    s1: f32,
-    depth: f32,
-) -> Vec<[f32; 2]> {
+fn band_polygon(section: &Section, side: Side, s0: f32, s1: f32, depth: f32) -> Vec<[f32; 2]> {
     let Some(a) = front_point(section, side, abs_station(section, s0)) else {
         return Vec::new();
     };
@@ -2325,14 +2350,8 @@ fn band_polygon(
         return Vec::new();
     };
     let inner = |point: Vec3| [point.x - n.x * depth, point.z - n.z * depth];
-    vec![
-        [a.x, a.z],
-        [b.x, b.z],
-        inner(b),
-        inner(a),
-    ]
+    vec![[a.x, a.z], [b.x, b.z], inner(b), inner(a)]
 }
-
 
 /// Plan the shopfronts of one street document.
 pub fn plan_shopfronts(document: &StreetDocument, options: &ShopOptions) -> ShopfrontPlan {
@@ -2364,8 +2383,11 @@ pub fn plan_shopfronts(document: &StreetDocument, options: &ShopOptions) -> Shop
             continue;
         };
         if frontage.is_empty() {
-            plan.skips
-                .push(skip_for(frontage, SkipReason::EmptyInterval, "contract says no shop here"));
+            plan.skips.push(skip_for(
+                frontage,
+                SkipReason::EmptyInterval,
+                "contract says no shop here",
+            ));
             continue;
         }
         if !section.access.contains(&Access::Walk) {
@@ -2401,7 +2423,10 @@ pub fn plan_shopfronts(document: &StreetDocument, options: &ShopOptions) -> Shop
             plan.skips.push(skip_for(
                 frontage,
                 SkipReason::StationOutOfRange,
-                format!("interval {}..{} outside 0..{length:.2}", frontage.s0_m, frontage.s1_m),
+                format!(
+                    "interval {}..{} outside 0..{length:.2}",
+                    frontage.s0_m, frontage.s1_m
+                ),
             ));
             continue;
         }
@@ -2440,7 +2465,9 @@ pub fn plan_shopfronts(document: &StreetDocument, options: &ShopOptions) -> Shop
         // Parcel edge midpoint, used for the reserved landmark test.
         let mid_local = (frontage.s0_m + frontage.s1_m) * 0.5;
         if options.apple_reservation {
-            if let Some(point) = front_point(section, frontage.side, abs_station(section, mid_local)) {
+            if let Some(point) =
+                front_point(section, frontage.side, abs_station(section, mid_local))
+            {
                 let dx = point.x - APPLE_X;
                 let dz = point.z - APPLE_Z;
                 if (dx * dx + dz * dz).sqrt() <= APPLE_PLATFORM_R_M + APPLE_RESERVATION_M {
@@ -2538,7 +2565,10 @@ pub fn plan_shopfronts(document: &StreetDocument, options: &ShopOptions) -> Shop
         }
 
         let runs = usable_runs(frontage.s0_m, frontage.s1_m, &obstacles);
-        let seed = format!("{}|{}|{:?}", frontage.lot_id, frontage.section_id, frontage.side);
+        let seed = format!(
+            "{}|{}|{:?}",
+            frontage.lot_id, frontage.section_id, frontage.side
+        );
         let fixed_tenant = frontage
             .sign_name_id
             .as_deref()
@@ -2566,14 +2596,9 @@ pub fn plan_shopfronts(document: &StreetDocument, options: &ShopOptions) -> Shop
                 let contains_door = door_centre
                     .map(|centre| centre >= bay_s0 && centre < bay_s1)
                     .unwrap_or(false);
-                let Some((sill, deck_low, deck_high_bay, slope)) = bay_thresholds(
-                    section,
-                    frontage,
-                    bay_s0,
-                    bay_s1,
-                    contains_door,
-                    shop_door,
-                ) else {
+                let Some((sill, deck_low, deck_high_bay, slope)) =
+                    bay_thresholds(section, frontage, bay_s0, bay_s1, contains_door, shop_door)
+                else {
                     plan.skips.push(skip_for(
                         frontage,
                         SkipReason::ThresholdTooHigh,
@@ -2588,9 +2613,13 @@ pub fn plan_shopfronts(document: &StreetDocument, options: &ShopOptions) -> Shop
                 let tenant = fixed_tenant.unwrap_or((base_tenant + bay_index * 3) % 8);
                 let recipe = SHOP_TENANTS[tenant].recipe;
                 let style = recipe.plan();
-                let chunk = front_point(section, frontage.side, abs_station(section, (bay_s0 + bay_s1) * 0.5))
-                    .map(|point| chunk_of(point.x, point.z))
-                    .unwrap_or([0, 0]);
+                let chunk = front_point(
+                    section,
+                    frontage.side,
+                    abs_station(section, (bay_s0 + bay_s1) * 0.5),
+                )
+                .map(|point| chunk_of(point.x, point.z))
+                .unwrap_or([0, 0]);
                 let (corner, corner_at_start, corner_at_end) =
                     corner_role(&corners, frontage, bay_s0, bay_s1);
                 bays.push(ShopBay {
@@ -2601,8 +2630,7 @@ pub fn plan_shopfronts(document: &StreetDocument, options: &ShopOptions) -> Shop
                     s0_m: bay_s0,
                     s1_m: bay_s1,
                     width_m: bay_s1 - bay_s0,
-                    deck_start_m: deck_y(section, abs_station(section, bay_s0))
-                        .unwrap_or(deck_low),
+                    deck_start_m: deck_y(section, abs_station(section, bay_s0)).unwrap_or(deck_low),
                     deck_end_m: deck_y(section, abs_station(section, bay_s1))
                         .unwrap_or(deck_high_bay),
                     deck_low_m: deck_low,
@@ -2645,15 +2673,11 @@ pub fn plan_shopfronts(document: &StreetDocument, options: &ShopOptions) -> Shop
         // nearest the lot midpoint carries it, chosen by station, not by XZ.
         if door_centre.is_none() {
             let mid = (frontage.s0_m + frontage.s1_m) * 0.5;
-            if let Some((index, _)) = bays
-                .iter()
-                .enumerate()
-                .min_by(|a, b| {
-                    let da = ((a.1.s0_m + a.1.s1_m) * 0.5 - mid).abs();
-                    let db = ((b.1.s0_m + b.1.s1_m) * 0.5 - mid).abs();
-                    da.total_cmp(&db)
-                })
-            {
+            if let Some((index, _)) = bays.iter().enumerate().min_by(|a, b| {
+                let da = ((a.1.s0_m + a.1.s1_m) * 0.5 - mid).abs();
+                let db = ((b.1.s0_m + b.1.s1_m) * 0.5 - mid).abs();
+                da.total_cmp(&db)
+            }) {
                 bays[index].door = true;
             }
         }
@@ -2672,12 +2696,8 @@ pub fn plan_shopfronts(document: &StreetDocument, options: &ShopOptions) -> Shop
                 });
             }
         }
-        plan.clear_paths.push(clear_path(
-            section,
-            frontage,
-            half,
-            frontage.clear_zone_m,
-        ));
+        plan.clear_paths
+            .push(clear_path(section, frontage, half, frontage.clear_zone_m));
         plan.bays.append(&mut bays);
     }
 
@@ -2750,27 +2770,26 @@ fn corner_role(
     s1: f32,
 ) -> (CornerRole, bool, bool) {
     for joint in corners {
-        let (section, lot, station, role) = if joint.owner_lot == frontage.lot_id
-            && joint.owner_section == frontage.section_id
-        {
-            (
-                joint.owner_section.as_str(),
-                joint.owner_lot.as_str(),
-                joint.owner_station_m,
-                CornerRole::Owner,
-            )
-        } else if joint.neighbour_lot == frontage.lot_id
-            && joint.neighbour_section == frontage.section_id
-        {
-            (
-                joint.neighbour_section.as_str(),
-                joint.neighbour_lot.as_str(),
-                joint.neighbour_station_m,
-                CornerRole::Neighbour,
-            )
-        } else {
-            continue;
-        };
+        let (section, lot, station, role) =
+            if joint.owner_lot == frontage.lot_id && joint.owner_section == frontage.section_id {
+                (
+                    joint.owner_section.as_str(),
+                    joint.owner_lot.as_str(),
+                    joint.owner_station_m,
+                    CornerRole::Owner,
+                )
+            } else if joint.neighbour_lot == frontage.lot_id
+                && joint.neighbour_section == frontage.section_id
+            {
+                (
+                    joint.neighbour_section.as_str(),
+                    joint.neighbour_lot.as_str(),
+                    joint.neighbour_station_m,
+                    CornerRole::Neighbour,
+                )
+            } else {
+                continue;
+            };
         let _ = (section, lot);
         let at_start = (s0 - station).abs() <= CORNER_SNAP_M;
         let at_end = (s1 - station).abs() <= CORNER_SNAP_M;
@@ -2955,7 +2974,14 @@ mod tests {
         section
     }
 
-    pub(crate) fn frontage(lot: &str, section: &str, side: Side, s0: f32, s1: f32, door_y: f32) -> Frontage {
+    pub(crate) fn frontage(
+        lot: &str,
+        section: &str,
+        side: Side,
+        s0: f32,
+        s1: f32,
+        door_y: f32,
+    ) -> Frontage {
         Frontage {
             lot_id: lot.to_string(),
             section_id: section.to_string(),
@@ -3059,7 +3085,11 @@ mod tests {
         let atlas_path = root.join("assets/textures/cq_shops/atlas.png");
         let bytes = std::fs::read(&atlas_path).expect("atlas png missing");
         let digest = ring::digest::digest(&ring::digest::SHA256, &bytes);
-        let hex: String = digest.as_ref().iter().map(|byte| format!("{byte:02x}")).collect();
+        let hex: String = digest
+            .as_ref()
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
         assert_eq!(
             value["image_sha256"].as_str().expect("image sha"),
             hex,
@@ -3109,14 +3139,24 @@ mod tests {
     fn fixture_frontages_fit_the_contract_interval() {
         let document = StreetDocument::fixture().expect("fixture validates");
         let plan = plan_shopfronts(&document, &ShopOptions::default());
-        assert!(!plan.bays.is_empty(), "the fixture has one tenanted frontage");
+        assert!(
+            !plan.bays.is_empty(),
+            "the fixture has one tenanted frontage"
+        );
 
         let lot = "lot:cq:zhonghua-1207";
         let bays: Vec<&ShopBay> = plan.bays.iter().filter(|bay| bay.lot_id == lot).collect();
-        assert!(bays.len() >= 2, "a 12 m frontage splits into at least two bays");
+        assert!(
+            bays.len() >= 2,
+            "a 12 m frontage splits into at least two bays"
+        );
         let mut cursor = 18.0;
         for bay in &bays {
-            assert!(bay.s0_m >= 17.99 && bay.s1_m <= 30.01, "{:?}", (bay.s0_m, bay.s1_m));
+            assert!(
+                bay.s0_m >= 17.99 && bay.s1_m <= 30.01,
+                "{:?}",
+                (bay.s0_m, bay.s1_m)
+            );
             assert!(
                 (bay.width_m - (bay.s1_m - bay.s0_m)).abs() < 1e-4,
                 "width must be the measured interval"
@@ -3126,7 +3166,10 @@ mod tests {
                 "bay width {} is outside {BAY_MIN_M}..={BAY_MAX_M}",
                 bay.width_m
             );
-            assert!((bay.s0_m - cursor).abs() < 0.01, "bays must tile the interval");
+            assert!(
+                (bay.s0_m - cursor).abs() < 0.01,
+                "bays must tile the interval"
+            );
             cursor = bay.s1_m;
             assert_eq!(bay.tenant, 7, "the contract's 渝都书局 board must be used");
             assert_eq!(bay.section_id, "cz:zh:main-s");
@@ -3137,7 +3180,13 @@ mod tests {
             1,
             "one tenancy opens one door"
         );
-        assert_eq!(plan.doorways.iter().filter(|door| door.lot_id == lot).count(), 1);
+        assert_eq!(
+            plan.doorways
+                .iter()
+                .filter(|door| door.lot_id == lot)
+                .count(),
+            1
+        );
         assert_eq!(
             plan.bays
                 .iter()
@@ -3147,13 +3196,19 @@ mod tests {
         );
         assert!(plan.total_tris() > 200, "the kit emits real geometry");
         assert!(
-            plan.batches.iter().all(|batch| !batch.mesh.verts.is_empty()),
+            plan.batches
+                .iter()
+                .all(|batch| !batch.mesh.verts.is_empty()),
             "no empty batch is published"
         );
         // Every sign is a socket, never a collider.
         for sign in &plan.signs {
             assert!(sign.no_collision);
-            assert!(!sign.surface.policy().collides, "{} collides", sign.surface.id());
+            assert!(
+                !sign.surface.policy().collides,
+                "{} collides",
+                sign.surface.id()
+            );
         }
     }
 
@@ -3166,10 +3221,21 @@ mod tests {
                 None,
                 None,
                 0,
-                vec![[600.0, 240.0, 0.0], [600.0, 240.35, 6.0], [600.0, 240.7, 12.0]],
+                vec![
+                    [600.0, 240.0, 0.0],
+                    [600.0, 240.35, 6.0],
+                    [600.0, 240.7, 12.0],
+                ],
                 Some(7.0),
             )],
-            vec![frontage("lot:slope", "s:slope", Side::Right, 0.0, 12.0, 240.40)],
+            vec![frontage(
+                "lot:slope",
+                "s:slope",
+                Side::Right,
+                0.0,
+                12.0,
+                240.40,
+            )],
             Vec::new(),
         );
         doc.frontages[0].clear_zone_m = 1.8;
@@ -3196,7 +3262,11 @@ mod tests {
             previous_sill = bay.sill_y_m;
         }
         let door = plan.doorways.first().expect("the lot has a door");
-        assert!(door.step_m >= 0.0 && door.step_m <= DOOR_STEP_MAX_M, "{:?}", door);
+        assert!(
+            door.step_m >= 0.0 && door.step_m <= DOOR_STEP_MAX_M,
+            "{:?}",
+            door
+        );
         assert_eq!(door.contract_door_y_m, 240.40);
     }
 
@@ -3243,7 +3313,14 @@ mod tests {
                 vec![[385.0, 219.0, 368.0], [465.0, 219.0, 352.0]],
                 Some(8.0),
             )],
-            vec![frontage("lot:under", "s:under", Side::Right, 2.0, 18.0, 219.05)],
+            vec![frontage(
+                "lot:under",
+                "s:under",
+                Side::Right,
+                2.0,
+                18.0,
+                219.05,
+            )],
             vec![deck],
         );
         let plan = plan_shopfronts(&doc, &ShopOptions::default());
@@ -3254,10 +3331,11 @@ mod tests {
             "{:?}",
             plan.skips
         );
-        assert!(plan
-            .skips
-            .iter()
-            .any(|skip| skip.detail.contains("headroom")));
+        assert!(
+            plan.skips
+                .iter()
+                .any(|skip| skip.detail.contains("headroom"))
+        );
     }
 
     #[test]
@@ -3283,7 +3361,14 @@ mod tests {
                 ),
                 decoy,
             ],
-            vec![frontage("lot:real", "s:real", Side::Right, 1.0, 19.0, 240.1)],
+            vec![frontage(
+                "lot:real",
+                "s:real",
+                Side::Right,
+                1.0,
+                19.0,
+                240.1,
+            )],
             Vec::new(),
         );
         let plan = plan_shopfronts(&doc, &ShopOptions::default());
@@ -3308,10 +3393,7 @@ mod tests {
                 point.x
             );
         }
-        assert!(plan
-            .bays
-            .iter()
-            .all(|bay| bay.section_id != "s:decoy"));
+        assert!(plan.bays.iter().all(|bay| bay.section_id != "s:decoy"));
     }
 
     #[test]
@@ -3414,7 +3496,14 @@ mod tests {
             ],
             vec![
                 frontage("lot:narrow", "s:narrow", Side::Right, 1.0, 11.0, 240.02),
-                frontage("lot:unmeasured", "s:unmeasured", Side::Right, 1.0, 11.0, 240.02),
+                frontage(
+                    "lot:unmeasured",
+                    "s:unmeasured",
+                    Side::Right,
+                    1.0,
+                    11.0,
+                    240.02,
+                ),
                 frontage("lot:empty", "s:lane", Side::Right, 5.0, 5.0, 240.02),
             ],
             Vec::new(),
@@ -3424,7 +3513,12 @@ mod tests {
         doc.sections[2].forward_lanes = 1;
         doc.sections[2].backward_lanes = 1;
         let plan = plan_shopfronts(&doc, &ShopOptions::default());
-        assert_eq!(plan.skip_count(SkipReason::NoClearPath), 1, "{:?}", plan.skips);
+        assert_eq!(
+            plan.skip_count(SkipReason::NoClearPath),
+            1,
+            "{:?}",
+            plan.skips
+        );
         assert_eq!(plan.skip_count(SkipReason::UnmeasuredWidth), 1);
         assert_eq!(plan.skip_count(SkipReason::EmptyInterval), 1);
         assert!(plan.bays.is_empty());
@@ -3450,7 +3544,10 @@ mod tests {
             );
             let half = sign.half_m;
             if sign.kind == SignKind::Blade {
-                assert!(half[2] * 2.0 <= CLEAR_PATH_MIN_M, "blade projects into the path");
+                assert!(
+                    half[2] * 2.0 <= CLEAR_PATH_MIN_M,
+                    "blade projects into the path"
+                );
             }
         }
         for bay in &plan.bays {
@@ -3489,7 +3586,14 @@ mod tests {
                 vec![[960.0, 240.0, 0.0], [960.0, 240.0, 24.0]],
                 Some(8.0),
             )],
-            vec![frontage("lot:split", "s:split", Side::Right, 0.0, 24.0, 240.02)],
+            vec![frontage(
+                "lot:split",
+                "s:split",
+                Side::Right,
+                0.0,
+                24.0,
+                240.02,
+            )],
             Vec::new(),
         );
         let options = ShopOptions {
@@ -3616,10 +3720,30 @@ mod preview {
                         )
                     })
                     .collect();
-                let min_x = screen.iter().map(|p| p.x).fold(f32::MAX, f32::min).floor().max(0.0) as u32;
-                let max_x = screen.iter().map(|p| p.x).fold(f32::MIN, f32::max).ceil().min(w as f32) as u32;
-                let min_y = screen.iter().map(|p| p.y).fold(f32::MAX, f32::min).floor().max(0.0) as u32;
-                let max_y = screen.iter().map(|p| p.y).fold(f32::MIN, f32::max).ceil().min(h as f32) as u32;
+                let min_x = screen
+                    .iter()
+                    .map(|p| p.x)
+                    .fold(f32::MAX, f32::min)
+                    .floor()
+                    .max(0.0) as u32;
+                let max_x = screen
+                    .iter()
+                    .map(|p| p.x)
+                    .fold(f32::MIN, f32::max)
+                    .ceil()
+                    .min(w as f32) as u32;
+                let min_y = screen
+                    .iter()
+                    .map(|p| p.y)
+                    .fold(f32::MAX, f32::min)
+                    .floor()
+                    .max(0.0) as u32;
+                let max_y = screen
+                    .iter()
+                    .map(|p| p.y)
+                    .fold(f32::MIN, f32::max)
+                    .ceil()
+                    .min(h as f32) as u32;
                 if min_x >= max_x || min_y >= max_y {
                     continue;
                 }
@@ -3632,11 +3756,7 @@ mod preview {
                 let ambient = sky_ambient * (0.55 + 0.45 * normal.y.max(0.0))
                     + ground_bounce * (-normal.y).max(0.0) * 0.5;
                 let light = ambient + sun_colour * ndl * 1.05;
-                let uv = [
-                    Vec2::from(a.uv),
-                    Vec2::from(b.uv),
-                    Vec2::from(c.uv),
-                ];
+                let uv = [Vec2::from(a.uv), Vec2::from(b.uv), Vec2::from(c.uv)];
                 drawn += 1;
                 for py in min_y..max_y {
                     for px in min_x..max_x {
@@ -3695,9 +3815,8 @@ mod preview {
                     }
                 }
                 let value = sum / (ss * ss) as f32;
-                let encode = |channel: f32| {
-                    (channel.clamp(0.0, 1.0).powf(1.0 / 2.2) * 255.0).round() as u8
-                };
+                let encode =
+                    |channel: f32| (channel.clamp(0.0, 1.0).powf(1.0 / 2.2) * 255.0).round() as u8;
                 out.put_pixel(
                     x,
                     y,
@@ -3792,7 +3911,14 @@ mod captures {
                 ],
                 Some(7.0),
             )],
-            vec![frontage("lot:slope", "s:slope", Side::Right, 0.0, 24.0, 240.55)],
+            vec![frontage(
+                "lot:slope",
+                "s:slope",
+                Side::Right,
+                0.0,
+                24.0,
+                240.55,
+            )],
             Vec::new(),
         );
         sloped.frontages[0].clear_zone_m = 1.8;
@@ -3913,7 +4039,11 @@ mod captures {
             image.save(&path).expect("write capture");
             let bytes = std::fs::read(&path).expect("read capture");
             let digest = ring::digest::digest(&ring::digest::SHA256, &bytes);
-            let hex: String = digest.as_ref().iter().map(|byte| format!("{byte:02x}")).collect();
+            let hex: String = digest
+                .as_ref()
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect();
             entries.push(format!(
                 "    {{\"name\": \"{}\", \"png\": \"{}\", \"sha256\": \"{}\", \"bytes\": {}, \
                  \"resolution\": [1280, 720], \"supersample\": 2, \"triangles\": {}, \
@@ -3945,12 +4075,18 @@ mod captures {
             {
                 let bytes = std::fs::read(&atlas_path).expect("atlas");
                 let digest = ring::digest::digest(&ring::digest::SHA256, &bytes);
-                digest.as_ref().iter().map(|byte| format!("{byte:02x}")).collect::<String>()
+                digest
+                    .as_ref()
+                    .iter()
+                    .map(|byte| format!("{byte:02x}"))
+                    .collect::<String>()
             },
             entries.join(",\n")
         );
         std::fs::write(out_dir.join("capture_manifest.json"), manifest).expect("manifest");
-        println!("capture manifest: {}", out_dir.join("capture_manifest.json").display());
+        println!(
+            "capture manifest: {}",
+            out_dir.join("capture_manifest.json").display()
+        );
     }
 }
-

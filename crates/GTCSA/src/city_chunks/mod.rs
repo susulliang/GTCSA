@@ -350,7 +350,8 @@ fn reconcile_cq_plaza_datum(document: &mut cq_street_contract::StreetDocument) -
         }
         let mut gradient: f32 = 0.0;
         for pair in section.xyz_m.windows(2) {
-            let run = ((pair[1][0] - pair[0][0]).powi(2) + (pair[1][2] - pair[0][2]).powi(2)).sqrt();
+            let run =
+                ((pair[1][0] - pair[0][0]).powi(2) + (pair[1][2] - pair[0][2]).powi(2)).sqrt();
             if run > 0.5 {
                 gradient = gradient.max((pair[1][1] - pair[0][1]).abs() / run);
             }
@@ -507,7 +508,6 @@ pub fn cq_street_document() -> Option<&'static cq_street_contract::StreetDocumen
         })
         .as_ref()
 }
-
 
 /// Runtime facade texture root (the moved CC0 packs).
 pub const FACADE_TEXTURE_ROOT: &str = "assets/textures/hk_facades";
@@ -1632,8 +1632,7 @@ fn register_cq_road_materials(
         LOW_MIP_SIZE,
     );
     let asphalt = renderer.add_streaming_material(asphalt_material);
-    let patch_dir =
-        crate::runtime_paths::asset_path("assets/textures/hk_surfaces/asphalt_repair");
+    let patch_dir = crate::runtime_paths::asset_path("assets/textures/hk_surfaces/asphalt_repair");
     let patch_material = PbrMaterial::from_dir_streaming(
         &renderer.ctx.device,
         &renderer.ctx.queue,
@@ -1799,10 +1798,10 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
 
     // v0.2.12 facade recipes and the compiled street document each own their
     // material slots; neither shifts the eleven-family/paving table above.
-    let facade_variant_materials = geography_cq::active()
-        .then(|| cq_facade_variants::register_variant_materials(renderer));
-    let cq_materials = geography_cq::active()
-        .then(|| register_cq_road_materials(renderer, &facade_materials));
+    let facade_variant_materials =
+        geography_cq::active().then(|| cq_facade_variants::register_variant_materials(renderer));
+    let cq_materials =
+        geography_cq::active().then(|| register_cq_road_materials(renderer, &facade_materials));
 
     let atlas_material = if geography_cq::active() {
         // The slice HLOD samples its per-facade UVs with one medium ribbon-window
@@ -2063,7 +2062,6 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
             }
         }
     }
-
 
     // One paving plate over the expansion; the four hero chunks keep their
     // authored roads, so the plate stops at the hero envelope.
@@ -3805,8 +3803,7 @@ mod tests {
                 {
                     continue;
                 }
-                let grade =
-                    (section.xyz_m[index][1] - section.xyz_m[index - 1][1]).abs() / run;
+                let grade = (section.xyz_m[index][1] - section.xyz_m[index - 1][1]).abs() / run;
                 segments += 1;
                 worst_segment = worst_segment.max(grade);
                 assert!(
@@ -3976,8 +3973,7 @@ mod tests {
                     continue;
                 }
                 assert!(
-                    lane.station1_m <= span.start_m + 1e-3
-                        || lane.station0_m >= span.end_m - 1e-3,
+                    lane.station1_m <= span.start_m + 1e-3 || lane.station0_m >= span.end_m - 1e-3,
                     "{} runs over the flight at {:.1} m",
                     lane.id,
                     span.start_m
@@ -4173,8 +4169,8 @@ mod tests {
     /// no crossing is invented, and the gap is a document fact.
     #[test]
     fn packaged_streets_state_the_crossing_data_gap() {
-        let document = cq_street_document()
-            .expect("packaged streets_v012.json is the ground authority");
+        let document =
+            cq_street_document().expect("packaged streets_v012.json is the ground authority");
         assert!(
             document.crossings.is_empty(),
             "the snapshot carries no node elements; a crossing here would be invented"

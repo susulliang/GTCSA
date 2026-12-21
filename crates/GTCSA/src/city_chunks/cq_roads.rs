@@ -1239,8 +1239,10 @@ fn stair_half_m(layout: &ProfileLayout) -> f32 {
 
 /// Insert the exact stations where the grade class changes.
 fn insert_grade_boundaries(plan: &mut StationPlan, spans: &[GradeSpan]) {
-    let (Some(first), Some(last)) = (plan.stations.first().copied(), plan.stations.last().copied())
-    else {
+    let (Some(first), Some(last)) = (
+        plan.stations.first().copied(),
+        plan.stations.last().copied(),
+    ) else {
         return;
     };
     let mut extra: Vec<(f32, usize)> = Vec::new();
@@ -1304,8 +1306,7 @@ fn emit_flight(
     // centreline, at the level of the tread top.  Each end uses its own sampled
     // side, so a flight that crosses a bend still follows it.
     let point = |sample: &SectionSample, lateral: f32, height: f32| {
-        Vec3::new(sample.xyz[0], height, sample.xyz[2])
-            + Vec3::from_array(sample.side) * lateral
+        Vec3::new(sample.xyz[0], height, sample.xyz[2]) + Vec3::from_array(sample.side) * lateral
     };
     let mut treads = 0usize;
     for step in 0..count {
@@ -2650,7 +2651,10 @@ fn collect_trims(document: &StreetDocument) -> HashMap<String, Vec<(String, Trim
             let stations = section.stations();
             let depth = Vec2::new(port.x, port.z).distance(plane.point);
             if depth <= 1e-3 {
-                return section.sample(port_station).ok().map(|sample| sample.xyz[1]);
+                return section
+                    .sample(port_station)
+                    .ok()
+                    .map(|sample| sample.xyz[1]);
             }
             let station = (port_station + inward * depth).clamp(stations[0], *stations.last()?);
             section.sample(station).ok().map(|sample| sample.xyz[1])
@@ -2974,10 +2978,7 @@ fn push_structure_quad(
             SurfaceVertex::new(
                 *point,
                 hint,
-                Vec2::new(
-                    (point.x + point.z) / CURB_TILE_M,
-                    point.y / CURB_TILE_M,
-                ),
+                Vec2::new((point.x + point.z) / CURB_TILE_M, point.y / CURB_TILE_M),
             )
         })
         .collect();
@@ -3010,7 +3011,14 @@ fn push_structure_box(
             centre.z + along.z * sa * half_along + across.z * sc * half_across,
         )
     };
-    let quad = |a: Vec3, b: Vec3, c: Vec3, d: Vec3, normal: Vec3, span: usize, mesh: &mut MeshBuilder, pieces: &mut Vec<SurfacePiece>| {
+    let quad = |a: Vec3,
+                b: Vec3,
+                c: Vec3,
+                d: Vec3,
+                normal: Vec3,
+                span: usize,
+                mesh: &mut MeshBuilder,
+                pieces: &mut Vec<SurfacePiece>| {
         push_structure_quad(mesh, pieces, [a, b, c, d], normal, span);
     };
     // Four faces; the top is under the soffit and the bottom is in the ground.
@@ -3196,11 +3204,19 @@ fn build_deck_structure(
                 let outer_a = base_a;
                 let outer_b = base_b;
                 let inner_a = lift(
-                    Vec3::new(base_a.x - outward.x * thick, 0.0, base_a.z - outward.z * thick),
+                    Vec3::new(
+                        base_a.x - outward.x * thick,
+                        0.0,
+                        base_a.z - outward.z * thick,
+                    ),
                     0.0,
                 );
                 let inner_b = lift(
-                    Vec3::new(base_b.x - outward.x * thick, 0.0, base_b.z - outward.z * thick),
+                    Vec3::new(
+                        base_b.x - outward.x * thick,
+                        0.0,
+                        base_b.z - outward.z * thick,
+                    ),
                     0.0,
                 );
                 let peak_a = deck_a + parapet;
@@ -3259,8 +3275,16 @@ fn build_deck_structure(
             let point = Vec3::from_array(sample.xyz);
             let normal = Vec3::from_array(sample.side);
             let deck = point.y + rise;
-            let left = Vec3::new(point.x + normal.x * half, deck - DECK_STRUCTURE_DEPTH_M, point.z + normal.z * half);
-            let right = Vec3::new(point.x - normal.x * half, deck - DECK_STRUCTURE_DEPTH_M, point.z - normal.z * half);
+            let left = Vec3::new(
+                point.x + normal.x * half,
+                deck - DECK_STRUCTURE_DEPTH_M,
+                point.z + normal.z * half,
+            );
+            let right = Vec3::new(
+                point.x - normal.x * half,
+                deck - DECK_STRUCTURE_DEPTH_M,
+                point.z - normal.z * half,
+            );
             let toward = if (station - start).abs() < 0.01 {
                 -Vec3::new(sample.tangent[0], 0.0, sample.tangent[2]).normalize_or_zero()
             } else {
@@ -3389,12 +3413,7 @@ fn build_ground_retaining(
                 push_structure_quad(
                     mesh,
                     pieces,
-                    [
-                        ea,
-                        eb,
-                        Vec3::new(eb.x, fb, eb.z),
-                        Vec3::new(ea.x, fa, ea.z),
-                    ],
+                    [ea, eb, Vec3::new(eb.x, fb, eb.z), Vec3::new(ea.x, fa, ea.z)],
                     outward,
                     span,
                 );
@@ -3409,7 +3428,9 @@ pub fn build_network(
     document: &StreetDocument,
     tuning: &RoadTuning,
 ) -> Result<RoadNetwork, ContractError> {
-    build_network_with_ground(document, tuning, &|x, z| super::geography_cq::terrain_y(x, z))
+    build_network_with_ground(document, tuning, &|x, z| {
+        super::geography_cq::terrain_y(x, z)
+    })
 }
 
 /// Same as [`build_network`], with the ground under an elevated deck supplied by
@@ -3440,7 +3461,7 @@ pub fn build_network_with_ground(
     // Junction caps: one per junction, built from the trimmed mouths.
     let (mut caps, cap_pieces) = junction_caps(document, &render, &trims, tuning);
 
-/// Emit the batches.
+    /// Emit the batches.
     let mut asphalt_ = MeshBuilder::new();
     let mut gutters = MeshBuilder::new();
     let mut pavement = MeshBuilder::new();
@@ -4922,7 +4943,9 @@ mod tests {
         let zourong = document
             .section("s:w589450449:0")
             .expect("the Zourong gold-route section");
-        let baiyi = document.section("s:w59146720:0").expect("the 八一路 flight");
+        let baiyi = document
+            .section("s:w59146720:0")
+            .expect("the 八一路 flight");
         // Pose 04 is derived from the flight itself: its first stair span, with
         // the eye seven metres above the foot and 14 m to the side, aimed down
         // the run.  A flight that climbs 8.4 m in 9 m cannot be read from on top
@@ -4968,7 +4991,8 @@ mod tests {
         for (label, section, eye_s, eye_l, eye_h, target_s, target_l, target_h) in poses {
             let at = |station: f32, lateral: f32, height: f32| {
                 let sample = section.sample(station).expect("station in range");
-                Vec3::from_array(sample.xyz) + Vec3::from_array(sample.side) * lateral
+                Vec3::from_array(sample.xyz)
+                    + Vec3::from_array(sample.side) * lateral
                     + Vec3::Y * height
             };
             let camera = Camera {
@@ -5021,12 +5045,7 @@ mod tests {
         // The route `tools/cq_streets/route.py` walks: the 解放碑 ring, 邹容路,
         // 青年路 and 八一路.  The other ids in that file (中华路, 正阳街, the
         // layer -4 service road) are references the route passes, not legs of it.
-        const WAYS: [&str; 4] = [
-            "w1358370847",
-            "w589450449",
-            "w1413835647",
-            "w59146720",
-        ];
+        const WAYS: [&str; 4] = ["w1358370847", "w589450449", "w1413835647", "w59146720"];
         const DRIVE_SPEED: f32 = 8.0;
         const WALK_SPEED: f32 = 1.4;
         use super::super::cq_street_contract::MAX_DRIVE_GRADE;
@@ -5036,10 +5055,7 @@ mod tests {
         // on: a tyre and a foot stand on the support.
         let network = build_network(document, &tuning).expect("road network");
         let support = SupportProbe::new(&network.support);
-        println!(
-            "[v0212-route] support {} triangles",
-            support.len()
-        );
+        println!("[v0212-route] support {} triangles", support.len());
 
         // One directed polyline: each way enters nearest the previous exit.
         let mut points: Vec<(Vec3, String, f32, GradeClass)> = Vec::new();
@@ -5091,7 +5107,12 @@ mod tests {
                         break;
                     };
                     let class = class_at(&spans, station);
-                    points.push((Vec3::from_array(sample.xyz), section.id.clone(), station, class));
+                    points.push((
+                        Vec3::from_array(sample.xyz),
+                        section.id.clone(),
+                        station,
+                        class,
+                    ));
                     if (station - to).abs() <= 1e-3 {
                         break;
                     }
@@ -5114,7 +5135,11 @@ mod tests {
                 );
             }
         }
-        assert!(points.len() > 100, "the route resolved to {} points", points.len());
+        assert!(
+            points.len() > 100,
+            "the route resolved to {} points",
+            points.len()
+        );
         let total: f32 = points
             .windows(2)
             .map(|pair| pair[0].0.distance(pair[1].0))
@@ -5355,7 +5380,12 @@ mod tests {
             let mut best: Option<f32> = None;
             for triangle in &self.triangles {
                 let inside = triangle.iter().fold(
-                    (f32::INFINITY, f32::NEG_INFINITY, f32::INFINITY, f32::NEG_INFINITY),
+                    (
+                        f32::INFINITY,
+                        f32::NEG_INFINITY,
+                        f32::INFINITY,
+                        f32::NEG_INFINITY,
+                    ),
                     |(min_x, max_x, min_z, max_z), vertex| {
                         (
                             min_x.min(vertex.x),
@@ -5409,7 +5439,8 @@ mod tests {
     }
 
     #[test]
-    fn ground_producer_census_matches_the_inventory() {        let measured = measure_ground_producers();
+    fn ground_producer_census_matches_the_inventory() {
+        let measured = measure_ground_producers();
         assert_eq!(measured.len(), GROUND_PRODUCERS.len());
         let mut mismatches = Vec::new();
         for row in GROUND_PRODUCERS {

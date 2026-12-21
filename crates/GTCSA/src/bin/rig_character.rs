@@ -571,8 +571,9 @@ fn main() {
             children_of[p].push(i + 1); // node index = bone + 1
         }
     }
-    let mut nodes_json =
-        vec![format!(r#"{{"name":"{character_name}_character","mesh":0,"skin":0}}"#)];
+    let mut nodes_json = vec![format!(
+        r#"{{"name":"{character_name}_character","mesh":0,"skin":0}}"#
+    )];
     for (i, b) in bones.iter().enumerate() {
         let rel = if let Some(p) = b.parent {
             b.pos - bones[p].pos

@@ -11,12 +11,12 @@ use crate::metamap::schema::{
     CityMetaMap, DistrictId, LaneKindTag, RoadClass, sampled_station_table,
 };
 use engine_core::Aabb;
+use engine_render::minimap::{
+    MinimapLabel, MinimapLabelBucket, MinimapLabelPriority, MinimapPath, MinimapTextScript,
+};
 use engine_render::{
     MinimapBounds, MinimapBuilding, MinimapData, MinimapDistrict, MinimapMarker, MinimapMarkerKind,
     MinimapProjection, MinimapRoad, MinimapRoadClass,
-};
-use engine_render::minimap::{
-    MinimapLabel, MinimapLabelBucket, MinimapLabelPriority, MinimapPath, MinimapTextScript,
 };
 use glam::{Vec2, Vec3};
 
@@ -79,9 +79,7 @@ pub const LABEL_GRID_M: f32 = 128.0;
 /// Road class → label hierarchy.
 pub fn label_priority(class: RoadClass) -> MinimapLabelPriority {
     match class {
-        RoadClass::WaterfrontHighway | RoadClass::TramArterial => {
-            MinimapLabelPriority::Arterial
-        }
+        RoadClass::WaterfrontHighway | RoadClass::TramArterial => MinimapLabelPriority::Arterial,
         RoadClass::UrbanMain => MinimapLabelPriority::Collector,
         RoadClass::SideStreet | RoadClass::SteepAlley | RoadClass::ElevatedFlyover => {
             MinimapLabelPriority::Local
@@ -595,7 +593,10 @@ fn polyline_midpoint(points: &[Vec2]) -> Vec2 {
     let Some(&last) = points.last() else {
         return first;
     };
-    let total: f32 = points.windows(2).map(|pair| pair[1].distance(pair[0])).sum();
+    let total: f32 = points
+        .windows(2)
+        .map(|pair| pair[1].distance(pair[0]))
+        .sum();
     if total <= f32::EPSILON {
         return (first + last) * 0.5;
     }
@@ -624,7 +625,10 @@ fn plaza_bent_label_y(reference: Vec2, y: f32) -> f32 {
     let delta = if distance <= 0.0 {
         requested
     } else {
-        requested.clamp(-crate::city_chunks::PLAZA_DATUM_CUT_M, crate::city_chunks::PLAZA_DATUM_CUT_M)
+        requested.clamp(
+            -crate::city_chunks::PLAZA_DATUM_CUT_M,
+            crate::city_chunks::PLAZA_DATUM_CUT_M,
+        )
     };
     y + delta
 }
@@ -702,8 +706,7 @@ pub fn build_compiled_minimap(
     // regrade moved by up to 19 m. Named runs on that graph read their height
     // from the reconciled street document instead, so the map and the world
     // agree. The HK metamap is its own authority and is left untouched.
-    let reconciled_streets =
-        std::ptr::eq(map, crate::city_chunks::geography_cq::metamap());
+    let reconciled_streets = std::ptr::eq(map, crate::city_chunks::geography_cq::metamap());
     for lane in &map.lanes {
         if lane.lane_kind == LaneKindTag::Junction {
             continue;
@@ -1411,7 +1414,10 @@ mod tests {
         assert_eq!(verified_street_en("戴家巷"), None);
         let fixture = fixture_minimap();
         let ronan = label_named(&fixture, "罗南步行街");
-        assert_eq!(ronan.text(engine_render::minimap::MinimapTextScript::Latin), "Ronan's Walk");
+        assert_eq!(
+            ronan.text(engine_render::minimap::MinimapTextScript::Latin),
+            "Ronan's Walk"
+        );
         // A local name without a verified Latin spelling is shown as-is.
         let local = MinimapLabel {
             zh: "戴家巷".into(),
@@ -1463,9 +1469,11 @@ mod tests {
         // far label's bucket lies outside it.
         let cx = (500.0f32 / cell).floor() as i16;
         let cz = (660.0f32 / cell).floor() as i16;
-        assert!(data.label_buckets.iter().any(|bucket| {
-            (bucket.cx - cx).abs() > 1 || (bucket.cz - cz).abs() > 1
-        }));
+        assert!(
+            data.label_buckets
+                .iter()
+                .any(|bucket| { (bucket.cx - cx).abs() > 1 || (bucket.cz - cz).abs() > 1 })
+        );
     }
 
     #[test]
@@ -1483,15 +1491,34 @@ mod tests {
         let north = -std::f32::consts::FRAC_PI_2;
         assert_eq!(
             tick(&mut tracker, Vec2::new(500.0, 620.0), north),
-            Some(data.labels.iter().position(|label| label.zh == "中华路").unwrap())
+            Some(
+                data.labels
+                    .iter()
+                    .position(|label| label.zh == "中华路")
+                    .unwrap()
+            )
         );
         // Enter the junction and turn east onto Minquan: the previous name is
         // retained until the challenger wins by the distance margin and the hold.
         let east = 0.0;
-        let zhonghua = data.labels.iter().position(|label| label.zh == "中华路").unwrap();
-        let minquan = data.labels.iter().position(|label| label.zh == "民权路").unwrap();
-        assert_eq!(tick(&mut tracker, Vec2::new(500.0, 660.0), east), Some(zhonghua));
-        assert_eq!(tick(&mut tracker, Vec2::new(495.0, 660.0), east), Some(zhonghua));
+        let zhonghua = data
+            .labels
+            .iter()
+            .position(|label| label.zh == "中华路")
+            .unwrap();
+        let minquan = data
+            .labels
+            .iter()
+            .position(|label| label.zh == "民权路")
+            .unwrap();
+        assert_eq!(
+            tick(&mut tracker, Vec2::new(500.0, 660.0), east),
+            Some(zhonghua)
+        );
+        assert_eq!(
+            tick(&mut tracker, Vec2::new(495.0, 660.0), east),
+            Some(zhonghua)
+        );
         let mut switched_at = None;
         for step in 0..40 {
             let _ = tick(&mut tracker, Vec2::new(495.0 - step as f32, 660.0), east);
@@ -1501,7 +1528,10 @@ mod tests {
             }
         }
         let switched_at = switched_at.expect("Minquan eventually wins");
-        assert!(switched_at >= 0.4, "switched before the hold window: {switched_at}");
+        assert!(
+            switched_at >= 0.4,
+            "switched before the hold window: {switched_at}"
+        );
         assert_eq!(tracker.current(), Some(minquan));
     }
 
@@ -1516,7 +1546,11 @@ mod tests {
             now += 1.0 / 60.0;
             tracker.update(&data, pos, 0.0, now)
         };
-        let minzu = data.labels.iter().position(|label| label.zh == "民族路").unwrap();
+        let minzu = data
+            .labels
+            .iter()
+            .position(|label| label.zh == "民族路")
+            .unwrap();
         assert_eq!(tick(&mut tracker, Vec2::new(340.0, 316.0)), Some(minzu));
         // Unnamed alley: no candidate, but the name survives the hold window.
         assert_eq!(tick(&mut tracker, Vec2::new(620.0, 720.0)), Some(minzu));
@@ -1529,7 +1563,11 @@ mod tests {
             "an unnamed alley must not keep the previous street name"
         );
         // A named pedestrian way is a valid current street.
-        let ronan = data.labels.iter().position(|label| label.zh == "罗南步行街").unwrap();
+        let ronan = data
+            .labels
+            .iter()
+            .position(|label| label.zh == "罗南步行街")
+            .unwrap();
         assert_eq!(tick(&mut tracker, Vec2::new(340.0, 700.0)), Some(ronan));
     }
 
@@ -1558,7 +1596,12 @@ mod tests {
             current
         };
         // Named intersection: Zhonghua (north) meets Minquan (east).
-        record(&mut tracker, Vec2::new(500.0, 620.0), -1.57, "zhonghua approach");
+        record(
+            &mut tracker,
+            Vec2::new(500.0, 620.0),
+            -1.57,
+            "zhonghua approach",
+        );
         for step in 0..12 {
             record(
                 &mut tracker,
@@ -1591,11 +1634,10 @@ mod tests {
         tracker.reset();
         tracker.player_height = Some(211.5);
         record(&mut tracker, Vec2::new(420.0, 359.0), 0.0, "under deck");
-        let output = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../captures/v0212-map");
+        let output =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../captures/v0212-map");
         std::fs::create_dir_all(&output).ok();
-        std::fs::write(output.join("gps-trace.tsv"), lines.join("\n"))
-            .expect("write gps trace");
+        std::fs::write(output.join("gps-trace.tsv"), lines.join("\n")).expect("write gps trace");
         assert!(lines.iter().any(|line| line.contains("中华路")));
         assert!(lines.iter().any(|line| line.contains("民权路")));
         assert!(lines.iter().any(|line| line.ends_with("unnamed alley")));
@@ -1608,8 +1650,16 @@ mod tests {
         use engine_render::minimap::MinimapStreetTracker;
 
         let data = fixture_minimap();
-        let minzu = data.labels.iter().position(|label| label.zh == "民族路").unwrap();
-        let cangbai = data.labels.iter().position(|label| label.zh == "沧白路").unwrap();
+        let minzu = data
+            .labels
+            .iter()
+            .position(|label| label.zh == "民族路")
+            .unwrap();
+        let cangbai = data
+            .labels
+            .iter()
+            .position(|label| label.zh == "沧白路")
+            .unwrap();
         // The fixture's deck crosses Minzu at XZ ~ (420, 360).
         let crossing = Vec2::new(420.0, 359.0);
         let mut tracker = MinimapStreetTracker::default();
@@ -1750,10 +1800,8 @@ mod tests {
         );
         for label in &unmatched {
             assert!(
-                !document
-                    .names
-                    .iter()
-                    .any(|name| name.zh == label.zh && name.kind == crate::city_chunks::cq_street_contract::NameKind::Street),
+                !document.names.iter().any(|name| name.zh == label.zh
+                    && name.kind == crate::city_chunks::cq_street_contract::NameKind::Street),
                 "{} is named in the document, so it must read a section",
                 label.zh
             );

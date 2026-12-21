@@ -1223,11 +1223,8 @@ impl Bot {
                 cast_shadow: true,
             });
             if self.weapon_visible() {
-                let w_model = rig.weapon_hand_matrix(
-                    char_world,
-                    false,
-                    self.weapon == WeaponKind::Deagle,
-                );
+                let w_model =
+                    rig.weapon_hand_matrix(char_world, false, self.weapon == WeaponKind::Deagle);
                 out.push(DrawCmd {
                     mesh_id: w_mesh,
                     material_id: w_material,

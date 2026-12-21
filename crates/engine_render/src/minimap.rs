@@ -974,13 +974,7 @@ impl MinimapStreetTracker {
     }
 
     /// Feed one frame. `now_s` is a monotonic clock in seconds.
-    pub fn update(
-        &mut self,
-        data: &MinimapData,
-        pos: Vec2,
-        yaw: f32,
-        now_s: f32,
-    ) -> Option<usize> {
+    pub fn update(&mut self, data: &MinimapData, pos: Vec2, yaw: f32, now_s: f32) -> Option<usize> {
         if !pos.is_finite() || !now_s.is_finite() {
             return self.current;
         }
@@ -1084,13 +1078,11 @@ impl MinimapStreetTracker {
                             .get(current)
                             .and_then(|label| {
                                 let (dist, _) = polyline_probe(&label.points, pos);
-                                (dist <= label.width_m.max(1.0) * 0.5
-                                    + STREET_ACCEPT_SIDEWALK_M)
+                                (dist <= label.width_m.max(1.0) * 0.5 + STREET_ACCEPT_SIDEWALK_M)
                                     .then_some(dist)
                             })
                             .unwrap_or(f32::INFINITY);
-                        let wins_by_margin =
-                            candidate_dist + STREET_SWITCH_MARGIN_M < current_dist;
+                        let wins_by_margin = candidate_dist + STREET_SWITCH_MARGIN_M < current_dist;
                         if self.challenger != Some(candidate) {
                             self.challenger = Some(candidate);
                             self.challenger_since = now_s;
@@ -1418,12 +1410,15 @@ impl MinimapRenderer {
         // Labels are cached geometry: only the pan translation is per frame.
         self.frame_labels.clear();
         self.frame_labels
-            .extend(self.cache.label_candidates.iter().map(|candidate| {
-                MinimapLabelCandidate {
-                    anchor: candidate.anchor + pan,
-                    ..*candidate
-                }
-            }));
+            .extend(
+                self.cache
+                    .label_candidates
+                    .iter()
+                    .map(|candidate| MinimapLabelCandidate {
+                        anchor: candidate.anchor + pan,
+                        ..*candidate
+                    }),
+            );
         stats.label_candidates = self.frame_labels.len();
         stats.current_street = self.current_street;
 

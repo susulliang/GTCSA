@@ -587,11 +587,10 @@ pub const ATTACHMENT_GLBS: [&str; 8] = [
 /// Selectable character rigs that are not appearance-palette base rigs.
 pub const ADDITIONAL_SELECTABLE_RIGS: [&str; 1] = ["assets/characters/ronan_rigged.glb"];
 /// Files the startup preflight proves: 9 base rigs + 4 fixers + 8 attachments + Ronan.
-pub const PREFLIGHT_ASSET_COUNT: usize =
-    BASE_RIG_COUNT as usize
-        + FIXER_RIG_KEYS.len()
-        + ATTACHMENT_GLBS.len()
-        + ADDITIONAL_SELECTABLE_RIGS.len();
+pub const PREFLIGHT_ASSET_COUNT: usize = BASE_RIG_COUNT as usize
+    + FIXER_RIG_KEYS.len()
+    + ATTACHMENT_GLBS.len()
+    + ADDITIONAL_SELECTABLE_RIGS.len();
 
 /// Result of the startup character/attachment preflight.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -647,7 +646,11 @@ pub fn preflight_character_assets(paths: &crate::runtime_paths::RuntimePaths) ->
     for key in FIXER_RIG_KEYS {
         rig_paths.push(format!("assets/characters/{key}/{key}.glb"));
     }
-    rig_paths.extend(ADDITIONAL_SELECTABLE_RIGS.iter().map(|path| path.to_string()));
+    rig_paths.extend(
+        ADDITIONAL_SELECTABLE_RIGS
+            .iter()
+            .map(|path| path.to_string()),
+    );
     for relative in &rig_paths {
         match inspect_resolved(paths, relative) {
             Ok(_) => report.ok += 1,
@@ -994,7 +997,10 @@ mod tests {
     fn preflight_reports_every_shipped_character_asset() {
         let report = preflight_character_assets(crate::runtime_paths::RuntimePaths::global());
         assert!(report.all_ok(), "preflight failures: {:?}", report.failures);
-        assert_eq!(report.total, 22, "9 base rigs + 4 fixers + 8 attachments + Ronan");
+        assert_eq!(
+            report.total, 22,
+            "9 base rigs + 4 fixers + 8 attachments + Ronan"
+        );
         assert_eq!(report.ok, 22);
         assert!(report.player_rig_ok, "the Sul rig must validate");
         assert!(

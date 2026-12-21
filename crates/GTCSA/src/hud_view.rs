@@ -15,12 +15,10 @@ use crate::player::LocalPlayer;
 use crate::remote_players::RemotePlayer;
 use crate::state::{MatchState, RoundPhase};
 use engine_core::{GameMode, ModeConfig, ModeStateSnapshot};
+use engine_render::minimap::{MinimapLabelCandidate, MinimapLabelPriority, MinimapTextScript};
 use engine_render::{
     Hud2d, MinimapBounds, MinimapData, MinimapIcon, MinimapPose, MinimapProjection,
     MinimapRenderer, MinimapView, UiAnchor, UiLayout, UiRect,
-};
-use engine_render::minimap::{
-    MinimapLabelCandidate, MinimapLabelPriority, MinimapTextScript,
 };
 use glam::{Mat4, Vec2, Vec3, Vec4};
 use std::collections::HashMap;
@@ -595,7 +593,9 @@ pub fn build_splash_menu(
     ui.hud
         .push_rect(0.0, h - footer_h, w, footer_h, [0.03, 0.05, 0.08, 0.92]);
     let footer = match menu.screen() {
-        SplashScreen::Main => "UP/DOWN SELECT   LEFT/RIGHT MAP / CHARACTER   ENTER CONFIRM   ESC QUIT",
+        SplashScreen::Main => {
+            "UP/DOWN SELECT   LEFT/RIGHT MAP / CHARACTER   ENTER CONFIRM   ESC QUIT"
+        }
         SplashScreen::ModeSelect => "UP/DOWN SELECT MODE   ENTER START   ESC BACK",
         SplashScreen::Settings => "UP/DOWN SELECT   LEFT/RIGHT ADJUST   [R] RESET   ENTER/ESC BACK",
     };
@@ -797,7 +797,10 @@ fn draw_splash_main(ui: &mut Ui<'_>, menu: &SplashMenu, x: f32) {
                 );
             }
             SplashItem::Character => {
-                let character = menu.selected_character().display_name().to_ascii_uppercase();
+                let character = menu
+                    .selected_character()
+                    .display_name()
+                    .to_ascii_uppercase();
                 ui.text_right_in(
                     row,
                     20.0,
@@ -1484,23 +1487,11 @@ fn draw_centered_map(ui: &mut Ui<'_>, minimap: &mut MinimapHud<'_>, bounds: Mini
         },
         [0.94, 0.90, 0.80, 0.92],
     );
-    ui.text_at(
-        header.x,
-        header.y,
-        2.0,
-        "CITY MAP",
-        [0.55, 0.16, 0.06, 1.0],
-    );
+    ui.text_at(header.x, header.y, 2.0, "CITY MAP", [0.55, 0.16, 0.06, 1.0]);
     let city = crate::city_chunks::geography_cq::map_label();
     let title_w = ui.text_w("CITY MAP", 2.0);
     let city_x = header.x + ui.layout.px(title_w) + ui.layout.px(10.0);
-    ui.text_at(
-        city_x,
-        header.y + ui.layout.px(4.0),
-        1.25,
-        city,
-        muted_ink,
-    );
+    ui.text_at(city_x, header.y + ui.layout.px(4.0), 1.25, city, muted_ink);
     let close = "M / ESC CLOSE";
     let close_units = ui.text_w(close, 1.35);
     let close_w = ui.layout.px(close_units);
@@ -1576,7 +1567,13 @@ fn draw_centered_map(ui: &mut Ui<'_>, minimap: &mut MinimapHud<'_>, bounds: Mini
         weight * 0.7,
         [0.24, 0.19, 0.12, 1.0],
     );
-    ui.text_at(north_x - ui.layout.px(4.0), north_y + arrow * 1.6, 1.1, "N", ink);
+    ui.text_at(
+        north_x - ui.layout.px(4.0),
+        north_y + arrow * 1.6,
+        1.1,
+        "N",
+        ink,
+    );
     accepted.push(UiRect {
         x: north_x - arrow * 2.0,
         y: north_y - arrow,
@@ -2953,12 +2950,7 @@ pub fn build_hud(
                 .as_ref()
                 .and_then(|minimap| minimap.current_district);
             if let Some(minimap) = extras.minimap.as_mut() {
-                draw_follow_radar(
-                    &mut ui,
-                    minimap,
-                    radar,
-                    crate::minimap_data::text_script(),
-                );
+                draw_follow_radar(&mut ui, minimap, radar, crate::minimap_data::text_script());
             } else {
                 // No renderer (e.g. a headless HUD test): keep the frame chrome
                 // so the panel still reads as a map.
@@ -4377,23 +4369,51 @@ mod tests {
             Defer
         );
         assert_eq!(
-            reduce_map_key(MapFocus::LobbyText, MapKey::Escape, true, false, false, true),
+            reduce_map_key(
+                MapFocus::LobbyText,
+                MapKey::Escape,
+                true,
+                false,
+                false,
+                true
+            ),
             CloseLobby
         );
         // Repeats, releases and modified presses never act; Ctrl+Z stays with
         // the editor.
         for focus in [MapFocus::Play, MapFocus::Map, MapFocus::Lobby] {
-            assert_eq!(reduce_map_key(focus, MapKey::M, true, true, false, true), Defer);
-            assert_eq!(reduce_map_key(focus, MapKey::M, false, false, false, true), Defer);
-            assert_eq!(reduce_map_key(focus, MapKey::Z, true, false, true, true), Defer);
+            assert_eq!(
+                reduce_map_key(focus, MapKey::M, true, true, false, true),
+                Defer
+            );
+            assert_eq!(
+                reduce_map_key(focus, MapKey::M, false, false, false, true),
+                Defer
+            );
+            assert_eq!(
+                reduce_map_key(focus, MapKey::Z, true, false, true, true),
+                Defer
+            );
             assert_eq!(
                 reduce_map_key(focus, MapKey::Escape, true, false, true, true),
                 Defer
             );
         }
-        for focus in [MapFocus::Menu, MapFocus::Pause, MapFocus::Journal, MapFocus::BuyMenu, MapFocus::Editor] {
-            assert_eq!(reduce_map_key(focus, MapKey::M, true, false, false, true), Defer);
-            assert_eq!(reduce_map_key(focus, MapKey::Z, true, false, false, true), Defer);
+        for focus in [
+            MapFocus::Menu,
+            MapFocus::Pause,
+            MapFocus::Journal,
+            MapFocus::BuyMenu,
+            MapFocus::Editor,
+        ] {
+            assert_eq!(
+                reduce_map_key(focus, MapKey::M, true, false, false, true),
+                Defer
+            );
+            assert_eq!(
+                reduce_map_key(focus, MapKey::Z, true, false, false, true),
+                Defer
+            );
             assert_eq!(
                 reduce_map_key(focus, MapKey::Escape, true, false, false, true),
                 Defer
@@ -4487,8 +4507,7 @@ mod tests {
                     MapFocus::Map | MapFocus::Lobby | MapFocus::LobbyText
                 );
                 if modal {
-                    let action =
-                        event_map_action(self.focus(), code, state, repeat, false, true);
+                    let action = event_map_action(self.focus(), code, state, repeat, false, true);
                     if action != MapAction::Defer {
                         self.log.push(format!(
                             "event {code:?} {state:?} repeat={repeat} -> {action:?} (map={} lobby={})",
@@ -4498,9 +4517,8 @@ mod tests {
                         return;
                     }
                 }
-                self.log.push(format!(
-                    "event {code:?} {state:?} repeat={repeat} -> Defer"
-                ));
+                self.log
+                    .push(format!("event {code:?} {state:?} repeat={repeat} -> Defer"));
                 self.input.on_key(code, state);
             }
 
@@ -4574,8 +4592,8 @@ mod tests {
         host.key(KeyCode::KeyZ, ElementState::Released, false);
         host.frame();
         assert!(!host.lobby_open);
-        let output = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../captures/v0212-map");
+        let output =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../captures/v0212-map");
         std::fs::create_dir_all(&output).ok();
         std::fs::write(
             output.join("key-replay.txt"),
@@ -4597,8 +4615,8 @@ mod tests {
     /// the shipped presentation.
     #[test]
     fn centered_map_capture_renders_at_gate_resolutions() {
-        let output = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../captures/v0212-map");
+        let output =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../captures/v0212-map");
         std::fs::create_dir_all(&output).ok();
 
         let map = crate::city_chunks::geography_cq::metamap();
@@ -4763,8 +4781,7 @@ mod tests {
     }
 
     fn headless_hud(w: u32, h: u32) -> Option<(engine_render::RenderContext, Hud2d)> {
-        let instance =
-            wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         let adapter = [true, false].into_iter().find_map(|fallback| {
             pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
                 power_preference: wgpu::PowerPreference::LowPower,
@@ -4828,6 +4845,9 @@ mod tests {
         assert_eq!(stack.missing_glyphs(), 0);
         // The Latin face is always the bundled OFL Sansation; the CJK fallback
         // is a platform face and must be present for the Chinese UI.
-        assert!(stack.has_cjk_fallback(), "no CJK fallback font on this host");
+        assert!(
+            stack.has_cjk_fallback(),
+            "no CJK fallback font on this host"
+        );
     }
 }

@@ -5670,11 +5670,8 @@ impl GameApp {
         // The event path and this polled path call the same reducer, so one
         // physical press produces at most one transition.
         let map_focus = self.map_focus();
-        let map_action = hud_view::poll_map_hotkeys(
-            &self.input,
-            map_focus,
-            self.mode() != GameMode::Hunt,
-        );
+        let map_action =
+            hud_view::poll_map_hotkeys(&self.input, map_focus, self.mode() != GameMode::Hunt);
         if map_action != hud_view::MapAction::Defer {
             self.apply_map_action(map_action);
             return;

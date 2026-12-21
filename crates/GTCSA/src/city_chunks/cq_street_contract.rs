@@ -1879,10 +1879,7 @@ impl StreetDocument {
                     "crossing station is off its section",
                 ));
             }
-            if !self
-                .coverage
-                .contains([crossing.x_m, crossing.z_m])
-            {
+            if !self.coverage.contains([crossing.x_m, crossing.z_m]) {
                 return Err(ContractError::new(
                     ContractErrorCode::PortOutsideCoverage,
                     &path,
@@ -1915,7 +1912,8 @@ impl StreetDocument {
                     &path,
                     "a data gap needs a status and a detail",
                 ));
-            }            if gap.id == "osm_crossing_nodes" && !self.crossings.is_empty() {
+            }
+            if gap.id == "osm_crossing_nodes" && !self.crossings.is_empty() {
                 return Err(ContractError::new(
                     ContractErrorCode::InvalidValue,
                     &path,
@@ -2009,8 +2007,7 @@ impl StreetDocument {
             crossing.z_m = q3(crossing.z_m);
             crossing.station_m = q3(crossing.station_m);
         }
-        self.crossings
-            .sort_by(|a, b| a.node_id.cmp(&b.node_id));
+        self.crossings.sort_by(|a, b| a.node_id.cmp(&b.node_id));
         self.data_gaps.sort_by(|a, b| a.id.cmp(&b.id));
     }
 }

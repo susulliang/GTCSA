@@ -614,7 +614,9 @@ pub fn plaza_datum_weight(distance: f32) -> f32 {
     } else if distance >= PLAZA_RECONCILE_R_M {
         0.0
     } else {
-        smoothstep(1.0 - (distance - PLAZA_DATUM_CORE_M) / (PLAZA_RECONCILE_R_M - PLAZA_DATUM_CORE_M))
+        smoothstep(
+            1.0 - (distance - PLAZA_DATUM_CORE_M) / (PLAZA_RECONCILE_R_M - PLAZA_DATUM_CORE_M),
+        )
     }
 }
 
@@ -948,10 +950,7 @@ fn road_grade_at(x: f32, z: f32) -> Option<RoadGrade> {
 
 /// `true` inside the sunken 国泰 court (plus its rim), which stays a real hole.
 fn inside_pit(x: f32, z: f32, margin: f32) -> bool {
-    x >= PIT_X0 - margin
-        && x <= PIT_X1 + margin
-        && z >= PIT_Z0 - margin
-        && z <= PIT_Z1 + margin
+    x >= PIT_X0 - margin && x <= PIT_X1 + margin && z >= PIT_Z0 - margin && z <= PIT_Z1 + margin
 }
 
 /// Ground height at any slice-frame point (metres, river datum).
@@ -5790,8 +5789,7 @@ mod tests {
                 let station = section.station0_m + length * step as f32 / steps as f32;
                 // Section ends run into a junction cap; the ground there belongs
                 // to the junction, not to an exposed shoulder.
-                if station - section.station0_m < 8.0
-                    || section.station0_m + length - station < 8.0
+                if station - section.station0_m < 8.0 || section.station0_m + length - station < 8.0
                 {
                     continue;
                 }

@@ -46,7 +46,10 @@ impl CharacterChoice {
     }
 
     pub fn cycle(self, direction: i32) -> Self {
-        let index = Self::ALL.iter().position(|choice| *choice == self).unwrap_or(0) as i32;
+        let index = Self::ALL
+            .iter()
+            .position(|choice| *choice == self)
+            .unwrap_or(0) as i32;
         let next = (index + direction.signum()).rem_euclid(Self::ALL.len() as i32) as usize;
         Self::ALL[next]
     }
