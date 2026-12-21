@@ -193,8 +193,9 @@ tools/v0212_foliage_capture.sh --tag after
 ## Mailbox patch
 
 The integrator consumes code, not prose. The branch is published as a `git am`
-stream relative to `origin/v0212/base` (`2221b5e`), seven commits: the leaf pass,
-far-tier density, CPU evidence and report follow-ups.
+stream relative to `origin/v0212/base` (`2221b5e`): the leaf pass, far-tier
+density, CPU evidence, and report follow-ups. The stream is self-contained, so the
+integrator does not need the branch or any out-of-band file.
 
 ```
 <shared>/v0212-foliage/v0212-foliage.patch      # git format-patch 2221b5e..HEAD
