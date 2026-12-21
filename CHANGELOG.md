@@ -2,6 +2,100 @@
 
 All notable changes to GTCSA. Dates are the integration dates recorded in the repository.
 
+## v0.2.12 — The street document drives the city
+
+Prepared as version **0.2.12**: `Cargo.toml` and all five workspace members in `Cargo.lock` read
+`0.2.12`. Six wave branches (vectors, roads, paint, shops, facades, foliage) plus the centred-map
+work merge into `v0212/integration` on `2221b5e` (`origin/v0212/base`), and three post-QA rounds
+add the grade classification, the plaza datum reconciliation and the junction/deck fixes. The full
+gate (`tools/gate_full.sh`) runs on the release commit and the live suite is pinned at **1074
+passing, 1 ignored, 1075 discovered**.
+
+### The street document drives the mesh
+
+- **`streets_v012.json` is the single road source.** `city_chunks::cq_roads` no longer guesses a
+  carriageway: it tessellates the committed document's sections, stations, supports and lane
+  centres into the drivable surface, so a plan edit moves the mesh instead of leaving it behind.
+  The document ships with its coverage and unresolved-feature census under
+  `map_sources/chongqing/streets_v012/`, and `tools/cq_streets/` is the deterministic importer.
+- **Collision support.** Every span carries the support the physics layer expects, so the road is
+  walkable and drivable where it is drawn — the collision body is derived from the same stations
+  as the render mesh rather than from a coarse proxy.
+- **Ground grade and names.** The ground plate follows the street document's grade instead of
+  staying flat, and street names come from the document (`names`), which is also what the minimap
+  and the HUD read now.
+
+### Per-span grade classification
+
+The old rule graded a whole way from end to end, which demoted gentle 600 m streets because of one
+steep block and kept impossible 20 % ramps because their average was mild. Grading is now per
+**span**, cut on the document's node-cut windows (`DRIVE_GRADE_WINDOW_M = 5.0`):
+
+- **drive** at or under `MAX_DRIVE_GRADE = 0.20` (1 in 5, about 11.3°) — the limit past which a
+  tyre loses the deck;
+- **foot** at or under `MAX_FOOT_GRADE = 0.35` (1 in 2.9, about 19.3°) — steep but walkable;
+- **stairs** above that, built as treads with an asserted floor of 0.10 m and a thinnest shipped
+  tread of 0.122 m.
+
+The document classifies **983 drive spans, 281 foot spans and 147 stair spans**. The gold route
+proves the result end to end: 697 m in 93 s with 0 contact failures and no step defects, drive for
+683 m and a 14 m pedestrian leg up 八一路.
+
+### Paint, shopfronts and facade variants
+
+- **Lane paint and crossings.** `v0.2.12 W1/T` adds lane paint, crossings and two-phase signal
+  control, drawn from the same sections as the surface, so paint follows the tessellation.
+- **Shopfront kit.** `city_chunks::cq_shopfronts` puts a Chongqing shopfront kit at eye level
+  instead of a blank plinth: stall fronts, signboards and door recesses on their own batch
+  families.
+- **Facade variants.** `v0.2.12 F` adds deterministic facade recipes on exclusive `cq_fv_*`
+  materials (23 ids), so a Chongqing facade picks its recipe from its parcel and cannot drift
+  between runs.
+
+### Foliage, map and datum
+
+- **Paper-leaf foliage.** The CQ square gets paper-leaf crowns with masked shadows and a denser far
+  crown tier, so the tree line keeps its silhouette without a shadow-casting cost per leaf.
+- **Centred map and street names.** The full map is re-centred with street labels and `M`/`Z` input
+  for map zoom, and the reducer that produces it is committed with the labels.
+- **Plaza datum reconciliation.** The authored square is now the street datum rather than a
+  separately graded island, and the podium band is de-harlequined, so the plaza, the surrounding
+  carriageway and the monument steps agree on one height.
+- **Junction plate and deck fixes.** Graded junction plates and decks are carried instead of being
+  dropped where a span's ends disagree, and the gate frames are drawn at exactly the pose the gate
+  test prints, so a capture cannot show a different view from the one that was asserted.
+
+### Render
+
+- **LOD and blocking.** The new surface, paint and shopfront batches are blocked on the same grid
+  the v0.2.10 performance pass introduced, so they cull by frustum and horizon instead of being
+  submitted whole; the road LOD ladder is derived from the chunk grid rather than from a constant.
+
+### Verification
+
+- `cargo test --workspace`: **1074 passed, 0 failed, 1 ignored, 1075 discovered**. The census
+  regeneration test stays the only `#[ignore]`; nothing was removed or renamed.
+- `python3 -m unittest discover -s tools/tests`: 147 tests OK (1 skipped).
+- `cargo build --release -p GTCSA` and `cargo fmt --all -- --check` clean.
+- `tools/gate_full.sh`: every gate green on the release commit (see the release evidence).
+
+### Known limits
+
+- **Ten stair streets are datum-clamped.** Where a stair street's ends disagree with the plaza
+  datum, the street is clamped to the datum rather than re-graded, so those ten keep a locally
+  steeper or flatter run than the per-span classification alone would choose.
+- **No crossing paint or signals where the document has no nodes.** The paint and signal pass draws
+  from document nodes; the OSM snapshot that fed this wave carries none at those junctions, so
+  those crossings stay unpainted and unsignalised until the snapshot is replaced.
+- **Loot does not despawn.** Searched loot props stay in the world (a v0.2.1 legacy), so a cleared
+  container still renders.
+- **Destruction is client-side and surface-only.** A breach rewrites the visible skin and rebuilds
+  the batch collider; it never simulates the volume behind it, and it is not replicated.
+- **Captures are software-raster evidence.** The QA frames and silhouettes were produced on a CPU
+  rasterizer, because the delivering host has no Vulkan X11 surface. They are geometry and material
+  checks; they are not a visual-parity or performance verdict and need a GPU re-shoot at the poses
+  the gate test prints.
+
 ## v0.2.10 — Stone-detail compatibility and a cheaper walled city
 
 Prepared as version **0.2.10**: `Cargo.toml` and all five workspace members in `Cargo.lock` read

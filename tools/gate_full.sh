@@ -67,20 +67,19 @@ PYTHON="${PYTHON:-python3}"
 OUT_DIR="${GTCSA_GATE_OUT:-${TMPDIR:-/tmp}/gtcsa-gate-full}"
 
 # The live suite on this tree, measured with `cargo test --workspace` on the
-# v0.2.10 release tree: 960 pass, 1 is `#[ignore]`d, 961 are discovered. The
-# v0.2.9 baseline was 949/1/950; the +11 come from the two v0.2.10 patches: six
-# from the stone-detail compatibility pass (the five `v0210_*` guards, the
-# strengthened monument tread test and the demolition-policy assertion) and five
-# from the walled-city performance pass (`chunk_lod` cell rules,
-# `surface_lod_group` horizon, block partitioning, block-in-square containment
-# and the plaza/gate block cull). No test was removed, renamed or newly ignored:
-# the census regeneration test stays the only ignore. The assertion below is
-# exact in both directions: a smaller suite means tests were deleted, a larger
-# one means this baseline and the denominator in tools/gate_quick_tests.txt must
-# be raised in the same commit.
-BASE_PASSING=960
+# v0.2.12 release tree: 1074 pass, 1 is `#[ignore]`d, 1075 are discovered. The
+# v0.2.10 baseline was 960/1/961; the +114 come from the v0.2.12 street-document
+# work: the road tessellation, per-span grade classification, paint/shopfront
+# and facade-recipe tests, the foliage and centred-map suites, the plaza datum
+# and junction/deck fixes, and the per-way smooth/step split the QA round asked
+# for. No test was removed, renamed or newly ignored: the census regeneration
+# test stays the only ignore. The assertion below is exact in both directions: a
+# smaller suite means tests were deleted, a larger one means this baseline and
+# the denominator in tools/gate_quick_tests.txt must be raised in the same
+# commit.
+BASE_PASSING=1074
 BASE_IGNORED=1
-BASE_DISCOVERED=961
+BASE_DISCOVERED=1075
 
 KEEP_GOING=0
 LIST_ONLY=0

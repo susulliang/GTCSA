@@ -16,21 +16,21 @@
 #
 # Nothing here deletes, renames or ignores a test. `cargo test --workspace`
 # stays the release gate; this file only picks a subset for the iteration loop.
-# Live suite after the v0.2.10 release tree: 961 tests discovered, 960 passing,
+# Live suite after the v0.2.12 release tree: 1075 tests discovered, 1074 passing,
 # 1 ignored (the census regeneration test
-# `city_chunks::slice_build::tests::regenerate_city_census`). The +11 over the
-# v0.2.9 baseline of 949/1/950 come from the two v0.2.10 patches: six
-# stone-detail compatibility guards (the five `v0210_*` checks, the strengthened
-# monument tread test and the demolition-policy assertion) and five walled-city
-# performance tests (`chunk_lod` cell rules, `surface_lod_group` horizon, block
-# partitioning, block-in-square containment, plaza/gate block cull). No test was
-# removed or newly ignored, and the new tests stay absorbed by the deferred
-# `city_chunks::` set, so the selection needs no new row (237 rows).
+# `city_chunks::slice_build::tests::regenerate_city_census`). The +114 over the
+# v0.2.10 baseline of 960/1/961 come from the v0.2.12 street-document work: the
+# road tessellation, per-span grade classification, paint/shopfront and
+# facade-recipe tests, the foliage and centred-map suites, the plaza datum and
+# junction/deck fixes, and the per-way smooth/step split. No test was removed or
+# newly ignored, and the new tests stay absorbed by the deferred
+# `city_chunks::` and `city_chunks::cq_*` sets, so the selection needs no new
+# row (237 rows).
 # tools/gate_full.sh asserts those totals exactly, so this header cannot drift
 # away from the suite again. Rationale and the deferred list live in
 # docs/gate-test-selection.md.
 #
-# Curation budget: the rows below select 237 tests, 24.7% of the 960-test live
+# Curation budget: the rows below select 237 tests, 22.1% of the 1074-test live
 # suite. The `city_chunks::district_plan::tests::` row carries the four W1
 # district-compilation tests (28 + 4 = 32), so it was lifted from 28 to 32, and
 # `gta_persist::tests::` carries W4's migration test (2 + 1 = 3); SELECTION_TOTAL

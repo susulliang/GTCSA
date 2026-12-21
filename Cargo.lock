@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "GTCSA"
-version = "0.2.11"
+version = "0.2.12"
 dependencies = [
  "engine_audio",
  "engine_core",
@@ -632,7 +632,7 @@ dependencies = [
 
 [[package]]
 name = "engine_audio"
-version = "0.2.11"
+version = "0.2.12"
 dependencies = [
  "glam 0.34.3",
  "kira",
@@ -641,7 +641,7 @@ dependencies = [
 
 [[package]]
 name = "engine_core"
-version = "0.2.11"
+version = "0.2.12"
 dependencies = [
  "glam 0.34.3",
  "serde",
@@ -651,7 +651,7 @@ dependencies = [
 
 [[package]]
 name = "engine_physics"
-version = "0.2.11"
+version = "0.2.12"
 dependencies = [
  "engine_core",
  "glam 0.34.3",
@@ -660,7 +660,7 @@ dependencies = [
 
 [[package]]
 name = "engine_render"
-version = "0.2.11"
+version = "0.2.12"
 dependencies = [
  "ab_glyph",
  "bytemuck",
