@@ -1,0 +1,604 @@
+{
+  "commit": "f5f2d5084f58369da1a6fff960852427daca154b",
+  "gpu_pass_costs": [
+    {
+      "capture_perf": "frame_tris=1820673 shadow_tris=202226 draw_batches=200 shadow_batches=203 cull_ms=0.172",
+      "capture_stats": "quality=STANDARD hud_verts=0/65536 font_missing=0 world_draws=968 visible_draws=207 shadow_draws=203 viewmodel_draws=0 ambient=0 fleet=0",
+      "log": "gpu-logs/01_monument_chaotianmen_1280x720.log",
+      "pass_costs": "shadow=45.47 world=372.39 volumetric=5.13 sun_shafts=1.11 viewmodel=0.02 gtao_bloom=36.31 composite=31.71 grade=18.33 total=510.47",
+      "pose": "01_monument_chaotianmen",
+      "resolution": [
+        1280,
+        720
+      ],
+      "stem": "01_monument_chaotianmen_1280x720",
+      "timestamps_enabled": true
+    },
+    {
+      "capture_perf": "frame_tris=1795508 shadow_tris=46710 draw_batches=195 shadow_batches=111 cull_ms=0.159",
+      "capture_stats": "quality=STANDARD hud_verts=0/65536 font_missing=0 world_draws=968 visible_draws=201 shadow_draws=111 viewmodel_draws=0 ambient=0 fleet=0",
+      "log": "gpu-logs/02_shop_street_linjiang_1280x720.log",
+      "pass_costs": "shadow=32.60 world=294.95 volumetric=4.85 sun_shafts=0.49 viewmodel=0.02 gtao_bloom=36.06 composite=14.48 grade=17.11 total=400.54",
+      "pose": "02_shop_street_linjiang",
+      "resolution": [
+        1280,
+        720
+      ],
+      "stem": "02_shop_street_linjiang_1280x720",
+      "timestamps_enabled": true
+    },
+    {
+      "capture_perf": "frame_tris=1757062 shadow_tris=35318 draw_batches=138 shadow_batches=83 cull_ms=0.186",
+      "capture_stats": "quality=STANDARD hud_verts=0/65536 font_missing=0 world_draws=968 visible_draws=144 shadow_draws=83 viewmodel_draws=0 ambient=0 fleet=0",
+      "log": "gpu-logs/03_junction_wusi_youqing_1280x720.log",
+      "pass_costs": "shadow=27.49 world=321.51 volumetric=4.94 sun_shafts=0.42 viewmodel=0.02 gtao_bloom=37.38 composite=14.25 grade=17.47 total=423.48",
+      "pose": "03_junction_wusi_youqing",
+      "resolution": [
+        1280,
+        720
+      ],
+      "stem": "03_junction_wusi_youqing_1280x720",
+      "timestamps_enabled": true
+    },
+    {
+      "capture_perf": "frame_tris=1811012 shadow_tris=43232 draw_batches=219 shadow_batches=152 cull_ms=0.160",
+      "capture_stats": "quality=STANDARD hud_verts=0/65536 font_missing=0 world_draws=968 visible_draws=226 shadow_draws=152 viewmodel_draws=0 ambient=0 fleet=0",
+      "log": "gpu-logs/04_sloping_side_street_1280x720.log",
+      "pass_costs": "shadow=37.04 world=319.18 volumetric=5.11 sun_shafts=0.40 viewmodel=0.00 gtao_bloom=37.25 composite=14.60 grade=16.99 total=430.57",
+      "pose": "04_sloping_side_street",
+      "resolution": [
+        1280,
+        720
+      ],
+      "stem": "04_sloping_side_street_1280x720",
+      "timestamps_enabled": true
+    },
+    {
+      "capture_perf": "frame_tris=1807196 shadow_tris=28374 draw_batches=177 shadow_batches=49 cull_ms=0.135",
+      "capture_stats": "quality=STANDARD hud_verts=0/65536 font_missing=0 world_draws=968 visible_draws=178 shadow_draws=49 viewmodel_draws=0 ambient=0 fleet=0",
+      "log": "gpu-logs/05_stacked_crossing_jiabin_1280x720.log",
+      "pass_costs": "shadow=9.67 world=247.48 volumetric=6.43 sun_shafts=0.43 viewmodel=0.02 gtao_bloom=36.41 composite=24.44 grade=17.52 total=342.39",
+      "pose": "05_stacked_crossing_jiabin",
+      "resolution": [
+        1280,
+        720
+      ],
+      "stem": "05_stacked_crossing_jiabin_1280x720",
+      "timestamps_enabled": true
+    }
+  ],
+  "note": "Wall-clock frame time under the adapter in manifest.json, three repeats per pose, capped at cost_wall_clock_cap_s; each report covers 120 frames because the binary prints [stats]/[perf] on a 120-frame cadence. gpu_pass_costs holds one extra --pass-costs capture per pose; those frames are excluded from frames.sha256 because timestamp queries make the pixels unpinned. Draw and triangle counts come from the in-process [capture-perf]/[capture-stats] lines.",
+  "route": "cbd-gold",
+  "runs": [
+    {
+      "log": "01_monument_chaotianmen_1280x720.r1.log",
+      "pass_costs": null,
+      "perf": {
+        "frames": 119,
+        "max_ms": 10460.7,
+        "mean_ms": 674.47,
+        "p50_ms": 579.74,
+        "p95_ms": 632.58,
+        "p99_ms": 1793.9,
+        "window": 119
+      },
+      "pose": "01_monument_chaotianmen",
+      "resolution": [
+        1280,
+        720
+      ],
+      "run": 1,
+      "stats_samples": [
+        {
+          "draws": 972,
+          "fps": 1.5,
+          "ms": 673.91,
+          "quality": "STANDARD",
+          "visible": 211
+        }
+      ],
+      "tod_hour": 13.5,
+      "weather": "clear"
+    },
+    {
+      "log": "01_monument_chaotianmen_1280x720.r2.log",
+      "pass_costs": null,
+      "perf": {
+        "frames": 119,
+        "max_ms": 10568.2,
+        "mean_ms": 674.7,
+        "p50_ms": 582.04,
+        "p95_ms": 626.86,
+        "p99_ms": 1659.46,
+        "window": 119
+      },
+      "pose": "01_monument_chaotianmen",
+      "resolution": [
+        1280,
+        720
+      ],
+      "run": 2,
+      "stats_samples": [
+        {
+          "draws": 972,
+          "fps": 1.5,
+          "ms": 674.21,
+          "quality": "STANDARD",
+          "visible": 211
+        }
+      ],
+      "tod_hour": 13.5,
+      "weather": "clear"
+    },
+    {
+      "log": "01_monument_chaotianmen_1280x720.r3.log",
+      "pass_costs": null,
+      "perf": {
+        "frames": 119,
+        "max_ms": 10743.33,
+        "mean_ms": 716.23,
+        "p50_ms": 591.32,
+        "p95_ms": 770.2,
+        "p99_ms": 1667.71,
+        "window": 119
+      },
+      "pose": "01_monument_chaotianmen",
+      "resolution": [
+        1280,
+        720
+      ],
+      "run": 3,
+      "stats_samples": [
+        {
+          "draws": 972,
+          "fps": 1.4,
+          "ms": 717.08,
+          "quality": "STANDARD",
+          "visible": 211
+        }
+      ],
+      "tod_hour": 13.5,
+      "weather": "clear"
+    },
+    {
+      "log": "02_shop_street_linjiang_1280x720.r1.log",
+      "pass_costs": null,
+      "perf": {
+        "frames": 119,
+        "max_ms": 10371.7,
+        "mean_ms": 613.38,
+        "p50_ms": 524.2,
+        "p95_ms": 585.66,
+        "p99_ms": 1631.89,
+        "window": 119
+      },
+      "pose": "02_shop_street_linjiang",
+      "resolution": [
+        1280,
+        720
+      ],
+      "run": 1,
+      "stats_samples": [
+        {
+          "draws": 972,
+          "fps": 1.6,
+          "ms": 612.28,
+          "quality": "STANDARD",
+          "visible": 201
+        }
+      ],
+      "tod_hour": 13.5,
+      "weather": "clear"
+    },
+    {
+      "log": "02_shop_street_linjiang_1280x720.r2.log",
+      "pass_costs": null,
+      "perf": {
+        "frames": 119,
+        "max_ms": 10508.24,
+        "mean_ms": 599.24,
+        "p50_ms": 507.81,
+        "p95_ms": 561.02,
+        "p99_ms": 1552.89,
+        "window": 119
+      },
+      "pose": "02_shop_street_linjiang",
+      "resolution": [
+        1280,
+        720
+      ],
+      "run": 2,
+      "stats_samples": [
+        {
+          "draws": 972,
+          "fps": 1.7,
+          "ms": 598.68,
+          "quality": "STANDARD",
+          "visible": 201
+        }
+      ],
+      "tod_hour": 13.5,
+      "weather": "clear"
+    },
+    {
+      "log": "02_shop_street_linjiang_1280x720.r3.log",
+      "pass_costs": null,
+      "perf": {
+        "frames": 119,
+        "max_ms": 10582.19,
+        "mean_ms": 584.91,
+        "p50_ms": 498.87,
+        "p95_ms": 566.5,
+        "p99_ms": 1670.48,
+        "window": 119
+      },
+      "pose": "02_shop_street_linjiang",
+      "resolution": [
+        1280,
+        720
+      ],
+      "run": 3,
+      "stats_samples": [
+        {
+          "draws": 972,
+          "fps": 1.7,
+          "ms": 583.34,
+          "quality": "STANDARD",
+          "visible": 201
+        }
+      ],
+      "tod_hour": 13.5,
+      "weather": "clear"
+    },
+    {
+      "log": "03_junction_wusi_youqing_1280x720.r1.log",
+      "pass_costs": null,
+      "perf": {
+        "frames": 119,
+        "max_ms": 10685.9,
+        "mean_ms": 530.05,
+        "p50_ms": 432.53,
+        "p95_ms": 473.68,
+        "p99_ms": 1573.87,
+        "window": 119
+      },
+      "pose": "03_junction_wusi_youqing",
+      "resolution": [
+        1280,
+        720
+      ],
+      "run": 1,
+      "stats_samples": [
+        {
+          "draws": 972,
+          "fps": 1.9,
+          "ms": 529.13,
+          "quality": "STANDARD",
+          "visible": 144
+        }
+      ],
+      "tod_hour": 13.5,
+      "weather": "clear"
+    },
+    {
+      "log": "03_junction_wusi_youqing_1280x720.r2.log",
+      "pass_costs": null,
+      "perf": {
+        "frames": 119,
+        "max_ms": 10658.81,
+        "mean_ms": 528.73,
+        "p50_ms": 433.59,
+        "p95_ms": 468.11,
+        "p99_ms": 1574.27,
+        "window": 119
+      },
+      "pose": "03_junction_wusi_youqing",
+      "resolution": [
+        1280,
+        720
+      ],
+      "run": 2,
+      "stats_samples": [
+        {
+          "draws": 972,
+          "fps": 1.9,
+          "ms": 527.84,
+          "quality": "STANDARD",
+          "visible": 144
+        }
+      ],
+      "tod_hour": 13.5,
+      "weather": "clear"
+    },
+    {
+      "log": "03_junction_wusi_youqing_1280x720.r3.log",
+      "pass_costs": null,
+      "perf": {
+        "frames": 119,
+        "max_ms": 10744.26,
+        "mean_ms": 528.53,
+        "p50_ms": 430.4,
+        "p95_ms": 482.08,
+        "p99_ms": 1512.37,
+        "window": 119
+      },
+      "pose": "03_junction_wusi_youqing",
+      "resolution": [
+        1280,
+        720
+      ],
+      "run": 3,
+      "stats_samples": [
+        {
+          "draws": 972,
+          "fps": 1.9,
+          "ms": 528.13,
+          "quality": "STANDARD",
+          "visible": 144
+        }
+      ],
+      "tod_hour": 13.5,
+      "weather": "clear"
+    },
+    {
+      "log": "04_sloping_side_street_1280x720.r1.log",
+      "pass_costs": null,
+      "perf": {
+        "frames": 119,
+        "max_ms": 10568.58,
+        "mean_ms": 477.83,
+        "p50_ms": 382.73,
+        "p95_ms": 418.31,
+        "p99_ms": 1477.75,
+        "window": 119
+      },
+      "pose": "04_sloping_side_street",
+      "resolution": [
+        1280,
+        720
+      ],
+      "run": 1,
+      "stats_samples": [
+        {
+          "draws": 972,
+          "fps": 2.1,
+          "ms": 476.92,
+          "quality": "STANDARD",
+          "visible": 226
+        }
+      ],
+      "tod_hour": 13.5,
+      "weather": "clear"
+    },
+    {
+      "log": "04_sloping_side_street_1280x720.r2.log",
+      "pass_costs": null,
+      "perf": {
+        "frames": 119,
+        "max_ms": 10449.89,
+        "mean_ms": 468.22,
+        "p50_ms": 373.12,
+        "p95_ms": 409.65,
+        "p99_ms": 1578.46,
+        "window": 119
+      },
+      "pose": "04_sloping_side_street",
+      "resolution": [
+        1280,
+        720
+      ],
+      "run": 2,
+      "stats_samples": [
+        {
+          "draws": 972,
+          "fps": 2.1,
+          "ms": 467.47,
+          "quality": "STANDARD",
+          "visible": 226
+        }
+      ],
+      "tod_hour": 13.5,
+      "weather": "clear"
+    },
+    {
+      "log": "04_sloping_side_street_1280x720.r3.log",
+      "pass_costs": null,
+      "perf": {
+        "frames": 119,
+        "max_ms": 10430.68,
+        "mean_ms": 473.13,
+        "p50_ms": 376.04,
+        "p95_ms": 429.81,
+        "p99_ms": 1513.22,
+        "window": 119
+      },
+      "pose": "04_sloping_side_street",
+      "resolution": [
+        1280,
+        720
+      ],
+      "run": 3,
+      "stats_samples": [
+        {
+          "draws": 972,
+          "fps": 2.1,
+          "ms": 472.14,
+          "quality": "STANDARD",
+          "visible": 226
+        }
+      ],
+      "tod_hour": 13.5,
+      "weather": "clear"
+    },
+    {
+      "log": "05_stacked_crossing_jiabin_1280x720.r1.log",
+      "pass_costs": null,
+      "perf": {
+        "frames": 239,
+        "max_ms": 10557.54,
+        "mean_ms": 364.11,
+        "p50_ms": 316.65,
+        "p95_ms": 354.0,
+        "p99_ms": 409.93,
+        "window": 239
+      },
+      "pose": "05_stacked_crossing_jiabin",
+      "resolution": [
+        1280,
+        720
+      ],
+      "run": 1,
+      "stats_samples": [
+        {
+          "draws": 972,
+          "fps": 2.4,
+          "ms": 410.97,
+          "quality": "STANDARD",
+          "visible": 178
+        },
+        {
+          "draws": 972,
+          "fps": 3.2,
+          "ms": 316.87,
+          "quality": "STANDARD",
+          "visible": 178
+        }
+      ],
+      "tod_hour": 13.5,
+      "weather": "clear"
+    },
+    {
+      "log": "05_stacked_crossing_jiabin_1280x720.r2.log",
+      "pass_costs": null,
+      "perf": {
+        "frames": 239,
+        "max_ms": 10467.24,
+        "mean_ms": 360.13,
+        "p50_ms": 309.14,
+        "p95_ms": 354.45,
+        "p99_ms": 381.42,
+        "window": 239
+      },
+      "pose": "05_stacked_crossing_jiabin",
+      "resolution": [
+        1280,
+        720
+      ],
+      "run": 2,
+      "stats_samples": [
+        {
+          "draws": 972,
+          "fps": 2.4,
+          "ms": 408.28,
+          "quality": "STANDARD",
+          "visible": 178
+        },
+        {
+          "draws": 972,
+          "fps": 3.2,
+          "ms": 311.74,
+          "quality": "STANDARD",
+          "visible": 178
+        }
+      ],
+      "tod_hour": 13.5,
+      "weather": "clear"
+    },
+    {
+      "log": "05_stacked_crossing_jiabin_1280x720.r3.log",
+      "pass_costs": null,
+      "perf": {
+        "frames": 239,
+        "max_ms": 10501.69,
+        "mean_ms": 379.25,
+        "p50_ms": 328.83,
+        "p95_ms": 397.58,
+        "p99_ms": 470.83,
+        "window": 239
+      },
+      "pose": "05_stacked_crossing_jiabin",
+      "resolution": [
+        1280,
+        720
+      ],
+      "run": 3,
+      "stats_samples": [
+        {
+          "draws": 972,
+          "fps": 2.4,
+          "ms": 410.45,
+          "quality": "STANDARD",
+          "visible": 178
+        },
+        {
+          "draws": 972,
+          "fps": 2.9,
+          "ms": 348.2,
+          "quality": "STANDARD",
+          "visible": 178
+        }
+      ],
+      "tod_hour": 13.5,
+      "weather": "clear"
+    }
+  ],
+  "schema": "gtcsa/v0212-costs/1",
+  "summary": {
+    "01_monument_chaotianmen": {
+      "last_draws": 972,
+      "last_visible_draws": 211,
+      "max_ms": 717.08,
+      "median_ms": 674.21,
+      "perf_frames": 119,
+      "perf_p50_ms": 591.32,
+      "perf_p95_ms": 770.2,
+      "runs": 3,
+      "stats_samples": 3
+    },
+    "02_shop_street_linjiang": {
+      "last_draws": 972,
+      "last_visible_draws": 201,
+      "max_ms": 612.28,
+      "median_ms": 598.68,
+      "perf_frames": 119,
+      "perf_p50_ms": 498.87,
+      "perf_p95_ms": 566.5,
+      "runs": 3,
+      "stats_samples": 3
+    },
+    "03_junction_wusi_youqing": {
+      "last_draws": 972,
+      "last_visible_draws": 144,
+      "max_ms": 529.13,
+      "median_ms": 528.13,
+      "perf_frames": 119,
+      "perf_p50_ms": 430.4,
+      "perf_p95_ms": 482.08,
+      "runs": 3,
+      "stats_samples": 3
+    },
+    "04_sloping_side_street": {
+      "last_draws": 972,
+      "last_visible_draws": 226,
+      "max_ms": 476.92,
+      "median_ms": 472.14,
+      "perf_frames": 119,
+      "perf_p50_ms": 376.04,
+      "perf_p95_ms": 429.81,
+      "runs": 3,
+      "stats_samples": 3
+    },
+    "05_stacked_crossing_jiabin": {
+      "last_draws": 972,
+      "last_visible_draws": 178,
+      "max_ms": 410.97,
+      "median_ms": 408.28,
+      "perf_frames": 239,
+      "perf_p50_ms": 328.83,
+      "perf_p95_ms": 397.58,
+      "runs": 3,
+      "stats_samples": 6
+    }
+  },
+  "tag": "after"
+}

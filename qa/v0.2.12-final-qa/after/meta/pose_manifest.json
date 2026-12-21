@@ -1,0 +1,297 @@
+{
+  "commit": "f5f2d5084f58369da1a6fff960852427daca154b",
+  "poses": [
+    {
+      "cam_pos": [
+        322.0,
+        82.72,
+        748.0
+      ],
+      "kind": "gold",
+      "look_at": [
+        352.8,
+        96.0,
+        690.0
+      ],
+      "name": "01_monument_chaotianmen",
+      "png": "01_monument_chaotianmen_1280x720.png",
+      "png_sha256": "4a4b9c02bf9f86558294ad13475cce83039cfb4a8b4534a4d828a7727c0a0f44",
+      "quality": "standard",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "gold_route_start",
+      "tod_hour": 13.5,
+      "weather": "clear"
+    },
+    {
+      "cam_pos": [
+        322.0,
+        82.72,
+        748.0
+      ],
+      "kind": "gold",
+      "look_at": [
+        352.8,
+        96.0,
+        690.0
+      ],
+      "name": "01_monument_chaotianmen",
+      "png": "01_monument_chaotianmen_1920x1080.png",
+      "png_sha256": "68fc8a4d2c9ef73252e7e2b66f78942b6a59d4648f0ba19d81a16606a321fba3",
+      "quality": "standard",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "role": "gold_route_start",
+      "tod_hour": 13.5,
+      "weather": "clear"
+    },
+    {
+      "cam_pos": [
+        550.0,
+        100.9,
+        349.0
+      ],
+      "kind": "gold",
+      "look_at": [
+        564.7,
+        97.9,
+        379.0
+      ],
+      "name": "02_shop_street_linjiang",
+      "png": "02_shop_street_linjiang_1280x720.png",
+      "png_sha256": "9bbaeb0022112115490d76f9e18018a26c5662c519f44c0853e265575e0ea1fb",
+      "quality": "standard",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "named_shopping_street",
+      "tod_hour": 13.5,
+      "weather": "clear"
+    },
+    {
+      "cam_pos": [
+        550.0,
+        100.9,
+        349.0
+      ],
+      "kind": "gold",
+      "look_at": [
+        564.7,
+        97.9,
+        379.0
+      ],
+      "name": "02_shop_street_linjiang",
+      "png": "02_shop_street_linjiang_1920x1080.png",
+      "png_sha256": "86537536fcbc3e25b33231312a62f06c39b1b66a074571787f29bcfbd5ac24f6",
+      "quality": "standard",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "role": "named_shopping_street",
+      "tod_hour": 13.5,
+      "weather": "clear"
+    },
+    {
+      "cam_pos": [
+        331.6,
+        87.45,
+        548.3
+      ],
+      "kind": "gold",
+      "look_at": [
+        346.5,
+        87.2,
+        524.5
+      ],
+      "name": "03_junction_wusi_youqing",
+      "png": "03_junction_wusi_youqing_1280x720.png",
+      "png_sha256": "d26af3fe9d7713de9f5e8aea5732d8f6692f0b1d2d4dae3ebc82ad9cdd60ed72",
+      "quality": "standard",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "same_level_junction",
+      "tod_hour": 13.5,
+      "weather": "clear"
+    },
+    {
+      "cam_pos": [
+        331.6,
+        87.45,
+        548.3
+      ],
+      "kind": "gold",
+      "look_at": [
+        346.5,
+        87.2,
+        524.5
+      ],
+      "name": "03_junction_wusi_youqing",
+      "png": "03_junction_wusi_youqing_1920x1080.png",
+      "png_sha256": "c894d3562c04d4488de05458ed2dc6e72531736f1b72331a960a405f0cfd1427",
+      "quality": "standard",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "role": "same_level_junction",
+      "tod_hour": 13.5,
+      "weather": "clear"
+    },
+    {
+      "cam_pos": [
+        616.0,
+        73.6,
+        464.0
+      ],
+      "kind": "gold",
+      "look_at": [
+        566.0,
+        88.0,
+        522.0
+      ],
+      "name": "04_sloping_side_street",
+      "png": "04_sloping_side_street_1280x720.png",
+      "png_sha256": "05c34dad173fafec01075794f47d1249abb66b6e680a4e87eae4cf5a99b39af6",
+      "quality": "standard",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "sloping_side_street",
+      "tod_hour": 13.5,
+      "weather": "clear"
+    },
+    {
+      "cam_pos": [
+        616.0,
+        73.6,
+        464.0
+      ],
+      "kind": "gold",
+      "look_at": [
+        566.0,
+        88.0,
+        522.0
+      ],
+      "name": "04_sloping_side_street",
+      "png": "04_sloping_side_street_1920x1080.png",
+      "png_sha256": "148e94fdb1244345e8006ff12748971bb32dcd9d0861ef832f355ed48ff03a3d",
+      "quality": "standard",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "role": "sloping_side_street",
+      "tod_hour": 13.5,
+      "weather": "clear"
+    },
+    {
+      "cam_pos": [
+        600.0,
+        110.0,
+        55.0
+      ],
+      "kind": "gold",
+      "look_at": [
+        440.0,
+        20.0,
+        150.0
+      ],
+      "name": "05_stacked_crossing_jiabin",
+      "png": "05_stacked_crossing_jiabin_1280x720.png",
+      "png_sha256": "150ed14477b96b27488bd8ed09085f40b0df55512a0630f9e2034a0ccde84af4",
+      "quality": "standard",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "stacked_crossing",
+      "tod_hour": 13.5,
+      "weather": "clear"
+    },
+    {
+      "cam_pos": [
+        600.0,
+        110.0,
+        55.0
+      ],
+      "kind": "gold",
+      "look_at": [
+        440.0,
+        20.0,
+        150.0
+      ],
+      "name": "05_stacked_crossing_jiabin",
+      "png": "05_stacked_crossing_jiabin_1920x1080.png",
+      "png_sha256": "6b6f8f3a898796b63f40d4e3b07f7320ad1aef2d88f7ce286c7040e57d76f673",
+      "quality": "standard",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "role": "stacked_crossing",
+      "tod_hour": 13.5,
+      "weather": "clear"
+    },
+    {
+      "cam_pos": [
+        322.0,
+        82.72,
+        748.0
+      ],
+      "kind": "control",
+      "look_at": [
+        352.8,
+        96.0,
+        690.0
+      ],
+      "name": "01_monument_chaotianmen_night",
+      "png": "01_monument_chaotianmen_night_1280x720.png",
+      "png_sha256": "6beb206229ba17410ff83112c28b339365a5f9478fa75972b15489cede9de3de",
+      "quality": "standard",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "gold_route_start",
+      "tod_hour": 20.5,
+      "weather": "clear"
+    },
+    {
+      "cam_pos": [
+        550.0,
+        100.9,
+        349.0
+      ],
+      "kind": "control",
+      "look_at": [
+        564.7,
+        97.9,
+        379.0
+      ],
+      "name": "02_shop_street_linjiang_wet",
+      "png": "02_shop_street_linjiang_wet_1280x720.png",
+      "png_sha256": "22ec6bb7592d6c83e4eb61b28791939d6b75f09c3e0d29f47ab5aefef80ca696",
+      "quality": "standard",
+      "resolution": [
+        1280,
+        720
+      ],
+      "role": "named_shopping_street",
+      "tod_hour": 13.5,
+      "weather": "rain"
+    }
+  ],
+  "route": "cbd-gold",
+  "schema": "gtcsa/v0212-pose-manifest/1",
+  "source": "tools/v0212_poses.json",
+  "tag": "after"
+}
