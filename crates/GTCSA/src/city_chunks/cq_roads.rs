@@ -1555,6 +1555,13 @@ pub fn chunk_of(x: f32, z: f32) -> (i32, i32) {
 struct TrimPlane {
     point: Vec2,
     normal: Vec2,
+    /// Keep the surface under this plane but still cut the cap's mouth here.
+    ///
+    /// At a junction whose mouths sit at different levels the cap is graded to
+    /// the street that passes through, so it lies up to a metre above the street
+    /// it replaced.  Keeping the deck as well means a tyre or a foot never leaves
+    /// its own street, and the cap still closes the junction.
+    keep_deck: bool,
 }
 
 impl TrimPlane {
@@ -1613,6 +1620,7 @@ fn mouth_plane(
         TrimPlane {
             point: Vec2::from_array(a),
             normal,
+            keep_deck: false,
         },
         a,
         b,
@@ -1683,6 +1691,8 @@ pub struct CapMouth {
     pub section_id: String,
     pub left: [f32; 3],
     pub right: [f32; 3],
+    /// The approach keeps its deck across the junction (see `TrimPlane::keep_deck`).
+    pub keep_deck: bool,
 }
 
 /// A junction filled exactly once.
@@ -1701,6 +1711,9 @@ pub struct JunctionCap {
     pub closed: bool,
     pub mouths: Vec<CapMouth>,
     pub curb_return_quads: usize,
+    /// At least one approach keeps its deck over this cap, because the mouths sit
+    /// at different levels and the street could not have kept its own grade.
+    pub graded: bool,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -1775,6 +1788,24 @@ fn convex_hull(points: &[CapPoint]) -> Vec<CapPoint> {
     ring
 }
 
+/// One upward cap triangle with the pavement UV grid.
+fn cap_triangle(pieces: &mut Vec<SurfacePiece>, a: CapPoint, b: CapPoint, c: CapPoint) {
+    let normal = Vec3::Y;
+    let vertex = |point: CapPoint| {
+        SurfaceVertex::new(
+            Vec3::new(point.xz.x, point.y, point.xz.y),
+            normal,
+            Vec2::new(point.xz.x / PAVEMENT_TILE_M, point.xz.y / PAVEMENT_TILE_M),
+        )
+    };
+    pieces.push(SurfacePiece {
+        verts: vec![vertex(a), vertex(b), vertex(c)],
+        class: SurfaceClass::JunctionCap,
+        span: 0,
+        hint: None,
+    });
+}
+
 fn build_cap(junction: &Junction, mouths: Vec<CapMouth>) -> (JunctionCap, Vec<SurfacePiece>) {
     let mut points: Vec<CapPoint> = Vec::new();
     let mut mouth_stations: Vec<(Vec2, Vec2)> = Vec::new();
@@ -1833,44 +1864,86 @@ fn build_cap(junction: &Junction, mouths: Vec<CapMouth>) -> (JunctionCap, Vec<Su
         }
         let _ = index;
     }
-    // Fan triangulation of a convex ring: no ear-clipping can fail, and the cap
-    // cannot self-intersect.
+    // Triangulation of the cap.
+    //
+    // A single fan from `ring[0]` inherits that corner's height across the whole
+    // junction, so the deck over the trimmed stretch of a street that merely
+    // passes through tilts by the offset between that corner and the street's
+    // own grade: QA measured 0.64–0.82 m of that across `s:w59146720:1`, which
+    // reads as a break in the support and is what a tyre steps over at the
+    // bridge edge.  Where two mouths face each other the junction is that street
+    // passing through, so the cap is a strip between those two mouths — linear
+    // between their own profiles, i.e. the grade the street arrives with — and a
+    // gore at each side carries the remaining mouths into it.  Junctions with no
+    // opposed pair keep the old fan.
     let mut pieces = Vec::new();
     if ring.len() >= 3 {
-        let base = ring[0];
-        for index in 1..ring.len() - 1 {
-            let a = base;
-            let b = ring[index];
-            let c = ring[index + 1];
-            let normal = Vec3::Y;
-            pieces.push(SurfacePiece {
-                verts: vec![
-                    SurfaceVertex::new(
-                        Vec3::new(a.xz.x, a.y, a.xz.y),
-                        normal,
-                        Vec2::new(a.xz.x / PAVEMENT_TILE_M, a.xz.y / PAVEMENT_TILE_M),
-                    ),
-                    SurfaceVertex::new(
-                        Vec3::new(b.xz.x, b.y, b.xz.y),
-                        normal,
-                        Vec2::new(b.xz.x / PAVEMENT_TILE_M, b.xz.y / PAVEMENT_TILE_M),
-                    ),
-                    SurfaceVertex::new(
-                        Vec3::new(c.xz.x, c.y, c.xz.y),
-                        normal,
-                        Vec2::new(c.xz.x / PAVEMENT_TILE_M, c.xz.y / PAVEMENT_TILE_M),
-                    ),
-                ],
-                class: SurfaceClass::JunctionCap,
-                span: 0,
-                hint: None,
-            });
+        let centre = ring.iter().fold(Vec2::ZERO, |sum, point| sum + point.xz) / ring.len() as f32;
+        let mid = |mouth: &CapMouth| {
+            Vec2::new(
+                (mouth.left[0] + mouth.right[0]) * 0.5,
+                (mouth.left[2] + mouth.right[2]) * 0.5,
+            )
+        };
+        let mut through: Option<(f32, usize, usize)> = None;
+        for a in 0..mouths.len() {
+            for b in a + 1..mouths.len() {
+                let da = (mid(&mouths[a]) - centre).normalize_or_zero();
+                let db = (mid(&mouths[b]) - centre).normalize_or_zero();
+                let dot = da.dot(db);
+                if dot > -0.6 {
+                    continue;
+                }
+                if through.is_none_or(|(best, _, _)| dot < best) {
+                    through = Some((dot, a, b));
+                }
+            }
+        }
+        let ring_at = |point: [f32; 3]| {
+            let xz = Vec2::new(point[0], point[2]);
+            ring.iter()
+                .position(|candidate| candidate.xz.distance(xz) <= 1e-3)
+        };
+        let strip = through.and_then(|(_, a, b)| {
+            let mut order = vec![
+                ring_at(mouths[a].left)?,
+                ring_at(mouths[a].right)?,
+                ring_at(mouths[b].left)?,
+                ring_at(mouths[b].right)?,
+            ];
+            order.sort_unstable();
+            order.dedup();
+            (order.len() == 4).then_some(order)
+        });
+        if let Some(order) = strip {
+            let quad: Vec<CapPoint> = order.iter().map(|index| ring[*index]).collect();
+            cap_triangle(&mut pieces, quad[0], quad[1], quad[2]);
+            cap_triangle(&mut pieces, quad[0], quad[2], quad[3]);
+            for (from, to) in [(order[1], order[2]), (order[3], order[0])] {
+                let mut chain: Vec<CapPoint> = Vec::new();
+                let mut index = (from + 1) % ring.len();
+                while index != to {
+                    chain.push(ring[index]);
+                    index = (index + 1) % ring.len();
+                }
+                chain.push(ring[to]);
+                let hub = ring[from];
+                for pair in chain.windows(2) {
+                    cap_triangle(&mut pieces, hub, pair[0], pair[1]);
+                }
+            }
+        } else {
+            let base = ring[0];
+            for index in 1..ring.len() - 1 {
+                cap_triangle(&mut pieces, base, ring[index], ring[index + 1]);
+            }
         }
     }
     let ring_xz: Vec<[f32; 2]> = ring.iter().map(|p| p.xz.to_array()).collect();
     let ring_y_m: Vec<f32> = ring.iter().map(|p| p.y).collect();
     let ring2: Vec<Vec2> = ring.iter().map(|p| p.xz).collect();
     let cap = JunctionCap {
+        graded: mouths.iter().any(|mouth| mouth.keep_deck),
         junction_id: junction.id.clone(),
         surface_id: junction.surface_id.clone(),
         layer: junction.layer,
@@ -2505,9 +2578,35 @@ pub struct ChunkPiece {
     pub station_span_m: (f32, f32),
 }
 
+/// Vertical spread of the approaches' ends above which a junction is a graded
+/// crossing rather than one paved plate (metres).
+pub const JUNCTION_PLATE_TOLERANCE_M: f32 = 0.50;
+
+/// Spread past which the mouths are not one junction level at all, but a change
+/// of level the cap is meant to carry (metres).
+pub const JUNCTION_TRIM_SPREAD_M: f32 = 4.00;
+
+/// Depth of cut past which a junction is replacing a real stretch of street
+/// rather than clipping a corner (metres).
+pub const JUNCTION_GRADE_DEPTH_M: f32 = 2.00;
+
+/// Fraction of a graded junction's cut pulled back towards the port, so the
+/// street keeps its own grade through most of the junction.
+pub const JUNCTION_GRADE_KEEP: f32 = 0.70;
+
 fn collect_trims(document: &StreetDocument) -> HashMap<String, Vec<(String, TrimPlane)>> {
     let mut out: HashMap<String, Vec<(String, TrimPlane)>> = HashMap::new();
     for junction in &document.junctions {
+        // Every approach's mouth first, because a junction's own level is decided
+        // by where its mouths are and how high each street is there, not by the
+        // node they share.  A junction whose mouths sit at one level is a paved
+        // plate; one whose mouths span metres — this hill crosses streets at
+        // clearly different levels — cannot be a plate, and a cap laid over it
+        // lies up to a metre above the street that was cut (QA measured 0.82 m of
+        // that over 11 m of `s:w59146720:1`).  A graded junction keeps every deck
+        // to its own port and lets the cap bridge only the short middle, so each
+        // street keeps the grade it authored.
+        let mut pending: Vec<(&str, &Section, TrimPlane, Vec3, f32, f32)> = Vec::new();
         for approach in &junction.approaches {
             let Some(section) = document.section(&approach.section_id) else {
                 continue;
@@ -2517,27 +2616,77 @@ fn collect_trims(document: &StreetDocument) -> HashMap<String, Vec<(String, Trim
                 continue;
             };
             let tangent = Vec3::from_array(sample.tangent);
-            let outward = match approach.end {
-                SectionEnd::End => tangent,
-                SectionEnd::Start => -tangent,
+            let (outward, inward) = match approach.end {
+                SectionEnd::End => (tangent, -1.0),
+                SectionEnd::Start => (-tangent, 1.0),
             };
-            if let Some((mut plane, _, _, _)) =
+            let Some((mut plane, _, _, _)) =
                 mouth_plane(junction, Vec3::from_array(sample.xyz), outward)
-            {
-                // A junction is paved flat ground; a flight is not.  Clipping a
-                // flight at the footprint edge deletes every tread and leaves
-                // the cap's asphalt ramp in its place — that is exactly the
-                // "black ramp" of QA pose 04, where the 八一路 climb starts
-                // inside a 12 m junction footprint.  The cut therefore stops at
-                // the section's own port, which keeps the mouth (the cap still
-                // closes the junction) and keeps the steps.
-                if flight_at_port(section, approach.end) {
-                    plane.point = Vec2::new(sample.xyz[0], sample.xyz[2]);
-                }
-                out.entry(section.id.clone())
-                    .or_default()
-                    .push((approach.id.clone(), plane));
+            else {
+                continue;
+            };
+            // A junction is paved flat ground; a flight is not.  Clipping a
+            // flight at the footprint edge deletes every tread and leaves the
+            // cap's asphalt ramp in its place — that is exactly the "black ramp"
+            // of QA pose 04, where the 八一路 climb starts inside a 12 m junction
+            // footprint.  The cut therefore stops at the section's own port,
+            // which keeps the mouth (the cap still closes the junction) and keeps
+            // the steps.
+            if flight_at_port(section, approach.end) {
+                plane.point = Vec2::new(sample.xyz[0], sample.xyz[2]);
             }
+            let port = Vec3::from_array(sample.xyz);
+            pending.push((approach.id.as_str(), section, plane, port, station, inward));
+        }
+        // Height of each street at its own mouth: the port station walked back
+        // by the depth the cut made, so the comparison is between the surfaces
+        // that will actually meet, not between the shared node they leave from.
+        let mouth_y = |section: &Section,
+                       plane: &TrimPlane,
+                       port: Vec3,
+                       port_station: f32,
+                       inward: f32|
+         -> Option<f32> {
+            let stations = section.stations();
+            let depth = Vec2::new(port.x, port.z).distance(plane.point);
+            if depth <= 1e-3 {
+                return section.sample(port_station).ok().map(|sample| sample.xyz[1]);
+            }
+            let station = (port_station + inward * depth).clamp(stations[0], *stations.last()?);
+            section.sample(station).ok().map(|sample| sample.xyz[1])
+        };
+        let mut low = f32::INFINITY;
+        let mut high = f32::NEG_INFINITY;
+        for (_, section, plane, port, station, inward) in &pending {
+            if let Some(y) = mouth_y(section, plane, *port, *station, *inward) {
+                low = low.min(y);
+                high = high.max(y);
+            }
+        }
+        // A plate is only wrong while the mouths are close enough that a street
+        // could have kept its own grade through the junction.  Where they differ
+        // by metres — the 八一路 junctions climb 9 m inside the footprint — the
+        // junction really is a change of level, and the trimmed decks plus the
+        // cap are the right geometry.  A junction whose cuts are only a metre or
+        // two deep has no stretch of street to keep, so it always keeps the plate.
+        let mut max_depth = 0.0f32;
+        for (_, _, plane, port, _, _) in &pending {
+            max_depth = max_depth.max(Vec2::new(port.x, port.z).distance(plane.point));
+        }
+        let spread = high - low;
+        let graded = max_depth > JUNCTION_GRADE_DEPTH_M
+            && spread > JUNCTION_PLATE_TOLERANCE_M
+            && spread <= JUNCTION_TRIM_SPREAD_M;
+        for (approach_id, section, mut plane, _, _, _) in pending {
+            if graded {
+                // The deck stays; only the cap's mouth moves.  See
+                // `TrimPlane::keep_deck`: the street keeps the grade it authored
+                // across the junction and the cap closes the junction under it.
+                plane.keep_deck = true;
+            }
+            out.entry(section.id.clone())
+                .or_default()
+                .push((approach_id.to_string(), plane));
         }
     }
     out
@@ -2598,6 +2747,9 @@ fn assemble(
             let mut polygon = piece.verts.clone();
             if let Some(planes) = planes {
                 for (_, plane) in planes {
+                    if plane.keep_deck {
+                        continue;
+                    }
                     polygon = clip_polygon(&polygon, *plane, true);
                     if polygon.len() < 3 {
                         break;
@@ -3544,7 +3696,29 @@ fn junction_caps(
             }) else {
                 continue;
             };
-            let Some((left, right)) = mouth_endpoints(&assembly.pieces, plane) else {
+            // A kept deck has no edge on the mouth plane, so the mouth is
+            // recovered by clipping a copy of the pieces here; the cap still has
+            // to close against the cross-section the street would have had.
+            let clipped: Vec<SurfacePiece>;
+            let pieces = if plane.keep_deck {
+                clipped = assembly
+                    .pieces
+                    .iter()
+                    .filter_map(|piece| {
+                        let polygon = clip_polygon(&piece.verts, plane, true);
+                        (polygon.len() >= 3).then(|| SurfacePiece {
+                            verts: polygon,
+                            class: piece.class,
+                            span: piece.span,
+                            hint: piece.hint,
+                        })
+                    })
+                    .collect();
+                &clipped[..]
+            } else {
+                &assembly.pieces[..]
+            };
+            let Some((left, right)) = mouth_endpoints(pieces, plane) else {
                 continue;
             };
             mouths.push(CapMouth {
@@ -3552,6 +3726,7 @@ fn junction_caps(
                 section_id: approach.section_id.clone(),
                 left,
                 right,
+                keep_deck: plane.keep_deck,
             });
         }
         let (mut cap, pieces) = build_cap(junction, mouths);
@@ -4118,11 +4293,13 @@ mod tests {
             }
             let centre =
                 ring.iter().fold(Vec2::ZERO, |sum, point| sum + *point) / ring.len() as f32;
-            assert!(
-                asphalt.height_at(centre.x, centre.y).is_none(),
-                "{} is covered by a ribbon as well as a cap",
-                cap.junction_id
-            );
+            if !cap.graded {
+                assert!(
+                    asphalt.height_at(centre.x, centre.y).is_none(),
+                    "{} is covered by a ribbon as well as a cap",
+                    cap.junction_id
+                );
+            }
         }
     }
 
@@ -4855,7 +5032,14 @@ mod tests {
         use super::super::cq_street_contract::MAX_DRIVE_GRADE;
         let document = super::super::cq_street_document().expect("packaged streets_v012.json");
         let tuning = RoadTuning::default();
-        let mut index = SurfaceIndex::from_pieces(&render_pieces(document, &tuning));
+        // The collision surface the build publishes, not the pieces it was tuned
+        // on: a tyre and a foot stand on the support.
+        let network = build_network(document, &tuning).expect("road network");
+        let support = SupportProbe::new(&network.support);
+        println!(
+            "[v0212-route] support {} triangles",
+            support.len()
+        );
 
         // One directed polyline: each way enters nearest the previous exit.
         let mut points: Vec<(Vec3, String, f32, GradeClass)> = Vec::new();
@@ -4965,7 +5149,7 @@ mod tests {
             let speed = if walking { WALK_SPEED } else { DRIVE_SPEED };
             let (position, section_id, station, class) = interpolate_route(&points, distance);
             // The support under the path, nearest the height the way says.
-            let surface = index.height_near(position.x, position.z, position.y);
+            let surface = support.height_near(position.x, position.z, position.y);
             let offset = surface.map(|height| height - position.y);
             // A tyre is on the pavement profile, within a suspension travel: a
             // junction cap is one fan across the whole footprint and can sit up
@@ -5039,6 +5223,72 @@ mod tests {
             "[v0212-route] covered {travelled:.0} m of {total:.0} m in {second} s, {contact_failures} contact failure(s), worst offset {worst:.2} m, {} step(s)",
             defects.len()
         );
+        // Dense sweep, one probe per metre: the way QA measured the route, and
+        // the only place a hole shorter than one second of travel can show.
+        let describe = |worst: f32| {
+            if worst.is_infinite() {
+                "no support".to_string()
+            } else {
+                format!("worst offset {worst:.2} m")
+            }
+        };
+        let mut gaps: Vec<String> = Vec::new();
+        let mut open: Option<(f32, f32, String, f32, f32)> = None;
+        let mut uncovered = 0usize;
+        let mut far = 0usize;
+        let mut worst_sweep = 0.0f32;
+        let mut probes = 0usize;
+        let mut metre = 0.0f32;
+        while metre <= total {
+            let (position, section_id, station, _) = interpolate_route(&points, metre);
+            let surface = support.height_near(position.x, position.z, position.y);
+            let tolerance = if metre >= drive_len { 1.20 } else { 0.60 };
+            let miss = match surface.map(|height| height - position.y) {
+                None => {
+                    uncovered += 1;
+                    Some(f32::INFINITY)
+                }
+                Some(offset) => {
+                    worst_sweep = worst_sweep.max(offset.abs());
+                    if offset.abs() > tolerance {
+                        far += 1;
+                        Some(offset.abs())
+                    } else {
+                        None
+                    }
+                }
+            };
+            probes += 1;
+            match (miss, open.take()) {
+                (None, Some((from, to, id, station, worst))) => {
+                    gaps.push(format!(
+                        "{from:.1}-{to:.1} m ({:.1} m) on {id} station {station:.1}, {}",
+                        to - from + 1.0,
+                        describe(worst)
+                    ));
+                }
+                (Some(worst), Some((from, _, id, station, current))) => {
+                    open = Some((from, metre, id, station, current.max(worst)));
+                }
+                (Some(worst), None) => open = Some((metre, metre, section_id, station, worst)),
+                (None, None) => {}
+            }
+            metre += 1.0;
+        }
+        if let Some((from, to, id, station, worst)) = open {
+            gaps.push(format!(
+                "{from:.1}-{to:.1} m ({:.1} m) on {id} station {station:.1}, {}",
+                to - from + 1.0,
+                describe(worst)
+            ));
+        }
+        println!(
+            "[v0212-route] sweep {probes} metres: {uncovered} uncovered, {far} out of tolerance, worst offset {worst_sweep:.2} m, {} gap(s)",
+            gaps.len()
+        );
+        for gap in &gaps {
+            println!("[v0212-route] gap {gap}");
+        }
         for defect in &defects {
             println!("[v0212-route] step {defect}");
         }
@@ -5059,30 +5309,77 @@ mod tests {
             "the pedestrian leg is only {:.1} m",
             total - drive_len
         );
+        assert!(
+            gaps.is_empty(),
+            "the gold route crosses {} gap(s) in the collision support: {}",
+            gaps.len(),
+            gaps.join("; ")
+        );
     }
 
-    /// Every render surface piece of the document, for the route's support query.
+    /// The published collision surface, queried by brute force.
     ///
-    /// The junction caps are part of the surface a tyre crosses (they are in the
-    /// collision support), so they are appended here exactly as [`build_network`]
-    /// does it; without them every junction reads as a hole.
-    fn render_pieces(document: &StreetDocument, tuning: &RoadTuning) -> Vec<SurfacePiece> {
-        let plazas: Vec<&WorldEnvelope> = document
-            .envelopes
-            .iter()
-            .filter(|envelope| envelope.purpose == EnvelopePurpose::Plaza)
-            .collect();
-        let mut ignored = Vec::new();
-        let trims = collect_trims(document);
-        let render = assemble(document, tuning, &trims, &plazas, &mut ignored)
-            .expect("the document assembles");
-        let mut pieces = Vec::new();
-        for assembly in &render {
-            pieces.extend(assembly.pieces.iter().cloned());
+    /// The route must not be graded with [`SurfaceIndex`]: the surface was tuned
+    /// against that index, so asking it again only proves the builder agrees
+    /// with itself.  QA ran its own query over the collision mesh and got a
+    /// different answer — an 11.4 m hole the indexed probe did not report — so
+    /// this walks every published support triangle with a bounding-box reject
+    /// and no spatial index at all.
+    struct SupportProbe {
+        triangles: Vec<[Vec3; 3]>,
+    }
+
+    impl SupportProbe {
+        fn new(support: &SupportMesh) -> Self {
+            let triangles = support
+                .triangles
+                .iter()
+                .map(|triangle| {
+                    [
+                        Vec3::from_array(support.vertices[triangle[0] as usize]),
+                        Vec3::from_array(support.vertices[triangle[1] as usize]),
+                        Vec3::from_array(support.vertices[triangle[2] as usize]),
+                    ]
+                })
+                .collect();
+            Self { triangles }
         }
-        let (_, cap_pieces) = junction_caps(document, &render, &trims, tuning);
-        pieces.extend(cap_pieces);
-        pieces
+
+        fn len(&self) -> usize {
+            self.triangles.len()
+        }
+
+        /// Height of the support nearest `reference` under `(x, z)`, if any.
+        fn height_near(&self, x: f32, z: f32, reference: f32) -> Option<f32> {
+            let point = Vec2::new(x, z);
+            let mut best: Option<f32> = None;
+            for triangle in &self.triangles {
+                let inside = triangle.iter().fold(
+                    (f32::INFINITY, f32::NEG_INFINITY, f32::INFINITY, f32::NEG_INFINITY),
+                    |(min_x, max_x, min_z, max_z), vertex| {
+                        (
+                            min_x.min(vertex.x),
+                            max_x.max(vertex.x),
+                            min_z.min(vertex.z),
+                            max_z.max(vertex.z),
+                        )
+                    },
+                );
+                if x < inside.0 || x > inside.1 || z < inside.2 || z > inside.3 {
+                    continue;
+                }
+                let Some(height) = triangle_height(triangle, point) else {
+                    continue;
+                };
+                best = Some(match best {
+                    Some(current) if (current - reference).abs() <= (height - reference).abs() => {
+                        current
+                    }
+                    _ => height,
+                });
+            }
+            best
+        }
     }
 
     /// Position and class `distance` metres along a route polyline.

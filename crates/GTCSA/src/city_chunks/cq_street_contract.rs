@@ -114,6 +114,16 @@ pub const STAIR_RISE_M: f32 = 0.17;
 /// document measured 0.12 m at the thinnest real flight.
 pub const STAIR_MIN_TREAD_M: f32 = 0.10;
 
+/// Steepest rise a flight can be built at with [`STAIR_RISE_M`] risers and
+/// [`STAIR_MIN_TREAD_M`] treads (metres of rise per metre of run).
+///
+/// A flight is `ceil(rise / 0.17)` risers, so its treads are `run * 0.17 / rise`
+/// long: a span steeper than 1.7 cannot be stepped without falling under the
+/// tread floor.  Source data does contain such node pairs (a 3.3 m rise inside
+/// 1 m), and those are treated as a wall to be smoothed into the neighbouring
+/// flight rather than cut at, because a 5 cm tread is a trap, not a step.
+pub const MAX_STAIR_GRADE: f32 = STAIR_RISE_M / STAIR_MIN_TREAD_M;
+
 /// Length of the window a grade is measured over (metres).
 ///
 /// A grade read from one authored segment is noise: two OSM nodes three metres
@@ -611,12 +621,14 @@ impl Section {
 
     /// Every homogeneous grade span of this way, in station order.
     ///
-    /// The way is tiled in [`DRIVE_GRADE_WINDOW_M`] windows from its first
-    /// station; each window is classified by its own rise over its own run, and
-    /// adjacent windows of the same class are merged.  Splitting on this grid
-    /// rather than on the authored nodes is what makes the rule hold at both
-    /// ends: one steep node pair cannot terrace 128 m of a 2 % road, and a real
-    /// flight cannot be averaged away into the gentle street it joins.
+    /// The way is tiled in [`DRIVE_GRADE_WINDOW_M`] windows that are also cut at
+    /// every authored node; each window is classified by its own rise over its
+    /// own run, and adjacent windows of the same class are merged.  Cutting at
+    /// the nodes as well as on the grid is what makes the rule honest at both
+    /// ends: a window that straddles two nodes averages two grades together and
+    /// can call a 24 % segment "20 %" (the mesh then builds a ribbon a tyre
+    /// would slide down), and the window grid alone keeps one steep node pair
+    /// from terracing 128 m of a 2 % road.
     ///
     /// The merged span's grade is the steepest window inside it, not its net
     /// grade, so a switchback cannot hide behind its own descent.
@@ -630,10 +642,24 @@ impl Section {
             return Vec::new();
         }
         let mut cuts = vec![first];
-        let mut station = first;
-        while station < last - MIN_SEGMENT_M {
-            station = (station + DRIVE_GRADE_WINDOW_M).min(last);
-            cuts.push(station);
+        for index in 1..self.xyz_m.len() {
+            let run = stations[index] - stations[index - 1];
+            if run > DRIVE_GRADE_WINDOW_M {
+                let pieces = (run / DRIVE_GRADE_WINDOW_M).ceil() as usize;
+                for step in 1..pieces {
+                    cuts.push(stations[index - 1] + run * (step as f32 / pieces as f32));
+                }
+            }
+            // Every authored node is a cut, so no window can span two node pairs
+            // — unless the node pair is itself unbuildable (see MAX_STAIR_GRADE):
+            // a 3.3 m rise inside 1 m of run is a wall in the source data, and
+            // cutting there would ask for 5 cm treads.  Those pairs are left to
+            // the window grid, which spreads the rise into a flight that fits.
+            let rise = (self.xyz_m[index][1] - self.xyz_m[index - 1][1]).abs();
+            let buildable = run <= MIN_SEGMENT_M || rise <= MAX_STAIR_GRADE * run;
+            if buildable && stations[index] > first + MIN_SEGMENT_M {
+                cuts.push(stations[index]);
+            }
         }
         let y_at = |station: f32| -> Option<f32> {
             let index = cuts_index(&stations, station)?;

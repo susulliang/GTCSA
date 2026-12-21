@@ -3774,6 +3774,56 @@ mod tests {
         assert!(drive > 0, "the slice still needs carriageways");
         assert!(foot > 0, "the slice still has foot ramps");
         assert!(stairs > 0, "the slice still has stair streets");
+        // The mesh and the collider read the *reconciled* document — rebased and
+        // bent onto the plaza datum — so the limit has to hold on the authored
+        // segments inside every drive span, not only on the windows that
+        // classified them.  A window that spans two nodes averages two grades and
+        // can call a 24 % segment "20 %" (QA measured eight of those on the
+        // runtime document); with a cut at every buildable node, the two measures
+        // are the same number.
+        let mut worst_segment = 0.0f32;
+        let mut segments = 0usize;
+        for section in &document.sections {
+            let stations = section.stations();
+            let drive_spans: Vec<_> = section
+                .grade_spans()
+                .into_iter()
+                .filter(|span| span.class == GradeClass::Drive)
+                .collect();
+            if drive_spans.is_empty() {
+                continue;
+            }
+            for index in 1..stations.len() {
+                let run = stations[index] - stations[index - 1];
+                if run <= 1e-3 {
+                    continue;
+                }
+                let middle = (stations[index] + stations[index - 1]) * 0.5;
+                if !drive_spans
+                    .iter()
+                    .any(|span| middle > span.start_m && middle < span.end_m)
+                {
+                    continue;
+                }
+                let grade =
+                    (section.xyz_m[index][1] - section.xyz_m[index - 1][1]).abs() / run;
+                segments += 1;
+                worst_segment = worst_segment.max(grade);
+                assert!(
+                    grade <= MAX_DRIVE_GRADE + 1e-4,
+                    "{} keeps a drive span over an authored {:.1}% segment at {:.1} m",
+                    section.id,
+                    grade * 100.0,
+                    stations[index - 1]
+                );
+            }
+        }
+        println!(
+            "[cq-streets] post-bend drive check: {drive} drive span(s), {segments} authored segment(s) inside them, worst segment {:.1}%, worst window {:.1}%",
+            worst_segment * 100.0,
+            report.worst_drive_grade * 100.0
+        );
+        assert!(segments > 0, "no drive span covers an authored segment");
         assert_eq!(drive, report.drive_spans);
         assert_eq!(foot, report.foot_spans);
         assert_eq!(stairs, report.stair_spans);
@@ -3854,12 +3904,15 @@ mod tests {
         }
         assert!(flights > 0, "no stair span was rebuilt");
         // The three ways QA measured as shallow steps, each handled at its own
-        // grade: 八一路's 92 % first nine metres and the 729 m way's 74 % window
-        // are flights, while the 623 m way tops out at 25 % — a foot ramp, so it
-        // must come back as a smooth pavement with no steps at all.
+        // grade: 八一路's 92 % first nine metres, the 729 m way's 74 % node pair
+        // and the 623 m way's two short pitches (47.1 % over 4.1 m and 37.0 %
+        // over 3.8 m, both past the 35 % foot limit) are flights, and everything
+        // else on them stays one smooth pavement.  What must not come back is the
+        // terracing: these ways kept hundred-metre runs of 1.9–2.2 cm treads
+        // because one steep node pair was spread down the whole way.
         for (id, level_m, flight) in [
             ("s:w59146720:0", 120.0, true),
-            ("s:w809713498:0", 600.0, false),
+            ("s:w809713498:0", 600.0, true),
             ("s:w804790931:0", 650.0, true),
         ] {
             let section = document.section(id).expect(id);
