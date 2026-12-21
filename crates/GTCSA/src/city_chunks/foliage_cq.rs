@@ -805,8 +805,8 @@ static PLANE: SpeciesShape = SpeciesShape {
     },
     inner_cards: 40,
     mid_fill: 40,
-    far_cards: 34,
-    far_len: 2.20,
+    far_cards: 44,
+    far_len: 1.95,
     far_width: 0.86,
 };
 
@@ -848,8 +848,8 @@ static CAMPHOR: SpeciesShape = SpeciesShape {
     },
     inner_cards: 28,
     mid_fill: 30,
-    far_cards: 28,
-    far_len: 1.80,
+    far_cards: 36,
+    far_len: 1.60,
     far_width: 0.84,
 };
 
@@ -891,8 +891,8 @@ static GINKGO: SpeciesShape = SpeciesShape {
     },
     inner_cards: 26,
     mid_fill: 24,
-    far_cards: 24,
-    far_len: 1.30,
+    far_cards: 30,
+    far_len: 1.15,
     far_width: 0.92,
 };
 
