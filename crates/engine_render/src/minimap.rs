@@ -49,6 +49,22 @@ pub const MAX_MINIMAP_VERTEX_BUDGET: usize = 24_576;
 /// Background plus up to four border rects: 5 fans x 6 vertices.
 const CHROME_VERTEX_RESERVE: usize = 30;
 
+/// A candidate is accepted inside the carriageway half-width plus this
+/// sidewalk margin (roadmap §8.1).
+pub const STREET_ACCEPT_SIDEWALK_M: f32 = 1.8;
+/// A challenger must beat the retained street by this distance before it wins.
+pub const STREET_SWITCH_MARGIN_M: f32 = 3.0;
+/// How long a challenger must stay better before the label switches.
+pub const STREET_HOLD_S: f32 = 0.4;
+/// Vertical tolerance when the host reports the player's height and the label
+/// carries a deck height. A stacked crossing cannot steal the lower street.
+pub const STREET_LEVEL_TOLERANCE_M: f32 = 2.0;
+/// Minimum visible span (reference units) before a road may carry a label.
+pub const LABEL_MIN_SPAN_PX: f32 = 38.0;
+/// A span is "low curvature" when its maximum sagitta is at most this fraction
+/// of its chord.
+pub const LABEL_MAX_CURVATURE: f32 = 0.22;
+
 /// Placeholder used when the atlas is unavailable during CPU previews. It is
 /// the same 2x2 white texel sampled by every untextured HUD quad.
 const WHITE_UV: [f32; 2] = [0.5 / ATLAS_WIDTH as f32, 0.5 / ATLAS_HEIGHT as f32];
@@ -110,6 +126,95 @@ pub struct MinimapRoad {
 pub struct MinimapLane {
     pub points: Vec<Vec2>,
     pub width_m: f32,
+}
+
+/// A pedestrian-only path. Walkways are drawn as thin dashed lines above the
+/// road fill and below the buildings, so a plaza edge reads without competing
+/// with a driveway.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MinimapPath {
+    pub points: Vec<Vec2>,
+    pub width_m: f32,
+}
+
+/// Street hierarchy used to rank labels and choose the follow-radar callout.
+///
+/// `Current` is assigned at runtime by the street tracker and is deliberately
+/// absent here: the document never decides which street the player is on.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum MinimapLabelPriority {
+    /// Trunk road, waterfront highway or tram arterial.
+    Arterial,
+    /// Ordinary named carriageway.
+    #[default]
+    Collector,
+    /// Side street and alley.
+    Local,
+    /// Named pedestrian way.
+    Path,
+}
+
+impl MinimapLabelPriority {
+    /// Lower rank draws first. The runtime current street outranks everything.
+    pub const fn rank(self) -> u8 {
+        match self {
+            Self::Arterial => 0,
+            Self::Collector => 1,
+            Self::Local => 2,
+            Self::Path => 3,
+        }
+    }
+}
+
+/// UI script used to resolve a bilingual street name.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum MinimapTextScript {
+    /// Local Chinese wording (`name:zh`).
+    #[default]
+    Chinese,
+    /// Verified Latin wording (`name:en`); falls back to the local name.
+    Latin,
+}
+
+/// One named street run: a polyline plus the verified bilingual spellings.
+///
+/// `en` is `Some` only when the name table carries a verified romanisation.
+/// A missing translation is never invented at draw time; [`Self::text`] falls
+/// back to the local name, which the HUD font can render.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MinimapLabel {
+    pub zh: String,
+    pub en: Option<String>,
+    pub points: Vec<Vec2>,
+    /// Representative deck height in world metres, used to separate stacked
+    /// crossings when the host can report the player's height.
+    pub y_m: f32,
+    /// Deck/level ordinal from the street document (0 = ground).
+    pub level: i16,
+    pub width_m: f32,
+    pub priority: MinimapLabelPriority,
+    pub walk_only: bool,
+}
+
+impl MinimapLabel {
+    pub fn text(&self, script: MinimapTextScript) -> &str {
+        match script {
+            MinimapTextScript::Chinese => &self.zh,
+            MinimapTextScript::Latin => self.en.as_deref().unwrap_or(&self.zh),
+        }
+    }
+}
+
+/// One occupied cell of the label grid.
+///
+/// The renderer only ever asks for the player's cell plus its eight neighbours,
+/// so a current-street lookup never scans every way in the city.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MinimapLabelBucket {
+    pub cx: i16,
+    pub cz: i16,
+    /// Indices into [`MinimapData::labels`].
+    pub labels: Vec<u32>,
 }
 
 /// A building footprint polygon in world XZ. `height_m` is kept for callers
@@ -198,6 +303,13 @@ pub struct MinimapData {
     pub markers: Vec<MinimapMarker>,
     /// River fill, drawn under every other layer.
     pub water: Vec<MinimapWater>,
+    /// Pedestrian-only paths, drawn above the roads and below the buildings.
+    pub walkways: Vec<MinimapPath>,
+    /// Named street runs used for the current-street label and the map labels.
+    pub labels: Vec<MinimapLabel>,
+    /// Spatial grid over [`Self::labels`]; `cell_size_m == 0` disables lookup.
+    pub label_buckets: Vec<MinimapLabelBucket>,
+    pub label_cell_m: f32,
     /// Derived street blocks, drawn between the district tint and the roads.
     pub blocks: Vec<MinimapBlock>,
     /// City wall ribbon, drawn above the roads.
@@ -223,6 +335,9 @@ impl MinimapData {
         for lane in &self.lanes {
             include(MinimapBounds::from_points(&lane.points));
         }
+        for walkway in &self.walkways {
+            include(MinimapBounds::from_points(&walkway.points));
+        }
         for building in &self.buildings {
             include(MinimapBounds::from_points(&building.footprint));
         }
@@ -246,6 +361,36 @@ impl MinimapData {
             }
         }
         bounds
+    }
+
+    /// Indices of labels in the player's chunk and its eight neighbours.
+    ///
+    /// The grid is baked once by the adapter; a frame never walks every way.
+    /// When the document has no grid (a hand-built test fixture), every label is
+    /// returned so the caller still works, but the shipped data always has one.
+    pub fn label_indices_near(&self, pos: Vec2) -> Vec<usize> {
+        if !pos.is_finite() {
+            return Vec::new();
+        }
+        if self.label_cell_m <= 0.0 || self.label_buckets.is_empty() {
+            return (0..self.labels.len()).collect();
+        }
+        let cell = self.label_cell_m.max(1.0);
+        let cx = (pos.x / cell).floor() as i16;
+        let cz = (pos.y / cell).floor() as i16;
+        let mut out = Vec::new();
+        for bucket in &self.label_buckets {
+            if (bucket.cx - cx).abs() > 1 || (bucket.cz - cz).abs() > 1 {
+                continue;
+            }
+            for index in &bucket.labels {
+                let index = *index as usize;
+                if index < self.labels.len() && !out.contains(&index) {
+                    out.push(index);
+                }
+            }
+        }
+        out
     }
 }
 
@@ -419,6 +564,11 @@ pub struct MinimapStyle {
     pub district_outline: [f32; 4],
     pub district_outline_width: f32,
     pub water_fill: [f32; 4],
+    /// Pedestrian path stroke and dash pattern, in reference units.
+    pub walkway_color: [f32; 4],
+    pub walkway_width: f32,
+    pub walkway_dash: f32,
+    pub walkway_gap: f32,
     pub block_fill: [f32; 4],
     pub wall_fill: [f32; 4],
     pub wall_outline: [f32; 4],
@@ -455,6 +605,10 @@ impl Default for MinimapStyle {
             // Cool flat river tint: clearly bluer than the panel background
             // without competing with the warm road palette.
             water_fill: [0.12, 0.28, 0.40, 1.0],
+            walkway_color: [0.52, 0.62, 0.58, 0.85],
+            walkway_width: 1.2,
+            walkway_dash: 5.0,
+            walkway_gap: 4.0,
             block_fill: [0.22, 0.23, 0.25, 0.95],
             // Desaturated stone with a dark edge, above the warm road palette.
             wall_fill: [0.58, 0.52, 0.42, 1.0],
@@ -491,6 +645,64 @@ impl Default for MinimapStyle {
                 [0.30, 0.95, 0.85, 1.0],
                 // Closed gates: warm rust, the "no exit here" beat.
                 [0.95, 0.42, 0.24, 1.0],
+            ],
+            edge_inset: 5.0,
+        }
+    }
+}
+
+impl MinimapStyle {
+    /// Warm paper field with dark ink roads and muted river fill, for the
+    /// centered city map. The follow radar keeps the dark cyberpunk palette.
+    pub fn paper() -> Self {
+        Self {
+            zoom: 0.55,
+            cache_margin: 0.35,
+            background: [0.90, 0.85, 0.74, 1.0],
+            border: [0.20, 0.16, 0.11, 0.95],
+            border_width: 1.5,
+            district_outline: [0.42, 0.35, 0.24, 0.30],
+            district_outline_width: 0.8,
+            water_fill: [0.55, 0.66, 0.69, 1.0],
+            walkway_color: [0.46, 0.37, 0.24, 0.95],
+            walkway_width: 1.1,
+            walkway_dash: 4.0,
+            walkway_gap: 3.0,
+            block_fill: [0.83, 0.77, 0.65, 1.0],
+            wall_fill: [0.54, 0.44, 0.31, 1.0],
+            wall_outline: [0.22, 0.17, 0.11, 0.95],
+            wall_outline_width: 1.0,
+            wall_min_width: 2.0,
+            building_fill: [0.80, 0.74, 0.62, 0.85],
+            building_outline: [0.45, 0.38, 0.27, 0.55],
+            building_outline_width: 0.5,
+            road_casing: [0.72, 0.66, 0.53, 0.95],
+            road_class_colors: [
+                // Inks: trunk black-brown, arterial dark umber, urban umber,
+                // side street lighter, alley sepia, flyover warm ochre.
+                [0.13, 0.11, 0.09, 1.0],
+                [0.20, 0.16, 0.11, 1.0],
+                [0.28, 0.23, 0.16, 1.0],
+                [0.40, 0.34, 0.23, 1.0],
+                [0.52, 0.45, 0.32, 1.0],
+                [0.44, 0.31, 0.15, 1.0],
+            ],
+            road_min_width: 1.2,
+            road_outline_width: 0.6,
+            lane_color: [0.55, 0.47, 0.34, 0.55],
+            lane_width: 0.6,
+            icon_size: 7.0,
+            icon_border_width: 1.0,
+            icon_border: [0.10, 0.08, 0.05, 0.95],
+            icon_colors: [
+                [0.05, 0.42, 0.22, 1.0],
+                [0.72, 0.10, 0.08, 1.0],
+                [0.75, 0.50, 0.05, 1.0],
+                [0.05, 0.38, 0.55, 1.0],
+                [0.42, 0.12, 0.50, 1.0],
+                [0.30, 0.27, 0.18, 1.0],
+                [0.05, 0.45, 0.40, 1.0],
+                [0.60, 0.25, 0.10, 1.0],
             ],
             edge_inset: 5.0,
         }
@@ -704,6 +916,221 @@ pub struct MinimapStats {
     pub gates_drawn: usize,
     /// Closed gates merged into a neighbouring pin at overview scale.
     pub gates_merged: usize,
+    /// Label candidates that survived the span/curvature fit for this frame.
+    pub label_candidates: usize,
+    /// Labels the current-street tracker resolved (`None` in a plaza/unmapped).
+    pub current_street: Option<usize>,
+}
+
+/// One screen-space label slot. The renderer fits it; the HUD owns the font and
+/// therefore the final text box.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MinimapLabelCandidate {
+    /// Index into [`MinimapData::labels`].
+    pub label: usize,
+    /// Text baseline-left anchor in physical pixels, before the HUD clamps it.
+    pub anchor: Vec2,
+    /// Screen-space bearing of the fitted span, radians. Upright text ignores
+    /// it; a future rotated renderer may use it.
+    pub bearing: f32,
+    /// Visible straight span this candidate sits on, in pixels.
+    pub span_px: f32,
+    /// [`MinimapLabelPriority::rank`] of the source run.
+    pub rank: u8,
+}
+
+/// Current-street resolver with distance/time hysteresis (roadmap §8.1).
+///
+/// Candidate search is restricted to the player's label-grid cell plus its
+/// neighbours. The previous street is retained until a challenger is closer by
+/// [`STREET_SWITCH_MARGIN_M`] for [`STREET_HOLD_S`], and a lost street is
+/// dropped after the same hold so a plaza or unmapped area never keeps a stale
+/// name indefinitely.
+#[derive(Clone, Debug, Default)]
+pub struct MinimapStreetTracker {
+    current: Option<usize>,
+    challenger: Option<usize>,
+    challenger_since: f32,
+    lost_since: Option<f32>,
+    last_now: f32,
+    initialized: bool,
+    /// Cached 3x3 label indices; refreshed only when the player changes cell.
+    near_cell: Option<(i16, i16)>,
+    near: Vec<usize>,
+    /// Player deck height when the host can report it.
+    pub player_height: Option<f32>,
+}
+
+impl MinimapStreetTracker {
+    pub fn current(&self) -> Option<usize> {
+        self.current
+    }
+
+    pub fn reset(&mut self) {
+        *self = Self {
+            player_height: self.player_height,
+            ..Self::default()
+        };
+    }
+
+    /// Feed one frame. `now_s` is a monotonic clock in seconds.
+    pub fn update(
+        &mut self,
+        data: &MinimapData,
+        pos: Vec2,
+        yaw: f32,
+        now_s: f32,
+    ) -> Option<usize> {
+        if !pos.is_finite() || !now_s.is_finite() {
+            return self.current;
+        }
+        if !self.initialized || now_s < self.last_now {
+            self.initialized = true;
+            self.last_now = now_s;
+            self.lost_since = None;
+            self.challenger = None;
+        }
+        self.last_now = now_s;
+        let forward = Vec2::new(yaw.cos(), yaw.sin());
+        let cell = if data.label_cell_m > 0.0 {
+            Some((
+                (pos.x / data.label_cell_m).floor() as i16,
+                (pos.y / data.label_cell_m).floor() as i16,
+            ))
+        } else {
+            None
+        };
+        if cell != self.near_cell || self.near.is_empty() {
+            self.near = data.label_indices_near(pos);
+            self.near_cell = cell;
+        }
+        let near = &self.near;
+
+        // Height filtering keeps a deck from claiming the street beneath it.
+        let mut best: Option<(usize, f32, f32)> = None;
+        let mut pass = 0;
+        while pass < 2 {
+            for index in near {
+                let Some(label) = data.labels.get(*index) else {
+                    continue;
+                };
+                if label.points.len() < 2 {
+                    continue;
+                }
+                if pass == 0
+                    && let (Some(height), true) = (self.player_height, label.y_m.is_finite())
+                    && (label.y_m - height).abs() > STREET_LEVEL_TOLERANCE_M
+                {
+                    continue;
+                }
+                let (dist, tangent) = polyline_probe(&label.points, pos);
+                if !dist.is_finite() {
+                    continue;
+                }
+                let half_width = if label.width_m.is_finite() && label.width_m > 0.0 {
+                    label.width_m * 0.5
+                } else {
+                    1.0
+                };
+                if dist > half_width + STREET_ACCEPT_SIDEWALK_M {
+                    continue;
+                }
+                let alignment = tangent.map_or(0.0, |t| t.dot(forward).abs());
+                let score = dist + (1.0 - alignment) * 1.5;
+                if best.is_none_or(|(_, best_score, _)| score < best_score) {
+                    best = Some((*index, score, dist));
+                }
+            }
+            // If the height filter rejected every candidate, retry without it so
+            // a coarse deck height cannot blank the label.
+            if best.is_some() || self.player_height.is_none() {
+                break;
+            }
+            pass += 1;
+        }
+
+        match best {
+            None => {
+                // Keep the previous name for the hold window, then clear it.
+                if self.current.is_some() {
+                    let since = *self.lost_since.get_or_insert(now_s);
+                    if now_s - since >= STREET_HOLD_S {
+                        self.current = None;
+                        self.challenger = None;
+                        self.lost_since = None;
+                    }
+                } else {
+                    self.lost_since = None;
+                }
+            }
+            Some((candidate, _, candidate_dist)) => {
+                self.lost_since = None;
+                if self.current == Some(candidate) {
+                    self.challenger = None;
+                    return self.current;
+                }
+                match self.current {
+                    None => {
+                        self.current = Some(candidate);
+                        self.challenger = None;
+                    }
+                    Some(current) => {
+                        // The retained street's distance may be larger than the
+                        // accept radius once the player leaves it; treat that as
+                        // infinitely far so the challenger can win immediately
+                        // after the hold.
+                        let current_dist = data
+                            .labels
+                            .get(current)
+                            .and_then(|label| {
+                                let (dist, _) = polyline_probe(&label.points, pos);
+                                (dist <= label.width_m.max(1.0) * 0.5
+                                    + STREET_ACCEPT_SIDEWALK_M)
+                                    .then_some(dist)
+                            })
+                            .unwrap_or(f32::INFINITY);
+                        let wins_by_margin =
+                            candidate_dist + STREET_SWITCH_MARGIN_M < current_dist;
+                        if self.challenger != Some(candidate) {
+                            self.challenger = Some(candidate);
+                            self.challenger_since = now_s;
+                        }
+                        let held = now_s - self.challenger_since >= STREET_HOLD_S;
+                        if wins_by_margin && held {
+                            self.current = Some(candidate);
+                            self.challenger = None;
+                        }
+                    }
+                }
+            }
+        }
+        self.current
+    }
+}
+
+/// Nearest point on a polyline, the tangent at that point, and the distance.
+fn polyline_probe(points: &[Vec2], pos: Vec2) -> (f32, Option<Vec2>) {
+    let mut best_dist = f32::INFINITY;
+    let mut best_tangent = None;
+    for pair in points.windows(2) {
+        let (a, b) = (pair[0], pair[1]);
+        if !a.is_finite() || !b.is_finite() {
+            continue;
+        }
+        let segment = b - a;
+        let len_sq = segment.length_squared();
+        if len_sq <= 1.0e-9 {
+            continue;
+        }
+        let t = ((pos - a).dot(segment) / len_sq).clamp(0.0, 1.0);
+        let closest = a + segment * t;
+        let dist = closest.distance(pos);
+        if dist < best_dist {
+            best_dist = dist;
+            best_tangent = Some(segment / len_sq.sqrt());
+        }
+    }
+    (best_dist, best_tangent)
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -727,6 +1154,7 @@ struct StaticCache {
     projection: MinimapProjection,
     bounds: MinimapBounds,
     triangles: Vec<CachedTriangle>,
+    label_candidates: Vec<MinimapLabelCandidate>,
 }
 
 impl Default for StaticCache {
@@ -745,6 +1173,7 @@ impl Default for StaticCache {
             },
             bounds: MinimapBounds::default(),
             triangles: Vec::new(),
+            label_candidates: Vec::new(),
         }
     }
 }
@@ -760,6 +1189,15 @@ pub struct MinimapRenderer {
     hard_cap: Option<usize>,
     cache: StaticCache,
     static_builds: usize,
+    /// Cached label slots translated by the current follow pan.
+    frame_labels: Vec<MinimapLabelCandidate>,
+    street: MinimapStreetTracker,
+    current_street: Option<usize>,
+    /// Deterministic clock override for tests; otherwise the renderer times
+    /// itself from its first draw.
+    street_now: Option<f32>,
+    clock_start: Option<std::time::Instant>,
+    last_projection: Option<MinimapProjection>,
 }
 
 impl Default for MinimapRenderer {
@@ -776,6 +1214,12 @@ impl MinimapRenderer {
             hard_cap: None,
             cache: StaticCache::default(),
             static_builds: 0,
+            frame_labels: Vec::new(),
+            street: MinimapStreetTracker::default(),
+            current_street: None,
+            street_now: None,
+            clock_start: None,
+            last_projection: None,
         }
     }
 
@@ -816,6 +1260,38 @@ impl MinimapRenderer {
     /// Forces the next frame to rebuild roads/buildings/districts.
     pub fn invalidate_static(&mut self) {
         self.cache.key = None;
+    }
+
+    /// Screen-space label slots fitted by the last draw. The HUD measures the
+    /// text and performs the final collision pass.
+    pub fn label_candidates(&self) -> &[MinimapLabelCandidate] {
+        &self.frame_labels
+    }
+
+    /// Projection used by the last draw, for HUD overlays that must place the
+    /// player icon or clamp a callout.
+    pub fn last_projection(&self) -> Option<MinimapProjection> {
+        self.last_projection
+    }
+
+    /// Index into [`MinimapData::labels`] of the street under the player, or
+    /// `None` in a plaza, building or unmapped area.
+    pub fn current_street(&self) -> Option<usize> {
+        self.current_street
+    }
+
+    /// Host hook: the player's deck height, when available, separates a stacked
+    /// crossing. Passing `None` disables the height filter.
+    pub fn set_player_height(&mut self, height: Option<f32>) {
+        let height = height.filter(|value| value.is_finite());
+        if self.street.player_height != height {
+            self.street.player_height = height;
+        }
+    }
+
+    /// Deterministic time for replay tests. `None` restores the wall clock.
+    pub fn set_street_clock(&mut self, now_s: Option<f32>) {
+        self.street_now = now_s.filter(|value| value.is_finite());
     }
 
     /// Appends one minimap layer to `out`.
@@ -860,6 +1336,14 @@ impl MinimapRenderer {
         let visible = Self::visible_bounds(&self.style, pose, view, unit, panel);
         let projection = Self::projection_for(&self.style, pose, view, unit, panel, visible);
         let lod = MinimapLod::for_scale(projection.scale);
+        self.last_projection = Some(projection);
+        let now_s = self.street_now.unwrap_or_else(|| {
+            self.clock_start
+                .get_or_insert_with(std::time::Instant::now)
+                .elapsed()
+                .as_secs_f32()
+        });
+        self.current_street = self.street.update(data, pose.position, pose.yaw, now_s);
         let key = StaticKey {
             revision: data.revision,
             panel,
@@ -930,6 +1414,18 @@ impl MinimapRenderer {
         stats.static_vertices = sink.out.len() - static_start;
         stats.cached_triangles = self.cache.triangles.len();
         sink.limit = full_limit;
+
+        // Labels are cached geometry: only the pan translation is per frame.
+        self.frame_labels.clear();
+        self.frame_labels
+            .extend(self.cache.label_candidates.iter().map(|candidate| {
+                MinimapLabelCandidate {
+                    anchor: candidate.anchor + pan,
+                    ..*candidate
+                }
+            }));
+        stats.label_candidates = self.frame_labels.len();
+        stats.current_street = self.current_street;
 
         let icon_start = sink.out.len();
         let icon_px = layout.px(self.style.icon_size).max(2.0);
@@ -1249,6 +1745,30 @@ impl MinimapRenderer {
                 style.lane_color,
             );
         }
+        // Pedestrian-only ways are context, not carriageways: dashed and thin,
+        // drawn above the road fill so a plaza edge stays legible.
+        for walkway in &data.walkways {
+            let Some(bbox) = MinimapBounds::from_points(&walkway.points) else {
+                continue;
+            };
+            if walkway.points.len() < 2 || !bbox.intersects(bounds) {
+                continue;
+            }
+            let width = if walkway.width_m.is_finite() && walkway.width_m > 0.0 {
+                (walkway.width_m * projection.scale).max(1.0)
+            } else {
+                1.5
+            };
+            add_dashed_polyline(
+                &mut triangles,
+                &walkway.points,
+                projection,
+                width.min(style.walkway_width * unit * 2.0),
+                style.walkway_color,
+                style.walkway_dash * unit,
+                style.walkway_gap * unit,
+            );
+        }
 
         // The wall ribbon goes above the streets: at full-city zoom it is the
         // silhouette of the whole map, so its casing is drawn first.
@@ -1291,11 +1811,14 @@ impl MinimapRenderer {
             );
         }
 
+        let label_candidates =
+            build_label_candidates(data, projection, panel, bounds, unit);
         self.cache = StaticCache {
             key: Some(key),
             projection,
             bounds,
             triangles,
+            label_candidates,
         };
         self.static_builds += 1;
     }
@@ -1647,6 +2170,146 @@ fn signed_distance(point: Vec2, axis: usize, boundary: f32, keep_greater: bool) 
 // Static geometry authoring
 // ---------------------------------------------------------------------------
 
+/// Fit upright label slots to low-curvature visible spans.
+///
+/// This runs once per static rebuild (data revision, panel, zoom, view, LOD),
+/// never per frame, and never walks a way that is outside the visible bounds.
+fn build_label_candidates(
+    data: &MinimapData,
+    projection: MinimapProjection,
+    panel: UiRect,
+    visible: MinimapBounds,
+    unit: f32,
+) -> Vec<MinimapLabelCandidate> {
+    let inset = 8.0 * unit;
+    let clip = UiRect {
+        x: panel.x + inset,
+        y: panel.y + inset,
+        w: (panel.w - inset * 2.0).max(1.0),
+        h: (panel.h - inset * 2.0).max(1.0),
+    };
+    let mut out: Vec<MinimapLabelCandidate> = Vec::new();
+    for (index, label) in data.labels.iter().enumerate() {
+        if label.points.len() < 2 {
+            continue;
+        }
+        let Some(bbox) = MinimapBounds::from_points(&label.points) else {
+            continue;
+        };
+        if !bbox.intersects(visible) {
+            continue;
+        }
+        let screen: Vec<Vec2> = label
+            .points
+            .iter()
+            .map(|point| projection.project(*point))
+            .collect();
+        let mut run: Vec<Vec2> = Vec::new();
+        for point in screen
+            .iter()
+            .copied()
+            .chain(std::iter::once(Vec2::new(f32::NAN, f32::NAN)))
+        {
+            if point.is_finite() && rect_contains(clip, point) {
+                run.push(point);
+            } else {
+                if let Some(slots) = label_slots(&run, index, label.priority, unit) {
+                    out.extend(slots);
+                }
+                run.clear();
+            }
+        }
+    }
+    out.sort_by(|a, b| {
+        a.rank
+            .cmp(&b.rank)
+            .then_with(|| b.span_px.total_cmp(&a.span_px))
+    });
+    out.truncate(96);
+    out
+}
+
+/// Slots for one visible run: the longest straight span, plus a repeat only
+/// when the run is long enough to keep the two labels apart.
+fn label_slots(
+    run: &[Vec2],
+    label: usize,
+    priority: MinimapLabelPriority,
+    unit: f32,
+) -> Option<Vec<MinimapLabelCandidate>> {
+    if run.len() < 2 {
+        return None;
+    }
+    let (length, chord) = run_length(run);
+    let chord_len = chord.length();
+    let min_span = LABEL_MIN_SPAN_PX * unit;
+    if length < min_span || chord_len < min_span {
+        return None;
+    }
+    // Low curvature: no interior point may sit far from the chord.
+    let sagitta = run
+        .iter()
+        .map(|point| {
+            let offset = *point - run[0];
+            let t = (offset.dot(chord) / chord.length_squared().max(1.0e-6)).clamp(0.0, 1.0);
+            (offset - chord * t).length()
+        })
+        .fold(0.0f32, f32::max);
+    if sagitta / chord_len > LABEL_MAX_CURVATURE {
+        return None;
+    }
+    let bearing = chord.y.atan2(chord.x);
+    let mut slots = vec![MinimapLabelCandidate {
+        label,
+        anchor: point_at_fraction(run, 0.5),
+        bearing,
+        span_px: length,
+        rank: priority.rank(),
+    }];
+    // A second label is only allowed on a separated span of the same run.
+    if length > 240.0 * unit {
+        let a = point_at_fraction(run, 0.28);
+        let b = point_at_fraction(run, 0.72);
+        if a.distance(b) > 140.0 * unit {
+            slots.push(MinimapLabelCandidate {
+                label,
+                anchor: b,
+                bearing,
+                span_px: length * 0.44,
+                rank: priority.rank(),
+            });
+        }
+    }
+    Some(slots)
+}
+
+fn run_length(points: &[Vec2]) -> (f32, Vec2) {
+    let mut length = 0.0;
+    for pair in points.windows(2) {
+        length += pair[0].distance(pair[1]);
+    }
+    (length, *points.last().unwrap() - points[0])
+}
+
+fn point_at_fraction(points: &[Vec2], fraction: f32) -> Vec2 {
+    let total = run_length(points).0;
+    if total <= 1.0e-4 {
+        return points[0];
+    }
+    let target = total * fraction.clamp(0.0, 1.0);
+    let mut walked = 0.0;
+    for pair in points.windows(2) {
+        let segment = pair[1] - pair[0];
+        let length = segment.length();
+        if walked + length >= target && length > 1.0e-4 {
+            let t = ((target - walked) / length).clamp(0.0, 1.0);
+            return pair[0] + segment * t;
+        }
+        walked += length;
+    }
+    *points.last().unwrap()
+}
+
 fn add_polyline(
     out: &mut Vec<CachedTriangle>,
     points: &[Vec2],
@@ -1686,6 +2349,55 @@ fn add_polyline_lod(
     }
 }
 
+/// Dashed pedestrian path. Dashes are measured in screen pixels so the pattern
+/// reads at radar scale and at the centered map's district scale.
+fn add_dashed_polyline(
+    out: &mut Vec<CachedTriangle>,
+    points: &[Vec2],
+    projection: MinimapProjection,
+    width: f32,
+    color: [f32; 4],
+    dash: f32,
+    gap: f32,
+) {
+    if points.len() < 2 || width <= 0.0 || color[3] <= 0.0 {
+        return;
+    }
+    let screen: Vec<Vec2> = points
+        .iter()
+        .map(|point| projection.project(*point))
+        .collect();
+    let dash = dash.max(0.5);
+    let gap = gap.max(0.5);
+    let period = dash + gap;
+    let mut travelled = 0.0f32;
+    for window in screen.windows(2) {
+        let (a, b) = (window[0], window[1]);
+        let segment = b - a;
+        let length = segment.length();
+        if !length.is_finite() || length <= 1.0e-4 {
+            continue;
+        }
+        let dir = segment / length;
+        let mut cursor = 0.0;
+        while cursor < length {
+            let phase = (travelled + cursor) % period;
+            let run = if phase < dash {
+                (dash - phase).min(length - cursor)
+            } else {
+                (period - phase).min(length - cursor)
+            };
+            if phase < dash {
+                let start = a + dir * cursor;
+                let end = a + dir * (cursor + run);
+                add_segment(out, start, end, width, color);
+            }
+            cursor += run.max(0.01);
+        }
+        travelled += length;
+    }
+}
+
 fn add_polygon_outline(
     out: &mut Vec<CachedTriangle>,
     points: &[Vec2],
@@ -1693,9 +2405,6 @@ fn add_polygon_outline(
     width: f32,
     color: [f32; 4],
 ) {
-    if points.len() < 2 || width <= 0.0 || color[3] <= 0.0 {
-        return;
-    }
     let screen: Vec<Vec2> = points
         .iter()
         .map(|point| projection.project(*point))
@@ -2418,6 +3127,199 @@ mod tests {
             class,
             width_m,
         }
+    }
+
+    #[test]
+    fn label_candidates_are_cached_and_only_repeat_on_separated_spans() {
+        let data = MinimapData {
+            revision: 3,
+            roads: vec![road(
+                &[(-90.0, 0.0), (90.0, 0.0)],
+                MinimapRoadClass::Arterial,
+                16.0,
+            )],
+            labels: vec![MinimapLabel {
+                zh: "民族路".into(),
+                en: Some("Minzu Rd".into()),
+                points: vec![Vec2::new(-90.0, 0.0), Vec2::new(90.0, 0.0)],
+                y_m: 0.0,
+                level: 0,
+                width_m: 10.0,
+                priority: MinimapLabelPriority::Arterial,
+                walk_only: false,
+            }],
+            ..MinimapData::default()
+        };
+        let mut renderer = MinimapRenderer::new(MinimapStyle::default());
+        let mut out = Vec::new();
+        let stats = renderer.draw(
+            &data,
+            MinimapPose::default(),
+            MinimapView::Follow,
+            &[],
+            &layout(),
+            panel(),
+            &mut out,
+        );
+        assert!(stats.label_candidates >= 1);
+        let builds = renderer.static_builds();
+        assert_eq!(builds, 1, "labels scanned every way twice");
+        let before = renderer.label_candidates()[0].anchor;
+        renderer.draw(
+            &data,
+            MinimapPose {
+                position: Vec2::new(4.0, 0.0),
+                ..MinimapPose::default()
+            },
+            MinimapView::Follow,
+            &[],
+            &layout(),
+            panel(),
+            &mut out,
+        );
+        assert_eq!(renderer.static_builds(), builds, "label cache was rebuilt");
+        let after = renderer.label_candidates()[0].anchor;
+        assert!((before.x - after.x).abs() > 0.5, "pan ignored labels");
+
+        // A very long run may repeat, but only on a separated span.
+        let long = MinimapData {
+            revision: 4,
+            labels: vec![MinimapLabel {
+                zh: "长街".into(),
+                en: None,
+                points: vec![Vec2::new(-120.0, 0.0), Vec2::new(120.0, 0.0)],
+                y_m: 0.0,
+                level: 0,
+                width_m: 8.0,
+                priority: MinimapLabelPriority::Collector,
+                walk_only: false,
+            }],
+            ..MinimapData::default()
+        };
+        renderer.draw(
+            &long,
+            MinimapPose::default(),
+            MinimapView::Follow,
+            &[],
+            &layout(),
+            panel(),
+            &mut out,
+        );
+        let candidates: Vec<_> = renderer
+            .label_candidates()
+            .iter()
+            .filter(|candidate| candidate.label == 0)
+            .collect();
+        if candidates.len() > 1 {
+            assert!(
+                candidates[0].anchor.distance(candidates[1].anchor)
+                    > LABEL_MIN_SPAN_PX * layout().unit * 2.0,
+                "repeat labels were not separated"
+            );
+        }
+    }
+
+    #[test]
+    fn label_candidates_fit_upright_low_curvature_spans() {
+        let data = MinimapData {
+            revision: 2,
+            roads: vec![road(
+                &[(-80.0, 0.0), (80.0, 0.0)],
+                MinimapRoadClass::Arterial,
+                16.0,
+            )],
+            labels: vec![
+                MinimapLabel {
+                    zh: "民族路".into(),
+                    en: Some("Minzu Rd".into()),
+                    points: vec![Vec2::new(-70.0, 0.0), Vec2::new(70.0, 0.0)],
+                    y_m: 0.0,
+                    level: 0,
+                    width_m: 10.0,
+                    priority: MinimapLabelPriority::Arterial,
+                    walk_only: false,
+                },
+                MinimapLabel {
+                    zh: "弯道".into(),
+                    en: None,
+                    points: vec![
+                        Vec2::new(-70.0, 30.0),
+                        Vec2::new(0.0, 90.0),
+                        Vec2::new(70.0, 30.0),
+                    ],
+                    y_m: 0.0,
+                    level: 0,
+                    width_m: 8.0,
+                    priority: MinimapLabelPriority::Collector,
+                    walk_only: false,
+                },
+            ],
+            ..MinimapData::default()
+        };
+        let mut renderer = MinimapRenderer::new(MinimapStyle::default());
+        let mut out = Vec::new();
+        renderer.draw(
+            &data,
+            MinimapPose::default(),
+            MinimapView::Follow,
+            &[],
+            &layout(),
+            panel(),
+            &mut out,
+        );
+        let straight = renderer
+            .label_candidates()
+            .iter()
+            .find(|candidate| candidate.label == 0)
+            .expect("straight arterial has a label slot");
+        assert!(
+            straight.bearing.abs() < 0.05
+                || (straight.bearing.abs() - std::f32::consts::PI).abs() < 0.05,
+            "label was not fitted along the straight span: {}",
+            straight.bearing
+        );
+        let p = panel();
+        assert!(
+            straight.anchor.x >= p.x
+                && straight.anchor.y >= p.y
+                && straight.anchor.x <= p.right()
+                && straight.anchor.y <= p.bottom()
+        );
+        assert!(
+            renderer
+                .label_candidates()
+                .iter()
+                .all(|candidate| candidate.label != 1),
+            "the high-curvature span must not carry a label"
+        );
+    }
+
+    #[test]
+    fn street_tracker_keeps_the_old_name_across_a_short_gap() {
+        let data = MinimapData {
+            revision: 1,
+            labels: vec![MinimapLabel {
+                zh: "民族路".into(),
+                en: Some("Minzu Rd".into()),
+                points: vec![Vec2::new(-50.0, 0.0), Vec2::new(50.0, 0.0)],
+                y_m: 0.0,
+                level: 0,
+                width_m: 10.0,
+                priority: MinimapLabelPriority::Arterial,
+                walk_only: false,
+            }],
+            ..MinimapData::default()
+        };
+        let mut tracker = MinimapStreetTracker::default();
+        assert_eq!(
+            tracker.update(&data, Vec2::new(0.0, 0.0), 0.0, 0.0),
+            Some(0)
+        );
+        assert_eq!(
+            tracker.update(&data, Vec2::new(0.0, 40.0), 0.0, 0.2),
+            Some(0)
+        );
+        assert_eq!(tracker.update(&data, Vec2::new(0.0, 40.0), 0.0, 0.7), None);
     }
 
     fn expanded_data() -> MinimapData {

@@ -1,0 +1,121 @@
+--- a/crates/GTCSA/src/main.rs
++++ b/crates/GTCSA/src/main.rs
+@@ -5571,12 +5571,59 @@
+         if self.menu.is_open() {
+             return;
+         }
+-        if self.input.was_key_pressed(KeyCode::KeyM) && self.mode() != GameMode::Hunt {
+-            self.lobby_open = !self.lobby_open;
+-            if self.lobby_open {
++        // v0.2.12: [M] opens the centered city map, [Z] the multiplayer lobby.
++        // The event path and this polled path call the same reducer, so one
++        // physical press produces at most one transition.
++        let map_focus = if self.minimap_full {
++            hud_view::MapFocus::Map
++        } else if self.lobby_open {
++            if self.lobby_focus_code {
++                hud_view::MapFocus::LobbyText
++            } else {
++                hud_view::MapFocus::Lobby
++            }
++        } else if self.pause_open {
++            hud_view::MapFocus::Pause
++        } else if self.gta_journal_open {
++            hud_view::MapFocus::Journal
++        } else if self.match_state.buy_menu_open {
++            hud_view::MapFocus::BuyMenu
++        } else {
++            hud_view::MapFocus::Play
++        };
++        let map_action = hud_view::poll_map_hotkeys(
++            &self.input,
++            map_focus,
++            self.mode() != GameMode::Hunt,
++        );
++        match map_action {
++            hud_view::MapAction::OpenMap => {
++                self.minimap_full = true;
++                self.lobby_open = false;
+                 self.match_state.buy_menu_open = false;
++                self.gta_journal_open = false;
++                self.pause_open = false;
+             }
+-            self.toggle_cursor_lock(!self.lobby_open);
++            hud_view::MapAction::CloseMap => self.minimap_full = false,
++            hud_view::MapAction::OpenLobby => {
++                self.lobby_open = true;
++                self.minimap_full = false;
++                self.match_state.buy_menu_open = false;
++                self.toggle_cursor_lock(false);
++            }
++            hud_view::MapAction::CloseLobby => {
++                self.lobby_open = false;
++                self.toggle_cursor_lock(true);
++            }
++            hud_view::MapAction::Defer => {}
++        }
++        // The reducer owns the press: do not let the same Esc also open the
++        // pause menu, or the same M/Z reach the lobby toggle below.
++        if map_action != hud_view::MapAction::Defer {
++            return;
++        }
++        if self.minimap_full {
++            return;
+         }
+         if self.lobby_open {
+             // Lobby outfit editing (the row under the character cards prints the
+@@ -5592,11 +5639,6 @@
+             }
+             return;
+         }
+-        // v0.2.3 [Z] swaps the minimap between the follow radar and the full
+-        // fixed downtown map.
+-        if self.input.was_key_pressed(KeyCode::KeyZ) {
+-            self.minimap_full = !self.minimap_full;
+-        }
+         // Esc opens the pause overlay; it is the only in-game modal besides the
+         // lobby and it owns the quality row. F4 is left to the lobby below.
+         if self.input.was_key_pressed(KeyCode::Escape) {
+@@ -6241,7 +6283,14 @@
+             self.match_state.phase = RoundPhase::Live;
+             self.match_state.status_banner = String::from("GTA ROOM - OPEN CITY SANDBOX ONLINE");
+         }
+-        // Pause game simulation while Multiplayer Lobby [M] menu is open
++        // The centered city map is a modal layer: freeze the simulation while
++        // it is open, the same way the lobby and pause menus do.
++        if self.minimap_full {
++            self.input.mouse_delta = (0.0, 0.0);
++            self.queued_fire_click = false;
++            return;
++        }
++        // Pause game simulation while Multiplayer Lobby [Z] menu is open
+         if self.lobby_open {
+             self.input.mouse_delta = (0.0, 0.0);
+             self.queued_fire_click = false;
+@@ -8047,6 +8096,10 @@
+                 Some(&self.player_appearance),
+             );
+         } else {
++            // Host hook (v0.2.12 §8.1): deck height let the current-street
++            // tracker separate a stacked crossing.
++            self.minimap_renderer
++                .set_player_height(Some(self.player.controller.pos.y));
+             let minimap_hud = hud_view::MinimapHud {
+                 renderer: &mut self.minimap_renderer,
+                 data: if self.minimap_full {
+@@ -9038,7 +9091,14 @@
+                     }
+                     if self.lobby_open && event.state == ElementState::Pressed {
+                         match code {
+-                            KeyCode::KeyM | KeyCode::Escape => {
++                            // [Z] closes the lobby; a text field keeps printable
++                            // keys, so Z only closes when the field is not focused.
++                            KeyCode::Escape => {
++                                self.lobby_open = false;
++                                self.toggle_cursor_lock(true);
++                                return;
++                            }
++                            KeyCode::KeyZ if !self.lobby_focus_code => {
+                                 self.lobby_open = false;
+                                 self.toggle_cursor_lock(true);
+                                 return;

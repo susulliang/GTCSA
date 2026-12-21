@@ -625,6 +625,13 @@ impl WalledCity {
             markers: Vec::new(),
             water,
             blocks,
+            // v0.2.12 U: the walled-city document has no street-name runs or
+            // pedestrian path layer of its own; the host adds them when it
+            // builds the active-city document.
+            walkways: Vec::new(),
+            labels: Vec::new(),
+            label_buckets: Vec::new(),
+            label_cell_m: 0.0,
             wall: vec![MinimapWall {
                 points: self
                     .wall
