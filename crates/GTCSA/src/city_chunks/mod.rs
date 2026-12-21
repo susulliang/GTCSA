@@ -3885,6 +3885,13 @@ mod tests {
                 "{id} terraces its gentle spans: thinnest tread {:.3} m",
                 surfaces.thinnest_tread_m
             );
+            let total = *surfaces.plan.stations.last().expect("stations");
+            println!(
+                "[cq-streets] way {id}: {total:.0} m, {smooth:.0} m smooth pavement, {:.0} m of steps in {} flight span(s), thinnest tread {:.3} m",
+                total - smooth,
+                surfaces.stair_spans,
+                surfaces.thinnest_tread_m
+            );
         }
         let flat = document
             .sections
