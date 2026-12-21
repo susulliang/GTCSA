@@ -130,7 +130,7 @@ This document covers the **v0.2.5** release line, which builds on the v0.2.4 `dd
 | Settings adjust | `Left` / `Right` (or `A` / `D`) · `R` reset |
 | Back / quit | `Esc` |
 
-### Multiplayer lobby (`M`)
+### Multiplayer lobby (`Z`)
 
 | Action | Key / Input |
 |---|---|
@@ -139,7 +139,7 @@ This document covers the **v0.2.5** release line, which builds on the v0.2.4 `dd
 | Room mode | `F4` `GUNRACE` · `F5` `COOP_SIEGE` · `F6` `DEATHMATCH` · `F7` `RAID` (protocol 3) |
 | Join lobby | `Enter` |
 | Disconnect | `D` |
-| Close lobby | `M` / `Esc` |
+| Close lobby | `Z` / `Esc` |
 
 ### In game
 
@@ -153,6 +153,8 @@ This document covers the **v0.2.5** release line, which builds on the v0.2.4 `dd
 | Reload | `R` |
 | Switch Weapons | `1` Primary · `2` Pistol · `3` Knife · `4` Grenade (`G` cycles HE / Smoke / Flash) |
 | Camera mode | `V` |
+| City map (centered overlay) | `M` · close with `M` / `Esc` |
+| Multiplayer lobby | `Z` (HUNT restricted) |
 | Plant C4 (bomb defusal) | `E` (near Bombsite A or B) |
 | Buy Menu | `B` (`1`–`9` to purchase weapons & utility) |
 | Search raid container / plant C4 | `E` |
@@ -163,6 +165,8 @@ This document covers the **v0.2.5** release line, which builds on the v0.2.4 `dd
 | Night vision / thermal | `N` (normal → NVG → thermal) |
 | Environment Toggles | `F1` Time-of-Day · `F2` Weather regime (snow → monsoon → clear) · `F3` FXAA |
 | Lock / Unlock Mouse | Click Window / `Esc` |
+
+`M` opens the centered city map (about 80% of the safe area, north-up, letterboxed, with street hierarchy, pedestrian paths, rivers, districts, labels, legend and attribution); `M` or `Esc` closes it. It is a separate overlay and never the fixed top-left radar. The lobby moved to `Z` and keeps the HUNT restriction.
 
 `F5` is intentionally context-sensitive: it restarts the single-player HUNT contract, while inside the multiplayer lobby it selects the `COOP_SIEGE` room mode. `F6` restarts the local raid in game and selects `DEATHMATCH` in the lobby; `F7` only exists in the lobby and joins the protocol-3 RAID room.
 

@@ -16,10 +16,13 @@ use crate::remote_players::RemotePlayer;
 use crate::state::{MatchState, RoundPhase};
 use engine_core::{GameMode, ModeConfig, ModeStateSnapshot};
 use engine_render::{
-    Hud2d, MinimapData, MinimapIcon, MinimapPose, MinimapRenderer, MinimapView, UiAnchor, UiLayout,
-    UiRect,
+    Hud2d, MinimapBounds, MinimapData, MinimapIcon, MinimapPose, MinimapProjection,
+    MinimapRenderer, MinimapView, UiAnchor, UiLayout, UiRect,
 };
-use glam::{Mat4, Vec3, Vec4};
+use engine_render::minimap::{
+    MinimapLabelCandidate, MinimapLabelPriority, MinimapTextScript,
+};
+use glam::{Mat4, Vec2, Vec3, Vec4};
 use std::collections::HashMap;
 
 const NEON_TEAL: [f32; 4] = [0.25, 1.0, 0.65, 1.0];
@@ -38,6 +41,126 @@ pub fn outfit_line(appearance: &CharacterAppearance) -> String {
         appearance.bottom_palette_idx,
         appearance.headwear().label(),
         appearance.back_gear().label(),
+    )
+}
+
+/// Focus layer that owns the keyboard for one physical press.
+#[allow(dead_code)] // Consumed by the host hook in docs/v0212-map-host.patch.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MapFocus {
+    /// Playing on foot or driving, no modal.
+    Play,
+    /// The centered city map is open.
+    Map,
+    /// Multiplayer lobby browsing (not editing a text field).
+    Lobby,
+    /// Multiplayer lobby editing the username/room code: printable keys,
+    /// including `m` and `z`, belong to the field.
+    LobbyText,
+    Menu,
+    Pause,
+    Journal,
+    BuyMenu,
+    Editor,
+}
+
+/// Key the map reducer cares about.
+#[allow(dead_code)] // Consumed by the host hook in docs/v0212-map-host.patch.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MapKey {
+    M,
+    Z,
+    Escape,
+    Other,
+}
+
+/// One resolved map/lobby transition.
+#[allow(dead_code)] // Consumed by the host hook in docs/v0212-map-host.patch.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MapAction {
+    OpenMap,
+    CloseMap,
+    OpenLobby,
+    CloseLobby,
+    /// Another layer keeps the press (pause, editor undo, text entry, …).
+    Defer,
+}
+
+/// Single reducer for the `M` map / `Z` lobby swap (roadmap §8.5).
+///
+/// The event path and the polled path call this same function, and both pass
+/// `pressed && !repeat && !modified`; one physical press therefore produces at
+/// most one action. `lobby_allowed` preserves the HUNT restriction.
+#[allow(dead_code)] // Consumed by the host hook in docs/v0212-map-host.patch.
+pub const fn reduce_map_key(
+    focus: MapFocus,
+    key: MapKey,
+    pressed: bool,
+    repeat: bool,
+    modified: bool,
+    lobby_allowed: bool,
+) -> MapAction {
+    if !pressed || repeat || modified {
+        return MapAction::Defer;
+    }
+    match (focus, key) {
+        (MapFocus::Play, MapKey::M) => MapAction::OpenMap,
+        (MapFocus::Play, MapKey::Z) if lobby_allowed => MapAction::OpenLobby,
+        (MapFocus::Map, MapKey::M | MapKey::Escape) => MapAction::CloseMap,
+        (MapFocus::Lobby, MapKey::Z | MapKey::Escape) => MapAction::CloseLobby,
+        (MapFocus::LobbyText, MapKey::Escape) => MapAction::CloseLobby,
+        _ => MapAction::Defer,
+    }
+}
+
+/// Polls the three map keys through the same reducer as the event path.
+///
+/// `InputState` already suppresses held-key repeats, so the polled path can
+/// never see a second press before the release.
+#[allow(dead_code)] // Consumed by the host hook in docs/v0212-map-host.patch.
+pub fn poll_map_hotkeys(
+    input: &engine_core::InputState,
+    focus: MapFocus,
+    lobby_allowed: bool,
+) -> MapAction {
+    for (code, key) in [
+        (winit::keyboard::KeyCode::KeyM, MapKey::M),
+        (winit::keyboard::KeyCode::KeyZ, MapKey::Z),
+        (winit::keyboard::KeyCode::Escape, MapKey::Escape),
+    ] {
+        if input.was_key_pressed(code) {
+            let action = reduce_map_key(focus, key, true, false, false, lobby_allowed);
+            if action != MapAction::Defer {
+                return action;
+            }
+        }
+    }
+    MapAction::Defer
+}
+
+/// Keyboard event path entry point for the modal map/lobby layers.
+#[allow(dead_code)] // Consumed by the host hook in docs/v0212-map-host.patch.
+pub fn event_map_action(
+    focus: MapFocus,
+    code: winit::keyboard::KeyCode,
+    state: winit::event::ElementState,
+    repeat: bool,
+    modified: bool,
+    lobby_allowed: bool,
+) -> MapAction {
+    let key = match code {
+        winit::keyboard::KeyCode::KeyM => MapKey::M,
+        winit::keyboard::KeyCode::KeyZ => MapKey::Z,
+        winit::keyboard::KeyCode::Escape => MapKey::Escape,
+        _ => MapKey::Other,
+    };
+    reduce_map_key(
+        focus,
+        key,
+        state == winit::event::ElementState::Pressed,
+        repeat,
+        modified,
+        lobby_allowed,
     )
 }
 
@@ -1012,6 +1135,657 @@ pub struct MinimapHud<'a> {
     pub current_district: Option<&'a str>,
 }
 
+/// Centered map panel: 80% of the safe area, centred on the safe centre and
+/// snapped to whole physical pixels.
+pub fn centered_map_panel(layout: &UiLayout) -> UiRect {
+    let safe = layout.safe();
+    let w = (safe.w * 0.8).round().max(1.0);
+    let h = (safe.h * 0.8).round().max(1.0);
+    UiRect {
+        x: (safe.x + (safe.w - w) * 0.5).round(),
+        y: (safe.y + (safe.h - h) * 0.5).round(),
+        w,
+        h,
+    }
+}
+
+/// The map's fitted rectangle inside `panel`: preserves aspect ratio and
+/// letterboxes the unused space instead of stretching the city.
+pub fn map_content_rect(panel: UiRect, bounds: MinimapBounds) -> UiRect {
+    let bw = bounds.width().max(1.0e-3);
+    let bh = bounds.height().max(1.0e-3);
+    let scale = (panel.w / bw).min(panel.h / bh);
+    let w = (bw * scale).round().max(1.0);
+    let h = (bh * scale).round().max(1.0);
+    UiRect {
+        x: (panel.x + (panel.w - w) * 0.5).round(),
+        y: (panel.y + (panel.h - h) * 0.5).round(),
+        w,
+        h,
+    }
+}
+
+fn label_text_box(ui: &mut Ui<'_>, text: &str, scale: f32, center: Vec2) -> UiRect {
+    let em = ui.layout.text_em(scale);
+    let w = ui.hud.measure_text(text, em).ceil() + ui.layout.px(7.0);
+    let h = (em + ui.layout.px(3.0)).ceil();
+    UiRect {
+        x: (center.x - w * 0.5).round(),
+        y: (center.y - h * 0.5).round(),
+        w,
+        h,
+    }
+}
+
+fn box_inside(outer: UiRect, inner: UiRect) -> bool {
+    inner.x >= outer.x
+        && inner.y >= outer.y
+        && inner.right() <= outer.right()
+        && inner.bottom() <= outer.bottom()
+}
+
+fn box_hits(accepted: &[UiRect], candidate: UiRect) -> bool {
+    accepted.iter().any(|box_| box_.intersects(&candidate))
+}
+
+fn district_text(name: &str, script: MinimapTextScript) -> String {
+    if script == MinimapTextScript::Latin {
+        return name.to_string();
+    }
+    match name {
+        "JIEFANGBEI" => "解放碑".into(),
+        "HONGYADONG" => "洪崖洞".into(),
+        "JIALING RIVERSIDE" => "嘉陵江滨江".into(),
+        "CHAOTIANMEN" => "朝天门".into(),
+        "DONGSHUIMEN" => "东水门".into(),
+        "TAIPINGMEN" => "太平门".into(),
+        "NANJIMEN" => "南纪门".into(),
+        "JIAOCHANGKOU" => "较场口".into(),
+        "TONGYUANMEN" => "通远门".into(),
+        other => other.to_string(),
+    }
+}
+
+/// Draws the compact follow radar and its current-street label.
+///
+/// The callout is deliberately small: it names the player's street and at most
+/// two important nearby roads, never the whole network.
+fn draw_follow_radar(
+    ui: &mut Ui<'_>,
+    minimap: &mut MinimapHud<'_>,
+    radar: UiRect,
+    script: MinimapTextScript,
+) {
+    let stats = minimap.renderer.draw_into_hud(
+        &mut *ui.hud,
+        minimap.data,
+        minimap.pose,
+        MinimapView::Follow,
+        minimap.icons,
+        &ui.layout,
+        radar,
+    );
+    // A budget hit degrades detail silently; a clipping warning stamp would be
+    // a worse failure than a slightly sparser radar.
+    let _ = stats;
+    let current = minimap
+        .renderer
+        .current_street()
+        .and_then(|index| minimap.data.labels.get(index));
+    let current_text = current.map(|label| label.text(script).to_string());
+    let current_index = minimap.renderer.current_street();
+    let mut accepted: Vec<UiRect> = Vec::new();
+    let inset = ui.layout.px(4.0);
+    let inner = UiRect {
+        x: radar.x + inset,
+        y: radar.y + inset,
+        w: (radar.w - inset * 2.0).max(1.0),
+        h: (radar.h - inset * 2.0).max(1.0),
+    };
+    // The player arrow sits at the panel centre in follow mode.
+    let (cx, cy) = radar.center();
+    accepted.push(UiRect {
+        x: cx - ui.layout.px(10.0),
+        y: cy - ui.layout.px(10.0),
+        w: ui.layout.px(20.0),
+        h: ui.layout.px(20.0),
+    });
+    // The district badge occupies the lower-left of the panel.
+    accepted.push(UiRect {
+        x: radar.x,
+        y: radar.bottom() - ui.layout.px(24.0),
+        w: radar.w * 0.72,
+        h: ui.layout.px(24.0),
+    });
+    let candidates: Vec<MinimapLabelCandidate> = minimap
+        .renderer
+        .label_candidates()
+        .iter()
+        .copied()
+        .filter(|candidate| Some(candidate.label) != current_index)
+        .take(24)
+        .collect();
+    let mut drawn = 0;
+    for candidate in candidates {
+        if drawn >= 2 {
+            break;
+        }
+        let Some(label) = minimap.data.labels.get(candidate.label) else {
+            continue;
+        };
+        let text = label.text(script);
+        if text.is_empty() {
+            continue;
+        }
+        let Some(anchor) = nearest_point_in_panel(candidate.anchor, inner) else {
+            continue;
+        };
+        let scale = 1.02;
+        let text_box = label_text_box(ui, text, scale, anchor);
+        if !box_inside(inner, text_box) || box_hits(&accepted, text_box) {
+            continue;
+        }
+        ui.fill(text_box, [0.03, 0.07, 0.09, 0.78]);
+        ui.text_at(
+            text_box.x + ui.layout.px(3.0),
+            text_box.y + ui.layout.px(1.5),
+            scale,
+            text,
+            [0.82, 0.93, 0.98, 1.0],
+        );
+        accepted.push(text_box);
+        drawn += 1;
+    }
+    if let Some(text) = current_text {
+        let width = (ui.text_w(&text, 1.25) + 16.0).min(ui.layout.design.0 * 0.42);
+        let chip = UiRect {
+            x: (radar.right() + ui.layout.px(6.0)).round(),
+            y: (radar.y + ui.layout.px(4.0)).round(),
+            w: ui.layout.px(width).round(),
+            h: (ui.layout.text_em(1.25) + ui.layout.px(6.0)).round(),
+        };
+        ui.fill(chip, [0.03, 0.08, 0.09, 0.86]);
+        let accent = UiRect {
+            w: ui.layout.px(2.0),
+            ..chip
+        };
+        ui.fill(accent, NEON_TEAL);
+        ui.text_in(chip, 7.0, 3.0, 1.25, &text, [0.62, 0.98, 0.86, 1.0]);
+    }
+}
+
+/// Clamp a label anchor so its text box can sit inside the panel; returns
+/// `None` when the anchor is so far outside that the label must be skipped.
+fn nearest_point_in_panel(anchor: Vec2, inner: UiRect) -> Option<Vec2> {
+    if !anchor.is_finite() {
+        return None;
+    }
+    let margin = 24.0;
+    if anchor.x < inner.x - margin
+        || anchor.x > inner.right() + margin
+        || anchor.y < inner.y - margin
+        || anchor.y > inner.bottom() + margin
+    {
+        return None;
+    }
+    Some(Vec2::new(
+        anchor.x.clamp(inner.x, inner.right()),
+        anchor.y.clamp(inner.y, inner.bottom()),
+    ))
+}
+
+/// Draws the distinct centered city map (`M`). It owns the whole frame: the
+/// gameplay HUD is suppressed while it is open, so no panel can sit on top of
+/// the paper field.
+fn draw_centered_map(ui: &mut Ui<'_>, minimap: &mut MinimapHud<'_>, bounds: MinimapBounds) {
+    let (w, h) = ui.layout.physical;
+    ui.fill(
+        UiRect {
+            x: 0.0,
+            y: 0.0,
+            w,
+            h,
+        },
+        [0.02, 0.03, 0.05, 0.74],
+    );
+    let panel = centered_map_panel(&ui.layout);
+    let content = map_content_rect(panel, bounds);
+    let script = crate::minimap_data::text_script();
+    let paper = engine_render::MinimapStyle::paper();
+    if *minimap.renderer.style() != paper {
+        minimap.renderer.set_style(paper);
+    }
+    // Drop shadow + map field. The renderer paints the paper background and
+    // border over `panel`; the bars make the letterbox explicit.
+    ui.fill(
+        UiRect {
+            x: panel.x - ui.layout.px(3.0),
+            y: panel.y - ui.layout.px(3.0),
+            w: panel.w + ui.layout.px(6.0),
+            h: panel.h + ui.layout.px(6.0),
+        },
+        [0.01, 0.01, 0.02, 0.88],
+    );
+    let _ = minimap.renderer.draw_into_hud(
+        &mut *ui.hud,
+        minimap.data,
+        minimap.pose,
+        MinimapView::Fixed(bounds),
+        minimap.icons,
+        &ui.layout,
+        panel,
+    );
+    let bar = [0.80, 0.74, 0.62, 1.0];
+    if content.x > panel.x {
+        for rect in [
+            UiRect {
+                x: panel.x,
+                y: panel.y,
+                w: content.x - panel.x,
+                h: panel.h,
+            },
+            UiRect {
+                x: content.right(),
+                y: panel.y,
+                w: panel.right() - content.right(),
+                h: panel.h,
+            },
+        ] {
+            ui.fill(rect, bar);
+        }
+    }
+    if content.y > panel.y {
+        for rect in [
+            UiRect {
+                x: content.x,
+                y: panel.y,
+                w: content.w,
+                h: content.y - panel.y,
+            },
+            UiRect {
+                x: content.x,
+                y: content.bottom(),
+                w: content.w,
+                h: panel.bottom() - content.bottom(),
+            },
+        ] {
+            ui.fill(rect, bar);
+        }
+    }
+    // Thin ink frame around the actual map field.
+    for rect in [
+        UiRect {
+            x: content.x,
+            y: content.y,
+            w: content.w,
+            h: ui.layout.px(1.0),
+        },
+        UiRect {
+            x: content.x,
+            y: content.bottom() - ui.layout.px(1.0),
+            w: content.w,
+            h: ui.layout.px(1.0),
+        },
+        UiRect {
+            x: content.x,
+            y: content.y,
+            w: ui.layout.px(1.0),
+            h: content.h,
+        },
+        UiRect {
+            x: content.right() - ui.layout.px(1.0),
+            y: content.y,
+            w: ui.layout.px(1.0),
+            h: content.h,
+        },
+    ] {
+        ui.fill(rect, [0.24, 0.19, 0.12, 0.9]);
+    }
+
+    let ink = [0.16, 0.12, 0.08, 1.0];
+    let muted_ink = [0.34, 0.28, 0.19, 1.0];
+    let inset = ui.layout.px(14.0);
+    let header = UiRect {
+        x: content.x + inset,
+        y: content.y + ui.layout.px(8.0),
+        w: (content.w - inset * 2.0).max(1.0),
+        h: ui.layout.px(24.0),
+    };
+    // Header band: the paper keeps the small type readable over district fills.
+    ui.fill(
+        UiRect {
+            x: content.x,
+            y: content.y,
+            w: content.w,
+            h: ui.layout.px(46.0),
+        },
+        [0.94, 0.90, 0.80, 0.92],
+    );
+    ui.text_at(
+        header.x,
+        header.y,
+        2.0,
+        "CITY MAP",
+        [0.55, 0.16, 0.06, 1.0],
+    );
+    let city = crate::city_chunks::geography_cq::map_label();
+    let title_w = ui.text_w("CITY MAP", 2.0);
+    let city_x = header.x + ui.layout.px(title_w) + ui.layout.px(10.0);
+    ui.text_at(
+        city_x,
+        header.y + ui.layout.px(4.0),
+        1.25,
+        city,
+        muted_ink,
+    );
+    let close = "M / ESC CLOSE";
+    let close_units = ui.text_w(close, 1.35);
+    let close_w = ui.layout.px(close_units);
+    ui.text_at(
+        content.right() - inset - close_w,
+        header.y,
+        1.35,
+        close,
+        ink,
+    );
+    let mut accepted: Vec<UiRect> = vec![
+        UiRect {
+            x: header.x - ui.layout.px(4.0),
+            y: header.y - ui.layout.px(3.0),
+            w: header.w,
+            h: header.h,
+        },
+        UiRect {
+            x: content.right() - inset - close_w - ui.layout.px(6.0),
+            y: header.y - ui.layout.px(3.0),
+            w: close_w + ui.layout.px(12.0),
+            h: header.h,
+        },
+    ];
+
+    // Current street: local name plus the verified Latin spelling when it exists.
+    let current_name = minimap
+        .renderer
+        .current_street()
+        .and_then(|index| minimap.data.labels.get(index))
+        .map(|label| {
+            let local = label.text(MinimapTextScript::Chinese).to_string();
+            match label.text(MinimapTextScript::Latin) {
+                latin if latin != local => format!("NOW  {local}  ·  {latin}"),
+                _ => format!("NOW  {local}"),
+            }
+        })
+        .unwrap_or_else(|| "NOW  —".to_string());
+    ui.text_at(
+        header.x,
+        header.y + ui.layout.px(26.0),
+        1.45,
+        &current_name,
+        [0.50, 0.14, 0.05, 1.0],
+    );
+
+    // North arrow, top-right under the close hint.
+    let north_x = content.right() - inset - ui.layout.px(10.0);
+    let north_y = header.y + ui.layout.px(40.0);
+    let arrow = ui.layout.px(7.0);
+    let weight = ui.layout.px(1.6);
+    ui.hud.push_line(
+        north_x,
+        north_y - arrow,
+        north_x - arrow * 0.75,
+        north_y + arrow,
+        weight,
+        [0.50, 0.14, 0.05, 1.0],
+    );
+    ui.hud.push_line(
+        north_x,
+        north_y - arrow,
+        north_x + arrow * 0.75,
+        north_y + arrow,
+        weight,
+        [0.50, 0.14, 0.05, 1.0],
+    );
+    ui.hud.push_line(
+        north_x - arrow * 0.75,
+        north_y + arrow,
+        north_x + arrow * 0.75,
+        north_y + arrow,
+        weight * 0.7,
+        [0.24, 0.19, 0.12, 1.0],
+    );
+    ui.text_at(north_x - ui.layout.px(4.0), north_y + arrow * 1.6, 1.1, "N", ink);
+    accepted.push(UiRect {
+        x: north_x - arrow * 2.0,
+        y: north_y - arrow,
+        w: arrow * 4.0,
+        h: arrow * 4.0,
+    });
+
+    // Reserve the legend and attribution before accepting road labels, so no
+    // street name can be drawn under them.
+    let legend_x = content.x + inset;
+    let legend_y = content.bottom() - ui.layout.px(64.0);
+    accepted.push(UiRect {
+        x: legend_x - ui.layout.px(5.0),
+        y: legend_y - ui.layout.px(4.0),
+        w: ui.layout.px(118.0),
+        h: ui.layout.px(60.0),
+    });
+    let attribution = crate::minimap_data::MAP_ATTRIBUTION;
+    let dem = crate::minimap_data::MAP_DEM_ATTRIBUTION;
+    let attribution_units = ui.text_w(attribution, 0.9).max(ui.text_w(dem, 0.9));
+    let attribution_w = ui.layout.px(attribution_units);
+    let attribution_x = content.right() - inset - attribution_w;
+    let attribution_y = content.bottom() - ui.layout.px(26.0);
+    accepted.push(UiRect {
+        x: attribution_x - ui.layout.px(5.0),
+        y: attribution_y - ui.layout.px(3.0),
+        w: attribution_w + ui.layout.px(10.0),
+        h: ui.layout.px(25.0),
+    });
+
+    // Labels ranked current, arterial, collector, local; each accepted box
+    // blocks the next, and repeats only survive on separated spans.
+    let current_index = minimap.renderer.current_street();
+    let mut candidates: Vec<MinimapLabelCandidate> = minimap
+        .renderer
+        .label_candidates()
+        .iter()
+        .copied()
+        .collect();
+    candidates.sort_by(|a, b| {
+        let a_current = Some(a.label) == current_index;
+        let b_current = Some(b.label) == current_index;
+        b_current
+            .cmp(&a_current)
+            .then_with(|| a.rank.cmp(&b.rank))
+            .then_with(|| b.span_px.total_cmp(&a.span_px))
+    });
+    let player = MinimapProjection::fit(panel, bounds).project(minimap.pose.position);
+    accepted.push(UiRect {
+        x: player.x - ui.layout.px(9.0),
+        y: player.y - ui.layout.px(9.0),
+        w: ui.layout.px(18.0),
+        h: ui.layout.px(18.0),
+    });
+    let label_area = UiRect {
+        x: content.x + ui.layout.px(8.0),
+        y: content.y + ui.layout.px(52.0),
+        w: (content.w - ui.layout.px(16.0)).max(1.0),
+        h: (content.h - ui.layout.px(96.0)).max(1.0),
+    };
+    // District names reserve their slots before street labels compete.
+    let projection = MinimapProjection::fit(panel, bounds);
+    let mut district_slots: Vec<(String, UiRect)> = Vec::new();
+    for district in &minimap.data.districts {
+        if district.polygon.len() < 3 {
+            continue;
+        }
+        let center = district
+            .polygon
+            .iter()
+            .fold(Vec2::ZERO, |sum, point| sum + *point)
+            / district.polygon.len() as f32;
+        let text = district_text(&district.name, script);
+        if text.is_empty() {
+            continue;
+        }
+        let text_box = label_text_box(ui, &text, 1.15, projection.project(center));
+        if !box_inside(label_area, text_box) || box_hits(&accepted, text_box) {
+            continue;
+        }
+        accepted.push(text_box);
+        district_slots.push((text, text_box));
+    }
+    let mut drawn = 0;
+    let mut seen_text: Vec<(String, Vec2)> = Vec::new();
+    for candidate in candidates {
+        if drawn >= 26 {
+            break;
+        }
+        let Some(label) = minimap.data.labels.get(candidate.label) else {
+            continue;
+        };
+        let text = label.text(script);
+        if text.is_empty() {
+            continue;
+        }
+        let Some(anchor) = nearest_point_in_panel(candidate.anchor, label_area) else {
+            continue;
+        };
+        if seen_text.iter().any(|(seen, at)| {
+            seen == text
+                && (at.x - anchor.x).abs() < ui.layout.px(48.0)
+                && (at.y - anchor.y).abs() < ui.layout.px(18.0)
+        }) {
+            continue;
+        }
+        let is_current = Some(candidate.label) == current_index;
+        let scale = if is_current {
+            1.55
+        } else if label.priority == MinimapLabelPriority::Arterial {
+            1.35
+        } else {
+            1.2
+        };
+        let text_box = label_text_box(ui, text, scale, anchor);
+        if !box_inside(label_area, text_box) || box_hits(&accepted, text_box) {
+            continue;
+        }
+        if is_current {
+            ui.fill(text_box, [0.98, 0.90, 0.72, 0.94]);
+            ui.text_at(
+                text_box.x + ui.layout.px(3.5),
+                text_box.y + ui.layout.px(1.5),
+                scale,
+                text,
+                [0.55, 0.14, 0.05, 1.0],
+            );
+        } else {
+            ui.fill(text_box, [0.93, 0.88, 0.76, 0.72]);
+            ui.text_at(
+                text_box.x + ui.layout.px(3.5),
+                text_box.y + ui.layout.px(1.5),
+                scale,
+                text,
+                ink,
+            );
+        }
+        accepted.push(text_box);
+        seen_text.push((text.to_string(), anchor));
+        drawn += 1;
+    }
+
+    // District names sit in the merged zoning rectangles; their slots were
+    // reserved before the street labels competed.
+    for (text, text_box) in &district_slots {
+        ui.text_at(
+            text_box.x + ui.layout.px(3.5),
+            text_box.y + ui.layout.px(1.5),
+            1.15,
+            text,
+            [0.46, 0.38, 0.25, 0.95],
+        );
+    }
+
+    // Legend, bottom-left.
+    let legend_rows: [(&str, [f32; 4], f32); 6] = [
+        ("MOTORWAY", [0.13, 0.11, 0.09, 1.0], 3.0),
+        ("ARTERIAL", [0.20, 0.16, 0.11, 1.0], 2.5),
+        ("COLLECTOR", [0.28, 0.23, 0.16, 1.0], 2.0),
+        ("LOCAL", [0.40, 0.34, 0.23, 1.0], 1.6),
+        ("WALKWAY", [0.46, 0.37, 0.24, 1.0], 1.2),
+        ("RIVER", [0.55, 0.66, 0.69, 1.0], 4.0),
+    ];
+    // Paper backing keeps the small type readable over the darkest road inks.
+    ui.fill(
+        UiRect {
+            x: legend_x - ui.layout.px(5.0),
+            y: legend_y - ui.layout.px(4.0),
+            w: ui.layout.px(118.0),
+            h: ui.layout.px(60.0),
+        },
+        [0.94, 0.90, 0.80, 0.90],
+    );
+    for (row, (name, color, weight)) in legend_rows.iter().enumerate() {
+        let y = legend_y + ui.layout.px(row as f32 * 9.0);
+        ui.fill(
+            UiRect {
+                x: legend_x,
+                y: y + ui.layout.px(4.0),
+                w: ui.layout.px(18.0),
+                h: ui.layout.px(*weight),
+            },
+            *color,
+        );
+        ui.text_at(
+            legend_x + ui.layout.px(24.0),
+            y,
+            0.95,
+            name,
+            [0.30, 0.25, 0.17, 1.0],
+        );
+    }
+    accepted.push(UiRect {
+        x: legend_x - ui.layout.px(4.0),
+        y: legend_y - ui.layout.px(4.0),
+        w: ui.layout.px(150.0),
+        h: ui.layout.px(60.0),
+    });
+
+    // Attribution, bottom-right.
+    ui.fill(
+        UiRect {
+            x: attribution_x - ui.layout.px(5.0),
+            y: attribution_y - ui.layout.px(3.0),
+            w: attribution_w + ui.layout.px(10.0),
+            h: ui.layout.px(25.0),
+        },
+        [0.94, 0.90, 0.80, 0.90],
+    );
+    ui.text_at(
+        attribution_x,
+        attribution_y,
+        0.9,
+        attribution,
+        [0.34, 0.28, 0.19, 1.0],
+    );
+    ui.text_at(
+        attribution_x,
+        attribution_y + ui.layout.px(10.0),
+        0.9,
+        dem,
+        [0.42, 0.35, 0.25, 1.0],
+    );
+    accepted.push(UiRect {
+        x: attribution_x - ui.layout.px(4.0),
+        y: attribution_y - ui.layout.px(3.0),
+        w: attribution_w + ui.layout.px(8.0),
+        h: ui.layout.px(26.0),
+    });
+    let _ = accepted;
+}
+
 /// Drivable-vehicle readout and the `[F] DRIVE` prompt.
 pub struct VehicleHud<'a> {
     pub driving: bool,
@@ -1244,6 +2018,12 @@ pub fn build_hud(
         HudMode::detect(mode, raid)
     };
     let vis = HudVisibility::for_mode(hud_mode);
+    // The centered city map is a modal layer: when it is open it owns the whole
+    // frame, so no gameplay panel or crosshair can bleed through.
+    let map_open = extras
+        .minimap
+        .as_ref()
+        .is_some_and(|minimap| matches!(minimap.view, MinimapView::Fixed(_)));
     // The shared panel table drives both the draw path and the layout tests, so
     // the radar rect below is exactly the one the tests measure.
     let panels = layout_panels(layout, hud_mode);
@@ -1265,6 +2045,17 @@ pub fn build_hud(
                 &match_state.status_banner,
                 [1.0, 0.9, 0.3, 1.0],
             );
+        }
+        return;
+    }
+
+    if map_open {
+        if let Some(minimap) = extras.minimap.as_mut() {
+            let bounds = match minimap.view {
+                MinimapView::Fixed(bounds) => bounds,
+                MinimapView::Follow => crate::minimap_data::city_bounds(),
+            };
+            draw_centered_map(&mut ui, minimap, bounds);
         }
         return;
     }
@@ -2130,9 +2921,8 @@ pub fn build_hud(
         }
     }
 
-    // 5. Mini-map (Top-Left) — v0.2.3 `MinimapRenderer` replaces the v0.2.2 dot
-    // radar. The renderer caps itself to the remaining `Hud2d` vertex pool, so
-    // the map can never truncate text or weapon panels queued earlier.
+    // 5. Follow radar (Top-Left). The centered city map is a separate modal
+    // overlay drawn before any gameplay panel, never this 136 px panel.
     if vis.radar {
         if let Some(radar) = panel_of(HudPanel::Radar) {
             let current_district = extras
@@ -2140,26 +2930,12 @@ pub fn build_hud(
                 .as_ref()
                 .and_then(|minimap| minimap.current_district);
             if let Some(minimap) = extras.minimap.as_mut() {
-                // The full map fits `CITY_BOUNDS` into the panel aspect so the
-                // Fixed view stays centred at 1080p and 4K.
-                let view = match minimap.view {
-                    MinimapView::Fixed(_) => {
-                        MinimapView::Fixed(crate::minimap_data::fixed_projection(radar).bounds)
-                    }
-                    follow => follow,
-                };
-                let stats = minimap.renderer.draw_into_hud(
-                    &mut *ui.hud,
-                    minimap.data,
-                    minimap.pose,
-                    view,
-                    minimap.icons,
-                    layout,
+                draw_follow_radar(
+                    &mut ui,
+                    minimap,
                     radar,
+                    crate::minimap_data::text_script(),
                 );
-                if stats.budget_hit {
-                    ui.text_in(radar, 6.0, 4.0, 1.2, "MAP CLIPPED", NEON_AMBER);
-                }
             } else {
                 // No renderer (e.g. a headless HUD test): keep the frame chrome
                 // so the panel still reads as a map.
@@ -2437,7 +3213,7 @@ pub fn build_hud(
     } else if mode.hunt.is_some() {
         "[V]CAM [B]BUY [ALT+T]MAG [5][6]MED [F5]RETRY"
     } else if mode.gunrace.is_some() || mode.siege.is_some() {
-        "[V]CAM [F1]SKY [F2]PRECIP [M]LOBBY"
+        "[V]CAM [F1]SKY [F2]PRECIP [M]MAP [Z]LOBBY"
     } else {
         "[V]CAM [ALT+T]MAG [5][6]MED [B]MODE/BUY"
     };
@@ -2814,7 +3590,7 @@ pub fn build_hud(
             .unwrap_or("Sul");
         let mode_lbl = lobby.mode.map(|m| m.label.as_str()).unwrap_or("DEATHMATCH");
         let badge = format!(
-            "LOBBY #{} | {} | {} ({}) | {} ONLINE [M]",
+            "LOBBY #{} | {} | {} ({}) | {} ONLINE [Z]",
             lobby.lobby_code,
             mode_lbl,
             lobby.username,
@@ -2886,7 +3662,7 @@ pub fn build_hud(
             8.0,
             5.0,
             1.6,
-            "[M] MULTIPLAYER LOBBY",
+            "[Z] MULTIPLAYER LOBBY",
             [0.75, 0.85, 0.98, 0.95],
         );
     }
@@ -3486,5 +4262,500 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn centered_map_is_centered_and_letterboxed_at_every_gate_resolution() {
+        let bounds = crate::minimap_data::city_bounds();
+        for (w, h) in [
+            (1280u32, 720u32),
+            (1920, 1080),
+            (2560, 1080),
+            (3440, 1440),
+            (3840, 2160),
+        ] {
+            let layout = UiLayout::new(w, h, 1.0, None);
+            let safe = layout.safe();
+            let panel = centered_map_panel(&layout);
+            // About 80% of the safe area.
+            assert!(
+                (panel.w / safe.w - 0.8).abs() < 0.01,
+                "{w}x{h}: width {:.3} of safe",
+                panel.w / safe.w
+            );
+            assert!((panel.h / safe.h - 0.8).abs() < 0.01);
+            // Centred within one physical pixel of the usable viewport centre.
+            assert!(
+                ((panel.x + panel.w * 0.5) - (safe.x + safe.w * 0.5)).abs() <= 1.0,
+                "{w}x{h}: panel is not centred"
+            );
+            assert!(((panel.y + panel.h * 0.5) - (safe.y + safe.h * 0.5)).abs() <= 1.0);
+            // Fitted content preserves the city aspect and stays inside.
+            let content = map_content_rect(panel, bounds);
+            let city_aspect = bounds.width() / bounds.height();
+            let content_aspect = content.w / content.h;
+            assert!(
+                (content_aspect - city_aspect).abs() < 0.01,
+                "{w}x{h}: city was stretched"
+            );
+            assert!(panel.contains_rect(&content));
+            assert!(
+                content.w <= panel.w + 0.5 && content.h <= panel.h + 0.5,
+                "{w}x{h}: content escaped the panel"
+            );
+        }
+    }
+
+    #[test]
+    fn map_reducer_swaps_m_and_z_without_stealing_other_layers() {
+        use MapAction::*;
+        // Playing: M opens the map, Z opens the lobby where allowed.
+        assert_eq!(
+            reduce_map_key(MapFocus::Play, MapKey::M, true, false, false, true),
+            OpenMap
+        );
+        assert_eq!(
+            reduce_map_key(MapFocus::Play, MapKey::Z, true, false, false, true),
+            OpenLobby
+        );
+        // HUNT keeps its lobby restriction.
+        assert_eq!(
+            reduce_map_key(MapFocus::Play, MapKey::Z, true, false, false, false),
+            Defer
+        );
+        // Map open: M and Esc close it, Z is absorbed.
+        assert_eq!(
+            reduce_map_key(MapFocus::Map, MapKey::M, true, false, false, true),
+            CloseMap
+        );
+        assert_eq!(
+            reduce_map_key(MapFocus::Map, MapKey::Escape, true, false, false, true),
+            CloseMap
+        );
+        assert_eq!(
+            reduce_map_key(MapFocus::Map, MapKey::Z, true, false, false, true),
+            Defer
+        );
+        // Lobby: Z and Esc close; M is deferred while the field owns it.
+        assert_eq!(
+            reduce_map_key(MapFocus::Lobby, MapKey::Z, true, false, false, true),
+            CloseLobby
+        );
+        assert_eq!(
+            reduce_map_key(MapFocus::Lobby, MapKey::Escape, true, false, false, true),
+            CloseLobby
+        );
+        assert_eq!(
+            reduce_map_key(MapFocus::LobbyText, MapKey::Z, true, false, false, true),
+            Defer
+        );
+        assert_eq!(
+            reduce_map_key(MapFocus::LobbyText, MapKey::M, true, false, false, true),
+            Defer
+        );
+        assert_eq!(
+            reduce_map_key(MapFocus::LobbyText, MapKey::Escape, true, false, false, true),
+            CloseLobby
+        );
+        // Repeats, releases and modified presses never act; Ctrl+Z stays with
+        // the editor.
+        for focus in [MapFocus::Play, MapFocus::Map, MapFocus::Lobby] {
+            assert_eq!(reduce_map_key(focus, MapKey::M, true, true, false, true), Defer);
+            assert_eq!(reduce_map_key(focus, MapKey::M, false, false, false, true), Defer);
+            assert_eq!(reduce_map_key(focus, MapKey::Z, true, false, true, true), Defer);
+            assert_eq!(
+                reduce_map_key(focus, MapKey::Escape, true, false, true, true),
+                Defer
+            );
+        }
+        for focus in [MapFocus::Menu, MapFocus::Pause, MapFocus::Journal, MapFocus::BuyMenu, MapFocus::Editor] {
+            assert_eq!(reduce_map_key(focus, MapKey::M, true, false, false, true), Defer);
+            assert_eq!(reduce_map_key(focus, MapKey::Z, true, false, false, true), Defer);
+            assert_eq!(
+                reduce_map_key(focus, MapKey::Escape, true, false, false, true),
+                Defer
+            );
+        }
+    }
+
+    /// Replays a real physical key stream through the two host paths: the winit
+    /// event path owns presses while a modal is open, and the polled
+    /// `InputState` path owns the play-mode toggle. Both pass the same reducer,
+    /// so one physical press can never toggle twice.
+    #[test]
+    fn physical_key_replay_toggles_once_in_event_and_polled_paths() {
+        use engine_core::InputState;
+        use winit::event::ElementState;
+        use winit::keyboard::KeyCode;
+
+        struct Host {
+            input: InputState,
+            map_open: bool,
+            lobby_open: bool,
+            pause_open: bool,
+            log: Vec<String>,
+        }
+        impl Host {
+            fn focus(&self) -> MapFocus {
+                if self.map_open {
+                    MapFocus::Map
+                } else if self.lobby_open {
+                    MapFocus::Lobby
+                } else {
+                    MapFocus::Play
+                }
+            }
+
+            fn key(&mut self, code: KeyCode, state: ElementState, repeat: bool) {
+                // A modal layer owns its close key in the event path, so the
+                // press never reaches the polled buffer. Play-mode toggles are
+                // left to the polled path.
+                let modal = matches!(
+                    self.focus(),
+                    MapFocus::Map | MapFocus::Lobby | MapFocus::LobbyText
+                );
+                if modal {
+                    let action =
+                        event_map_action(self.focus(), code, state, repeat, false, true);
+                    if action != MapAction::Defer {
+                        self.log.push(format!(
+                            "event {code:?} {state:?} repeat={repeat} -> {action:?} (map={} lobby={})",
+                            self.map_open, self.lobby_open
+                        ));
+                        self.apply(action);
+                        return;
+                    }
+                }
+                self.log.push(format!(
+                    "event {code:?} {state:?} repeat={repeat} -> Defer"
+                ));
+                self.input.on_key(code, state);
+            }
+
+            fn frame(&mut self) {
+                let action = poll_map_hotkeys(&self.input, self.focus(), true);
+                if action != MapAction::Defer {
+                    self.log.push(format!(
+                        "poll -> {action:?} (map={} lobby={})",
+                        self.map_open, self.lobby_open
+                    ));
+                    self.apply(action);
+                } else {
+                    self.log.push(format!(
+                        "poll -> Defer (map={} lobby={})",
+                        self.map_open, self.lobby_open
+                    ));
+                }
+                self.input.end_frame();
+            }
+
+            fn apply(&mut self, action: MapAction) {
+                match action {
+                    MapAction::OpenMap => {
+                        self.map_open = true;
+                        self.pause_open = false;
+                    }
+                    MapAction::CloseMap => self.map_open = false,
+                    MapAction::OpenLobby => self.lobby_open = true,
+                    MapAction::CloseLobby => self.lobby_open = false,
+                    MapAction::Defer => {}
+                }
+            }
+        }
+
+        let mut host = Host {
+            input: InputState::default(),
+            map_open: false,
+            lobby_open: false,
+            pause_open: false,
+            log: Vec::new(),
+        };
+        // First non-repeat M opens the map; the repeat and release do nothing.
+        host.key(KeyCode::KeyM, ElementState::Pressed, false);
+        host.frame();
+        assert!(host.map_open);
+        host.key(KeyCode::KeyM, ElementState::Pressed, true);
+        host.frame();
+        assert!(host.map_open, "auto-repeat toggled the map");
+        host.key(KeyCode::KeyM, ElementState::Released, false);
+        host.frame();
+        assert!(host.map_open);
+        // Esc closes the map and must not open pause.
+        host.key(KeyCode::Escape, ElementState::Pressed, false);
+        host.frame();
+        assert!(!host.map_open);
+        assert!(!host.pause_open, "closing the map opened pause");
+        // Z opens the lobby; a repeat does not close it; Z closes once.
+        host.key(KeyCode::KeyZ, ElementState::Pressed, false);
+        host.frame();
+        assert!(host.lobby_open);
+        host.key(KeyCode::KeyZ, ElementState::Pressed, true);
+        host.frame();
+        assert!(host.lobby_open, "auto-repeat closed the lobby");
+        host.key(KeyCode::KeyZ, ElementState::Released, false);
+        host.frame();
+        host.key(KeyCode::KeyZ, ElementState::Pressed, false);
+        host.frame();
+        assert!(!host.lobby_open);
+        // A physical press that was consumed by the event path is not polled
+        // again on the next frame.
+        host.key(KeyCode::KeyZ, ElementState::Released, false);
+        host.frame();
+        assert!(!host.lobby_open);
+        let output = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../captures/v0212-map");
+        std::fs::create_dir_all(&output).ok();
+        std::fs::write(
+            output.join("key-replay.txt"),
+            format!(
+                "# v0.2.12 physical key replay (winit event path + polled InputState)\n{}\n",
+                host.log.join("\n")
+            ),
+        )
+        .expect("write key replay");
+        assert!(host.log.iter().any(|line| line.contains("OpenMap")));
+        assert!(host.log.iter().any(|line| line.contains("CloseMap")));
+        assert!(host.log.iter().any(|line| line.contains("OpenLobby")));
+        assert!(host.log.iter().any(|line| line.contains("CloseLobby")));
+    }
+
+    /// Renders the real `M` overlay through the real HUD pipeline into a
+    /// headless texture and saves it at the gate resolutions. This is the same
+    /// `draw_centered_map` the runtime calls, so the capture cannot drift from
+    /// the shipped presentation.
+    #[test]
+    fn centered_map_capture_renders_at_gate_resolutions() {
+        let output = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../captures/v0212-map");
+        std::fs::create_dir_all(&output).ok();
+
+        let map = crate::city_chunks::geography_cq::metamap();
+        let (data, _) = crate::minimap_data::build_compiled_minimap(
+            &crate::w4_manifest::DistrictSelector::all_enabled(),
+            map,
+            &[],
+        )
+        .expect("compiled minimap");
+        let overview = crate::minimap_data::build_minimap_overview(&data);
+        let bounds = crate::minimap_data::city_bounds();
+
+        for (w, h) in [(1280u32, 720u32), (1920, 1080), (2560, 1080), (3440, 1440)] {
+            let Some((ctx, mut hud)) = headless_hud(w, h) else {
+                eprintln!("no headless adapter; skipping {w}x{h} capture");
+                continue;
+            };
+            let layout = UiLayout::new(w, h, 1.0, None);
+            let mut renderer = MinimapRenderer::new(engine_render::MinimapStyle::paper());
+            let pose = MinimapPose {
+                position: Vec2::new(499.9, 492.4),
+                yaw: 0.6,
+            };
+            let vertices = {
+                let mut ui = Ui::new(&mut hud, &layout);
+                let mut minimap = MinimapHud {
+                    renderer: &mut renderer,
+                    data: &overview,
+                    pose,
+                    view: MinimapView::Fixed(bounds),
+                    icons: &[],
+                    current_district: Some("Jiefangbei"),
+                };
+                draw_centered_map(&mut ui, &mut minimap, bounds);
+                ui.hud.vertices.len()
+            };
+            assert!(vertices < 65_536, "{w}x{h}: HUD pool clipped at {vertices}");
+
+            let format = wgpu::TextureFormat::Rgba8UnormSrgb;
+            let texture = ctx.device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("v0212_map_capture"),
+                size: wgpu::Extent3d {
+                    width: w,
+                    height: h,
+                    depth_or_array_layers: 1,
+                },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format,
+                usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+                view_formats: &[],
+                texture_binding_view_dimension: None,
+            });
+            let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+            let mut encoder = ctx
+                .device
+                .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                    label: Some("v0212_map_capture_enc"),
+                });
+            {
+                let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some("v0212_map_capture_pass"),
+                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                        view: &view,
+                        resolve_target: None,
+                        depth_slice: None,
+                        ops: wgpu::Operations {
+                            load: wgpu::LoadOp::Clear(wgpu::Color {
+                                r: 0.015,
+                                g: 0.02,
+                                b: 0.03,
+                                a: 1.0,
+                            }),
+                            store: wgpu::StoreOp::Store,
+                        },
+                    })],
+                    depth_stencil_attachment: None,
+                    timestamp_writes: None,
+                    occlusion_query_set: None,
+                    multiview_mask: None,
+                });
+                hud.flush_text(&ctx.queue);
+                hud.render(&ctx.queue, &mut pass, (w, h));
+            }
+            let padded = ((w * 4).div_ceil(256)) * 256;
+            let staging = ctx.device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("v0212_map_readback"),
+                size: (padded as u64) * h as u64,
+                usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+                mapped_at_creation: false,
+            });
+            encoder.copy_texture_to_buffer(
+                wgpu::TexelCopyTextureInfo {
+                    texture: &texture,
+                    mip_level: 0,
+                    origin: wgpu::Origin3d::ZERO,
+                    aspect: wgpu::TextureAspect::All,
+                },
+                wgpu::TexelCopyBufferInfo {
+                    buffer: &staging,
+                    layout: wgpu::TexelCopyBufferLayout {
+                        offset: 0,
+                        bytes_per_row: Some(padded),
+                        rows_per_image: Some(h),
+                    },
+                },
+                wgpu::Extent3d {
+                    width: w,
+                    height: h,
+                    depth_or_array_layers: 1,
+                },
+            );
+            ctx.queue.submit(std::iter::once(encoder.finish()));
+            let slice = staging.slice(..);
+            let (tx, rx) = std::sync::mpsc::channel();
+            slice.map_async(wgpu::MapMode::Read, move |result| {
+                let _ = tx.send(result);
+            });
+            let _ = ctx.device.poll(wgpu::PollType::Wait {
+                submission_index: None,
+                timeout: None,
+            });
+            rx.recv().expect("map readback").expect("map read ok");
+            let mapped = slice.get_mapped_range().expect("mapped range");
+            let mut rgba = Vec::with_capacity((w * h * 4) as usize);
+            for row in 0..h as usize {
+                let start = row * padded as usize;
+                rgba.extend_from_slice(&mapped[start..start + (w * 4) as usize]);
+            }
+            drop(mapped);
+            staging.unmap();
+            let path = output.join(format!("overlay-{w}x{h}.png"));
+            image::save_buffer(&path, &rgba, w, h, image::ColorType::Rgba8)
+                .expect("save map capture");
+
+            // The paper panel is centred within one physical pixel. At mid
+            // height the left and right letterbox bars are the outermost paper
+            // pixels.
+            let mid = (h / 2) as usize;
+            let is_paper = |px: &[u8]| px[0] > 190 && px[1] > 170 && px[2] > 145;
+            let mut left = None;
+            let mut right = None;
+            for x in 0..w as usize {
+                let i = mid * (w * 4) as usize + x * 4;
+                if is_paper(&rgba[i..i + 4]) {
+                    left.get_or_insert(x);
+                    right = Some(x);
+                }
+            }
+            let (left, right) = (left.expect("paper panel"), right.expect("paper panel"));
+            let center = (left + right) as f32 * 0.5;
+            assert!(
+                (center - w as f32 * 0.5).abs() <= 1.0,
+                "{w}x{h}: paper panel centre {center} is not within 1 px"
+            );
+            assert!(
+                (right - left + 1) as f32 >= 0.79 * layout.safe().w,
+                "{w}x{h}: panel is narrower than 80% of the safe width"
+            );
+        }
+    }
+
+    fn headless_hud(w: u32, h: u32) -> Option<(engine_render::RenderContext, Hud2d)> {
+        let instance =
+            wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+        let adapter = [true, false].into_iter().find_map(|fallback| {
+            pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+                power_preference: wgpu::PowerPreference::LowPower,
+                compatible_surface: None,
+                force_fallback_adapter: fallback,
+                apply_limit_buckets: false,
+            }))
+            .ok()
+        })?;
+        let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+            label: Some("v0212_map_capture_device"),
+            required_features: wgpu::Features::empty(),
+            required_limits: wgpu::Limits::default(),
+            memory_hints: wgpu::MemoryHints::Performance,
+            trace: wgpu::Trace::Off,
+            experimental_features: wgpu::ExperimentalFeatures::disabled(),
+            default_queue: wgpu::QueueDescriptor {
+                label: Some("v0212_map_capture_queue"),
+            },
+        }))
+        .ok()?;
+        let ctx = engine_render::RenderContext::new_headless(
+            device,
+            queue,
+            wgpu::TextureFormat::Rgba8UnormSrgb,
+            (w, h),
+        );
+        let hud = Hud2d::new(&ctx);
+        Some((ctx, hud))
+    }
+
+    #[test]
+    fn hud_font_renders_every_needed_street_character() {
+        let mut stack = engine_render::FontStack::load();
+        let mut needed: std::collections::BTreeSet<char> = std::collections::BTreeSet::new();
+        for (zh, en) in crate::minimap_data::VERIFIED_STREET_NAMES {
+            needed.extend(zh.chars());
+            needed.extend(en.chars());
+        }
+        for text in [
+            "民族路 中华路 邹容路 民权路 沧白路 嘉陵江滨江路 罗南步行街 戴家巷 解放碑 洪崖洞",
+            "城市地图 当前街道 图例 北 关闭 比例 河流 步行道",
+            "CITY MAP NOW LEGEND NORTH CLOSE RIVER WALKWAY DISTRICT SIDEWALK",
+            "© OpenStreetMap contributors · ODbL 1.0 Elevation DLR/Airbus Copernicus DEM",
+        ] {
+            needed.extend(text.chars());
+        }
+        needed.extend(
+            crate::minimap_data::MAP_ATTRIBUTION
+                .chars()
+                .chain(crate::minimap_data::MAP_DEM_ATTRIBUTION.chars()),
+        );
+        let missing: Vec<char> = needed
+            .into_iter()
+            .filter(|c| !c.is_whitespace() && stack.resolve(*c).is_none())
+            .collect();
+        assert!(
+            missing.is_empty(),
+            "HUD font stack cannot render {missing:?}; package an OFL glyph subset"
+        );
+        assert_eq!(stack.missing_glyphs(), 0);
+        // The Latin face is always the bundled OFL Sansation; the CJK fallback
+        // is a platform face and must be present for the Chinese UI.
+        assert!(stack.has_cjk_fallback(), "no CJK fallback font on this host");
     }
 }

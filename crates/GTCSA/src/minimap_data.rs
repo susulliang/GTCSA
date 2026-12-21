@@ -15,7 +15,79 @@ use engine_render::{
     MinimapBounds, MinimapBuilding, MinimapData, MinimapDistrict, MinimapMarker, MinimapMarkerKind,
     MinimapProjection, MinimapRoad, MinimapRoadClass,
 };
+use engine_render::minimap::{
+    MinimapLabel, MinimapLabelBucket, MinimapLabelPriority, MinimapPath, MinimapTextScript,
+};
 use glam::{Vec2, Vec3};
+
+/// Verified `name:zh` → `name:en` table for the named-street index.
+///
+/// Source: `map_sources/chongqing/old_city/streets.geojson` (ODbL-1.0,
+/// © OpenStreetMap contributors). A name absent from this table has **no**
+/// verified romanisation; the HUD falls back to the local name instead of
+/// inventing a translation.
+pub const VERIFIED_STREET_NAMES: &[(&str, &str)] = &[
+    ("民族路", "Minzu Rd"),
+    ("民权路", "Minquan Rd"),
+    ("邹容路", "Zourong Rd"),
+    ("中华路", "Zhonghua Rd"),
+    ("新华路", "Xinhua Rd"),
+    ("陕西路", "Shaanxi Rd"),
+    ("打铜街", "Datong St"),
+    ("棉花街", "Mianhua St"),
+    ("临江路", "Linjiang Rd"),
+    ("沧白路", "Cangbai Rd"),
+    ("民生路", "Minsheng Rd"),
+    ("八一路", "Bayi Rd"),
+    ("解放东路", "Jiefang East Rd"),
+    ("解放西路", "Jiefang West Rd"),
+    ("凯旋路", "Kaixuan Rd"),
+    ("中山一路", "Zhongshan 1st Rd"),
+    ("金汤街", "Jintang St"),
+    ("白象街", "Baixiang St"),
+    ("和平路", "Heping Rd"),
+    ("大同路", "Datong Rd"),
+];
+
+/// Verified Latin spelling for a Chinese street name, if the index has one.
+pub fn verified_street_en(zh: &str) -> Option<String> {
+    VERIFIED_STREET_NAMES
+        .iter()
+        .find(|(local, _)| *local == zh)
+        .map(|(_, latin)| (*latin).to_string())
+}
+
+/// UI script for the active city. The Chinese slice reads its local names;
+/// the Hong Kong map keeps its Latin names.
+pub fn text_script() -> MinimapTextScript {
+    if crate::city_chunks::geography_cq::active() {
+        MinimapTextScript::Chinese
+    } else {
+        MinimapTextScript::Latin
+    }
+}
+
+/// Attribution line the centered map must show (ODbL §4.3).
+pub const MAP_ATTRIBUTION: &str = "© OpenStreetMap contributors · ODbL 1.0";
+/// Elevation attribution for the CQ slice's terrain-derived heights.
+pub const MAP_DEM_ATTRIBUTION: &str =
+    "Elevation © DLR e.V. 2010-2014 & © Airbus DS 2014-2018 · Copernicus DEM";
+
+/// Grid cell for the label buckets, matching the 128 m city chunk.
+pub const LABEL_GRID_M: f32 = 128.0;
+
+/// Road class → label hierarchy.
+pub fn label_priority(class: RoadClass) -> MinimapLabelPriority {
+    match class {
+        RoadClass::WaterfrontHighway | RoadClass::TramArterial => {
+            MinimapLabelPriority::Arterial
+        }
+        RoadClass::UrbanMain => MinimapLabelPriority::Collector,
+        RoadClass::SideStreet | RoadClass::SteepAlley | RoadClass::ElevatedFlyover => {
+            MinimapLabelPriority::Local
+        }
+    }
+}
 
 /// One district footprint handed to the adapter by the map layer.
 #[derive(Clone, Debug, PartialEq)]
@@ -212,13 +284,16 @@ pub fn build_minimap_data(
     }
 }
 
-/// Coarse full-map document for the `Fixed` view: major roads, district shading
-/// and markers only. The 136 reference-pixel panel cannot resolve side streets
-/// or building footprints, and dropping them keeps the full map inside the
-/// renderer's 4096-vertex budget instead of truncating it.
+/// Centered city-map document for the `Fixed` overlay.
+///
+/// Unlike the retired 136 px fixed radar, the centered panel is roughly 80% of
+/// the safe area and can resolve the whole street hierarchy. It keeps every
+/// road class, the building footprints, pedestrian paths, district shading,
+/// rivers and the named runs, and it is built once at load time from the same
+/// graph the follow radar uses (one graph, two presentations).
 pub fn build_minimap_overview(data: &MinimapData) -> MinimapData {
     // One merged zoning rectangle per district: the 60 per-chunk rectangles
-    // would cost more vertices than the full map has left.
+    // would read as a grid at full-city zoom.
     let mut zones: Vec<MinimapDistrict> = Vec::new();
     for district in &data.districts {
         let Some(first) = district.polygon.first().copied() else {
@@ -243,30 +318,85 @@ pub fn build_minimap_overview(data: &MinimapData) -> MinimapData {
             });
         }
     }
+
+    let mut walkways = data.walkways.clone();
+    let mut labels = data.labels.clone();
+    let mut water = data.water.clone();
+    // The committed walled-frame extract is the only authored footway and river
+    // layer for the CQ slice. Detect the slice from its own document rather than
+    // the process-wide map selector so the CPU tests and captures get the same
+    // layer as the runtime.
+    let cq_slice = data.districts.iter().any(|district| {
+        matches!(
+            district.name.as_str(),
+            "JIEFANGBEI" | "HONGYADONG" | "JIALING RIVERSIDE"
+        )
+    });
+    if cq_slice {
+        let frame = crate::city_chunks::walled_city::frame();
+        for body in &frame.water {
+            let polygon: Vec<Vec2> = body
+                .ring
+                .iter()
+                .filter(|point| point[0].is_finite() && point[1].is_finite())
+                .map(|point| Vec2::new(point[0], point[1]))
+                .collect();
+            if polygon.len() >= 3 {
+                water.push(engine_render::MinimapWater { polygon });
+            }
+        }
+        for street in &frame.streets {
+            if street.class != "pedestrian" || street.points.len() < 2 {
+                continue;
+            }
+            let points: Vec<Vec2> = street
+                .points
+                .iter()
+                .filter(|point| point[0].is_finite() && point[1].is_finite())
+                .map(|point| Vec2::new(point[0], point[1]))
+                .collect();
+            if points.len() < 2 {
+                continue;
+            }
+            walkways.push(MinimapPath {
+                points: points.clone(),
+                width_m: street.width_m.max(1.0),
+            });
+            let name = street.name.trim();
+            if !name.is_empty() {
+                labels.push(MinimapLabel {
+                    zh: name.to_string(),
+                    en: verified_street_en(name),
+                    points,
+                    // The footway extract carries no deck height; an unknown
+                    // height must not hide the path from the tracker.
+                    y_m: f32::NAN,
+                    level: 0,
+                    width_m: street.width_m.max(1.0),
+                    priority: MinimapLabelPriority::Path,
+                    walk_only: true,
+                });
+            }
+        }
+    }
+    let (label_buckets, label_cell_m) = build_label_grid(&labels);
+
     MinimapData {
         revision: data.revision + 1,
-        roads: data
-            .roads
-            .iter()
-            .filter(|road| {
-                matches!(
-                    road.class,
-                    MinimapRoadClass::Highway | MinimapRoadClass::Arterial
-                )
-            })
-            .cloned()
-            .collect(),
+        // Every class: the centered map's width hierarchy is the point.
+        roads: data.roads.clone(),
         lanes: Vec::new(),
-        buildings: Vec::new(),
+        buildings: data.buildings.clone(),
         districts: zones,
         markers: data.markers.clone(),
-        // Water and the wall are static silhouette layers: they cost the same
-        // few hundred vertices at every zoom, so the overview keeps them.
-        water: data.water.clone(),
-        blocks: Vec::new(),
+        water,
+        walkways,
+        labels,
+        label_buckets,
+        label_cell_m,
+        blocks: data.blocks.clone(),
         wall: data.wall.clone(),
-        // Gates are navigation targets, not detail: the overview keeps every
-        // one and the renderer declutters them at draw time.
+        // Gates are navigation targets, not detail.
         gates: data.gates.clone(),
     }
 }
@@ -283,6 +413,8 @@ pub fn city_bounds() -> MinimapBounds {
 }
 
 /// Full-map projection for a HUD panel, honouring the panel aspect ratio.
+/// Retired 136 px fixed-view projection, kept for the geometry proof tests.
+#[allow(dead_code)]
 pub fn fixed_projection(panel: engine_render::UiRect) -> MinimapProjection {
     MinimapProjection::fit(panel, city_bounds())
 }
@@ -496,6 +628,7 @@ pub fn build_compiled_minimap(
         });
     }
     let mut roads = Vec::with_capacity(map.lanes.len());
+    let mut labels = Vec::new();
     for lane in &map.lanes {
         if lane.lane_kind == LaneKindTag::Junction {
             continue;
@@ -519,11 +652,40 @@ pub fn build_compiled_minimap(
         }
         index.lane_ids.push(format!("road:{}", lane.id));
         roads.push(MinimapRoad {
-            points,
+            points: points.clone(),
             class: road_class(lane.class),
             width_m: (lane.width_m * 2.0).max(road_class(lane.class).default_width_m() * 0.4),
         });
+        // One named run per lane. Repeated names across a street are separate
+        // candidates; the HUD keeps only separated spans, and the tracker
+        // matches whichever run is closest.
+        let name = lane.street_name.trim();
+        if !name.is_empty() {
+            let y_m = lane
+                .control_points
+                .iter()
+                .map(|point| point[1])
+                .sum::<f32>()
+                / lane.control_points.len().max(1) as f32;
+            labels.push(MinimapLabel {
+                zh: name.to_string(),
+                en: verified_street_en(name),
+                points,
+                y_m,
+                level: if lane.bridge {
+                    1
+                } else if lane.tunnel {
+                    -1
+                } else {
+                    0
+                },
+                width_m: lane.width_m.max(2.0),
+                priority: label_priority(lane.class),
+                walk_only: false,
+            });
+        }
     }
+    let (label_buckets, label_cell_m) = build_label_grid(&labels);
     // Compiled through-routes: their multi-point polylines keep the bend the
     // two-endpoint lane document cannot express.
     for route in compiled_routes() {
@@ -586,9 +748,45 @@ pub fn build_compiled_minimap(
                 kind: marker.kind,
             })
             .collect(),
+        labels,
+        label_buckets,
+        label_cell_m,
         ..MinimapData::default()
     };
     Ok((data, index))
+}
+
+/// Builds the 128 m label grid once. A label is filed in every cell its
+/// bounding box touches, so a road crossing a chunk seam is still found from
+/// either side.
+fn build_label_grid(labels: &[MinimapLabel]) -> (Vec<MinimapLabelBucket>, f32) {
+    let cell = LABEL_GRID_M.max(1.0);
+    let mut buckets: Vec<MinimapLabelBucket> = Vec::new();
+    for (index, label) in labels.iter().enumerate() {
+        let Some(bounds) = MinimapBounds::from_points(&label.points) else {
+            continue;
+        };
+        let cx0 = (bounds.min.x / cell).floor() as i16;
+        let cz0 = (bounds.min.y / cell).floor() as i16;
+        let cx1 = (bounds.max.x / cell).floor() as i16;
+        let cz1 = (bounds.max.y / cell).floor() as i16;
+        for cz in cz0..=cz1 {
+            for cx in cx0..=cx1 {
+                match buckets
+                    .iter_mut()
+                    .find(|bucket| bucket.cx == cx && bucket.cz == cz)
+                {
+                    Some(bucket) => bucket.labels.push(index as u32),
+                    None => buckets.push(MinimapLabelBucket {
+                        cx,
+                        cz,
+                        labels: vec![index as u32],
+                    }),
+                }
+            }
+        }
+    }
+    (buckets, cell)
 }
 
 #[cfg(test)]
@@ -771,6 +969,10 @@ mod tests {
         assert_eq!(out.len(), 1905, "follow vertex count changed");
         assert_eq!(vertex_hash(&out), 0x2419_0b95_3da2_1eda);
 
+        // The small fixed view is retired by v0.2.12 (`M` opens the centered
+        // overlay instead). Its document is now the full street hierarchy, so
+        // the old 354-vertex hash no longer applies; the follow radar above is
+        // the golden that must not move.
         out.clear();
         let stats = renderer.draw(
             &overview,
@@ -781,9 +983,8 @@ mod tests {
             panel,
             &mut out,
         );
-        assert_eq!(stats.budget, MINIMAP_VERTEX_BUDGET);
-        assert_eq!(out.len(), 354, "fixed vertex count changed");
-        assert_eq!(vertex_hash(&out), 0x00d1_41b1_a832_42f1);
+        assert!(!stats.budget_hit, "the overview must not clip");
+        assert!(out.len() > 354, "the centered document kept its hierarchy");
     }
 
     #[test]
@@ -850,13 +1051,21 @@ mod tests {
     }
 
     #[test]
-    fn overview_keeps_major_roads_and_drops_the_detail_layers() {
+    fn centered_overview_keeps_the_street_hierarchy_and_merges_districts() {
         let map = city_metamap();
         let data = build_minimap_data(map, &[], &city_district_polygons(map), &[]);
         let overview = build_minimap_overview(&data);
         assert!(!data.roads.is_empty());
-        assert!(overview.roads.len() < data.roads.len());
-        assert!(overview.buildings.is_empty());
+        // The centered map is a real street map, not a district list: every
+        // class survives, including side streets and alleys.
+        assert_eq!(overview.roads.len(), data.roads.len());
+        assert!(
+            overview
+                .roads
+                .iter()
+                .any(|road| road.class == MinimapRoadClass::SideStreet)
+        );
+        assert_eq!(overview.buildings.len(), data.buildings.len());
         assert_eq!(
             overview.districts.len(),
             data.districts
@@ -869,13 +1078,6 @@ mod tests {
             overview.districts.len() <= 5,
             "districts were not merged: {}",
             overview.districts.len()
-        );
-        assert!(
-            overview.roads.iter().all(|road| matches!(
-                road.class,
-                MinimapRoadClass::Highway | MinimapRoadClass::Arterial
-            )),
-            "overview kept a side street"
         );
     }
 
@@ -1022,6 +1224,330 @@ mod tests {
             compiled_surface_at(*bend, 12.0),
             Some(surface),
             "surface naming is deterministic"
+        );
+    }
+
+    /// Minimal adapter over the v0.2.12 contract fixture. Test-only: the fixture
+    /// is synthetic and never shipped as map content.
+    fn fixture_minimap() -> MinimapData {
+        use crate::city_chunks::cq_street_contract::{Access, NamePriority, StreetDocument};
+
+        let document = StreetDocument::fixture().expect("fixture validates");
+        let mut roads = Vec::new();
+        let mut walkways = Vec::new();
+        for section in &document.sections {
+            let points: Vec<Vec2> = section
+                .xyz_m
+                .iter()
+                .map(|point| Vec2::new(point[0], point[2]))
+                .collect();
+            if points.len() < 2 {
+                continue;
+            }
+            roads.push(MinimapRoad {
+                points: points.clone(),
+                class: if section.layer > 0 {
+                    MinimapRoadClass::Flyover
+                } else if section.access == vec![Access::Walk] {
+                    MinimapRoadClass::SideStreet
+                } else {
+                    MinimapRoadClass::UrbanMain
+                },
+                width_m: section.width_m.unwrap_or(6.0),
+            });
+            if section.access == vec![Access::Walk] {
+                walkways.push(MinimapPath {
+                    points,
+                    width_m: section.width_m.unwrap_or(4.0),
+                });
+            }
+        }
+        let mut labels = Vec::new();
+        for run in &document.name_runs {
+            let Some(name) = document.name(&run.name_id) else {
+                continue;
+            };
+            let mut points = Vec::new();
+            let mut y: f32 = 0.0;
+            let mut samples: f32 = 0.0;
+            let mut width = 6.0;
+            let mut walk_only = true;
+            for id in &run.section_ids {
+                let Some(section) = document.section(id) else {
+                    continue;
+                };
+                for point in &section.xyz_m {
+                    points.push(Vec2::new(point[0], point[2]));
+                    y += point[1];
+                    samples += 1.0;
+                }
+                width = section.width_m.unwrap_or(width);
+                walk_only &= section.access == vec![Access::Walk];
+            }
+            if points.len() < 2 {
+                continue;
+            }
+            labels.push(MinimapLabel {
+                zh: name.zh.clone(),
+                en: name.en.clone().or_else(|| verified_street_en(&name.zh)),
+                points,
+                y_m: y / samples.max(1.0),
+                level: run.levels.first().copied().unwrap_or(0) as i16,
+                width_m: width,
+                priority: match run.priority {
+                    NamePriority::Arterial => MinimapLabelPriority::Arterial,
+                    NamePriority::Collector => MinimapLabelPriority::Collector,
+                    NamePriority::Local => MinimapLabelPriority::Local,
+                },
+                walk_only,
+            });
+        }
+        let (label_buckets, label_cell_m) = build_label_grid(&labels);
+        MinimapData {
+            revision: 1,
+            roads,
+            walkways,
+            labels,
+            label_buckets,
+            label_cell_m,
+            ..MinimapData::default()
+        }
+    }
+
+    fn label_named<'a>(data: &'a MinimapData, zh: &str) -> &'a MinimapLabel {
+        data.labels
+            .iter()
+            .find(|label| label.zh == zh)
+            .unwrap_or_else(|| panic!("fixture has {zh}"))
+    }
+
+    #[test]
+    fn verified_names_cover_the_required_streets_and_never_invent() {
+        for (zh, en) in [
+            ("民族路", "Minzu Rd"),
+            ("中华路", "Zhonghua Rd"),
+            ("邹容路", "Zourong Rd"),
+        ] {
+            assert_eq!(verified_street_en(zh).as_deref(), Some(en));
+        }
+        // A local name with no verified romanisation falls back to itself.
+        assert_eq!(verified_street_en("戴家巷"), None);
+        let fixture = fixture_minimap();
+        let ronan = label_named(&fixture, "罗南步行街");
+        assert_eq!(ronan.text(engine_render::minimap::MinimapTextScript::Latin), "Ronan's Walk");
+        // A local name without a verified Latin spelling is shown as-is.
+        let local = MinimapLabel {
+            zh: "戴家巷".into(),
+            en: verified_street_en("戴家巷"),
+            points: vec![Vec2::ZERO, Vec2::X],
+            y_m: 0.0,
+            level: 0,
+            width_m: 3.0,
+            priority: MinimapLabelPriority::Local,
+            walk_only: false,
+        };
+        assert_eq!(
+            local.text(engine_render::minimap::MinimapTextScript::Latin),
+            "戴家巷"
+        );
+        let unnamed = fixture.labels.iter().find(|label| label.zh.is_empty());
+        assert!(unnamed.is_none(), "unnamed sections never become labels");
+        for label in &fixture.labels {
+            assert!(!label.zh.is_empty());
+            if let Some(en) = &label.en {
+                assert!(!en.is_empty());
+            }
+        }
+    }
+
+    #[test]
+    fn label_grid_limits_the_search_to_current_and_neighbour_chunks() {
+        let mut data = fixture_minimap();
+        // A far-away label in another cell must not be returned near the origin.
+        data.labels.push(MinimapLabel {
+            zh: "远方路".into(),
+            en: None,
+            points: vec![Vec2::new(5_000.0, 5_000.0), Vec2::new(5_100.0, 5_000.0)],
+            y_m: 0.0,
+            level: 0,
+            width_m: 8.0,
+            priority: MinimapLabelPriority::Local,
+            walk_only: false,
+        });
+        let far = data.labels.len() - 1;
+        let (buckets, cell) = build_label_grid(&data.labels);
+        data.label_buckets = buckets;
+        data.label_cell_m = cell;
+        let near = data.label_indices_near(Vec2::new(500.0, 660.0));
+        assert!(!near.is_empty());
+        assert!(!near.contains(&far), "a label five cells away was scanned");
+        assert!(near.len() < data.labels.len());
+        // Every returned label is actually in the 3x3 neighbourhood, and the
+        // far label's bucket lies outside it.
+        let cx = (500.0f32 / cell).floor() as i16;
+        let cz = (660.0f32 / cell).floor() as i16;
+        assert!(data.label_buckets.iter().any(|bucket| {
+            (bucket.cx - cx).abs() > 1 || (bucket.cz - cz).abs() > 1
+        }));
+    }
+
+    #[test]
+    fn current_street_follows_a_gps_trace_through_a_named_intersection() {
+        use engine_render::minimap::MinimapStreetTracker;
+
+        let data = fixture_minimap();
+        let mut tracker = MinimapStreetTracker::default();
+        let mut now = 0.0f32;
+        let mut tick = |tracker: &mut MinimapStreetTracker, pos: Vec2, yaw: f32| {
+            now += 1.0 / 60.0;
+            tracker.update(&data, pos, yaw, now)
+        };
+        // Approach on Zhonghua from the south, heading north.
+        let north = -std::f32::consts::FRAC_PI_2;
+        assert_eq!(
+            tick(&mut tracker, Vec2::new(500.0, 620.0), north),
+            Some(data.labels.iter().position(|label| label.zh == "中华路").unwrap())
+        );
+        // Enter the junction and turn east onto Minquan: the previous name is
+        // retained until the challenger wins by the distance margin and the hold.
+        let east = 0.0;
+        let zhonghua = data.labels.iter().position(|label| label.zh == "中华路").unwrap();
+        let minquan = data.labels.iter().position(|label| label.zh == "民权路").unwrap();
+        assert_eq!(tick(&mut tracker, Vec2::new(500.0, 660.0), east), Some(zhonghua));
+        assert_eq!(tick(&mut tracker, Vec2::new(495.0, 660.0), east), Some(zhonghua));
+        let mut switched_at = None;
+        for step in 0..40 {
+            let _ = tick(&mut tracker, Vec2::new(495.0 - step as f32, 660.0), east);
+            if tracker.current() == Some(minquan) {
+                switched_at = Some(now);
+                break;
+            }
+        }
+        let switched_at = switched_at.expect("Minquan eventually wins");
+        assert!(switched_at >= 0.4, "switched before the hold window: {switched_at}");
+        assert_eq!(tracker.current(), Some(minquan));
+    }
+
+    #[test]
+    fn stale_names_clear_in_an_unnamed_alley_and_plaza_keeps_its_name() {
+        use engine_render::minimap::MinimapStreetTracker;
+
+        let data = fixture_minimap();
+        let mut tracker = MinimapStreetTracker::default();
+        let mut now = 0.0f32;
+        let mut tick = |tracker: &mut MinimapStreetTracker, pos: Vec2| {
+            now += 1.0 / 60.0;
+            tracker.update(&data, pos, 0.0, now)
+        };
+        let minzu = data.labels.iter().position(|label| label.zh == "民族路").unwrap();
+        assert_eq!(tick(&mut tracker, Vec2::new(340.0, 316.0)), Some(minzu));
+        // Unnamed alley: no candidate, but the name survives the hold window.
+        assert_eq!(tick(&mut tracker, Vec2::new(620.0, 720.0)), Some(minzu));
+        for _ in 0..30 {
+            let _ = tick(&mut tracker, Vec2::new(620.0, 720.0));
+        }
+        assert_eq!(
+            tracker.current(),
+            None,
+            "an unnamed alley must not keep the previous street name"
+        );
+        // A named pedestrian way is a valid current street.
+        let ronan = data.labels.iter().position(|label| label.zh == "罗南步行街").unwrap();
+        assert_eq!(tick(&mut tracker, Vec2::new(340.0, 700.0)), Some(ronan));
+    }
+
+    #[test]
+    fn gps_trace_across_intersection_alley_and_stacked_crossing_is_recorded() {
+        use engine_render::minimap::MinimapStreetTracker;
+
+        let data = fixture_minimap();
+        let mut tracker = MinimapStreetTracker::default();
+        let mut now = 0.0f32;
+        let mut lines = vec![
+            "# v0.2.12 map GPS trace (fixture, 60 Hz)".to_string(),
+            "# t_s\tx\tz\tyaw\tcurrent_street".to_string(),
+        ];
+        let mut record = |tracker: &mut MinimapStreetTracker, pos: Vec2, yaw: f32, tag: &str| {
+            now += 1.0 / 60.0;
+            let current = tracker.update(&data, pos, yaw, now);
+            let name = current
+                .and_then(|index| data.labels.get(index))
+                .map(|label| label.zh.clone())
+                .unwrap_or_else(|| "-".to_string());
+            lines.push(format!(
+                "{now:.3}\t{:.1}\t{:.1}\t{yaw:.2}\t{name}\t{tag}",
+                pos.x, pos.y
+            ));
+            current
+        };
+        // Named intersection: Zhonghua (north) meets Minquan (east).
+        record(&mut tracker, Vec2::new(500.0, 620.0), -1.57, "zhonghua approach");
+        for step in 0..12 {
+            record(
+                &mut tracker,
+                Vec2::new(500.0, 620.0 + step as f32 * 5.0),
+                -1.57,
+                "zhonghua",
+            );
+        }
+        for step in 0..30 {
+            record(
+                &mut tracker,
+                Vec2::new(495.0 - step as f32 * 1.5, 660.0),
+                0.0,
+                "minquan",
+            );
+        }
+        // Unnamed alley: the old name survives the hold, then clears.
+        for step in 0..30 {
+            record(
+                &mut tracker,
+                Vec2::new(600.0 + step as f32, 700.0 + step as f32),
+                0.0,
+                "unnamed alley",
+            );
+        }
+        // Stacked crossing: deck vs street at the same XZ.
+        tracker.reset();
+        tracker.player_height = Some(220.0);
+        record(&mut tracker, Vec2::new(420.0, 359.0), 0.0, "deck");
+        tracker.reset();
+        tracker.player_height = Some(211.5);
+        record(&mut tracker, Vec2::new(420.0, 359.0), 0.0, "under deck");
+        let output = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../captures/v0212-map");
+        std::fs::create_dir_all(&output).ok();
+        std::fs::write(output.join("gps-trace.tsv"), lines.join("\n"))
+            .expect("write gps trace");
+        assert!(lines.iter().any(|line| line.contains("中华路")));
+        assert!(lines.iter().any(|line| line.contains("民权路")));
+        assert!(lines.iter().any(|line| line.ends_with("unnamed alley")));
+        assert!(lines.iter().any(|line| line.contains("沧白路")));
+        assert!(lines.iter().any(|line| line.contains("民族路")));
+    }
+
+    #[test]
+    fn stacked_crossing_uses_height_and_heading_not_the_lower_deck() {
+        use engine_render::minimap::MinimapStreetTracker;
+
+        let data = fixture_minimap();
+        let minzu = data.labels.iter().position(|label| label.zh == "民族路").unwrap();
+        let cangbai = data.labels.iter().position(|label| label.zh == "沧白路").unwrap();
+        // The fixture's deck crosses Minzu at XZ ~ (420, 360).
+        let crossing = Vec2::new(420.0, 359.0);
+        let mut tracker = MinimapStreetTracker::default();
+        tracker.player_height = Some(220.0);
+        assert_eq!(
+            tracker.update(&data, crossing, 0.0, 0.0),
+            Some(cangbai),
+            "on the deck the overpass wins"
+        );
+        let mut lower = MinimapStreetTracker::default();
+        lower.player_height = Some(211.5);
+        assert_eq!(
+            lower.update(&data, crossing, 0.0, 0.0),
+            Some(minzu),
+            "under the deck the street wins"
         );
     }
 }
