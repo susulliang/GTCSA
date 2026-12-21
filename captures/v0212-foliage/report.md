@@ -1,8 +1,9 @@
 # v0.2.12 Wave 1 — owner L (landscape): paper-leaf crowns on the 解放碑 square
 
 Branch: `v0212/foliage`, based on `origin/v0212/base` (`2221b5e`).
-Commits: `0344b69` (leaf pass) + `a64e005` (far-tier density); no version bump,
-no push. Worktree stays on the branch (not detached).
+Commits: `0344b69` (leaf pass), `a64e005` (far-tier density), `befb540` (CPU
+evidence + this report). No version bump, no push. Worktree stays on the branch
+(not detached).
 
 ## 1. What replaced what
 
