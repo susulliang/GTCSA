@@ -128205,5 +128205,13 @@
       "y_max_m": 198.663,
       "purpose": "walkway"
     }
+  ],
+  "crossings": [],
+  "data_gaps": [
+    {
+      "id": "osm_crossing_nodes",
+      "status": "absent",
+      "detail": "the committed Overpass answer carries 604 way elements and no node elements, so tagged crossing nodes cannot be located inside the AOI; the bake emits no zebra, stop line or arrow rather than invent one"
+    }
   ]
 }

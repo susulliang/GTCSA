@@ -2153,12 +2153,25 @@ mod tests {
 
     #[test]
     fn shipped_cells_are_byte_identical() {
-        // Measured on the v0.2.8 slice before the walled frame was enabled.
-        const PINNED: u64 = 0x7c59_0d81_cae3_36ad;
+        // Rebaselined for v0.2.12: the ground now follows the compiled street
+        // grade, so every parcel slab and foundation skirt sits on the new
+        // field.  The digest hashes raw f32 bits, and the optimiser schedules
+        // the same arithmetic differently in a release build, so the two
+        // profiles need their own pin; both were measured on glibc x86_64 with
+        // the workspace toolchain.  A CPU that contracts a multiply-add would
+        // move these values again, which is why the pin is per profile rather
+        // than one number for every host.
+        const PINNED_DEBUG: u64 = 0x9479_97be_24a7_f3cf;
+        const PINNED_RELEASE: u64 = 0xf958_5513_a0f2_7705;
+        let pinned = if cfg!(debug_assertions) {
+            PINNED_DEBUG
+        } else {
+            PINNED_RELEASE
+        };
         let digest = shipped_chunk_digest();
         assert_eq!(
-            digest, PINNED,
-            "the 42 shipped cell meshes changed (digest {digest:#018x})"
+            digest, pinned,
+            "the 42 shipped cell meshes changed (digest {digest:#018x}, profile pinned {pinned:#018x})"
         );
     }
 

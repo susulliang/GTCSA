@@ -88,6 +88,19 @@ pub const SEAM_TOLERANCE_M: f32 = 0.02;
 /// Repair patch lift over the deck (metres).
 pub const PATCH_LIFT_M: f32 = 0.004;
 
+/// Depth of an elevated deck's beam: deck surface down to the soffit (metres).
+pub const DECK_STRUCTURE_DEPTH_M: f32 = 1.25;
+/// Parapet height above the deck edge (metres).
+pub const DECK_PARAPET_HEIGHT_M: f32 = 1.10;
+/// Parapet thickness behind the deck edge (metres).
+pub const DECK_PARAPET_THICKNESS_M: f32 = 0.25;
+/// Spacing of the piers that carry an elevated deck (metres).
+pub const DECK_PIER_SPACING_M: f32 = 18.0;
+/// Square pier width (metres).
+pub const DECK_PIER_WIDTH_M: f32 = 0.9;
+/// How far a pier foot is embedded into the ground (metres).
+pub const DECK_PIER_EMBED_M: f32 = 0.60;
+
 /// Asphalt is a material, not a flat polygon.
 ///
 /// `tile_m` is the physical repeat of the albedo/normal pack, chosen so the
@@ -596,6 +609,8 @@ pub enum SurfaceClass {
     Curb,
     Patch,
     JunctionCap,
+    /// Fascia, soffit, parapet and pier faces of an elevated deck.
+    Structure,
 }
 
 impl SurfaceClass {
@@ -603,7 +618,7 @@ impl SurfaceClass {
         match self {
             SurfaceClass::Asphalt | SurfaceClass::Gutter | SurfaceClass::Patch => ASPHALT.tile_m,
             SurfaceClass::Pavement | SurfaceClass::JunctionCap => PAVEMENT_TILE_M,
-            SurfaceClass::Curb => CURB_TILE_M,
+            SurfaceClass::Curb | SurfaceClass::Structure => CURB_TILE_M,
         }
     }
 }
@@ -646,6 +661,27 @@ pub fn carriageway_width(section: &Section) -> f32 {
                 (f32::from(lanes) * LANE_NOMINAL_M).clamp(3.5, 30.0)
             }
         }
+    }
+}
+
+/// Lateral half-width of the built corridor: the pavement outer edge.
+///
+/// This is the line the ground must meet, the line the deck fascia hangs from
+/// and the line a pedestrian steps off; one function keeps all three equal.
+pub fn corridor_half_m(section: &Section, tuning: &RoadTuning) -> f32 {
+    let width = carriageway_width(section);
+    if !section.access.contains(&Access::Drive) {
+        return (width * 0.5).max(0.6);
+    }
+    width * 0.5 + CURB_WIDTH_M + tuning.walk_width_m.max(0.6)
+}
+
+/// Height of the pavement outer edge above the section's centreline `y`.
+pub fn pavement_edge_rise_m(section: &Section) -> f32 {
+    if section.access.contains(&Access::Drive) {
+        -GUTTER_DROP_M + CURB_RISE_M - WALK_FALL_M
+    } else {
+        0.0
     }
 }
 
@@ -1970,6 +2006,7 @@ impl SupportMesh {
                     | SurfaceClass::Gutter
                     | SurfaceClass::Pavement
                     | SurfaceClass::JunctionCap
+                    | SurfaceClass::Structure
             ) {
                 continue;
             }
@@ -2332,6 +2369,18 @@ pub struct RoadStats {
     /// Deviation the rejected coarse candidate would have introduced.
     pub support_candidate_deviation_m: f32,
     pub support_candidate_uncovered: usize,
+    /// Elevated sections that received fascia, soffit, parapet and piers.
+    pub deck_sections: usize,
+    /// Deck spans covered by the structure.
+    pub deck_spans: usize,
+    /// Deck spans with a pier within half a pier spacing.
+    pub deck_spans_supported: usize,
+    /// Piers built to the ground under the decks.
+    pub deck_piers: usize,
+    /// At-grade road edge walls that close a drop to the field.
+    pub deck_retaining_walls: usize,
+    /// Triangles of fascia/soffit/parapet/pier geometry.
+    pub deck_structure_tris: usize,
     pub max_step_m: f32,
     pub max_chord_error_m: f32,
     pub bevels: usize,
@@ -2350,6 +2399,8 @@ pub struct RoadNetwork {
     pub curb: CpuMesh,
     pub patches: CpuMesh,
     pub caps: CpuMesh,
+    /// Fascia, soffit, parapet and pier geometry of every elevated deck.
+    pub structure: CpuMesh,
     pub support: SupportMesh,
     pub lanes: Vec<DirectedLane>,
     pub lane_links: Vec<LaneLink>,
@@ -2366,6 +2417,8 @@ pub enum RoadMaterial {
     AsphaltPatch,
     Pavement,
     Curb,
+    /// Deck structure: the same stone family as the kerb.
+    Structure,
 }
 
 /// One draw submission of the road bundle.
@@ -2390,6 +2443,11 @@ impl RoadNetwork {
             ),
             ("cq_roads_pavement", &self.pavement, RoadMaterial::Pavement),
             ("cq_roads_curb", &self.curb, RoadMaterial::Curb),
+            (
+                "cq_roads_structure",
+                &self.structure,
+                RoadMaterial::Structure,
+            ),
         ] {
             if !mesh.indices.is_empty() {
                 out.push(RoadDraw {
@@ -2403,10 +2461,482 @@ impl RoadNetwork {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Elevated deck structure
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Debug, Default)]
+struct DeckStructureStats {
+    sections: usize,
+    spans: usize,
+    spans_supported: usize,
+    piers: usize,
+    /// Ground-road edge walls that close a drop from the pavement to the field.
+    retaining_walls: usize,
+    tris: usize,
+}
+
+/// Appends one structure quad to the render mesh and the support pieces.
+fn push_structure_quad(
+    mesh: &mut MeshBuilder,
+    pieces: &mut Vec<SurfacePiece>,
+    corners: [Vec3; 4],
+    hint: Vec3,
+    span: usize,
+) {
+    let verts: Vec<SurfaceVertex> = corners
+        .iter()
+        .map(|point| {
+            SurfaceVertex::new(
+                *point,
+                hint,
+                Vec2::new(
+                    (point.x + point.z) / CURB_TILE_M,
+                    point.y / CURB_TILE_M,
+                ),
+            )
+        })
+        .collect();
+    mesh.push(&verts, Some(hint));
+    pieces.push(SurfacePiece {
+        verts,
+        class: SurfaceClass::Structure,
+        span,
+        hint: Some(hint),
+    });
+}
+
+/// A box from `base` down to `ground`, used for the piers.
+fn push_structure_box(
+    mesh: &mut MeshBuilder,
+    pieces: &mut Vec<SurfacePiece>,
+    centre: Vec3,
+    along: Vec3,
+    across: Vec3,
+    half_along: f32,
+    half_across: f32,
+    top: f32,
+    bottom: f32,
+    span: usize,
+) {
+    let corner = |sa: f32, sc: f32, y: f32| {
+        Vec3::new(
+            centre.x + along.x * sa * half_along + across.x * sc * half_across,
+            y,
+            centre.z + along.z * sa * half_along + across.z * sc * half_across,
+        )
+    };
+    let quad = |a: Vec3, b: Vec3, c: Vec3, d: Vec3, normal: Vec3, span: usize, mesh: &mut MeshBuilder, pieces: &mut Vec<SurfacePiece>| {
+        push_structure_quad(mesh, pieces, [a, b, c, d], normal, span);
+    };
+    // Four faces; the top is under the soffit and the bottom is in the ground.
+    quad(
+        corner(-1.0, -1.0, top),
+        corner(1.0, -1.0, top),
+        corner(1.0, -1.0, bottom),
+        corner(-1.0, -1.0, bottom),
+        -across,
+        span,
+        mesh,
+        pieces,
+    );
+    quad(
+        corner(1.0, 1.0, top),
+        corner(-1.0, 1.0, top),
+        corner(-1.0, 1.0, bottom),
+        corner(1.0, 1.0, bottom),
+        across,
+        span,
+        mesh,
+        pieces,
+    );
+    quad(
+        corner(1.0, -1.0, top),
+        corner(1.0, 1.0, top),
+        corner(1.0, 1.0, bottom),
+        corner(1.0, -1.0, bottom),
+        along,
+        span,
+        mesh,
+        pieces,
+    );
+    quad(
+        corner(-1.0, 1.0, top),
+        corner(-1.0, -1.0, top),
+        corner(-1.0, -1.0, bottom),
+        corner(-1.0, 1.0, bottom),
+        -along,
+        span,
+        mesh,
+        pieces,
+    );
+    quad(
+        corner(-1.0, -1.0, bottom),
+        corner(1.0, -1.0, bottom),
+        corner(1.0, 1.0, bottom),
+        corner(-1.0, 1.0, bottom),
+        Vec3::NEG_Y,
+        span,
+        mesh,
+        pieces,
+    );
+}
+
+/// How far above the ground a section has to sit before it counts as a deck (m).
+pub const DECK_MIN_CLEARANCE_M: f32 = 1.5;
+/// Minimum drop from a pavement edge to the field before a retaining wall (m).
+pub const RETAINING_MIN_DROP_M: f32 = 0.35;
+
+/// Fascia beam, underside soffit, parapet and piers for every elevated deck.
+///
+/// A deck is any section whose deck sits more than [`DECK_MIN_CLEARANCE_M`]
+/// above the ground the field reads under it; the OSM `layer` sign is not a
+/// reliable "above" (the stacked 沧白路 crossing carries its upper deck as
+/// layer `-4`), which is why the test is geometric.  The beam closes the deck
+/// edge down to the soffit, the parapet closes the outer edge up, and a pier
+/// every [`DECK_PIER_SPACING_M`] reaches the ground under the span so no deck
+/// vertex floats.
+fn build_deck_structure(
+    document: &StreetDocument,
+    render: &[SectionAssembly],
+    tuning: &RoadTuning,
+    ground: &dyn Fn(f32, f32) -> f32,
+) -> (MeshBuilder, Vec<SurfacePiece>, DeckStructureStats) {
+    let mut mesh = MeshBuilder::new();
+    let mut pieces: Vec<SurfacePiece> = Vec::new();
+    let mut stats = DeckStructureStats::default();
+    for assembly in render {
+        let surfaces = &assembly.surfaces;
+        let Some(section) = document.section(&surfaces.id) else {
+            continue;
+        };
+        let stations = &surfaces.plan.stations;
+        if stations.len() < 2 {
+            continue;
+        }
+        let half = corridor_half_m(section, tuning);
+        let rise = pavement_edge_rise_m(section);
+        let start = *stations.first().expect("checked above");
+        let end = *stations.last().expect("checked above");
+        let Ok(midpoint) = section.sample((start + end) * 0.5) else {
+            continue;
+        };
+        if midpoint.xyz[1] + rise <= ground(midpoint.xyz[0], midpoint.xyz[2]) + DECK_MIN_CLEARANCE_M
+        {
+            continue;
+        }
+        // Pier stations: the two ends plus every spacing, so the first and last
+        // span are carried even when a short deck fits no full interval.
+        let mut pier_stations: Vec<f32> = Vec::new();
+        let count = ((end - start) / DECK_PIER_SPACING_M).floor().max(0.0) as usize;
+        for index in 0..=count {
+            pier_stations.push(start + index as f32 * DECK_PIER_SPACING_M);
+        }
+        if end - *pier_stations.last().expect("at least the start") > DECK_PIER_SPACING_M * 0.5 {
+            pier_stations.push(end);
+        }
+        stats.sections += 1;
+        stats.piers += pier_stations.len() * 2;
+
+        for span in 0..stations.len() - 1 {
+            let (s0, s1) = (stations[span], stations[span + 1]);
+            let (Ok(a), Ok(b)) = (section.sample(s0), section.sample(s1)) else {
+                continue;
+            };
+            let (pa, pb) = (Vec3::from_array(a.xyz), Vec3::from_array(b.xyz));
+            let (na, nb) = (Vec3::from_array(a.side), Vec3::from_array(b.side));
+            let deck_a = pa.y + rise;
+            let deck_b = pb.y + rise;
+            let soffit_a = deck_a - DECK_STRUCTURE_DEPTH_M;
+            let soffit_b = deck_b - DECK_STRUCTURE_DEPTH_M;
+            let at = |point: Vec3, normal: Vec3, lateral: f32, y: f32| {
+                Vec3::new(
+                    point.x + normal.x * lateral,
+                    y,
+                    point.z + normal.z * lateral,
+                )
+            };
+            let left_a = at(pa, na, half, 0.0);
+            let left_b = at(pb, nb, half, 0.0);
+            let right_a = at(pa, na, -half, 0.0);
+            let right_b = at(pb, nb, -half, 0.0);
+            let lift = |point: Vec3, y: f32| Vec3::new(point.x, y, point.z);
+            let left_out = Vec3::new(na.x, 0.0, na.z).normalize_or_zero();
+            let right_out = -left_out;
+            let parapet = DECK_PARAPET_HEIGHT_M;
+            let thick = DECK_PARAPET_THICKNESS_M;
+
+            // Underside soffit.
+            push_structure_quad(
+                &mut mesh,
+                &mut pieces,
+                [
+                    lift(left_a, soffit_a),
+                    lift(left_b, soffit_b),
+                    lift(right_b, soffit_b),
+                    lift(right_a, soffit_a),
+                ],
+                Vec3::NEG_Y,
+                span,
+            );
+            // Fascia beam down each edge.
+            push_structure_quad(
+                &mut mesh,
+                &mut pieces,
+                [
+                    lift(left_a, deck_a),
+                    lift(left_b, deck_b),
+                    lift(left_b, soffit_b),
+                    lift(left_a, soffit_a),
+                ],
+                left_out,
+                span,
+            );
+            push_structure_quad(
+                &mut mesh,
+                &mut pieces,
+                [
+                    lift(right_a, deck_a),
+                    lift(right_b, deck_b),
+                    lift(right_b, soffit_b),
+                    lift(right_a, soffit_a),
+                ],
+                right_out,
+                span,
+            );
+            // Parapet: outer face, inner face and cap, both sides.
+            for (base_a, base_b, outward, inward) in [
+                (left_a, left_b, left_out, -left_out),
+                (right_a, right_b, right_out, -right_out),
+            ] {
+                let outer_a = base_a;
+                let outer_b = base_b;
+                let inner_a = lift(
+                    Vec3::new(base_a.x - outward.x * thick, 0.0, base_a.z - outward.z * thick),
+                    0.0,
+                );
+                let inner_b = lift(
+                    Vec3::new(base_b.x - outward.x * thick, 0.0, base_b.z - outward.z * thick),
+                    0.0,
+                );
+                let peak_a = deck_a + parapet;
+                let peak_b = deck_b + parapet;
+                push_structure_quad(
+                    &mut mesh,
+                    &mut pieces,
+                    [
+                        lift(outer_a, deck_a),
+                        lift(outer_b, deck_b),
+                        lift(outer_b, peak_b),
+                        lift(outer_a, peak_a),
+                    ],
+                    outward,
+                    span,
+                );
+                push_structure_quad(
+                    &mut mesh,
+                    &mut pieces,
+                    [
+                        lift(inner_a, peak_a),
+                        lift(inner_b, peak_b),
+                        lift(inner_b, deck_b),
+                        lift(inner_a, deck_a),
+                    ],
+                    inward,
+                    span,
+                );
+                push_structure_quad(
+                    &mut mesh,
+                    &mut pieces,
+                    [
+                        lift(outer_a, peak_a),
+                        lift(outer_b, peak_b),
+                        lift(inner_b, peak_b),
+                        lift(inner_a, peak_a),
+                    ],
+                    Vec3::Y,
+                    span,
+                );
+            }
+            stats.spans += 1;
+            if pier_stations
+                .iter()
+                .any(|pier| (pier - s0).abs() <= DECK_PIER_SPACING_M * 0.5)
+            {
+                stats.spans_supported += 1;
+            }
+        }
+
+        // End caps close the beam at both portals.
+        for station in [start, end] {
+            let Ok(sample) = section.sample(station) else {
+                continue;
+            };
+            let point = Vec3::from_array(sample.xyz);
+            let normal = Vec3::from_array(sample.side);
+            let deck = point.y + rise;
+            let left = Vec3::new(point.x + normal.x * half, deck - DECK_STRUCTURE_DEPTH_M, point.z + normal.z * half);
+            let right = Vec3::new(point.x - normal.x * half, deck - DECK_STRUCTURE_DEPTH_M, point.z - normal.z * half);
+            let toward = if (station - start).abs() < 0.01 {
+                -Vec3::new(sample.tangent[0], 0.0, sample.tangent[2]).normalize_or_zero()
+            } else {
+                Vec3::new(sample.tangent[0], 0.0, sample.tangent[2]).normalize_or_zero()
+            };
+            push_structure_quad(
+                &mut mesh,
+                &mut pieces,
+                [
+                    Vec3::new(left.x, deck, left.z),
+                    Vec3::new(right.x, deck, right.z),
+                    right,
+                    left,
+                ],
+                toward,
+                0,
+            );
+        }
+
+        // Piers to the ground under the deck.
+        for station in &pier_stations {
+            let Ok(sample) = section.sample(*station) else {
+                continue;
+            };
+            let point = Vec3::from_array(sample.xyz);
+            let normal = Vec3::from_array(sample.side);
+            let along = Vec3::new(sample.tangent[0], 0.0, sample.tangent[2]).normalize_or_zero();
+            let deck = point.y + rise;
+            let top = deck - DECK_STRUCTURE_DEPTH_M;
+            for lateral in [half * 0.5, -half * 0.5] {
+                let centre = Vec3::new(
+                    point.x + normal.x * lateral,
+                    0.0,
+                    point.z + normal.z * lateral,
+                );
+                let foot = ground(centre.x, centre.z) - DECK_PIER_EMBED_M;
+                if top <= foot + 0.2 {
+                    continue;
+                }
+                push_structure_box(
+                    &mut mesh,
+                    &mut pieces,
+                    centre,
+                    along,
+                    Vec3::new(normal.x, 0.0, normal.z),
+                    DECK_PIER_WIDTH_M * 0.5,
+                    DECK_PIER_WIDTH_M * 0.5,
+                    top,
+                    foot,
+                    0,
+                );
+            }
+        }
+    }
+    stats.tris = mesh.triangles();
+    (mesh, pieces, stats)
+}
+
+/// Retaining walls under ground roads that sit on an embankment.
+///
+/// A ground-level section whose pavement edge stands more than
+/// [`RETAINING_MIN_DROP_M`] above the field just outside it would otherwise show
+/// its pavement ribbon with nothing beneath.  The wall runs from the edge down to
+/// the field, so every abutment of a road on the Chongqing banks is closed.
+fn build_ground_retaining(
+    document: &StreetDocument,
+    render: &[SectionAssembly],
+    tuning: &RoadTuning,
+    ground: &dyn Fn(f32, f32) -> f32,
+    mesh: &mut MeshBuilder,
+    pieces: &mut Vec<SurfacePiece>,
+    stats: &mut DeckStructureStats,
+) {
+    for assembly in render {
+        let surfaces = &assembly.surfaces;
+        let Some(section) = document.section(&surfaces.id) else {
+            continue;
+        };
+        let stations = &surfaces.plan.stations;
+        if stations.len() < 2 {
+            continue;
+        }
+        let half = corridor_half_m(section, tuning);
+        let rise = pavement_edge_rise_m(section);
+        let start = *stations.first().expect("checked above");
+        let end = *stations.last().expect("checked above");
+        let Ok(midpoint) = section.sample((start + end) * 0.5) else {
+            continue;
+        };
+        // Elevated decks get fascia and piers; only the at-grade roads need a
+        // retaining wall against the field.
+        if midpoint.xyz[1] + rise > ground(midpoint.xyz[0], midpoint.xyz[2]) + DECK_MIN_CLEARANCE_M
+        {
+            continue;
+        }
+        for span in 0..stations.len() - 1 {
+            let (Ok(a), Ok(b)) = (
+                section.sample(stations[span]),
+                section.sample(stations[span + 1]),
+            ) else {
+                continue;
+            };
+            let (pa, pb) = (Vec3::from_array(a.xyz), Vec3::from_array(b.xyz));
+            let (na, nb) = (Vec3::from_array(a.side), Vec3::from_array(b.side));
+            for lateral in [half, -half] {
+                let ea = Vec3::new(
+                    pa.x + na.x * lateral,
+                    pa.y + rise - 0.02,
+                    pa.z + na.z * lateral,
+                );
+                let eb = Vec3::new(
+                    pb.x + nb.x * lateral,
+                    pb.y + rise - 0.02,
+                    pb.z + nb.z * lateral,
+                );
+                let fa = ground(ea.x, ea.z) - DECK_PIER_EMBED_M;
+                let fb = ground(eb.x, eb.z) - DECK_PIER_EMBED_M;
+                if ea.y - fa < RETAINING_MIN_DROP_M && eb.y - fb < RETAINING_MIN_DROP_M {
+                    continue;
+                }
+                let outward = if lateral > 0.0 {
+                    Vec3::new(na.x, 0.0, na.z).normalize_or_zero()
+                } else {
+                    -Vec3::new(na.x, 0.0, na.z).normalize_or_zero()
+                };
+                push_structure_quad(
+                    mesh,
+                    pieces,
+                    [
+                        ea,
+                        eb,
+                        Vec3::new(eb.x, fb, eb.z),
+                        Vec3::new(ea.x, fa, ea.z),
+                    ],
+                    outward,
+                    span,
+                );
+                stats.retaining_walls += 1;
+            }
+        }
+    }
+}
+
 /// The whole R pipeline for one document.
 pub fn build_network(
     document: &StreetDocument,
     tuning: &RoadTuning,
+) -> Result<RoadNetwork, ContractError> {
+    build_network_with_ground(document, tuning, &|x, z| super::geography_cq::terrain_y(x, z))
+}
+
+/// Same as [`build_network`], with the ground under an elevated deck supplied by
+/// the caller.
+///
+/// Piers reach this ground so no deck floats; tests pass a fixed closure instead
+/// of the slice height field.
+pub fn build_network_with_ground(
+    document: &StreetDocument,
+    tuning: &RoadTuning,
+    ground: &dyn Fn(f32, f32) -> f32,
 ) -> Result<RoadNetwork, ContractError> {
     let trims = collect_trims(document);
     let plazas: Vec<&WorldEnvelope> = document
@@ -2506,6 +3036,21 @@ pub fn build_network(
         render_surface_pieces.push(piece.clone());
     }
 
+    // Elevated decks: fascia, soffit, parapet and piers to the ground.
+    let (mut structure_mesh, mut structure_pieces, mut deck_stats) =
+        build_deck_structure(document, &render, tuning, ground);
+    // At-grade roads on a bank: retaining walls down to the field.
+    build_ground_retaining(
+        document,
+        &render,
+        tuning,
+        ground,
+        &mut structure_mesh,
+        &mut structure_pieces,
+        &mut deck_stats,
+    );
+    deck_stats.tris = structure_mesh.triangles();
+
     // Support: the coarse grid is only accepted when it is verifiably close.
     let render_index = SurfaceIndex::from_pieces(&render_surface_pieces);
     let probes: Vec<[f32; 3]> = render_surface_pieces
@@ -2517,6 +3062,7 @@ pub fn build_network(
         coarse_pieces.extend(assembly.pieces.iter().cloned());
     }
     coarse_pieces.extend(cap_pieces.iter().cloned());
+    coarse_pieces.extend(structure_pieces.iter().cloned());
     let coarse_index = SurfaceIndex::from_pieces(&coarse_pieces);
     let (candidate_deviation, candidate_uncovered) = render_index.deviation(&coarse_index, &probes);
     let (support, support_exact, support_deviation) =
@@ -2528,7 +3074,9 @@ pub fn build_network(
             )
         } else {
             // The simplification is rejected: publish the exact surface instead.
-            (SupportMesh::from_pieces(&render_surface_pieces), true, 0.0)
+            let mut exact = render_surface_pieces.clone();
+            exact.extend(structure_pieces.iter().cloned());
+            (SupportMesh::from_pieces(&exact), true, 0.0)
         };
 
     // Lanes and legal junction movements.
@@ -2615,6 +3163,12 @@ pub fn build_network(
         lane_links: lane_links.len(),
         exclusions: exclusions.len(),
         chunk_pieces: ownership.len(),
+        deck_sections: deck_stats.sections,
+        deck_spans: deck_stats.spans,
+        deck_spans_supported: deck_stats.spans_supported,
+        deck_piers: deck_stats.piers,
+        deck_retaining_walls: deck_stats.retaining_walls,
+        deck_structure_tris: deck_stats.tris,
         ..RoadStats::default()
     };
     for assembly in &render {
@@ -2655,6 +3209,7 @@ pub fn build_network(
         curb: curb.mesh,
         patches: patches.mesh,
         caps: cap_mesh.mesh,
+        structure: structure_mesh.mesh,
         support,
         lanes,
         lane_links,
@@ -2680,6 +3235,7 @@ fn emit(
         SurfaceClass::Curb => curb,
         SurfaceClass::Patch => patches,
         SurfaceClass::JunctionCap => curb,
+        SurfaceClass::Structure => curb,
     };
     target.push(&piece.verts, piece.hint);
 }

@@ -443,6 +443,19 @@ def build(
     junctions = _build_junctions(sections)
     name_runs = _build_runs(sections, entries, highway_by_section)
     envelopes = _build_envelopes(sections)
+    crossings = _build_crossings(snapshot, sections, clipped_polygon["polygon_xz"])
+    data_gaps = _crossing_data_gaps(snapshot, crossings)
+    if crossings:
+        _diag(
+            diagnostics,
+            "crossing_nodes",
+            None,
+            f"{len(crossings)} tagged crossing nodes inside the AOI become zebra, stop lines "
+            "and arrows",
+        )
+    else:
+        for gap in data_gaps:
+            _diag(diagnostics, "crossing_data_gap", None, gap["detail"])
 
     document = {
         "schema": contract.SCHEMA_VERSION,
@@ -466,11 +479,17 @@ def build(
         "frontages": [],
         "name_runs": name_runs,
         "envelopes": envelopes,
+        "crossings": crossings,
+        "data_gaps": data_gaps,
     }
 
     counts = _counts(snapshot, candidates, sections, junctions, name_runs, names, envelopes, clipped_ways)
     counts["shared_traversable_nodes"] = len(shared_nodes)
     counts["stacked_crossing_pairs"] = _stacked_crossings(sections)
+    counts["node_elements"] = len(snapshot.nodes)
+    counts["crossing_nodes_in_snapshot"] = len(snapshot.crossing_nodes)
+    counts["crossings_in_aoi"] = len(crossings)
+    counts["crossing_data_gaps"] = len(data_gaps)
     coverage = _coverage(sections, profiles)
     return {
         "document": document,
@@ -480,6 +499,109 @@ def build(
         "coverage": coverage,
         "sections_by_way": sections_by_way,
     }
+
+
+def _build_crossings(snapshot, sections: list[dict], polygon: list) -> list[dict]:
+    """Tagged OSM crossing nodes inside the AOI, snapped onto their way.
+
+    The Overpass answer this release bakes from carries **ways only**, so this
+    returns an empty list today; the reader still exists because a later snapshot
+    with node elements is the only honest way to win a zebra.  Nothing here
+    infers a crossing from a junction or from a gap in lane paint.
+    """
+    if not snapshot.crossing_nodes:
+        return []
+    ways_by_node: dict[int, list] = {}
+    for way in snapshot.elements:
+        for node_id in way.nodes:
+            ways_by_node.setdefault(node_id, []).append(way)
+    crossings: list[dict] = []
+    for node in snapshot.crossing_nodes:
+        if not contract.ring_contains(polygon, (node.x, node.z)):
+            continue
+        best = None
+        for way in ways_by_node.get(node.id, []):
+            for section in sections:
+                if section["parent"] != f"w{way.id}":
+                    continue
+                xyz = section["xyz_m"]
+                station = section["station0_m"]
+                for index in range(len(xyz) - 1):
+                    a, b = xyz[index], xyz[index + 1]
+                    dx, dz = b[0] - a[0], b[2] - a[2]
+                    length_sq = dx * dx + dz * dz
+                    if length_sq <= 1e-9:
+                        continue
+                    t = max(
+                        0.0,
+                        min(1.0, ((node.x - a[0]) * dx + (node.z - a[2]) * dz) / length_sq),
+                    )
+                    px, pz = a[0] + dx * t, a[2] + dz * t
+                    distance = ((node.x - px) ** 2 + (node.z - pz) ** 2) ** 0.5
+                    segment = (b[0] - a[0]) ** 2 + (b[2] - a[2]) ** 2
+                    station_end = station + segment**0.5
+                    if best is None or distance < best[0]:
+                        best = (
+                            distance,
+                            section["id"],
+                            station + (station_end - station) * t,
+                            way.id,
+                        )
+                    station = station_end
+        if best is None or best[0] > 8.0:
+            continue
+        crossings.append(
+            {
+                "node_id": f"n{node.id}",
+                "x_m": node.x,
+                "z_m": node.z,
+                "section_id": best[1],
+                "station_m": best[2],
+                "kind": node.crossing_kind,
+                "way_id": f"w{best[3]}",
+            }
+        )
+    crossings.sort(key=lambda crossing: (crossing["section_id"], crossing["station_m"]))
+    return crossings
+
+
+def _crossing_data_gaps(snapshot, crossings: list[dict]) -> list[dict]:
+    """Why the document carries no crossing, recorded instead of guessed."""
+    if crossings:
+        return []
+    if not snapshot.nodes:
+        return [
+            {
+                "id": "osm_crossing_nodes",
+                "status": "absent",
+                "detail": (
+                    f"the committed Overpass answer carries {len(snapshot.elements)} way elements "
+                    "and no node elements, so tagged crossing nodes cannot be located inside the "
+                    "AOI; the bake emits no zebra, stop line or arrow rather than invent one"
+                ),
+            }
+        ]
+    if not snapshot.crossing_nodes:
+        return [
+            {
+                "id": "osm_crossing_nodes",
+                "status": "untagged",
+                "detail": (
+                    f"the snapshot has {len(snapshot.nodes)} node elements but none carries a "
+                    "crossing tag, so no crossing is emitted"
+                ),
+            }
+        ]
+    return [
+        {
+            "id": "osm_crossing_nodes",
+            "status": "outside_aoi",
+            "detail": (
+                f"{len(snapshot.crossing_nodes)} tagged crossing nodes exist in the snapshot but "
+                "none falls inside the coverage polygon"
+            ),
+        }
+    ]
 
 
 def _build_junctions(sections: list[dict]) -> list[dict]:

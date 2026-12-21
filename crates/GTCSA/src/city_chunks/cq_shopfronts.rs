@@ -1358,7 +1358,7 @@ fn bay_widths(seed: &str, length: f32) -> Vec<f32> {
 // Kit geometry
 // ---------------------------------------------------------------------------
 
-type BatchMap = BTreeMap<([i16; 2], ShopSurface), MeshBuilder>;
+type BatchMap = BTreeMap<BatchKey, MeshBuilder>;
 
 fn chunk_of(x: f32, z: f32) -> [i16; 2] {
     [
@@ -1412,6 +1412,21 @@ struct BayGeom {
     deck1: f32,
     sill: f32,
     chunk: [i16; 2],
+    /// Stable per-bay id: a destructible surface batches under it so every panel
+    /// the destruction system owns is its own draw and its own arm.
+    panel: u16,
+}
+
+/// Batch key: chunk, atlas tile, and the per-bay panel group (0 = merged).
+type BatchKey = ([i16; 2], ShopSurface, u16);
+
+fn batch_key(frame: &BayGeom, surface: ShopSurface) -> BatchKey {
+    let group = if surface.policy().destruction.is_some() {
+        frame.panel
+    } else {
+        0
+    };
+    (frame.chunk, surface, group)
 }
 
 impl BayGeom {
@@ -1456,7 +1471,7 @@ fn emit_tiled(
     let uvs = metres.map(|value| tiled_uv(surface, value));
     let (corners, uvs) = oriented(corners, uvs, normal);
     batches
-        .entry((frame.chunk, surface))
+        .entry(batch_key(frame, surface))
         .or_default()
         .quad(corners, uvs, [normal; 4]);
 }
@@ -1472,7 +1487,7 @@ fn emit_fitted(
     let uvs = unit.map(|value| fitted_uv(surface, value));
     let (corners, uvs) = oriented(corners, uvs, normal);
     batches
-        .entry((frame.chunk, surface))
+        .entry(batch_key(frame, surface))
         .or_default()
         .quad(corners, uvs, [normal; 4]);
 }
@@ -1523,6 +1538,10 @@ fn emit_bay(batches: &mut BatchMap, signs: &mut Vec<SignSocket>, section: &Secti
         deck1: bay.deck_end_m,
         sill: bay.sill_y_m,
         chunk: bay.chunk,
+        panel: (stable_hash(
+            &format!("{}|{}|{:?}|{}", bay.lot_id, bay.section_id, bay.side, bay.index),
+            0x9E37,
+        ) & 0xFFFF) as u16,
     };
     let len = frame.len.max(BAY_MIN_M * 0.5);
     let sill = frame.sill_rel();
@@ -2256,10 +2275,26 @@ fn deck_overhead(
     footprint: &[[f32; 2]],
     deck_y: f32,
     required: f32,
+    base_layer: i32,
 ) -> Option<String> {
     for envelope in &document.envelopes {
         if envelope.purpose != EnvelopePurpose::Road {
             continue;
+        }
+        // Only a *higher deck* is overhead.  The road envelope of a ground way
+        // that merely rises beside the frontage (a ramp, a junction approach)
+        // overlaps the shop band at the same layer and is not a deck at all;
+        // treating it as one skipped two gold-route frontages that have full
+        // headroom above them.
+        let layer = envelope
+            .surface_id
+            .strip_prefix("road:")
+            .and_then(|id| document.section(id))
+            .map(|section| section.layer);
+        if let Some(layer) = layer {
+            if layer <= base_layer {
+                continue;
+            }
         }
         let headroom = envelope.y_min_m - deck_y;
         if headroom <= 0.15 || headroom >= required {
@@ -2491,6 +2526,7 @@ pub fn plan_shopfronts(document: &StreetDocument, options: &ShopOptions) -> Shop
                 &footprint,
                 deck_high,
                 SHOP_TOTAL_HEIGHT_M + PLINTH_STEP_MAX_M,
+                section.layer,
             ) {
                 plan.skips.push(skip_for(
                     frontage,
@@ -2656,7 +2692,7 @@ pub fn plan_shopfronts(document: &StreetDocument, options: &ShopOptions) -> Shop
     plan.batches = batches
         .into_iter()
         .filter(|(_, builder)| !builder.is_empty())
-        .map(|((chunk, surface), builder)| ShopBatch {
+        .map(|((chunk, surface, _panel), builder)| ShopBatch {
             chunk,
             surface,
             mesh: builder.into_cpu(),
@@ -2964,6 +3000,8 @@ mod tests {
             frontages,
             name_runs: Vec::new(),
             envelopes,
+            crossings: Vec::new(),
+            data_gaps: Vec::new(),
         }
     }
 

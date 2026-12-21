@@ -78,12 +78,15 @@
   },
   "bake": {
     "artifact": "assets/maps/chongqing_cbd/streets_v012.json",
-    "bytes": 2334614,
+    "bytes": 2334948,
     "counts": {
       "boundary_ports": 42,
       "candidate_ways": 604,
       "clipped_sections": 40,
       "clipped_ways": 35,
+      "crossing_data_gaps": 1,
+      "crossing_nodes_in_snapshot": 0,
+      "crossings_in_aoi": 0,
       "directed_edges": 1223,
       "drive_sections": 851,
       "envelopes": 894,
@@ -92,6 +95,7 @@
       "junctions": 403,
       "named_runs": 174,
       "names": 112,
+      "node_elements": 0,
       "sections": 894,
       "sections_by_layer": {
         "-1": 20,
@@ -131,7 +135,7 @@
       "ways_in_coverage": 542
     },
     "doc": "cq_streets_v012",
-    "sha256": "661ecd02f845b28b9b1918e67628e2af30de4c9a4362817f6e32a621e97a9281",
+    "sha256": "fad7c6965081082d7d49ae3f656c45d64a7f24c19dab4bea960898ed9400fa7a",
     "width_basis": {
       "authored": 77,
       "class_default": 817,

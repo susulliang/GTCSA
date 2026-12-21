@@ -242,6 +242,7 @@ pub enum ContractErrorCode {
     EnvelopeNotFinite,
     EnvelopeDegenerate,
     EnvelopeHeight,
+    InvalidValue,
 }
 
 impl ContractErrorCode {
@@ -293,6 +294,7 @@ impl ContractErrorCode {
             EnvelopeNotFinite => "envelope_not_finite",
             EnvelopeDegenerate => "envelope_degenerate",
             EnvelopeHeight => "envelope_height",
+            InvalidValue => "invalid_value",
         }
     }
 }
@@ -926,6 +928,41 @@ pub struct StreetDocument {
     pub name_runs: Vec<NameRun>,
     #[serde(default)]
     pub envelopes: Vec<WorldEnvelope>,
+    /// Tagged OSM pedestrian crossing nodes inside the AOI.
+    ///
+    /// The committed snapshot has no node elements, so this is empty and
+    /// [`DataGap`] records why; an empty list is not "no crossings exist in the
+    /// city", it is "this snapshot cannot show them".
+    #[serde(default)]
+    pub crossings: Vec<Crossing>,
+    /// Data the bake could not produce, stated instead of invented.
+    #[serde(default)]
+    pub data_gaps: Vec<DataGap>,
+}
+
+/// One tagged OSM crossing node, snapped onto the section it crosses.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+pub struct Crossing {
+    /// OSM node id (`n…`).
+    pub node_id: String,
+    pub x_m: f32,
+    pub z_m: f32,
+    /// Section the node was snapped to.
+    pub section_id: String,
+    pub station_m: f32,
+    /// `zebra`, `traffic_signals`, `unmarked`, …
+    pub kind: String,
+    /// Parent way (`w…`).
+    pub way_id: String,
+}
+
+/// A fact the bake could not establish from its inputs.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+pub struct DataGap {
+    pub id: String,
+    /// `absent`, `untagged`, `outside_aoi`, …
+    pub status: String,
+    pub detail: String,
 }
 
 impl StreetDocument {
@@ -1486,12 +1523,97 @@ impl StreetDocument {
             }
         }
 
+        // Crossings: a tagged node snapped onto a section in the AOI.
+        let mut crossing_ids: BTreeSet<&str> = BTreeSet::new();
+        for crossing in &self.crossings {
+            let path = format!("crossings[{}]", crossing.node_id);
+            if crossing.node_id.trim().is_empty() {
+                return Err(ContractError::new(
+                    ContractErrorCode::InvalidId,
+                    "crossings",
+                    "empty crossing node id",
+                ));
+            }
+            if !crossing_ids.insert(crossing.node_id.as_str()) {
+                return Err(ContractError::new(
+                    ContractErrorCode::DuplicateId,
+                    &path,
+                    "two crossings share one node id",
+                ));
+            }
+            if !crossing.x_m.is_finite()
+                || !crossing.z_m.is_finite()
+                || !crossing.station_m.is_finite()
+            {
+                return Err(ContractError::new(
+                    ContractErrorCode::CoordinateNotFinite,
+                    &path,
+                    "crossing position is not finite",
+                ));
+            }
+            let Some(section) = self.section(&crossing.section_id) else {
+                return Err(ContractError::new(
+                    ContractErrorCode::UnknownReference,
+                    &path,
+                    "crossing names no section",
+                ));
+            };
+            let start = section.station0_m;
+            let end = start + section.length_m();
+            if crossing.station_m < start - 0.01 || crossing.station_m > end + 0.01 {
+                return Err(ContractError::new(
+                    ContractErrorCode::StationOutOfRange,
+                    &path,
+                    "crossing station is off its section",
+                ));
+            }
+            if !self
+                .coverage
+                .contains([crossing.x_m, crossing.z_m])
+            {
+                return Err(ContractError::new(
+                    ContractErrorCode::PortOutsideCoverage,
+                    &path,
+                    "crossing lies outside the AOI",
+                ));
+            }
+        }
+
+        // Data gaps: stated facts, never a place to hide crossings.
+        let mut gap_ids: BTreeSet<&str> = BTreeSet::new();
+        for gap in &self.data_gaps {
+            let path = format!("data_gaps[{}]", gap.id);
+            if gap.id.trim().is_empty() {
+                return Err(ContractError::new(
+                    ContractErrorCode::InvalidId,
+                    "data_gaps",
+                    "empty data gap id",
+                ));
+            }
+            if !gap_ids.insert(gap.id.as_str()) {
+                return Err(ContractError::new(
+                    ContractErrorCode::DuplicateId,
+                    &path,
+                    "two data gaps share one id",
+                ));
+            }
+            if gap.status.trim().is_empty() || gap.detail.trim().is_empty() {
+                return Err(ContractError::new(
+                    ContractErrorCode::InvalidValue,
+                    &path,
+                    "a data gap needs a status and a detail",
+                ));
+            }            if gap.id == "osm_crossing_nodes" && !self.crossings.is_empty() {
+                return Err(ContractError::new(
+                    ContractErrorCode::InvalidValue,
+                    &path,
+                    "the crossing gap is declared but crossings exist",
+                ));
+            }
+        }
+
         Ok(())
     }
-
-    /// The only canonical writer: quantized to 1 mm, arrays sorted, rings
-    /// rotated to a stable start, so two bakes of the same content are
-    /// byte-identical whatever order the producer fed the arrays in.
     pub fn bake(&self) -> String {
         let mut document = self.clone();
         document.canonicalize();
@@ -1570,6 +1692,14 @@ impl StreetDocument {
         self.envelopes.sort_by(|a, b| {
             (a.purpose, a.surface_id.as_str()).cmp(&(b.purpose, b.surface_id.as_str()))
         });
+        for crossing in &mut self.crossings {
+            crossing.x_m = q3(crossing.x_m);
+            crossing.z_m = q3(crossing.z_m);
+            crossing.station_m = q3(crossing.station_m);
+        }
+        self.crossings
+            .sort_by(|a, b| a.node_id.cmp(&b.node_id));
+        self.data_gaps.sort_by(|a, b| a.id.cmp(&b.id));
     }
 }
 
@@ -1595,9 +1725,24 @@ const SCHEMA_V1_FIELDS: &[(&str, &[&str])] = &[
             "frontages",
             "name_runs",
             "envelopes",
+            "crossings",
+            "data_gaps",
         ],
     ),
     ("Coverage", &["polygon_xz", "crossing_ways"]),
+    (
+        "Crossing",
+        &[
+            "node_id",
+            "x_m",
+            "z_m",
+            "section_id",
+            "station_m",
+            "kind",
+            "way_id",
+        ],
+    ),
+    ("DataGap", &["id", "status", "detail"]),
     ("NameEntry", &["id", "zh", "en", "source", "kind"]),
     (
         "Section",
@@ -2293,6 +2438,28 @@ mod tests {
                 "WorldEnvelope",
                 serde_json::to_value(&document.envelopes[0]).unwrap(),
             ),
+            (
+                "Crossing",
+                serde_json::to_value(Crossing {
+                    node_id: "n1".to_string(),
+                    x_m: 0.0,
+                    z_m: 0.0,
+                    section_id: document.sections[0].id.clone(),
+                    station_m: 0.0,
+                    kind: "zebra".to_string(),
+                    way_id: "w1".to_string(),
+                })
+                .unwrap(),
+            ),
+            (
+                "DataGap",
+                serde_json::to_value(DataGap {
+                    id: "osm_crossing_nodes".to_string(),
+                    status: "absent".to_string(),
+                    detail: "no node elements".to_string(),
+                })
+                .unwrap(),
+            ),
         ];
         for (type_name, value) in values {
             let mut actual = value
@@ -2319,8 +2486,10 @@ mod tests {
         assert_eq!(schema_digest().len(), 16);
         assert_eq!(
             schema_digest(),
-            "8280a3f2f76cb458",
-            "schema v1 field inventory changed: bump the schema version and notify every wave-1 consumer"
+            "d8a6be0c6cdd0f43",
+            "schema v1 field inventory changed: the crossing and data-gap fields are additive \
+             (serde defaults), so a v1 document without them still parses; bump the schema \
+             version before changing a required field"
         );
         assert_eq!(
             StreetDocument::fixture_sha256(),

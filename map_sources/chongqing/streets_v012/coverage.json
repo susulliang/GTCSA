@@ -165,6 +165,9 @@
     "candidate_ways": 604,
     "clipped_sections": 40,
     "clipped_ways": 35,
+    "crossing_data_gaps": 1,
+    "crossing_nodes_in_snapshot": 0,
+    "crossings_in_aoi": 0,
     "directed_edges": 1223,
     "drive_sections": 851,
     "envelopes": 894,
@@ -173,6 +176,7 @@
     "junctions": 403,
     "named_runs": 174,
     "names": 112,
+    "node_elements": 0,
     "sections": 894,
     "sections_by_layer": {
       "-1": 20,
@@ -214,6 +218,7 @@
   "exceptions": {
     "clipped_at_coverage": 40,
     "closed_ring_seam": 5,
+    "crossing_data_gap": 1,
     "dangle": 98,
     "halo_only_way": 10,
     "name_override_applied": 1,

@@ -3144,18 +3144,21 @@ impl GameApp {
         );
 
         // Civilian GLBs (the police fleet keeps its own v0.2.2 upload path).
-        if !crate::city_chunks::geography_cq::active() {
-            for kind in VehicleKind::CIVILIAN {
-                let dir =
-                    crate::runtime_paths::asset_path(format!("assets/vehicles/{}", kind.asset()));
-                let path = dir.join(format!("{}.glb", kind.asset()));
-                if let Some(graph) = crate::vehicle_glb::VehicleGraph::parse(&path) {
-                    let set = crate::vehicle_glb::VehicleRenderSet::upload(renderer, graph, &dir);
-                    self.vehicle_sets.insert(kind, set);
-                } else {
-                    println!("[vehicle] WARN missing {}", path.display());
-                }
+        //
+        // The sets are uploaded on every map: `--drive` spawns a real hull in
+        // Chongqing too, and a hull without a render set draws nothing.  Only the
+        // ambient fleet and the breakable street furniture stay HK-only.
+        for kind in VehicleKind::CIVILIAN {
+            let dir = crate::runtime_paths::asset_path(format!("assets/vehicles/{}", kind.asset()));
+            let path = dir.join(format!("{}.glb", kind.asset()));
+            if let Some(graph) = crate::vehicle_glb::VehicleGraph::parse(&path) {
+                let set = crate::vehicle_glb::VehicleRenderSet::upload(renderer, graph, &dir);
+                self.vehicle_sets.insert(kind, set);
+            } else {
+                println!("[vehicle] WARN missing {}", path.display());
             }
+        }
+        if !crate::city_chunks::geography_cq::active() {
             self.spawn_civilian_fleet();
 
             // Breakable street furniture along the hero-block carriageways so the

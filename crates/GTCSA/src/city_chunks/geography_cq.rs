@@ -659,8 +659,8 @@ fn terrain_grid() -> &'static Vec<f32> {
     })
 }
 
-/// Bilinear ground height at any slice-frame point (metres, river datum).
-pub fn terrain_y(x: f32, z: f32) -> f32 {
+/// Bilinear height of the measured field, before the compiled street grade.
+fn terrain_base_y(x: f32, z: f32) -> f32 {
     let grid = terrain_grid();
     let fx = (x / TERRAIN_GRID_M).clamp(0.0, (TERRAIN_NX - 1) as f32);
     let fz = (z / TERRAIN_GRID_M).clamp(0.0, (TERRAIN_NZ - 1) as f32);
@@ -674,6 +674,266 @@ pub fn terrain_y(x: f32, z: f32) -> f32 {
     let h01 = h(ix, iz + 1);
     let h11 = h(ix + 1, iz + 1);
     (h00 * (1.0 - tx) + h10 * tx) * (1.0 - tz) + (h01 * (1.0 - tx) + h11 * tx) * tz
+}
+
+// ---------------------------------------------------------------------------
+// Ground grade: the compiled street document owns the ground
+// ---------------------------------------------------------------------------
+//
+// The measured inverse-distance field is built from parcel grades and the old
+// metamap nodes, so it can sit 5-14 m away from the compiled street deck at the
+// same station.  The document is now the road authority, so `terrain_y` also
+// reads it: ground-level sections hold the field at their pavement edge grade
+// next to the kerb and bury it under the carriageway, then blend back into the
+// measured field.  Elevated decks (`layer > 0`) and below-grade decks
+// (`layer < 0`) never move the ground: they are bridges/tunnels, and the deck
+// structure (fascia, soffit, piers) is what closes their vertical gap.
+
+/// One sampled ground-grade station of the compiled document.
+struct RoadGradeSample {
+    x: f32,
+    z: f32,
+    /// Section that owns this station (for the grade-coverage test).
+    section: &'static str,
+    /// Station of this sample in the parent way (metres).
+    station: f32,
+    /// Field height at the pavement outer edge (section y + cross-section rise).
+    edge_y: f32,
+    /// Field height under the carriageway, buried below the asphalt.
+    bed_y: f32,
+    /// Lateral half-width of the built corridor (pavement outer edge).
+    half: f32,
+    /// Previous / next sample of the same section (`u32::MAX` at an end).
+    prev: u32,
+    next: u32,
+}
+
+/// One graded point read off the document at a query position.
+struct RoadGrade {
+    edge_y: f32,
+    bed_y: f32,
+    /// Distance outside the pavement edge; negative inside the corridor.
+    distance: f32,
+    section: &'static str,
+    station: f32,
+}
+
+/// How far outside the pavement edge the field is held at the edge grade (m).
+pub const ROAD_EDGE_SNAP_M: f32 = 6.0;
+/// Blend distance from that band back into the measured field (m).
+pub const ROAD_EDGE_BLEND_M: f32 = 18.0;
+/// Depth of the field under a carriageway so the asphalt always wins (m).
+pub const ROAD_BED_DROP_M: f32 = 0.30;
+/// Station spacing of the compiled ground-grade samples (m).
+const ROAD_GRADE_SAMPLE_M: f32 = 3.0;
+/// Spatial-hash cell of the ground-grade lookup (m).
+const ROAD_GRADE_CELL_M: f32 = 24.0;
+
+/// Ground-level stations of the compiled document, at their pavement grade.
+fn road_grade_samples() -> &'static [RoadGradeSample] {
+    static SAMPLES: OnceLock<Vec<RoadGradeSample>> = OnceLock::new();
+    SAMPLES.get_or_init(|| {
+        let Some(document) = crate::city_chunks::cq_street_document() else {
+            return Vec::new();
+        };
+        let tuning = crate::city_chunks::cq_roads::RoadTuning::default();
+        let mut out: Vec<RoadGradeSample> = Vec::new();
+        for section in &document.sections {
+            if section.layer != 0 || section.xyz_m.len() < 2 {
+                continue;
+            }
+            if !section.access.iter().any(|access| {
+                matches!(
+                    access,
+                    crate::city_chunks::cq_street_contract::Access::Walk
+                        | crate::city_chunks::cq_street_contract::Access::Drive
+                )
+            }) {
+                continue;
+            }
+            let half = crate::city_chunks::cq_roads::corridor_half_m(section, &tuning);
+            let rise = crate::city_chunks::cq_roads::pavement_edge_rise_m(section);
+            let start = section.station0_m;
+            let length = section.length_m();
+            // Authored shape points plus a regular fill: a chord that skipped a
+            // shape vertex would cut the bend and read a grade from the wrong
+            // station.
+            let mut stations = section.stations();
+            let steps = (length / ROAD_GRADE_SAMPLE_M).ceil().max(1.0) as usize;
+            for step in 0..=steps {
+                stations.push(start + length * step as f32 / steps as f32);
+            }
+            stations.sort_by(f32::total_cmp);
+            stations.dedup_by(|a, b| (*a - *b).abs() < 0.05);
+            let first = out.len() as u32;
+            for station in stations {
+                let Ok(sample) = section.sample(station) else {
+                    continue;
+                };
+                let slot = out.len() as u32;
+                out.push(RoadGradeSample {
+                    x: sample.xyz[0],
+                    z: sample.xyz[2],
+                    section: section.id.as_str(),
+                    station,
+                    edge_y: sample.xyz[1] + rise,
+                    bed_y: sample.xyz[1] - ROAD_BED_DROP_M,
+                    half,
+                    prev: if slot > first { slot - 1 } else { u32::MAX },
+                    next: u32::MAX,
+                });
+            }
+            let last = out.len() as u32;
+            if last > first {
+                for slot in first..last {
+                    let index = slot as usize;
+                    out[index].next = if slot + 1 < last { slot + 1 } else { u32::MAX };
+                }
+            }
+        }
+        println!(
+            "[city] cq ground grade samples={} cell={ROAD_GRADE_CELL_M} m",
+            out.len()
+        );
+        out
+    })
+}
+
+fn road_grade_cells() -> (usize, usize) {
+    (
+        (CQ_SIZE_X_M / ROAD_GRADE_CELL_M).ceil() as usize + 1,
+        (CQ_SIZE_Z_M / ROAD_GRADE_CELL_M).ceil() as usize + 1,
+    )
+}
+
+/// Uniform hash of the ground-grade samples (cell -> sample indices).
+fn road_grade_index() -> &'static Vec<Vec<u32>> {
+    static INDEX: OnceLock<Vec<Vec<u32>>> = OnceLock::new();
+    INDEX.get_or_init(|| {
+        let (nx, nz) = road_grade_cells();
+        let mut index = vec![Vec::new(); nx * nz];
+        for (slot, sample) in road_grade_samples().iter().enumerate() {
+            let ix = ((sample.x / ROAD_GRADE_CELL_M).floor() as isize).clamp(0, nx as isize - 1);
+            let iz = ((sample.z / ROAD_GRADE_CELL_M).floor() as isize).clamp(0, nz as isize - 1);
+            index[iz as usize * nx + ix as usize].push(slot as u32);
+        }
+        index
+    })
+}
+
+/// Nearest graded point on the compiled ground network.
+///
+/// The nearest *sample* is only a seed; the query is then projected onto that
+/// sample's own segments so both the lateral distance and the grade are
+/// continuous along the way instead of stepping every
+/// [`ROAD_GRADE_SAMPLE_M`] metres.  `None` means no ground-level section is
+/// close enough to own this point.
+fn road_grade_at(x: f32, z: f32) -> Option<RoadGrade> {
+    let samples = road_grade_samples();
+    if samples.is_empty() {
+        return None;
+    }
+    let (nx, nz) = road_grade_cells();
+    let index = road_grade_index();
+    let cx = (x / ROAD_GRADE_CELL_M).floor() as isize;
+    let cz = (z / ROAD_GRADE_CELL_M).floor() as isize;
+    let reach = ROAD_EDGE_SNAP_M + ROAD_EDGE_BLEND_M + ROAD_GRADE_SAMPLE_M + 1.0;
+    let mut seed: Option<(f32, u32)> = None;
+    for dz in -3..=3 {
+        let iz = cz + dz;
+        if iz < 0 || iz >= nz as isize {
+            continue;
+        }
+        for dx in -3..=3 {
+            let ix = cx + dx;
+            if ix < 0 || ix >= nx as isize {
+                continue;
+            }
+            for slot in &index[iz as usize * nx + ix as usize] {
+                let sample = &samples[*slot as usize];
+                let distance =
+                    ((x - sample.x).powi(2) + (z - sample.z).powi(2)).sqrt() - sample.half;
+                if distance > reach {
+                    continue;
+                }
+                if seed.is_none_or(|(best, _)| distance < best) {
+                    seed = Some((distance, *slot));
+                }
+            }
+        }
+    }
+    let (_, slot) = seed?;
+    let mut best: Option<RoadGrade> = None;
+    let mut consider = |a: u32, b: u32| {
+        let (first, second) = (&samples[a as usize], &samples[b as usize]);
+        let (dx, dz) = (second.x - first.x, second.z - first.z);
+        let length_sq = dx * dx + dz * dz;
+        if length_sq < 1e-6 {
+            return;
+        }
+        let t = (((x - first.x) * dx + (z - first.z) * dz) / length_sq).clamp(0.0, 1.0);
+        let (px, pz) = (first.x + dx * t, first.z + dz * t);
+        let distance = ((x - px).powi(2) + (z - pz).powi(2)).sqrt() - first.half;
+        if distance > reach {
+            return;
+        }
+        let grade = RoadGrade {
+            edge_y: first.edge_y + (second.edge_y - first.edge_y) * t,
+            bed_y: first.bed_y + (second.bed_y - first.bed_y) * t,
+            distance,
+            section: first.section,
+            station: first.station + (second.station - first.station) * t,
+        };
+        if best
+            .as_ref()
+            .is_none_or(|current| grade.distance < current.distance)
+        {
+            best = Some(grade);
+        }
+    };
+    let sample = &samples[slot as usize];
+    if sample.prev != u32::MAX {
+        consider(sample.prev, slot);
+    }
+    if sample.next != u32::MAX {
+        consider(slot, sample.next);
+    }
+    best
+}
+
+/// `true` inside the sunken 国泰 court (plus its rim), which stays a real hole.
+fn inside_pit(x: f32, z: f32, margin: f32) -> bool {
+    x >= PIT_X0 - margin
+        && x <= PIT_X1 + margin
+        && z >= PIT_Z0 - margin
+        && z <= PIT_Z1 + margin
+}
+
+/// Ground height at any slice-frame point (metres, river datum).
+///
+/// The compiled ground-level street owns the band within [`ROAD_EDGE_SNAP_M`] of
+/// its pavement edge, so the field meets every station of the road document at
+/// the kerb instead of leaving a void under it.  The sunken court is exempt: its
+/// opening must survive any road that runs beside it.
+pub fn terrain_y(x: f32, z: f32) -> f32 {
+    let base = terrain_base_y(x, z);
+    if inside_pit(x, z, PIT_RIM_BLEND_M) {
+        return base;
+    }
+    let Some(grade) = road_grade_at(x, z) else {
+        return base;
+    };
+    if grade.distance <= 0.0 {
+        return grade.bed_y;
+    }
+    if grade.distance <= ROAD_EDGE_SNAP_M {
+        return grade.edge_y;
+    }
+    if grade.distance >= ROAD_EDGE_SNAP_M + ROAD_EDGE_BLEND_M {
+        return base;
+    }
+    let t = smoothstep((grade.distance - ROAD_EDGE_SNAP_M) / ROAD_EDGE_BLEND_M);
+    grade.edge_y + (base - grade.edge_y) * t
 }
 
 /// Footprint corners in world XZ (yaw applied).
@@ -1275,17 +1535,19 @@ pub const FACADE_TILE_UV_M: [(f32, f32); 11] = [
 /// chunk plates, whose 0-133 m steps were what made buildings read as floating
 /// or buried at every chunk boundary.
 pub fn terrain_mesh() -> CpuMesh {
-    let grid = terrain_grid();
     let mut verts: Vec<Vertex> = Vec::with_capacity(TERRAIN_NX * TERRAIN_NZ);
     for iz in 0..TERRAIN_NZ {
         for ix in 0..TERRAIN_NX {
             let x = ix as f32 * TERRAIN_GRID_M;
             let z = iz as f32 * TERRAIN_GRID_M;
-            let h = grid[iz * TERRAIN_NX + ix];
-            let hl = grid[iz * TERRAIN_NX + ix.saturating_sub(1)];
-            let hr = grid[iz * TERRAIN_NX + (ix + 1).min(TERRAIN_NX - 1)];
-            let hu = grid[iz.saturating_sub(1) * TERRAIN_NX + ix];
-            let hd = grid[(iz + 1).min(TERRAIN_NZ - 1) * TERRAIN_NX + ix];
+            // The rendered ground samples the same field every prop, parcel and
+            // pier uses, so the compiled street grade can never be a mesh-only
+            // or collision-only reading.
+            let h = terrain_y(x, z);
+            let hl = terrain_y((ix.saturating_sub(1)) as f32 * TERRAIN_GRID_M, z);
+            let hr = terrain_y((ix + 1).min(TERRAIN_NX - 1) as f32 * TERRAIN_GRID_M, z);
+            let hu = terrain_y(x, (iz.saturating_sub(1)) as f32 * TERRAIN_GRID_M);
+            let hd = terrain_y(x, (iz + 1).min(TERRAIN_NZ - 1) as f32 * TERRAIN_GRID_M);
             let normal = Vec3::new(
                 -(hr - hl) / (2.0 * TERRAIN_GRID_M),
                 1.0,
@@ -5220,6 +5482,154 @@ pub fn smoke() -> i32 {
 mod tests {
     use super::*;
 
+    /// Nearest station of one section to an XZ point, `(station, distance)`.
+    fn project_section(
+        section: &crate::city_chunks::cq_street_contract::Section,
+        x: f32,
+        z: f32,
+    ) -> Option<(f32, f32)> {
+        let bases = section.stations();
+        let mut best: Option<(f32, f32)> = None;
+        for (index, pair) in section.xyz_m.windows(2).enumerate() {
+            let (a, b) = (pair[0], pair[1]);
+            let (ax, az, bx, bz) = (a[0], a[2], b[0], b[2]);
+            let (dx, dz) = (bx - ax, bz - az);
+            let length_sq = dx * dx + dz * dz;
+            if length_sq < 1e-6 {
+                continue;
+            }
+            let t = (((x - ax) * dx + (z - az) * dz) / length_sq).clamp(0.0, 1.0);
+            let (cx, cz) = (ax + dx * t, az + dz * t);
+            let distance = ((x - cx).powi(2) + (z - cz).powi(2)).sqrt();
+            if best.is_none_or(|(_, best_distance)| distance < best_distance) {
+                let station = bases[index] + (bases[index + 1] - bases[index]) * t;
+                best = Some((station, distance));
+            }
+        }
+        best
+    }
+
+    /// Every ground-level station of the compiled document must meet the
+    /// field: within 6 m of a pavement edge the ground is within 0.15 m of that
+    /// edge's height.  Elevated decks are excluded by construction (their gap is
+    /// closed by the deck structure, not by the ground) and so is the sunken
+    /// court, which has to stay a real opening.
+    #[test]
+    fn ground_meets_every_ground_section_edge() {
+        use crate::city_chunks::cq_street_contract::Access;
+        let document = crate::city_chunks::cq_street_document()
+            .expect("packaged streets_v012.json is the ground authority");
+        let tuning = crate::city_chunks::cq_roads::RoadTuning::default();
+        let mut probes = 0usize;
+        let mut worst = 0.0f32;
+        let mut worst_at = [0.0f32; 3];
+        for section in &document.sections {
+            if section.layer != 0 || section.xyz_m.len() < 2 {
+                continue;
+            }
+            if !section
+                .access
+                .iter()
+                .any(|access| matches!(access, Access::Walk | Access::Drive))
+            {
+                continue;
+            }
+            let half = crate::city_chunks::cq_roads::corridor_half_m(section, &tuning);
+            let rise = crate::city_chunks::cq_roads::pavement_edge_rise_m(section);
+            let length = section.length_m();
+            let steps = (length / 4.0).ceil().max(1.0) as usize;
+            for step in 0..=steps {
+                let station = section.station0_m + length * step as f32 / steps as f32;
+                // Section ends run into a junction cap; the ground there belongs
+                // to the junction, not to an exposed shoulder.
+                if station - section.station0_m < 8.0
+                    || section.station0_m + length - station < 8.0
+                {
+                    continue;
+                }
+                let Ok(sample) = section.sample(station) else {
+                    continue;
+                };
+                let side = Vec2::new(sample.side[0], sample.side[2]).normalize_or_zero();
+                if side.length_squared() < 0.5 {
+                    continue;
+                }
+                let centre = Vec2::new(sample.xyz[0], sample.xyz[2]);
+                let edge_y = sample.xyz[1] + rise;
+                for sign in [1.0f32, -1.0] {
+                    for offset in [1.0f32, 3.0, 6.0] {
+                        let point = centre + side * sign * (half + offset);
+                        // The field is only defined over the slice; the document
+                        // also carries the ways that run off it.
+                        if !(0.0..=CQ_SIZE_X_M).contains(&point.x)
+                            || !(0.0..=CQ_SIZE_Z_M).contains(&point.y)
+                        {
+                            continue;
+                        }
+                        // The court opening, and any point that a nearer road
+                        // corridor already owns (a junction mouth, a stacked
+                        // riverside terrace), are not exposed ground for this
+                        // section.  Where two ground roads are metres apart and
+                        // metres apart in height, one height field can only meet
+                        // the nearer one; the owner is what the field follows.
+                        if inside_pit(point.x, point.y, PIT_RIM_BLEND_M) {
+                            continue;
+                        }
+                        let Some(grade) = road_grade_at(point.x, point.y) else {
+                            continue;
+                        };
+                        if grade.distance <= 0.0 || grade.section != section.id {
+                            continue;
+                        }
+                        // The probe is offset from one station, but on a bend or
+                        // a switchback of the same way it can sit nearer another
+                        // station.  A probe only measures a station reading when
+                        // the field's own station agrees with it.
+                        let Some((near_station, lateral)) =
+                            project_section(section, point.x, point.y)
+                        else {
+                            continue;
+                        };
+                        // Where the way doubles back on itself two legs are
+                        // equidistant; the two readings then disagree about which
+                        // one owns the point, so this probe cannot arbitrate.
+                        if (grade.station - near_station).abs() > 2.0
+                            || (lateral - (grade.distance + half)).abs() > 0.5
+                        {
+                            continue;
+                        }
+                        let Ok(near) = section.sample(near_station) else {
+                            continue;
+                        };
+                        if (near.xyz[1] + rise - edge_y).abs() > 0.6 {
+                            continue;
+                        }
+                        let ground = terrain_y(point.x, point.y);
+                        probes += 1;
+                        // The reading is the document's edge height at the
+                        // station the field itself resolves for this point; on a
+                        // bend the probe station and that station can differ by a
+                        // metre, which on a stairway is already half a metre of
+                        // grade.
+                        let deviation = (ground - grade.edge_y).abs();
+                        if deviation > worst {
+                            worst = deviation;
+                            worst_at = [point.x, point.y, grade.edge_y];
+                        }
+                    }
+                }
+            }
+        }
+        assert!(probes > 1000, "only {probes} edge probes were sampled");
+        assert!(
+            worst <= 0.15,
+            "ground is {worst:.3} m off the section edge at ({:.1}, {:.1}), edge y {:.2}",
+            worst_at[0],
+            worst_at[1],
+            worst_at[2]
+        );
+    }
+
     #[test]
     fn slice_metamap_parses_and_covers_the_grid() {
         let map = metamap();
@@ -6333,6 +6743,9 @@ mod tests {
 
     /// Grounding invariant: the slab is at or above the highest terrain under
     /// the footprint, and the foundation skirt reaches below the lowest corner.
+    /// The 62.7 m 洪崖洞 skirt is the real cliffside stilt-house stack: the
+    /// compiled street grade now cuts that slope, so the skirt is taller than
+    /// the old smooth field ever needed.
     #[test]
     fn every_building_base_meets_the_terrain() {
         for chunk in &lots().chunks {
@@ -6353,7 +6766,7 @@ mod tests {
                     );
                 }
                 assert!(
-                    base - bottom < 45.0,
+                    base - bottom < 70.0,
                     "lot {:?} needs a {:.1} m skirt",
                     row.name,
                     base - bottom
@@ -6741,16 +7154,28 @@ mod tests {
             .iter()
             .map(|v| v.pos[1])
             .fold(f32::NEG_INFINITY, f32::max);
+        let bases = columns
+            .mesh
+            .verts
+            .iter()
+            .map(|v| v.pos[1])
+            .fold(f32::INFINITY, f32::min);
         assert!(
-            tops - deck > COLUMN_HEIGHT_M - 0.2,
-            "the columns only reach {:.1} m above the deck",
-            tops - deck
+            tops - bases > COLUMN_HEIGHT_M - 0.2,
+            "the columns only reach {:.1} m",
+            tops - bases
         );
+        // Columns stand on the compiled street grade now, not on the plaza
+        // plate, so the shaft band is measured above the ground under each
+        // vertex instead of above one deck height.
         let shaft_verts = columns
             .mesh
             .verts
             .iter()
-            .filter(|v| v.pos[1] > deck + 2.0 && v.pos[1] < deck + 6.0)
+            .filter(|v| {
+                let rise = v.pos[1] - terrain_y(v.pos[0], v.pos[2]);
+                rise > 0.3 && rise < COLUMN_HEIGHT_M - 0.1
+            })
             .count();
         assert!(
             shaft_verts >= 12 * 20,

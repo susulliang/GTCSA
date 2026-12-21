@@ -61,6 +61,8 @@ DOCUMENT_FIELDS = (
     "frontages",
     "name_runs",
     "envelopes",
+    "crossings",
+    "data_gaps",
 )
 SECTION_FIELDS = (
     "id",
@@ -98,6 +100,8 @@ FRONTAGE_FIELDS = (
 )
 NAME_RUN_FIELDS = ("name_id", "section_ids", "bounds_xz", "levels", "priority")
 ENVELOPE_FIELDS = ("surface_id", "polygon_xz", "y_min_m", "y_max_m", "purpose")
+CROSSING_FIELDS = ("node_id", "x_m", "z_m", "section_id", "station_m", "kind", "way_id")
+DATA_GAP_FIELDS = ("id", "status", "detail")
 
 
 # ---------------------------------------------------------------------------
@@ -399,6 +403,70 @@ def validate(document: dict) -> list[ContractError]:
     errors.extend(_validate_frontages(document.get("frontages") or [], sections, names))
     errors.extend(_validate_name_runs(document.get("name_runs") or [], sections, names))
     errors.extend(_validate_envelopes(document.get("envelopes") or []))
+    errors.extend(_validate_crossings(document.get("crossings") or [], sections, coverage))
+    errors.extend(_validate_data_gaps(document.get("data_gaps") or [], document))
+    return errors
+
+
+def _validate_crossings(crossings: list, sections: dict, coverage: dict) -> list[ContractError]:
+    """A crossing has to be a real tagged node on a real section in the AOI."""
+    errors: list[ContractError] = []
+    seen: set[str] = set()
+    ring = coverage.get("polygon_xz") or []
+    for crossing in crossings:
+        path = f"crossings[{crossing.get('node_id')}]"
+        node_id = str(crossing.get("node_id") or "")
+        if not node_id:
+            errors.append(_error("invalid_id", path, "empty crossing node id"))
+            continue
+        if node_id in seen:
+            errors.append(_error("duplicate_id", path, "two crossings share one node id"))
+        seen.add(node_id)
+        for field in ("x_m", "z_m", "station_m"):
+            value = crossing.get(field)
+            if not isinstance(value, (int, float)) or value != value or abs(value) == float("inf"):
+                errors.append(_error("coordinate_not_finite", path, f"{field} is not finite"))
+        section = sections.get(str(crossing.get("section_id") or ""))
+        if section is None:
+            errors.append(_error("unknown_section", path, "crossing names no section"))
+            continue
+        if ring and not ring_contains(ring, (crossing["x_m"], crossing["z_m"])):
+            errors.append(_error("outside_coverage", path, "crossing lies outside the AOI"))
+        station = crossing.get("station_m")
+        if isinstance(station, (int, float)):
+            start = section["station0_m"]
+            end = start + sum(
+                ((b[0] - a[0]) ** 2 + (b[2] - a[2]) ** 2) ** 0.5
+                for a, b in zip(section["xyz_m"], section["xyz_m"][1:])
+            )
+            if station < start - 0.01 or station > end + 0.01:
+                errors.append(
+                    _error("station_out_of_range", path, "crossing station is off its section")
+                )
+    return errors
+
+
+def _validate_data_gaps(gaps: list, document: dict) -> list[ContractError]:
+    """A stated gap must be explicit, and a crossing gap cannot hide crossings."""
+    errors: list[ContractError] = []
+    seen: set[str] = set()
+    for gap in gaps:
+        path = f"data_gaps[{gap.get('id')}]"
+        gap_id = str(gap.get("id") or "")
+        if not gap_id:
+            errors.append(_error("invalid_id", path, "empty data gap id"))
+            continue
+        if gap_id in seen:
+            errors.append(_error("duplicate_id", path, "two data gaps share one id"))
+        seen.add(gap_id)
+        if not str(gap.get("status") or "").strip():
+            errors.append(_error("missing_status", path, "a data gap needs a status"))
+        if not str(gap.get("detail") or "").strip():
+            errors.append(_error("missing_detail", path, "a data gap needs a detail"))
+        if gap_id == "osm_crossing_nodes" and document.get("crossings"):
+            errors.append(
+                _error("stale_data_gap", path, "the crossing gap is declared but crossings exist")
+            )
     return errors
 
 
@@ -767,6 +835,31 @@ def canonicalize(document: dict) -> dict:
         )
     envelopes.sort(key=lambda e: (ENVELOPE_PURPOSE_ORDER.get(e["purpose"], 9), e["surface_id"]))
 
+    crossings = []
+    for crossing in document.get("crossings") or []:
+        crossings.append(
+            {
+                "node_id": crossing["node_id"],
+                "x_m": q3(crossing["x_m"]),
+                "z_m": q3(crossing["z_m"]),
+                "section_id": crossing["section_id"],
+                "station_m": q3(crossing["station_m"]),
+                "kind": crossing["kind"],
+                "way_id": crossing["way_id"],
+            }
+        )
+    crossings.sort(key=lambda crossing: (crossing["node_id"],))
+
+    data_gaps = [
+        {
+            "id": gap["id"],
+            "status": gap["status"],
+            "detail": gap["detail"],
+        }
+        for gap in document.get("data_gaps") or []
+    ]
+    data_gaps.sort(key=lambda gap: gap["id"])
+
     canonical = {
         "schema": int(document["schema"]),
         "doc": document["doc"],
@@ -782,6 +875,8 @@ def canonicalize(document: dict) -> dict:
     canonical["frontages"] = frontages
     canonical["name_runs"] = name_runs
     canonical["envelopes"] = envelopes
+    canonical["crossings"] = crossings
+    canonical["data_gaps"] = data_gaps
     return canonical
 
 

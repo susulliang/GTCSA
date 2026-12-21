@@ -645,15 +645,48 @@ impl VehicleRenderSet {
             .materials
             .iter()
             .map(|mat| {
-                let gpu = PbrMaterial::from_dir_or_solid(
-                    &renderer.ctx.device,
-                    &renderer.ctx.queue,
-                    &renderer.mat_layout,
-                    Some(asset_dir),
-                    mat.base_color,
-                    mat.roughness.clamp(0.05, 1.0),
-                    mat.metallic.clamp(0.0, 1.0),
-                );
+                let rough = mat.roughness.clamp(0.05, 1.0);
+                let metallic = mat.metallic.clamp(0.0, 1.0);
+                // Vehicle GLBs carry one palette UV per primitive: every material
+                // samples a single cell of the `<kind>/albedo.png` atlas and reads
+                // a flat authored colour.  The `rough.png` beside it is the same
+                // palette, not an ARM map, so binding the whole directory feeds
+                // palette colours into metal/roughness and renders the paint as
+                // the debug rainbow.  Bind the atlas as albedo only and keep the
+                // material's scalar response.
+                let palette = asset_dir.join("albedo.png");
+                let gpu = if palette.is_file() {
+                    PbrMaterial::from_image_files(
+                        &renderer.ctx.device,
+                        &renderer.ctx.queue,
+                        &renderer.mat_layout,
+                        &palette,
+                        None,
+                        rough,
+                        metallic,
+                    )
+                    .unwrap_or_else(|| {
+                        PbrMaterial::from_dir_or_solid(
+                            &renderer.ctx.device,
+                            &renderer.ctx.queue,
+                            &renderer.mat_layout,
+                            None,
+                            mat.base_color,
+                            rough,
+                            metallic,
+                        )
+                    })
+                } else {
+                    PbrMaterial::from_dir_or_solid(
+                        &renderer.ctx.device,
+                        &renderer.ctx.queue,
+                        &renderer.mat_layout,
+                        None,
+                        mat.base_color,
+                        rough,
+                        metallic,
+                    )
+                };
                 renderer.add_material(gpu)
             })
             .collect();

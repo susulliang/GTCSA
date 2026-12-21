@@ -188,14 +188,22 @@ pub fn cq_street_document() -> Option<&'static cq_street_contract::StreetDocumen
             rebase_cq_street_document(&mut document);
             append_authored_cq_frontages(&mut document);
             println!(
-                "[cq-streets] document {} sections={} junctions={} names={} frontages={} envelopes={}",
+                "[cq-streets] document {} sections={} junctions={} names={} frontages={} envelopes={} crossings={} data_gaps={}",
                 document.source_manifest,
                 document.sections.len(),
                 document.junctions.len(),
                 document.names.len(),
                 document.frontages.len(),
-                document.envelopes.len()
+                document.envelopes.len(),
+                document.crossings.len(),
+                document.data_gaps.len()
             );
+            for gap in &document.data_gaps {
+                eprintln!(
+                    "[cq-streets] data gap {} ({}): {}",
+                    gap.id, gap.status, gap.detail
+                );
+            }
             Some(document)
         })
         .as_ref()
@@ -1860,6 +1868,7 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
                                 cq_roads::RoadMaterial::AsphaltPatch => materials.patch,
                                 cq_roads::RoadMaterial::Pavement => materials.pavement,
                                 cq_roads::RoadMaterial::Curb => materials.curb,
+                                cq_roads::RoadMaterial::Structure => materials.curb,
                             };
                             tris += draw.mesh.indices.len() / 3;
                             let mesh_id = renderer.add_mesh(GpuMesh::from_cpu(
@@ -1889,6 +1898,15 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
                             network.stats.max_step_m,
                             network.stats.max_chord_error_m,
                             network.stats.bevels,
+                        );
+                        println!(
+                            "[city] cq_roads decks sections={} spans={} supported={} piers={} retaining_walls={} structure_tris={}",
+                            network.stats.deck_sections,
+                            network.stats.deck_spans,
+                            network.stats.deck_spans_supported,
+                            network.stats.deck_piers,
+                            network.stats.deck_retaining_walls,
+                            network.stats.deck_structure_tris,
                         );
                         if !network.exclusions.is_empty() {
                             eprintln!(
@@ -3362,6 +3380,43 @@ mod tests {
         );
         assert!(network.stats.max_step_m <= 4.0 + f32::EPSILON);
         assert!(!network.support.triangles.is_empty());
+        // Elevated decks are carried, not floating: every deck span has a pier
+        // within half a spacing and the beam/soffit/parapet geometry exists.
+        assert!(
+            network.stats.deck_sections > 0,
+            "the document has elevated decks"
+        );
+        assert!(network.stats.deck_spans > 0);
+        assert_eq!(
+            network.stats.deck_spans_supported, network.stats.deck_spans,
+            "every deck span must have support geometry beneath it"
+        );
+        assert!(network.stats.deck_piers > 0);
+        assert!(network.stats.deck_structure_tris > 0);
+        assert!(!network.structure.indices.is_empty());
+    }
+
+    /// The committed Overpass answer has ways only, so the bake must say so:
+    /// no crossing is invented, and the gap is a document fact.
+    #[test]
+    fn packaged_streets_state_the_crossing_data_gap() {
+        let document = cq_street_document()
+            .expect("packaged streets_v012.json is the ground authority");
+        assert!(
+            document.crossings.is_empty(),
+            "the snapshot carries no node elements; a crossing here would be invented"
+        );
+        let gap = document
+            .data_gaps
+            .iter()
+            .find(|gap| gap.id == "osm_crossing_nodes")
+            .expect("the bake records the crossing data gap");
+        assert_eq!(gap.status, "absent");
+        assert!(
+            gap.detail.contains("no node elements"),
+            "the gap has to name why: {}",
+            gap.detail
+        );
     }
 
     #[test]
@@ -3379,11 +3434,25 @@ mod tests {
         let plan = cq_shopfronts::plan_shopfronts(document, &cq_shopfronts::ShopOptions::default());
         assert!(plan.bays.len() >= 20, "only {} shop bays", plan.bays.len());
         assert!(!plan.batches.is_empty());
+        // The two gold-route frontages that the first gate lost to a ground road
+        // rising beside them are planned now: their band only meets a deck of a
+        // higher layer, and neither frontage has one.
+        assert_eq!(
+            plan.skip_count(cq_shopfronts::SkipReason::UnderElevatedDeck),
+            0,
+            "{:?}",
+            plan.skips
+        );
+        // Every destructible panel is its own batch, so the destruction system
+        // owns at least three separate hard panels along the gold route.
+        let hard_panels = plan
+            .batches
+            .iter()
+            .filter(|batch| batch.surface.policy().destruction.is_some())
+            .count();
         assert!(
-            plan.batches
-                .iter()
-                .any(|batch| batch.surface.policy().destruction.is_some()),
-            "the gold route needs at least one destructible shop surface"
+            hard_panels >= 3,
+            "the gold route needs at least three destructible hard panels, found {hard_panels}"
         );
     }
 }

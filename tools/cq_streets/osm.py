@@ -67,6 +67,38 @@ class Way:
         )
 
 
+@dataclass
+class Node:
+    """One OSM node, projected once into the slice frame."""
+
+    id: int
+    tags: dict
+    lon: float
+    lat: float
+    x: float
+    z: float
+
+    @property
+    def is_crossing(self) -> bool:
+        """Pedestrian crossing node: a tagged crossing, not a kerb ramp."""
+        if str(self.tags.get("highway") or "") == "crossing":
+            return True
+        if str(self.tags.get("footway") or "") == "crossing":
+            return True
+        return "crossing" in self.tags and str(self.tags.get("crossing") or "") not in {
+            "no",
+            "none",
+        }
+
+    @property
+    def crossing_kind(self) -> str:
+        """``zebra`` / ``traffic_signals`` / ``unmarked`` from the node tags."""
+        crossing = str(self.tags.get("crossing") or "").strip()
+        if crossing and crossing not in {"yes", "no", "none"}:
+            return crossing
+        return "unmarked"
+
+
 def _has_cjk(text: str) -> bool:
     return any(0x2E80 <= ord(ch) <= 0x9FFF for ch in text)
 
@@ -80,6 +112,14 @@ class Snapshot:
     timestamp: str
     generator: str
     copyright: str
+    #: Node elements in the answer.  The committed snapshot has none, which is
+    #: why the bake records a crossing data gap instead of inventing geometry.
+    nodes: list[Node] = field(default_factory=list)
+    rejected_nodes: int = 0
+
+    @property
+    def crossing_nodes(self) -> list[Node]:
+        return [node for node in self.nodes if node.is_crossing]
 
     def node_uses(self) -> dict[int, int]:
         """How many ways reference each node (traversability is decided later)."""
@@ -98,22 +138,44 @@ def load_snapshot(path: Path | None = None) -> Snapshot:
     if not isinstance(elements, list) or not elements:
         raise ValueError(f"{path}: no `elements` array")
     ways: list[Way] = []
+    nodes: list[Node] = []
     for element in elements:
-        if element.get("type") != "way":
+        kind = element.get("type")
+        if kind == "node":
+            nodes.append(
+                Node(
+                    id=int(element["id"]),
+                    tags=element.get("tags") or {},
+                    lon=float(element["lon"]),
+                    lat=float(element["lat"]),
+                    x=frame.project(float(element["lon"]), float(element["lat"]))[0],
+                    z=frame.project(float(element["lon"]), float(element["lat"]))[1],
+                )
+            )
+            continue
+        if kind != "way":
             raise ValueError(f"{path}: element {element.get('id')} is not a way")
-        nodes = element.get("nodes") or []
+        node_ids = element.get("nodes") or []
         geometry = element.get("geometry") or []
-        if len(nodes) != len(geometry):
+        if len(node_ids) != len(geometry):
             raise ValueError(
-                f"{path}: way {element.get('id')} has {len(nodes)} nodes but "
+                f"{path}: way {element.get('id')} has {len(node_ids)} nodes but "
                 f"{len(geometry)} geometry points; the snapshot is incomplete"
             )
-        if len(nodes) < 2:
+        if len(node_ids) < 2:
             raise ValueError(f"{path}: way {element.get('id')} has fewer than two nodes")
         tags = element.get("tags") or {}
         lonlat = [(float(point["lon"]), float(point["lat"])) for point in geometry]
         points = [frame.project(lon, lat) for lon, lat in lonlat]
-        ways.append(Way(id=int(element["id"]), nodes=[int(node) for node in nodes], tags=tags, points=points, lonlat=lonlat))
+        ways.append(
+            Way(
+                id=int(element["id"]),
+                nodes=[int(node) for node in node_ids],
+                tags=tags,
+                points=points,
+                lonlat=lonlat,
+            )
+        )
     osm3s = document.get("osm3s") or {}
     return Snapshot(
         path=path,
@@ -121,4 +183,5 @@ def load_snapshot(path: Path | None = None) -> Snapshot:
         timestamp=str(osm3s.get("timestamp_osm_base") or ""),
         generator=str(document.get("generator") or ""),
         copyright=str(osm3s.get("copyright") or ""),
+        nodes=nodes,
     )
