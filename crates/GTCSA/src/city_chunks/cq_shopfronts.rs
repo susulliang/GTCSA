@@ -3030,6 +3030,44 @@ mod tests {
     }
 
     #[test]
+    fn apple_landmark_approach_is_reserved() {
+        // A plaza-edge frontage that runs through the landmark platform.
+        let doc = document(
+            vec![walk_section(
+                "s:apple",
+                vec![
+                    [APPLE_X, 219.0, APPLE_Z - 12.0],
+                    [APPLE_X, 219.0, APPLE_Z + 12.0],
+                ],
+                Some(6.0),
+            )],
+            vec![frontage(
+                "lot:apple-approach",
+                "s:apple",
+                Side::Right,
+                2.0,
+                20.0,
+                219.02,
+            )],
+            Vec::new(),
+        );
+        let plan = plan_shopfronts(&doc, &ShopOptions::default());
+        assert!(plan.bays.is_empty(), "the Apple platform must stay clear");
+        assert_eq!(plan.skip_count(SkipReason::ReservedLandmark), 1);
+
+        // With the reservation switched off the same frontage plans normally, so
+        // the skip is the landmark and not an accident of the geometry.
+        let open = plan_shopfronts(
+            &doc,
+            &ShopOptions {
+                apple_reservation: false,
+                ..ShopOptions::default()
+            },
+        );
+        assert!(!open.bays.is_empty());
+    }
+
+    #[test]
     fn fixture_frontages_fit_the_contract_interval() {
         let document = StreetDocument::fixture().expect("fixture validates");
         let plan = plan_shopfronts(&document, &ShopOptions::default());
