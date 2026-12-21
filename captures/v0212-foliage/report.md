@@ -189,3 +189,20 @@ GPU gate, on a host with lavapipe or a real driver:
 cargo build --locked --release -p GTCSA --bin GTCSA
 tools/v0212_foliage_capture.sh --tag after
 ```
+
+## Mailbox patch
+
+The integrator consumes code, not prose. The branch is published as a five-commit
+`git am` stream relative to `origin/v0212/base` (`2221b5e`):
+
+```
+<shared>/v0212-foliage/v0212-foliage.patch      # git format-patch 2221b5e..HEAD
+<shared>/v0212-foliage/v0212-foliage.patch.sha256
+```
+
+Apply with `git am --3way < v0212-foliage.patch` on a checkout of `2221b5e`.
+Verified by applying the patch to a throwaway worktree at `2221b5e`: five commits
+replayed, worktree clean. The stream is ~1.7 MB because it carries the generated
+atlas binaries inline (`albedo.png` 592 KB, `rough.jpg` 366 KB, `normal.jpg`
+158 KB); the code delta alone is a few hundred KB. `Cargo.lock` gains one line
+(`naga`, dev-dependency for the shader parse test).
