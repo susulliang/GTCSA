@@ -2490,6 +2490,31 @@ pub struct PropMesh {
     /// Flat decals (paving grid, terracotta ring) must not cast 1 cm shadows
     /// across the plaza at the low evening sun.
     pub cast_shadow: bool,
+    /// Drawn with back-face culling disabled. Leaf cards are single-sided quads
+    /// whose underside must stay visible; the renderer flips the shaded normal
+    /// on the back face instead of dropping it.
+    pub double_sided: bool,
+    /// Albedo alpha is a cutout mask. The colour pass already discards below
+    /// 0.45; this flag makes the shadow pass sample the same mask, so a leaf
+    /// card casts leaf-shaped shadow rather than a quad.
+    pub alpha_test: bool,
+    /// Optional mid/far tiers. Present only for props whose silhouette must step
+    /// down with projected size (v0.2.12 foliage); `None` keeps the old single
+    /// mesh.
+    pub lods: Option<PropLods>,
+}
+
+/// Two extra distance tiers for one prop, plus the switch distances in metres.
+///
+/// The renderer registers the produced `lod0/mid/far` ladder with hysteresis,
+/// so a camera sitting on a switch distance does not alternate between tiers.
+pub struct PropLods {
+    pub mid: CpuMesh,
+    pub far: CpuMesh,
+    pub d1: f32,
+    pub d2: f32,
+    pub max_dist: f32,
+    pub hysteresis: f32,
 }
 
 impl PropMesh {
@@ -2510,6 +2535,9 @@ impl PropMesh {
             tint,
             alpha_blend,
             cast_shadow: !alpha_blend,
+            double_sided: false,
+            alpha_test: false,
+            lods: None,
         }
     }
 

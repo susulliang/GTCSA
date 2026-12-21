@@ -111,6 +111,71 @@ impl LodGroup {
         }
     }
 
+    /// Hysteretic variant of [`Self::select_level`].
+    ///
+    /// `last` is the tier this mesh was drawn with on the previous frame. A
+    /// tier change only happens once the distance clears the threshold by
+    /// `hysteresis` (a fraction of it), so a camera that sits exactly on the
+    /// switch distance cannot alternate between two different meshes.
+    #[inline]
+    pub fn select_level_sticky(
+        &self,
+        distance: f32,
+        lod_bias: f32,
+        last: u8,
+        hysteresis: f32,
+    ) -> Option<(usize, u8)> {
+        let bias = if lod_bias.is_finite() && lod_bias > 0.0 {
+            lod_bias
+        } else {
+            1.0
+        };
+        if distance > self.max_dist * bias {
+            return None;
+        }
+        let h = hysteresis.clamp(0.0, 0.4);
+        if h <= 0.0 {
+            return self.select_level(distance, lod_bias);
+        }
+        let d1 = self.d1 * bias;
+        let d2 = self.d2 * bias;
+        let level = match last {
+            0 => {
+                if distance > d2 * (1.0 + h) {
+                    2
+                } else if distance > d1 * (1.0 + h) {
+                    1
+                } else {
+                    0
+                }
+            }
+            1 => {
+                if distance < d1 * (1.0 - h) {
+                    0
+                } else if distance > d2 * (1.0 + h) {
+                    2
+                } else {
+                    1
+                }
+            }
+            _ => {
+                if distance < d1 * (1.0 - h) {
+                    0
+                } else if distance < d2 * (1.0 - h) {
+                    1
+                } else {
+                    2
+                }
+            }
+        };
+        let mesh_id = match level {
+            0 => self.lod0,
+            1 => self.lod1,
+            _ => self.lod2,
+        };
+        Some((mesh_id, level))
+    }
+
     /// Distances at which each tier switches, for `--stats`-style reporting.
     pub fn tier_distances(&self, lod_bias: f32) -> [f32; 3] {
         let bias = if lod_bias.is_finite() && lod_bias > 0.0 {
@@ -144,6 +209,11 @@ pub struct ResolvedLod {
 #[derive(Default)]
 pub struct LodRegistry {
     groups: Vec<Option<LodGroup>>,
+    /// Opt-in hysteresis half-width per group, as a fraction of `d1`/`d2`
+    /// (v0.2.12 leaf tiers). `0.0` keeps the legacy stateless thresholds.
+    hysteresis: Vec<f32>,
+    /// Last resolved tier per group; only read for groups with hysteresis.
+    last_tier: std::cell::RefCell<Vec<u8>>,
 }
 
 impl LodRegistry {
@@ -155,8 +225,29 @@ impl LodRegistry {
     pub fn set(&mut self, mesh_id: usize, group: LodGroup) {
         if self.groups.len() <= mesh_id {
             self.groups.resize(mesh_id + 1, None);
+            self.hysteresis.resize(mesh_id + 1, 0.0);
+            self.last_tier.borrow_mut().resize(mesh_id + 1, 0);
         }
         self.groups[mesh_id] = Some(group);
+        self.hysteresis[mesh_id] = 0.0;
+        self.last_tier.borrow_mut()[mesh_id] = 0;
+    }
+
+    /// Makes a group's tier switches sticky: a tier only changes once the
+    /// distance clears the neighbouring threshold by `fraction` of it, so a
+    /// camera hovering on the boundary cannot flip tier every frame. The leaf
+    /// tiers use this because their near/mid/far meshes look different.
+    pub fn set_hysteresis(&mut self, mesh_id: usize, fraction: f32) {
+        if self.groups.len() <= mesh_id {
+            self.groups.resize(mesh_id + 1, None);
+            self.hysteresis.resize(mesh_id + 1, 0.0);
+            self.last_tier.borrow_mut().resize(mesh_id + 1, 0);
+        }
+        self.hysteresis[mesh_id] = fraction.clamp(0.0, 0.4);
+    }
+
+    pub fn hysteresis(&self, mesh_id: usize) -> f32 {
+        self.hysteresis.get(mesh_id).copied().unwrap_or(0.0)
     }
 
     pub fn get(&self, mesh_id: usize) -> Option<&LodGroup> {
@@ -166,6 +257,9 @@ impl LodRegistry {
     pub fn remove(&mut self, mesh_id: usize) {
         if let Some(slot) = self.groups.get_mut(mesh_id) {
             *slot = None;
+        }
+        if let Some(slot) = self.hysteresis.get_mut(mesh_id) {
+            *slot = 0.0;
         }
     }
 
@@ -188,7 +282,18 @@ impl LodRegistry {
                 hlod: false,
             });
         };
-        let (mesh_id, level) = group.select_level(distance, lod_bias)?;
+        let hysteresis = self.hysteresis(mesh_id);
+        let (mesh_id, level) = if hysteresis > 0.0 {
+            let mut tiers = self.last_tier.borrow_mut();
+            let last = tiers.get(mesh_id).copied().unwrap_or(0);
+            let (id, level) = group.select_level_sticky(distance, lod_bias, last, hysteresis)?;
+            if let Some(slot) = tiers.get_mut(mesh_id) {
+                *slot = level;
+            }
+            (id, level)
+        } else {
+            group.select_level(distance, lod_bias)?
+        };
         Some(ResolvedLod {
             mesh_id,
             level,
@@ -410,5 +515,59 @@ mod tests {
         );
         assert!(!lods.resolve(7, 100.0, 1.0).unwrap().hlod);
         assert!(lods.resolve(7, 400.0, 1.0).unwrap().hlod);
+    }
+
+    /// v0.2.12 leaf tiers: a camera hovering on a switch distance must not flip
+    /// tier every frame. Without hysteresis the same sweep flips on every step
+    /// that crosses the threshold; with it, a single crossing holds.
+    #[test]
+    fn leaf_hysteresis_stops_tier_flapping_on_the_boundary() {
+        let group = LodGroup {
+            lod0: 10,
+            lod1: 11,
+            lod2: 12,
+            d1: 24.0,
+            d2: 54.0,
+            max_dist: 140.0,
+            lod2_is_hlod: false,
+            local_aabb: Aabb::from_center_half(Vec3::ZERO, Vec3::splat(5.0)),
+        };
+        let sweep = |hysteresis: f32| {
+            let mut lods = LodRegistry::new();
+            lods.set(10, group);
+            if hysteresis > 0.0 {
+                lods.set_hysteresis(10, hysteresis);
+            }
+            let mut flips = 0usize;
+            let mut last = 0u8;
+            // A viewer walking out and creeping back across the 24 m switch.
+            for step in 0..200 {
+                let d = 24.0 + ((step as f32) * 0.55).sin() * 0.45;
+                let resolved = lods.resolve(10, d, 1.0).unwrap();
+                if resolved.level != last {
+                    flips += 1;
+                    last = resolved.level;
+                }
+            }
+            flips
+        };
+        assert!(sweep(0.0) >= 3, "the stateless ladder should flap");
+        assert_eq!(sweep(0.14), 0, "hysteresis must hold the tier");
+        // ...but a real move still switches, and the far tier still culls.
+        let mut lods = LodRegistry::new();
+        lods.set(10, group);
+        lods.set_hysteresis(10, 0.14);
+        assert_eq!(lods.resolve(10, 10.0, 1.0).unwrap().level, 0);
+        assert_eq!(lods.resolve(10, 30.0, 1.0).unwrap().level, 1);
+        // Outward the tier only changes past d2 * (1 + 0.14): 54 -> 61.6 m.
+        assert_eq!(lods.resolve(10, 58.0, 1.0).unwrap().level, 1);
+        assert_eq!(lods.resolve(10, 70.0, 1.0).unwrap().level, 2);
+        // Walking back in, the group leaves mid only below d1 * (1 - 0.14).
+        assert_eq!(lods.resolve(10, 50.0, 1.0).unwrap().level, 2);
+        assert_eq!(lods.resolve(10, 40.0, 1.0).unwrap().level, 1);
+        assert_eq!(lods.resolve(10, 22.0, 1.0).unwrap().level, 1);
+        assert_eq!(lods.resolve(10, 19.0, 1.0).unwrap().level, 0);
+        assert!(lods.resolve(10, 200.0, 1.0).is_none());
+        assert_eq!(lods.hysteresis(10), 0.14);
     }
 }

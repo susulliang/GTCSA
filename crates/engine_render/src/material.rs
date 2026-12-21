@@ -109,6 +109,11 @@ pub struct PbrMaterial {
     /// the opacity, the batch renders after the opaque pass with depth writes
     /// off. `false` for every opaque material.
     pub alpha_blend: bool,
+    /// Albedo alpha is a cutout mask, not an opacity ramp: the fragment shader
+    /// already discards below `0.45`, and this flag makes the CSM depth pass
+    /// sample the same albedo and apply the same cutoff. Off for every material
+    /// that has no authored alpha, so its shadow pass stays vertex-only.
+    pub alpha_test: bool,
 }
 
 impl PbrMaterial {
@@ -302,6 +307,7 @@ impl PbrMaterial {
             mask,
             source_dir: dir.map(Path::to_path_buf),
             alpha_blend: false,
+            alpha_test: false,
         }
     }
 
@@ -309,6 +315,14 @@ impl PbrMaterial {
     /// in without a second constructor.
     pub fn with_alpha_blend(mut self) -> Self {
         self.alpha_blend = true;
+        self
+    }
+
+    /// Marks the material as a masked cutout (leaf cards, hedge sprigs): the
+    /// colour pass keeps its `< 0.45` discard, and the CSM pass samples the same
+    /// albedo with the same cutoff instead of casting the whole card quad.
+    pub fn with_alpha_test(mut self) -> Self {
+        self.alpha_test = true;
         self
     }
 
@@ -408,6 +422,7 @@ impl PbrMaterial {
             mask: None,
             source_dir: None,
             alpha_blend: false,
+            alpha_test: false,
         }
     }
 
@@ -675,6 +690,7 @@ impl PbrMaterial {
             mask: None,
             source_dir: None,
             alpha_blend: false,
+            alpha_test: false,
         }
     }
 
@@ -792,6 +808,7 @@ impl PbrMaterial {
             mask: mask_tex,
             source_dir: None,
             alpha_blend: false,
+            alpha_test: false,
         }
     }
 

@@ -29,7 +29,14 @@ pub struct ShadowCascadeSystem {
     pub array_view: wgpu::TextureView,
     pub cascade_views: [wgpu::TextureView; CSM_COUNT],
     pub sampler: wgpu::Sampler,
+    /// Filtering sampler shared with the colour pass; the masked depth variant
+    /// samples albedo through it so both passes resolve the same texel.
+    pub linear_sampler: wgpu::Sampler,
     pub pipeline: wgpu::RenderPipeline,
+    /// Depth pipeline for masked cutout casters (leaf cards). It samples the
+    /// material albedo and discards below the colour pass cutoff, so foliage
+    /// shadows follow the leaf mask instead of the card quad.
+    pub masked_pipeline: wgpu::RenderPipeline,
     pub bind_group_layout: wgpu::BindGroupLayout,
     pub uniform_buf: wgpu::Buffer,
     pub bind_group: wgpu::BindGroup,
@@ -41,7 +48,12 @@ pub struct ShadowCascadeSystem {
 }
 
 impl ShadowCascadeSystem {
-    pub fn new(ctx: &RenderContext, resolution: u32) -> Self {
+    pub fn new(
+        ctx: &RenderContext,
+        resolution: u32,
+        mat_layout: &wgpu::BindGroupLayout,
+        linear_sampler: &wgpu::Sampler,
+    ) -> Self {
         let resolution = resolution.max(1);
         let texture = ctx.device.create_texture(&wgpu::TextureDescriptor {
             label: Some("csm_depth_array"),
@@ -114,6 +126,15 @@ impl ShadowCascadeSystem {
                             },
                             count: None,
                         },
+                        // Linear sampler for the masked depth variant. Only that
+                        // fragment shader reads it; the vertex-only pipeline
+                        // leaves the binding unused.
+                        wgpu::BindGroupLayoutEntry {
+                            binding: 2,
+                            visibility: wgpu::ShaderStages::FRAGMENT,
+                            ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                            count: None,
+                        },
                     ],
                 });
 
@@ -137,6 +158,7 @@ impl ShadowCascadeSystem {
             &bind_group_layout,
             &uniform_buf,
             &instances.buffer,
+            linear_sampler,
         );
 
         let shader = ctx.load_shader_standalone(
@@ -183,12 +205,64 @@ impl ShadowCascadeSystem {
                 cache: None,
             });
 
+        // Masked depth variant: same cascade group plus the material group, so
+        // the fragment stage can sample the albedo alpha at the card's UV.
+        let masked_shader = ctx.load_shader_standalone(
+            "shadow_masked_shader",
+            include_str!("../../../assets/shaders/shadow_masked.wgsl"),
+        );
+        let masked_pl_layout = ctx
+            .device
+            .create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label: Some("csm_masked_pl_layout"),
+                bind_group_layouts: &[Some(&bind_group_layout), Some(mat_layout)],
+                immediate_size: 0,
+            });
+        let masked_pipeline = ctx
+            .device
+            .create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some("csm_masked_pipeline"),
+                layout: Some(&masked_pl_layout),
+                vertex: wgpu::VertexState {
+                    module: &masked_shader,
+                    entry_point: Some("vs_main"),
+                    buffers: &[Some(Vertex::layout())],
+                    compilation_options: Default::default(),
+                },
+                primitive: wgpu::PrimitiveState {
+                    cull_mode: None,
+                    ..Default::default()
+                },
+                depth_stencil: Some(wgpu::DepthStencilState {
+                    format: wgpu::TextureFormat::Depth32Float,
+                    depth_write_enabled: Some(true),
+                    depth_compare: Some(wgpu::CompareFunction::LessEqual),
+                    stencil: Default::default(),
+                    bias: wgpu::DepthBiasState {
+                        constant: 1,
+                        slope_scale: 1.0,
+                        clamp: 0.0,
+                    },
+                }),
+                multisample: Default::default(),
+                fragment: Some(wgpu::FragmentState {
+                    module: &masked_shader,
+                    entry_point: Some("fs_main"),
+                    targets: &[],
+                    compilation_options: Default::default(),
+                }),
+                multiview_mask: None,
+                cache: None,
+            });
+
         Self {
             texture,
             array_view,
             cascade_views,
             sampler,
+            linear_sampler: linear_sampler.clone(),
             pipeline,
+            masked_pipeline,
             bind_group_layout,
             uniform_buf,
             bind_group,
@@ -203,6 +277,7 @@ impl ShadowCascadeSystem {
         layout: &wgpu::BindGroupLayout,
         uniform_buf: &wgpu::Buffer,
         instance_buf: &wgpu::Buffer,
+        linear_sampler: &wgpu::Sampler,
     ) -> wgpu::BindGroup {
         device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("csm_bg"),
@@ -222,6 +297,10 @@ impl ShadowCascadeSystem {
                     binding: 1,
                     resource: instance_buf.as_entire_binding(),
                 },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: wgpu::BindingResource::Sampler(linear_sampler),
+                },
             ],
         })
     }
@@ -240,6 +319,7 @@ impl ShadowCascadeSystem {
                 &self.bind_group_layout,
                 &self.uniform_buf,
                 &self.instances.buffer,
+                &self.linear_sampler,
             );
         }
     }
@@ -322,5 +402,39 @@ impl ShadowCascadeSystem {
         // hold the 4-cascade ladder so a runtime switch to 4 is instant.
         let splits = CASCADE_SPLITS;
         (mats, splits)
+    }
+}
+
+#[cfg(test)]
+mod masked_shader_tests {
+    /// The masked CSM shader is compiled by the GPU at runtime, which a CI box
+    /// without Vulkan cannot reach. Parse it with the same naga frontend wgpu
+    /// uses so a syntax or binding slip fails here instead of on a GPU host.
+    #[test]
+    fn masked_shadow_shader_parses_and_cuts_at_the_colour_cutoff() {
+        let source = include_str!("../../../assets/shaders/shadow_masked.wgsl");
+        let module =
+            naga::front::wgsl::parse_str(source).expect("shadow_masked.wgsl does not parse");
+        let mut entries: Vec<(&str, naga::ShaderStage)> = module
+            .entry_points
+            .iter()
+            .map(|entry| (entry.name.as_str(), entry.stage))
+            .collect();
+        entries.sort_by_key(|(name, _)| *name);
+        assert_eq!(
+            entries,
+            vec![
+                ("fs_main", naga::ShaderStage::Fragment),
+                ("vs_main", naga::ShaderStage::Vertex),
+            ]
+        );
+        // The cutoff must match `pbr.wgsl`, or leaves would cast shadows for
+        // texels the colour pass discarded.
+        let colour = include_str!("../../../assets/shaders/pbr.wgsl");
+        assert!(colour.contains("alb_s.a < 0.45"));
+        assert!(source.contains("ALPHA_CUTOFF: f32 = 0.45"));
+        // Colour and shadow sample the same albedo at the same interpolated UV.
+        assert!(source.contains("textureSample(t_albedo, s_linear, in.uv)"));
+        assert!(source.contains("@group(1) @binding(0) var t_albedo"));
     }
 }
