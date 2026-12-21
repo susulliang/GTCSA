@@ -16,3 +16,6 @@ serde_json.workspace = true
 wgpu.workspace = true
 winit.workspace = true
 engine_core = { path = "../engine_core" }
+
+[dev-dependencies]
+naga = { version = "31.0.1", features = ["wgsl-in"] }

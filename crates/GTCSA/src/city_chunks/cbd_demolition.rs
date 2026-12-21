@@ -368,6 +368,17 @@ pub fn for_prop_texture(family: &str) -> Option<CbdDemolition> {
             0.40,
             16.0,
         )),
+        // v0.2.12 paper-leaf cards and creeping hedge sprigs. The cutout sheet is
+        // one family for every species, and the organic carve keeps a burst to a
+        // local hole in the cards: leaf geometry is never a structural shell and
+        // never blocks a route.
+        "cq_leaf_atlas" => Some(tuned(
+            "tree_leaf_cards",
+            MaterialKind::Wood,
+            SurfaceDamageStyle::Organic,
+            0.38,
+            15.0,
+        )),
         _ => None,
     }
 }

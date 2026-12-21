@@ -383,6 +383,44 @@
       }
     },
     {
+      "id": "cq_leaf_atlas",
+      "source": "procedural",
+      "generator": "tools/make_cq_proc_textures.py",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "note": "generated from fixed seeds; no external imagery",
+      "files": {
+        "albedo.png": {
+          "bytes": 606318,
+          "sha256": "92bdf7d4b57b76726d34ba4f856b6c60f069eaba15790b5779162eba8cd2e8b0"
+        },
+        "albedo_low.jpg": {
+          "bytes": 7348,
+          "sha256": "bc920b40695563fed2872dad2f1385acbe0eb0d40400c7929b7dbd2c6c03ef0b"
+        },
+        "albedo_low.png": {
+          "bytes": 20642,
+          "sha256": "8607f925f957ec860c280dcb57296b318895cc96f10876e9bc61a124e640b209"
+        },
+        "normal.jpg": {
+          "bytes": 161890,
+          "sha256": "92b318f64ef454159fe9bb03d8b06c21d7365f3b9e8969f03b01069201897da3"
+        },
+        "normal_low.jpg": {
+          "bytes": 4808,
+          "sha256": "fbb45f5b06d8cec66da1ef8aaab2d3dad4e2c13a5c743395040f28d30efaaaea"
+        },
+        "rough.jpg": {
+          "bytes": 374538,
+          "sha256": "2f093595d81e60456196ead8d4cb979f9ad9e3697c6243b3dc31ef69f649e8b6"
+        },
+        "rough_low.jpg": {
+          "bytes": 2008,
+          "sha256": "9d12b73912f733d0ea5ae778c0549cb00d09346f6c278552a397a545593eebe8"
+        }
+      }
+    },
+    {
       "id": "cq_plaza_hedge",
       "source": "procedural",
       "generator": "tools/make_cq_proc_textures.py",

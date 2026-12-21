@@ -668,6 +668,7 @@ dependencies = [
  "glam 0.34.3",
  "gltf",
  "image",
+ "naga",
  "pollster",
  "serde",
  "serde_json",

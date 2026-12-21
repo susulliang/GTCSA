@@ -1697,30 +1697,89 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
     };
     let landmark_draws = if geography_cq::active() {
         let mut draws = Vec::new();
+        // v0.2.12: one leaf mesh per tree means several props share the same
+        // texture family and surface constants. Deduplicate so the plaza keeps
+        // three leaf materials (one per species), not one per tree, and the
+        // cutout sheet is decoded once.
+        let mut prop_materials: std::collections::HashMap<
+            (&'static str, [u32; 5], bool, bool),
+            usize,
+        > = std::collections::HashMap::new();
         for prop in geography_cq::landmark_props() {
             let dir = prop.texture.map(|family| {
                 crate::runtime_paths::asset_path(format!(
                     "assets/maps/chongqing_cbd/textures/{family}"
                 ))
             });
-            let mut material = PbrMaterial::from_dir_or_solid(
-                &renderer.ctx.device,
-                &renderer.ctx.queue,
-                &renderer.mat_layout,
-                dir.as_deref(),
-                Vec3::from(prop.colour),
-                prop.rough,
-                prop.metallic,
-            );
-            if prop.alpha_blend {
-                material = material.with_alpha_blend();
+            let material_key = prop.texture.map(|family| {
+                (
+                    family,
+                    [
+                        prop.colour[0].to_bits(),
+                        prop.colour[1].to_bits(),
+                        prop.colour[2].to_bits(),
+                        prop.rough.to_bits(),
+                        prop.metallic.to_bits(),
+                    ],
+                    prop.alpha_blend,
+                    prop.alpha_test,
+                )
+            });
+            let material_id = match material_key.and_then(|key| prop_materials.get(&key).copied()) {
+                Some(id) => id,
+                None => {
+                    let mut material = PbrMaterial::from_dir_or_solid(
+                        &renderer.ctx.device,
+                        &renderer.ctx.queue,
+                        &renderer.mat_layout,
+                        dir.as_deref(),
+                        Vec3::from(prop.colour),
+                        prop.rough,
+                        prop.metallic,
+                    );
+                    if prop.alpha_blend {
+                        material = material.with_alpha_blend();
+                    }
+                    if prop.alpha_test {
+                        material = material.with_alpha_test();
+                    }
+                    let id = renderer.add_material(material);
+                    if let Some(key) = material_key {
+                        prop_materials.insert(key, id);
+                    }
+                    id
+                }
+            };
+            // v0.2.12 leaf cards ship mid/far tiers. The ladder is registered on
+            // the returned lod0 mesh, so every existing draw path (including the
+            // destruction pass) keeps submitting one mesh id while the renderer
+            // resolves the tier from projected size.
+            let mesh_id = if let Some(lods) = &prop.lods {
+                let id = renderer.add_mesh_with_lods(
+                    "cq_leaf_prop",
+                    &prop.mesh,
+                    [None, Some(&lods.mid), Some(&lods.far)],
+                    None,
+                    false,
+                );
+                if let Some(mut group) = renderer.lod_group(id).copied() {
+                    group.d1 = lods.d1;
+                    group.d2 = lods.d2;
+                    group.max_dist = lods.max_dist;
+                    renderer.set_lod_group(id, group);
+                }
+                renderer.set_lod_hysteresis(id, lods.hysteresis);
+                id
+            } else {
+                renderer.add_mesh(GpuMesh::from_cpu(
+                    &renderer.ctx.device,
+                    "cq_jiefangbei_prop",
+                    &prop.mesh,
+                ))
+            };
+            if prop.double_sided {
+                renderer.meshes[mesh_id].double_sided = true;
             }
-            let material_id = renderer.add_material(material);
-            let mesh_id = renderer.add_mesh(GpuMesh::from_cpu(
-                &renderer.ctx.device,
-                "cq_jiefangbei_prop",
-                &prop.mesh,
-            ));
             // A media wall is dressing the player can shoot off the podium: it
             // registers as a live batch and is submitted by the destruction
             // pass instead of the static landmark list (one visual only).

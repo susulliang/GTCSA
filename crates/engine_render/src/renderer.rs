@@ -166,10 +166,13 @@ struct DrawBatch {
     instance_count: u32,
 }
 
-/// One `(cascade, mesh)` run of shadow instances.
+/// One `(cascade, mesh, material)` run of shadow instances. Masked runs need the
+/// material bind group for the alpha-cut depth variant.
 #[derive(Clone, Copy, Debug)]
 struct ShadowBatch {
     mesh_id: usize,
+    material_id: usize,
+    masked: bool,
     first_instance: u32,
     instance_count: u32,
 }
@@ -342,10 +345,13 @@ impl Renderer {
             mapped_at_creation: false,
         });
 
-        let shadows = ShadowCascadeSystem::new(&ctx, quality.csm_resolution);
+        // The material layout is built before the shadow system: the masked CSM
+        // variant binds it at group 1 to sample the leaf cutout alpha.
+        let mat_layout = PbrMaterial::bind_group_layout(&ctx.device);
+        let shadows =
+            ShadowCascadeSystem::new(&ctx, quality.csm_resolution, &mat_layout, &linear_sampler);
         let gi = DynamicGiSystem::new(&ctx.device);
         let weather = WeatherSystem::new(&ctx, &frame_buf, &linear_sampler);
-        let mat_layout = PbrMaterial::bind_group_layout(&ctx.device);
         let residency =
             TextureResidency::new(quality.high_res_tex_radius, high_res_size_for(preset));
 
@@ -1204,6 +1210,12 @@ impl Renderer {
         self.lods.set(mesh_id, group);
     }
 
+    /// Makes a registered ladder switch tiers with hysteresis. Only the v0.2.12
+    /// leaf tiers opt in; every other ladder keeps the stateless thresholds.
+    pub fn set_lod_hysteresis(&mut self, mesh_id: usize, fraction: f32) {
+        self.lods.set_hysteresis(mesh_id, fraction);
+    }
+
     pub fn lod_group(&self, mesh_id: usize) -> Option<&LodGroup> {
         self.lods.get(mesh_id)
     }
@@ -1255,7 +1267,11 @@ impl Renderer {
         } else {
             GpuMesh::from_raw(&self.ctx.device, label, verts, indices)
         };
-        mesh.double_sided = double_sided;
+        // Callers pass `has_hole` to upgrade a carved thin shell to two-sided;
+        // a mesh that was authored double-sided (leaf cards) must never be
+        // downgraded by a carve rewrite.
+        let previous = self.meshes.get(id).is_some_and(|m| m.double_sided);
+        mesh.double_sided = double_sided || previous;
         self.replace_mesh(id, mesh);
     }
 
@@ -1832,6 +1848,7 @@ impl Renderer {
             let start = self.shadow_batches.len() as u32;
             for &(di, mesh_id) in &self.cascade_draw_indices[ci] {
                 let cmd = &world_draws[di];
+                let masked = self.materials[cmd.material_id].alpha_test;
                 let first_instance = self.shadow_instances.len() as u32;
                 self.shadow_instances.push(GpuInstanceData {
                     model: cmd.model.to_cols_array_2d(),
@@ -1839,9 +1856,17 @@ impl Renderer {
                 });
                 total_shadow_draws += 1;
                 match self.shadow_batches.last_mut() {
-                    Some(batch) if batch.mesh_id == mesh_id => batch.instance_count += 1,
+                    Some(batch)
+                        if batch.mesh_id == mesh_id
+                            && batch.material_id == cmd.material_id
+                            && batch.masked == masked =>
+                    {
+                        batch.instance_count += 1
+                    }
                     _ => self.shadow_batches.push(ShadowBatch {
                         mesh_id,
+                        material_id: cmd.material_id,
+                        masked,
                         first_instance,
                         instance_count: 1,
                     }),
@@ -1993,7 +2018,24 @@ impl Renderer {
             rpass.set_bind_group(0, &self.shadows.bind_group, &[uniform_off]);
             let (first_batch, last_batch) = self.shadow_batch_range[ci];
             let mut last_mesh = usize::MAX;
+            let mut last_masked = false;
+            let mut last_shadow_mat = usize::MAX;
             for batch in &self.shadow_batches[first_batch as usize..last_batch as usize] {
+                // Masked casters (leaf cards) run the albedo-cut depth pipeline;
+                // everything else keeps the cheaper vertex-only one.
+                if batch.masked != last_masked {
+                    rpass.set_pipeline(if batch.masked {
+                        &self.shadows.masked_pipeline
+                    } else {
+                        &self.shadows.pipeline
+                    });
+                    last_masked = batch.masked;
+                    last_shadow_mat = usize::MAX;
+                }
+                if batch.masked && batch.material_id != last_shadow_mat {
+                    rpass.set_bind_group(1, &self.materials[batch.material_id].bind_group, &[]);
+                    last_shadow_mat = batch.material_id;
+                }
                 let mesh = &self.meshes[batch.mesh_id];
                 if batch.mesh_id != last_mesh {
                     rpass.set_vertex_buffer(0, mesh.vertex_buf.slice(..));

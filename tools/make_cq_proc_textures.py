@@ -32,13 +32,20 @@ import random
 import sys
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 TEX_ROOT = ROOT / "assets" / "maps" / "chongqing_cbd" / "textures"
 SEED = 20261219
 SIZE = 512
 PROP_SIZE = 256
+# v0.2.12 paper-leaf atlas: four species rows x four cutout variants, one
+# square RGBA cell each. The Rust card mesh maps a cell to one folded plane, so
+# the grid and gutter are duplicated in `foliage_cq` and checked by a test.
+LEAF_ATLAS_SIZE = 1024
+LEAF_GRID = 4
+LEAF_CELL = LEAF_ATLAS_SIZE // LEAF_GRID
+LEAF_GUTTER = 10
 
 PROC_FAMILIES = [
     "cq_plaza_granite",
@@ -52,6 +59,7 @@ PROC_FAMILIES = [
     "cq_tree_bark",
     "cq_tree_foliage",
     "cq_tree_foliage_broad",
+    "cq_leaf_atlas",
     "cq_plaza_hedge",
     "cq_planter_stone",
     "cq_lamp_enamel",
@@ -472,6 +480,338 @@ def broadleaf() -> None:
     )
 
 
+# ---------------------------------------------------------------------------
+# v0.2.12 paper-leaf atlas
+# ---------------------------------------------------------------------------
+#
+# One 1024 square RGBA sheet, four species rows by four cutout variants:
+#
+#   row 0  法桐 / plane   broad lobed palmate leaf
+#   row 1  香樟 / camphor pointed oval, three veins from the base
+#   row 2  银杏 / ginkgo  fan with a central notch and radiating veins
+#   row 3  clipped hedge  low creeping sprigs for the planter beds
+#
+# Column 0 is a single leaf, 1-2 are two/three-leaf sprigs and column 3 is a
+# dense spray used for the far-tier silhouette card. Every cell carries a
+# visible centre vein, an asymmetric tip and a gentle left/right value split so
+# the folded card reads as two faces of one leaf. Alpha is a hard cutout mask
+# with a soft 1 px edge; the RGB under transparent texels is dilated before the
+# atlas is written, so the CPU mip chain never averages black into a leaf edge.
+
+LEAF_SS = 3
+LEAF_ROWS = ("plane", "camphor", "ginkgo", "hedge")
+# Base albedo, lobe/edge highlight and vein colour per row.
+LEAF_PALETTES = {
+    "plane": ((58, 102, 48), (112, 154, 72), (34, 64, 32)),
+    "camphor": ((42, 86, 44), (84, 132, 62), (26, 56, 30)),
+    "ginkgo": ((126, 154, 62), (174, 190, 84), (96, 118, 44)),
+    "hedge": ((50, 96, 42), (98, 142, 58), (30, 62, 30)),
+}
+
+
+def _rotate(x: float, y: float, angle: float) -> tuple[float, float]:
+    cos, sin = math.cos(angle), math.sin(angle)
+    return x * cos - y * sin, x * sin + y * cos
+
+
+def _plane_outline(rng: random.Random) -> tuple[list[tuple[float, float]], list[list[tuple[float, float]]]]:
+    """Broad palmate leaf: five soft lobes, asymmetric tip, petiole."""
+    steps = 44
+    left: list[tuple[float, float]] = []
+    right: list[tuple[float, float]] = []
+    widths: list[tuple[float, float]] = []
+    for i in range(steps + 1):
+        t = i / steps
+        base = 0.30 * math.sin(math.pi * (0.05 + 0.90 * t)) ** 0.55
+        lobe = 1.0 + 0.24 * math.sin(5.0 * math.pi * t + 0.35) * math.sin(math.pi * t)
+        w = max(0.015, base * lobe)
+        asym = 0.024 * math.sin(2.0 * math.pi * t) + 0.012 * t
+        widths.append((t, w))
+        left.append((-w + asym, 0.50 - t))
+        right.append((w + asym, 0.50 - t))
+    outline = left + list(reversed(right))
+    # Petiole: a short stem below the blade, clipped by the mask like the leaf.
+    outline += [(-0.014, 0.50), (-0.012, 0.63), (0.012, 0.63), (0.014, 0.50)]
+    veins: list[list[tuple[float, float]]] = [[(0.0, 0.60), (0.006, -0.48)]]
+    for stop, w in widths[::6]:
+        if 0.18 < stop < 0.86:
+            reach = 0.62 + 0.12 * rng.random()
+            veins.append([(0.0, 0.50 - stop), (-w * reach, 0.50 - stop - 0.16)])
+            veins.append([(0.0, 0.50 - stop), (w * reach, 0.50 - stop - 0.15)])
+    return outline, veins
+
+
+def _camphor_outline(rng: random.Random) -> tuple[list[tuple[float, float]], list[list[tuple[float, float]]]]:
+    """Pointed oval evergreen leaf with an off-centre tip."""
+    steps = 44
+    left: list[tuple[float, float]] = []
+    right: list[tuple[float, float]] = []
+    for i in range(steps + 1):
+        t = i / steps
+        w = 0.185 * math.sin(math.pi * t) ** 0.80 * (1.0 + 0.05 * math.sin(5.0 * math.pi * t))
+        w = max(0.006, w)
+        off = 0.058 * t * t - 0.014
+        left.append((-w + off, 0.50 - t))
+        right.append((w + off, 0.50 - t))
+    outline = left + list(reversed(right))
+    outline += [(-0.010, 0.50), (-0.008, 0.66), (0.008, 0.66), (0.010, 0.50)]
+    veins: list[list[tuple[float, float]]] = [[(0.055, 0.56), (0.006, -0.48)]]
+    for stop in (0.22, 0.40, 0.58, 0.76):
+        w = 0.185 * math.sin(math.pi * stop) ** 0.80
+        off = 0.058 * stop * stop - 0.014
+        veins.append([(off, 0.50 - stop), (-w * 0.85 + off, 0.50 - stop - 0.13)])
+        veins.append([(off, 0.50 - stop), (w * 0.85 + off, 0.50 - stop - 0.12)])
+    return outline, veins
+
+
+def _ginkgo_outline(rng: random.Random) -> tuple[list[tuple[float, float]], list[list[tuple[float, float]]]]:
+    """Fan blade with a central notch and radiating veins."""
+    base = (0.0, 0.44)
+    radius = 0.47
+    outline = [base]
+    for i in range(37):
+        deg = 26.0 + (154.0 - 26.0) * i / 36.0
+        rad = math.radians(deg)
+        notch = 1.0 - 0.20 * math.exp(-(((deg - 90.0) / 13.0) ** 2))
+        r = radius * notch * (1.0 + 0.03 * math.sin(deg * 0.7))
+        outline.append((base[0] + r * math.cos(rad), base[1] - r * math.sin(rad)))
+    outline += [(-0.011, 0.44), (-0.009, 0.66), (0.009, 0.66), (0.011, 0.44)]
+    veins: list[list[tuple[float, float]]] = []
+    for i in range(9):
+        deg = 32.0 + (148.0 - 32.0) * i / 8.0
+        rad = math.radians(deg)
+        notch = 1.0 - 0.20 * math.exp(-(((deg - 90.0) / 13.0) ** 2))
+        r = radius * notch * 0.94
+        veins.append(
+            [
+                (0.0, 0.44),
+                (r * math.cos(rad) * 0.45, 0.44 - r * math.sin(rad) * 0.45),
+                (r * math.cos(rad), 0.44 - r * math.sin(rad)),
+            ]
+        )
+    return outline, veins
+
+
+def _oval_outline(rng: random.Random) -> tuple[list[tuple[float, float]], list[list[tuple[float, float]]]]:
+    """Small creeping leaf for the clipped hedge beds."""
+    steps = 26
+    left: list[tuple[float, float]] = []
+    right: list[tuple[float, float]] = []
+    for i in range(steps + 1):
+        t = i / steps
+        w = 0.20 * math.sin(math.pi * (0.04 + 0.92 * t)) ** 0.9
+        off = 0.03 * t * t
+        left.append((-max(0.004, w) + off, 0.50 - t))
+        right.append((max(0.004, w) + off, 0.50 - t))
+    outline = left + list(reversed(right))
+    veins: list[list[tuple[float, float]]] = [[(0.0, 0.52), (0.012, -0.46)]]
+    for stop in (0.28, 0.52, 0.74):
+        w = 0.20 * math.sin(math.pi * stop) ** 0.9
+        veins.append([(0.0, 0.50 - stop), (-w * 0.8, 0.50 - stop - 0.10)])
+        veins.append([(0.0, 0.50 - stop), (w * 0.8, 0.50 - stop - 0.09)])
+    return outline, veins
+
+
+LEAF_SHAPES = {
+    "plane": _plane_outline,
+    "camphor": _camphor_outline,
+    "ginkgo": _ginkgo_outline,
+    "hedge": _oval_outline,
+}
+
+
+def _leaf_slots(kind: str, variant: int, rng: random.Random) -> list[tuple[float, float, float, float]]:
+    """`(cx, cy, length, rotation)` for every leaf drawn in one cell."""
+    sway = lambda amount: (rng.random() - 0.5) * amount
+    if kind == "hedge":
+        count = (1, 4, 7, 11)[variant]
+        slots = []
+        for i in range(count):
+            t = (i + 0.5) / count
+            cx = 0.5 + math.sin(t * math.pi * 1.7) * 0.19 + sway(0.05)
+            cy = 0.14 + t * 0.70
+            rot = -1.15 + 2.30 * t + sway(0.22)
+            slots.append((cx, cy, 0.62 - 0.12 * abs(t - 0.5), rot))
+        return slots
+    if variant == 0:
+        return [(0.5, 0.50, 0.84, sway(0.06))]
+    if variant == 1:
+        return [
+            (0.42, 0.46, 0.62, -0.34 + sway(0.05)),
+            (0.60, 0.53, 0.56, 0.30 + sway(0.05)),
+        ]
+    if variant == 2:
+        return [
+            (0.36, 0.44, 0.54, -0.52 + sway(0.05)),
+            (0.50, 0.50, 0.60, 0.06 + sway(0.05)),
+            (0.65, 0.45, 0.50, 0.56 + sway(0.05)),
+        ]
+    # Silhouette patch for the mid and far tiers: a dense, ragged cluster of
+    # blades with deliberate gaps. Big cards must still read as leaf mass with
+    # sky holes, never as a solid stamp or a ribbon of dashes.
+    patch_len = {"plane": 0.30, "camphor": 0.38, "ginkgo": 0.34, "hedge": 0.36}[kind]
+    slots = []
+    for gy in range(5):
+        for gx in range(5):
+            if rng.random() < 0.22 and not (gx == 2 and gy == 2):
+                continue  # irregular holes through the patch
+            cx = 0.5 + (gx - 2) * 0.192 + sway(0.050)
+            cy = 0.50 + (gy - 2) * 0.192 + sway(0.050)
+            slots.append(
+                (
+                    cx,
+                    cy,
+                    patch_len * (0.88 + 0.30 * rng.random()),
+                    -1.2 + 2.4 * rng.random(),
+                )
+            )
+    return slots
+
+
+def paint_leaf_cell(kind: str, variant: int, rng: random.Random) -> tuple[Image.Image, Image.Image, Image.Image]:
+    """Paint one atlas cell. Returns `(rgb, alpha, height)` at cell resolution."""
+    ss = LEAF_SS
+    size = LEAF_CELL * ss
+    color = Image.new("RGB", (size, size), (0, 0, 0))
+    mask = Image.new("L", (size, size), 0)
+    height = Image.new("L", (size, size), 0)
+    cdraw = ImageDraw.Draw(color)
+    mdraw = ImageDraw.Draw(mask)
+    hdraw = ImageDraw.Draw(height)
+    base, edge, vein_col = LEAF_PALETTES[kind]
+    shape = LEAF_SHAPES[kind]
+    slots = _leaf_slots(kind, variant, rng)
+    # Keep every blade inside the cell: a shape clipped by the cell edge would
+    # become a straight card border in the mesh silhouette.
+    slots = [
+        (0.5 + (cx - 0.5) * 0.90, 0.5 + (cy - 0.5) * 0.90, length * 0.92, rot)
+        for cx, cy, length, rot in slots
+    ]
+    if kind == "hedge" and len(slots) > 1:
+        # A visible creeping runner through the blade anchors, so a bed card
+        # reads as one stem with leaves instead of loose confetti.
+        stem = [(0.5 + (slots[0][0] - 0.5) * 0.9, min(0.97, slots[0][1] + 0.10))]
+        stem += [(cx, cy) for cx, cy, _, _ in slots]
+        stem += [(0.5 + (slots[-1][0] - 0.5) * 0.9, max(0.03, slots[-1][1] - 0.10))]
+        stem_px = [(x * size, y * size) for x, y in stem]
+        cdraw.line(stem_px, fill=vein_col, width=max(2, int(ss * 2.4)), joint="curve")
+        mdraw.line(stem_px, fill=255, width=max(2, int(ss * 2.4)), joint="curve")
+        hdraw.line(stem_px, fill=200, width=max(2, int(ss * 2.4)), joint="curve")
+    for cx, cy, length, rot in slots:
+        outline, veins = shape(rng)
+        # Per-leaf value spread keeps a sprig from reading as one flat stamp.
+        lift = 0.84 + 0.30 * rng.random()
+        fill = tuple(clamp8(channel * lift) for channel in base)
+        points = []
+        for lx, ly in outline:
+            sx, sy = _rotate(lx, ly, rot)
+            points.append(((cx + sx * length) * size, (cy + sy * length) * size))
+        cdraw.polygon(points, fill=fill)
+        mdraw.polygon(points, fill=255)
+        hdraw.polygon(points, fill=150)
+        # Centre vein plus side veins: the visible midrib the folded card needs.
+        for index, line in enumerate(veins):
+            path = []
+            for lx, ly in line:
+                sx, sy = _rotate(lx, ly, rot)
+                path.append(((cx + sx * length) * size, (cy + sy * length) * size))
+            width = max(1, int(ss * (1.6 if index == 0 else 0.9)))
+            cdraw.line(path, fill=vein_col, width=width, joint="curve")
+            hdraw.line(path, fill=230, width=width, joint="curve")
+        # A lighter edge along the sunlit half keeps the blade from reading flat.
+        rim = []
+        for lx, ly in outline[: max(2, len(outline) // 3)]:
+            sx, sy = _rotate(lx * 0.94, ly, rot)
+            rim.append(((cx + sx * length) * size, (cy + sy * length) * size))
+        if len(rim) > 1:
+            cdraw.line(rim, fill=edge, width=max(1, int(ss * 0.8)))
+
+    rgb = color.resize((LEAF_CELL, LEAF_CELL), Image.Resampling.LANCZOS)
+    alpha = mask.resize((LEAF_CELL, LEAF_CELL), Image.Resampling.LANCZOS)
+    relief = height.resize((LEAF_CELL, LEAF_CELL), Image.Resampling.LANCZOS)
+    return rgb, alpha, relief
+
+
+def leaf_atlas() -> None:
+    """Compose the four-species cutout sheet, dilate edges, write the pack."""
+    size = LEAF_ATLAS_SIZE
+    albedo = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    heights: list[float] = [0.0] * (size * size)
+    coverage: dict[str, float] = {}
+    rng = random.Random(SEED + 211)
+    for row, kind in enumerate(LEAF_ROWS):
+        for col in range(LEAF_GRID):
+            rgb, alpha, relief = paint_leaf_cell(kind, col, rng)
+            ox = col * LEAF_CELL
+            oy = row * LEAF_CELL
+            px = alpha.load()
+            cx = ox + LEAF_CELL // 2
+            cy = oy + LEAF_CELL // 2
+            covered = 0
+            for y in range(LEAF_CELL):
+                for x in range(LEAF_CELL):
+                    a = px[x, y]
+                    if a < 10:
+                        a = 0
+                    if a > 127:
+                        covered += 1
+                    r, g, b = rgb.getpixel((x, y))
+                    # The colour layer was downsampled over black, so partially
+                    # transparent edge texels are premultiplied. Unmix them, or
+                    # dilation would spread near-black into the gutter.
+                    if 0 < a < 250:
+                        gain = 255.0 / a
+                        r = min(255, round(r * gain))
+                        g = min(255, round(g * gain))
+                        b = min(255, round(b * gain))
+                    # Fold value split: the left half is the shaded face, the
+                    # right half the lit face. A base-to-tip gradient adds the
+                    # gentle front/back change the brief asks for.
+                    half = 0.93 if x < LEAF_CELL // 2 else 1.05
+                    tip = 0.86 + 0.22 * (1.0 - y / (LEAF_CELL - 1))
+                    shade = half * tip * (1.0 + rng.uniform(-0.035, 0.035))
+                    albedo.putpixel(
+                        (ox + x, oy + y),
+                        (
+                            clamp8(r * shade),
+                            clamp8(g * shade),
+                            clamp8(b * shade),
+                            a,
+                        ),
+                    )
+                    heights[(oy + y) * size + ox + x] = 0.18 + 0.62 * (a / 255.0) + (
+                        0.22 * relief.getpixel((x, y)) / 255.0
+                    )
+            coverage[f"{kind}:{col}"] = covered / (LEAF_CELL * LEAF_CELL)
+
+    albedo = _dilate_edges(albedo, radius=6)
+    normal = write_normal(heights, size, 2.1)
+    arm = write_arm(size, 0.62, 0.0, 0.05, SEED + 212)
+    save_family("cq_leaf_atlas", albedo, normal, arm, albedo_ext="png")
+    print(
+        "[cq] leaf atlas cells: "
+        + " ".join(f"{key}={value:.2f}" for key, value in sorted(coverage.items()))
+    )
+
+
+def _dilate_edges(image: Image.Image, radius: int) -> Image.Image:
+    """Grow opaque RGB into transparent texels so mip filtering cannot darken.
+
+    Alpha is left untouched: the cutout mask must keep its coverage. Only the
+    colour of already-transparent texels changes, which is what the mip chain
+    averages next to a leaf edge.
+    """
+    rgb = image.convert("RGB")
+    alpha = image.getchannel("A")
+    solid = alpha.point(lambda value: 255 if value >= 8 else 0)
+    for _ in range(max(1, radius)):
+        grown = rgb.filter(ImageFilter.MaxFilter(3))
+        rgb = Image.composite(rgb, grown, solid)
+    out = rgb.convert("RGBA")
+    out.putalpha(alpha)
+    return out
+
+
 def planter_stone() -> None:
     """Cast-stone planter: warm pale aggregate with sawn coping joints."""
     size = PROP_SIZE
@@ -804,6 +1144,7 @@ def main() -> int:
         "cq_tree_bark": bark,
         "cq_tree_foliage": foliage,
         "cq_tree_foliage_broad": broadleaf,
+        "cq_leaf_atlas": leaf_atlas,
         "cq_plaza_hedge": hedge,
         "cq_planter_stone": planter_stone,
         "cq_lamp_enamel": lamp_enamel,
