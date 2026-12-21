@@ -1,0 +1,745 @@
+{
+  "schema": 1,
+  "doc": "cq_shop_kit_atlas",
+  "image": "assets/textures/cq_shops/atlas.png",
+  "grid": {
+    "columns": 8,
+    "rows": 8,
+    "tile_px": 256,
+    "size_px": [
+      2048,
+      2048
+    ]
+  },
+  "uv_convention": "tile 0 at top-left; v runs up the face, so board text is upright",
+  "tiles": [
+    {
+      "index": 0,
+      "id": "sign_steps_noodles",
+      "rect": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "description": "石阶小面 shop board"
+    },
+    {
+      "index": 1,
+      "id": "sign_tikan_convenience",
+      "rect": [
+        256,
+        0,
+        256,
+        256
+      ],
+      "description": "梯坎便利 shop board"
+    },
+    {
+      "index": 2,
+      "id": "sign_wudu_pharmacy",
+      "rect": [
+        512,
+        0,
+        256,
+        256
+      ],
+      "description": "雾都药房 shop board"
+    },
+    {
+      "index": 3,
+      "id": "sign_iron_gate_hardware",
+      "rect": [
+        768,
+        0,
+        256,
+        256
+      ],
+      "description": "铁门五金 shop board"
+    },
+    {
+      "index": 4,
+      "id": "sign_peninsula_tea",
+      "rect": [
+        1024,
+        0,
+        256,
+        256
+      ],
+      "description": "半岛凉茶 shop board"
+    },
+    {
+      "index": 5,
+      "id": "sign_jialing_sundries",
+      "rect": [
+        1280,
+        0,
+        256,
+        256
+      ],
+      "description": "嘉陵杂货 shop board"
+    },
+    {
+      "index": 6,
+      "id": "sign_alley_tailor",
+      "rect": [
+        1536,
+        0,
+        256,
+        256
+      ],
+      "description": "巷口裁缝 shop board"
+    },
+    {
+      "index": 7,
+      "id": "sign_yudu_books",
+      "rect": [
+        1792,
+        0,
+        256,
+        256
+      ],
+      "description": "渝都书局 shop board"
+    },
+    {
+      "index": 8,
+      "id": "blade_steps_noodles",
+      "rect": [
+        0,
+        256,
+        256,
+        256
+      ],
+      "description": "石阶小面 projecting blade"
+    },
+    {
+      "index": 9,
+      "id": "blade_tikan_convenience",
+      "rect": [
+        256,
+        256,
+        256,
+        256
+      ],
+      "description": "梯坎便利 projecting blade"
+    },
+    {
+      "index": 10,
+      "id": "blade_wudu_pharmacy",
+      "rect": [
+        512,
+        256,
+        256,
+        256
+      ],
+      "description": "雾都药房 projecting blade"
+    },
+    {
+      "index": 11,
+      "id": "blade_iron_gate_hardware",
+      "rect": [
+        768,
+        256,
+        256,
+        256
+      ],
+      "description": "铁门五金 projecting blade"
+    },
+    {
+      "index": 12,
+      "id": "blade_peninsula_tea",
+      "rect": [
+        1024,
+        256,
+        256,
+        256
+      ],
+      "description": "半岛凉茶 projecting blade"
+    },
+    {
+      "index": 13,
+      "id": "blade_jialing_sundries",
+      "rect": [
+        1280,
+        256,
+        256,
+        256
+      ],
+      "description": "嘉陵杂货 projecting blade"
+    },
+    {
+      "index": 14,
+      "id": "blade_alley_tailor",
+      "rect": [
+        1536,
+        256,
+        256,
+        256
+      ],
+      "description": "巷口裁缝 projecting blade"
+    },
+    {
+      "index": 15,
+      "id": "blade_yudu_books",
+      "rect": [
+        1792,
+        256,
+        256,
+        256
+      ],
+      "description": "渝都书局 projecting blade"
+    },
+    {
+      "index": 16,
+      "id": "glazing_lit",
+      "rect": [
+        0,
+        512,
+        256,
+        256
+      ],
+      "description": "lit shop window with shelving and reflections"
+    },
+    {
+      "index": 17,
+      "id": "glazing_dark",
+      "rect": [
+        256,
+        512,
+        256,
+        256
+      ],
+      "description": "unlit shop window"
+    },
+    {
+      "index": 18,
+      "id": "roller_shutter",
+      "rect": [
+        512,
+        512,
+        256,
+        256
+      ],
+      "description": "corrugated roller shutter"
+    },
+    {
+      "index": 19,
+      "id": "interior_card",
+      "rect": [
+        768,
+        512,
+        256,
+        256
+      ],
+      "description": "interior depth card, shelving silhouette"
+    },
+    {
+      "index": 20,
+      "id": "interior_panel",
+      "rect": [
+        1024,
+        512,
+        256,
+        256
+      ],
+      "description": "lit ceiling panel behind the glass"
+    },
+    {
+      "index": 21,
+      "id": "kick_plate",
+      "rect": [
+        1280,
+        512,
+        256,
+        256
+      ],
+      "description": "enamel kick plate"
+    },
+    {
+      "index": 22,
+      "id": "awning_teal",
+      "rect": [
+        1536,
+        512,
+        256,
+        256
+      ],
+      "description": "teal striped canvas awning"
+    },
+    {
+      "index": 23,
+      "id": "awning_oxblood",
+      "rect": [
+        1792,
+        512,
+        256,
+        256
+      ],
+      "description": "oxblood striped canvas awning"
+    },
+    {
+      "index": 24,
+      "id": "mullion",
+      "rect": [
+        0,
+        768,
+        256,
+        256
+      ],
+      "description": "anodised bronze mullion"
+    },
+    {
+      "index": 25,
+      "id": "pier_stone",
+      "rect": [
+        256,
+        768,
+        256,
+        256
+      ],
+      "description": "terrazzo pier with joints"
+    },
+    {
+      "index": 26,
+      "id": "threshold_granite",
+      "rect": [
+        512,
+        768,
+        256,
+        256
+      ],
+      "description": "wet stone threshold"
+    },
+    {
+      "index": 27,
+      "id": "reveal_plaster",
+      "rect": [
+        768,
+        768,
+        256,
+        256
+      ],
+      "description": "painted reveal with grime streaks"
+    },
+    {
+      "index": 28,
+      "id": "soffit",
+      "rect": [
+        1024,
+        768,
+        256,
+        256
+      ],
+      "description": "stained concrete soffit"
+    },
+    {
+      "index": 29,
+      "id": "shutter_housing",
+      "rect": [
+        1280,
+        768,
+        256,
+        256
+      ],
+      "description": "shutter box housing"
+    },
+    {
+      "index": 30,
+      "id": "sign_edge_enamel",
+      "rect": [
+        1536,
+        768,
+        256,
+        256
+      ],
+      "description": "board surround enamel"
+    },
+    {
+      "index": 31,
+      "id": "neutral",
+      "rect": [
+        1792,
+        768,
+        256,
+        256
+      ],
+      "description": "dark interior floor"
+    }
+  ],
+  "tenants": [
+    {
+      "index": 0,
+      "id": "steps-noodles",
+      "zh": "石阶小面",
+      "pinyin": "SHI JIE XIAO MIAN",
+      "en": "Stone Steps Noodles",
+      "recipe": "small_eatery",
+      "provenance": "authored_fictional",
+      "note": "Invented shop name for this release; not a real tenant, no logo."
+    },
+    {
+      "index": 1,
+      "id": "tikan-convenience",
+      "zh": "梯坎便利",
+      "pinyin": "TI KAN BIAN LI",
+      "en": "Tikan Convenience",
+      "recipe": "convenience_shop",
+      "provenance": "authored_fictional",
+      "note": "Invented shop name for this release; not a real tenant, no logo."
+    },
+    {
+      "index": 2,
+      "id": "wudu-pharmacy",
+      "zh": "雾都药房",
+      "pinyin": "WU DU YAO FANG",
+      "en": "Wudu Pharmacy",
+      "recipe": "pharmacy",
+      "provenance": "authored_fictional",
+      "note": "Invented shop name for this release; not a real tenant, no logo."
+    },
+    {
+      "index": 3,
+      "id": "iron-gate-hardware",
+      "zh": "铁门五金",
+      "pinyin": "TIE MEN WU JIN",
+      "en": "Iron Gate Hardware",
+      "recipe": "shuttered_service_bay",
+      "provenance": "authored_fictional",
+      "note": "Invented shop name for this release; not a real tenant, no logo."
+    },
+    {
+      "index": 4,
+      "id": "peninsula-tea",
+      "zh": "半岛凉茶",
+      "pinyin": "BAN DAO LIANG CHA",
+      "en": "Peninsula Herbal Tea",
+      "recipe": "small_eatery",
+      "provenance": "authored_fictional",
+      "note": "Invented shop name for this release; not a real tenant, no logo."
+    },
+    {
+      "index": 5,
+      "id": "jialing-sundries",
+      "zh": "嘉陵杂货",
+      "pinyin": "JIA LING ZA HUO",
+      "en": "Jialing Sundries",
+      "recipe": "convenience_shop",
+      "provenance": "authored_fictional",
+      "note": "Invented shop name for this release; not a real tenant, no logo."
+    },
+    {
+      "index": 6,
+      "id": "alley-tailor",
+      "zh": "巷口裁缝",
+      "pinyin": "XIANG KOU CAI FENG",
+      "en": "Alley Tailor",
+      "recipe": "shuttered_service_bay",
+      "provenance": "authored_fictional",
+      "note": "Invented shop name for this release; not a real tenant, no logo."
+    },
+    {
+      "index": 7,
+      "id": "yudu-books",
+      "zh": "渝都书局",
+      "pinyin": "YU DU SHU JU",
+      "en": "Yudu Books",
+      "recipe": "convenience_shop",
+      "provenance": "authored_fictional",
+      "note": "Invented shop name for this release; not a real tenant, no logo."
+    }
+  ],
+  "glyphs": {
+    "unique": 31,
+    "inventory": [
+      {
+        "char": "书",
+        "codepoint": "U+4E66",
+        "present": true
+      },
+      {
+        "char": "五",
+        "codepoint": "U+4E94",
+        "present": true
+      },
+      {
+        "char": "便",
+        "codepoint": "U+4FBF",
+        "present": true
+      },
+      {
+        "char": "凉",
+        "codepoint": "U+51C9",
+        "present": true
+      },
+      {
+        "char": "利",
+        "codepoint": "U+5229",
+        "present": true
+      },
+      {
+        "char": "半",
+        "codepoint": "U+534A",
+        "present": true
+      },
+      {
+        "char": "口",
+        "codepoint": "U+53E3",
+        "present": true
+      },
+      {
+        "char": "嘉",
+        "codepoint": "U+5609",
+        "present": true
+      },
+      {
+        "char": "坎",
+        "codepoint": "U+574E",
+        "present": true
+      },
+      {
+        "char": "小",
+        "codepoint": "U+5C0F",
+        "present": true
+      },
+      {
+        "char": "局",
+        "codepoint": "U+5C40",
+        "present": true
+      },
+      {
+        "char": "岛",
+        "codepoint": "U+5C9B",
+        "present": true
+      },
+      {
+        "char": "巷",
+        "codepoint": "U+5DF7",
+        "present": true
+      },
+      {
+        "char": "房",
+        "codepoint": "U+623F",
+        "present": true
+      },
+      {
+        "char": "杂",
+        "codepoint": "U+6742",
+        "present": true
+      },
+      {
+        "char": "梯",
+        "codepoint": "U+68AF",
+        "present": true
+      },
+      {
+        "char": "渝",
+        "codepoint": "U+6E1D",
+        "present": true
+      },
+      {
+        "char": "石",
+        "codepoint": "U+77F3",
+        "present": true
+      },
+      {
+        "char": "缝",
+        "codepoint": "U+7F1D",
+        "present": true
+      },
+      {
+        "char": "茶",
+        "codepoint": "U+8336",
+        "present": true
+      },
+      {
+        "char": "药",
+        "codepoint": "U+836F",
+        "present": true
+      },
+      {
+        "char": "裁",
+        "codepoint": "U+88C1",
+        "present": true
+      },
+      {
+        "char": "货",
+        "codepoint": "U+8D27",
+        "present": true
+      },
+      {
+        "char": "都",
+        "codepoint": "U+90FD",
+        "present": true
+      },
+      {
+        "char": "金",
+        "codepoint": "U+91D1",
+        "present": true
+      },
+      {
+        "char": "铁",
+        "codepoint": "U+94C1",
+        "present": true
+      },
+      {
+        "char": "门",
+        "codepoint": "U+95E8",
+        "present": true
+      },
+      {
+        "char": "阶",
+        "codepoint": "U+9636",
+        "present": true
+      },
+      {
+        "char": "陵",
+        "codepoint": "U+9675",
+        "present": true
+      },
+      {
+        "char": "雾",
+        "codepoint": "U+96FE",
+        "present": true
+      },
+      {
+        "char": "面",
+        "codepoint": "U+9762",
+        "present": true
+      }
+    ],
+    "font": {
+      "family": "Noto Sans CJK SC",
+      "face_index": 2,
+      "file": "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
+      "version": "Noto CJK 2.x",
+      "licence": "SIL Open Font License 1.1",
+      "licence_url": "https://openfontlicense.org/open-font-license-official-text/",
+      "source": "https://github.com/notofonts/noto-cjk",
+      "usage": "Rasterised glyphs only; the font file is not redistributed."
+    }
+  },
+  "palette_sources": {
+    "red enamel sheet": {
+      "source": "assets/textures/hk_surfaces/aged_enamel/albedo.jpg",
+      "sha256": "db34e11aaaf192139b704a71f8f29b31a9845bd9d0066ad75d2f82cba86157ee",
+      "rect": [
+        256,
+        256,
+        512,
+        512
+      ],
+      "mean_rgb": [
+        247,
+        60,
+        61
+      ],
+      "role": "red enamel sheet"
+    },
+    "galvanised shutter steel": {
+      "source": "assets/textures/hk_facades/corrugated_roll_shutter/albedo.jpg",
+      "sha256": "82d50f2081aa71ad6bbfe5733e94eeac228e9e9ddc8df1a9e3c801fa30342ca2",
+      "rect": [
+        256,
+        256,
+        512,
+        512
+      ],
+      "mean_rgb": [
+        154,
+        155,
+        158
+      ],
+      "role": "galvanised shutter steel"
+    },
+    "light terrazzo stone": {
+      "source": "assets/textures/hk_facades/terrazzo_podium_stone/albedo.jpg",
+      "sha256": "d29e7faed63ea349ecaf61666dbb2ddfe90b34fa112b924b4e4e756ac496a3fa",
+      "rect": [
+        256,
+        256,
+        512,
+        512
+      ],
+      "mean_rgb": [
+        212,
+        207,
+        200
+      ],
+      "role": "light terrazzo stone"
+    },
+    "beige pavement block": {
+      "source": "assets/textures/hk_facades/sidewalk_paving_blocks/albedo.jpg",
+      "sha256": "10c685eae6f894d47d287962633de0102133057c840edef49a62c0bc8bd9d816",
+      "rect": [
+        256,
+        256,
+        512,
+        512
+      ],
+      "mean_rgb": [
+        158,
+        140,
+        125
+      ],
+      "role": "beige pavement block"
+    },
+    "dark stone mosaic": {
+      "source": "assets/textures/hk_facades/hk_mosaic_tile_cream/albedo.jpg",
+      "sha256": "a86ba7e3fb8dacdda45fbe132fdae14bf6a1af9cc53b6fba2dfd434b5367ca0f",
+      "rect": [
+        256,
+        256,
+        512,
+        512
+      ],
+      "mean_rgb": [
+        56,
+        55,
+        52
+      ],
+      "role": "dark stone mosaic"
+    }
+  },
+  "authored_colours": {
+    "enamel_cream": "#ded6c2",
+    "awning_teal": "#2f6f63",
+    "awning_oxblood": "#7d2b22",
+    "sunlit_warm": "#ffe3b0",
+    "glass_cool": "#3d5b5e",
+    "glass_deep": "#101b1e"
+  },
+  "constraints": [
+    {
+      "claim": "A ground-floor shop board sits between the ground-floor door lintel and the first-floor window sill, and is no wider than the tenancy.",
+      "source": "重庆市户外招牌管理办法 (Chongqing outdoor sign regulation), art. 11(1)",
+      "url": "https://cgj.cq.gov.cn/zwgk_173/fdzdgknr/lzyj/zffz/202611/t20261102_16336026.html",
+      "licence": "Official regulation; not a copyright work (PRC Copyright Law art. 5). Text paraphrased, no pixels used."
+    },
+    {
+      "claim": "A corner shop with two frontages may set a corner-wrapping sign, which is why one lot owns the corner return.",
+      "source": "same regulation, art. 9(2)",
+      "url": "https://cgj.cq.gov.cn/zwgk_173/fdzdgknr/lzyj/zffz/202611/t20261102_16336026.html",
+      "licence": "Official regulation; not a copyright work (PRC Copyright Law art. 5)."
+    },
+    {
+      "claim": "Signs may not occupy the pavement, so every board is a no-collision socket above head height.",
+      "source": "same regulation, art. 14(4)",
+      "url": "https://cgj.cq.gov.cn/zwgk_173/fdzdgknr/lzyj/zffz/202611/t20261102_16336026.html",
+      "licence": "Official regulation; not a copyright work (PRC Copyright Law art. 5)."
+    }
+  ],
+  "excluded": [
+    {
+      "source": "historical Chongqing map image",
+      "reason": "The roadmap forbids tracing it; it is not used for geometry, colour or glyph shapes."
+    },
+    {
+      "source": "OpenStreetMap shop POIs in map_sources/chongqing/data/chongqing_osm_raw.json",
+      "reason": "The committed extract has nine `shop=mall` polygons and no street-level shop points, so it cannot evidence bay proportions. Real tenant names are not used."
+    }
+  ],
+  "image_sha256": "b1b5f58c9a49411c401c4b8f0fcaea9c5d404aec499a6d7573505e7d419ff4cb",
+  "image_bytes": 1390862,
+  "generator": "tools/build_cq_shop_atlas.py",
+  "generator_sha256": "02146b007d89af6f387293c99ee6358c8d4caf376727f63e9ba4aaf6e16347dd"
+}

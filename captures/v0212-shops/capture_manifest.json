@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "doc": "v0212_shopfront_eye_height",
+  "renderer": "src/city_chunks/cq_shopfronts.rs::preview (CPU raster, no GPU)",
+  "atlas": "assets/textures/cq_shops/atlas.png",
+  "atlas_sha256": "b1b5f58c9a49411c401c4b8f0fcaea9c5d404aec499a6d7573505e7d419ff4cb",
+  "limit": "CPU software capture: layout, geometry and atlas only; not a GPU visual-parity verdict.",
+  "frames": [
+    {"name": "eye-row-fixture", "png": "eye-row-fixture.png", "sha256": "964858e0bac4daf252017684a43480e022ff82256cfa97dd9d8fc28501275b2f", "bytes": 188069, "resolution": [1280, 720], "supersample": 2, "triangles": 113, "eye_m": [496.790, 220.340, 623.600], "look_at_m": [504.190, 220.160, 624.200], "fov_y_deg": 52.0, "note": "contract fixture row on cz:zh:main-s, three bays and the 渝都书局 board"},
+    {"name": "eye-row-slope", "png": "eye-row-slope.png", "sha256": "b049eab0e55714b85c8a021df28f5862b9af77c2f043729b26383af8ab06361e", "bytes": 191544, "resolution": [1280, 720], "supersample": 2, "triangles": 204, "eye_m": [596.640, 241.620, -0.500], "look_at_m": [603.440, 241.500, 10.000], "fov_y_deg": 54.0, "note": "4.2% uphill row: stepped plinths to the real thresholds"},
+    {"name": "eye-corner", "png": "eye-corner.png", "sha256": "deb4ea50815d0e0e2ca2df27b1eef28d0931b0edf68feb1a529cb6fd3acd9706", "bytes": 194019, "resolution": [1280, 720], "supersample": 2, "triangles": 156, "eye_m": [699.600, 241.620, 12.400], "look_at_m": [703.400, 241.150, 6.500], "fov_y_deg": 58.0, "note": "L corner: one lot owns the return, the neighbour's board stops short"}
+  ]
+}
