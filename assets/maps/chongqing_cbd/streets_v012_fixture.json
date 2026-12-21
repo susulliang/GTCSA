@@ -1,0 +1,417 @@
+{
+  "schema": 1,
+  "doc": "cq_streets_v012_fixture",
+  "frame": "cq_slice_xz_m",
+  "source_manifest": "fixture-v1",
+  "note": "Hand-authored, test-only acceptance fixture for schema v1 of the v0.2.12 street contract. Synthetic geometry and authored shop names; not a survey record, not OSM-derived, never shipped as map content and not covered by the ODbL street package. Covers: curved road across a 128 m chunk seam, T-junction on a grade, parallel carriageway, pedestrian-only plaza edge, overpass above a differently named street, unnamed alley and a bilingual storefront.",
+  "coverage": {
+    "polygon_xz": [[0, 0], [768, 0], [768, 896], [0, 896]],
+    "crossing_ways": ["cz:w:jialing"]
+  },
+  "names": [
+    {"id": "n:minzu", "zh": "民族路", "en": "Minzu Rd", "source": "fixture", "kind": "street"},
+    {"id": "n:zhonghua", "zh": "中华路", "en": "Zhonghua Rd", "source": "fixture", "kind": "street"},
+    {"id": "n:minquan", "zh": "民权路", "en": "Minquan Rd", "source": "fixture", "kind": "street"},
+    {"id": "n:zourong", "zh": "邹容路", "en": "Zourong Rd", "source": "fixture", "kind": "street"},
+    {"id": "n:cangbai", "zh": "沧白路", "en": "Cangbai Rd", "source": "fixture", "kind": "street"},
+    {"id": "n:jialing", "zh": "嘉陵江滨江路", "en": "Jialing Riverside Rd", "source": "fixture", "kind": "street"},
+    {"id": "n:ronan-walk", "zh": "罗南步行街", "en": "Ronan's Walk", "source": "authored", "kind": "street"},
+    {"id": "n:shop:yudu", "zh": "渝都书局", "en": "Yudu Books", "source": "authored", "kind": "shop"}
+  ],
+  "sections": [
+    {
+      "id": "cz:minzu:seg1",
+      "parent": "cz:w:minzu",
+      "from": null,
+      "to": "n:minzu:seam",
+      "surface_id": "ground:minzu:1",
+      "layer": 0,
+      "access": ["walk", "drive"],
+      "xyz_m": [[300, 210.0, 300], [350, 210.4, 320], [384, 210.8, 336]],
+      "station0_m": 0.0,
+      "width_m": 7.0,
+      "width_source": "class_default",
+      "material": "asphalt",
+      "forward_lanes": 1,
+      "backward_lanes": 1,
+      "oneway": "two_way",
+      "name_id": "n:minzu",
+      "clipped": false
+    },
+    {
+      "id": "cz:minzu:seg2",
+      "parent": "cz:w:minzu",
+      "from": "n:minzu:seam",
+      "to": null,
+      "surface_id": "ground:minzu:1",
+      "layer": 0,
+      "access": ["walk", "drive"],
+      "xyz_m": [[384, 210.8, 336], [420, 211.4, 360], [470, 212.2, 400]],
+      "station0_m": 91.428,
+      "width_m": 7.0,
+      "width_source": "class_default",
+      "material": "asphalt",
+      "forward_lanes": 1,
+      "backward_lanes": 1,
+      "oneway": "two_way",
+      "name_id": "n:minzu",
+      "clipped": false
+    },
+    {
+      "id": "cz:zh:main-s",
+      "parent": "cz:w:zhonghua",
+      "from": null,
+      "to": "n:zh:junction",
+      "surface_id": "ground:zhonghua:1",
+      "layer": 0,
+      "access": ["walk", "drive"],
+      "xyz_m": [[500, 218.0, 600], [500, 219.2, 630], [500, 220.4, 660]],
+      "station0_m": 0.0,
+      "width_m": 8.5,
+      "width_source": "tagged",
+      "material": "asphalt",
+      "forward_lanes": 1,
+      "backward_lanes": 1,
+      "oneway": "two_way",
+      "name_id": "n:zhonghua",
+      "clipped": false
+    },
+    {
+      "id": "cz:zh:main-n",
+      "parent": "cz:w:zhonghua",
+      "from": "n:zh:junction",
+      "to": null,
+      "surface_id": "ground:zhonghua:1",
+      "layer": 0,
+      "access": ["walk", "drive"],
+      "xyz_m": [[500, 220.4, 660], [500, 221.6, 690], [500, 222.8, 720]],
+      "station0_m": 60.0,
+      "width_m": 8.5,
+      "width_source": "tagged",
+      "material": "asphalt",
+      "forward_lanes": 1,
+      "backward_lanes": 1,
+      "oneway": "two_way",
+      "name_id": "n:zhonghua",
+      "clipped": false
+    },
+    {
+      "id": "cz:zh:side",
+      "parent": "cz:w:minquan",
+      "from": null,
+      "to": "n:zh:junction",
+      "surface_id": "ground:minquan:1",
+      "layer": 0,
+      "access": ["walk", "drive"],
+      "xyz_m": [[430, 219.4, 660], [465, 219.9, 660], [500, 220.4, 660]],
+      "station0_m": 0.0,
+      "width_m": 6.0,
+      "width_source": "class_default",
+      "material": "asphalt",
+      "forward_lanes": 1,
+      "backward_lanes": 1,
+      "oneway": "two_way",
+      "name_id": "n:minquan",
+      "clipped": false
+    },
+    {
+      "id": "cz:zr:nb",
+      "parent": "cz:w:zourong-nb",
+      "from": null,
+      "to": null,
+      "surface_id": "ground:zourong:nb",
+      "layer": 0,
+      "access": ["walk", "drive"],
+      "xyz_m": [[560, 200.0, 880], [560, 200.0, 820], [560, 200.0, 760]],
+      "station0_m": 0.0,
+      "width_m": 7.0,
+      "width_source": "class_default",
+      "material": "asphalt",
+      "forward_lanes": 2,
+      "backward_lanes": 0,
+      "oneway": "forward",
+      "name_id": "n:zourong",
+      "clipped": false
+    },
+    {
+      "id": "cz:zr:sb",
+      "parent": "cz:w:zourong-sb",
+      "from": null,
+      "to": null,
+      "surface_id": "ground:zourong:sb",
+      "layer": 0,
+      "access": ["walk", "drive"],
+      "xyz_m": [[574, 200.0, 760], [574, 200.0, 820], [574, 200.0, 880]],
+      "station0_m": 0.0,
+      "width_m": 7.0,
+      "width_source": "class_default",
+      "material": "asphalt",
+      "forward_lanes": 2,
+      "backward_lanes": 0,
+      "oneway": "forward",
+      "name_id": "n:zourong",
+      "clipped": false
+    },
+    {
+      "id": "cz:cangbai:deck",
+      "parent": "cz:w:cangbai",
+      "from": null,
+      "to": null,
+      "surface_id": "deck:cangbai:3",
+      "layer": 3,
+      "access": ["walk", "drive"],
+      "xyz_m": [[380, 219.8, 362], [420, 220.2, 356], [470, 220.6, 352]],
+      "station0_m": 0.0,
+      "width_m": 9.5,
+      "width_source": "class_default",
+      "material": "asphalt",
+      "forward_lanes": 2,
+      "backward_lanes": 2,
+      "oneway": "two_way",
+      "name_id": "n:cangbai",
+      "clipped": false
+    },
+    {
+      "id": "cz:jialing:through",
+      "parent": "cz:w:jialing",
+      "from": "b:cq:west",
+      "to": "b:cq:east",
+      "surface_id": "ground:jialing:1",
+      "layer": 0,
+      "access": ["walk", "drive"],
+      "xyz_m": [[-24, 196.0, 556], [200, 196.2, 558], [500, 196.4, 560], [780, 196.6, 562]],
+      "station0_m": 0.0,
+      "width_m": 8.0,
+      "width_source": "class_default",
+      "material": "asphalt",
+      "forward_lanes": 0,
+      "backward_lanes": 1,
+      "oneway": "backward",
+      "name_id": "n:jialing",
+      "clipped": true
+    },
+    {
+      "id": "cz:alley:unnamed",
+      "parent": "cz:w:alley",
+      "from": null,
+      "to": null,
+      "surface_id": "ground:alley:1",
+      "layer": 0,
+      "access": ["walk", "drive"],
+      "xyz_m": [[600, 216.0, 700], [620, 217.0, 720], [640, 218.0, 740]],
+      "station0_m": 0.0,
+      "width_m": null,
+      "width_source": "class_default",
+      "material": "concrete",
+      "forward_lanes": 1,
+      "backward_lanes": 1,
+      "oneway": "two_way",
+      "name_id": null,
+      "clipped": false
+    },
+    {
+      "id": "cz:plaza:edge",
+      "parent": "cz:w:plaza-edge",
+      "from": null,
+      "to": null,
+      "surface_id": "walk:plaza-edge",
+      "layer": 0,
+      "access": ["walk"],
+      "xyz_m": [[300, 249.0, 690], [340, 249.2, 700], [380, 249.4, 712]],
+      "station0_m": 0.0,
+      "width_m": 6.0,
+      "width_source": "authored",
+      "material": "pavers_granite",
+      "forward_lanes": 0,
+      "backward_lanes": 0,
+      "oneway": "two_way",
+      "name_id": "n:ronan-walk",
+      "clipped": false
+    }
+  ],
+  "junctions": [
+    {
+      "id": "cz:j:zhonghua",
+      "surface_id": "junction:zhonghua:0",
+      "layer": 0,
+      "approaches": [
+        {
+          "id": "a:zh-main-s",
+          "section_id": "cz:zh:main-s",
+          "end": "end",
+          "movement_group": "zh:north",
+          "stop_station_m": 54.0
+        },
+        {
+          "id": "a:zh-main-n",
+          "section_id": "cz:zh:main-n",
+          "end": "start",
+          "movement_group": "zh:south",
+          "stop_station_m": null
+        },
+        {
+          "id": "a:zh-side",
+          "section_id": "cz:zh:side",
+          "end": "end",
+          "movement_group": "mq:east",
+          "stop_station_m": 64.0
+        }
+      ],
+      "allowed_turns": [
+        {"from": "a:zh-main-s", "to": "a:zh-main-n"},
+        {"from": "a:zh-main-s", "to": "a:zh-side"},
+        {"from": "a:zh-main-n", "to": "a:zh-main-s"},
+        {"from": "a:zh-main-n", "to": "a:zh-side"},
+        {"from": "a:zh-side", "to": "a:zh-main-s"},
+        {"from": "a:zh-side", "to": "a:zh-main-n"}
+      ],
+      "footprint_xz": [[492, 652], [508, 652], [508, 668], [492, 668]]
+    }
+  ],
+  "frontages": [
+    {
+      "lot_id": "lot:cq:zhonghua-1207",
+      "section_id": "cz:zh:main-s",
+      "side": "right",
+      "s0_m": 18.0,
+      "s1_m": 30.0,
+      "door_y_m": 219.2,
+      "clear_zone_m": 1.8,
+      "sign_name_id": "n:shop:yudu"
+    },
+    {
+      "lot_id": "lot:cq:zhonghua-1209",
+      "section_id": "cz:zh:main-s",
+      "side": "right",
+      "s0_m": 45.0,
+      "s1_m": 45.0,
+      "door_y_m": 219.8,
+      "clear_zone_m": 1.8
+    },
+    {
+      "lot_id": "lot:cq:plaza-kiosk",
+      "section_id": "cz:plaza:edge",
+      "side": "left",
+      "s0_m": 10.0,
+      "s1_m": 18.0,
+      "door_y_m": 249.2,
+      "clear_zone_m": 2.4
+    }
+  ],
+  "name_runs": [
+    {
+      "name_id": "n:minzu",
+      "section_ids": ["cz:minzu:seg1", "cz:minzu:seg2"],
+      "bounds_xz": [[300, 300], [470, 400]],
+      "levels": [0],
+      "priority": "collector"
+    },
+    {
+      "name_id": "n:zhonghua",
+      "section_ids": ["cz:zh:main-s", "cz:zh:main-n"],
+      "bounds_xz": [[500, 600], [500, 720]],
+      "levels": [0],
+      "priority": "arterial"
+    },
+    {
+      "name_id": "n:minquan",
+      "section_ids": ["cz:zh:side"],
+      "bounds_xz": [[430, 660], [500, 660]],
+      "levels": [0],
+      "priority": "local"
+    },
+    {
+      "name_id": "n:zourong",
+      "section_ids": ["cz:zr:nb"],
+      "bounds_xz": [[560, 760], [560, 880]],
+      "levels": [0],
+      "priority": "collector"
+    },
+    {
+      "name_id": "n:zourong",
+      "section_ids": ["cz:zr:sb"],
+      "bounds_xz": [[574, 760], [574, 880]],
+      "levels": [0],
+      "priority": "collector"
+    },
+    {
+      "name_id": "n:cangbai",
+      "section_ids": ["cz:cangbai:deck"],
+      "bounds_xz": [[380, 352], [470, 362]],
+      "levels": [3],
+      "priority": "arterial"
+    },
+    {
+      "name_id": "n:jialing",
+      "section_ids": ["cz:jialing:through"],
+      "bounds_xz": [[-24, 556], [780, 562]],
+      "levels": [0],
+      "priority": "local"
+    },
+    {
+      "name_id": "n:ronan-walk",
+      "section_ids": ["cz:plaza:edge"],
+      "bounds_xz": [[300, 690], [380, 712]],
+      "levels": [0],
+      "priority": "local"
+    }
+  ],
+  "envelopes": [
+    {
+      "surface_id": "ground:minzu:1",
+      "polygon_xz": [[297.211, 304.741], [467.211, 404.741], [472.789, 395.259], [302.789, 295.259]],
+      "y_min_m": 209.8,
+      "y_max_m": 212.6,
+      "purpose": "road"
+    },
+    {
+      "surface_id": "deck:cangbai:3",
+      "polygon_xz": [[380.745, 368.709], [470.745, 358.709], [469.255, 345.291], [379.255, 355.291]],
+      "y_min_m": 219.4,
+      "y_max_m": 221.4,
+      "purpose": "road"
+    },
+    {
+      "surface_id": "plaza:ronan",
+      "polygon_xz": [[300, 646], [406, 646], [406, 748], [300, 748]],
+      "y_min_m": 248.9,
+      "y_max_m": 249.6,
+      "purpose": "plaza"
+    },
+    {
+      "surface_id": "walk:plaza-edge",
+      "polygon_xz": [[298.674, 694.821], [378.674, 716.821], [381.326, 707.179], [301.326, 685.179]],
+      "y_min_m": 248.9,
+      "y_max_m": 250.2,
+      "purpose": "walkway"
+    },
+    {
+      "surface_id": "pit:plaza:01",
+      "polygon_xz": [[330, 694], [334, 694], [334, 698], [330, 698]],
+      "y_min_m": 248.8,
+      "y_max_m": 249.3,
+      "purpose": "tree_pit"
+    },
+    {
+      "surface_id": "door:lot:cq:zhonghua-1207",
+      "polygon_xz": [[500, 620], [503.2, 620], [503.2, 630], [500, 630]],
+      "y_min_m": 218.6,
+      "y_max_m": 220.8,
+      "purpose": "door"
+    },
+    {
+      "surface_id": "crossing:zhonghua:01",
+      "polygon_xz": [[493, 648], [507, 648], [507, 652], [493, 652]],
+      "y_min_m": 219.85,
+      "y_max_m": 220.15,
+      "purpose": "crossing"
+    },
+    {
+      "surface_id": "signal:zhonghua:01",
+      "polygon_xz": [[495, 650], [498, 650], [498, 656], [495, 656]],
+      "y_min_m": 220.0,
+      "y_max_m": 224.5,
+      "purpose": "signal_visibility"
+    }
+  ]
+}
