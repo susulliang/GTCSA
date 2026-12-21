@@ -7,7 +7,7 @@ Owner: S (Character Artist). Branch `v0212/shops`, cut from `origin/v0212/base`
 
 | Path | Lines / size | SHA-256 |
 | --- | --- | --- |
-| `crates/GTCSA/src/city_chunks/cq_shopfronts.rs` | 3880 lines | `95ad409019afacbad0741284786a99b9cc8993c62f2a0647004deff331d70c08` |
+| `crates/GTCSA/src/city_chunks/cq_shopfronts.rs` | 3918 lines | `95ad409019afacbad0741284786a99b9cc8993c62f2a0647004deff331d70c08` |
 | `tools/build_cq_shop_atlas.py` | 655 lines | `02146b007d89af6f387293c99ee6358c8d4caf376727f63e9ba4aaf6e16347dd` |
 | `assets/textures/cq_shops/atlas.png` | 2048×2048 RGBA, 1 390 862 B | `b1b5f58c9a49411c401c4b8f0fcaea9c5d404aec499a6d7573505e7d419ff4cb` |
 | `assets/textures/cq_shops/atlas_manifest.json` | 32 tiles, 31 glyphs | `dcb958d61ba2418a94cd00822125a9ae3e6e9af34b345ac5ee3dc49770db4b74` |
