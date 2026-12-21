@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "doc": "cq_paint_manifest_v012",
+  "note": "Hand-authored lane-paint tags and reviewed signal overrides for the v0.2.12 test fixture. Every value here is a design value or an authored demo, not a survey record: schema v1 carries no turn:lanes tag, so an arrow only exists where this manifest says so. Signal entries must be reviewed to be used, and a tagged signal_visibility reservation in the street document always wins over an authored one.",
+  "signals": [
+    {
+      "junction_id": "cz:j:zhonghua",
+      "reviewed": false,
+      "reason": "example only: the fixture already carries a tagged signal_visibility reservation (signal:zhonghua:01), so this unreviewed authored install must be ignored",
+      "owner": "T: paint/signals",
+      "date": "2026-12-21"
+    }
+  ],
+  "turn_arrows": [
+    {
+      "section_id": "cz:zh:side",
+      "lane": 0,
+      "turn": "left",
+      "station_m": 58.0,
+      "source": "authored",
+      "reviewed": true,
+      "reason": "fixture demo of one supported turn arrow; the T-junction allows side -> main-n, which leaves to the left of the eastern approach"
+    }
+  ]
+}

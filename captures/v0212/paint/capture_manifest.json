@@ -1,0 +1,115 @@
+{
+  "design_values": {
+    "arrow_length_m": 3.0,
+    "dash_m": 3.0,
+    "deck_lift_m": 0.012000000104308128,
+    "gap_m": 6.0,
+    "note": "design values, not surveyed facts",
+    "stroke_m": 0.11999999731779099,
+    "zebra_bar_m": 0.44999998807907104
+  },
+  "fixture": "assets/maps/chongqing_cbd/streets_v012_fixture.json",
+  "fixture_sha256": "73ce92f334c15c7984edcb81fd1e6fd38ef5f1db28fde9161b6779e0bbfddcb3",
+  "paint_digest": "34d0d6af2fcca0def5bab8f7cb63b2aec7e8948040374eb3cea64e557fc4550b",
+  "paint_manifest_sha256": "2d80e019c6335456b4c46a757a8506ace0f2c2b616b2ab904091dd2528885dd2",
+  "producer_version": 1,
+  "renderer": "software raster (no Vulkan ICD in this sandbox); layout evidence, not GPU parity",
+  "resolution": [
+    960,
+    540
+  ],
+  "shots": [
+    {
+      "daylight": true,
+      "eye_m": [
+        500.0,
+        220.5500030517578,
+        630.0
+      ],
+      "file": "day-driver.png",
+      "mean_luma": 0.41782525181770325,
+      "name": "day-driver",
+      "sha256": "9b7c05c3b923629b6d0ed794186bb45f8218180012800f3e3c4388f41fccfead",
+      "target_m": [
+        500.0,
+        220.10000610351562,
+        662.0
+      ]
+    },
+    {
+      "daylight": true,
+      "eye_m": [
+        495.0,
+        221.4199981689453,
+        644.5
+      ],
+      "file": "day-pedestrian.png",
+      "mean_luma": 0.4226037561893463,
+      "name": "day-pedestrian",
+      "sha256": "cd99fa9834faca48ca435b93b311e4af7e874e5616f617edfafe686884c56384",
+      "target_m": [
+        505.0,
+        219.9499969482422,
+        651.5
+      ]
+    },
+    {
+      "daylight": false,
+      "eye_m": [
+        500.0,
+        220.5500030517578,
+        630.0
+      ],
+      "file": "night-driver.png",
+      "mean_luma": 0.033914633095264435,
+      "name": "night-driver",
+      "sha256": "1895573629b3bcc51a15e35ce6e2f11fe44efe1138876da910d968be34257ecc",
+      "target_m": [
+        500.0,
+        220.10000610351562,
+        662.0
+      ]
+    },
+    {
+      "daylight": false,
+      "eye_m": [
+        495.0,
+        221.4199981689453,
+        644.5
+      ],
+      "file": "night-pedestrian.png",
+      "mean_luma": 0.04323900118470192,
+      "name": "night-pedestrian",
+      "sha256": "c1ac2f0e0db8acc714dba1679f49fbb31d2933fdb5fa2691d47c86df9bfc0185",
+      "target_m": [
+        505.0,
+        219.9499969482422,
+        651.5
+      ]
+    }
+  ],
+  "signal": {
+    "cycle_s": 46.0,
+    "evidence": "tagged",
+    "heads": 5,
+    "junction": "cz:j:zhonghua",
+    "phases": [
+      "green:g1",
+      "amber:g1",
+      "all_red",
+      "green:g2",
+      "amber:g2",
+      "all_red"
+    ]
+  },
+  "stats": {
+    "arrows": 1,
+    "junction_cap_clips": 9,
+    "keep_out_clips": 4,
+    "strokes": 86,
+    "white": 79,
+    "yellow": 7,
+    "zebra": 8
+  },
+  "tag": "v0.2.12-t-paint"
+}
