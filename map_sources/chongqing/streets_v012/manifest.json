@@ -1,0 +1,528 @@
+{
+  "aoi": {
+    "baked_polygon_xz": [
+      [
+        -896.0,
+        -384.0
+      ],
+      [
+        1536.0,
+        -384.0
+      ],
+      [
+        1536.0,
+        1664.0
+      ],
+      [
+        -896.0,
+        1664.0
+      ]
+    ],
+    "excluded_halo_ways": [
+      43546532,
+      49182443,
+      176034705,
+      345984418,
+      345984424,
+      846585535,
+      1499726230,
+      1499726231,
+      1499726235,
+      1527185282
+    ],
+    "halo_m": 50.0,
+    "polygon_xz": [
+      [
+        -946.0,
+        -434.0
+      ],
+      [
+        1586.0,
+        -434.0
+      ],
+      [
+        1586.0,
+        1714.0
+      ],
+      [
+        -946.0,
+        1714.0
+      ]
+    ],
+    "rects": [
+      {
+        "id": "shipped_slice",
+        "source": "assets/maps/chongqing_cbd/slice.json",
+        "x": [
+          0.0,
+          768.0
+        ],
+        "z": [
+          0.0,
+          896.0
+        ]
+      },
+      {
+        "id": "walled_frame",
+        "source": "assets/maps/chongqing_cbd/walled_frame.json",
+        "x": [
+          -896.0,
+          1536.0
+        ],
+        "z": [
+          -384.0,
+          1664.0
+        ]
+      }
+    ]
+  },
+  "bake": {
+    "artifact": "assets/maps/chongqing_cbd/streets_v012.json",
+    "bytes": 2334614,
+    "counts": {
+      "boundary_ports": 42,
+      "candidate_ways": 604,
+      "clipped_sections": 40,
+      "clipped_ways": 35,
+      "directed_edges": 1223,
+      "drive_sections": 851,
+      "envelopes": 894,
+      "junction_approaches": 1304,
+      "junction_turns": 1490,
+      "junctions": 403,
+      "named_runs": 174,
+      "names": 112,
+      "sections": 894,
+      "sections_by_layer": {
+        "-1": 20,
+        "-2": 17,
+        "-4": 68,
+        "-5": 2,
+        "0": 712,
+        "1": 40,
+        "2": 3,
+        "3": 27,
+        "4": 5
+      },
+      "sections_by_material": {
+        "asphalt": 851,
+        "pavers_granite": 43
+      },
+      "shared_traversable_nodes": 561,
+      "source_ways": 604,
+      "stacked_crossing_pairs": 286,
+      "unnamed_sections": 291,
+      "walk_only_sections": 43,
+      "ways_by_class": {
+        "living_street": 1,
+        "pedestrian": 25,
+        "primary": 43,
+        "primary_link": 40,
+        "residential": 80,
+        "secondary": 135,
+        "secondary_link": 36,
+        "service": 117,
+        "tertiary": 64,
+        "tertiary_link": 1,
+        "trunk": 18,
+        "trunk_link": 31,
+        "unclassified": 13
+      },
+      "ways_in_coverage": 542
+    },
+    "doc": "cq_streets_v012",
+    "sha256": "661ecd02f845b28b9b1918e67628e2af30de4c9a4362817f6e32a621e97a9281",
+    "width_basis": {
+      "authored": 77,
+      "class_default": 817,
+      "tagged": 0
+    }
+  },
+  "bundle_sha256": "c175a873e50c15c84a6dd366727c7107f346e77dc58ce37838908c53d1feacf4",
+  "classes": {
+    "notes": "Drive widths and lane counts follow the shipped geo-layer table; walkway widths are this release's authored design values.",
+    "surface_to_material": {
+      "asphalt": "asphalt",
+      "chipseal": "asphalt",
+      "cobblestone": "pavers_sett",
+      "compacted": "gravel",
+      "concrete": "concrete",
+      "concrete:lanes": "concrete",
+      "concrete:plates": "concrete",
+      "fine_gravel": "gravel",
+      "gravel": "gravel",
+      "ground": "gravel",
+      "paved": "asphalt",
+      "paving_stones": "pavers_granite",
+      "sett": "pavers_sett",
+      "unhewn_cobblestone": "pavers_sett",
+      "unpaved": "gravel"
+    },
+    "table": {
+      "cycleway": {
+        "drive": false,
+        "lanes": 0,
+        "material": "concrete",
+        "road_class": "steep_alley",
+        "width_m": 3.0
+      },
+      "footway": {
+        "drive": false,
+        "lanes": 0,
+        "material": "concrete",
+        "road_class": "steep_alley",
+        "width_m": 3.0
+      },
+      "living_street": {
+        "drive": true,
+        "lanes": 1,
+        "material": "pavers_granite",
+        "road_class": "side_street",
+        "width_m": 7.0
+      },
+      "motorway": {
+        "drive": true,
+        "lanes": 3,
+        "material": "asphalt",
+        "road_class": "waterfront_highway",
+        "width_m": 22.0
+      },
+      "motorway_link": {
+        "drive": true,
+        "lanes": 2,
+        "material": "asphalt",
+        "road_class": "waterfront_highway",
+        "width_m": 22.0
+      },
+      "path": {
+        "drive": false,
+        "lanes": 0,
+        "material": "concrete",
+        "road_class": "steep_alley",
+        "width_m": 3.0
+      },
+      "pedestrian": {
+        "drive": false,
+        "lanes": 0,
+        "material": "pavers_granite",
+        "road_class": "steep_alley",
+        "width_m": 8.0
+      },
+      "primary": {
+        "drive": true,
+        "lanes": 2,
+        "material": "asphalt",
+        "road_class": "urban_main",
+        "width_m": 14.0
+      },
+      "primary_link": {
+        "drive": true,
+        "lanes": 1,
+        "material": "asphalt",
+        "road_class": "urban_main",
+        "width_m": 14.0
+      },
+      "residential": {
+        "drive": true,
+        "lanes": 1,
+        "material": "asphalt",
+        "road_class": "side_street",
+        "width_m": 7.0
+      },
+      "secondary": {
+        "drive": true,
+        "lanes": 2,
+        "material": "asphalt",
+        "road_class": "urban_main",
+        "width_m": 14.0
+      },
+      "secondary_link": {
+        "drive": true,
+        "lanes": 1,
+        "material": "asphalt",
+        "road_class": "urban_main",
+        "width_m": 14.0
+      },
+      "service": {
+        "drive": true,
+        "lanes": 1,
+        "material": "asphalt",
+        "road_class": "side_street",
+        "width_m": 4.5
+      },
+      "steps": {
+        "drive": false,
+        "lanes": 0,
+        "material": "concrete",
+        "road_class": "steep_alley",
+        "width_m": 2.5
+      },
+      "tertiary": {
+        "drive": true,
+        "lanes": 1,
+        "material": "asphalt",
+        "road_class": "side_street",
+        "width_m": 7.0
+      },
+      "tertiary_link": {
+        "drive": true,
+        "lanes": 1,
+        "material": "asphalt",
+        "road_class": "side_street",
+        "width_m": 7.0
+      },
+      "trunk": {
+        "drive": true,
+        "lanes": 3,
+        "material": "asphalt",
+        "road_class": "waterfront_highway",
+        "width_m": 22.0
+      },
+      "trunk_link": {
+        "drive": true,
+        "lanes": 2,
+        "material": "asphalt",
+        "road_class": "waterfront_highway",
+        "width_m": 22.0
+      },
+      "unclassified": {
+        "drive": true,
+        "lanes": 1,
+        "material": "asphalt",
+        "road_class": "side_street",
+        "width_m": 7.0
+      }
+    },
+    "walk_only_highways": [
+      "cycleway",
+      "footway",
+      "path",
+      "pedestrian",
+      "steps"
+    ]
+  },
+  "commands": [
+    "python3 -m tools.cq_streets bake --offline --manifest map_sources/chongqing/streets_v012/manifest.json",
+    "python3 -m tools.cq_streets bake --offline --check",
+    "python3 -m tools.cq_streets verify",
+    "python3 -m unittest tools.cq_streets.tests.test_bake -v",
+    "python3 -m tools.cq_streets fetch --online --layer streets (opt-in; never part of a bake and never run at startup)"
+  ],
+  "compiler": {
+    "name": "tools/cq_streets",
+    "transform_version": "cq_slice_xz_m/v1",
+    "version": "0.2.12.1",
+    "writer": "serde_json::to_string_pretty equivalent (2-space indent, shortest f32)"
+  },
+  "controls": [
+    {
+      "actual_xz": [
+        736.01,
+        20.567
+      ],
+      "expected_xz": [
+        736.01,
+        20.57
+      ],
+      "id": "osm_node:6294449391",
+      "method": "project the raw node, compare with the position the shipped compiler published",
+      "residual_m": 0.003
+    },
+    {
+      "actual_xz": [
+        20.966,
+        849.08
+      ],
+      "expected_xz": [
+        20.97,
+        849.08
+      ],
+      "id": "osm_node:733201309",
+      "method": "project the raw node, compare with the position the shipped compiler published",
+      "residual_m": 0.0035
+    },
+    {
+      "actual_xz": [
+        7.217,
+        199.759
+      ],
+      "expected_xz": [
+        7.22,
+        199.76
+      ],
+      "id": "osm_node:13451904316",
+      "method": "project the raw node, compare with the position the shipped compiler published",
+      "residual_m": 0.0035
+    },
+    {
+      "actual_xz": [
+        352.79,
+        696.71
+      ],
+      "expected_xz": [
+        352.8,
+        696.7
+      ],
+      "id": "landmark:jiefangbei",
+      "method": "curated landmark bounds centre against the engine's verified MONUMENT_X/Z",
+      "residual_m": 0.0141
+    }
+  ],
+  "coverage": {
+    "length_m_frame": 95483.8,
+    "length_m_shipped_slice": 18470.6,
+    "named_length_m_frame": 71028.8,
+    "named_length_m_shipped_slice": 14305.3,
+    "share_of_frame_in_shipped_slice": 0.1934
+  },
+  "doc": "cq_streets_manifest",
+  "elevation_profile": {
+    "bridge_clearance_m": 30.0,
+    "dsm_bias_m": 16.0,
+    "method": "25th percentile of a 25 m ring, then [1,2,1] smoothing along the way",
+    "nodata_samples": 441,
+    "note": "Bridges keep a deck floor above the river; tunnels stay on the DEM grade because the snapshot carries no bore profile (reported, not invented).",
+    "percentile": 0.25,
+    "ring_m": 25.0,
+    "river_datum_m": 168.0,
+    "source": "map_sources/chongqing/geo/normalized/chongqing_elevation.json"
+  },
+  "fetch_policy": {
+    "atomic": "raw answers are written to a temp file and renamed only after schema, completeness, timestamp and remark checks pass",
+    "cache": "map_sources/chongqing/streets_v012/cache/<query sha256>.json",
+    "client": "gtcsa-cq-streets/0.2.12 (+https://github.com/susulliang/GTCSA)",
+    "default": "offline: the bake only reads the committed snapshot",
+    "min_interval_s": 2.0,
+    "opt_in_flag": "--online",
+    "retry_after": "honoured on 429/503; stops on 400/403/406 or a JSON `remark` error",
+    "timeout_s": 45
+  },
+  "frame": {
+    "crs": "EPSG:4326",
+    "metres_per_degree": [
+      96898.57,
+      110845.24
+    ],
+    "origin": [
+      106.575,
+      29.571
+    ],
+    "shift_m": [
+      512.0,
+      -512.0
+    ],
+    "units": "metres, y = metres above sea level (runtime subtracts 168 m)",
+    "world_x_m": [
+      -896.0,
+      1536.0
+    ],
+    "world_y_m": [
+      100.0,
+      400.0
+    ],
+    "world_z_m": [
+      -384.0,
+      1664.0
+    ],
+    "x_formula": "x_m = (lon - 106.575) * 96898.57 + 512",
+    "z_formula": "z_m = (29.571 - lat) * 110845.24 - 512"
+  },
+  "licences": {
+    "elevation": {
+      "attribution": "(c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the EU and ESA",
+      "licence": "Copernicus DEM Instrument",
+      "name": "Copernicus DEM GLO-30",
+      "use": "vertical profile only; never a walkable surface"
+    },
+    "separate": "Source licences and produced artwork licences stay separate: see assets/maps/chongqing_cbd/ATTRIBUTION.md.",
+    "street_data": {
+      "attribution": "(c) OpenStreetMap contributors",
+      "copyright_url": "https://www.openstreetmap.org/copyright",
+      "derivative_database": "assets/maps/chongqing_cbd/streets_v012.json",
+      "licence": "ODbL-1.0",
+      "name": "OpenStreetMap",
+      "terms": "The street document is a Derivative Database under ODbL 1.0: attribution is required and the derived database must be offered under the same terms."
+    }
+  },
+  "overrides": {
+    "directory": "map_sources/chongqing/streets_v012/overrides",
+    "names": 20,
+    "ways": 49
+  },
+  "queries": [
+    "map_sources/chongqing/streets_v012/queries/cbd_restrictions.overpassql",
+    "map_sources/chongqing/streets_v012/queries/cbd_shops.overpassql",
+    "map_sources/chongqing/streets_v012/queries/cbd_signals.overpassql",
+    "map_sources/chongqing/streets_v012/queries/cbd_streets.overpassql"
+  ],
+  "schema": 1,
+  "source_manifest": "streets_v012/manifest:c175a873e50c15c84a6dd366727c7107f346e77dc58ce37838908c53d1feacf4",
+  "sources": [
+    {
+      "bytes": 2220,
+      "path": "assets/maps/chongqing_cbd/slice.json",
+      "role": "shipped_slice",
+      "sha256": "4ed94363ffad4b07af953b8e45c3bbcb8170129c82c4d12e3e43c65066cab7a3"
+    },
+    {
+      "bytes": 368818,
+      "path": "assets/maps/chongqing_cbd/walled_frame.json",
+      "role": "walled_frame",
+      "sha256": "a929ede7966178b38c905cdff488efba8f2a45283ec9f46ecc3eb22e802aa480"
+    },
+    {
+      "bytes": 206017,
+      "path": "map_sources/chongqing/geo/normalized/chongqing_elevation.json",
+      "role": "elevation",
+      "sha256": "4c11fb19b966ff3dd90ee90c75f957beebb48a9435a60d1c7053b550bf2e221d"
+    },
+    {
+      "bytes": 502408,
+      "path": "map_sources/chongqing/old_city/raw/osm_street_network.json",
+      "role": "street_snapshot",
+      "sha256": "3dfad5ccf1fa53b810d09da903c1ac2d3993e4ec9128be731edee1431a719841"
+    },
+    {
+      "bytes": 28846,
+      "path": "map_sources/chongqing/old_city/streets.geojson",
+      "role": "curated_street_index",
+      "sha256": "7c779563312022c4a54b99537d81d888b888b823c319d1278a43127a41d87603"
+    },
+    {
+      "bytes": 7102,
+      "path": "map_sources/chongqing/streets_v012/overrides/names.json",
+      "role": "override",
+      "sha256": "1297f12a648dd4b918a1f7d3a72e499ecfa747cadc2647ce627bacabb184b6fa"
+    },
+    {
+      "bytes": 2526,
+      "path": "map_sources/chongqing/streets_v012/overrides/streets.json",
+      "role": "override",
+      "sha256": "b4d077b9eb6b112543864a20228907a372edcd7a2b7fcc14052b81ba2db014c6"
+    },
+    {
+      "bytes": 291,
+      "path": "map_sources/chongqing/streets_v012/queries/cbd_restrictions.overpassql",
+      "role": "query",
+      "sha256": "d04d615496fd661d70e22f2edea2607ce1f3a5a5fa8a1001aa010f8687be6369"
+    },
+    {
+      "bytes": 362,
+      "path": "map_sources/chongqing/streets_v012/queries/cbd_shops.overpassql",
+      "role": "query",
+      "sha256": "ee7e75d4fa5ee0dd17fc98a9ab2ad03b668d49bd3d0720dae8b654e9a7a046fe"
+    },
+    {
+      "bytes": 399,
+      "path": "map_sources/chongqing/streets_v012/queries/cbd_signals.overpassql",
+      "role": "query",
+      "sha256": "bdca10458cb2edcbd3e8b15a98d4b4d6cf2de21a0fb4f1eb14ee86ac8279c30b"
+    },
+    {
+      "bytes": 442,
+      "path": "map_sources/chongqing/streets_v012/queries/cbd_streets.overpassql",
+      "role": "query",
+      "sha256": "7366e80f4ca1106f4c0270590203ea9057f93bfe785be014d853ebfa563458d0"
+    }
+  ]
+}

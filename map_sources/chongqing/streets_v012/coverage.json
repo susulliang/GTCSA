@@ -1,0 +1,704 @@
+{
+  "aoi": {
+    "baked_polygon_xz": [
+      [
+        -896.0,
+        -384.0
+      ],
+      [
+        1536.0,
+        -384.0
+      ],
+      [
+        1536.0,
+        1664.0
+      ],
+      [
+        -896.0,
+        1664.0
+      ]
+    ],
+    "excluded_halo_ways": [
+      43546532,
+      49182443,
+      176034705,
+      345984418,
+      345984424,
+      846585535,
+      1499726230,
+      1499726231,
+      1499726235,
+      1527185282
+    ],
+    "halo_m": 50.0,
+    "polygon_xz": [
+      [
+        -946.0,
+        -434.0
+      ],
+      [
+        1586.0,
+        -434.0
+      ],
+      [
+        1586.0,
+        1714.0
+      ],
+      [
+        -946.0,
+        1714.0
+      ]
+    ],
+    "rects": [
+      {
+        "id": "shipped_slice",
+        "source": "assets/maps/chongqing_cbd/slice.json",
+        "x": [
+          0.0,
+          768.0
+        ],
+        "z": [
+          0.0,
+          896.0
+        ]
+      },
+      {
+        "id": "walled_frame",
+        "source": "assets/maps/chongqing_cbd/walled_frame.json",
+        "x": [
+          -896.0,
+          1536.0
+        ],
+        "z": [
+          -384.0,
+          1664.0
+        ]
+      }
+    ]
+  },
+  "by_class_frame_m": {
+    "living_street": 181.9,
+    "pedestrian": 3756.1,
+    "primary": 13378.8,
+    "primary_link": 4336.3,
+    "residential": 11597.4,
+    "secondary": 29064.1,
+    "secondary_link": 4660.7,
+    "service": 11038.3,
+    "tertiary": 10191.7,
+    "tertiary_link": 24.5,
+    "trunk": 2875.4,
+    "trunk_link": 2413.1,
+    "unclassified": 1965.6
+  },
+  "by_class_shipped_slice_m": {
+    "living_street": 0.0,
+    "pedestrian": 2338.7,
+    "primary": 2132.7,
+    "primary_link": 482.3,
+    "residential": 684.0,
+    "secondary": 5042.0,
+    "secondary_link": 1993.5,
+    "service": 2067.9,
+    "tertiary": 3142.8,
+    "tertiary_link": 0.0,
+    "trunk": 0.0,
+    "trunk_link": 0.0,
+    "unclassified": 586.6
+  },
+  "controls": [
+    {
+      "actual_xz": [
+        736.01,
+        20.567
+      ],
+      "expected_xz": [
+        736.01,
+        20.57
+      ],
+      "id": "osm_node:6294449391",
+      "method": "project the raw node, compare with the position the shipped compiler published",
+      "residual_m": 0.003
+    },
+    {
+      "actual_xz": [
+        20.966,
+        849.08
+      ],
+      "expected_xz": [
+        20.97,
+        849.08
+      ],
+      "id": "osm_node:733201309",
+      "method": "project the raw node, compare with the position the shipped compiler published",
+      "residual_m": 0.0035
+    },
+    {
+      "actual_xz": [
+        7.217,
+        199.759
+      ],
+      "expected_xz": [
+        7.22,
+        199.76
+      ],
+      "id": "osm_node:13451904316",
+      "method": "project the raw node, compare with the position the shipped compiler published",
+      "residual_m": 0.0035
+    },
+    {
+      "actual_xz": [
+        352.79,
+        696.71
+      ],
+      "expected_xz": [
+        352.8,
+        696.7
+      ],
+      "id": "landmark:jiefangbei",
+      "method": "curated landmark bounds centre against the engine's verified MONUMENT_X/Z",
+      "residual_m": 0.0141
+    }
+  ],
+  "counts": {
+    "boundary_ports": 42,
+    "candidate_ways": 604,
+    "clipped_sections": 40,
+    "clipped_ways": 35,
+    "directed_edges": 1223,
+    "drive_sections": 851,
+    "envelopes": 894,
+    "junction_approaches": 1304,
+    "junction_turns": 1490,
+    "junctions": 403,
+    "named_runs": 174,
+    "names": 112,
+    "sections": 894,
+    "sections_by_layer": {
+      "-1": 20,
+      "-2": 17,
+      "-4": 68,
+      "-5": 2,
+      "0": 712,
+      "1": 40,
+      "2": 3,
+      "3": 27,
+      "4": 5
+    },
+    "sections_by_material": {
+      "asphalt": 851,
+      "pavers_granite": 43
+    },
+    "shared_traversable_nodes": 561,
+    "source_ways": 604,
+    "stacked_crossing_pairs": 286,
+    "unnamed_sections": 291,
+    "walk_only_sections": 43,
+    "ways_by_class": {
+      "living_street": 1,
+      "pedestrian": 25,
+      "primary": 43,
+      "primary_link": 40,
+      "residential": 80,
+      "secondary": 135,
+      "secondary_link": 36,
+      "service": 117,
+      "tertiary": 64,
+      "tertiary_link": 1,
+      "trunk": 18,
+      "trunk_link": 31,
+      "unclassified": 13
+    },
+    "ways_in_coverage": 542
+  },
+  "exceptions": {
+    "clipped_at_coverage": 40,
+    "closed_ring_seam": 5,
+    "dangle": 98,
+    "halo_only_way": 10,
+    "name_override_applied": 1,
+    "port_unshared_coincident": 3,
+    "way_without_name": 291,
+    "width_override_applied": 77
+  },
+  "frame": "cq_slice_xz_m",
+  "gold_route": {
+    "junction": {
+      "allowed_turns": 3,
+      "approaches": [
+        "a:s:w1413835647:0:start",
+        "a:s:w589450447:2:end",
+        "a:s:w589450449:0:start",
+        "a:s:w59146720:1:end"
+      ],
+      "id": "j:n:733201264",
+      "layer": 0,
+      "node": 733201264
+    },
+    "plaza_ring": {
+      "access": [
+        "walk"
+      ],
+      "grade_percent": 0.0,
+      "layer": [
+        0
+      ],
+      "length_m": 171.0,
+      "name": [
+        "解放碑广场 / Jiefangbei Square"
+      ],
+      "oneway": [
+        "two_way"
+      ],
+      "rise_m": 0.0,
+      "sections": [
+        "s:w1358370847:0",
+        "s:w1358370847:1",
+        "s:w1358370847:2",
+        "s:w1358370847:3"
+      ],
+      "way_id": 1358370847,
+      "width_m": [
+        8.0
+      ]
+    },
+    "second_street": {
+      "access": [
+        "walk",
+        "drive"
+      ],
+      "grade_percent": 11.7,
+      "layer": [
+        0
+      ],
+      "length_m": 206.0,
+      "name": [
+        "八一路 / Bayi Rd"
+      ],
+      "oneway": [
+        "forward"
+      ],
+      "rise_m": 24.0,
+      "sections": [
+        "s:w59146720:0",
+        "s:w59146720:1"
+      ],
+      "way_id": 59146720,
+      "width_m": [
+        22.0
+      ]
+    },
+    "shopping_street": {
+      "access": [
+        "walk"
+      ],
+      "grade_percent": 10.7,
+      "layer": [
+        0
+      ],
+      "length_m": 75.1,
+      "name": [
+        "邹容路 / Zourong Rd"
+      ],
+      "oneway": [
+        "two_way"
+      ],
+      "rise_m": -8.0,
+      "sections": [
+        "s:w589450449:0"
+      ],
+      "way_id": 589450449,
+      "width_m": [
+        30.0
+      ]
+    },
+    "sloping_side_street": {
+      "access": [
+        "walk",
+        "drive"
+      ],
+      "grade_percent": 15.6,
+      "layer": [
+        0
+      ],
+      "length_m": 100.4,
+      "name": [
+        "正阳街 / -"
+      ],
+      "oneway": [
+        "forward"
+      ],
+      "rise_m": -15.7,
+      "sections": [
+        "s:w59146704:0"
+      ],
+      "way_id": 59146704,
+      "width_m": [
+        7.0
+      ]
+    },
+    "stacked_crossing": {
+      "lower": {
+        "access": [
+          "walk",
+          "drive"
+        ],
+        "grade_percent": 17.7,
+        "layer": [
+          -4
+        ],
+        "length_m": 20.5,
+        "name": [],
+        "oneway": [
+          "two_way"
+        ],
+        "rise_m": 3.6,
+        "sections": [
+          "s:w1206032658:0",
+          "s:w1206032658:1"
+        ],
+        "way_id": 1206032658,
+        "width_m": [
+          4.5
+        ]
+      },
+      "upper": {
+        "access": [
+          "walk",
+          "drive"
+        ],
+        "grade_percent": 11.7,
+        "layer": [
+          0
+        ],
+        "length_m": 206.0,
+        "name": [
+          "八一路 / Bayi Rd"
+        ],
+        "oneway": [
+          "forward"
+        ],
+        "rise_m": 24.0,
+        "sections": [
+          "s:w59146720:0",
+          "s:w59146720:1"
+        ],
+        "way_id": 59146720,
+        "width_m": [
+          22.0
+        ]
+      }
+    },
+    "start": {
+      "apple_is_left": true,
+      "apple_side_sign": 31608.4,
+      "apple_xz": [
+        314.0,
+        664.0
+      ],
+      "distance_monument_to_chaotianmen_m": 706.9,
+      "facing": "朝天门 / Chaotianmen",
+      "heading_deg": 68.3,
+      "landmark": "解放碑 / Jiefangbei monument",
+      "monument_xz": [
+        352.8,
+        696.7
+      ]
+    },
+    "third_street": {
+      "access": [
+        "walk",
+        "drive"
+      ],
+      "grade_percent": 0.2,
+      "layer": [
+        0
+      ],
+      "length_m": 647.3,
+      "name": [
+        "中华路 / Zhonghua Rd"
+      ],
+      "oneway": [
+        "forward"
+      ],
+      "rise_m": -1.1,
+      "sections": [
+        "s:w176968727:0",
+        "s:w176968727:1",
+        "s:w176968727:2",
+        "s:w176968727:3",
+        "s:w176968727:4",
+        "s:w176968727:5",
+        "s:w176968727:6"
+      ],
+      "way_id": 176968727,
+      "width_m": [
+        24.0
+      ]
+    }
+  },
+  "length_m_frame": 95483.8,
+  "length_m_shipped_slice": 18470.6,
+  "named_length_by_name_m": {
+    "-文化街 / -": 359.1,
+    "七星巷 / Qixing Alley": 180.6,
+    "下回水沟 / -": 150.4,
+    "业成花园路 / -": 514.3,
+    "东水门地下道 / -": 118.3,
+    "东水门大桥 / Dongshuimen Bridge": 915.0,
+    "中兴路 / Zhongxing Road": 1516.3,
+    "中华路 / Zhonghua Rd": 887.2,
+    "中大街 / -": 174.3,
+    "中山一路 / Zhongshan 1st Rd": 930.0,
+    "临江支路 / Linjiang Branch Road": 309.6,
+    "临江路 / Linjiang Rd": 1474.8,
+    "临江门地下道 / -": 370.7,
+    "九尺坎 / -": 190.5,
+    "二府衙 / -": 245.6,
+    "五一路 / -": 505.7,
+    "五一路 / Wuyi Road": 216.8,
+    "五四路 / -": 374.3,
+    "五纵线 / -": 118.4,
+    "信义街 / -": 292.6,
+    "储奇门入口 / -": 26.3,
+    "储奇门地下道 / -": 399.3,
+    "储奇门行街 / -": 673.5,
+    "储奇门顺城街 / -": 193.3,
+    "八一路 / Bayi Rd": 792.5,
+    "公园路 / -": 188.4,
+    "兴隆街 / Xinglong Street": 249.8,
+    "凉亭子 / -": 172.7,
+    "凤凰台路 / -": 472.1,
+    "凤凰门出口 / -": 25.9,
+    "凤凰门地下道 / -": 604.1,
+    "凯旋路 / Kaixuan Rd": 729.7,
+    "北区路 / -": 2926.2,
+    "北区路入口 / -": 24.8,
+    "十八梯 / -": 166.6,
+    "千厮门地下道 / -": 130.1,
+    "千厮门大桥 / -": 1094.1,
+    "千厮门行街 / -": 138.3,
+    "千厮门隧道 / -": 1480.5,
+    "华一巷 / -": 241.1,
+    "华一路 / -": 645.7,
+    "南区路 / -": 1072.6,
+    "厚慈街 / -": 436.4,
+    "双钢路 / -": 166.7,
+    "和平路 / Heping Rd": 1673.0,
+    "响水桥街 / -": 150.9,
+    "嘉陵江滨江路 / -": 4631.6,
+    "大同路 / Datong Rd": 365.6,
+    "太平门地下道 / -": 363.5,
+    "守备街 / -": 179.7,
+    "山城巷 / Shancheng Lane": 38.5,
+    "巴县衙门二巷 / -": 157.4,
+    "戴家巷 / -": 271.1,
+    "打铜街 / Datong St": 282.0,
+    "接圣街 / -": 290.5,
+    "放牛巷 / -": 73.4,
+    "新华路 / Xinhua Rd": 3332.6,
+    "新德村 / -": 299.4,
+    "新民街 / -": 97.3,
+    "新民街 / Xinmin Street": 143.1,
+    "曹家巷 / Cao's Alley": 177.3,
+    "朝东路 / East Chaotianmen Road": 948.9,
+    "朝千路 / -": 1425.9,
+    "朝天门隧道 / -": 1908.0,
+    "来龙巷 / -": 164.1,
+    "棉花街 / Mianhua St": 372.4,
+    "正阳街 / -": 265.8,
+    "民族路 / Minzu Rd": 1036.9,
+    "民权路 / Minquan Rd": 602.9,
+    "民生巷 / -": 259.6,
+    "民生路 / Minsheng Rd": 1335.5,
+    "水巷子 / -": 100.0,
+    "江家巷 / -": 246.9,
+    "沧白路 / Cangbai Rd": 539.8,
+    "洪崖洞入口 / -": 26.2,
+    "洪崖洞出口 / -": 30.6,
+    "洪崖洞地下道 / -": 1406.2,
+    "潘家沟 / Panjia Gou": 127.1,
+    "火药局街 / -": 317.0,
+    "白象街 / Baixiang St": 670.0,
+    "石灰市地下道 / -": 481.0,
+    "石黄隧道 / -": 687.7,
+    "石黄隧道 / Shibanpo-Huanghuayuan Tunnel": 781.2,
+    "磁器街 / Ciqi Street": 264.7,
+    "筷子街 / -": 177.9,
+    "管家巷 / -": 78.7,
+    "羊子坝 / -": 156.5,
+    "胜利坡 / -": 11.5,
+    "胜利路 / -": 204.6,
+    "花街子街 / -": 454.2,
+    "西四街 / -": 233.3,
+    "西大街 / -": 90.8,
+    "解放东路 / Jiefang East Rd": 2413.3,
+    "解放碑地下环道 / Jiefangbei Underground Ring Road": 2884.7,
+    "解放碑广场 / Jiefangbei Square": 171.0,
+    "解放西路 / Jiefang West Rd": 1782.7,
+    "较场口环岛 / -": 200.8,
+    "道门口 / -": 206.3,
+    "邹容支路 / -": 140.2,
+    "邹容路 / Zourong Rd": 629.7,
+    "金汤街 / Jintang St": 397.9,
+    "长江滨江路 / -": 217.5,
+    "长江滨江路 / Changjiang Binjiang Road": 6570.9,
+    "长滨路 / Changbin Road": 72.8,
+    "陕西路 / Shaanxi Rd": 1879.2,
+    "陕西路五巷 / -": 109.1,
+    "青年路 / Qingnian Road": 468.1,
+    "领事巷 / -": 164.6,
+    "马蹄街 / -": 291.2,
+    "魁星桥 / -": 313.0,
+    "黄花园大桥 / -": 637.6,
+    "黄花园大桥 / Huanghuayuan Bridge of Jialing River": 650.5
+  },
+  "named_length_m_frame": 71028.8,
+  "named_length_m_shipped_slice": 14305.3,
+  "names_by_source": {
+    "curated": 20,
+    "osm": 92
+  },
+  "overrides_applied": [
+    {
+      "date": "2026-12-21",
+      "kind": "width",
+      "owner": "V",
+      "street": "民族路",
+      "value": 30.0,
+      "ways": [
+        59146772,
+        589450440,
+        804790939,
+        1324296531,
+        1525828938,
+        1562233444
+      ]
+    },
+    {
+      "date": "2026-12-21",
+      "kind": "width",
+      "owner": "V",
+      "street": "邹容路",
+      "value": 30.0,
+      "ways": [
+        59146676,
+        59146715,
+        59146778,
+        589450449,
+        1300942272,
+        1300942273,
+        1413835647
+      ]
+    },
+    {
+      "date": "2026-12-21",
+      "kind": "width",
+      "owner": "V",
+      "street": "民权路",
+      "value": 22.0,
+      "ways": [
+        59146776,
+        176133213,
+        176283808,
+        176283809,
+        1189963549,
+        1526703959
+      ]
+    },
+    {
+      "date": "2026-12-21",
+      "kind": "width",
+      "owner": "V",
+      "street": "八一路",
+      "value": 22.0,
+      "ways": [
+        59146720,
+        176482879,
+        589450447,
+        1413835645,
+        1413835646
+      ]
+    },
+    {
+      "date": "2026-12-21",
+      "kind": "width",
+      "owner": "V",
+      "street": "民生路",
+      "value": 16.0,
+      "ways": [
+        59146697,
+        59146753,
+        176611139,
+        831047024,
+        1324296533,
+        1499990182,
+        1499990183,
+        1525828939,
+        1525828940
+      ]
+    },
+    {
+      "date": "2026-12-21",
+      "kind": "width",
+      "owner": "V",
+      "street": "五一路",
+      "value": 24.0,
+      "ways": [
+        59146649,
+        59146663,
+        589450457
+      ]
+    },
+    {
+      "date": "2026-12-21",
+      "kind": "width",
+      "owner": "V",
+      "street": "中华路",
+      "value": 24.0,
+      "ways": [
+        176968727,
+        831047026,
+        1300942271,
+        1499990185,
+        1499990186,
+        1499990187
+      ]
+    },
+    {
+      "date": "2026-12-21",
+      "kind": "width",
+      "owner": "V",
+      "street": "五四路",
+      "value": 18.0,
+      "ways": [
+        59146729,
+        804790932,
+        815777215,
+        815777216,
+        1499990188,
+        1499990189
+      ]
+    },
+    {
+      "date": "2026-12-21",
+      "en": "Dongshuimen Bridge",
+      "kind": "name",
+      "owner": "V",
+      "way_id": 533423652,
+      "zh": "东水门大桥"
+    }
+  ],
+  "share_of_frame_in_shipped_slice": 0.1934,
+  "shipped_slice_rect_xz": [
+    0.0,
+    0.0,
+    768.0,
+    896.0
+  ],
+  "width_basis": {
+    "authored": 77,
+    "class_default": 817,
+    "tagged": 0
+  }
+}

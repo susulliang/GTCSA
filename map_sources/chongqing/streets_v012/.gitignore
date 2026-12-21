@@ -1,0 +1,3 @@
+# Live-fetch answers are working copies, not sources: the bake reads the
+# committed snapshot, and a cache entry is only ever a validated Overpass answer.
+cache/
