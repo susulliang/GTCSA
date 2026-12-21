@@ -1,0 +1,3823 @@
+//! W1/R — surfaces the player can actually use (v0.2.12).
+//!
+//! Consumes the schema-v1 street document ([`super::cq_street_contract`]) and
+//! emits, from **one** station grid: the asphalt deck, gutters, kerbs,
+//! pavements, the junction caps, repair patches, the collision support and the
+//! directed lane centres.  Mesh, support and lane readings are all taken from
+//! [`Section::sample`], so a tyre, a foot and a paint stripe cannot disagree
+//! about the grade.
+//!
+//! The four rules this module exists to enforce:
+//!
+//! * **Station tessellation.**  Every span is at most [`ROAD_MAX_STEP_M`] long,
+//!   is tightened on bends and grade changes so the chord error stays under
+//!   [`ROAD_CHORD_ERROR_M`], and starts and ends on an authored shape point.
+//! * **Trimmed, not overlapped.**  Ribbons are clipped at the junction polygon;
+//!   the cap fills the junction exactly once (convex hull of the footprint plus
+//!   the mouth cross-sections, fan-triangulated, therefore non-self-intersecting).
+//!   No second hidden slab under a road, no 10 cm floating deck.
+//! * **One owner per span.**  A span never crosses a 128 m chunk seam: the exact
+//!   crossing station is inserted first, so the two chunks share the vertex
+//!   instead of each emitting their own copy.  Negative coordinates use
+//!   `floor`, not truncation.
+//! * **Legal movement only.**  Directed lane centres follow `oneway`, including
+//!   `-1`, and lanes only join at a junction where an `allowed_turns` entry
+//!   permits the movement.
+//!
+//! Asphalt is a material recipe here, not a dark polygon: metre-scaled
+//! aggregate/normal UVs ([`ASPHALT`]), a geometric crown, gutters at the kerb and
+//! deterministic repair patches.  No lane line is baked into the albedo; paint
+//! belongs to T and follows the lane geometry.
+//!
+//! Registration is **not** in this commit: `mod.rs` belongs to C.  See
+//! [`REGISTRATION_NOTE`] and [`build_network`] for the two-line hand-off.
+
+#![allow(dead_code)] // owner C wires this in after the wave-1 hand-off
+
+use std::collections::HashMap;
+
+use engine_render::mesh::{CpuMesh, Vertex};
+use glam::{Vec2, Vec3};
+
+use super::cq_street_contract::{
+    Access, ContractError, ContractErrorCode, EnvelopePurpose, Junction, Oneway, Section,
+    SectionEnd, StreetDocument, WorldEnvelope,
+};
+
+// ---------------------------------------------------------------------------
+// Constants
+// ---------------------------------------------------------------------------
+
+/// Longest station step on a straight, level run (metres).
+pub const ROAD_MAX_STEP_M: f32 = 4.0;
+/// Allowed deviation between a station chord and the sampled path (metres).
+pub const ROAD_CHORD_ERROR_M: f32 = 0.15;
+/// Shortest useful station step; below this the plan is a stutter (metres).
+pub const ROAD_MIN_STEP_M: f32 = 0.25;
+/// Bounded miter: beyond this extension ratio the corner is bevelled instead.
+pub const ROAD_MITER_LIMIT: f32 = 1.6;
+/// Absolute miter extension cap, independent of the lateral offset (metres).
+pub const ROAD_MITER_MAX_M: f32 = 2.5;
+/// Chunk edge used by the ownership table (metres).
+pub const CHUNK_SIZE_M: f32 = 128.0;
+
+/// Crown rise at the centreline above the lane edge (metres).
+pub const CROWN_RISE_M: f32 = 0.05;
+/// Gutter channel width at each kerb (metres).
+pub const GUTTER_WIDTH_M: f32 = 0.45;
+/// Gutter invert depth below the lane edge (metres).
+pub const GUTTER_DROP_M: f32 = 0.04;
+/// Kerb stone width (metres).
+pub const CURB_WIDTH_M: f32 = 0.18;
+/// Kerb top above the lane edge (metres): 4 cm gutter + 10 cm face.
+pub const CURB_RISE_M: f32 = 0.14;
+/// Default pavement width behind the kerb (metres).
+pub const WALK_WIDTH_M: f32 = 2.4;
+/// Cross-fall from the kerb top to the pavement edge (metres).
+pub const WALK_FALL_M: f32 = 0.02;
+/// Lane width assumed when the document carries no measured width (metres).
+pub const LANE_NOMINAL_M: f32 = 3.25;
+/// Width of an unnamed class-default carriageway when even lanes are unknown.
+pub const FALLBACK_ROAD_WIDTH_M: f32 = 6.5;
+/// Vertical tolerance a simplified collision mesh may leave (metres).
+pub const PHYSICS_TOLERANCE_M: f32 = 0.02;
+/// Acceptance limit for a tyre/foot sitting on the support (metres).
+pub const CONTACT_TOLERANCE_M: f32 = 0.05;
+/// Acceptance limit for two chunks meeting at a seam (metres).
+pub const SEAM_TOLERANCE_M: f32 = 0.02;
+/// Repair patch lift over the deck (metres).
+pub const PATCH_LIFT_M: f32 = 0.004;
+
+/// Asphalt is a material, not a flat polygon.
+///
+/// `tile_m` is the physical repeat of the albedo/normal pack, chosen so the
+/// aggregate reads at metre scale instead of stretching over a 4 m span.  The
+/// record carries no lane-line layer on purpose: markings follow lane geometry
+/// and belong to T.
+#[derive(Clone, Copy, Debug)]
+pub struct AsphaltRecipe {
+    /// Material family key C registers.
+    pub family: &'static str,
+    /// Albedo used when the pack is absent.
+    pub fallback_rgb: [f32; 3],
+    /// Dry-crown roughness: the 13:30 sun keeps highlights subdued.
+    pub roughness: f32,
+    pub metallic: f32,
+    /// Physical repeat of the albedo in metres.
+    pub tile_m: f32,
+    /// Coarse aggregate repeat inside one albedo tile (metres).
+    pub aggregate_m: f32,
+    /// Normal-map strength for the fine aggregate.
+    pub normal_strength: f32,
+    /// Repair patch family; patches are geometry, never painted into the deck.
+    pub patch_family: &'static str,
+    /// Lane lines are *not* baked into the albedo.
+    pub lane_lines_in_albedo: bool,
+}
+
+/// The asphalt material recipe handed to C.
+pub const ASPHALT: AsphaltRecipe = AsphaltRecipe {
+    family: "cq_asphalt_worn",
+    fallback_rgb: [0.145, 0.142, 0.138],
+    roughness: 0.86,
+    metallic: 0.0,
+    tile_m: 1.5,
+    aggregate_m: 0.22,
+    normal_strength: 0.75,
+    patch_family: "cq_asphalt_patch",
+    lane_lines_in_albedo: false,
+};
+
+/// Physical UV repeat per emitted batch, metres.
+pub const PAVEMENT_TILE_M: f32 = 0.9;
+/// Kerb stone UV repeat, metres.
+pub const CURB_TILE_M: f32 = 0.6;
+
+// ---------------------------------------------------------------------------
+// Errors
+// ---------------------------------------------------------------------------
+
+fn road_error(
+    code: ContractErrorCode,
+    path: impl Into<String>,
+    detail: impl Into<String>,
+) -> ContractError {
+    ContractError::new(code, path, detail)
+}
+
+/// Stable content hash for deterministic, seed-free variation.
+fn stable_hash(bytes: &[u8]) -> u64 {
+    let mut hash = 0xcbf2_9ce4_8422_2325u64;
+    for byte in bytes {
+        hash ^= u64::from(*byte);
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    hash
+}
+
+// ---------------------------------------------------------------------------
+// Tuning
+// ---------------------------------------------------------------------------
+
+/// Road builder knobs.  Defaults are the roadmap's starting values.
+#[derive(Clone, Copy, Debug)]
+pub struct RoadTuning {
+    pub max_step_m: f32,
+    pub min_step_m: f32,
+    pub chord_error_m: f32,
+    pub miter_limit: f32,
+    pub walk_width_m: f32,
+    /// Support spans may be this many render steps long before verification.
+    pub support_step_factor: f32,
+    pub emit_patches: bool,
+    /// Maximum stations one section may produce (guards pathological input).
+    pub max_stations: usize,
+    /// Support only: drop a station when the chord stays within this error (m).
+    /// `0.0` keeps the exact render grid.
+    pub decimate_chord_m: f32,
+}
+
+impl Default for RoadTuning {
+    fn default() -> Self {
+        Self {
+            max_step_m: ROAD_MAX_STEP_M,
+            min_step_m: ROAD_MIN_STEP_M,
+            chord_error_m: ROAD_CHORD_ERROR_M,
+            miter_limit: ROAD_MITER_LIMIT,
+            walk_width_m: WALK_WIDTH_M,
+            support_step_factor: 2.0,
+            emit_patches: true,
+            max_stations: 2048,
+            decimate_chord_m: 0.0,
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Station planning
+// ---------------------------------------------------------------------------
+
+/// The station grid of one section.
+///
+/// `span_segment[k]` is the authored segment that span `k` (stations `k` and
+/// `k+1`) lies inside, so the offset frame never mixes two segments.
+#[derive(Clone, Debug)]
+pub struct StationPlan {
+    pub stations: Vec<f32>,
+    pub span_segment: Vec<usize>,
+    /// Largest step actually used (metres).
+    pub max_step_m: f32,
+}
+
+impl StationPlan {
+    pub fn len(&self) -> usize {
+        self.stations.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.stations.len() < 2
+    }
+
+    /// Station of the crossing of the segment `[a, b]` with the vertical plane
+    /// `axis == value`, if it crosses.
+    fn crossing(a: Vec3, b: Vec3, axis: usize, value: f32) -> Option<f32> {
+        let (av, bv) = (a[axis], b[axis]);
+        if (bv - av).abs() < 1e-6 {
+            return None;
+        }
+        let t = (value - av) / (bv - av);
+        (t > 1e-4 && t < 1.0 - 1e-4).then_some(t)
+    }
+}
+
+/// Plan the station grid of a section: authored shape points first, then a
+/// uniform split that respects the 4 m step, then extra stations around bends
+/// and grade changes.
+pub fn plan_stations(section: &Section, tuning: &RoadTuning) -> Result<StationPlan, ContractError> {
+    let vertices = section.stations();
+    if vertices.len() < 2 || section.xyz_m.len() < 2 {
+        return Err(road_error(
+            ContractErrorCode::EmptyGeometry,
+            format!("sections[{}]", section.id),
+            "a road section needs two centreline points",
+        ));
+    }
+    let mut stations: Vec<f32> = Vec::new();
+    let mut span_segment: Vec<usize> = Vec::new();
+    let mut widest = 0.0f32;
+    for index in 0..vertices.len() - 1 {
+        let seg_len = vertices[index + 1] - vertices[index];
+        if !seg_len.is_finite() || seg_len <= 0.0 {
+            return Err(road_error(
+                ContractErrorCode::ZeroLengthSegment,
+                format!("sections[{}]", section.id),
+                format!("authored segment {index} has no length"),
+            ));
+        }
+        let step = target_step(section, &vertices, index, tuning);
+        let count = (seg_len / step).ceil().max(1.0);
+        let steps = if count > tuning.max_stations as f32 {
+            tuning.max_stations as f32
+        } else {
+            count
+        } as usize;
+        for k in 0..steps {
+            stations.push(vertices[index] + seg_len * (k as f32 / steps as f32));
+            span_segment.push(index);
+            if k > 0 {
+                widest = widest.max(seg_len / steps as f32);
+            }
+        }
+    }
+    stations.push(*vertices.last().expect("checked above"));
+    // Keep the array strictly increasing after the float round trip.
+    let mut deduped: Vec<f32> = Vec::with_capacity(stations.len());
+    let mut deduped_spans: Vec<usize> = Vec::with_capacity(span_segment.len());
+    for (index, station) in stations.iter().enumerate() {
+        if deduped.last().is_none_or(|last| *station - *last > 1e-4) {
+            deduped.push(*station);
+            if index < span_segment.len() {
+                deduped_spans.push(span_segment[index]);
+            }
+        }
+    }
+    deduped_spans.truncate(deduped.len().saturating_sub(1));
+    if deduped.len() < 2 {
+        return Err(road_error(
+            ContractErrorCode::EmptyGeometry,
+            format!("sections[{}]", section.id),
+            "the station grid collapsed",
+        ));
+    }
+    Ok(StationPlan {
+        stations: deduped,
+        span_segment: deduped_spans,
+        max_step_m: widest,
+    })
+}
+
+/// Step allowed inside one authored segment.
+fn target_step(section: &Section, vertices: &[f32], index: usize, tuning: &RoadTuning) -> f32 {
+    let mut step = tuning.max_step_m;
+    for vertex in [index, index + 1] {
+        if vertex == 0 || vertex + 1 >= vertices.len() {
+            continue;
+        }
+        let (turn_rad, grade_delta) = deflection(section, vertex);
+        let min_arm = (vertices[vertex] - vertices[vertex - 1])
+            .min(vertices[vertex + 1] - vertices[vertex])
+            .max(0.05);
+        // Chord error of a circular arc: e = L^2 / 8R  =>  L = sqrt(8 R e).
+        if turn_rad > 1e-4 {
+            let radius = min_arm / turn_rad;
+            step = step.min((8.0 * radius * tuning.chord_error_m).sqrt());
+        }
+        // Vertical curvature: a grade change is a bend seen from the side.
+        if grade_delta > 1e-4 {
+            let radius = min_arm / grade_delta;
+            step = step.min((8.0 * radius * tuning.chord_error_m).sqrt());
+        }
+        // A real bend is sampled tighter than the chord bound needs, because the
+        // *offset* curves at the kerb are the ones that visibly crack.
+        if turn_rad >= 6f32.to_radians() || grade_delta >= 0.04 {
+            step = step.min(1.5);
+        } else if turn_rad >= 2f32.to_radians() || grade_delta >= 0.015 {
+            step = step.min(2.25);
+        }
+    }
+    step.clamp(tuning.min_step_m, tuning.max_step_m)
+}
+
+/// Horizontal turn angle (radians) and grade change at an interior vertex.
+fn deflection(section: &Section, vertex: usize) -> (f32, f32) {
+    let a = section.xyz_m[vertex - 1];
+    let b = section.xyz_m[vertex];
+    let c = section.xyz_m[vertex + 1];
+    let d0 = Vec2::new(b[0] - a[0], b[2] - a[2]);
+    let d1 = Vec2::new(c[0] - b[0], c[2] - b[2]);
+    let turn = if d0.length_squared() <= 1e-9 || d1.length_squared() <= 1e-9 {
+        0.0
+    } else {
+        let cos = (d0.normalize().dot(d1.normalize())).clamp(-1.0, 1.0);
+        cos.acos()
+    };
+    let grade0 = (b[1] - a[1]) / d0.length().max(1e-4);
+    let grade1 = (c[1] - b[1]) / d1.length().max(1e-4);
+    (turn, (grade1 - grade0).abs())
+}
+
+/// Insert the exact station of every 128 m chunk seam a section crosses.
+pub fn insert_chunk_crossings(section: &Section, plan: &mut StationPlan) {
+    let mut extra: Vec<(f32, usize)> = Vec::new();
+    for (index, pair) in plan.stations.windows(2).enumerate() {
+        let a = section.sample(pair[0]).map(|s| Vec3::from_array(s.xyz));
+        let b = section.sample(pair[1]).map(|s| Vec3::from_array(s.xyz));
+        let (Ok(a), Ok(b)) = (a, b) else { continue };
+        for axis in [0usize, 2usize] {
+            let low = a[axis].min(b[axis]);
+            let high = a[axis].max(b[axis]);
+            let mut grid = (low / CHUNK_SIZE_M).floor() as i32;
+            while (grid as f32) * CHUNK_SIZE_M <= high {
+                let value = grid as f32 * CHUNK_SIZE_M;
+                if value > low && value < high {
+                    if let Some(t) = StationPlan::crossing(a, b, axis, value) {
+                        extra.push((
+                            pair[0] + (pair[1] - pair[0]) * t,
+                            *plan.span_segment.get(index).unwrap_or(&0),
+                        ));
+                    }
+                }
+                grid += 1;
+            }
+        }
+    }
+    if extra.is_empty() {
+        return;
+    }
+    let mut merged: Vec<(f32, usize)> = plan
+        .stations
+        .iter()
+        .copied()
+        .zip(plan.span_segment.iter().copied())
+        .collect();
+    merged.extend(extra);
+    merged.push((*plan.stations.last().expect("non-empty plan"), usize::MAX));
+    merged.sort_by(|a, b| a.0.total_cmp(&b.0));
+    merged.dedup_by(|a, b| (a.0 - b.0).abs() < 1e-4);
+    let mut stations = Vec::with_capacity(merged.len());
+    let mut spans = Vec::with_capacity(merged.len());
+    for (index, (station, segment)) in merged.iter().enumerate() {
+        stations.push(*station);
+        if index + 1 < merged.len() {
+            spans.push(if *segment == usize::MAX {
+                // The final station repeats the previous span's segment.
+                spans.last().copied().unwrap_or(0)
+            } else {
+                *segment
+            });
+        }
+    }
+    plan.stations = stations;
+    plan.span_segment = spans;
+}
+// ---------------------------------------------------------------------------
+// Segment frames and offset rows
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Copy, Debug)]
+struct SegmentFrame {
+    dir: Vec3,
+    side: Vec3,
+    normal: Vec3,
+}
+
+fn segment_frames(section: &Section) -> Vec<SegmentFrame> {
+    let mut frames = Vec::with_capacity(section.xyz_m.len().saturating_sub(1));
+    for pair in section.xyz_m.windows(2) {
+        let a = Vec3::from_array(pair[0]);
+        let b = Vec3::from_array(pair[1]);
+        let dir = Vec3::new(b.x - a.x, 0.0, b.z - a.z).normalize_or_zero();
+        let side = Vec3::Y.cross(dir).normalize_or_zero();
+        let normal = dir.cross(side).normalize_or_zero();
+        frames.push(SegmentFrame { dir, side, normal });
+    }
+    frames
+}
+
+/// One mesh vertex of a road surface.
+#[derive(Clone, Copy, Debug)]
+pub struct SurfaceVertex {
+    pub pos: [f32; 3],
+    pub normal: [f32; 3],
+    pub uv: [f32; 2],
+}
+
+impl SurfaceVertex {
+    fn new(pos: Vec3, normal: Vec3, uv: Vec2) -> Self {
+        Self {
+            pos: pos.to_array(),
+            normal: normal.to_array(),
+            uv: uv.to_array(),
+        }
+    }
+
+    fn position(&self) -> Vec3 {
+        Vec3::from_array(self.pos)
+    }
+
+    fn lerp(&self, other: &Self, t: f32) -> Self {
+        let a = Vec3::from_array(self.pos);
+        let b = Vec3::from_array(other.pos);
+        let na = Vec3::from_array(self.normal);
+        let nb = Vec3::from_array(other.normal);
+        let ua = Vec2::from_array(self.uv);
+        let ub = Vec2::from_array(other.uv);
+        Self::new(
+            a.lerp(b, t),
+            na.lerp(nb, t).normalize_or_zero(),
+            ua.lerp(ub, t),
+        )
+    }
+}
+
+/// The two offset positions a station contributes to one edge line.
+///
+/// `a` is used by the incoming span, `b` by the outgoing one.  A bounded miter
+/// makes them equal; a bevel leaves them apart, and [`RoadGeometry`] closes the
+/// wedge with one extra quad.
+#[derive(Clone, Copy, Debug)]
+struct OffsetRow {
+    a: SurfaceVertex,
+    b: SurfaceVertex,
+    bevel: bool,
+}
+
+fn offset_rows(
+    section: &Section,
+    plan: &StationPlan,
+    frames: &[SegmentFrame],
+    lateral: f32,
+    rise: f32,
+    tex_u: f32,
+    tile_m: f32,
+    tuning: &RoadTuning,
+) -> Vec<OffsetRow> {
+    let count = plan.stations.len();
+    let mut rows = Vec::with_capacity(count);
+    for index in 0..count {
+        let station = plan.stations[index];
+        let Ok(sample) = section.sample(station) else {
+            rows.push(OffsetRow {
+                a: SurfaceVertex::new(Vec3::ZERO, Vec3::Y, Vec2::ZERO),
+                b: SurfaceVertex::new(Vec3::ZERO, Vec3::Y, Vec2::ZERO),
+                bevel: false,
+            });
+            continue;
+        };
+        let base = Vec3::from_array(sample.xyz);
+        let incoming = plan
+            .span_segment
+            .get(index.saturating_sub(1))
+            .copied()
+            .unwrap_or(0)
+            .min(frames.len().saturating_sub(1));
+        let outgoing = plan
+            .span_segment
+            .get(index)
+            .copied()
+            .unwrap_or(incoming)
+            .min(frames.len().saturating_sub(1));
+        let f_in = frames[incoming];
+        let f_out = frames[outgoing];
+        let p_in = base + f_in.side * lateral + f_in.normal * rise;
+        let p_out = base + f_out.side * lateral + f_out.normal * rise;
+        let n_in = f_in.normal;
+        let n_out = f_out.normal;
+        let uv = |z: f32| Vec2::new(tex_u, z / tile_m);
+        if index == 0 {
+            let v = SurfaceVertex::new(p_out, n_out, uv(station));
+            rows.push(OffsetRow {
+                a: v,
+                b: v,
+                bevel: false,
+            });
+            continue;
+        }
+        if index + 1 == count {
+            let v = SurfaceVertex::new(p_in, n_in, uv(station));
+            rows.push(OffsetRow {
+                a: v,
+                b: v,
+                bevel: false,
+            });
+            continue;
+        }
+        let mut bevel = false;
+        let mut joint = match miter_point(p_in, f_in.dir, p_out, f_out.dir) {
+            Some(point) => {
+                let reference = (p_in + p_out) * 0.5;
+                let extension = Vec2::new(point.x - reference.x, point.z - reference.z).length();
+                let allowed =
+                    (lateral.abs() * (tuning.miter_limit - 1.0)).clamp(0.02, ROAD_MITER_MAX_M);
+                if extension <= allowed {
+                    point
+                } else {
+                    bevel = true;
+                    reference
+                }
+            }
+            None => (p_in + p_out) * 0.5,
+        };
+        if bevel {
+            rows.push(OffsetRow {
+                a: SurfaceVertex::new(p_in, n_in, uv(station)),
+                b: SurfaceVertex::new(p_out, n_out, uv(station)),
+                bevel: true,
+            });
+            continue;
+        }
+        joint.y = (p_in.y + p_out.y) * 0.5;
+        let normal = (n_in + n_out).normalize_or_zero();
+        let v = SurfaceVertex::new(joint, normal, uv(station));
+        rows.push(OffsetRow {
+            a: v,
+            b: v,
+            bevel: false,
+        });
+    }
+    rows
+}
+
+/// Intersection of two offset lines in plan; `None` for near-parallel lines.
+fn miter_point(a: Vec3, da: Vec3, b: Vec3, db: Vec3) -> Option<Vec3> {
+    let a2 = Vec2::new(a.x, a.z);
+    let b2 = Vec2::new(b.x, b.z);
+    let da2 = Vec2::new(da.x, da.z);
+    let db2 = Vec2::new(db.x, db.z);
+    let denom = da2.x * db2.y - da2.y * db2.x;
+    if denom.abs() < 1e-5 {
+        return None;
+    }
+    let t = ((b2.x - a2.x) * db2.y - (b2.y - a2.y) * db2.x) / denom;
+    let point = a2 + da2 * t;
+    Some(Vec3::new(point.x, a.y, point.y))
+}
+
+// ---------------------------------------------------------------------------
+// Cross-section layout
+// ---------------------------------------------------------------------------
+
+/// Which mesh bucket a surface piece belongs to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SurfaceClass {
+    Asphalt,
+    Gutter,
+    Pavement,
+    Curb,
+    Patch,
+    JunctionCap,
+}
+
+impl SurfaceClass {
+    fn tile_m(self) -> f32 {
+        match self {
+            SurfaceClass::Asphalt | SurfaceClass::Gutter | SurfaceClass::Patch => ASPHALT.tile_m,
+            SurfaceClass::Pavement | SurfaceClass::JunctionCap => PAVEMENT_TILE_M,
+            SurfaceClass::Curb => CURB_TILE_M,
+        }
+    }
+}
+
+/// One profile line: a constant lateral offset and rise.
+#[derive(Clone, Copy, Debug)]
+struct ProfileLine {
+    lateral_m: f32,
+    rise_m: f32,
+    tex_u: f32,
+    tile_m: f32,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct ProfileBand {
+    left: usize,
+    right: usize,
+    class: SurfaceClass,
+    /// `Some(sign)` = a vertical face at `sign * |lateral|`, facing the centre.
+    face_sign: Option<f32>,
+}
+
+#[derive(Clone, Debug)]
+struct ProfileLayout {
+    width_m: f32,
+    walk_only: bool,
+    lines: Vec<ProfileLine>,
+    bands: Vec<ProfileBand>,
+}
+
+/// Carriageway width: the tagged value, else the lane count, never zero.
+pub fn carriageway_width(section: &Section) -> f32 {
+    match section.width_m {
+        Some(width) if width.is_finite() && width > 0.0 => width,
+        _ => {
+            let lanes = u16::from(section.forward_lanes) + u16::from(section.backward_lanes);
+            if lanes == 0 {
+                FALLBACK_ROAD_WIDTH_M
+            } else {
+                (f32::from(lanes) * LANE_NOMINAL_M).clamp(3.5, 30.0)
+            }
+        }
+    }
+}
+
+fn profile_layout(section: &Section, tuning: &RoadTuning) -> ProfileLayout {
+    let width = carriageway_width(section);
+    if !section.access.contains(&Access::Drive) {
+        let half = (width * 0.5).max(0.6);
+        return ProfileLayout {
+            width_m: width,
+            walk_only: true,
+            lines: vec![
+                ProfileLine {
+                    lateral_m: -half,
+                    rise_m: 0.0,
+                    tex_u: -half / PAVEMENT_TILE_M,
+                    tile_m: PAVEMENT_TILE_M,
+                },
+                ProfileLine {
+                    lateral_m: half,
+                    rise_m: 0.0,
+                    tex_u: half / PAVEMENT_TILE_M,
+                    tile_m: PAVEMENT_TILE_M,
+                },
+            ],
+            bands: vec![ProfileBand {
+                left: 0,
+                right: 1,
+                class: SurfaceClass::Pavement,
+                face_sign: None,
+            }],
+        };
+    }
+    let half = width * 0.5;
+    let gutter = GUTTER_WIDTH_M.min((half * 0.35).max(0.1));
+    let lane_edge = (half - gutter).max(0.1);
+    let walk = tuning.walk_width_m.max(0.6);
+    let kerb_top = -GUTTER_DROP_M + CURB_RISE_M;
+    let walk_outer = kerb_top - WALK_FALL_M;
+    let crown = CROWN_RISE_M;
+    let crown_mid = crown * 0.75;
+    let curb_outer = half + CURB_WIDTH_M;
+    let walk_edge = curb_outer + walk;
+    let lines = vec![
+        // 0 pavement outer (left)
+        ProfileLine {
+            lateral_m: -walk_edge,
+            rise_m: walk_outer,
+            tex_u: -walk_edge / PAVEMENT_TILE_M,
+            tile_m: PAVEMENT_TILE_M,
+        },
+        // 1 kerb outer edge (left)
+        ProfileLine {
+            lateral_m: -curb_outer,
+            rise_m: kerb_top,
+            tex_u: -curb_outer / CURB_TILE_M,
+            tile_m: CURB_TILE_M,
+        },
+        // 2 kerb top inner edge (left)
+        ProfileLine {
+            lateral_m: -half,
+            rise_m: kerb_top,
+            tex_u: -half / CURB_TILE_M,
+            tile_m: CURB_TILE_M,
+        },
+        // 3 gutter invert (left)
+        ProfileLine {
+            lateral_m: -half,
+            rise_m: -GUTTER_DROP_M,
+            tex_u: -half / ASPHALT.tile_m,
+            tile_m: ASPHALT.tile_m,
+        },
+        // 4 lane edge (left)
+        ProfileLine {
+            lateral_m: -lane_edge,
+            rise_m: 0.0,
+            tex_u: -lane_edge / ASPHALT.tile_m,
+            tile_m: ASPHALT.tile_m,
+        },
+        // 5 crown quarter (left)
+        ProfileLine {
+            lateral_m: -lane_edge * 0.5,
+            rise_m: crown_mid,
+            tex_u: -lane_edge * 0.5 / ASPHALT.tile_m,
+            tile_m: ASPHALT.tile_m,
+        },
+        // 6 crown
+        ProfileLine {
+            lateral_m: 0.0,
+            rise_m: crown,
+            tex_u: 0.0,
+            tile_m: ASPHALT.tile_m,
+        },
+        // 7 crown quarter (right)
+        ProfileLine {
+            lateral_m: lane_edge * 0.5,
+            rise_m: crown_mid,
+            tex_u: lane_edge * 0.5 / ASPHALT.tile_m,
+            tile_m: ASPHALT.tile_m,
+        },
+        // 8 lane edge (right)
+        ProfileLine {
+            lateral_m: lane_edge,
+            rise_m: 0.0,
+            tex_u: lane_edge / ASPHALT.tile_m,
+            tile_m: ASPHALT.tile_m,
+        },
+        // 9 gutter invert (right)
+        ProfileLine {
+            lateral_m: half,
+            rise_m: -GUTTER_DROP_M,
+            tex_u: half / ASPHALT.tile_m,
+            tile_m: ASPHALT.tile_m,
+        },
+        // 10 kerb top inner edge (right)
+        ProfileLine {
+            lateral_m: half,
+            rise_m: kerb_top,
+            tex_u: half / CURB_TILE_M,
+            tile_m: CURB_TILE_M,
+        },
+        // 11 kerb outer edge (right)
+        ProfileLine {
+            lateral_m: curb_outer,
+            rise_m: kerb_top,
+            tex_u: curb_outer / CURB_TILE_M,
+            tile_m: CURB_TILE_M,
+        },
+        // 12 pavement outer (right)
+        ProfileLine {
+            lateral_m: walk_edge,
+            rise_m: walk_outer,
+            tex_u: walk_edge / PAVEMENT_TILE_M,
+            tile_m: PAVEMENT_TILE_M,
+        },
+    ];
+    let bands = vec![
+        ProfileBand {
+            left: 0,
+            right: 1,
+            class: SurfaceClass::Pavement,
+            face_sign: None,
+        },
+        ProfileBand {
+            left: 1,
+            right: 2,
+            class: SurfaceClass::Curb,
+            face_sign: None,
+        },
+        ProfileBand {
+            left: 2,
+            right: 3,
+            class: SurfaceClass::Curb,
+            face_sign: Some(-1.0),
+        },
+        ProfileBand {
+            left: 3,
+            right: 4,
+            class: SurfaceClass::Gutter,
+            face_sign: None,
+        },
+        ProfileBand {
+            left: 4,
+            right: 5,
+            class: SurfaceClass::Asphalt,
+            face_sign: None,
+        },
+        ProfileBand {
+            left: 5,
+            right: 6,
+            class: SurfaceClass::Asphalt,
+            face_sign: None,
+        },
+        ProfileBand {
+            left: 6,
+            right: 7,
+            class: SurfaceClass::Asphalt,
+            face_sign: None,
+        },
+        ProfileBand {
+            left: 7,
+            right: 8,
+            class: SurfaceClass::Asphalt,
+            face_sign: None,
+        },
+        ProfileBand {
+            left: 8,
+            right: 9,
+            class: SurfaceClass::Gutter,
+            face_sign: None,
+        },
+        ProfileBand {
+            left: 9,
+            right: 10,
+            class: SurfaceClass::Curb,
+            face_sign: Some(1.0),
+        },
+        ProfileBand {
+            left: 10,
+            right: 11,
+            class: SurfaceClass::Curb,
+            face_sign: None,
+        },
+        ProfileBand {
+            left: 11,
+            right: 12,
+            class: SurfaceClass::Pavement,
+            face_sign: None,
+        },
+    ];
+    ProfileLayout {
+        width_m: width,
+        walk_only: false,
+        lines,
+        bands,
+    }
+}
+// ---------------------------------------------------------------------------
+// Mesh accumulation
+// ---------------------------------------------------------------------------
+
+#[derive(Clone)]
+struct MeshBuilder {
+    mesh: CpuMesh,
+}
+
+impl MeshBuilder {
+    fn new() -> Self {
+        Self {
+            mesh: CpuMesh {
+                verts: Vec::new(),
+                indices: Vec::new(),
+            },
+        }
+    }
+
+    /// Append a convex polygon, oriented towards `hint` when given and upwards
+    /// otherwise.  Consecutive duplicate points are dropped first, so a bevelled
+    /// joint that degenerates to a triangle stays a triangle.
+    fn push(&mut self, polygon: &[SurfaceVertex], hint: Option<Vec3>) {
+        let mut points: Vec<SurfaceVertex> = Vec::with_capacity(polygon.len());
+        for vertex in polygon {
+            if points.last().is_none_or(|last: &SurfaceVertex| {
+                last.position().distance(vertex.position()) > 1e-5
+            }) {
+                points.push(*vertex);
+            }
+        }
+        if points.len() > 2 {
+            let first = points[0].position();
+            let last = points[points.len() - 1].position();
+            if first.distance(last) <= 1e-5 {
+                points.pop();
+            }
+        }
+        if points.len() < 3 {
+            return;
+        }
+        let mut facing = Vec3::ZERO;
+        for index in 1..points.len() - 1 {
+            let a = points[index].position() - points[0].position();
+            let b = points[index + 1].position() - points[0].position();
+            facing += a.cross(b);
+        }
+        let reference = hint.unwrap_or(Vec3::Y);
+        let flip = facing.dot(reference) < 0.0;
+        let base = self.mesh.verts.len() as u32;
+        for vertex in &points {
+            self.mesh.verts.push(Vertex {
+                pos: vertex.pos,
+                normal: vertex.normal,
+                uv: vertex.uv,
+                tangent: [1.0, 0.0, 0.0, 1.0],
+            });
+        }
+        for index in 1..points.len() - 1 {
+            let (a, b, c) = (0u32, index as u32, index as u32 + 1);
+            if flip {
+                self.mesh
+                    .indices
+                    .extend_from_slice(&[base + a, base + c, base + b]);
+            } else {
+                self.mesh
+                    .indices
+                    .extend_from_slice(&[base + a, base + b, base + c]);
+            }
+        }
+    }
+
+    fn triangles(&self) -> usize {
+        self.mesh.indices.len() / 3
+    }
+}
+
+/// One convex surface polygon emitted before trimming.
+#[derive(Clone, Debug)]
+struct SurfacePiece {
+    verts: Vec<SurfaceVertex>,
+    class: SurfaceClass,
+    span: usize,
+    /// Expected facing for a vertical face (the kerb); `None` means "up".
+    hint: Option<Vec3>,
+}
+
+impl SurfacePiece {
+    fn centroid(&self) -> Vec3 {
+        let mut sum = Vec3::ZERO;
+        for vertex in &self.verts {
+            sum += vertex.position();
+        }
+        sum / self.verts.len().max(1) as f32
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Section surfaces
+// ---------------------------------------------------------------------------
+
+/// One section's tessellated, untrimmed surfaces plus its span table.
+#[derive(Clone, Debug)]
+pub struct SectionSurfaces {
+    pub id: String,
+    pub parent: String,
+    pub layer: i32,
+    pub surface_id: String,
+    pub width_m: f32,
+    pub walk_only: bool,
+    pub plan: StationPlan,
+    /// Chunk owner of each span, computed from the span midpoint.
+    pub span_chunks: Vec<(i32, i32)>,
+    /// Corners resolved as a bevel instead of a miter.
+    pub bevels: usize,
+    pieces: Vec<SurfacePiece>,
+}
+
+fn build_section(section: &Section, tuning: &RoadTuning) -> Result<SectionSurfaces, ContractError> {
+    let mut plan = plan_stations(section, tuning)?;
+    insert_chunk_crossings(section, &mut plan);
+    if tuning.decimate_chord_m > 0.0 {
+        decimate_plan(section, &mut plan, tuning.decimate_chord_m);
+    }
+    let layout = profile_layout(section, tuning);
+    let frames = segment_frames(section);
+    if frames.is_empty() {
+        return Err(road_error(
+            ContractErrorCode::EmptyGeometry,
+            format!("sections[{}]", section.id),
+            "no authored segment",
+        ));
+    }
+    let mut rows: Vec<Vec<OffsetRow>> = Vec::with_capacity(layout.lines.len());
+    for line in &layout.lines {
+        rows.push(offset_rows(
+            section,
+            &plan,
+            &frames,
+            line.lateral_m,
+            line.rise_m,
+            line.tex_u,
+            line.tile_m,
+            tuning,
+        ));
+    }
+    let mut pieces: Vec<SurfacePiece> = Vec::new();
+    let mut bevels = 0usize;
+    for band in &layout.bands {
+        let left = &rows[band.left];
+        let right = &rows[band.right];
+        for span in 0..plan.stations.len().saturating_sub(1) {
+            let polygon = vec![
+                left[span].b,
+                left[span + 1].a,
+                right[span + 1].a,
+                right[span].b,
+            ];
+            let segment = plan
+                .span_segment
+                .get(span)
+                .copied()
+                .unwrap_or(0)
+                .min(frames.len() - 1);
+            let hint = band.face_sign.map(|sign| frames[segment].side * -sign);
+            pieces.push(SurfacePiece {
+                verts: polygon,
+                class: band.class,
+                span,
+                hint,
+            });
+        }
+        for station in 1..plan.stations.len().saturating_sub(1) {
+            if left[station].bevel || right[station].bevel {
+                bevels += 1;
+                let segment = plan
+                    .span_segment
+                    .get(station.saturating_sub(1))
+                    .copied()
+                    .unwrap_or(0)
+                    .min(frames.len() - 1);
+                let hint = band.face_sign.map(|sign| frames[segment].side * -sign);
+                pieces.push(SurfacePiece {
+                    verts: vec![
+                        left[station].a,
+                        left[station].b,
+                        right[station].b,
+                        right[station].a,
+                    ],
+                    class: band.class,
+                    span: station.min(plan.stations.len().saturating_sub(2)),
+                    hint,
+                });
+            }
+        }
+    }
+    // Repair patches ride on the asphalt, never on the pavement or a junction.
+    if tuning.emit_patches && !layout.walk_only {
+        emit_patches(section, &plan, &frames, layout.width_m, &mut pieces);
+    }
+    let span_chunks = (0..plan.stations.len().saturating_sub(1))
+        .map(|span| {
+            let mid = (plan.stations[span] + plan.stations[span + 1]) * 0.5;
+            match section.sample(mid) {
+                Ok(sample) => chunk_of(sample.xyz[0], sample.xyz[2]),
+                Err(_) => chunk_of(0.0, 0.0),
+            }
+        })
+        .collect();
+    Ok(SectionSurfaces {
+        id: section.id.clone(),
+        parent: section.parent.clone(),
+        layer: section.layer,
+        surface_id: section.surface_id.clone(),
+        width_m: layout.width_m,
+        walk_only: layout.walk_only,
+        plan,
+        span_chunks,
+        bevels,
+        pieces,
+    })
+}
+
+/// Drop interior stations the chord already represents within `tolerance_m`.
+///
+/// Both ends, and every station next to a chunk seam, are always kept: a
+/// simplified support must still meet the render mesh at the same vertices.
+fn decimate_plan(section: &Section, plan: &mut StationPlan, tolerance_m: f32) {
+    if plan.stations.len() < 3 {
+        return;
+    }
+    let point_at = |station: f32| {
+        section
+            .sample(station)
+            .map(|sample| Vec3::from_array(sample.xyz))
+            .ok()
+    };
+    let chunk_at = |station: f32| {
+        section
+            .sample(station)
+            .map(|sample| chunk_of(sample.xyz[0], sample.xyz[2]))
+            .ok()
+    };
+    let mut kept: Vec<(f32, usize)> = vec![(
+        plan.stations[0],
+        plan.span_segment.first().copied().unwrap_or(0),
+    )];
+    let mut index = 1usize;
+    while index < plan.stations.len() {
+        let last = plan.stations.len() - 1;
+        let segment_index = plan
+            .span_segment
+            .get(index)
+            .copied()
+            .unwrap_or_else(|| kept.last().map(|pair| pair.1).unwrap_or(0));
+        if index == last {
+            kept.push((plan.stations[index], segment_index));
+            break;
+        }
+        let (previous_station, _) = *kept.last().expect("kept is never empty");
+        let dropped = plan.stations[index];
+        let next_station = plan.stations[index + 1];
+        let removable = match (
+            point_at(previous_station),
+            point_at(dropped),
+            point_at(next_station),
+        ) {
+            (Some(a), Some(mid), Some(b)) => {
+                let seam_critical = chunk_at(previous_station) != chunk_at(next_station);
+                let authored_point = section
+                    .stations()
+                    .iter()
+                    .any(|station| (station - dropped).abs() <= 1e-3);
+                // The span must stay inside one authored segment: the offset
+                // frame is constant there, so the lateral edges are unchanged
+                // and the simplified support still meets the render mesh.
+                let authored = section.stations();
+                let segment_end = authored
+                    .get(segment_index + 1)
+                    .copied()
+                    .unwrap_or(f32::INFINITY);
+                !seam_critical
+                    && !authored_point
+                    && next_station <= segment_end + 1e-3
+                    && point_segment_distance(mid, a, b) <= tolerance_m
+            }
+            _ => false,
+        };
+        if !removable {
+            kept.push((dropped, segment_index));
+        }
+        index += 1;
+    }
+    plan.stations = kept.iter().map(|pair| pair.0).collect();
+    plan.span_segment = kept
+        .iter()
+        .take(kept.len().saturating_sub(1))
+        .map(|pair| pair.1)
+        .collect();
+}
+
+/// Distance from a point to a segment in 3D.
+fn point_segment_distance(point: Vec3, a: Vec3, b: Vec3) -> f32 {
+    let ab = b - a;
+    let length_sq = ab.length_squared();
+    if length_sq <= 1e-9 {
+        return point.distance(a);
+    }
+    let t = ((point - a).dot(ab) / length_sq).clamp(0.0, 1.0);
+    point.distance(a + ab * t)
+}
+
+/// Deterministic repair patches: a worn deck, not a paint layer.
+fn emit_patches(
+    section: &Section,
+    plan: &StationPlan,
+    frames: &[SegmentFrame],
+    width_m: f32,
+    pieces: &mut Vec<SurfacePiece>,
+) {
+    let half = width_m * 0.5;
+    let gutter = GUTTER_WIDTH_M.min((half * 0.35).max(0.1));
+    let lane_edge = (half - gutter).max(0.2);
+    for span in 0..plan.stations.len().saturating_sub(1) {
+        let seed = stable_hash(format!("{}#{span}", section.id).as_bytes());
+        if seed % 5 != 0 {
+            continue;
+        }
+        let (s0, s1) = (plan.stations[span], plan.stations[span + 1]);
+        let length = (s1 - s0).min(2.0 + (seed >> 8) as f32 % 250.0 / 100.0);
+        if length < 0.35 {
+            continue;
+        }
+        let inset = (s1 - s0 - length) * 0.5;
+        let index = *plan.span_segment.get(span).unwrap_or(&0);
+        let frame = frames[index.min(frames.len() - 1)];
+        let lateral_centre = ((seed >> 16) as f32 % 1000.0 / 1000.0 - 0.5) * lane_edge * 1.4;
+        let patch_half = (0.45f32 + (seed >> 24) as f32 % 120.0 / 100.0).min(lane_edge * 0.45);
+        let (l0, l1) = (
+            (lateral_centre - patch_half).clamp(-lane_edge, lane_edge),
+            (lateral_centre + patch_half).clamp(-lane_edge, lane_edge),
+        );
+        if l1 - l0 < 0.2 {
+            continue;
+        }
+        let mut corners = Vec::with_capacity(4);
+        for (station, lateral) in [
+            (s0 + inset, l0),
+            (s0 + inset + length, l0),
+            (s0 + inset + length, l1),
+            (s0 + inset, l1),
+        ] {
+            let Ok(sample) = section.sample(station) else {
+                return;
+            };
+            let base = Vec3::from_array(sample.xyz);
+            let rise = crown_rise(lateral, lane_edge) + PATCH_LIFT_M;
+            let pos = base + frame.side * lateral + frame.normal * rise;
+            let uv = Vec2::new(
+                lateral / SurfaceClass::Patch.tile_m() + (seed % 97) as f32 * 0.013,
+                station / SurfaceClass::Patch.tile_m() + (seed % 71) as f32 * 0.011,
+            );
+            corners.push(SurfaceVertex::new(pos, frame.normal, uv));
+        }
+        pieces.push(SurfacePiece {
+            verts: corners,
+            class: SurfaceClass::Patch,
+            span,
+            hint: None,
+        });
+    }
+}
+
+/// Crown height at a lateral offset (parabolic, zero at the lane edge).
+fn crown_rise(lateral: f32, lane_edge: f32) -> f32 {
+    if lane_edge <= 0.05 {
+        return CROWN_RISE_M;
+    }
+    let t = (lateral / lane_edge).abs().min(1.0);
+    CROWN_RISE_M * (1.0 - t * t)
+}
+
+// ---------------------------------------------------------------------------
+// Chunk ownership
+// ---------------------------------------------------------------------------
+
+/// Deterministic chunk of a plan position.  `floor` (not `trunc`) keeps the
+/// negative coordinates of the west/north frame continuous.
+pub fn chunk_of(x: f32, z: f32) -> (i32, i32) {
+    (
+        (x / CHUNK_SIZE_M).floor() as i32,
+        (z / CHUNK_SIZE_M).floor() as i32,
+    )
+}
+
+// ---------------------------------------------------------------------------
+// Junction trimming
+// ---------------------------------------------------------------------------
+
+/// A cut plane in plan: everything on the positive side is kept.
+#[derive(Clone, Copy, Debug)]
+struct TrimPlane {
+    point: Vec2,
+    normal: Vec2,
+}
+
+impl TrimPlane {
+    fn signed_distance(&self, point: Vec2) -> f32 {
+        (point - self.point).dot(self.normal)
+    }
+}
+
+/// The footprint edge an approach crosses on its way out, as a trim plane.
+fn mouth_plane(
+    junction: &Junction,
+    port: Vec3,
+    outward: Vec3,
+) -> Option<(TrimPlane, [f32; 2], [f32; 2], usize)> {
+    let ring = &junction.footprint_xz;
+    if ring.len() < 3 {
+        return None;
+    }
+    let origin = Vec2::new(port.x, port.z);
+    let dir = Vec2::new(outward.x, outward.z).normalize_or_zero();
+    if dir.length_squared() < 0.5 {
+        return None;
+    }
+    // Cast *into* the junction: the mouth is the first footprint edge between
+    // the port and the middle, whether the port sits outside or inside it.
+    let inward = -dir;
+    let mut best: Option<(f32, usize)> = None;
+    for (index, _) in ring.iter().enumerate() {
+        let a = ring[index];
+        let b = ring[(index + 1) % ring.len()];
+        if let Some(t) = ray_segment(origin, inward, Vec2::from_array(a), Vec2::from_array(b)) {
+            if t >= -1e-3 && best.is_none_or(|(best_t, _)| t < best_t) {
+                best = Some((t, index));
+            }
+        }
+    }
+    let (_, index) = best?;
+    let a = ring[index];
+    let b = ring[(index + 1) % ring.len()];
+    let edge = Vec2::from_array(b) - Vec2::from_array(a);
+    if edge.length_squared() < 1e-6 {
+        return None;
+    }
+    // Outward normal: away from the footprint centroid.
+    let mut centroid = Vec2::ZERO;
+    for vertex in ring {
+        centroid += Vec2::from_array(*vertex);
+    }
+    centroid /= ring.len() as f32;
+    let mut normal = Vec2::new(edge.y, -edge.x).normalize_or_zero();
+    let mid = (Vec2::from_array(a) + Vec2::from_array(b)) * 0.5;
+    if normal.dot(mid - centroid) < 0.0 {
+        normal = -normal;
+    }
+    Some((
+        TrimPlane {
+            point: Vec2::from_array(a),
+            normal,
+        },
+        a,
+        b,
+        index,
+    ))
+}
+
+/// Ray/segment intersection parameter along `origin + t * dir`.
+fn ray_segment(origin: Vec2, dir: Vec2, a: Vec2, b: Vec2) -> Option<f32> {
+    let edge = b - a;
+    let denom = dir.x * edge.y - dir.y * edge.x;
+    if denom.abs() < 1e-7 {
+        return None;
+    }
+    let diff = a - origin;
+    let t = (diff.x * edge.y - diff.y * edge.x) / denom;
+    let u = (diff.x * dir.y - diff.y * dir.x) / denom;
+    ((0.0..=1.0).contains(&u)).then_some(t)
+}
+
+/// Clip a convex polygon to one side of a plane, interpolating every attribute.
+fn clip_polygon(
+    polygon: &[SurfaceVertex],
+    plane: TrimPlane,
+    keep_positive: bool,
+) -> Vec<SurfaceVertex> {
+    if polygon.len() < 3 {
+        return Vec::new();
+    }
+    let inside = |vertex: &SurfaceVertex| {
+        let point = Vec2::new(vertex.pos[0], vertex.pos[2]);
+        let distance = plane.signed_distance(point);
+        if keep_positive {
+            distance >= -1e-6
+        } else {
+            distance <= 1e-6
+        }
+    };
+    let mut out: Vec<SurfaceVertex> = Vec::with_capacity(polygon.len() + 2);
+    for index in 0..polygon.len() {
+        let current = polygon[index];
+        let next = polygon[(index + 1) % polygon.len()];
+        let current_in = inside(&current);
+        let next_in = inside(&next);
+        if current_in {
+            out.push(current);
+        }
+        if current_in != next_in {
+            let d0 = plane.signed_distance(Vec2::new(current.pos[0], current.pos[2]));
+            let d1 = plane.signed_distance(Vec2::new(next.pos[0], next.pos[2]));
+            let denom = d0 - d1;
+            if denom.abs() > 1e-9 {
+                let t = (d0 / denom).clamp(0.0, 1.0);
+                out.push(current.lerp(&next, t));
+            }
+        }
+    }
+    out
+}
+// ---------------------------------------------------------------------------
+// Junction caps
+// ---------------------------------------------------------------------------
+
+/// One mouth of a junction cap: the trimmed cross-section of an approach.
+#[derive(Clone, Debug)]
+pub struct CapMouth {
+    pub approach_id: String,
+    pub section_id: String,
+    pub left: [f32; 3],
+    pub right: [f32; 3],
+}
+
+/// A junction filled exactly once.
+#[derive(Clone, Debug)]
+pub struct JunctionCap {
+    pub junction_id: String,
+    pub surface_id: String,
+    pub layer: i32,
+    pub ring_xz: Vec<[f32; 2]>,
+    /// Deck height of each ring vertex, so a shared seam keeps the ribbon grade.
+    pub ring_y_m: Vec<f32>,
+    pub area_m2: f32,
+    pub y_min_m: f32,
+    pub y_max_m: f32,
+    /// Every mouth chord is a ring edge, so the cap has no hole and no overlap.
+    pub closed: bool,
+    pub mouths: Vec<CapMouth>,
+    pub curb_return_quads: usize,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct CapPoint {
+    xz: Vec2,
+    y: f32,
+    normal: Vec3,
+    mouth: Option<usize>,
+}
+
+fn polygon_signed_area(ring: &[Vec2]) -> f32 {
+    let mut area = 0.0;
+    for index in 0..ring.len() {
+        let a = ring[index];
+        let b = ring[(index + 1) % ring.len()];
+        area += a.x * b.y - b.x * a.y;
+    }
+    area * 0.5
+}
+
+/// Convex hull that **keeps** collinear boundary points, because a mouth chord
+/// must keep the exact vertices the ribbon ended on.
+fn convex_hull(points: &[CapPoint]) -> Vec<CapPoint> {
+    if points.len() < 3 {
+        return points.to_vec();
+    }
+    let mut order: Vec<usize> = (0..points.len()).collect();
+    order.sort_by(|a, b| {
+        (points[*a].xz.x, points[*a].xz.y)
+            .partial_cmp(&(points[*b].xz.x, points[*b].xz.y))
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    let cross = |a: usize, b: usize, c: usize| {
+        let pa = points[a].xz;
+        let pb = points[b].xz;
+        let pc = points[c].xz;
+        (pb.x - pa.x) * (pc.y - pa.y) - (pb.y - pa.y) * (pc.x - pa.x)
+    };
+    let mut lower: Vec<usize> = Vec::new();
+    for index in &order {
+        while lower.len() >= 2
+            && cross(lower[lower.len() - 2], lower[lower.len() - 1], *index) < -1e-6
+        {
+            lower.pop();
+        }
+        lower.push(*index);
+    }
+    let mut upper: Vec<usize> = Vec::new();
+    for index in order.iter().rev() {
+        while upper.len() >= 2
+            && cross(upper[upper.len() - 2], upper[upper.len() - 1], *index) < -1e-6
+        {
+            upper.pop();
+        }
+        upper.push(*index);
+    }
+    lower.pop();
+    upper.pop();
+    lower.extend(upper);
+    let mut ring: Vec<CapPoint> = Vec::with_capacity(lower.len());
+    for index in lower {
+        if ring
+            .last()
+            .is_none_or(|last: &CapPoint| last.xz.distance(points[index].xz) > 1e-4)
+        {
+            ring.push(points[index]);
+        }
+    }
+    if ring.len() > 1 && ring[0].xz.distance(ring[ring.len() - 1].xz) <= 1e-4 {
+        ring.pop();
+    }
+    ring
+}
+
+fn build_cap(junction: &Junction, mouths: Vec<CapMouth>) -> (JunctionCap, Vec<SurfacePiece>) {
+    let mut points: Vec<CapPoint> = Vec::new();
+    let mut mouth_stations: Vec<(Vec2, Vec2)> = Vec::new();
+    for (index, mouth) in mouths.iter().enumerate() {
+        let left = Vec3::from_array(mouth.left);
+        let right = Vec3::from_array(mouth.right);
+        points.push(CapPoint {
+            xz: Vec2::new(left.x, left.z),
+            y: left.y,
+            normal: Vec3::Y,
+            mouth: Some(index),
+        });
+        points.push(CapPoint {
+            xz: Vec2::new(right.x, right.z),
+            y: right.y,
+            normal: Vec3::Y,
+            mouth: Some(index),
+        });
+        mouth_stations.push((Vec2::new(left.x, left.z), Vec2::new(right.x, right.z)));
+    }
+    for vertex in &junction.footprint_xz {
+        let xz = Vec2::from_array(*vertex);
+        // Heights of the footprint-only corners are interpolated from the
+        // mouths (inverse distance), so the deck keeps a continuous grade.
+        let mut weight = 0.0;
+        let mut y = 0.0;
+        for (mouth, (left, right)) in mouths.iter().zip(&mouth_stations) {
+            let mid = (*left + *right) * 0.5;
+            let distance = (xz - mid).length().max(0.25);
+            let w = 1.0 / (distance * distance);
+            weight += w;
+            y += w * (Vec3::from_array(mouth.left).y + Vec3::from_array(mouth.right).y) * 0.5;
+        }
+        points.push(CapPoint {
+            xz,
+            y: if weight > 0.0 { y / weight } else { 0.0 },
+            normal: Vec3::Y,
+            mouth: None,
+        });
+    }
+    let ring = convex_hull(&points);
+    let mut closed = ring.len() >= 3;
+    // A mouth is closed only when its two endpoints are adjacent on the ring.
+    for (index, (left, right)) in mouth_stations.iter().enumerate() {
+        let left_at = ring.iter().position(|p| p.xz.distance(*left) <= 1e-3);
+        let right_at = ring.iter().position(|p| p.xz.distance(*right) <= 1e-3);
+        let adjacent = match (left_at, right_at) {
+            (Some(a), Some(b)) => {
+                let n = ring.len();
+                (a + 1) % n == b || (b + 1) % n == a
+            }
+            _ => false,
+        };
+        if !adjacent {
+            closed = false;
+        }
+        let _ = index;
+    }
+    // Fan triangulation of a convex ring: no ear-clipping can fail, and the cap
+    // cannot self-intersect.
+    let mut pieces = Vec::new();
+    if ring.len() >= 3 {
+        let base = ring[0];
+        for index in 1..ring.len() - 1 {
+            let a = base;
+            let b = ring[index];
+            let c = ring[index + 1];
+            let normal = Vec3::Y;
+            pieces.push(SurfacePiece {
+                verts: vec![
+                    SurfaceVertex::new(
+                        Vec3::new(a.xz.x, a.y, a.xz.y),
+                        normal,
+                        Vec2::new(a.xz.x / PAVEMENT_TILE_M, a.xz.y / PAVEMENT_TILE_M),
+                    ),
+                    SurfaceVertex::new(
+                        Vec3::new(b.xz.x, b.y, b.xz.y),
+                        normal,
+                        Vec2::new(b.xz.x / PAVEMENT_TILE_M, b.xz.y / PAVEMENT_TILE_M),
+                    ),
+                    SurfaceVertex::new(
+                        Vec3::new(c.xz.x, c.y, c.xz.y),
+                        normal,
+                        Vec2::new(c.xz.x / PAVEMENT_TILE_M, c.xz.y / PAVEMENT_TILE_M),
+                    ),
+                ],
+                class: SurfaceClass::JunctionCap,
+                span: 0,
+                hint: None,
+            });
+        }
+    }
+    let ring_xz: Vec<[f32; 2]> = ring.iter().map(|p| p.xz.to_array()).collect();
+    let ring_y_m: Vec<f32> = ring.iter().map(|p| p.y).collect();
+    let ring2: Vec<Vec2> = ring.iter().map(|p| p.xz).collect();
+    let cap = JunctionCap {
+        junction_id: junction.id.clone(),
+        surface_id: junction.surface_id.clone(),
+        layer: junction.layer,
+        area_m2: polygon_signed_area(&ring2).abs(),
+        y_min_m: ring.iter().map(|p| p.y).fold(f32::INFINITY, f32::min),
+        y_max_m: ring.iter().map(|p| p.y).fold(f32::NEG_INFINITY, f32::max),
+        closed,
+        mouths,
+        ring_xz,
+        ring_y_m,
+        curb_return_quads: 0,
+    };
+    (cap, pieces)
+}
+
+/// Pavement bands that carry the sidewalk around the corner of a junction.
+///
+/// The band follows the cap boundary between two *different* approach mouths,
+/// so the kerb line turns the corner instead of stopping at the first mouth.
+/// A paver course rides 2 mm proud of the cap like a real slab; that is a joint,
+/// not a floating deck.
+fn curb_returns(cap: &JunctionCap, walk_width_m: f32) -> Vec<SurfacePiece> {
+    let ring: Vec<Vec2> = cap.ring_xz.iter().copied().map(Vec2::from_array).collect();
+    if ring.len() < 3 || walk_width_m <= 0.1 {
+        return Vec::new();
+    }
+    let ccw = polygon_signed_area(&ring) > 0.0;
+    let mut tags: Vec<Option<usize>> = vec![None; ring.len()];
+    for (index, mouth) in cap.mouths.iter().enumerate() {
+        let left = Vec2::new(mouth.left[0], mouth.left[2]);
+        let right = Vec2::new(mouth.right[0], mouth.right[2]);
+        for (at, point) in ring.iter().enumerate() {
+            if point.distance(left) <= 1e-3 || point.distance(right) <= 1e-3 {
+                tags[at] = Some(index);
+            }
+        }
+    }
+    let tagged: Vec<usize> = (0..ring.len()).filter(|at| tags[*at].is_some()).collect();
+    if tagged.len() < 2 {
+        return Vec::new();
+    }
+    // Inward miter at every ring vertex, so two corner quads share their edge.
+    let inward = |index: usize| -> Vec2 {
+        let edge = |a: usize, b: usize| {
+            let delta = ring[b] - ring[a];
+            if ccw {
+                Vec2::new(-delta.y, delta.x)
+            } else {
+                Vec2::new(delta.y, -delta.x)
+            }
+            .normalize_or_zero()
+        };
+        let previous = edge((index + ring.len() - 1) % ring.len(), index);
+        let next = edge(index, (index + 1) % ring.len());
+        let average = (previous + next).normalize_or_zero();
+        let cos_half = average.dot(next).max(0.35);
+        average * (walk_width_m / cos_half).min(walk_width_m * 1.8)
+    };
+    let inner: Vec<Vec2> = (0..ring.len())
+        .map(|index| ring[index] + inward(index))
+        .collect();
+    let height: Vec<f32> = ring
+        .iter()
+        .map(|point| cap_height(cap, *point) + 0.002)
+        .collect();
+    let up = Vec3::Y;
+    let mut out = Vec::new();
+    for k in 0..tagged.len() {
+        let a = tagged[k];
+        let b = tagged[(k + 1) % tagged.len()];
+        let (Some(mouth_a), Some(mouth_b)) = (tags[a], tags[b]) else {
+            continue;
+        };
+        if mouth_a == mouth_b {
+            continue;
+        }
+        let mut at = a;
+        let mut guard = 0;
+        while at != b && guard <= ring.len() {
+            let next = (at + 1) % ring.len();
+            let quad = [
+                (ring[at], inner[at], height[at]),
+                (ring[next], inner[next], height[next]),
+            ];
+            let uv = |point: Vec2| Vec2::new(point.x / PAVEMENT_TILE_M, point.y / PAVEMENT_TILE_M);
+            out.push(SurfacePiece {
+                verts: vec![
+                    SurfaceVertex::new(
+                        Vec3::new(quad[0].0.x, quad[0].2, quad[0].0.y),
+                        up,
+                        uv(quad[0].0),
+                    ),
+                    SurfaceVertex::new(
+                        Vec3::new(quad[0].1.x, quad[0].2, quad[0].1.y),
+                        up,
+                        uv(quad[0].1),
+                    ),
+                    SurfaceVertex::new(
+                        Vec3::new(quad[1].1.x, quad[1].2, quad[1].1.y),
+                        up,
+                        uv(quad[1].1),
+                    ),
+                    SurfaceVertex::new(
+                        Vec3::new(quad[1].0.x, quad[1].2, quad[1].0.y),
+                        up,
+                        uv(quad[1].0),
+                    ),
+                ],
+                class: SurfaceClass::Pavement,
+                span: 0,
+                hint: None,
+            });
+            at = next;
+            guard += 1;
+        }
+    }
+    out
+}
+
+/// Height of the cap at a point of its own boundary (linear along the edge).
+fn cap_height(cap: &JunctionCap, point: Vec2) -> f32 {
+    if cap.ring_xz.is_empty() {
+        return cap.y_min_m;
+    }
+    let mut best = (f32::INFINITY, cap.y_min_m);
+    for index in 0..cap.ring_xz.len() {
+        let next = (index + 1) % cap.ring_xz.len();
+        let a = Vec2::from_array(cap.ring_xz[index]);
+        let b = Vec2::from_array(cap.ring_xz[next]);
+        let edge = b - a;
+        let length_sq = edge.length_squared().max(1e-6);
+        let t = ((point - a).dot(edge) / length_sq).clamp(0.0, 1.0);
+        let closest = a + edge * t;
+        let distance = closest.distance(point);
+        if distance < best.0 {
+            let ya = cap.ring_y_m.get(index).copied().unwrap_or(cap.y_min_m);
+            let yb = cap.ring_y_m.get(next).copied().unwrap_or(cap.y_max_m);
+            best = (distance, ya + (yb - ya) * t);
+        }
+    }
+    best.1
+}
+// ---------------------------------------------------------------------------
+// Directed lane centres
+// ---------------------------------------------------------------------------
+
+/// Travel direction of a lane relative to the section's point order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LaneDirection {
+    Forward,
+    Backward,
+}
+
+impl LaneDirection {
+    fn toward(self) -> SectionEnd {
+        match self {
+            LaneDirection::Forward => SectionEnd::End,
+            LaneDirection::Backward => SectionEnd::Start,
+        }
+    }
+
+    fn from(self) -> SectionEnd {
+        match self {
+            LaneDirection::Forward => SectionEnd::Start,
+            LaneDirection::Backward => SectionEnd::End,
+        }
+    }
+
+    /// Positive when the lane's right-hand side is the section's positive side.
+    fn right_sign(self) -> f32 {
+        match self {
+            LaneDirection::Forward => -1.0,
+            LaneDirection::Backward => 1.0,
+        }
+    }
+}
+
+/// One directed travel centre: the nav/traffic binding for R.
+#[derive(Clone, Debug)]
+pub struct DirectedLane {
+    pub id: String,
+    pub section_id: String,
+    pub surface_id: String,
+    pub layer: i32,
+    pub direction: LaneDirection,
+    /// Signed lateral offset from the centreline, metres.
+    pub lateral_m: f32,
+    pub width_m: f32,
+    /// Centre points in travel order (`from` port first).
+    pub points: Vec<[f32; 3]>,
+    pub depart_port: SectionEnd,
+    pub approach_port: SectionEnd,
+}
+
+/// One legal movement through a junction.
+#[derive(Clone, Debug)]
+pub struct LaneLink {
+    pub junction_id: String,
+    pub from_lane: String,
+    pub to_lane: String,
+    pub from_approach: String,
+    pub to_approach: String,
+}
+
+fn section_lanes(section: &Section, build: &SectionSurfaces) -> Vec<DirectedLane> {
+    if !section.access.contains(&Access::Drive) || build.walk_only {
+        return Vec::new();
+    }
+    let half = build.width_m * 0.5;
+    let gutter = GUTTER_WIDTH_M.min((half * 0.35).max(0.1));
+    let usable = (half - gutter).max(0.3);
+    let total = usize::from(section.forward_lanes) + usize::from(section.backward_lanes);
+    if total == 0 {
+        return Vec::new();
+    }
+    let lane_width = (usable * 2.0) / total as f32;
+    let mut lanes = Vec::new();
+    let mut push = |direction: LaneDirection, index: usize, lateral: f32| {
+        let mut points = Vec::with_capacity(build.plan.stations.len());
+        for station in &build.plan.stations {
+            let Ok(sample) = section.sample(*station) else {
+                return;
+            };
+            let base = Vec3::from_array(sample.xyz);
+            let side = Vec3::from_array(sample.side);
+            let normal = Vec3::from_array(sample.normal);
+            let pos = base + side * lateral + normal * crown_rise(lateral, usable);
+            points.push(pos.to_array());
+        }
+        if direction == LaneDirection::Backward {
+            points.reverse();
+        }
+        lanes.push(DirectedLane {
+            id: format!(
+                "{}:lane:{}:{}",
+                section.id,
+                match direction {
+                    LaneDirection::Forward => "f",
+                    LaneDirection::Backward => "b",
+                },
+                index
+            ),
+            section_id: section.id.clone(),
+            surface_id: section.surface_id.clone(),
+            layer: section.layer,
+            direction,
+            lateral_m: lateral,
+            width_m: lane_width,
+            points,
+            depart_port: direction.from(),
+            approach_port: direction.toward(),
+        });
+    };
+    for index in 0..usize::from(section.forward_lanes) {
+        let lateral = -usable + lane_width * (index as f32 + 0.5);
+        push(LaneDirection::Forward, index, lateral);
+    }
+    for index in 0..usize::from(section.backward_lanes) {
+        let lateral = usable - lane_width * (index as f32 + 0.5);
+        push(LaneDirection::Backward, index, lateral);
+    }
+    lanes
+}
+
+fn build_lane_links(document: &StreetDocument, lanes: &[DirectedLane]) -> Vec<LaneLink> {
+    let mut links = Vec::new();
+    for junction in &document.junctions {
+        for turn in &junction.allowed_turns {
+            let Some(from_approach) = junction
+                .approaches
+                .iter()
+                .find(|approach| approach.id == turn.from)
+            else {
+                continue;
+            };
+            let Some(to_approach) = junction
+                .approaches
+                .iter()
+                .find(|approach| approach.id == turn.to)
+            else {
+                continue;
+            };
+            let mut incoming: Vec<&DirectedLane> = lanes
+                .iter()
+                .filter(|lane| {
+                    lane.section_id == from_approach.section_id
+                        && lane.approach_port == from_approach.end
+                })
+                .collect();
+            let mut outgoing: Vec<&DirectedLane> = lanes
+                .iter()
+                .filter(|lane| {
+                    lane.section_id == to_approach.section_id && lane.depart_port == to_approach.end
+                })
+                .collect();
+            // Rightmost lane first, so a right-hand-traffic junction keeps its
+            // movements ordered instead of crossing itself.
+            incoming.sort_by(|a, b| {
+                (a.lateral_m * a.direction.right_sign())
+                    .total_cmp(&(b.lateral_m * b.direction.right_sign()))
+                    .then(a.id.cmp(&b.id))
+            });
+            outgoing.sort_by(|a, b| {
+                (a.lateral_m * a.direction.right_sign())
+                    .total_cmp(&(b.lateral_m * b.direction.right_sign()))
+                    .then(a.id.cmp(&b.id))
+            });
+            for (from, to) in incoming.iter().zip(outgoing.iter()) {
+                links.push(LaneLink {
+                    junction_id: junction.id.clone(),
+                    from_lane: from.id.clone(),
+                    to_lane: to.id.clone(),
+                    from_approach: from_approach.id.clone(),
+                    to_approach: to_approach.id.clone(),
+                });
+            }
+        }
+    }
+    links.sort_by(|a, b| {
+        (
+            a.junction_id.as_str(),
+            a.from_lane.as_str(),
+            a.to_lane.as_str(),
+        )
+            .cmp(&(
+                b.junction_id.as_str(),
+                b.from_lane.as_str(),
+                b.to_lane.as_str(),
+            ))
+    });
+    links
+}
+
+/// True when a lane would drive against the document's `oneway`.
+pub fn oneway_violation(document: &StreetDocument, lane: &DirectedLane) -> Option<String> {
+    let section = document.section(&lane.section_id)?;
+    match section.oneway {
+        Oneway::Backward if lane.direction == LaneDirection::Forward => Some(format!(
+            "{} runs forward on a oneway=-1 section {}",
+            lane.id, section.id
+        )),
+        Oneway::Forward if lane.direction == LaneDirection::Backward => Some(format!(
+            "{} runs backward on a oneway=forward section {}",
+            lane.id, section.id
+        )),
+        _ => {
+            let from = Vec3::from_array(*lane.points.first().unwrap_or(&[0.0; 3]));
+            let port = section.port_station(lane.depart_port);
+            match section.sample(port) {
+                Ok(sample) => {
+                    if from.distance(Vec3::from_array(sample.xyz)) > 6.0 {
+                        Some(format!(
+                            "{} departs {} m from its declared port on {}",
+                            lane.id,
+                            from.distance(Vec3::from_array(sample.xyz)),
+                            section.id
+                        ))
+                    } else {
+                        None
+                    }
+                }
+                Err(_) => None,
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Collision support
+// ---------------------------------------------------------------------------
+
+/// Collision triangle soup for the road surfaces.
+#[derive(Clone, Debug, Default)]
+pub struct SupportMesh {
+    pub vertices: Vec<[f32; 3]>,
+    pub triangles: Vec<[u32; 3]>,
+}
+
+impl SupportMesh {
+    fn from_pieces(pieces: &[SurfacePiece]) -> Self {
+        let mut mesh = Self::default();
+        for piece in pieces {
+            if !matches!(
+                piece.class,
+                SurfaceClass::Asphalt
+                    | SurfaceClass::Gutter
+                    | SurfaceClass::Pavement
+                    | SurfaceClass::JunctionCap
+            ) {
+                continue;
+            }
+            let base = mesh.vertices.len() as u32;
+            for vertex in &piece.verts {
+                mesh.vertices.push(vertex.pos);
+            }
+            for index in 1..piece.verts.len().saturating_sub(1) {
+                mesh.triangles
+                    .push([base, base + index as u32, base + index as u32 + 1]);
+            }
+        }
+        mesh
+    }
+
+    pub fn triangles_len(&self) -> usize {
+        self.triangles.len()
+    }
+}
+
+/// XZ-bucketed height query over a triangle soup.
+#[derive(Clone, Debug)]
+pub struct SurfaceIndex {
+    cell_m: f32,
+    buckets: HashMap<(i32, i32), Vec<usize>>,
+    triangles: Vec<[Vec3; 3]>,
+}
+
+impl SurfaceIndex {
+    fn from_pieces(pieces: &[SurfacePiece]) -> Self {
+        let mut vertices: Vec<Vec3> = Vec::new();
+        let mut triangles: Vec<[usize; 3]> = Vec::new();
+        for piece in pieces {
+            if !matches!(
+                piece.class,
+                SurfaceClass::Asphalt
+                    | SurfaceClass::Gutter
+                    | SurfaceClass::Pavement
+                    | SurfaceClass::JunctionCap
+            ) {
+                continue;
+            }
+            let base = vertices.len();
+            for vertex in &piece.verts {
+                vertices.push(vertex.position());
+            }
+            for index in 1..piece.verts.len().saturating_sub(1) {
+                triangles.push([base, base + index, base + index + 1]);
+            }
+        }
+        Self::new(&vertices, &triangles)
+    }
+
+    pub fn new(vertices: &[Vec3], triangles: &[[usize; 3]]) -> Self {
+        let cell_m = 4.0;
+        let mut buckets: HashMap<(i32, i32), Vec<usize>> = HashMap::new();
+        let mut tris = Vec::with_capacity(triangles.len());
+        for (index, tri) in triangles.iter().enumerate() {
+            let points = [vertices[tri[0]], vertices[tri[1]], vertices[tri[2]]];
+            tris.push(points);
+            let min_x = points.iter().map(|p| p.x).fold(f32::INFINITY, f32::min);
+            let max_x = points.iter().map(|p| p.x).fold(f32::NEG_INFINITY, f32::max);
+            let min_z = points.iter().map(|p| p.z).fold(f32::INFINITY, f32::min);
+            let max_z = points.iter().map(|p| p.z).fold(f32::NEG_INFINITY, f32::max);
+            let cx0 = (min_x / cell_m).floor() as i32;
+            let cx1 = (max_x / cell_m).floor() as i32;
+            let cz0 = (min_z / cell_m).floor() as i32;
+            let cz1 = (max_z / cell_m).floor() as i32;
+            for cx in cx0..=cx1 {
+                for cz in cz0..=cz1 {
+                    buckets.entry((cx, cz)).or_default().push(index);
+                }
+            }
+        }
+        Self {
+            cell_m,
+            buckets,
+            triangles: tris,
+        }
+    }
+
+    /// Highest surface height at a plan position, or `None` over a hole.
+    pub fn height_at(&self, x: f32, z: f32) -> Option<f32> {
+        let cell = (
+            (x / self.cell_m).floor() as i32,
+            (z / self.cell_m).floor() as i32,
+        );
+        let point = Vec2::new(x, z);
+        let mut best: Option<f32> = None;
+        if let Some(bucket) = self.buckets.get(&cell) {
+            for index in bucket {
+                if let Some(height) = triangle_height(&self.triangles[*index], point) {
+                    best = Some(best.map_or(height, |current: f32| current.max(height)));
+                }
+            }
+        }
+        best
+    }
+
+    /// Surface height closest to `reference`, so a deck above a street cannot
+    /// answer for the street.  Used by the contact and patch probes.
+    pub fn height_near(&self, x: f32, z: f32, reference: f32) -> Option<f32> {
+        let cell = (
+            (x / self.cell_m).floor() as i32,
+            (z / self.cell_m).floor() as i32,
+        );
+        let point = Vec2::new(x, z);
+        let mut best: Option<f32> = None;
+        if let Some(bucket) = self.buckets.get(&cell) {
+            for index in bucket {
+                if let Some(height) = triangle_height(&self.triangles[*index], point) {
+                    best = Some(match best {
+                        Some(current) => {
+                            if (height - reference).abs() < (current - reference).abs() {
+                                height
+                            } else {
+                                current
+                            }
+                        }
+                        None => height,
+                    });
+                }
+            }
+        }
+        best
+    }
+
+    pub fn triangles_len(&self) -> usize {
+        self.triangles.len()
+    }
+
+    /// Largest |Δheight| between this surface and `other` over `probes`, plus
+    /// the number of probes that found no covering triangle at all.
+    pub fn deviation(&self, other: &SurfaceIndex, probes: &[[f32; 3]]) -> (f32, usize) {
+        let mut worst = 0.0f32;
+        let mut uncovered = 0usize;
+        for probe in probes {
+            let a = self.height_at(probe[0], probe[2]);
+            let b = other.height_at(probe[0], probe[2]);
+            match (a, b) {
+                (Some(a), Some(b)) => worst = worst.max((a - b).abs()),
+                _ => uncovered += 1,
+            }
+        }
+        (worst, uncovered)
+    }
+}
+
+fn triangle_height(triangle: &[Vec3; 3], point: Vec2) -> Option<f32> {
+    let [a, b, c] = *triangle;
+    let v0 = Vec2::new(b.x - a.x, b.z - a.z);
+    let v1 = Vec2::new(c.x - a.x, c.z - a.z);
+    let denom = v0.x * v1.y - v0.y * v1.x;
+    if denom.abs() < 1e-9 {
+        return None;
+    }
+    let v2 = Vec2::new(point.x - a.x, point.y - a.z);
+    let u = (v2.x * v1.y - v2.y * v1.x) / denom;
+    let v = (v0.x * v2.y - v0.y * v2.x) / denom;
+    if u < -1e-4 || v < -1e-4 || u + v > 1.0 + 1e-4 {
+        return None;
+    }
+    Some(a.y + (b.y - a.y) * u + (c.y - a.y) * v)
+}
+// ---------------------------------------------------------------------------
+// Assembly
+// ---------------------------------------------------------------------------
+
+/// A road movement removed by a reservation (plaza, landmark, tree pit).
+#[derive(Clone, Debug)]
+pub struct RoadExclusion {
+    pub section_id: String,
+    pub envelope_surface: String,
+    pub purpose: EnvelopePurpose,
+    pub centroid_m: [f32; 3],
+    pub reason: &'static str,
+}
+
+/// One chunk's contiguous ownership of a section.
+#[derive(Clone, Debug)]
+pub struct ChunkPiece {
+    pub chunk: (i32, i32),
+    pub section_id: String,
+    pub parent: String,
+    pub surface_id: String,
+    pub layer: i32,
+    pub station_span_m: (f32, f32),
+}
+
+fn collect_trims(document: &StreetDocument) -> HashMap<String, Vec<(String, TrimPlane)>> {
+    let mut out: HashMap<String, Vec<(String, TrimPlane)>> = HashMap::new();
+    for junction in &document.junctions {
+        for approach in &junction.approaches {
+            let Some(section) = document.section(&approach.section_id) else {
+                continue;
+            };
+            let station = section.port_station(approach.end);
+            let Ok(sample) = section.sample(station) else {
+                continue;
+            };
+            let tangent = Vec3::from_array(sample.tangent);
+            let outward = match approach.end {
+                SectionEnd::End => tangent,
+                SectionEnd::Start => -tangent,
+            };
+            if let Some((plane, _, _, _)) =
+                mouth_plane(junction, Vec3::from_array(sample.xyz), outward)
+            {
+                out.entry(section.id.clone())
+                    .or_default()
+                    .push((approach.id.clone(), plane));
+            }
+        }
+    }
+    out
+}
+
+fn point_in_ring(ring: &[[f32; 2]], point: Vec2) -> bool {
+    if ring.len() < 3 {
+        return false;
+    }
+    let mut inside = false;
+    let mut previous = Vec2::from_array(ring[ring.len() - 1]);
+    for vertex in ring {
+        let current = Vec2::from_array(*vertex);
+        if (current.y > point.y) != (previous.y > point.y) {
+            let dx = previous.x - current.x;
+            let dy = previous.y - current.y;
+            let x = current.x + dx * (point.y - current.y) / dy;
+            if point.x < x {
+                inside = !inside;
+            }
+        }
+        previous = current;
+    }
+    inside
+}
+
+struct SectionAssembly {
+    surfaces: SectionSurfaces,
+    pieces: Vec<SurfacePiece>,
+    untrimmed: usize,
+}
+
+fn assemble(
+    document: &StreetDocument,
+    tuning: &RoadTuning,
+    trims: &HashMap<String, Vec<(String, TrimPlane)>>,
+    plazas: &[&WorldEnvelope],
+    exclusions: &mut Vec<RoadExclusion>,
+) -> Result<Vec<SectionAssembly>, ContractError> {
+    let mut sections: Vec<&Section> = document.sections.iter().collect();
+    sections.sort_by(|a, b| a.id.cmp(&b.id));
+    let mut out = Vec::with_capacity(sections.len());
+    for section in sections {
+        let surfaces = build_section(section, tuning)?;
+        let planes = trims.get(&section.id);
+        let mut pieces = Vec::with_capacity(surfaces.pieces.len());
+        for piece in &surfaces.pieces {
+            let mut polygon = piece.verts.clone();
+            if let Some(planes) = planes {
+                for (_, plane) in planes {
+                    polygon = clip_polygon(&polygon, *plane, true);
+                    if polygon.len() < 3 {
+                        break;
+                    }
+                }
+            }
+            if polygon.len() < 3 {
+                continue;
+            }
+            let trimmed = SurfacePiece {
+                verts: polygon,
+                class: piece.class,
+                span: piece.span,
+                hint: piece.hint,
+            };
+            if matches!(trimmed.class, SurfaceClass::Asphalt | SurfaceClass::Gutter) {
+                let centroid = trimmed.centroid();
+                if let Some(plaza) = plazas.iter().find(|plaza| {
+                    centroid.y >= plaza.y_min_m - 0.05
+                        && centroid.y <= plaza.y_max_m + 0.05
+                        && point_in_ring(&plaza.polygon_xz, Vec2::new(centroid.x, centroid.z))
+                }) {
+                    exclusions.push(RoadExclusion {
+                        section_id: section.id.clone(),
+                        envelope_surface: plaza.surface_id.clone(),
+                        purpose: plaza.purpose,
+                        centroid_m: centroid.to_array(),
+                        reason: "carriageway would cross a reserved pedestrian plaza",
+                    });
+                    continue;
+                }
+            }
+            pieces.push(trimmed);
+        }
+        let untrimmed = surfaces.pieces.len();
+        out.push(SectionAssembly {
+            surfaces,
+            pieces,
+            untrimmed,
+        });
+    }
+    Ok(out)
+}
+
+/// Mouth endpoints of one trimmed approach: the two outer seam vertices.
+fn mouth_endpoints(pieces: &[SurfacePiece], plane: TrimPlane) -> Option<([f32; 3], [f32; 3])> {
+    let along = Vec2::new(-plane.normal.y, plane.normal.x);
+    let mut best: Option<(f32, Vec3, f32, Vec3)> = None;
+    for piece in pieces {
+        if !matches!(
+            piece.class,
+            SurfaceClass::Asphalt | SurfaceClass::Gutter | SurfaceClass::Pavement
+        ) {
+            continue;
+        }
+        for vertex in &piece.verts {
+            let point = Vec2::new(vertex.pos[0], vertex.pos[2]);
+            if plane.signed_distance(point).abs() > 2e-3 {
+                continue;
+            }
+            let projection = point.dot(along);
+            let position = Vec3::from_array(vertex.pos);
+            best = match best {
+                None => Some((projection, position, projection, position)),
+                Some((low, low_p, high, high_p)) => Some((
+                    low.min(projection),
+                    if projection < low { position } else { low_p },
+                    high.max(projection),
+                    if projection > high { position } else { high_p },
+                )),
+            };
+        }
+    }
+    best.map(|(_, low, _, high)| (low.to_array(), high.to_array()))
+}
+
+// ---------------------------------------------------------------------------
+// Network
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Debug, Default)]
+pub struct RoadStats {
+    pub sections: usize,
+    pub spans: usize,
+    pub stations: usize,
+    pub asphalt_tris: usize,
+    pub gutter_tris: usize,
+    pub pavement_tris: usize,
+    pub curb_tris: usize,
+    pub patch_tris: usize,
+    pub cap_tris: usize,
+    pub support_tris: usize,
+    pub support_exact: bool,
+    /// Deviation of the published support from the render surface.
+    pub support_deviation_m: f32,
+    /// Holes in the published support.
+    pub support_uncovered_probes: usize,
+    /// Deviation the rejected coarse candidate would have introduced.
+    pub support_candidate_deviation_m: f32,
+    pub support_candidate_uncovered: usize,
+    pub max_step_m: f32,
+    pub max_chord_error_m: f32,
+    pub bevels: usize,
+    pub lanes: usize,
+    pub lane_links: usize,
+    pub exclusions: usize,
+    pub chunk_pieces: usize,
+}
+
+/// Everything R hands to C, built from one validated document.
+#[derive(Clone)]
+pub struct RoadNetwork {
+    pub asphalt: CpuMesh,
+    pub gutters: CpuMesh,
+    pub pavement: CpuMesh,
+    pub curb: CpuMesh,
+    pub patches: CpuMesh,
+    pub caps: CpuMesh,
+    pub support: SupportMesh,
+    pub lanes: Vec<DirectedLane>,
+    pub lane_links: Vec<LaneLink>,
+    pub junctions: Vec<JunctionCap>,
+    pub ownership: Vec<ChunkPiece>,
+    pub exclusions: Vec<RoadExclusion>,
+    pub stats: RoadStats,
+}
+
+/// Material slot a batch resolves to.  C maps these onto the CQ material table.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RoadMaterial {
+    Asphalt,
+    AsphaltPatch,
+    Pavement,
+    Curb,
+}
+
+/// One draw submission of the road bundle.
+pub struct RoadDraw<'a> {
+    pub label: &'static str,
+    pub mesh: &'a CpuMesh,
+    pub material: RoadMaterial,
+}
+
+impl RoadNetwork {
+    /// Draw list in a stable order, empty meshes omitted.
+    pub fn draws(&self) -> Vec<RoadDraw<'_>> {
+        let mut out = Vec::new();
+        for (label, mesh, material) in [
+            ("cq_roads_asphalt", &self.asphalt, RoadMaterial::Asphalt),
+            ("cq_roads_caps", &self.caps, RoadMaterial::Asphalt),
+            ("cq_roads_gutters", &self.gutters, RoadMaterial::Asphalt),
+            (
+                "cq_roads_patches",
+                &self.patches,
+                RoadMaterial::AsphaltPatch,
+            ),
+            ("cq_roads_pavement", &self.pavement, RoadMaterial::Pavement),
+            ("cq_roads_curb", &self.curb, RoadMaterial::Curb),
+        ] {
+            if !mesh.indices.is_empty() {
+                out.push(RoadDraw {
+                    label,
+                    mesh,
+                    material,
+                });
+            }
+        }
+        out
+    }
+}
+
+/// The whole R pipeline for one document.
+pub fn build_network(
+    document: &StreetDocument,
+    tuning: &RoadTuning,
+) -> Result<RoadNetwork, ContractError> {
+    let trims = collect_trims(document);
+    let plazas: Vec<&WorldEnvelope> = document
+        .envelopes
+        .iter()
+        .filter(|envelope| envelope.purpose == EnvelopePurpose::Plaza)
+        .collect();
+    let mut exclusions = Vec::new();
+    let render = assemble(document, tuning, &trims, &plazas, &mut exclusions)?;
+    let support_tuning = RoadTuning {
+        decimate_chord_m: PHYSICS_TOLERANCE_M * 0.5,
+        ..*tuning
+    };
+    let mut ignored = Vec::new();
+    let coarse = assemble(document, &support_tuning, &trims, &plazas, &mut ignored)?;
+
+    // Junction caps: one per junction, built from the trimmed mouths.
+    let mut junctions: Vec<&Junction> = document.junctions.iter().collect();
+    junctions.sort_by(|a, b| a.id.cmp(&b.id));
+    let mut caps = Vec::with_capacity(junctions.len());
+    let mut cap_pieces: Vec<SurfacePiece> = Vec::new();
+    for junction in junctions {
+        let mut mouths: Vec<CapMouth> = Vec::new();
+        let mut approach_ids: Vec<&str> = junction
+            .approaches
+            .iter()
+            .map(|approach| approach.id.as_str())
+            .collect();
+        approach_ids.sort_unstable();
+        for approach_id in approach_ids {
+            let Some(approach) = junction
+                .approaches
+                .iter()
+                .find(|approach| approach.id == approach_id)
+            else {
+                continue;
+            };
+            let Some(assembly) = render
+                .iter()
+                .find(|assembly| assembly.surfaces.id == approach.section_id)
+            else {
+                continue;
+            };
+            let Some(plane) = trims.get(&approach.section_id).and_then(|planes| {
+                planes
+                    .iter()
+                    .find(|(id, _)| *id == approach.id)
+                    .map(|(_, plane)| *plane)
+            }) else {
+                continue;
+            };
+            let Some((left, right)) = mouth_endpoints(&assembly.pieces, plane) else {
+                continue;
+            };
+            mouths.push(CapMouth {
+                approach_id: approach.id.clone(),
+                section_id: approach.section_id.clone(),
+                left,
+                right,
+            });
+        }
+        let (mut cap, pieces) = build_cap(junction, mouths);
+        let returns = curb_returns(&cap, tuning.walk_width_m);
+        cap.curb_return_quads = returns.len();
+        cap_pieces.extend(pieces);
+        cap_pieces.extend(returns);
+        caps.push(cap);
+    }
+
+    // Emit the batches.
+    let mut asphalt_ = MeshBuilder::new();
+    let mut gutters = MeshBuilder::new();
+    let mut pavement = MeshBuilder::new();
+    let mut curb = MeshBuilder::new();
+    let mut patches = MeshBuilder::new();
+    let mut cap_mesh = MeshBuilder::new();
+    let mut bevels = 0usize;
+    let mut render_surface_pieces: Vec<SurfacePiece> = Vec::new();
+    for assembly in &render {
+        bevels += assembly.surfaces.bevels;
+        for piece in &assembly.pieces {
+            emit(
+                &mut asphalt_,
+                &mut gutters,
+                &mut pavement,
+                &mut curb,
+                &mut patches,
+                piece,
+            );
+            render_surface_pieces.push(piece.clone());
+        }
+    }
+    for piece in &cap_pieces {
+        cap_mesh.push(&piece.verts, piece.hint);
+    }
+    for piece in &cap_pieces {
+        render_surface_pieces.push(piece.clone());
+    }
+
+    // Support: the coarse grid is only accepted when it is verifiably close.
+    let render_index = SurfaceIndex::from_pieces(&render_surface_pieces);
+    let probes: Vec<[f32; 3]> = render_surface_pieces
+        .iter()
+        .flat_map(|piece| piece.verts.iter().map(|vertex| vertex.pos))
+        .collect();
+    let mut coarse_pieces: Vec<SurfacePiece> = Vec::new();
+    for assembly in &coarse {
+        coarse_pieces.extend(assembly.pieces.iter().cloned());
+    }
+    coarse_pieces.extend(cap_pieces.iter().cloned());
+    let coarse_index = SurfaceIndex::from_pieces(&coarse_pieces);
+    let (candidate_deviation, candidate_uncovered) = render_index.deviation(&coarse_index, &probes);
+    let (support, support_exact, support_deviation) =
+        if candidate_uncovered == 0 && candidate_deviation <= PHYSICS_TOLERANCE_M {
+            (
+                SupportMesh::from_pieces(&coarse_pieces),
+                false,
+                candidate_deviation,
+            )
+        } else {
+            // The simplification is rejected: publish the exact surface instead.
+            (SupportMesh::from_pieces(&render_surface_pieces), true, 0.0)
+        };
+
+    // Lanes and legal junction movements.
+    let mut lanes = Vec::new();
+    for assembly in &render {
+        if let Some(section) = document.section(&assembly.surfaces.id) {
+            lanes.extend(section_lanes(section, &assembly.surfaces));
+        }
+    }
+    lanes.sort_by(|a, b| a.id.cmp(&b.id));
+    let lane_links = build_lane_links(document, &lanes);
+
+    // Ownership table.
+    let mut ownership = Vec::new();
+    for assembly in &render {
+        let surfaces = &assembly.surfaces;
+        let mut run: Option<(i32, i32, f32, f32)> = None;
+        for span in 0..surfaces.plan.stations.len().saturating_sub(1) {
+            let chunk = surfaces.span_chunks.get(span).copied().unwrap_or((0, 0));
+            let start = surfaces.plan.stations[span];
+            let end = surfaces.plan.stations[span + 1];
+            match run {
+                Some((cx, cz, s0, _)) if (cx, cz) == chunk => {
+                    run = Some((cx, cz, s0, end));
+                }
+                Some((cx, cz, s0, s1)) => {
+                    ownership.push(ChunkPiece {
+                        chunk: (cx, cz),
+                        section_id: surfaces.id.clone(),
+                        parent: surfaces.parent.clone(),
+                        surface_id: surfaces.surface_id.clone(),
+                        layer: surfaces.layer,
+                        station_span_m: (s0, s1),
+                    });
+                    run = Some((chunk.0, chunk.1, start, end));
+                }
+                None => run = Some((chunk.0, chunk.1, start, end)),
+            }
+        }
+        if let Some((cx, cz, s0, s1)) = run {
+            ownership.push(ChunkPiece {
+                chunk: (cx, cz),
+                section_id: surfaces.id.clone(),
+                parent: surfaces.parent.clone(),
+                surface_id: surfaces.surface_id.clone(),
+                layer: surfaces.layer,
+                station_span_m: (s0, s1),
+            });
+        }
+    }
+    ownership.sort_by(|a, b| {
+        (
+            a.chunk.0,
+            a.chunk.1,
+            a.section_id.as_str(),
+            a.station_span_m.0,
+        )
+            .partial_cmp(&(
+                b.chunk.0,
+                b.chunk.1,
+                b.section_id.as_str(),
+                b.station_span_m.0,
+            ))
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+
+    // Stats, including the measured chord error of the tessellation.
+    let mut stats = RoadStats {
+        sections: render.len(),
+        asphalt_tris: asphalt_.triangles(),
+        gutter_tris: gutters.triangles(),
+        pavement_tris: pavement.triangles(),
+        curb_tris: curb.triangles(),
+        patch_tris: patches.triangles(),
+        cap_tris: cap_mesh.triangles(),
+        support_tris: support.triangles_len(),
+        support_exact,
+        support_deviation_m: support_deviation,
+        support_uncovered_probes: 0,
+        support_candidate_deviation_m: candidate_deviation,
+        support_candidate_uncovered: candidate_uncovered,
+        bevels,
+        lanes: lanes.len(),
+        lane_links: lane_links.len(),
+        exclusions: exclusions.len(),
+        chunk_pieces: ownership.len(),
+        ..RoadStats::default()
+    };
+    for assembly in &render {
+        stats.stations += assembly.surfaces.plan.stations.len();
+        stats.spans += assembly.surfaces.plan.stations.len().saturating_sub(1);
+        stats.max_step_m = stats.max_step_m.max(assembly.surfaces.plan.max_step_m);
+        let Some(section) = document.section(&assembly.surfaces.id) else {
+            continue;
+        };
+        for span in 0..assembly.surfaces.plan.stations.len().saturating_sub(1) {
+            let (s0, s1) = (
+                assembly.surfaces.plan.stations[span],
+                assembly.surfaces.plan.stations[span + 1],
+            );
+            let (Ok(a), Ok(b), Ok(mid)) = (
+                section.sample(s0),
+                section.sample(s1),
+                section.sample((s0 + s1) * 0.5),
+            ) else {
+                continue;
+            };
+            let a = Vec3::from_array(a.xyz);
+            let b = Vec3::from_array(b.xyz);
+            let mid = Vec3::from_array(mid.xyz);
+            let chord = (a + b) * 0.5;
+            stats.max_chord_error_m = stats.max_chord_error_m.max(mid.distance(chord));
+        }
+    }
+    exclusions.sort_by(|a, b| {
+        (a.section_id.as_str(), a.envelope_surface.as_str())
+            .cmp(&(b.section_id.as_str(), b.envelope_surface.as_str()))
+    });
+
+    Ok(RoadNetwork {
+        asphalt: asphalt_.mesh,
+        gutters: gutters.mesh,
+        pavement: pavement.mesh,
+        curb: curb.mesh,
+        patches: patches.mesh,
+        caps: cap_mesh.mesh,
+        support,
+        lanes,
+        lane_links,
+        junctions: caps,
+        ownership,
+        exclusions,
+        stats,
+    })
+}
+
+fn emit(
+    asphalt: &mut MeshBuilder,
+    gutters: &mut MeshBuilder,
+    pavement: &mut MeshBuilder,
+    curb: &mut MeshBuilder,
+    patches: &mut MeshBuilder,
+    piece: &SurfacePiece,
+) {
+    let target = match piece.class {
+        SurfaceClass::Asphalt => asphalt,
+        SurfaceClass::Gutter => gutters,
+        SurfaceClass::Pavement => pavement,
+        SurfaceClass::Curb => curb,
+        SurfaceClass::Patch => patches,
+        SurfaceClass::JunctionCap => curb,
+    };
+    target.push(&piece.verts, piece.hint);
+}
+// ---------------------------------------------------------------------------
+// Inventory of every ground producer this release touches
+// ---------------------------------------------------------------------------
+
+/// What happens to an existing ground producer when R lands.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Disposition {
+    /// Removed once the covered sections carry the new surface.
+    Replace,
+    /// Left alone: it owns a different level or a different purpose.
+    Retain,
+    /// Kept but rebound to the section registry (support/lane/name).
+    Adapt,
+    /// Outside the Chongqing coverage of this release.
+    Outside,
+}
+
+/// One row of the disposition table (§4.1).
+#[derive(Clone, Copy, Debug)]
+pub struct GroundProducerRow {
+    pub id: &'static str,
+    pub file: &'static str,
+    pub line: u32,
+    pub disposition: Disposition,
+    /// Triangles measured at `v0.2.12` wave 0 (`cargo test ground_producer_census`).
+    pub triangles: usize,
+    pub note: &'static str,
+}
+
+/// Every existing ground producer, with the owner and the reason.
+///
+/// The triangle counts are measured, not estimated: `ground_producer_census`
+/// re-measures them and fails with the new number when a producer changes.
+pub const GROUND_PRODUCERS: &[GroundProducerRow] = &[
+    GroundProducerRow {
+        id: "cbd_street_mesh",
+        file: "crates/GTCSA/src/city_chunks/geography_cq.rs",
+        line: 1324,
+        disposition: Disposition::Replace,
+        triangles: 11764,
+        note: "independent per-span quads at a 0.10 m lift with repeated UVs; replaced by cq_roads ribbons on covered sections",
+    },
+    GroundProducerRow {
+        id: "cbd_ground_mesh",
+        file: "crates/GTCSA/src/city_chunks/geography_cq.rs",
+        line: 1413,
+        disposition: Disposition::Retain,
+        triangles: 22346,
+        note: "terrain field, 249 m plaza deck and catch plate; the deck is the pedestrian plaza, never a carriageway",
+    },
+    GroundProducerRow {
+        id: "cbd_terrain_trimesh",
+        file: "crates/GTCSA/src/city_chunks/geography_cq.rs",
+        line: 1550,
+        disposition: Disposition::Adapt,
+        triangles: 22346,
+        note: "same soup as ground_mesh; the road support is registered beside it, not inside it",
+    },
+    GroundProducerRow {
+        id: "cbd_plaza_slabs",
+        file: "crates/GTCSA/src/city_chunks/geography_cq.rs",
+        line: 3343,
+        disposition: Disposition::Retain,
+        triangles: 6427,
+        note: "paving_parts: granite slabs, joints and border; pedestrian-only, no kerb or gutter",
+    },
+    GroundProducerRow {
+        id: "cbd_street_parts",
+        file: "crates/GTCSA/src/city_chunks/geography_cq.rs",
+        line: 3571,
+        disposition: Disposition::Retain,
+        triangles: 6336,
+        note: "street_parts: the lamp ring props around the monument, not carriageway",
+    },
+    GroundProducerRow {
+        id: "cbd_bridge_tunnel_lanes",
+        file: "crates/GTCSA/src/city_chunks/geography_cq.rs",
+        line: 1329,
+        disposition: Disposition::Outside,
+        triangles: 0,
+        note: "bridge/tunnel lanes are skipped by street_mesh; they need authored deck profiles, not a drape",
+    },
+    GroundProducerRow {
+        id: "walled_streets",
+        file: "crates/GTCSA/src/city_chunks/walled_city.rs",
+        line: 1593,
+        disposition: Disposition::Retain,
+        triangles: 37862,
+        note: "build_streets: the extended walled-city routes keep their existing geometry and IDs",
+    },
+    GroundProducerRow {
+        id: "walled_street_blocks",
+        file: "crates/GTCSA/src/city_chunks/walled_city.rs",
+        line: 743,
+        disposition: Disposition::Retain,
+        triangles: 37862,
+        note: "street_render_blocks: the same mesh split on the chunk grid",
+    },
+    GroundProducerRow {
+        id: "walled_ground",
+        file: "crates/GTCSA/src/city_chunks/walled_city.rs",
+        line: 1496,
+        disposition: Disposition::Retain,
+        triangles: 8384,
+        note: "build_ground: DEM extension ground under the walled frame",
+    },
+    GroundProducerRow {
+        id: "walled_ground_trimesh",
+        file: "crates/GTCSA/src/city_chunks/walled_city.rs",
+        line: 769,
+        disposition: Disposition::Retain,
+        triangles: 8384,
+        note: "collision form of the extension ground; independent of the CBD slices",
+    },
+    GroundProducerRow {
+        id: "hk_expansion_ground",
+        file: "crates/GTCSA/src/city_chunks/archetypes.rs",
+        line: 2826,
+        disposition: Disposition::Outside,
+        triangles: 48,
+        note: "Hong Kong plate; the CQ build never draws it",
+    },
+    GroundProducerRow {
+        id: "hk_far_ground",
+        file: "crates/GTCSA/src/city_chunks/sections_city.rs",
+        line: 1537,
+        disposition: Disposition::Outside,
+        triangles: 3845,
+        note: "Hong Kong far-ground from the owned surface ledger; HK coordinates only",
+    },
+];
+
+/// One measured row of the census.
+#[derive(Clone, Copy, Debug)]
+pub struct GroundProducerMeasurement {
+    pub id: &'static str,
+    pub triangles: usize,
+}
+
+/// Re-measure every producer in [`GROUND_PRODUCERS`] so the table cannot drift.
+pub fn measure_ground_producers() -> Vec<GroundProducerMeasurement> {
+    use crate::city_chunks::{archetypes, geography_cq, street_net, walled_city};
+    let mesh_tris = |mesh: &CpuMesh| mesh.indices.len() / 3;
+    let prop_tris = |props: &[geography_cq::PropMesh]| -> usize {
+        props.iter().map(|prop| prop.mesh.indices.len() / 3).sum()
+    };
+    let deck = geography_cq::PLAZA_DECK_Y;
+    let mut out = Vec::new();
+    let mut push = |id: &'static str, triangles: usize| {
+        out.push(GroundProducerMeasurement { id, triangles });
+    };
+    push("cbd_street_mesh", mesh_tris(&geography_cq::street_mesh()));
+    push("cbd_ground_mesh", mesh_tris(&geography_cq::ground_mesh()));
+    push(
+        "cbd_terrain_trimesh",
+        geography_cq::terrain_trimesh().1.len(),
+    );
+    push(
+        "cbd_plaza_slabs",
+        prop_tris(&geography_cq::paving_parts(deck)),
+    );
+    push(
+        "cbd_street_parts",
+        prop_tris(&geography_cq::street_parts(deck)),
+    );
+    push("cbd_bridge_tunnel_lanes", 0);
+    push(
+        "walled_streets",
+        mesh_tris(walled_city::expansion_streets()),
+    );
+    push(
+        "walled_street_blocks",
+        walled_city::street_render_blocks()
+            .iter()
+            .map(|block| block.mesh.indices.len() / 3)
+            .sum(),
+    );
+    push("walled_ground", mesh_tris(walled_city::expansion_ground()));
+    push(
+        "walled_ground_trimesh",
+        walled_city::ground_trimesh().1.len(),
+    );
+    push(
+        "hk_expansion_ground",
+        mesh_tris(&archetypes::build_expansion_ground_mesh()),
+    );
+    push(
+        "hk_far_ground",
+        mesh_tris(&street_net::city::far_ground_mesh()),
+    );
+    out
+}
+
+// ---------------------------------------------------------------------------
+// Hand-off
+// ---------------------------------------------------------------------------
+
+/// Registration request for owner C.  Nothing in this branch edits a shared file.
+pub const REGISTRATION_NOTE: &str = "\
+C, two edits, both in crates/GTCSA/src/city_chunks/mod.rs:
+1. next to `pub mod cq_street_contract;` add `pub mod cq_roads;`
+2. in `build_hk_city_map`, where `geography_cq::street_mesh()` is uploaded, build
+   `let network = cq_roads::build_network(&document, &cq_roads::RoadTuning::default())?;`
+   then upload `network.draws()` with `GpuMesh::from_cpu(device, draw.label, draw.mesh)`
+   and bind RoadMaterial::{Asphalt, AsphaltPatch} to the registered `ASPHALT`
+   recipe (family `cq_asphalt_worn`, patch family `cq_asphalt_patch`, both
+   registered *before* the paving slot so `ground_material_index` stays last),
+   Pavement to `CQ_GROUND_FAMILY` and Curb to `cq_plaza_granite`.
+   Register `network.support` as the road trimesh beside the terrain collider,
+   feed `network.lanes` / `network.lane_links` to the lane graph and
+   `network.ownership` to the chunk streaming table. Keep the legacy
+   `street_mesh` behind the development selector until Q signs coverage parity.
+   `network.exclusions` must be empty for the shipped CBD slice.
+";
+// ---------------------------------------------------------------------------
+// Tests
+// ---------------------------------------------------------------------------
+
+#[cfg(test)]
+mod tests {
+    use super::super::cq_street_contract::WidthSource;
+    use super::*;
+
+    fn fixture() -> StreetDocument {
+        StreetDocument::fixture().expect("the v0.2.12 contract fixture must validate")
+    }
+
+    fn network_of(document: &StreetDocument) -> RoadNetwork {
+        build_network(document, &RoadTuning::default()).expect("the fixture must mesh")
+    }
+
+    fn index_of(meshes: &[&CpuMesh]) -> SurfaceIndex {
+        let mut vertices: Vec<Vec3> = Vec::new();
+        let mut triangles: Vec<[usize; 3]> = Vec::new();
+        for mesh in meshes {
+            let base = vertices.len();
+            for vertex in &mesh.verts {
+                vertices.push(Vec3::from_array(vertex.pos));
+            }
+            for chunk in mesh.indices.chunks_exact(3) {
+                triangles.push([
+                    base + chunk[0] as usize,
+                    base + chunk[1] as usize,
+                    base + chunk[2] as usize,
+                ]);
+            }
+        }
+        SurfaceIndex::new(&vertices, &triangles)
+    }
+
+    fn support_index(network: &RoadNetwork) -> SurfaceIndex {
+        let mut vertices = Vec::new();
+        for vertex in &network.support.vertices {
+            vertices.push(Vec3::from_array(*vertex));
+        }
+        let triangles: Vec<[usize; 3]> = network
+            .support
+            .triangles
+            .iter()
+            .map(|tri| [tri[0] as usize, tri[1] as usize, tri[2] as usize])
+            .collect();
+        SurfaceIndex::new(&vertices, &triangles)
+    }
+
+    fn drivable_sections(document: &StreetDocument) -> Vec<&Section> {
+        document
+            .sections
+            .iter()
+            .filter(|section| section.access.contains(&Access::Drive))
+            .collect()
+    }
+
+    #[test]
+    fn station_plan_keeps_the_step_and_chord_bounds() {
+        let document = fixture();
+        let tuning = RoadTuning::default();
+        for section in &document.sections {
+            let plan = plan_stations(section, &tuning).expect("fixture sections plan");
+            assert!(
+                plan.max_step_m <= tuning.max_step_m + 1e-3,
+                "{} uses a {:.3} m step",
+                section.id,
+                plan.max_step_m
+            );
+            // Every authored shape point survives as a station.
+            for vertex in section.stations() {
+                assert!(
+                    plan.stations
+                        .iter()
+                        .any(|station| (station - vertex).abs() <= 1e-3),
+                    "{} dropped the shape point at station {vertex:.3}",
+                    section.id
+                );
+            }
+            for span in 0..plan.stations.len() - 1 {
+                let (s0, s1) = (plan.stations[span], plan.stations[span + 1]);
+                let a = section.sample(s0).expect("in range");
+                let b = section.sample(s1).expect("in range");
+                let mid = section.sample((s0 + s1) * 0.5).expect("in range");
+                let chord = (Vec3::from_array(a.xyz) + Vec3::from_array(b.xyz)) * 0.5;
+                let error = Vec3::from_array(mid.xyz).distance(chord);
+                assert!(
+                    error <= tuning.chord_error_m + 1e-3,
+                    "{} chord error {error:.3} m at station {s0:.2}",
+                    section.id
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn chunk_seams_share_one_vertex_and_agree_within_two_centimetres() {
+        let document = fixture();
+        let network = network_of(&document);
+        // Consecutive ownership runs of one section must touch, not overlap.
+        for section in &document.sections {
+            let mut runs: Vec<&ChunkPiece> = network
+                .ownership
+                .iter()
+                .filter(|piece| piece.section_id == section.id)
+                .collect();
+            runs.sort_by(|a, b| a.station_span_m.0.total_cmp(&b.station_span_m.0));
+            for pair in runs.windows(2) {
+                assert!(
+                    (pair[0].station_span_m.1 - pair[1].station_span_m.0).abs() <= 1e-3,
+                    "{} chunk {} ends at {:.3} but {} starts at {:.3}",
+                    section.id,
+                    format_args!("{:?}", pair[0].chunk),
+                    pair[0].station_span_m.1,
+                    format_args!("{:?}", pair[1].chunk),
+                    pair[1].station_span_m.0
+                );
+            }
+        }
+        // 民族路 crosses the x = 384 m seam (chunk 2 -> chunk 3).
+        let minzu: Vec<&ChunkPiece> = network
+            .ownership
+            .iter()
+            .filter(|piece| piece.parent == "cz:w:minzu")
+            .collect();
+        assert!(minzu.len() >= 2, "民族路 must own spans in two chunks");
+        let chunks: Vec<i32> = minzu.iter().map(|piece| piece.chunk.0).collect();
+        assert!(
+            chunks.contains(&2) && chunks.contains(&3),
+            "expected chunks 2 and 3, got {chunks:?}"
+        );
+        let asphalt = index_of(&[&network.asphalt]);
+        let west = asphalt.height_at(383.7, 336.0).expect("west of the seam");
+        let east = asphalt.height_at(384.3, 336.0).expect("east of the seam");
+        assert!(
+            (west - east).abs() <= SEAM_TOLERANCE_M,
+            "seam step {:.4} m exceeds {SEAM_TOLERANCE_M} m",
+            (west - east).abs()
+        );
+    }
+
+    #[test]
+    fn wheel_and_foot_contact_stays_within_five_centimetres() {
+        let document = fixture();
+        let network = network_of(&document);
+        let render = index_of(&[
+            &network.asphalt,
+            &network.gutters,
+            &network.pavement,
+            &network.caps,
+        ]);
+        let support = support_index(&network);
+        let mut probes = 0usize;
+        for section in drivable_sections(&document) {
+            let half = carriageway_width(section) * 0.5;
+            let gutter = GUTTER_WIDTH_M.min((half * 0.35).max(0.1));
+            let usable = (half - gutter).max(0.2);
+            let walk = RoadTuning::default().walk_width_m;
+            let sidewalks = [
+                half + CURB_WIDTH_M + walk * 0.5,
+                -(half + CURB_WIDTH_M + walk * 0.5),
+            ];
+            let plan = plan_stations(section, &RoadTuning::default()).expect("plans");
+            // Stations swallowed by a junction cap are owned by the cap, so the
+            // ribbon is not expected there (that is the trim working).
+            let trimmed: Vec<f32> = document
+                .junctions
+                .iter()
+                .flat_map(|junction| junction.approaches.iter())
+                .filter(|approach| approach.section_id == section.id)
+                .map(|approach| section.port_station(approach.end))
+                .collect();
+            for station in &plan.stations {
+                let near_trim = trimmed.iter().any(|port| (port - station).abs() < 12.0);
+                let sample = section.sample(*station).expect("in range");
+                let base = Vec3::from_array(sample.xyz);
+                let side = Vec3::from_array(sample.side);
+                for lateral in [0.0, usable * 0.5, -usable * 0.5, sidewalks[0], sidewalks[1]] {
+                    let point = base + side * lateral;
+                    let render_y = render
+                        .height_near(point.x, point.z, base.y + 0.2)
+                        .unwrap_or_else(|| panic!("{} has a hole at {point:?}", section.id));
+                    let support_y = support
+                        .height_near(point.x, point.z, base.y + 0.2)
+                        .unwrap_or_else(|| panic!("{} has no support at {point:?}", section.id));
+                    // The deck is the sampled grade plus the crown: nothing is
+                    // lifted off the samples (no legacy 10 cm float).
+                    if lateral.abs() <= usable + 1e-3 && !near_trim {
+                        let expected = base.y + crown_rise(lateral, usable);
+                        assert!(
+                            (render_y - expected).abs() <= 0.03,
+                            "{} deck floats {:.3} m off the sample at station {station:.2}",
+                            section.id,
+                            render_y - expected
+                        );
+                    }
+                    assert!(
+                        (render_y - support_y).abs() <= CONTACT_TOLERANCE_M,
+                        "{} contact gap {:.3} m at station {station:.2}, lateral {lateral:.2}",
+                        section.id,
+                        (render_y - support_y).abs()
+                    );
+                    probes += 1;
+                }
+            }
+        }
+        assert!(probes > 100, "the contact sweep must actually probe");
+        assert!(
+            !network.stats.support_exact || network.stats.support_deviation_m == 0.0,
+            "an exact support reports no deviation"
+        );
+    }
+
+    #[test]
+    fn carriageways_stay_out_of_the_pedestrian_plaza() {
+        let document = fixture();
+        let network = network_of(&document);
+        assert!(
+            network.exclusions.is_empty(),
+            "the fixture keeps its plaza clear: {:?}",
+            network.exclusions
+        );
+        // A synthetic drive way straight through the plaza must be dropped.
+        let mut modified = fixture();
+        modified.sections.push(Section {
+            id: "test:plaza-crossing".to_string(),
+            parent: "test:w:plaza-crossing".to_string(),
+            from: None,
+            to: None,
+            surface_id: "ground:test:plaza".to_string(),
+            layer: 0,
+            access: vec![Access::Walk, Access::Drive],
+            xyz_m: vec![
+                [280.0, 249.2, 700.0],
+                [350.0, 249.2, 700.0],
+                [430.0, 249.2, 700.0],
+            ],
+            station0_m: 0.0,
+            width_m: Some(7.0),
+            width_source: WidthSource::Tagged,
+            material: "asphalt".to_string(),
+            forward_lanes: 1,
+            backward_lanes: 1,
+            oneway: Oneway::TwoWay,
+            name_id: None,
+            clipped: false,
+        });
+        let crossed = network_of(&modified);
+        assert!(
+            !crossed.exclusions.is_empty(),
+            "a carriageway through the plaza must be excluded"
+        );
+        assert!(
+            crossed
+                .exclusions
+                .iter()
+                .all(|exclusion| exclusion.section_id == "test:plaza-crossing")
+        );
+        let asphalt = index_of(&[&crossed.asphalt, &crossed.gutters]);
+        assert!(
+            asphalt.height_at(350.0, 700.0).is_none(),
+            "the plaza centre must stay free of carriageway"
+        );
+    }
+
+    #[test]
+    fn junction_caps_close_once_without_self_intersection() {
+        let document = fixture();
+        let network = network_of(&document);
+        assert!(!network.junctions.is_empty(), "the fixture has a junction");
+        let asphalt = index_of(&[&network.asphalt, &network.gutters]);
+        for cap in &network.junctions {
+            assert!(cap.closed, "{} has an open mouth", cap.junction_id);
+            assert_eq!(
+                cap.mouths.len(),
+                3,
+                "{} has three approaches",
+                cap.junction_id
+            );
+            assert!(
+                cap.curb_return_quads > 0,
+                "{} must carry the sidewalk around its corners",
+                cap.junction_id
+            );
+            assert!(cap.area_m2 > 1.0, "{} is degenerate", cap.junction_id);
+            let ring: Vec<Vec2> = cap.ring_xz.iter().copied().map(Vec2::from_array).collect();
+            assert!(ring.len() >= 3);
+            // Convex: every consecutive turn has the same sign.
+            let mut sign = 0.0f32;
+            for index in 0..ring.len() {
+                let a = ring[index];
+                let b = ring[(index + 1) % ring.len()];
+                let c = ring[(index + 2) % ring.len()];
+                let cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+                if cross.abs() > 1e-4 {
+                    if sign == 0.0 {
+                        sign = cross.signum();
+                    } else {
+                        assert_eq!(
+                            sign,
+                            cross.signum(),
+                            "{} ring is not convex at {index}",
+                            cap.junction_id
+                        );
+                    }
+                }
+            }
+            for mouth in &cap.mouths {
+                for point in [mouth.left, mouth.right] {
+                    let target = Vec2::new(point[0], point[2]);
+                    assert!(
+                        ring.iter().any(|vertex| vertex.distance(target) <= 1e-3),
+                        "{} mouth {} is not a ring vertex",
+                        cap.junction_id,
+                        mouth.approach_id
+                    );
+                }
+            }
+            let centre =
+                ring.iter().fold(Vec2::ZERO, |sum, point| sum + *point) / ring.len() as f32;
+            assert!(
+                asphalt.height_at(centre.x, centre.y).is_none(),
+                "{} is covered by a ribbon as well as a cap",
+                cap.junction_id
+            );
+        }
+    }
+
+    #[test]
+    fn oneway_is_never_violated_and_turns_are_permitted_only() {
+        let document = fixture();
+        let network = network_of(&document);
+        for lane in &network.lanes {
+            assert_eq!(
+                oneway_violation(&document, lane),
+                None,
+                "illegal lane direction"
+            );
+        }
+        for section in drivable_sections(&document) {
+            let forward = network
+                .lanes
+                .iter()
+                .filter(|lane| {
+                    lane.section_id == section.id && lane.direction == LaneDirection::Forward
+                })
+                .count();
+            let backward = network
+                .lanes
+                .iter()
+                .filter(|lane| {
+                    lane.section_id == section.id && lane.direction == LaneDirection::Backward
+                })
+                .count();
+            assert_eq!(
+                forward,
+                usize::from(section.forward_lanes),
+                "{}",
+                section.id
+            );
+            assert_eq!(
+                backward,
+                usize::from(section.backward_lanes),
+                "{}",
+                section.id
+            );
+        }
+        // oneway=-1: 嘉陵江滨江路 keeps a single lane running to -> from.
+        let jialing: Vec<&DirectedLane> = network
+            .lanes
+            .iter()
+            .filter(|lane| lane.section_id == "cz:jialing:through")
+            .collect();
+        assert_eq!(jialing.len(), 1, "oneway=-1 has one lane");
+        assert_eq!(jialing[0].direction, LaneDirection::Backward);
+        let start = Vec3::from_array(jialing[0].points[0]);
+        assert!(
+            start.z > 560.0,
+            "a -1 way must start at its `to` end, got {start:?}"
+        );
+        // Every link is backed by a permitted turn on one level.
+        for link in &network.lane_links {
+            let junction = document
+                .junctions
+                .iter()
+                .find(|junction| junction.id == link.junction_id)
+                .expect("link names a junction");
+            assert!(
+                junction
+                    .allowed_turns
+                    .iter()
+                    .any(|turn| turn.from == link.from_approach && turn.to == link.to_approach),
+                "{:?} is not a permitted turn",
+                link
+            );
+            let from = network
+                .lanes
+                .iter()
+                .find(|lane| lane.id == link.from_lane)
+                .expect("from lane");
+            let to = network
+                .lanes
+                .iter()
+                .find(|lane| lane.id == link.to_lane)
+                .expect("to lane");
+            assert_eq!(from.layer, junction.layer);
+            assert_eq!(to.layer, junction.layer);
+        }
+        // No movement exists across the overpass: no link touches the deck.
+        assert!(
+            network.lane_links.iter().all(
+                |link| !link.from_lane.contains("cangbai") && !link.to_lane.contains("cangbai")
+            ),
+            "a deck must not be joined to a ground junction"
+        );
+    }
+
+    #[test]
+    fn negative_coordinates_own_their_own_chunk() {
+        assert_eq!(chunk_of(0.0, 0.0), (0, 0));
+        assert_eq!(chunk_of(127.999, 0.0), (0, 0));
+        assert_eq!(chunk_of(128.0, 0.0), (1, 0));
+        assert_eq!(chunk_of(-0.001, -0.001), (-1, -1));
+        assert_eq!(chunk_of(-128.0, -200.0), (-1, -2));
+        let section = Section {
+            id: "test:negative".to_string(),
+            parent: "test:w:negative".to_string(),
+            from: None,
+            to: None,
+            surface_id: "ground:test:negative".to_string(),
+            layer: 0,
+            access: vec![Access::Walk, Access::Drive],
+            xyz_m: vec![
+                [-200.0, 200.0, -150.0],
+                [-64.0, 200.4, -140.0],
+                [20.0, 200.8, -130.0],
+            ],
+            station0_m: 0.0,
+            width_m: Some(7.0),
+            width_source: WidthSource::Tagged,
+            material: "asphalt".to_string(),
+            forward_lanes: 1,
+            backward_lanes: 1,
+            oneway: Oneway::TwoWay,
+            name_id: None,
+            clipped: false,
+        };
+        let surfaces = build_section(&section, &RoadTuning::default()).expect("meshes");
+        assert!(
+            surfaces
+                .span_chunks
+                .iter()
+                .all(|chunk| chunk.0 < 0 || chunk.1 < 0)
+        );
+        // Every chunk crossing is a real station, so no span straddles a seam.
+        for span in 0..surfaces.plan.stations.len() - 1 {
+            let (s0, s1) = (
+                surfaces.plan.stations[span],
+                surfaces.plan.stations[span + 1],
+            );
+            let quarter = section.sample(s0 + (s1 - s0) * 0.25).expect("in range");
+            let three_quarters = section.sample(s0 + (s1 - s0) * 0.75).expect("in range");
+            assert_eq!(
+                chunk_of(quarter.xyz[0], quarter.xyz[2]),
+                chunk_of(three_quarters.xyz[0], three_quarters.xyz[2]),
+                "span {span} straddles a chunk seam",
+            );
+        }
+    }
+
+    #[test]
+    fn asphalt_is_a_material_with_patches_and_gutters() {
+        assert!(
+            !ASPHALT.lane_lines_in_albedo,
+            "lane lines must follow the lane geometry, not the albedo"
+        );
+        assert!(ASPHALT.tile_m <= 2.0, "aggregate must read at metre scale");
+        assert!(ASPHALT.aggregate_m < ASPHALT.tile_m);
+        let document = fixture();
+        let network = network_of(&document);
+        assert!(network.stats.patch_tris > 0, "worn asphalt carries patches");
+        assert!(network.stats.gutter_tris > 0, "kerbs need gutters");
+        assert!(network.stats.curb_tris > 0);
+        // Every patch rides on its own deck, not on whatever triangle happens to
+        // be below it: the check is per section, so a deck above a street cannot
+        // donate its height.
+        let mut patch_pieces = 0usize;
+        for section in &document.sections {
+            let surfaces = build_section(section, &RoadTuning::default()).expect("meshes");
+            let asphalt: Vec<SurfacePiece> = surfaces
+                .pieces
+                .iter()
+                .filter(|piece| piece.class == SurfaceClass::Asphalt)
+                .cloned()
+                .collect();
+            let patches: Vec<SurfacePiece> = surfaces
+                .pieces
+                .iter()
+                .filter(|piece| piece.class == SurfaceClass::Patch)
+                .cloned()
+                .collect();
+            if patches.is_empty() || asphalt.is_empty() {
+                continue;
+            }
+            patch_pieces += patches.len();
+            let deck = SurfaceIndex::from_pieces(&asphalt);
+            for patch in &patches {
+                for vertex in &patch.verts {
+                    let point = Vec3::from_array(vertex.pos);
+                    let surface = deck
+                        .height_at(point.x, point.z)
+                        .expect("a patch sits on its own deck");
+                    let lift = point.y - surface;
+                    assert!(
+                        (-0.003..=0.012).contains(&lift),
+                        "{} patch lift {lift:.4} m is not a millimetre-scale repair",
+                        section.id
+                    );
+                }
+            }
+        }
+        assert!(patch_pieces > 0, "the fixture must carry repair patches");
+        // The crown is real geometry: the centre is above the lane edge.
+        let centre = document.section("cz:zh:main-s").expect("main-s");
+        let sample = centre.sample(30.0).expect("in range");
+        let plan = plan_stations(centre, &RoadTuning::default()).expect("plans");
+        let half = carriageway_width(centre) * 0.5;
+        let gutter = GUTTER_WIDTH_M.min((half * 0.35).max(0.1));
+        let edge = half - gutter;
+        let left = sample.xyz[1] + crown_rise(-edge, edge);
+        let middle = sample.xyz[1] + crown_rise(0.0, edge);
+        assert!(middle > left + 0.03, "the dry crown must be visible");
+        assert!(plan.max_step_m > 0.0);
+    }
+
+    #[test]
+    fn network_is_deterministic() {
+        let document = fixture();
+        let first = network_of(&document);
+        let second = network_of(&document);
+        for (a, b) in [
+            (&first.asphalt, &second.asphalt),
+            (&first.gutters, &second.gutters),
+            (&first.pavement, &second.pavement),
+            (&first.curb, &second.curb),
+            (&first.patches, &second.patches),
+            (&first.caps, &second.caps),
+        ] {
+            assert_eq!(a.indices, b.indices);
+            assert_eq!(a.verts.len(), b.verts.len());
+            for (va, vb) in a.verts.iter().zip(&b.verts) {
+                assert_eq!(va.pos, vb.pos);
+                assert_eq!(va.uv, vb.uv);
+            }
+        }
+        assert_eq!(first.ownership.len(), second.ownership.len());
+        assert_eq!(first.lanes.len(), second.lanes.len());
+        assert_eq!(first.lane_links.len(), second.lane_links.len());
+    }
+
+    #[test]
+    fn tight_turns_bevel_instead_of_spiking() {
+        let section = Section {
+            id: "test:elbow".to_string(),
+            parent: "test:w:elbow".to_string(),
+            from: None,
+            to: None,
+            surface_id: "ground:test:elbow".to_string(),
+            layer: 0,
+            access: vec![Access::Walk, Access::Drive],
+            // A switchback: 171 degrees of turn, far past the miter limit.
+            xyz_m: vec![[0.0, 200.0, 0.0], [0.0, 200.0, 40.0], [8.0, 200.0, 4.0]],
+            station0_m: 0.0,
+            width_m: Some(7.0),
+            width_source: WidthSource::Tagged,
+            material: "asphalt".to_string(),
+            forward_lanes: 1,
+            backward_lanes: 1,
+            oneway: Oneway::TwoWay,
+            name_id: None,
+            clipped: false,
+        };
+        let surfaces = build_section(&section, &RoadTuning::default()).expect("meshes");
+        assert!(
+            surfaces.bevels > 0,
+            "a switchback must bevel rather than spike"
+        );
+        let half = 3.5;
+        let reach = half + CURB_WIDTH_M + WALK_WIDTH_M + 0.05;
+        let polyline = [
+            Vec2::new(0.0, 0.0),
+            Vec2::new(0.0, 40.0),
+            Vec2::new(8.0, 4.0),
+        ];
+        for piece in &surfaces.pieces {
+            for vertex in &piece.verts {
+                let point = Vec2::new(vertex.pos[0], vertex.pos[2]);
+                let distance = polyline
+                    .windows(2)
+                    .map(|pair| {
+                        let a = Vec3::new(pair[0].x, 0.0, pair[0].y);
+                        let b = Vec3::new(pair[1].x, 0.0, pair[1].y);
+                        point_segment_distance(Vec3::new(point.x, 0.0, point.y), a, b)
+                    })
+                    .fold(f32::INFINITY, f32::min);
+                assert!(
+                    distance <= reach,
+                    "{} spikes {distance:.2} m from the centreline (limit {reach:.2} m)",
+                    section.id
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn support_simplification_is_accepted_only_when_verified() {
+        let straight = Section {
+            id: "test:straight".to_string(),
+            parent: "test:w:straight".to_string(),
+            from: None,
+            to: None,
+            surface_id: "ground:test:straight".to_string(),
+            layer: 0,
+            access: vec![Access::Walk, Access::Drive],
+            xyz_m: vec![[0.0, 200.0, 0.0], [120.0, 200.0, 0.0]],
+            station0_m: 0.0,
+            width_m: Some(7.0),
+            width_source: WidthSource::Tagged,
+            material: "asphalt".to_string(),
+            forward_lanes: 1,
+            backward_lanes: 1,
+            oneway: Oneway::TwoWay,
+            name_id: None,
+            clipped: false,
+        };
+        let tuning = RoadTuning::default();
+        let exact = build_section(&straight, &tuning).expect("meshes");
+        let simplified = build_section(
+            &straight,
+            &RoadTuning {
+                decimate_chord_m: PHYSICS_TOLERANCE_M * 0.5,
+                ..tuning
+            },
+        )
+        .expect("meshes");
+        assert!(
+            simplified.plan.stations.len() < exact.plan.stations.len(),
+            "a straight run must lose stations"
+        );
+        // Both ends survive, so the simplified support still meets the ribbon.
+        assert_eq!(
+            simplified.plan.stations.first(),
+            exact.plan.stations.first()
+        );
+        assert_eq!(simplified.plan.stations.last(), exact.plan.stations.last());
+        let render = SurfaceIndex::from_pieces(&exact.pieces);
+        let coarse = SurfaceIndex::from_pieces(&simplified.pieces);
+        let probes: Vec<[f32; 3]> = exact
+            .pieces
+            .iter()
+            .flat_map(|piece| piece.verts.iter().map(|vertex| vertex.pos))
+            .collect();
+        let (deviation, uncovered) = render.deviation(&coarse, &probes);
+        assert_eq!(uncovered, 0, "a simplified support may not leave holes");
+        assert!(
+            deviation <= PHYSICS_TOLERANCE_M,
+            "deviation {deviation:.4} m exceeds the physics tolerance"
+        );
+        // A bend is never simplified away: its authored vertex is preserved.
+        let bend = Section {
+            id: "test:bend".to_string(),
+            parent: "test:w:bend".to_string(),
+            xyz_m: vec![[0.0, 200.0, 0.0], [60.0, 200.0, 0.0], [60.0, 200.0, 60.0]],
+            ..straight.clone()
+        };
+        let render_bend = build_section(&bend, &tuning).expect("meshes");
+        let coarse_bend = build_section(
+            &bend,
+            &RoadTuning {
+                decimate_chord_m: PHYSICS_TOLERANCE_M * 0.5,
+                ..tuning
+            },
+        )
+        .expect("meshes");
+        let authored = bend.stations();
+        for station in authored {
+            assert!(
+                coarse_bend
+                    .plan
+                    .stations
+                    .iter()
+                    .any(|candidate| (candidate - station).abs() <= 1e-3),
+                "the bend at station {station:.2} was simplified away"
+            );
+        }
+        assert!(coarse_bend.plan.stations.len() < render_bend.plan.stations.len());
+    }
+
+    // -----------------------------------------------------------------
+    // Matched evidence captures (driver / pedestrian eye height).
+    // `cargo test -p GTCSA capture_roads_evidence -- --ignored --nocapture`
+    // -----------------------------------------------------------------
+
+    struct Camera {
+        eye: Vec3,
+        target: Vec3,
+        width: usize,
+        height: usize,
+    }
+
+    fn rasterize(
+        triangles: &[(Vec3, Vec3, Vec3, [f32; 3])],
+        camera: &Camera,
+        path: &std::path::Path,
+    ) {
+        let forward = (camera.target - camera.eye).normalize_or_zero();
+        let right = forward.cross(Vec3::Y).normalize_or_zero();
+        let up = right.cross(forward);
+        let focal = camera.height as f32 * 1.15;
+        let mut colour = vec![0.0f32; camera.width * camera.height * 3];
+        let mut depth = vec![f32::INFINITY; camera.width * camera.height];
+        // Sky gradient.
+        for y in 0..camera.height {
+            let t = y as f32 / camera.height as f32;
+            for x in 0..camera.width {
+                let index = (y * camera.width + x) * 3;
+                colour[index] = 0.72 - 0.18 * t;
+                colour[index + 1] = 0.78 - 0.14 * t;
+                colour[index + 2] = 0.86 - 0.10 * t;
+            }
+        }
+        let light = Vec3::new(0.4, 0.8, 0.3).normalize();
+        let project = |point: Vec3| -> Option<(f32, f32, f32)> {
+            let relative = point - camera.eye;
+            let z = relative.dot(forward);
+            if z <= 0.05 {
+                return None;
+            }
+            let x = relative.dot(right) / z * focal + camera.width as f32 * 0.5;
+            let y = camera.height as f32 * 0.5 - relative.dot(up) / z * focal;
+            Some((x, y, z))
+        };
+        for (a, b, c, albedo) in triangles {
+            let (Some(pa), Some(pb), Some(pc)) = (project(*a), project(*b), project(*c)) else {
+                continue;
+            };
+            let normal = (*b - *a).cross(*c - *a).normalize_or_zero();
+            let shade = 0.32 + 0.68 * normal.dot(light).abs().min(1.0);
+            let rgb = [albedo[0] * shade, albedo[1] * shade, albedo[2] * shade];
+            let min_x = pa.0.min(pb.0).min(pc.0).floor().max(0.0) as usize;
+            let max_x = (pa.0.max(pb.0).max(pc.0).ceil() as usize).min(camera.width - 1);
+            let min_y = pa.1.min(pb.1).min(pc.1).floor().max(0.0) as usize;
+            let max_y = (pa.1.max(pb.1).max(pc.1).ceil() as usize).min(camera.height - 1);
+            let area = (pb.0 - pa.0) * (pc.1 - pa.1) - (pc.0 - pa.0) * (pb.1 - pa.1);
+            if area.abs() < 1e-6 {
+                continue;
+            }
+            for y in min_y..=max_y {
+                for x in min_x..=max_x {
+                    let px = x as f32 + 0.5;
+                    let py = y as f32 + 0.5;
+                    let w0 = ((pb.0 - pa.0) * (py - pa.1) - (px - pa.0) * (pb.1 - pa.1)) / area;
+                    let w1 = ((px - pa.0) * (pc.1 - pa.1) - (pc.0 - pa.0) * (py - pa.1)) / area;
+                    let w2 = 1.0 - w0 - w1;
+                    if w0 < -1e-4 || w1 < -1e-4 || w2 < -1e-4 {
+                        continue;
+                    }
+                    let z = pa.2 * w2 + pb.2 * w1 + pc.2 * w0;
+                    let index = y * camera.width + x;
+                    if z < depth[index] {
+                        depth[index] = z;
+                        let out = index * 3;
+                        colour[out] = rgb[0];
+                        colour[out + 1] = rgb[1];
+                        colour[out + 2] = rgb[2];
+                    }
+                }
+            }
+        }
+        let bytes: Vec<u8> = colour
+            .iter()
+            .map(|value| (value.clamp(0.0, 1.0) * 255.0) as u8)
+            .collect();
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).ok();
+        }
+        image::save_buffer(
+            path,
+            &bytes,
+            camera.width as u32,
+            camera.height as u32,
+            image::ColorType::Rgb8,
+        )
+        .expect("write the capture");
+    }
+
+    fn mesh_triangles(mesh: &CpuMesh, albedo: [f32; 3]) -> Vec<(Vec3, Vec3, Vec3, [f32; 3])> {
+        mesh.indices
+            .chunks_exact(3)
+            .map(|tri| {
+                (
+                    Vec3::from_array(mesh.verts[tri[0] as usize].pos),
+                    Vec3::from_array(mesh.verts[tri[1] as usize].pos),
+                    Vec3::from_array(mesh.verts[tri[2] as usize].pos),
+                    albedo,
+                )
+            })
+            .collect()
+    }
+
+    fn near(triangles: &mut Vec<(Vec3, Vec3, Vec3, [f32; 3])>, eye: Vec3, radius: f32) {
+        triangles.retain(|(a, b, c, _)| {
+            (a.distance(eye) < radius) || (b.distance(eye) < radius) || (c.distance(eye) < radius)
+        });
+    }
+
+    #[test]
+    #[ignore = "writes PNG evidence into captures/v0212-roads"]
+    fn capture_roads_evidence() {
+        let document = fixture();
+        let network = network_of(&document);
+        let section = document.section("cz:minzu:seg1").expect("minzu");
+        let plan = plan_stations(section, &RoadTuning::default()).expect("plans");
+        let ahead = plan.stations[plan.stations.len() - 1].min(80.0);
+        let near_sample = section.sample(12.0).expect("in range");
+        let far_sample = section.sample(ahead).expect("in range");
+        let half = carriageway_width(section) * 0.5;
+        let mut poses = Vec::new();
+        for (name, lateral, eye_height) in [
+            ("driver", 0.0, 1.2),
+            ("pedestrian", half + CURB_WIDTH_M + 1.2, 1.7),
+        ] {
+            let eye = Vec3::from_array(near_sample.xyz)
+                + Vec3::from_array(near_sample.side) * lateral
+                + Vec3::Y * eye_height;
+            // Look straight down the street from the same lateral offset, slightly
+            // towards the horizon, so both eye heights frame the same corridor.
+            let target = Vec3::from_array(far_sample.xyz)
+                + Vec3::from_array(far_sample.side) * lateral * 0.5
+                + Vec3::Y * (eye_height * 0.25);
+            poses.push((name, eye, target));
+        }
+        // "Before" is the legacy *flat polygon* this workstream replaces: one
+        // quad strip per span, a single lift, no kerb, no crown, no gutter.  The
+        // fixture is synthetic and sits above the shipped terrain, so the legacy
+        // terrain is not part of the comparison.
+        let mut flat = Vec::new();
+        {
+            let plan = plan_stations(section, &RoadTuning::default()).expect("plans");
+            let half = carriageway_width(section) * 0.5;
+            for span in 0..plan.stations.len() - 1 {
+                let mut quad = Vec::new();
+                for station in [plan.stations[span], plan.stations[span + 1]] {
+                    let sample = section.sample(station).expect("in range");
+                    let base = Vec3::from_array(sample.xyz);
+                    let side = Vec3::from_array(sample.side);
+                    let lift = Vec3::Y * 0.10;
+                    quad.push(base + side * -half + lift);
+                    quad.push(base + side * half + lift);
+                }
+                flat.push((quad[0], quad[1], quad[3], [0.24, 0.24, 0.23]));
+                flat.push((quad[0], quad[3], quad[2], [0.24, 0.24, 0.23]));
+            }
+        }
+        let out =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../captures/v0212-roads");
+        for (name, eye, target) in poses {
+            let camera = Camera {
+                eye,
+                target,
+                width: 960,
+                height: 540,
+            };
+            rasterize(
+                &flat,
+                &camera,
+                &out.join(format!("fixture-{name}-before.png")),
+            );
+            let mut after: Vec<(Vec3, Vec3, Vec3, [f32; 3])> = Vec::new();
+            after.extend(mesh_triangles(&network.asphalt, [0.30, 0.30, 0.29]));
+            after.extend(mesh_triangles(&network.caps, [0.31, 0.31, 0.30]));
+            after.extend(mesh_triangles(&network.gutters, [0.27, 0.27, 0.26]));
+            after.extend(mesh_triangles(&network.pavement, [0.62, 0.61, 0.58]));
+            after.extend(mesh_triangles(&network.curb, [0.55, 0.54, 0.52]));
+            after.extend(mesh_triangles(&network.patches, [0.22, 0.22, 0.21]));
+            near(&mut after, eye, 220.0);
+            rasterize(
+                &after,
+                &camera,
+                &out.join(format!("fixture-{name}-after.png")),
+            );
+            println!(
+                "[v0212-roads] {name} eye=({:.2}, {:.2}, {:.2}) look=({:.2}, {:.2}, {:.2})",
+                eye.x, eye.y, eye.z, target.x, target.y, target.z
+            );
+        }
+        println!("[v0212-roads] stats {:?}", network.stats);
+    }
+
+    #[test]
+    fn ground_producer_census_matches_the_inventory() {
+        let measured = measure_ground_producers();
+        assert_eq!(measured.len(), GROUND_PRODUCERS.len());
+        let mut mismatches = Vec::new();
+        for row in GROUND_PRODUCERS {
+            let found = measured
+                .iter()
+                .find(|measurement| measurement.id == row.id)
+                .unwrap_or_else(|| panic!("{} was not measured", row.id));
+            if found.triangles != row.triangles {
+                mismatches.push(format!(
+                    "{} = {} tris ({}:{})",
+                    row.id, found.triangles, row.file, row.line
+                ));
+            }
+        }
+        assert!(
+            mismatches.is_empty(),
+            "update GROUND_PRODUCERS: {}",
+            mismatches.join("; ")
+        );
+    }
+}

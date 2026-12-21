@@ -52,3 +52,5 @@ captures/cq-facades/**/*.log
 
 # v0.2.10 stone-detail lavapipe frames stay local evidence (the manifest keeps the hashes)
 captures/v0210/*.png
+# v0.2.12 W1/R road surface evidence (local only)
+captures/v0212-roads/
