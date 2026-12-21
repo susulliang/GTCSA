@@ -1,8 +1,8 @@
 # v0.2.12 Wave 1 — owner L (landscape): paper-leaf crowns on the 解放碑 square
 
 Branch: `v0212/foliage`, based on `origin/v0212/base` (`2221b5e`).
-Commit: `0344b69` (22 files, no version bump, no push). Worktree stays on the
-branch (not detached).
+Commits: `0344b69` (leaf pass) + `a64e005` (far-tier density); no version bump,
+no push. Worktree stays on the branch (not detached).
 
 ## 1. What replaced what
 
@@ -25,7 +25,8 @@ seeded dihedral, a quadratic tip droop, and alpha from an original RGBA atlas.
 Cards are two-sided. Near tier stacks 10 (plane) leaf/cluster cards on every
 terminal twig plus a stratified volume fill; mid tier uses fewer, larger
 branch-oriented clusters on the limbs plus its own volume fill; far tier is a
-sparse set of silhouette cards spread through the crown envelope. Beds are a
+sparse set of silhouette cards spread through the crown envelope (44 / 36 / 30
+cards per plane / camphor / ginkgo tree). Beds are a
 separate creeping recipe (hedge sprigs lying nearly flat over a clipped dark
 base, with a planting gap around each tree).
 
@@ -86,7 +87,7 @@ texel adjacent to an opaque one and fails if it is not dilated.
 ```
 [foliage-v0212] trees=28 props=36 leaf_draws=28 leaf_material_batches=1
                 all_material_batches=7 shadow_casters=35
-                near=36680 mid=14504 far=6560 bark=11742
+                near=36680 mid=14504 far=8400 bark=11742
                 beds=6016 near+bark=48422
 ```
 
@@ -166,7 +167,7 @@ These are additive and are the only edits outside `foliage_cq.rs` + engine_rende
 2f093595d81e60456196ead8d4cb979f9ad9e3697c6243b3dc31ef69f649e8b6  assets/maps/chongqing_cbd/textures/cq_leaf_atlas/rough.jpg
 5453646e0c13098097919133b073d01f432668cecc9c01b731870ad4bb4e8d91  assets/maps/chongqing_cbd/textures/procedural_manifest.json
 56857a3979b4f0aacafa785e46ee78ee3fd9b753df42ad62b783984bb87909e5  assets/shaders/shadow_masked.wgsl
-1515b89929f197bca4700302de8c33afd6a7bb8ed2079b4fd37337df8a653df2  crates/GTCSA/src/city_chunks/foliage_cq.rs
+d723b3b63084694b95a354bb3a12fa2cf8de76c3f3441f328bba2a38955e6838  crates/GTCSA/src/city_chunks/foliage_cq.rs
 266b4e65ba507cb084e99343d1fc2dc134c2fde669e7bcf733cbe8b978969a9b  tools/make_cq_proc_textures.py
 d3ffe5729a4052140b252af52409fecf35a583cb7066afd972a08838ee680b2f  tools/v0212_foliage_capture.sh
 ```
