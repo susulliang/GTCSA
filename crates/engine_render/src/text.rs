@@ -9,12 +9,16 @@
 //!
 //! Fallback chain (first face that has a non-zero glyph id wins):
 //! 1. Sansation Regular, bundled under `assets/fonts/sansation/` (OFL 1.1).
-//! 2. `GTCSA_CJK_FONT` when set, then the platform system CJK font:
+//! 2. The bundled Noto Sans CJK SC HUD subset, under `assets/fonts/hud_cjk/`
+//!    (OFL 1.1): every Han character the minimap and HUD can draw, so street
+//!    names render on a machine with no Chinese font installed.
+//! 3. `GTCSA_CJK_FONT` when set, then the platform system CJK font:
 //!    - macOS: STHeiti / Heiti SC, then PingFang;
 //!    - Windows: Microsoft YaHei, then SimHei / SimSun;
 //!    - Linux: Noto Sans CJK, then WenQuanYi / AR PL.
-//! No proprietary CJK font is bundled or copied; only the system file is read
-//! at runtime. A codepoint that no face covers is reported once on stderr and
+//! The platform face is an extension, not a requirement: it covers characters
+//! outside the subset and is read from the system at runtime, never copied.
+//! A codepoint that no face covers is reported once on stderr and
 //! drawn as `?`, never as a silent tofu box.
 
 use ab_glyph::{Font, FontVec, GlyphId, PxScale, ScaleFont};
@@ -25,6 +29,13 @@ use std::path::PathBuf;
 pub const LATIN_FONT_BYTES: &[u8] =
     include_bytes!("../../../assets/fonts/sansation/Sansation-Regular.ttf");
 pub const LATIN_FONT_NAME: &str = "Sansation Regular";
+
+/// Noto Sans CJK SC HUD subset (OFL 1.1), embedded so the Chinese UI renders
+/// without a system font. Regenerate with `tools/make_hud_cjk_subset.py`.
+pub const HUD_CJK_FONT_BYTES: &[u8] =
+    include_bytes!("../../../assets/fonts/hud_cjk/NotoSansCJKsc-HUD-Subset.otf");
+pub const HUD_CJK_FONT_NAME: &str = "Noto Sans CJK SC (HUD subset)";
+pub const HUD_CJK_FONT_SOURCE: &str = "builtin:assets/fonts/hud_cjk/NotoSansCJKsc-HUD-Subset.otf";
 
 /// Glyph atlas: single-channel R8 coverage. 2048x1024 = 2 MiB of VRAM.
 pub const ATLAS_WIDTH: u32 = 2048;
@@ -134,7 +145,8 @@ pub struct FontStack {
 }
 
 impl FontStack {
-    /// Loads Sansation plus the best platform CJK fallback available.
+    /// Loads Sansation, the bundled HUD CJK subset and the best platform CJK
+    /// fallback available.
     pub fn load() -> Self {
         let mut stack = Self {
             faces: Vec::new(),
@@ -151,6 +163,20 @@ impl FontStack {
             Some(face) => stack.faces.push(face),
             None => eprintln!(
                 "[font] ERROR embedded Sansation failed to parse; falling back to the 5x7 bitmap font"
+            ),
+        }
+        // The bundled subset is what makes the Chinese HUD independent of the
+        // host: it covers every Han character the minimap and HUD draw.
+        match Face::load(
+            HUD_CJK_FONT_NAME,
+            HUD_CJK_FONT_SOURCE,
+            HUD_CJK_FONT_BYTES.to_vec(),
+            false,
+        ) {
+            Some(face) => stack.faces.push(face),
+            None => eprintln!(
+                "[font] ERROR embedded HUD CJK subset failed to parse; \
+                 Chinese text needs a system CJK face"
             ),
         }
         stack.load_cjk_fallback();

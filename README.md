@@ -221,6 +221,15 @@ sudo apt-get install build-essential pkg-config \
   libx11-dev libxcursor-dev libxi-dev libxrandr-dev libvulkan-dev
 ```
 
+No CJK font package is a dependency. The HUD and minimap draw Chinese street
+names from a bundled SIL OFL subset (`assets/fonts/hud_cjk/`, 54 KB, 115
+characters, embedded in the binary); a system CJK font such as `fonts-noto-cjk`
+is read at runtime only to extend coverage beyond that subset, so a machine
+without one still renders every street name. Regenerate the subset with
+`python3 tools/make_hud_cjk_subset.py` after adding a street name, and note that
+`hud_view::tests::hud_font_renders_every_needed_street_character` fails until it
+is regenerated.
+
 Build and run (release):
 
 ```bash

@@ -72,6 +72,6 @@ pub use streaming::{
 };
 pub use text::{
     ATLAS_BYTES as HUD_ATLAS_BYTES, ATLAS_HEIGHT as HUD_ATLAS_HEIGHT,
-    ATLAS_WIDTH as HUD_ATLAS_WIDTH, FontStack,
+    ATLAS_WIDTH as HUD_ATLAS_WIDTH, FontStack, HUD_CJK_FONT_SOURCE,
 };
 pub use weather::{FogLook, WeatherMode, fog_look};

@@ -4843,11 +4843,20 @@ mod tests {
             "HUD font stack cannot render {missing:?}; package an OFL glyph subset"
         );
         assert_eq!(stack.missing_glyphs(), 0);
-        // The Latin face is always the bundled OFL Sansation; the CJK fallback
-        // is a platform face and must be present for the Chinese UI.
+        // The Chinese UI must not depend on the host. The stack always carries
+        // the bundled OFL Noto Sans CJK subset; a platform face only extends it
+        // with characters outside the subset, so its absence is not a failure.
         assert!(
             stack.has_cjk_fallback(),
-            "no CJK fallback font on this host"
+            "no CJK-capable face in the stack:\n{}",
+            stack.describe()
+        );
+        assert!(
+            stack
+                .describe()
+                .contains(engine_render::HUD_CJK_FONT_SOURCE),
+            "the bundled HUD CJK subset is missing from the stack:\n{}",
+            stack.describe()
         );
     }
 }
