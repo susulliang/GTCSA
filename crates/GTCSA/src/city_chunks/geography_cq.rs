@@ -747,9 +747,9 @@ pub fn spawn_eye() -> Vec3 {
     spawn_pose() + Vec3::Y * EYE_HEIGHT_M
 }
 
-/// Slice scene hour, matching the HK map's pre-sunset 17.8 so the towers are
-/// lit with long warm light instead of a washed-out noon sky. `--tod` overrides.
-pub const SCENE_TIME_OF_DAY: f32 = 17.9;
+/// Bright overcast afternoon light, closer to the reference view of Jiefangbei.
+/// `--tod` overrides this map-specific default.
+pub const SCENE_TIME_OF_DAY: f32 = 13.5;
 
 /// Distance the slice keeps its real facade families before switching a chunk
 /// to the single far HLOD material. HK switches at 130 m, which is inside the
@@ -1044,43 +1044,22 @@ pub const CQ_ROAD_FAMILY: &str = "cq_old_tiles";
 /// Asphalt fallback albedo / roughness / metallic.
 pub const ROAD_FALLBACK: (Vec3, f32, f32) = (Vec3::new(0.22, 0.22, 0.21), 0.84, 0.0);
 
-/// Declared fallback albedo, roughness and metallic of each facade family, so
-/// an absent pack still shades as the family it stands for.
-///
-/// v0.2.8 cream pass: every slot is a warm off-white / cream / sand plaster
-/// tone at high roughness and zero metalness, keyed by building type exactly
-/// like [`FACADE_FAMILIES`] (glass slots 0/1/8/9 keep their pane pattern but
-/// now read as cream precast around it). [`facade_tint`] hands the same tone to
-/// the PBR cream term, so a missing pack and a shipped pack agree.
+/// Fallback albedo, roughness and metallic for each facade family, used when a
+/// texture pack is absent. Keep the fallback palette varied like the authored
+/// glass, stone and retail families rather than flattening the whole CBD.
 pub const FACADE_FALLBACKS: [(Vec3, f32, f32); 11] = [
-    (Vec3::new(0.98, 0.94, 0.86), 0.86, 0.0), // off-white curtain tower
-    (Vec3::new(0.95, 0.90, 0.78), 0.84, 0.0), // cream ribbon offices
-    (Vec3::new(0.90, 0.83, 0.70), 0.88, 0.0), // sand granite piers
-    (Vec3::new(0.93, 0.88, 0.76), 0.87, 0.0), // warm cream department store
-    (Vec3::new(0.92, 0.87, 0.76), 0.86, 0.0), // pale sand fin tower
-    (Vec3::new(0.88, 0.85, 0.78), 0.90, 0.0), // bone board-formed concrete
-    (Vec3::new(0.93, 0.90, 0.83), 0.88, 0.0), // off-white panel mid-rise
-    (Vec3::new(0.86, 0.79, 0.66), 0.82, 0.0), // sand retail podium
-    (Vec3::new(0.95, 0.91, 0.81), 0.85, 0.0), // cream, monument west frame
-    (Vec3::new(0.92, 0.85, 0.72), 0.84, 0.0), // sand, monument east frame
-    (Vec3::new(0.95, 0.90, 0.78), 0.80, 0.0), // warm cream faceted podium
+    (Vec3::new(0.39, 0.55, 0.61), 0.30, 0.28), // blue curtain glass
+    (Vec3::new(0.47, 0.59, 0.60), 0.36, 0.20), // pale teal ribbon offices
+    (Vec3::new(0.34, 0.36, 0.37), 0.78, 0.0),  // dark granite piers
+    (Vec3::new(0.72, 0.65, 0.53), 0.70, 0.0),  // warm department-store stone
+    (Vec3::new(0.53, 0.58, 0.57), 0.40, 0.12), // neutral fin tower
+    (Vec3::new(0.57, 0.55, 0.50), 0.82, 0.0),  // board-formed concrete
+    (Vec3::new(0.68, 0.65, 0.59), 0.72, 0.0),  // pale panel mid-rise
+    (Vec3::new(0.35, 0.38, 0.39), 0.62, 0.0),  // retail podium frontage
+    (Vec3::new(0.29, 0.51, 0.49), 0.28, 0.30), // teal monument-west glass
+    (Vec3::new(0.62, 0.44, 0.29), 0.32, 0.34), // bronze monument-east glass
+    (Vec3::new(0.49, 0.37, 0.29), 0.58, 0.05), // colorful faceted podium
 ];
-
-/// Cream tone one facade slot shades with, sampled from [`FACADE_FALLBACKS`].
-///
-/// The draw path passes this as the batch tint; the PBR cream term uses it as
-/// the albedo target, so the per-building-type family drives both the fallback
-/// and the graded texture without a second palette.
-pub fn facade_tint(family: usize) -> Vec3 {
-    FACADE_FALLBACKS[family % FACADE_FALLBACKS.len()].0
-}
-
-/// Per-draw look flag for cream massing, carried in the instance `snow_weight`
-/// channel (`0.0`-`1.0` stays snow, `2.0` is the cream plaster family).
-///
-/// `pbr.wgsl` interprets `>= 2.0` as the cream material and zeroes the snow
-/// weight, so the atmosphere pass keeps its own snow value.
-pub const CREAM_LOOK: f32 = 2.0;
 
 /// Ground paving fallback (light grey granite).
 pub const GROUND_FALLBACK: (Vec3, f32, f32) = (Vec3::new(0.55, 0.55, 0.53), 0.62, 0.0);
@@ -5103,26 +5082,61 @@ pub fn map_label() -> &'static str {
     if active() { CQ_MAP_LABEL } else { HK_MAP_LABEL }
 }
 
-/// The `--map` / `GTCSA_MAP` selector, `None` when the user did not ask.
+/// The `--map` / `GTCSA_MAP` selector, with Chongqing as GTA's implicit city.
 ///
 /// `--map <id>` and `--map=<id>` both win over the environment, so the flag can
-/// override a shell default without exporting anything.
+/// override a shell default without exporting anything. An explicit map or
+/// environment setting also wins over GTA's default.
 pub fn requested_map() -> Option<String> {
-    let mut args = std::env::args().skip(1);
-    while let Some(arg) = args.next() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let env_map = std::env::var("GTCSA_MAP").ok();
+    requested_map_for(&args, env_map.as_deref())
+}
+
+/// Pure map-selection policy used by startup and its regression tests.
+pub fn requested_map_for(args: &[String], env_map: Option<&str>) -> Option<String> {
+    let mut index = 0;
+    while index < args.len() {
+        let arg = &args[index];
         if let Some(value) = arg.strip_prefix("--map=") {
             return Some(value.to_string());
         }
         if arg == "--map" {
-            if let Some(value) = args.next() {
-                return Some(value);
+            if let Some(value) = args.get(index + 1) {
+                return Some(value.clone());
             }
+            index += 1;
+        } else {
+            index += 1;
         }
     }
-    std::env::var("GTCSA_MAP")
-        .ok()
-        .map(|value| value.trim().to_string())
-        .filter(|value| !value.is_empty())
+    if let Some(value) = env_map.map(str::trim).filter(|value| !value.is_empty()) {
+        return Some(value.to_string());
+    }
+    gta_mode_requested(args).then(|| MAP_ID.to_string())
+}
+
+/// True when the user supplied a map directly, so a mode-specific default
+/// must not replace that choice in the launch menu.
+pub fn map_was_explicitly_requested() -> bool {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    args.iter()
+        .any(|arg| arg == "--map" || arg.starts_with("--map="))
+        || std::env::var("GTCSA_MAP")
+            .ok()
+            .is_some_and(|value| !value.trim().is_empty())
+}
+
+fn gta_mode_requested(args: &[String]) -> bool {
+    args.iter().any(|arg| {
+        arg == "--gta"
+            || arg.starts_with("--gta-")
+            || arg == "--drive"
+            || arg == "--at"
+            || arg == "--mode=gta"
+    }) || args
+        .windows(2)
+        .any(|pair| pair[0] == "--mode" && pair[1] == "gta")
 }
 
 /// Headless load: parse, validate, compile and print the slice census.
@@ -5890,21 +5904,23 @@ mod tests {
         );
     }
 
-    /// v0.2.10 compatibility: the cream facade pass and the rounded parcel
-    /// extrusion are untouched by PR #2 and must stay in force.
+    /// CQ keeps its authored material color families and rounded parcel forms.
     #[test]
-    fn v0210_cream_facades_and_rounded_parcels_survive() {
+    fn cq_facades_keep_varied_material_colors_and_rounded_parcels() {
         assert_eq!(FACADE_FALLBACKS.len(), FACADE_FAMILIES.len());
         assert_eq!(FACADE_TILE_UV_M.len(), FACADE_FAMILIES.len());
         assert_eq!(FACADE_SURFACES.len(), FACADE_FAMILIES.len());
-        assert_eq!(CREAM_LOOK, 2.0);
-        for slot in 0..FACADE_FAMILIES.len() {
-            let tint = facade_tint(slot);
-            assert!(
-                tint.min_element() >= 0.65 && tint.max_element() <= 1.0,
-                "facade slot {slot} lost its cream tone: {tint:?}"
-            );
-        }
+        let blue_glass = FACADE_FALLBACKS[0].0;
+        let teal_glass = FACADE_FALLBACKS[8].0;
+        let warm_stone = FACADE_FALLBACKS[3].0;
+        let bronze_glass = FACADE_FALLBACKS[9].0;
+        assert!(blue_glass.z > blue_glass.x, "blue glass lost its cool hue");
+        assert!(teal_glass.y > teal_glass.x, "teal glass lost its green hue");
+        assert!(warm_stone.x > warm_stone.z, "stone lost its warm hue");
+        assert!(
+            bronze_glass.x > bronze_glass.z,
+            "bronze glass lost its warm hue"
+        );
 
         // The shared corner solver still rounds a parcel footprint instead of
         // emitting four square corners.
@@ -6167,6 +6183,25 @@ mod tests {
         assert_eq!(
             format!("MAP · {}", crate::menu::MapChoice::Chongqing.label()),
             CQ_MAP_LABEL
+        );
+    }
+
+    #[test]
+    fn gta_defaults_to_chongqing_but_explicit_map_overrides_win() {
+        let gta = vec!["--gta".to_string()];
+        let mode_gta = vec!["--mode".to_string(), "gta".to_string()];
+        let ordinary = vec!["--quality".to_string(), "performance".to_string()];
+        let explicit_hk = vec!["--gta".to_string(), "--map=hk_downtown".to_string()];
+        assert_eq!(requested_map_for(&gta, None).as_deref(), Some(MAP_ID));
+        assert_eq!(requested_map_for(&mode_gta, None).as_deref(), Some(MAP_ID));
+        assert_eq!(requested_map_for(&ordinary, None), None);
+        assert_eq!(
+            requested_map_for(&gta, Some(DEFAULT_MAP_ID)).as_deref(),
+            Some(DEFAULT_MAP_ID)
+        );
+        assert_eq!(
+            requested_map_for(&explicit_hk, Some(MAP_ID)).as_deref(),
+            Some(DEFAULT_MAP_ID)
         );
     }
 

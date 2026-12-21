@@ -754,8 +754,7 @@ pub mod chunk_lod {
 pub struct HkBatchDraw {
     pub material_id: usize,
     pub mesh_id: usize,
-    /// Cream tone of this batch's building type. `Vec3::ONE` on Hong Kong, the
-    /// family tone on the Chongqing slice (see `geography_cq::facade_tint`).
+    /// Multiplicative tint; CQ uses white to preserve each facade texture.
     pub tint: Vec3,
 }
 
@@ -1053,13 +1052,7 @@ impl HkCityMap {
                     material_id: batch.material_id,
                     model,
                     tint: batch.tint,
-                    // 2.0 flags the cream plaster family in `pbr.wgsl`; the
-                    // shader strips it before snow, so atmosphere is untouched.
-                    snow_weight: if geography_cq::active() {
-                        geography_cq::CREAM_LOOK
-                    } else {
-                        0.0
-                    },
+                    snow_weight: 0.0,
                     cast_shadow: true,
                 });
             }
@@ -1067,18 +1060,9 @@ impl HkCityMap {
                 mesh_id: chunk.hlod_mesh_id,
                 material_id: self.atlas_material,
                 model,
-                // The far HLOD atlas carries every family at once, so it shades
-                // with the mid cream tone instead of one parcel's tint.
-                tint: if geography_cq::active() {
-                    geography_cq::facade_tint(1)
-                } else {
-                    Vec3::ONE
-                },
-                snow_weight: if geography_cq::active() {
-                    geography_cq::CREAM_LOOK
-                } else {
-                    0.0
-                },
+                // The atlas carries every facade family; white preserves its palette.
+                tint: Vec3::ONE,
+                snow_weight: 0.0,
                 cast_shadow: false,
             });
         }
@@ -1364,15 +1348,7 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
             high_batches.push(HkBatchDraw {
                 material_id,
                 mesh_id: lod0,
-                tint: if geography_cq::active() {
-                    // The family slot (not the tag index) owns the cream tone:
-                    // the podium sentinel reads as the retail sand band.
-                    let family = geography_cq::family_of_tag(batch.material)
-                        .unwrap_or(geography_cq::PODIUM_FAMILY);
-                    geography_cq::facade_tint(family)
-                } else {
-                    Vec3::ONE
-                },
+                tint: Vec3::ONE,
             });
             if geography_cq::active() {
                 // One live-destructible batch per facade family per chunk: the
@@ -1512,12 +1488,12 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
         id
     };
 
-    // Second city scene: same pre-sunset hour as the HK map, no snow haze, and
-    // the slice's longer mist bands so the 200-340 m towers are not washed into
-    // the sky. Gated on the active map; `--tod` still overrides the hour.
+    // Second city scene: bright afternoon light, no snow haze, and the slice's
+    // longer mist bands so the 200-340 m towers are not washed into the sky.
+    // Gated on the active map; `--tod` still overrides the hour.
     if geography_cq::active() {
         // `--tod` is the documented debug override; only fall back to the
-        // slice's pre-sunset hour when the capture did not force one.
+        // slice's daylight hour when the capture did not force one.
         if !std::env::args().any(|arg| arg == "--tod") {
             renderer.weather.time_of_day = geography_cq::SCENE_TIME_OF_DAY;
         }

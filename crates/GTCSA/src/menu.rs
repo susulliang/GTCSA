@@ -301,6 +301,7 @@ pub struct SplashMenu {
     mode_index: usize,
     settings_index: usize,
     map_choice: MapChoice,
+    map_choice_overridden: bool,
 }
 
 impl Default for SplashMenu {
@@ -312,6 +313,7 @@ impl Default for SplashMenu {
             mode_index: 0,
             settings_index: 0,
             map_choice: MapChoice::HongKong,
+            map_choice_overridden: false,
         }
     }
 }
@@ -364,10 +366,22 @@ impl SplashMenu {
         self.map_choice
     }
 
-    /// Seeds the selector from the map the process actually booted (`--map` /
-    /// `GTCSA_MAP`), so the launch screen shows the override.
-    pub fn set_map_choice(&mut self, choice: MapChoice) {
+    /// City the selected mode should launch in when no map override was set.
+    pub fn map_choice_for_mode(&self, mode: GameMode) -> MapChoice {
+        if self.map_choice_overridden {
+            self.map_choice
+        } else if mode == GameMode::Gta {
+            MapChoice::Chongqing
+        } else {
+            MapChoice::HongKong
+        }
+    }
+
+    /// Seeds the selector from the boot map without confusing a mode default
+    /// with a deliberate user selection.
+    pub fn seed_map_choice(&mut self, choice: MapChoice, overridden: bool) {
         self.map_choice = choice;
+        self.map_choice_overridden = overridden;
     }
 
     pub fn selected_item(&self) -> SplashItem {
@@ -407,6 +421,7 @@ impl SplashMenu {
             MenuNav::Left | MenuNav::Right if self.selected_item() == SplashItem::Map => {
                 let direction = if nav == MenuNav::Left { -1 } else { 1 };
                 self.map_choice = self.map_choice.cycle(direction);
+                self.map_choice_overridden = true;
                 MenuAction::None
             }
             MenuNav::Confirm => self.activate(),
@@ -616,9 +631,31 @@ mod tests {
         menu.handle(MenuNav::Left, &mut settings);
         assert_eq!(menu.selected_map(), MapChoice::HongKong);
         // Overrides seed the selector to the map the process booted.
-        menu.set_map_choice(MapChoice::from_id(" chongqing_cbd "));
+        menu.seed_map_choice(MapChoice::from_id(" chongqing_cbd "), true);
         assert_eq!(menu.selected_map(), MapChoice::Chongqing);
         assert_eq!(MapChoice::from_id("hk_downtown"), MapChoice::HongKong);
+    }
+
+    #[test]
+    fn gta_defaults_to_chongqing_unless_a_city_was_explicitly_selected() {
+        let mut menu = SplashMenu::new();
+        assert_eq!(
+            menu.map_choice_for_mode(GameMode::Gta),
+            MapChoice::Chongqing
+        );
+        assert_eq!(
+            menu.map_choice_for_mode(GameMode::BombDefusal),
+            MapChoice::HongKong
+        );
+
+        menu.seed_map_choice(MapChoice::HongKong, true);
+        assert_eq!(menu.map_choice_for_mode(GameMode::Gta), MapChoice::HongKong);
+
+        menu.seed_map_choice(MapChoice::Chongqing, false);
+        assert_eq!(
+            menu.map_choice_for_mode(GameMode::BombDefusal),
+            MapChoice::HongKong
+        );
     }
 
     #[test]

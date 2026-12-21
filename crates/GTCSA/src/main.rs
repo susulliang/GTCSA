@@ -1165,13 +1165,14 @@ impl GameApp {
         let mut menu = SplashMenu::new();
         // The launch selector opens on the map this process booted with, so
         // `--map` / `GTCSA_MAP` still act as overrides.
-        menu.set_map_choice(MapChoice::from_id(
-            if crate::city_chunks::geography_cq::active() {
+        menu.seed_map_choice(
+            MapChoice::from_id(if crate::city_chunks::geography_cq::active() {
                 crate::city_chunks::geography_cq::MAP_ID
             } else {
                 crate::city_chunks::geography_cq::DEFAULT_MAP_ID
-            },
-        ));
+            }),
+            crate::city_chunks::geography_cq::map_was_explicitly_requested(),
+        );
         if screenshot_path.is_some() {
             menu.close();
         }
@@ -1463,8 +1464,8 @@ impl GameApp {
     /// boot, so the selector hands its choice to the exact `--map` path the CLI
     /// uses and the new process boots that city. Returns true when a relaunch
     /// was started, and the caller must stop.
-    fn relaunch_for_selected_map(&self) -> bool {
-        let desired = self.menu.selected_map();
+    fn relaunch_for_selected_map(&self, mode: GameMode) -> bool {
+        let desired = self.menu.map_choice_for_mode(mode);
         let active = if crate::city_chunks::geography_cq::active() {
             MapChoice::Chongqing
         } else {
@@ -1512,7 +1513,7 @@ impl GameApp {
         // not the one this process booted, relaunch into it before touching the
         // match state. Selecting HK (the default) never relaunches, so the HK
         // launch path is unchanged.
-        if self.relaunch_for_selected_map() {
+        if self.relaunch_for_selected_map(mode) {
             return;
         }
         self.menu.close();
@@ -1600,6 +1601,10 @@ impl GameApp {
         // vehicles exist, so no game-mode world is staged on it. The player gets
         // a free-roam sandbox over the authored plaza instead.
         if crate::city_chunks::geography_cq::active() {
+            if self.mode() == GameMode::Gta {
+                self.start_gta_sandbox();
+                return;
+            }
             for bot in &mut self.bots {
                 bot.alive = false;
                 bot.sync_colliders(&mut self.physics);
@@ -1703,6 +1708,14 @@ impl GameApp {
         self.match_state.status_banner =
             String::from("GTA: OPEN CITY - [J] FIXER JOURNAL  [E] INTERACT  [F8] GTA");
         println!("[gta] profile store {}", self.gta_stash.path().display());
+        if crate::city_chunks::geography_cq::active() {
+            self.match_state.status_banner =
+                String::from("GTA: CHONGQING FREE ROAM - RADIO [P]  [F9/F10] TRACK");
+            println!(
+                "[gta] CQ sandbox active; HK-only contacts, robbery props and patrol routes skipped"
+            );
+            return;
+        }
         self.register_gta_robbery_props();
         self.spawn_gta_fixers();
         self.spawn_gta_gang_patrols();
@@ -7973,6 +7986,9 @@ impl GameApp {
                 pose: minimap_pose,
                 view: minimap_view,
                 icons: &minimap_icons,
+                current_district: crate::minimap_data::current_district_label(
+                    self.player.controller.pos,
+                ),
             };
             hud_view::build_hud(
                 &mut renderer.hud,

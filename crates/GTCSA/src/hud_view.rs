@@ -996,6 +996,7 @@ pub struct MinimapHud<'a> {
     pub pose: MinimapPose,
     pub view: MinimapView,
     pub icons: &'a [MinimapIcon],
+    pub current_district: Option<&'a str>,
 }
 
 /// Drivable-vehicle readout and the `[F] DRIVE` prompt.
@@ -2121,6 +2122,10 @@ pub fn build_hud(
     // the map can never truncate text or weapon panels queued earlier.
     if vis.radar {
         if let Some(radar) = panel_of(HudPanel::Radar) {
+            let current_district = extras
+                .minimap
+                .as_ref()
+                .and_then(|minimap| minimap.current_district);
             if let Some(minimap) = extras.minimap.as_mut() {
                 // The full map fits `CITY_BOUNDS` into the panel aspect so the
                 // Fixed view stays centred at 1080p and 4K.
@@ -2154,6 +2159,18 @@ pub fn build_hud(
                 &match_state.map_name,
                 [0.8, 0.9, 1.0, 0.9],
             );
+            if let Some(district) = current_district {
+                let label = format!("DISTRICT · {}", district.to_ascii_uppercase());
+                let width = (ui.text_w(&label, 1.25) + 14.0).min(ui.design().0 - 16.0);
+                let badge = UiRect {
+                    x: radar.x + ui.layout.px(4.0),
+                    y: radar.bottom() - ui.layout.px(22.0),
+                    w: ui.layout.px(width),
+                    h: ui.layout.px(18.0),
+                };
+                ui.fill(badge, [0.03, 0.07, 0.09, 0.84]);
+                ui.text_in(badge, 7.0, 3.0, 1.25, &label, [0.58, 0.93, 0.82, 1.0]);
+            }
         }
     }
 

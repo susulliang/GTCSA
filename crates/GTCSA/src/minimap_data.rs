@@ -425,6 +425,17 @@ pub fn compiled_district_at(x: f32, z: f32) -> Option<&'static str> {
     })
 }
 
+/// Human-readable district containing the local player's current world point.
+pub fn current_district_label(pos: Vec3) -> Option<&'static str> {
+    let district = if crate::city_chunks::geography_cq::active() {
+        crate::city_chunks::geography_cq::district_of(pos.x, pos.z)
+    } else {
+        let wire_id = compiled_district_at(pos.x, pos.z)?;
+        DistrictId::from_wire(wire_id)?
+    };
+    Some(district_label(district))
+}
+
 /// The compiled ids one minimap document was built from.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CompiledMinimapIndex {
