@@ -4747,12 +4747,12 @@ mod tests {
             .expect("the Zourong gold-route section");
         let baiyi = document.section("s:w59146720:0").expect("the 八一路 flight");
         // Pose 04 is derived from the flight itself: its first stair span, with
-        // the eye three metres up the flight and 14 m to the side, aimed at the
-        // middle of the run.  A flight that climbs 8.4 m in 9 m cannot be read
-        // from on top of itself (the treads foreshorten to a serrated horizon),
-        // so this is a side-on street-level view of the whole run.  The stations
-        // are offsets from the flight, so a re-graded document moves the camera
-        // with the steps instead of leaving it inside a wall.
+        // the eye seven metres above the foot and 14 m to the side, aimed down
+        // the run.  A flight that climbs 8.4 m in 9 m cannot be read from on top
+        // of itself (the treads foreshorten to a serrated horizon), so this is a
+        // raised side view that resolves every tread and riser as its own band.
+        // The stations are offsets from the flight, so a re-graded document moves
+        // the camera with the steps instead of leaving it inside a wall.
         let flight_span = baiyi
             .stair_spans()
             .into_iter()
@@ -4767,12 +4767,12 @@ mod tests {
             (
                 "04",
                 baiyi,
-                flight_start + 3.0,
+                flight_start + 2.0,
                 14.0,
-                2.00,
+                7.00,
                 flight_end - 4.0,
-                0.0,
-                0.6,
+                2.0,
+                2.0,
             ),
         ];
         // The flight is steps, not a ribbon: assert it before drawing it, so a

@@ -4003,8 +4003,10 @@ mod tests {
     ///
     /// * 02 — standing on the 邹容路 carriageway looking at the Zourong shop row
     ///   (`s:w589450449:0`, left frontage).
-    /// * 04 — standing at the foot of the 八一路 flight (`s:w59146720:0`, the
-    ///   8.4 m climb in its first 9 m) looking up it.
+    /// * 04 — the 八一路 flight (`s:w59146720:0`, the 8.4 m climb in its first
+    ///   9 m) seen from 14 m to the side and 7 m above its foot, looking down the
+    ///   run: each tread and riser resolves as its own band instead of the
+    ///   foreshortened serration a view from on top of the flight gives.
     #[test]
     fn v0212_qa_gate_frame_poses() {
         let document = cq_street_document().expect("packaged streets_v012.json");
@@ -4014,10 +4016,10 @@ mod tests {
         let baiyi = document
             .section("s:w59146720:0")
             .expect("the 八一路 flight");
-        // 04 is derived from the flight, not typed: the eye three metres up the
-        // flight and 14 m to the side, aimed at the middle of the run.  The
-        // stations are offsets from the stair span, so a re-graded document
-        // moves the camera with the steps.
+        // 04 is derived from the flight, not typed: the eye seven metres above
+        // the foot and 14 m to the side, aimed down the run.  The stations are
+        // offsets from the stair span, so a re-graded document moves the camera
+        // with the steps.
         let flight_span = baiyi
             .stair_spans()
             .into_iter()
@@ -4032,12 +4034,12 @@ mod tests {
             (
                 "04",
                 baiyi,
-                flight_start + 3.0,
+                flight_start + 2.0,
                 14.0,
-                2.00,
+                7.00,
                 flight_end - 4.0,
-                0.0,
-                0.6,
+                2.0,
+                2.0,
             ),
         ];
         for (label, section, eye_s, eye_l, eye_h, target_s, target_l, target_h) in poses {
