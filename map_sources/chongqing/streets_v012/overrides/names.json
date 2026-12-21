@@ -1,0 +1,176 @@
+{
+  "doc": "cq_streets_overrides_names",
+  "schema": 1,
+  "note": "Reviewed bilingual name overrides. OSM name:en wins by default; these 20 entries are the curated spellings the roadmap pins, and the way-level entry repairs one Latin-only name. Apply order: curated > way override > OSM name:en > name:zh-Latn-pinyin.",
+  "entries": [
+    {
+      "zh": "民族路",
+      "en": "Minzu Rd",
+      "owner": "V",
+      "reason": "reviewed romanisation: the roadmap's curated index is the spelling the map must show",
+      "evidence": "map_sources/chongqing/old_city/streets.geojson (north-south spine, 临江门 → 解放碑)",
+      "date": "2026-12-21"
+    },
+    {
+      "zh": "民权路",
+      "en": "Minquan Rd",
+      "owner": "V",
+      "reason": "reviewed romanisation: the roadmap's curated index is the spelling the map must show",
+      "evidence": "map_sources/chongqing/old_city/streets.geojson (解放碑 → 较场口; the old 都邮街 axis)",
+      "date": "2026-12-21"
+    },
+    {
+      "zh": "邹容路",
+      "en": "Zourong Rd",
+      "owner": "V",
+      "reason": "reviewed romanisation: the roadmap's curated index is the spelling the map must show",
+      "evidence": "map_sources/chongqing/old_city/streets.geojson (解放碑 → 临江门, east of the monument)",
+      "date": "2026-12-21"
+    },
+    {
+      "zh": "中华路",
+      "en": "Zhonghua Rd",
+      "owner": "V",
+      "reason": "reviewed romanisation: the roadmap's curated index is the spelling the map must show",
+      "evidence": "map_sources/chongqing/old_city/streets.geojson (parallel spine west of 民族路)",
+      "date": "2026-12-21"
+    },
+    {
+      "zh": "新华路",
+      "en": "Xinhua Rd",
+      "owner": "V",
+      "reason": "reviewed romanisation: the roadmap's curated index is the spelling the map must show",
+      "evidence": "map_sources/chongqing/old_city/streets.geojson (小什字 → 打铜街, the east approach)",
+      "date": "2026-12-21"
+    },
+    {
+      "zh": "陕西路",
+      "en": "Shaanxi Rd",
+      "owner": "V",
+      "reason": "reviewed romanisation: the roadmap's curated index is the spelling the map must show",
+      "evidence": "map_sources/chongqing/old_city/streets.geojson (朝天门 → 小什字; the old 陕西街)",
+      "date": "2026-12-21"
+    },
+    {
+      "zh": "打铜街",
+      "en": "Datong St",
+      "owner": "V",
+      "reason": "reviewed romanisation: the roadmap's curated index is the spelling the map must show",
+      "evidence": "map_sources/chongqing/old_city/streets.geojson (小什字 → 太平门)",
+      "date": "2026-12-21"
+    },
+    {
+      "zh": "棉花街",
+      "en": "Mianhua St",
+      "owner": "V",
+      "reason": "reviewed romanisation: the roadmap's curated index is the spelling the map must show",
+      "evidence": "map_sources/chongqing/old_city/streets.geojson (千厮门 → 小什字)",
+      "date": "2026-12-21"
+    },
+    {
+      "zh": "临江路",
+      "en": "Linjiang Rd",
+      "owner": "V",
+      "reason": "reviewed romanisation: the roadmap's curated index is the spelling the map must show",
+      "evidence": "map_sources/chongqing/old_city/streets.geojson (临江门 gate → 民生路)",
+      "date": "2026-12-21"
+    },
+    {
+      "zh": "沧白路",
+      "en": "Cangbai Rd",
+      "owner": "V",
+      "reason": "reviewed romanisation: the roadmap's curated index is the spelling the map must show",
+      "evidence": "map_sources/chongqing/old_city/streets.geojson (along the Jialing below 洪崖门)",
+      "date": "2026-12-21"
+    },
+    {
+      "zh": "民生路",
+      "en": "Minsheng Rd",
+      "owner": "V",
+      "reason": "reviewed romanisation: the roadmap's curated index is the spelling the map must show",
+      "evidence": "map_sources/chongqing/old_city/streets.geojson (临江门 → 较场口)",
+      "date": "2026-12-21"
+    },
+    {
+      "zh": "八一路",
+      "en": "Bayi Rd",
+      "owner": "V",
+      "reason": "reviewed romanisation: the roadmap's curated index is the spelling the map must show",
+      "evidence": "map_sources/chongqing/old_city/streets.geojson (解放碑 → 较场口)",
+      "date": "2026-12-21"
+    },
+    {
+      "zh": "解放东路",
+      "en": "Jiefang East Rd",
+      "owner": "V",
+      "reason": "reviewed romanisation: the roadmap's curated index is the spelling the map must show",
+      "evidence": "map_sources/chongqing/old_city/streets.geojson (小什字 → 望龙门)",
+      "date": "2026-12-21"
+    },
+    {
+      "zh": "解放西路",
+      "en": "Jiefang West Rd",
+      "owner": "V",
+      "reason": "reviewed romanisation: the roadmap's curated index is the spelling the map must show",
+      "evidence": "map_sources/chongqing/old_city/streets.geojson (南纪门 → 较场口)",
+      "date": "2026-12-21"
+    },
+    {
+      "zh": "凯旋路",
+      "en": "Kaixuan Rd",
+      "owner": "V",
+      "reason": "reviewed romanisation: the roadmap's curated index is the spelling the map must show",
+      "evidence": "map_sources/chongqing/old_city/streets.geojson (较场口 → 南纪门)",
+      "date": "2026-12-21"
+    },
+    {
+      "zh": "中山一路",
+      "en": "Zhongshan 1st Rd",
+      "owner": "V",
+      "reason": "reviewed romanisation: the roadmap's curated index is the spelling the map must show",
+      "evidence": "map_sources/chongqing/old_city/streets.geojson (通远门 → 七星岗)",
+      "date": "2026-12-21"
+    },
+    {
+      "zh": "金汤街",
+      "en": "Jintang St",
+      "owner": "V",
+      "reason": "reviewed romanisation: the roadmap's curated index is the spelling the map must show",
+      "evidence": "map_sources/chongqing/old_city/streets.geojson (通远门 → 金汤门, the west wall street)",
+      "date": "2026-12-21"
+    },
+    {
+      "zh": "白象街",
+      "en": "Baixiang St",
+      "owner": "V",
+      "reason": "reviewed romanisation: the roadmap's curated index is the spelling the map must show",
+      "evidence": "map_sources/chongqing/old_city/streets.geojson (太平门 → 望龙门, the old warehouse street)",
+      "date": "2026-12-21"
+    },
+    {
+      "zh": "和平路",
+      "en": "Heping Rd",
+      "owner": "V",
+      "reason": "reviewed romanisation: the roadmap's curated index is the spelling the map must show",
+      "evidence": "map_sources/chongqing/old_city/streets.geojson (通远门 → 较场口)",
+      "date": "2026-12-21"
+    },
+    {
+      "zh": "大同路",
+      "en": "Datong Rd",
+      "owner": "V",
+      "reason": "reviewed romanisation: the roadmap's curated index is the spelling the map must show",
+      "evidence": "map_sources/chongqing/old_city/streets.geojson (解放碑 → 民生路)",
+      "date": "2026-12-21"
+    },
+    {
+      "way_id": 533423652,
+      "zh": "东水门大桥",
+      "en": "Dongshuimen Bridge",
+      "owner": "V",
+      "reason": "OSM way 533423652 carries only name:en; the local spelling comes from the same bridge's OSM way 1499776090",
+      "evidence": "map_sources/chongqing/data/chongqing_osm_raw.json way 1499776090 (name=东水门大桥)",
+      "date": "2026-12-21"
+    }
+  ]
+}

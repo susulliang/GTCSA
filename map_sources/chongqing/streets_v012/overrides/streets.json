@@ -1,0 +1,87 @@
+{
+  "doc": "cq_streets_overrides_streets",
+  "schema": 1,
+  "note": "Reviewed carriageway widths above the class default. The snapshot carries no width tag at all, so these eight measured arterials are the only way a 30 m street stays 30 m.",
+  "matches": [
+    {
+      "name_zh": "民族路",
+      "set": {
+        "width_m": 30.0
+      },
+      "owner": "V",
+      "reason": "verified carriageway: two 30 m arterials frame the monument",
+      "evidence": "crates/GTCSA/src/city_chunks/geography_cq.rs CQ_STREETS (survey brief)",
+      "date": "2026-12-21"
+    },
+    {
+      "name_zh": "邹容路",
+      "set": {
+        "width_m": 30.0
+      },
+      "owner": "V",
+      "reason": "verified carriageway: framing arterial",
+      "evidence": "crates/GTCSA/src/city_chunks/geography_cq.rs CQ_STREETS (survey brief)",
+      "date": "2026-12-21"
+    },
+    {
+      "name_zh": "民权路",
+      "set": {
+        "width_m": 22.0
+      },
+      "owner": "V",
+      "reason": "verified carriageway: 22 m pair",
+      "evidence": "crates/GTCSA/src/city_chunks/geography_cq.rs CQ_STREETS (survey brief)",
+      "date": "2026-12-21"
+    },
+    {
+      "name_zh": "八一路",
+      "set": {
+        "width_m": 22.0
+      },
+      "owner": "V",
+      "reason": "verified carriageway: 22 m pair",
+      "evidence": "crates/GTCSA/src/city_chunks/geography_cq.rs CQ_STREETS (survey brief)",
+      "date": "2026-12-21"
+    },
+    {
+      "name_zh": "民生路",
+      "set": {
+        "width_m": 16.0
+      },
+      "owner": "V",
+      "reason": "verified carriageway: 16 m",
+      "evidence": "crates/GTCSA/src/city_chunks/geography_cq.rs CQ_STREETS (survey brief)",
+      "date": "2026-12-21"
+    },
+    {
+      "name_zh": "五一路",
+      "set": {
+        "width_m": 24.0
+      },
+      "owner": "V",
+      "reason": "verified carriageway: 24 m",
+      "evidence": "crates/GTCSA/src/city_chunks/geography_cq.rs CQ_STREETS (survey brief)",
+      "date": "2026-12-21"
+    },
+    {
+      "name_zh": "中华路",
+      "set": {
+        "width_m": 24.0
+      },
+      "owner": "V",
+      "reason": "verified carriageway: 24 m",
+      "evidence": "crates/GTCSA/src/city_chunks/geography_cq.rs CQ_STREETS (survey brief)",
+      "date": "2026-12-21"
+    },
+    {
+      "name_zh": "五四路",
+      "set": {
+        "width_m": 18.0
+      },
+      "owner": "V",
+      "reason": "verified carriageway: 18 m",
+      "evidence": "crates/GTCSA/src/city_chunks/geography_cq.rs CQ_STREETS (survey brief)",
+      "date": "2026-12-21"
+    }
+  ]
+}

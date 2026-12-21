@@ -26,6 +26,15 @@ regenerate them instead.
 * it is a surface model (rooftops and canopy included); the slice uses it for
   ground slope and the `support_level_m` field, never as a walkable surface
 
+## Street document (`streets_v012.json`)
+
+`assets/maps/chongqing_cbd/streets_v012.json` is baked by
+`tools/cq_streets/` from `map_sources/chongqing/old_city/raw/osm_street_network.json`
+(© OpenStreetMap contributors, ODbL 1.0). It is a Derivative Database and stays
+ODbL; the attribution line above must ship with any map or HUD that draws it.
+Rebuild, provenance and licences: `map_sources/chongqing/streets_v012/manifest.json`.
+
+
 ## Datum
 
 The slice publishes **river surface = 0 m**. Real elevations are shifted by
