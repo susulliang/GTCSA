@@ -420,7 +420,7 @@ struct GameApp {
     minimap_data: engine_render::MinimapData,
     /// Coarse document for the `Fixed` full-map view.
     minimap_overview: engine_render::MinimapData,
-    /// Full-map overlay toggled with [M].
+    /// Centered city map overlay toggled with [M].
     minimap_full: bool,
     /// Local customisation: outfit / headwear / back gear.
     player_appearance: CharacterAppearance,
@@ -769,7 +769,7 @@ impl GameApp {
                 "--mode" if ai + 1 < args.len() => {
                     match GameMode::from_id(&args[ai + 1]) {
                         Some(GameMode::FreeForAll) => eprintln!(
-                            "--mode ffa is a lobby mode; press [M] and join an SFU room instead"
+                            "--mode ffa is a lobby mode; press [Z] and join an SFU room instead"
                         ),
                         Some(parsed) => mode = parsed,
                         None => eprintln!(
@@ -1653,7 +1653,7 @@ impl GameApp {
                 // waves) is visible; the banner asks for a room instead.
                 self.match_state.phase = RoundPhase::Live;
                 self.match_state.status_banner = format!(
-                    "{} - MULTIPLAYER ROOM REQUIRED [M]",
+                    "{} - MULTIPLAYER ROOM REQUIRED [Z]",
                     self.mode().display_name()
                 );
             }
@@ -2896,6 +2896,10 @@ impl GameApp {
         // The facade batches register against the physics world below; take them
         // out before the map is stored so `city` stays a plain draw bundle here.
         let demolition_batches = city.demolition_batches.clone();
+        // The compiled street document owns the walking surface too: one
+        // trimesh beside the terrain collider, so a new asphalt deck never sits
+        // on the old height field alone. `None` keeps the legacy surface.
+        let road_support = city.road_support.clone();
         self.city_map = Some(city);
 
         // Expansion collision (G2): the C2 chunks are visual-only, so without
@@ -2945,6 +2949,35 @@ impl GameApp {
                 "[city] cq terrain trimesh collider installed={}",
                 collider.is_some()
             );
+
+            // v0.2.12: the compiled document's asphalt, gutters, pavements and
+            // junction caps are the surface the player and tyres stand on. It is
+            // installed only when that bundle owns the roads, so a legacy street
+            // mesh never gets a second collider from the new document.
+            if let Some(support) = &road_support {
+                let vertices = support
+                    .vertices
+                    .iter()
+                    .map(|point| Vec3::from_array(*point))
+                    .collect::<Vec<_>>();
+                let installed = self
+                    .physics
+                    .add_static_trimesh(
+                        vertices,
+                        support.triangles.clone(),
+                        engine_physics::ColliderTag {
+                            kind: engine_physics::ColliderKind::StaticWorld,
+                            id: 0,
+                            material: engine_core::MaterialKind::Concrete,
+                        },
+                    )
+                    .is_some();
+                println!(
+                    "[city] cq road support trimesh installed={} tris={}",
+                    installed,
+                    support.triangles_len()
+                );
+            }
 
             // v0.2.9: the 141 extension cells need their own ground under the
             // player; the slice trimesh above only covers the old 768 x 896 m
@@ -5567,16 +5600,80 @@ impl GameApp {
         });
     }
 
+    /// One focus value for the event and polled M/Z paths.
+    ///
+    /// A modal that is not the map or the lobby (pause, journal, buy menu,
+    /// editor, main menu) defers the press, so `M`/`Z` can never fire behind an
+    /// overlay.
+    fn map_focus(&self) -> hud_view::MapFocus {
+        if self.minimap_full {
+            hud_view::MapFocus::Map
+        } else if self.lobby_open {
+            if self.lobby_focus_code {
+                hud_view::MapFocus::LobbyText
+            } else {
+                hud_view::MapFocus::Lobby
+            }
+        } else if self.menu.is_open() {
+            hud_view::MapFocus::Menu
+        } else if self.pause_open {
+            hud_view::MapFocus::Pause
+        } else if self.gta_journal_open {
+            hud_view::MapFocus::Journal
+        } else if self.match_state.buy_menu_open {
+            hud_view::MapFocus::BuyMenu
+        } else if self.editor_is_active() {
+            hud_view::MapFocus::Editor
+        } else {
+            hud_view::MapFocus::Play
+        }
+    }
+
+    /// Applies one reducer action. The event and polled paths share it, so a
+    /// physical press produces at most one transition.
+    fn apply_map_action(&mut self, action: hud_view::MapAction) {
+        match action {
+            hud_view::MapAction::OpenMap => {
+                self.minimap_full = true;
+                self.lobby_open = false;
+                self.match_state.buy_menu_open = false;
+                self.gta_journal_open = false;
+                self.pause_open = false;
+            }
+            hud_view::MapAction::CloseMap => self.minimap_full = false,
+            hud_view::MapAction::OpenLobby => {
+                self.lobby_open = true;
+                self.minimap_full = false;
+                self.match_state.buy_menu_open = false;
+                self.toggle_cursor_lock(false);
+            }
+            hud_view::MapAction::CloseLobby => {
+                self.lobby_open = false;
+                self.toggle_cursor_lock(true);
+            }
+            hud_view::MapAction::Defer => {}
+        }
+    }
+
     fn handle_hotkeys(&mut self) {
         if self.menu.is_open() {
             return;
         }
-        if self.input.was_key_pressed(KeyCode::KeyM) && self.mode() != GameMode::Hunt {
-            self.lobby_open = !self.lobby_open;
-            if self.lobby_open {
-                self.match_state.buy_menu_open = false;
-            }
-            self.toggle_cursor_lock(!self.lobby_open);
+        // v0.2.12: [M] opens the centered city map, [Z] the multiplayer lobby.
+        // The event path and this polled path call the same reducer, so one
+        // physical press produces at most one transition.
+        let map_focus = self.map_focus();
+        let map_action = hud_view::poll_map_hotkeys(
+            &self.input,
+            map_focus,
+            self.mode() != GameMode::Hunt,
+        );
+        if map_action != hud_view::MapAction::Defer {
+            self.apply_map_action(map_action);
+            return;
+        }
+        if self.minimap_full {
+            return;
         }
         if self.lobby_open {
             // Lobby outfit editing (the row under the character cards prints the
@@ -5591,11 +5688,6 @@ impl GameApp {
                 self.cycle_player_back_gear();
             }
             return;
-        }
-        // v0.2.3 [Z] swaps the minimap between the follow radar and the full
-        // fixed downtown map.
-        if self.input.was_key_pressed(KeyCode::KeyZ) {
-            self.minimap_full = !self.minimap_full;
         }
         // Esc opens the pause overlay; it is the only in-game modal besides the
         // lobby and it owns the quality row. F4 is left to the lobby below.
@@ -6241,7 +6333,14 @@ impl GameApp {
             self.match_state.phase = RoundPhase::Live;
             self.match_state.status_banner = String::from("GTA ROOM - OPEN CITY SANDBOX ONLINE");
         }
-        // Pause game simulation while Multiplayer Lobby [M] menu is open
+        // The centered city map is a modal layer: freeze the simulation while
+        // it is open, the same way the lobby and pause menus do.
+        if self.minimap_full {
+            self.input.mouse_delta = (0.0, 0.0);
+            self.queued_fire_click = false;
+            return;
+        }
+        // Pause game simulation while Multiplayer Lobby [Z] menu is open
         if self.lobby_open {
             self.input.mouse_delta = (0.0, 0.0);
             self.queued_fire_click = false;
@@ -8047,6 +8146,10 @@ impl GameApp {
                 Some(&self.player_appearance),
             );
         } else {
+            // Host hook (v0.2.12 §8.1): deck height let the current-street
+            // tracker separate a stacked crossing.
+            self.minimap_renderer
+                .set_player_height(Some(self.player.controller.pos.y));
             let minimap_hud = hud_view::MinimapHud {
                 renderer: &mut self.minimap_renderer,
                 data: if self.minimap_full {
@@ -9036,13 +9139,25 @@ impl ApplicationHandler for GameApp {
                         }
                         return;
                     }
+                    // Modal map/lobby layers consume their own close keys here,
+                    // through the same reducer as the polled path. A text field
+                    // (LobbyText) defers printable keys, so `m` reaches the name.
+                    if event.state == ElementState::Pressed {
+                        let action = hud_view::event_map_action(
+                            self.map_focus(),
+                            code,
+                            event.state,
+                            event.repeat,
+                            false,
+                            self.mode() != GameMode::Hunt,
+                        );
+                        if action != hud_view::MapAction::Defer {
+                            self.apply_map_action(action);
+                            return;
+                        }
+                    }
                     if self.lobby_open && event.state == ElementState::Pressed {
                         match code {
-                            KeyCode::KeyM | KeyCode::Escape => {
-                                self.lobby_open = false;
-                                self.toggle_cursor_lock(true);
-                                return;
-                            }
                             KeyCode::Tab => {
                                 self.lobby_focus_code = !self.lobby_focus_code;
                                 return;

@@ -123,7 +123,7 @@ class ValidateAssetsTests(unittest.TestCase):
         self.assertEqual(kinds.count("base_rig"), 9)
         self.assertEqual(kinds.count("fixer"), 4)
         self.assertEqual(kinds.count("attachment"), 8)
-        self.assertEqual(len(payload["files"]), 27)
+        self.assertEqual(len(payload["files"]), 28)
 
     def test_renamed_glb_exits_1_and_names_the_file(self) -> None:
         victim = ROOT / "assets" / "characters" / "swat_rigged.glb"

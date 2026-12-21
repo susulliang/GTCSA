@@ -727,6 +727,7 @@
       "bones": 17,
       "materials": 1,
       "textures": {
+        "albedo": "assets/characters/ronan_rigged.glb",
         "embedded": true,
         "count": 3
       },

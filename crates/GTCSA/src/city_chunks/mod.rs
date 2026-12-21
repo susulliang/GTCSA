@@ -18,6 +18,9 @@
 
 pub mod archetypes;
 pub mod cbd_demolition;
+pub mod cq_facade_variants;
+pub mod cq_road_details;
+pub mod cq_roads;
 pub mod cq_shopfronts;
 pub mod cq_street_contract;
 pub mod district_plan;
@@ -56,6 +59,148 @@ use geography::CITY_CHUNK_SIZE_M;
 /// `tools/build_hk_chunks.py`).
 const BUILDING_LOTS_DOCUMENT: &str =
     include_str!("../../../../assets/maps/hk_downtown/building_lots.json");
+
+/// Compiled v0.2.12 street document (owner V), packaged beside the slice.
+pub const CQ_STREETS_V012_PATH: &str = "assets/maps/chongqing_cbd/streets_v012.json";
+
+/// Development selector: `GTCSA_STREETS=legacy` keeps the per-span
+/// `geography_cq::street_mesh` surface instead of the compiled document.
+pub fn cq_streets_use_legacy() -> bool {
+    matches!(std::env::var("GTCSA_STREETS"), Ok(value) if value.eq_ignore_ascii_case("legacy"))
+}
+
+/// Rebase one document from metres above sea level to the engine slice frame.
+///
+/// V bakes `y` as ASL (river datum 168 m); the slice frame has the river surface
+/// at zero. Every vertical field is moved once, before any consumer reads it, so
+/// the mesh, support, paint and shop thresholds share one grade.
+fn rebase_cq_street_document(document: &mut cq_street_contract::StreetDocument) {
+    let datum = geography_cq::CQ_RIVER_DATUM_M;
+    for section in &mut document.sections {
+        for point in &mut section.xyz_m {
+            point[1] -= datum;
+        }
+    }
+    for frontage in &mut document.frontages {
+        frontage.door_y_m -= datum;
+    }
+    for envelope in &mut document.envelopes {
+        envelope.y_min_m -= datum;
+        envelope.y_max_m -= datum;
+    }
+}
+
+/// The compiled document carries no shop frontages yet (V leaves them to S).
+///
+/// The gold route needs a real frontage to open, so the host authors a small,
+/// deterministic set on three named walkable sections. The shop names are
+/// fictional (matching the S kit's tenants) and every interval is expressed in
+/// the section's local station space, which is what `Frontage` means.
+fn append_authored_cq_frontages(document: &mut cq_street_contract::StreetDocument) {
+    use cq_street_contract::{Frontage, NameEntry, NameKind, Side};
+    if !document.frontages.is_empty() {
+        return;
+    }
+    let tenants = [
+        ("n:shop:steps-noodles", "石阶小面", "Shijie Noodles"),
+        ("n:shop:tikan-convenience", "梯坎便利", "Tikan Convenience"),
+        ("n:shop:wudu-pharmacy", "雾都药房", "Wudu Pharmacy"),
+        ("n:shop:yudu", "渝都书局", "Yudu Books"),
+    ];
+    for (id, zh, en) in tenants {
+        if document.name(id).is_none() {
+            document.names.push(NameEntry {
+                id: id.to_string(),
+                zh: zh.to_string(),
+                en: Some(en.to_string()),
+                source: "authored".to_string(),
+                kind: NameKind::Shop,
+            });
+        }
+    }
+    // (section, side, local s0, local s1, tenant index)
+    let intervals = [
+        ("s:w589450449:0", Side::Left, 6.0, 30.0, 0_usize),
+        ("s:w589450449:0", Side::Right, 12.0, 38.0, 1),
+        ("s:w59146720:1", Side::Left, 10.0, 54.0, 2),
+        ("s:w59146720:1", Side::Right, 18.0, 58.0, 3),
+        ("s:w176968727:3", Side::Right, 16.0, 76.0, 0),
+    ];
+    for (section_id, side, s0, s1, tenant) in intervals {
+        let Some(section) = document.section(section_id) else {
+            continue;
+        };
+        if s1 > section.length_m() {
+            continue;
+        }
+        let Ok(sample) = section.sample(section.station0_m + (s0 + s1) * 0.5) else {
+            continue;
+        };
+        document.frontages.push(Frontage {
+            lot_id: format!("lot:cq:v0212-{section_id}-{}", side_label(side)),
+            section_id: section_id.to_string(),
+            side,
+            s0_m: s0,
+            s1_m: s1,
+            door_y_m: sample.xyz[1] + 0.02,
+            clear_zone_m: 1.8,
+            sign_name_id: Some(tenants[tenant].0.to_string()),
+        });
+    }
+}
+
+fn side_label(side: cq_street_contract::Side) -> &'static str {
+    match side {
+        cq_street_contract::Side::Left => "left",
+        cq_street_contract::Side::Right => "right",
+    }
+}
+
+/// Loads, validates and rebases the compiled street document once.
+///
+/// A missing or invalid packaged document returns `None` and the caller keeps
+/// the legacy surface, so a packaging error degrades instead of panicking. The
+/// test-only fixture is never substituted for the shipped document.
+pub fn cq_street_document() -> Option<&'static cq_street_contract::StreetDocument> {
+    static DOCUMENT: OnceLock<Option<cq_street_contract::StreetDocument>> = OnceLock::new();
+    DOCUMENT
+        .get_or_init(|| {
+            let path = crate::runtime_paths::asset_path(CQ_STREETS_V012_PATH);
+            let text = match std::fs::read_to_string(&path) {
+                Ok(text) => text,
+                Err(error) => {
+                    eprintln!(
+                        "[cq-streets] cannot read {}: {error}; legacy surface stays",
+                        path.display()
+                    );
+                    return None;
+                }
+            };
+            let mut document = match cq_street_contract::StreetDocument::parse_validated(&text) {
+                Ok(document) => document,
+                Err(error) => {
+                    eprintln!(
+                        "[cq-streets] {CQ_STREETS_V012_PATH} rejected: {error}; legacy surface stays"
+                    );
+                    return None;
+                }
+            };
+            rebase_cq_street_document(&mut document);
+            append_authored_cq_frontages(&mut document);
+            println!(
+                "[cq-streets] document {} sections={} junctions={} names={} frontages={} envelopes={}",
+                document.source_manifest,
+                document.sections.len(),
+                document.junctions.len(),
+                document.names.len(),
+                document.frontages.len(),
+                document.envelopes.len()
+            );
+            Some(document)
+        })
+        .as_ref()
+}
+
 
 /// Runtime facade texture root (the moved CC0 packs).
 pub const FACADE_TEXTURE_ROOT: &str = "assets/textures/hk_facades";
@@ -909,6 +1054,9 @@ pub struct HkCityMap {
     pub ground_mesh_id: usize,
     /// Road, curb, footpath and bridge ribbon meshes (`mesh_id`, `material_id`).
     pub street_draws: Vec<(usize, usize)>,
+    /// Collision support for the compiled street document, rebased into the
+    /// slice frame. `None` when the legacy surface or Hong Kong owns the roads.
+    pub road_support: Option<cq_roads::SupportMesh>,
     /// W3 pilot kit high batches (`mesh_id`, `material_id`), development only.
     pub kit_draws: Vec<(usize, usize)>,
     /// Second-city landmark/prop draws (monument, Apple Store, plaza detail).
@@ -1140,6 +1288,117 @@ pub fn surface_sources() -> Vec<SurfaceSource> {
         .collect()
 }
 
+/// Material ids the compiled street/road-detail/shop bundles bind to.
+#[derive(Clone, Copy, Debug)]
+struct CqRoadMaterials {
+    asphalt: usize,
+    patch: usize,
+    pavement: usize,
+    curb: usize,
+    paint_yellow: usize,
+    paint_white: usize,
+    shop_atlas: Option<usize>,
+}
+
+/// Registers the v0.2.12 road, paint and shop materials.
+///
+/// These are deliberately kept out of `facade_materials`: the eleven families,
+/// the legacy carriageway slot and the paving slot must keep their indices so
+/// `ground_material_index` still resolves the last slot and the walled-city
+/// street ribbons keep binding the legacy carriageway.
+fn register_cq_road_materials(
+    renderer: &mut Renderer,
+    facade_materials: &[usize],
+) -> CqRoadMaterials {
+    // The v0.2.12 road material names are new, but the authored aggregate packs
+    // already ship with the slice. Bind those instead of falling back to a flat
+    // colour: `asphalt_04` is the dry crown, `asphalt_repair` the patch.
+    let asphalt_dir = crate::runtime_paths::asset_path("assets/textures/asphalt_04");
+    let asphalt_material = PbrMaterial::from_dir_streaming(
+        &renderer.ctx.device,
+        &renderer.ctx.queue,
+        &renderer.mat_layout,
+        Some(&asphalt_dir),
+        Vec3::from_array(cq_roads::ASPHALT.fallback_rgb),
+        cq_roads::ASPHALT.roughness,
+        cq_roads::ASPHALT.metallic,
+        LOW_MIP_SIZE,
+    );
+    let asphalt = renderer.add_streaming_material(asphalt_material);
+    let patch_dir =
+        crate::runtime_paths::asset_path("assets/textures/hk_surfaces/asphalt_repair");
+    let patch_material = PbrMaterial::from_dir_streaming(
+        &renderer.ctx.device,
+        &renderer.ctx.queue,
+        &renderer.mat_layout,
+        Some(&patch_dir),
+        Vec3::new(0.105, 0.103, 0.100),
+        0.90,
+        0.0,
+        LOW_MIP_SIZE,
+    );
+    let patch = renderer.add_streaming_material(patch_material);
+    println!(
+        "[materials] cq road packs asphalt={} ({}) patch={} ({})",
+        asphalt_dir.display(),
+        cq_roads::ASPHALT.family,
+        patch_dir.display(),
+        cq_roads::ASPHALT.patch_family
+    );
+    let pavement = geography_cq::ground_material_index(facade_materials);
+    // Curb granite is the same procedural family as the plaza paving; the mesh
+    // already carries the 0.6 m kerb UV repeat, so one material serves both.
+    let curb = pavement;
+    let paint_yellow = renderer.add_material(PbrMaterial::from_dir_or_solid(
+        &renderer.ctx.device,
+        &renderer.ctx.queue,
+        &renderer.mat_layout,
+        None,
+        Vec3::new(0.86, 0.69, 0.09),
+        0.62,
+        0.0,
+    ));
+    let paint_white = renderer.add_material(PbrMaterial::from_dir_or_solid(
+        &renderer.ctx.device,
+        &renderer.ctx.queue,
+        &renderer.mat_layout,
+        None,
+        Vec3::new(0.84, 0.84, 0.80),
+        0.62,
+        0.0,
+    ));
+    let atlas_path = crate::runtime_paths::asset_path("assets/textures/cq_shops/atlas.png");
+    let shop_atlas = PbrMaterial::from_image_files(
+        &renderer.ctx.device,
+        &renderer.ctx.queue,
+        &renderer.mat_layout,
+        &atlas_path,
+        None,
+        0.55,
+        0.0,
+    )
+    .map(|material| renderer.add_material(material));
+    if shop_atlas.is_none() {
+        eprintln!(
+            "[materials-qa] cq shop atlas missing: {}",
+            atlas_path.display()
+        );
+    }
+    println!(
+        "[materials] cq v0212 road materials: asphalt={} patch={} pavement={} curb={} paint={}/{} shop_atlas={:?}",
+        asphalt, patch, pavement, curb, paint_yellow, paint_white, shop_atlas
+    );
+    CqRoadMaterials {
+        asphalt,
+        patch,
+        pavement,
+        curb,
+        paint_yellow,
+        paint_white,
+        shop_atlas,
+    }
+}
+
 /// The four C1 hero chunks are not uploaded: they remain authored geometry.
 pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
     let facade_materials = if geography_cq::active() {
@@ -1231,6 +1490,13 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
             .collect::<Vec<_>>()
     };
 
+    // v0.2.12 facade recipes and the compiled street document each own their
+    // material slots; neither shifts the eleven-family/paving table above.
+    let facade_variant_materials = geography_cq::active()
+        .then(|| cq_facade_variants::register_variant_materials(renderer));
+    let cq_materials = geography_cq::active()
+        .then(|| register_cq_road_materials(renderer, &facade_materials));
+
     let atlas_material = if geography_cq::active() {
         // The slice HLOD samples its per-facade UVs with one medium ribbon-window
         // family instead of the 4x4 Hong Kong atlas, whose cells are authored
@@ -1293,7 +1559,8 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
     let mut chunks = Vec::new();
     let mut demolition_batches: Vec<CbdBatchSpec> = Vec::new();
     let mut stats = HkCityStats::default();
-    for plan in city_chunk_plans() {
+    let plans = city_chunk_plans();
+    for plan in &plans {
         let mut high_batches = Vec::with_capacity(plan.mesh.high_batches.len());
         for batch in &plan.mesh.high_batches {
             let label = format!(
@@ -1427,6 +1694,70 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
     }
     stats.authored_chunks = building_lots().authored_chunks().count();
 
+    // v0.2.12 facade recipes: deterministic skins/collars/fins on top of the
+    // massing. The builder only reads the chunk plans, so the HLOD is untouched.
+    if let Some(table) = &facade_variant_materials {
+        let (variant_chunks, variant_report) = cq_facade_variants::build_variants(&plans, table);
+        println!("[city] {}", variant_report.summary());
+        for variant_chunk in variant_chunks {
+            let Some(chunk) = chunks
+                .iter_mut()
+                .find(|chunk| chunk.cx == variant_chunk.cx && chunk.cz == variant_chunk.cz)
+            else {
+                continue;
+            };
+            for batch in variant_chunk.batches {
+                let lod1 = simplify_cpu_mesh(&batch.mesh, LOD1_DIVISIONS);
+                let lod0 = renderer.add_mesh_with_lods(
+                    &batch.label,
+                    &batch.mesh,
+                    [None, Some(&lod1), Some(&empty_cpu)],
+                    None,
+                    true,
+                );
+                let mut group = *renderer
+                    .lod_group(lod0)
+                    .expect("add_mesh_with_lods registers the facade variant ladder");
+                group.lod2 = group.lod1;
+                group.lod2_is_hlod = false;
+                group.d1 = geography_cq::CQ_HIGH_DETAIL_DIST;
+                group.d2 = geography_cq::CQ_HIGH_DETAIL_DIST;
+                group.max_dist = geography_cq::CQ_HIGH_DETAIL_DIST;
+                renderer.set_lod_group(lod0, group);
+                chunk.high_batches.push(HkBatchDraw {
+                    material_id: batch.material_id,
+                    mesh_id: lod0,
+                    tint: batch.tint,
+                });
+                stats.high_batches += 1;
+                stats.high_tris += batch.mesh.indices.len() / 3;
+                if let Some(policy) = batch.policy {
+                    demolition_batches.push(CbdBatchSpec {
+                        label: policy.label,
+                        mesh_id: lod0,
+                        material_id: batch.material_id,
+                        tint: batch.tint,
+                        profile: policy.profile,
+                        verts: batch
+                            .mesh
+                            .verts
+                            .iter()
+                            .map(|v| BatchVert {
+                                pos: v.pos,
+                                normal: v.normal,
+                                uv: v.uv,
+                                tangent: v.tangent,
+                            })
+                            .collect(),
+                        indices: batch.mesh.indices.clone(),
+                        drawn_by_map: true,
+                    });
+                }
+            }
+        }
+    }
+
+
     // One paving plate over the expansion; the four hero chunks keep their
     // authored roads, so the plate stops at the hero envelope.
     let ground_mesh_id = if geography_cq::active() {
@@ -1508,28 +1839,204 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
     // from `geography_cq::street_mesh` so 民族 / 八一 / 五一 / 中华 / 五四 read as
     // streets; the HK plan is in HK coordinates and must never be drawn here.
     #[cfg_attr(not(test), allow(unused_mut))]
+    // v0.2.12: the compiled street document owns the concrete surface by default
+    // (mesh + collision support + names from one bundle). `GTCSA_STREETS=legacy`
+    // keeps the v0.2.7 per-span strip until the playable gate has passed.
+    let mut road_support: Option<cq_roads::SupportMesh> = None;
+    let mut catalog_draws: Vec<LandmarkDraw> = Vec::new();
     let mut street_draws = if geography_cq::active() {
-        let mesh = geography_cq::street_mesh();
-        stats.road_tris = mesh.indices.len() / 3;
-        if mesh.indices.is_empty() {
-            Vec::new()
-        } else {
-            let mesh_id = renderer.add_mesh(GpuMesh::from_cpu(
-                &renderer.ctx.device,
-                "cq_slice_streets",
-                &mesh,
-            ));
-            println!(
-                "[city] cq streets verts={} tris={} material={}",
-                mesh.verts.len(),
-                mesh.indices.len() / 3,
-                geography_cq::road_material_index(&facade_materials)
-            );
-            vec![(
-                mesh_id,
-                geography_cq::road_material_index(&facade_materials),
-            )]
+        let mut draws: Vec<(usize, usize)> = Vec::new();
+        let mut compiled = false;
+        if !cq_streets_use_legacy() {
+            if let Some(document) = cq_street_document() {
+                match cq_roads::build_network(document, &cq_roads::RoadTuning::default()) {
+                    Ok(network) => {
+                        compiled = true;
+                        let materials = cq_materials.expect("CQ materials are registered");
+                        let mut tris = 0usize;
+                        for draw in network.draws() {
+                            let material_id = match draw.material {
+                                cq_roads::RoadMaterial::Asphalt => materials.asphalt,
+                                cq_roads::RoadMaterial::AsphaltPatch => materials.patch,
+                                cq_roads::RoadMaterial::Pavement => materials.pavement,
+                                cq_roads::RoadMaterial::Curb => materials.curb,
+                            };
+                            tris += draw.mesh.indices.len() / 3;
+                            let mesh_id = renderer.add_mesh(GpuMesh::from_cpu(
+                                &renderer.ctx.device,
+                                draw.label,
+                                draw.mesh,
+                            ));
+                            draws.push((mesh_id, material_id));
+                        }
+                        stats.road_tris = tris;
+                        println!(
+                            "[city] cq_roads sections={} spans={} asphalt={} pavement={} caps={} support={} (exact={}) lanes={} exclusions={}",
+                            network.stats.sections,
+                            network.stats.spans,
+                            network.stats.asphalt_tris,
+                            network.stats.pavement_tris,
+                            network.stats.cap_tris,
+                            network.stats.support_tris,
+                            network.stats.support_exact,
+                            network.stats.lanes,
+                            network.stats.exclusions,
+                        );
+                        println!(
+                            "[city] cq_roads support deviation={:.4} m uncovered_probes={} max_step={:.3} m chord_error={:.3} m bevels={}",
+                            network.stats.support_deviation_m,
+                            network.stats.support_uncovered_probes,
+                            network.stats.max_step_m,
+                            network.stats.max_chord_error_m,
+                            network.stats.bevels,
+                        );
+                        if !network.exclusions.is_empty() {
+                            eprintln!(
+                                "[cq-streets] {} road movement(s) excluded by a reservation",
+                                network.exclusions.len()
+                            );
+                        }
+                        road_support = Some(network.support.clone());
+
+                        // Lane paint and signal plans from the same stations.
+                        let details = cq_road_details::compile_cq_road_details(
+                            document,
+                            &cq_road_details::RoadDetailConfig::default(),
+                        );
+                        for batch in &details.paint.batches {
+                            let material_id = match batch.colour {
+                                cq_road_details::PaintColour::Yellow => materials.paint_yellow,
+                                cq_road_details::PaintColour::White => materials.paint_white,
+                            };
+                            let mesh_id = renderer.add_mesh(GpuMesh::from_cpu(
+                                &renderer.ctx.device,
+                                "cq_road_paint",
+                                &batch.mesh,
+                            ));
+                            draws.push((mesh_id, material_id));
+                        }
+                        println!(
+                            "[city] cq paint strokes={} zebra={} arrows={} signals={} diagnostics={}",
+                            details.paint.stats.strokes,
+                            details.paint.stats.zebra_strokes,
+                            details.paint.stats.arrows,
+                            details.signals.plans.len(),
+                            details.diagnostics.len(),
+                        );
+                        for diagnostic in details.diagnostics.iter().take(8) {
+                            eprintln!("[cq-paint] {diagnostic}");
+                        }
+
+                        // Shopfront kit on the authored gold-route frontages.
+                        if let Some(shop_material) = materials.shop_atlas {
+                            let plan = cq_shopfronts::plan_shopfronts(
+                                document,
+                                &cq_shopfronts::ShopOptions::default(),
+                            );
+                            let mut bays = 0usize;
+                            let mut hard_panels = 0usize;
+                            let shop_tris = plan.total_tris();
+                            for batch in &plan.batches {
+                                let policy = batch.surface.policy();
+                                bays += 1;
+                                let mesh_id = renderer.add_mesh(GpuMesh::from_cpu(
+                                    &renderer.ctx.device,
+                                    "cq_shop_batch",
+                                    &batch.mesh,
+                                ));
+                                if policy.destruction.is_some() {
+                                    hard_panels += 1;
+                                    let center = batch
+                                        .mesh
+                                        .verts
+                                        .iter()
+                                        .fold(Vec3::ZERO, |acc, v| acc + Vec3::from(v.pos))
+                                        / batch.mesh.verts.len().max(1) as f32;
+                                    eprintln!(
+                                        "[cq-shop] hard panel center=({:.2},{:.2},{:.2})",
+                                        center.x, center.y, center.z
+                                    );
+                                    let demolition = cbd_demolition::for_shop_hard_panel();
+                                    demolition_batches.push(CbdBatchSpec {
+                                        label: demolition.label,
+                                        mesh_id,
+                                        material_id: shop_material,
+                                        tint: Vec3::ONE,
+                                        profile: demolition.profile,
+                                        verts: batch
+                                            .mesh
+                                            .verts
+                                            .iter()
+                                            .map(|v| BatchVert {
+                                                pos: v.pos,
+                                                normal: v.normal,
+                                                uv: v.uv,
+                                                tangent: v.tangent,
+                                            })
+                                            .collect(),
+                                        indices: batch.mesh.indices.clone(),
+                                        drawn_by_map: false,
+                                    });
+                                } else {
+                                    catalog_draws.push(LandmarkDraw {
+                                        mesh_id,
+                                        material_id: shop_material,
+                                        tint: Vec3::ONE,
+                                        cast_shadow: false,
+                                    });
+                                }
+                            }
+                            println!(
+                                "[city] cq shopfronts batches={} bays={} tris={} hard_panels={} signs={} clear_paths={} skips={}",
+                                bays,
+                                plan.bays.len(),
+                                shop_tris,
+                                hard_panels,
+                                plan.signs.len(),
+                                plan.clear_paths.len(),
+                                plan.skips.len(),
+                            );
+                            for skip in plan.skips.iter().take(8) {
+                                eprintln!(
+                                    "[cq-shop] skip {} {}: {} ({})",
+                                    skip.section_id,
+                                    skip.lot_id,
+                                    skip.reason.id(),
+                                    skip.detail
+                                );
+                            }
+                        }
+                    }
+                    Err(error) => {
+                        eprintln!(
+                            "[cq-streets] road network rejected: {error}; legacy surface stays"
+                        );
+                    }
+                }
+            }
         }
+        if !compiled {
+            let mesh = geography_cq::street_mesh();
+            stats.road_tris = mesh.indices.len() / 3;
+            if !mesh.indices.is_empty() {
+                let mesh_id = renderer.add_mesh(GpuMesh::from_cpu(
+                    &renderer.ctx.device,
+                    "cq_slice_streets",
+                    &mesh,
+                ));
+                println!(
+                    "[city] cq streets (legacy) verts={} tris={} material={}",
+                    mesh.verts.len(),
+                    mesh.indices.len() / 3,
+                    geography_cq::road_material_index(&facade_materials)
+                );
+                draws.push((
+                    mesh_id,
+                    geography_cq::road_material_index(&facade_materials),
+                ));
+            }
+        }
+        draws
     } else {
         let street_meshes = district_plan::compile().street.build_meshes();
         // v0.2.5: every minimap-only lane (including the Rumsey flyover) merges
@@ -1696,7 +2203,7 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
     } else {
         facade_materials[FacadeMaterial::SidewalkPavingBlocks.index() % facade_materials.len()]
     };
-    let landmark_draws = if geography_cq::active() {
+    let mut landmark_draws = if geography_cq::active() {
         let mut draws = Vec::new();
         // v0.2.12: one leaf mesh per tree means several props share the same
         // texture family and surface constants. Deduplicate so the plaza keeps
@@ -1823,6 +2330,9 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
     } else {
         Vec::new()
     };
+    // Static shop kit surfaces (glazing, boards, awnings) ride the landmark
+    // list; only the hard panels were registered as destructibles above.
+    landmark_draws.extend(catalog_draws);
     // v0.2.9 walled old city. The 141 extension cells are already inside
     // `city_chunk_plans()`; this block uploads the things that are not parcels:
     // the 6.5 km wall (near runs + their decimated HLOD), the 17 gatehouses,
@@ -2032,6 +2542,7 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
         empty_mesh,
         ground_mesh_id,
         street_draws,
+        road_support,
         kit_draws,
         kit_hlod,
         ground_material,
@@ -2376,6 +2887,7 @@ mod tests {
             ground_mesh_id: 5,
             city_far_ground_mesh: 6,
             street_draws: Vec::new(),
+            road_support: None,
             kit_draws: Vec::new(),
             landmark_draws: Vec::new(),
             walled_near: Vec::new(),
@@ -2825,6 +3337,53 @@ mod tests {
                 )
                 .is_none(),
             "a surface block past the horizon must be culled"
+        );
+    }
+
+    #[test]
+    fn v0212_compiled_streets_rebase_and_publish_exact_support() {
+        let document = cq_street_document().expect("packaged streets_v012.json");
+        assert_eq!(document.sections.len(), 894);
+        assert!(document.name("n:zourong-rd").is_some());
+        let zourong = document
+            .section("s:w589450449:0")
+            .expect("Zourong gold-route section");
+        assert!(
+            (zourong.xyz_m[0][1] - (267.72 - geography_cq::CQ_RIVER_DATUM_M)).abs() < 0.01,
+            "the document must be rebased from ASL to the slice frame exactly once"
+        );
+        let network = cq_roads::build_network(document, &cq_roads::RoadTuning::default())
+            .expect("the packaged document must build a road network");
+        assert_eq!(network.stats.support_uncovered_probes, 0);
+        assert!(
+            network.stats.support_deviation_m < 0.02,
+            "support deviates {:.4} m from the render surface",
+            network.stats.support_deviation_m
+        );
+        assert!(network.stats.max_step_m <= 4.0 + f32::EPSILON);
+        assert!(!network.support.triangles.is_empty());
+    }
+
+    #[test]
+    fn v0212_authored_frontages_are_walkable_and_plan_shop_bays() {
+        use cq_street_contract::Access;
+        let document = cq_street_document().expect("packaged streets_v012.json");
+        assert_eq!(document.frontages.len(), 5);
+        for frontage in &document.frontages {
+            let section = document
+                .section(&frontage.section_id)
+                .expect("authored frontage section exists");
+            assert!(section.access.contains(&Access::Walk));
+            assert!(frontage.s1_m <= section.length_m());
+        }
+        let plan = cq_shopfronts::plan_shopfronts(document, &cq_shopfronts::ShopOptions::default());
+        assert!(plan.bays.len() >= 20, "only {} shop bays", plan.bays.len());
+        assert!(!plan.batches.is_empty());
+        assert!(
+            plan.batches
+                .iter()
+                .any(|batch| batch.surface.policy().destruction.is_some()),
+            "the gold route needs at least one destructible shop surface"
         );
     }
 }

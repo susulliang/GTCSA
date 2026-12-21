@@ -216,6 +216,22 @@ pub fn for_gate_door() -> CbdDemolition {
     )
 }
 
+/// Policy for the shop kit's hard surfaces (v0.2.12).
+///
+/// Only the roller shutter, its housing and the kick plate declare destruction:
+/// galvanised steel dents and tears under a short burst, while glazing, tenant
+/// boards, awnings and interior cards stay registered dressing. This is the arm
+/// that keeps a shop surface from falling through to `concrete_default`.
+pub fn for_shop_hard_panel() -> CbdDemolition {
+    tuned(
+        "shop_hard_panel",
+        MaterialKind::Metal,
+        SurfaceDamageStyle::DentAndSpark,
+        0.52,
+        22.0,
+    )
+}
+
 /// Policy for a landmark prop draw, keyed by its texture family.
 ///
 /// The media walls are live-destructible dressing, and so are the surfaces the
@@ -399,6 +415,120 @@ mod tests {
                 "facade family {family} has no demolition policy"
             );
         }
+    }
+
+    #[test]
+    fn a_rifle_burst_opens_a_gold_route_shop_hard_panel() {
+        use crate::city_chunks::{cq_shopfronts, cq_street_document};
+        use engine_physics::{BatchVert, DestructibleBatch, HybridPhysicsWorld};
+        use glam::Vec3;
+
+        let document = cq_street_document().expect("packaged streets_v012.json");
+        let plan = cq_shopfronts::plan_shopfronts(document, &cq_shopfronts::ShopOptions::default());
+        let panel = plan
+            .batches
+            .iter()
+            .find(|batch| batch.surface.policy().destruction.is_some())
+            .expect("gold-route shop has no destructible hard panel");
+        let policy = for_shop_hard_panel();
+        let mut world = HybridPhysicsWorld::new(1.0 / 128.0);
+        let verts = panel
+            .mesh
+            .verts
+            .iter()
+            .map(|v| BatchVert {
+                pos: v.pos,
+                normal: v.normal,
+                uv: v.uv,
+                tangent: v.tangent,
+            })
+            .collect();
+        let mut batch = DestructibleBatch::new_with_profile(
+            &mut world,
+            0,
+            policy.profile,
+            0,
+            0,
+            Vec3::ONE,
+            0.0,
+            verts,
+            panel.mesh.indices.clone(),
+        );
+        batch.drawn_by_map = false;
+        world.step();
+        let (target, normal) = panel
+            .mesh
+            .verts
+            .iter()
+            .map(|v| (Vec3::from(v.pos), Vec3::from(v.normal)))
+            .find(|(_, n)| n.y.abs() < 0.3 && n.x.abs() + n.z.abs() > 0.5)
+            .expect("the shop hard panel has no vertical face");
+        for _ in 0..12 {
+            let result = batch.apply_impact(&world, target, normal, -normal, 0.065, 12.5, 2.6);
+            batch.rebuild_collider(&mut world);
+            world.step();
+            if result.breached || batch.has_hole {
+                return;
+            }
+        }
+        panic!("the shop hard panel never opened under a rifle burst");
+    }
+
+    #[test]
+    fn a_rifle_burst_still_opens_the_city_wall_and_gate_door() {
+        use engine_physics::{BatchVert, DestructibleBatch, HybridPhysicsWorld};
+        use glam::{Vec2, Vec3};
+
+        fn burst_opens(policy: CbdDemolition, hits: usize) -> bool {
+            let mut world = HybridPhysicsWorld::new(1.0 / 128.0);
+            let verts = [
+                (-3.0, 0.0, 0.0),
+                (3.0, 0.0, 0.0),
+                (3.0, 4.0, 0.0),
+                (-3.0, 4.0, 0.0),
+            ]
+            .into_iter()
+            .map(|(x, y, z)| BatchVert {
+                pos: [x, y, z],
+                normal: [0.0, 0.0, 1.0],
+                uv: Vec2::new(x * 0.1, y * 0.1).to_array(),
+                tangent: [1.0, 0.0, 0.0, 1.0],
+            })
+            .collect();
+            let mut batch = DestructibleBatch::new_with_profile(
+                &mut world,
+                0,
+                policy.profile,
+                0,
+                0,
+                Vec3::ONE,
+                0.0,
+                verts,
+                vec![0_u32, 1, 2, 0, 2, 3],
+            );
+            batch.drawn_by_map = false;
+            world.step();
+            let target = Vec3::new(0.0, 2.0, 0.0);
+            let normal = Vec3::Z;
+            for _ in 0..hits {
+                let result = batch.apply_impact(&world, target, normal, -normal, 0.065, 12.5, 2.6);
+                batch.rebuild_collider(&mut world);
+                world.step();
+                if result.breached || batch.has_hole {
+                    return true;
+                }
+            }
+            false
+        }
+
+        assert!(
+            burst_opens(for_city_wall(), 30),
+            "a magazine no longer opens the Ming-Qing wall"
+        );
+        assert!(
+            burst_opens(for_gate_door(), 4),
+            "a short burst no longer opens the gate door"
+        );
     }
 
     #[test]
@@ -1037,5 +1167,16 @@ mod tests {
             "a static proxy intercepted a shot before the dome mesh"
         );
         assert_eq!(hit.tag.id, batch.id);
+    }
+
+    #[test]
+    fn v0212_shop_hard_panel_never_falls_back_to_concrete_default() {
+        let policy = for_shop_hard_panel();
+        assert_ne!(policy.label, "concrete_default");
+        assert_eq!(policy.label, "shop_hard_panel");
+        assert_eq!(policy.profile.props.kind, MaterialKind::Metal);
+        assert!(policy.profile.props.destructible);
+        // A burst opens it; a single round does not.
+        assert!(policy.profile.breach_threshold > 12.5);
     }
 }
