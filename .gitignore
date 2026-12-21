@@ -54,3 +54,6 @@ captures/cq-facades/**/*.log
 captures/v0210/*.png
 # v0.2.12 W1/R road surface evidence (local only)
 captures/v0212-roads/
+
+# v0.2.12 playable-gate and smoke captures stay out of the release tree
+captures/v0212/
