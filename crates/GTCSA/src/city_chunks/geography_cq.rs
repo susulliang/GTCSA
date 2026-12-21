@@ -981,6 +981,209 @@ pub fn terrain_y(x: f32, z: f32) -> f32 {
     grade.edge_y + (base - grade.edge_y) * t
 }
 
+// ---------------------------------------------------------------------------
+// Reconciled street height
+// ---------------------------------------------------------------------------
+//
+// The minimap's own `metamap.json` road graph still carries the OSM node
+// elevations, which the plaza regrade moved by up to 19 m.  A street label
+// baked from those heights would read 19 m above the pavement at the square
+// and blank the name.  This lookup reads the same reconciled document the road
+// mesh reads, at the station a map point projects onto, so a label and the
+// ground under it cannot drift apart.
+
+/// One sampled station of the reconciled document, on any deck.
+struct StreetStationSample {
+    x: f32,
+    z: f32,
+    y: f32,
+    /// Section deck: `0` ground, positive bridge decks, negative tunnels.
+    layer: i32,
+    /// Station of this sample in its parent section (metres).
+    station: f32,
+    /// Next sample of the same section (`u32::MAX` at an end).
+    next: u32,
+}
+
+/// Station spacing of the street-height samples (m).
+const STREET_STATION_SAMPLE_M: f32 = 3.0;
+/// How far a map point may sit from a street centreline and still read its
+/// grade (m).  Metamap lanes are often two-point chords, so the midpoint of a
+/// bent street can sit well off the drawn centreline while still naming it.
+pub const STREET_STATION_REACH_M: f32 = 25.0;
+/// Reach for a section on another deck when the renamed lane has no deck of
+/// its own in the document (m).  A tunnel with no compiled tunnel deck reads
+/// the surface street directly above it; it must not read a different street
+/// that merely happens to pass 20 m away.
+pub const STREET_DECK_FALLBACK_M: f32 = 10.0;
+
+/// The reconciled document's grade at one map point.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct StreetGrade {
+    /// Centreline height (metres, river datum), after the plaza datum bend.
+    pub y_m: f32,
+    /// Station the query projects onto inside its section (m).
+    pub station_m: f32,
+    /// Lateral distance from the centreline (m).
+    pub distance_m: f32,
+    /// Section deck: `0` ground, positive bridge decks, negative tunnels.
+    pub layer: i32,
+}
+
+/// Every station of the reconciled document, on every deck.
+fn street_station_samples() -> &'static [StreetStationSample] {
+    static SAMPLES: OnceLock<Vec<StreetStationSample>> = OnceLock::new();
+    SAMPLES.get_or_init(|| {
+        let Some(document) = crate::city_chunks::cq_street_document() else {
+            return Vec::new();
+        };
+        let mut out: Vec<StreetStationSample> = Vec::new();
+        for section in &document.sections {
+            if section.xyz_m.len() < 2 {
+                continue;
+            }
+            if !section.access.iter().any(|access| {
+                matches!(
+                    access,
+                    crate::city_chunks::cq_street_contract::Access::Walk
+                        | crate::city_chunks::cq_street_contract::Access::Drive
+                )
+            }) {
+                continue;
+            }
+            // Authored shape points plus a regular fill, so the lookup follows
+            // a bend instead of the chord between two far-apart vertices.
+            let start = section.station0_m;
+            let length = section.length_m();
+            let mut stations = section.stations();
+            let steps = (length / STREET_STATION_SAMPLE_M).ceil().max(1.0) as usize;
+            for step in 0..=steps {
+                stations.push(start + length * step as f32 / steps as f32);
+            }
+            stations.sort_by(f32::total_cmp);
+            stations.dedup_by(|a, b| (*a - *b).abs() < 0.05);
+            let first = out.len() as u32;
+            for station in stations {
+                let Ok(sample) = section.sample(station) else {
+                    continue;
+                };
+                out.push(StreetStationSample {
+                    x: sample.xyz[0],
+                    z: sample.xyz[2],
+                    y: sample.xyz[1],
+                    layer: section.layer,
+                    station,
+                    next: u32::MAX,
+                });
+            }
+            let last = out.len() as u32;
+            for slot in first..last {
+                let index = slot as usize;
+                out[index].next = if slot + 1 < last { slot + 1 } else { u32::MAX };
+            }
+        }
+        println!(
+            "[city] cq street stations={} cell={ROAD_GRADE_CELL_M} m",
+            out.len()
+        );
+        out
+    })
+}
+
+/// Uniform hash of the street-height samples (cell -> sample indices).
+fn street_station_index() -> &'static Vec<Vec<u32>> {
+    static INDEX: OnceLock<Vec<Vec<u32>>> = OnceLock::new();
+    INDEX.get_or_init(|| {
+        let (nx, nz) = road_grade_cells();
+        let mut index = vec![Vec::new(); nx * nz];
+        for (slot, sample) in street_station_samples().iter().enumerate() {
+            let ix = ((sample.x / ROAD_GRADE_CELL_M).floor() as isize).clamp(0, nx as isize - 1);
+            let iz = ((sample.z / ROAD_GRADE_CELL_M).floor() as isize).clamp(0, nz as isize - 1);
+            index[iz as usize * nx + ix as usize].push(slot as u32);
+        }
+        index
+    })
+}
+
+/// Picks the driving layer a query names: `1` bridge, `-1` tunnel, `0` ground.
+fn deck_matches(section_layer: i32, deck: i8) -> bool {
+    match deck.signum() {
+        1 => section_layer > 0,
+        -1 => section_layer < 0,
+        _ => section_layer == 0,
+    }
+}
+
+/// The reconciled document's grade at `(x, z)`, or `None` outside every street.
+///
+/// `deck` selects the layer the caller names (`1` bridge, `-1` tunnel, `0`
+/// ground), so a label over a stacked crossing reads the deck it belongs to
+/// instead of whichever surface happens to be nearest.  A query with no section
+/// of its own layer in reach still answers with the nearest deck.
+pub fn street_grade_at(x: f32, z: f32, deck: i8) -> Option<StreetGrade> {
+    let samples = street_station_samples();
+    if samples.is_empty() {
+        return None;
+    }
+    let (nx, nz) = road_grade_cells();
+    let index = street_station_index();
+    let cx = (x / ROAD_GRADE_CELL_M).floor() as isize;
+    let cz = (z / ROAD_GRADE_CELL_M).floor() as isize;
+    let span = (STREET_STATION_REACH_M / ROAD_GRADE_CELL_M).ceil() as isize + 1;
+    let mut best: Option<(u8, f32, StreetGrade)> = None;
+    for dz in -span..=span {
+        let iz = cz + dz;
+        if iz < 0 || iz >= nz as isize {
+            continue;
+        }
+        for dx in -span..=span {
+            let ix = cx + dx;
+            if ix < 0 || ix >= nx as isize {
+                continue;
+            }
+            for slot in &index[iz as usize * nx + ix as usize] {
+                let a = &samples[*slot as usize];
+                if a.next == u32::MAX {
+                    continue;
+                }
+                let b = &samples[a.next as usize];
+                let (seg_x, seg_z) = (b.x - a.x, b.z - a.z);
+                let length_sq = seg_x * seg_x + seg_z * seg_z;
+                if length_sq < 1e-6 {
+                    continue;
+                }
+                let t = (((x - a.x) * seg_x + (z - a.z) * seg_z) / length_sq).clamp(0.0, 1.0);
+                let (px, pz) = (a.x + seg_x * t, a.z + seg_z * t);
+                let distance = ((x - px).powi(2) + (z - pz).powi(2)).sqrt();
+                if distance > STREET_STATION_REACH_M {
+                    continue;
+                }
+                let matches = deck_matches(a.layer, deck);
+                if !matches && distance > STREET_DECK_FALLBACK_M {
+                    continue;
+                }
+                let rank = if matches { 0u8 } else { 1 };
+                if best.as_ref().is_some_and(|(best_rank, best_distance, _)| {
+                    rank > *best_rank || (rank == *best_rank && distance >= *best_distance)
+                }) {
+                    continue;
+                }
+                best = Some((
+                    rank,
+                    distance,
+                    StreetGrade {
+                        y_m: a.y + (b.y - a.y) * t,
+                        station_m: a.station + (b.station - a.station) * t,
+                        distance_m: distance,
+                        layer: a.layer,
+                    },
+                ));
+            }
+        }
+    }
+    best.map(|(_, _, grade)| grade)
+}
+
 /// Footprint corners in world XZ (yaw applied).
 pub fn footprint_corners(row: &LotRow) -> [Vec2; 4] {
     let (sin, cos) = row.yaw_rad.sin_cos();

@@ -583,6 +583,75 @@ pub struct CompiledMinimapIndex {
     pub rejected_districts: Vec<String>,
 }
 
+/// Point half way along a polyline by arc length.
+///
+/// A named run carries one label height for the whole run, so it is read at the
+/// run's mid-station: that is the point a `NOW —` callout is most likely to be
+/// near when the name shows.
+fn polyline_midpoint(points: &[Vec2]) -> Vec2 {
+    let Some(&first) = points.first() else {
+        return Vec2::ZERO;
+    };
+    let Some(&last) = points.last() else {
+        return first;
+    };
+    let total: f32 = points.windows(2).map(|pair| pair[1].distance(pair[0])).sum();
+    if total <= f32::EPSILON {
+        return (first + last) * 0.5;
+    }
+    let mut walked = 0.0;
+    for pair in points.windows(2) {
+        let span = pair[1].distance(pair[0]);
+        if span > 0.0 && walked + span >= total * 0.5 {
+            let t = (total * 0.5 - walked) / span;
+            return pair[0].lerp(pair[1], t);
+        }
+        walked += span;
+    }
+    last
+}
+
+/// The plaza datum bend the document received, applied to a metamap height.
+///
+/// Only used for a named run the reconciled document cannot place; the same
+/// weight, target and outside-the-square cut cap the regrade used, so such a
+/// label still lands on the pavement rather than on the stale OSM node.
+fn plaza_bent_label_y(reference: Vec2, y: f32) -> f32 {
+    use crate::city_chunks::geography_cq;
+    let distance = geography_cq::plaza_outside_m(reference.x, reference.y);
+    let weight = geography_cq::plaza_datum_weight(distance);
+    let requested = (geography_cq::plaza_walk_y() - y) * weight;
+    let delta = if distance <= 0.0 {
+        requested
+    } else {
+        requested.clamp(-crate::city_chunks::PLAZA_DATUM_CUT_M, crate::city_chunks::PLAZA_DATUM_CUT_M)
+    };
+    y + delta
+}
+
+/// Height of one named minimap run.
+///
+/// With `reconciled_streets` the height is the reconciled street document's
+/// grade at the run's mid-station, on the deck the lane names, so a label near
+/// the square reads the bent pavement instead of the OSM node it replaced. The
+/// metamap mean stays the fallback for a run the document cannot place.
+fn lane_label_height(
+    points: &[Vec2],
+    metamap_y_m: f32,
+    level: i16,
+    reconciled_streets: bool,
+) -> f32 {
+    if !reconciled_streets {
+        return metamap_y_m;
+    }
+    let reference = polyline_midpoint(points);
+    let deck = level.clamp(-1, 1) as i8;
+    match crate::city_chunks::geography_cq::street_grade_at(reference.x, reference.y, deck) {
+        Some(grade) => grade.y_m,
+        None => plaza_bent_label_y(reference, metamap_y_m),
+    }
+}
+
 /// Builds the minimap document from W1's compiled district rows.
 ///
 /// District shading comes from `districts.chunks` (ids and `rect_xz`), roads
@@ -629,6 +698,12 @@ pub fn build_compiled_minimap(
     }
     let mut roads = Vec::with_capacity(map.lanes.len());
     let mut labels = Vec::new();
+    // The CQ lane graph still carries OSM node elevations, which the plaza
+    // regrade moved by up to 19 m. Named runs on that graph read their height
+    // from the reconciled street document instead, so the map and the world
+    // agree. The HK metamap is its own authority and is left untouched.
+    let reconciled_streets =
+        std::ptr::eq(map, crate::city_chunks::geography_cq::metamap());
     for lane in &map.lanes {
         if lane.lane_kind == LaneKindTag::Junction {
             continue;
@@ -661,24 +736,26 @@ pub fn build_compiled_minimap(
         // matches whichever run is closest.
         let name = lane.street_name.trim();
         if !name.is_empty() {
-            let y_m = lane
+            let level = if lane.bridge {
+                1
+            } else if lane.tunnel {
+                -1
+            } else {
+                0
+            };
+            let metamap_y_m = lane
                 .control_points
                 .iter()
                 .map(|point| point[1])
                 .sum::<f32>()
                 / lane.control_points.len().max(1) as f32;
+            let y_m = lane_label_height(&points, metamap_y_m, level, reconciled_streets);
             labels.push(MinimapLabel {
                 zh: name.to_string(),
                 en: verified_street_en(name),
                 points,
                 y_m,
-                level: if lane.bridge {
-                    1
-                } else if lane.tunnel {
-                    -1
-                } else {
-                    0
-                },
+                level,
                 width_m: lane.width_m.max(2.0),
                 priority: label_priority(lane.class),
                 walk_only: false,
@@ -1549,5 +1626,174 @@ mod tests {
             Some(minzu),
             "under the deck the street wins"
         );
+    }
+
+    /// Nearest reconciled section grade to one map point, brute force.
+    ///
+    /// Test-only and deliberately independent of the adapter's sampled index:
+    /// it projects onto every authored span of every section and reads the
+    /// height from [`Section::sample`], which is the same query the road mesh
+    /// uses.  A lane whose own deck is absent from the document may read a
+    /// surface street directly above/below it, with the same tighter reach the
+    /// adapter uses.
+    fn nearest_section_grade(
+        document: &crate::city_chunks::cq_street_contract::StreetDocument,
+        point: Vec2,
+        level: i16,
+    ) -> Option<(f32, f32, &str, f32)> {
+        use crate::city_chunks::cq_street_contract::Access;
+        use crate::city_chunks::geography_cq::{STREET_DECK_FALLBACK_M, STREET_STATION_REACH_M};
+        let mut best: Option<(u8, f32, f32, &str, f32)> = None;
+        for section in &document.sections {
+            if section.xyz_m.len() < 2 {
+                continue;
+            }
+            if !section
+                .access
+                .iter()
+                .any(|access| matches!(access, Access::Walk | Access::Drive))
+            {
+                continue;
+            }
+            // A stacked label reads its own deck first; another deck only when
+            // no section of its own is in reach (see the adapter).
+            let matches_deck = match level.signum() {
+                1 => section.layer > 0,
+                -1 => section.layer < 0,
+                _ => section.layer == 0,
+            };
+            let stations = section.stations();
+            for (index, pair) in section.xyz_m.windows(2).enumerate() {
+                let (seg_x, seg_z) = (pair[1][0] - pair[0][0], pair[1][2] - pair[0][2]);
+                let length_sq = seg_x * seg_x + seg_z * seg_z;
+                if length_sq < 1e-6 {
+                    continue;
+                }
+                let offset = (point.x - pair[0][0], point.y - pair[0][2]);
+                let t = ((offset.0 * seg_x + offset.1 * seg_z) / length_sq).clamp(0.0, 1.0);
+                let (px, pz) = (pair[0][0] + seg_x * t, pair[0][2] + seg_z * t);
+                let distance = ((point.x - px).powi(2) + (point.y - pz).powi(2)).sqrt();
+                if distance > STREET_STATION_REACH_M {
+                    continue;
+                }
+                if !matches_deck && distance > STREET_DECK_FALLBACK_M {
+                    continue;
+                }
+                let rank = if matches_deck { 0u8 } else { 1 };
+                if best.as_ref().is_some_and(|(best_rank, best_distance, ..)| {
+                    rank > *best_rank || (rank == *best_rank && distance >= *best_distance)
+                }) {
+                    continue;
+                }
+                let station = stations[index] + (stations[index + 1] - stations[index]) * t;
+                let Ok(sample) = section.sample(station) else {
+                    continue;
+                };
+                best = Some((rank, distance, sample.xyz[1], section.id.as_str(), station));
+            }
+        }
+        best.map(|(_, distance, y, id, station)| (y, distance, id, station))
+    }
+
+    #[test]
+    fn cq_minimap_labels_read_the_reconciled_street_grade() {
+        let map = crate::city_chunks::geography_cq::metamap();
+        let (data, _) = build_compiled_minimap(&DistrictSelector::all_enabled(), map, &[])
+            .expect("compiled minimap");
+        let document = crate::city_chunks::cq_street_document().expect("packaged streets");
+        assert!(
+            data.labels.len() > 100,
+            "the CQ slice names {} street runs",
+            data.labels.len()
+        );
+
+        let mut checked = 0;
+        let mut unmatched: Vec<&MinimapLabel> = Vec::new();
+        let mut worst = (0.0_f32, String::new());
+        for label in &data.labels {
+            let reference = polyline_midpoint(&label.points);
+            let Some((section_y, distance, section, station)) =
+                nearest_section_grade(document, reference, label.level)
+            else {
+                unmatched.push(label);
+                continue;
+            };
+            let error = (label.y_m - section_y).abs();
+            assert!(
+                error <= 1.0,
+                "{}: label y {:.2} m is {:.2} m off {section} at station {station:.1} m ({section_y:.2} m, {distance:.1} m away)",
+                label.zh,
+                label.y_m,
+                error
+            );
+            if error > worst.0 {
+                worst = (error, label.zh.clone());
+            }
+            checked += 1;
+        }
+        println!(
+            "[minimap] label grade checked={checked} worst_error={:.2} m at {}",
+            worst.0, worst.1
+        );
+
+        // The metamap names two alleys the compiled document never carries a
+        // section for: they keep the plaza-bent OSM height (the document
+        // fallback) and are named here instead of being counted as covered.
+        // Every other run must read a section.
+        let mut named_gap: Vec<&str> = unmatched.iter().map(|label| label.zh.as_str()).collect();
+        named_gap.sort_unstable();
+        named_gap.dedup();
+        assert_eq!(
+            named_gap,
+            vec!["书院巷", "铁板巷"],
+            "labels with no reconciled street section"
+        );
+        for label in &unmatched {
+            assert!(
+                !document
+                    .names
+                    .iter()
+                    .any(|name| name.zh == label.zh && name.kind == crate::city_chunks::cq_street_contract::NameKind::Street),
+                "{} is named in the document, so it must read a section",
+                label.zh
+            );
+            // Far from the square the bend has no weight, so the fallback is
+            // the metamap height itself; assert it did not pick up a stray bend.
+            let distance = crate::city_chunks::geography_cq::plaza_outside_m(
+                polyline_midpoint(&label.points).x,
+                polyline_midpoint(&label.points).y,
+            );
+            assert!(
+                distance > crate::city_chunks::geography_cq::PLAZA_RECONCILE_R_M,
+                "{} fallback sits {distance:.1} m from the square",
+                label.zh
+            );
+        }
+
+        // The square itself: every label whose mid-station is inside the plaza
+        // footprint reads the plaza walking height, not the stale OSM node. A
+        // run whose midpoint is past the rim may legitimately sit on a clamped
+        // residual (the 12 m cut cap), and that is what the check above proves.
+        let on_plaza: Vec<&MinimapLabel> = data
+            .labels
+            .iter()
+            .filter(|label| {
+                let reference = polyline_midpoint(&label.points);
+                crate::city_chunks::geography_cq::plaza_outside_m(reference.x, reference.y) <= 0.0
+            })
+            .collect();
+        assert!(
+            !on_plaza.is_empty(),
+            "no named run has its mid-station on the authored square"
+        );
+        let walk_y = crate::city_chunks::geography_cq::plaza_walk_y();
+        for label in on_plaza {
+            assert!(
+                (label.y_m - walk_y).abs() <= 1.0,
+                "{}: plaza label y {:.2} m vs walking height {walk_y:.2} m",
+                label.zh,
+                label.y_m
+            );
+        }
     }
 }
