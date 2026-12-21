@@ -40,8 +40,9 @@ use engine_render::mesh::{CpuMesh, Vertex};
 use glam::{Vec2, Vec3};
 
 use super::cq_street_contract::{
-    Access, ContractError, ContractErrorCode, EnvelopePurpose, Junction, Oneway, STAIR_RISE_M,
-    Section, SectionEnd, SectionSample, StreetDocument, WorldEnvelope,
+    Access, ContractError, ContractErrorCode, EnvelopePurpose, GradeClass, GradeSpan, Junction,
+    Oneway, STAIR_MIN_TREAD_M, STAIR_RISE_M, STATION_EPS_M, Section, SectionEnd, SectionSample,
+    StreetDocument, WorldEnvelope,
 };
 
 // ---------------------------------------------------------------------------
@@ -384,6 +385,15 @@ pub fn insert_chunk_crossings(section: &Section, plan: &mut StationPlan) {
             }
         }
     }
+    if extra.is_empty() {
+        return;
+    }
+    merge_plan_stations(plan, extra);
+}
+
+/// Merge extra `(station, authored segment)` pairs into a plan, keeping the
+/// station array strictly increasing and every span tied to its own segment.
+fn merge_plan_stations(plan: &mut StationPlan, extra: Vec<(f32, usize)>) {
     if extra.is_empty() {
         return;
     }
@@ -1011,10 +1021,20 @@ pub struct SectionSurfaces {
     pub plan: StationPlan,
     /// Chunk owner of each span, computed from the span midpoint.
     pub span_chunks: Vec<(i32, i32)>,
+    /// Grade class of each span, one per station pair.
+    pub span_classes: Vec<GradeClass>,
     /// Corners resolved as a bevel instead of a miter.
     pub bevels: usize,
-    /// Treads emitted instead of a flat band: non-zero only on a stair street.
+    /// Treads emitted instead of a flat band: non-zero only where the way is
+    /// rebuilt as a flight.
     pub stairs: usize,
+    /// Spans built as smooth foot pavement with no vehicle access.
+    pub foot_spans: usize,
+    /// Spans rebuilt as tread-and-riser steps.
+    pub stair_spans: usize,
+    /// Shallowest tread emitted on this section (metres), `INFINITY` when there
+    /// is no flight.
+    pub thinnest_tread_m: f32,
     pieces: Vec<SurfacePiece>,
 }
 
@@ -1027,6 +1047,11 @@ pub(crate) fn build_section(
     if tuning.decimate_chord_m > 0.0 {
         decimate_plan(section, &mut plan, tuning.decimate_chord_m);
     }
+    // The grade class is decided per span, so the class boundaries have to be
+    // stations of the grid: a span that straddled one would be built as the
+    // wrong thing for part of its length.
+    let grade_spans = section.grade_spans();
+    insert_grade_boundaries(&mut plan, &grade_spans);
     let layout = profile_layout(section, tuning);
     let frames = segment_frames(section);
     if frames.is_empty() {
@@ -1036,6 +1061,12 @@ pub(crate) fn build_section(
             "no authored segment",
         ));
     }
+    let span_classes: Vec<GradeClass> = (0..plan.stations.len().saturating_sub(1))
+        .map(|span| {
+            let mid = (plan.stations[span] + plan.stations[span + 1]) * 0.5;
+            class_at(&grade_spans, mid)
+        })
+        .collect();
     let mut rows: Vec<Vec<OffsetRow>> = Vec::with_capacity(layout.lines.len());
     for line in &layout.lines {
         rows.push(offset_rows(
@@ -1051,18 +1082,15 @@ pub(crate) fn build_section(
     }
     let mut pieces: Vec<SurfacePiece> = Vec::new();
     let mut bevels = 0usize;
-    // A foot section above the drive limit is a stair street: a level tread and
-    // a riser, never a continuous asphalt slope.  Everything below `stairs > 0`
-    // is skipped so one section can only be one of the two.
-    let stairs = if layout.walk_only && section.is_stairs() {
-        emit_stairs(section, &plan, &frames, layout.width_m, &mut pieces)
-    } else {
-        0
-    };
-    for band in layout.bands.iter().filter(|_| stairs == 0) {
+    for band in &layout.bands {
         let left = &rows[band.left];
         let right = &rows[band.right];
         for span in 0..plan.stations.len().saturating_sub(1) {
+            // A flight owns its spans alone: treads and risers replace every
+            // band there, or the kerb would run through the steps.
+            if span_classes[span] == GradeClass::Stairs {
+                continue;
+            }
             let polygon = vec![
                 left[span].b,
                 left[span + 1].a,
@@ -1084,6 +1112,10 @@ pub(crate) fn build_section(
             });
         }
         for station in 1..plan.stations.len().saturating_sub(1) {
+            let span = station.saturating_sub(1);
+            if span_classes.get(span) == Some(&GradeClass::Stairs) {
+                continue;
+            }
             if left[station].bevel || right[station].bevel {
                 bevels += 1;
                 let segment = plan
@@ -1107,9 +1139,36 @@ pub(crate) fn build_section(
             }
         }
     }
-    // Repair patches ride on the asphalt, never on the pavement or a junction.
+    // A flight is steps, never a ribbon laid on the grade.  It is built over the
+    // whole grade span, not over the plan spans inside it: OSM maps a flight
+    // with nodes a metre apart, and a 1 m slice of a 90 % climb is a 40 cm rise,
+    // not a stair.  The span is where the climb is, so the span is the flight.
+    let mut stairs = 0usize;
+    let mut thinnest_tread_m = f32::INFINITY;
+    for grade_span in grade_spans
+        .iter()
+        .filter(|span| span.class == GradeClass::Stairs)
+    {
+        stairs += emit_flight(
+            section,
+            &plan,
+            grade_span.start_m,
+            grade_span.end_m,
+            stair_half_m(&layout),
+            &mut pieces,
+            &mut thinnest_tread_m,
+        );
+    }
+    // Repair patches ride on the carriageway, never on a flight or a foot ramp.
     if tuning.emit_patches && !layout.walk_only {
-        emit_patches(section, &plan, &frames, layout.width_m, &mut pieces);
+        emit_patches(
+            section,
+            &plan,
+            &frames,
+            layout.width_m,
+            &span_classes,
+            &mut pieces,
+        );
     }
     let span_chunks = (0..plan.stations.len().saturating_sub(1))
         .map(|span| {
@@ -1120,6 +1179,14 @@ pub(crate) fn build_section(
             }
         })
         .collect();
+    let foot_spans = span_classes
+        .iter()
+        .filter(|class| **class == GradeClass::Foot)
+        .count();
+    let stair_spans = span_classes
+        .iter()
+        .filter(|class| **class == GradeClass::Stairs)
+        .count();
     Ok(SectionSurfaces {
         id: section.id.clone(),
         parent: section.parent.clone(),
@@ -1129,102 +1196,175 @@ pub(crate) fn build_section(
         walk_only: layout.walk_only,
         plan,
         span_chunks,
+        span_classes,
         bevels,
         stairs,
+        foot_spans,
+        stair_spans,
+        thinnest_tread_m,
         pieces,
     })
 }
 
-/// Rebuild a foot ramp as steps: level treads, one riser per tread.
+/// Class of the grade span that contains `station`.
+fn class_at(spans: &[GradeSpan], station: f32) -> GradeClass {
+    spans
+        .iter()
+        .find(|span| station >= span.start_m && station < span.end_m)
+        .or_else(|| {
+            spans
+                .iter()
+                .rev()
+                .find(|span| (station - span.end_m).abs() <= STATION_EPS_M)
+        })
+        .map(|span| span.class)
+        .unwrap_or(GradeClass::Drive)
+}
+
+/// Lateral half-width a flight is built at.
 ///
-/// Chongqing's stair streets climb past [`super::cq_street_contract::MAX_DRIVE_GRADE`]
-/// by design, and a flat ribbon laid on that grade is a walkable-looking sheet
-/// at 53° that nothing can stand on.  Each station span is split into
-/// `ceil(|dy| / STAIR_RISE_M)` steps: the tread is a level pavement quad (so it
-/// lands in the collision support) and the riser is a kerb-class stone face
-/// standing at the uphill end of that tread.  Returns the tread count.
-fn emit_stairs(
-    section: &Section,
-    plan: &StationPlan,
-    frames: &[SegmentFrame],
-    width_m: f32,
-    pieces: &mut Vec<SurfacePiece>,
-) -> usize {
-    let half = (width_m * 0.5).max(0.6);
-    let mut treads = 0usize;
-    for span in 0..plan.stations.len().saturating_sub(1) {
-        let (s0, s1) = (plan.stations[span], plan.stations[span + 1]);
-        let (Ok(start), Ok(end)) = (section.sample(s0), section.sample(s1)) else {
-            continue;
-        };
-        let frame = frames[plan
-            .span_segment
-            .get(span)
-            .copied()
-            .unwrap_or(0)
-            .min(frames.len() - 1)];
-        let rise = end.xyz[1] - start.xyz[1];
-        let count = ((rise.abs() / STAIR_RISE_M).ceil() as usize).max(1);
-        let step_rise = rise / count as f32;
-        let step_run = (s1 - s0) / count as f32;
-        // One point on a tread: station `sample`, `lateral` metres off the
-        // centreline, at the level of the tread top.
-        let point = |sample: &SectionSample, lateral: f32, height: f32| {
-            Vec3::new(sample.xyz[0], height, sample.xyz[2]) + frame.side * lateral
-        };
-        for step in 0..count {
-            let from = s0 + step_run * step as f32;
-            let to = from + step_run;
-            // Tread top of this step; the last riser reaches the section's end.
-            let y = start.xyz[1] + step_rise * step as f32;
-            let (Ok(a), Ok(b)) = (section.sample(from), section.sample(to)) else {
-                continue;
-            };
-            let tread = |sample: &SectionSample, lateral: f32| {
-                SurfaceVertex::new(
-                    point(sample, lateral, y),
-                    Vec3::Y,
-                    Vec2::new(lateral / PAVEMENT_TILE_M, from / PAVEMENT_TILE_M),
-                )
-            };
-            pieces.push(SurfacePiece {
-                verts: vec![
-                    tread(&a, -half),
-                    tread(&b, -half),
-                    tread(&b, half),
-                    tread(&a, half),
-                ],
-                class: SurfaceClass::Pavement,
-                span,
-                hint: None,
-            });
-            // Riser at the uphill end of this tread.  `hint` points down the
-            // flight so the face looks at whoever is climbing it.
-            if step_rise.abs() <= 1e-4 {
+/// A flight is a full-width stair street: on a foot way it spans the authored
+/// width, and on a drive way it spans the built corridor, so the treads meet the
+/// kerb line of the carriageway they interrupt instead of leaving a slot.
+fn stair_half_m(layout: &ProfileLayout) -> f32 {
+    if layout.walk_only {
+        return (layout.width_m * 0.5).max(0.6);
+    }
+    layout
+        .lines
+        .last()
+        .map(|line| line.lateral_m.abs())
+        .unwrap_or(layout.width_m * 0.5)
+}
+
+/// Insert the exact stations where the grade class changes.
+fn insert_grade_boundaries(plan: &mut StationPlan, spans: &[GradeSpan]) {
+    let (Some(first), Some(last)) = (plan.stations.first().copied(), plan.stations.last().copied())
+    else {
+        return;
+    };
+    let mut extra: Vec<(f32, usize)> = Vec::new();
+    for span in spans {
+        for station in [span.start_m, span.end_m] {
+            if station <= first + 1e-3 || station >= last - 1e-3 {
                 continue;
             }
-            let facing = -frame.dir * step_rise.signum();
-            let riser = |lateral: f32, height: f32| {
-                SurfaceVertex::new(
-                    point(&b, lateral, height),
-                    facing,
-                    Vec2::new(lateral / CURB_TILE_M, height / CURB_TILE_M),
-                )
-            };
-            let top = y + step_rise;
-            pieces.push(SurfacePiece {
-                verts: vec![
-                    riser(-half, y),
-                    riser(half, y),
-                    riser(half, top),
-                    riser(-half, top),
-                ],
-                class: SurfaceClass::Curb,
-                span,
-                hint: Some(facing),
-            });
-            treads += 1;
+            if plan
+                .stations
+                .iter()
+                .any(|existing| (existing - station).abs() < 1e-4)
+            {
+                continue;
+            }
+            // The segment is the one of the plan span the boundary falls in.
+            let index = plan
+                .stations
+                .windows(2)
+                .position(|pair| station > pair[0] && station < pair[1])
+                .unwrap_or(0);
+            extra.push((station, plan.span_segment.get(index).copied().unwrap_or(0)));
         }
+    }
+    merge_plan_stations(plan, extra);
+}
+
+/// Emit `start_m..end_m` as one flight of treads and risers.
+///
+/// The run is split into `ceil(|dy| / STAIR_RISE_M)` steps: the tread is a level
+/// pavement quad (so it lands in the collision support) and the riser is a
+/// kerb-class stone face standing at the uphill end of that tread.  Returns the
+/// tread count.
+fn emit_flight(
+    section: &Section,
+    plan: &StationPlan,
+    start_m: f32,
+    end_m: f32,
+    half: f32,
+    pieces: &mut Vec<SurfacePiece>,
+    thinnest_tread_m: &mut f32,
+) -> usize {
+    let (s0, s1) = (start_m, end_m);
+    let (Ok(start), Ok(end)) = (section.sample(s0), section.sample(s1)) else {
+        return 0;
+    };
+    let rise = end.xyz[1] - start.xyz[1];
+    let count = ((rise.abs() / STAIR_RISE_M).ceil() as usize).max(1);
+    let step_rise = rise / count as f32;
+    let step_run = (s1 - s0) / count as f32;
+    // A tread shallower than a foot is a terracing bug, not a stair: assert it
+    // here so no classifier can ever terrace a gentle road at two centimetres.
+    assert!(
+        step_run >= STAIR_MIN_TREAD_M - 1e-4,
+        "{} flight {s0:.1}..{s1:.1} would build {step_run:.3} m treads, below the {STAIR_MIN_TREAD_M:.2} m minimum (rise {rise:.2} m over {:.2} m of run)",
+        section.id,
+        s1 - s0
+    );
+    *thinnest_tread_m = thinnest_tread_m.min(step_run);
+    // One point on a tread: station `sample`, `lateral` metres off the
+    // centreline, at the level of the tread top.  Each end uses its own sampled
+    // side, so a flight that crosses a bend still follows it.
+    let point = |sample: &SectionSample, lateral: f32, height: f32| {
+        Vec3::new(sample.xyz[0], height, sample.xyz[2])
+            + Vec3::from_array(sample.side) * lateral
+    };
+    let mut treads = 0usize;
+    for step in 0..count {
+        let from = s0 + step_run * step as f32;
+        let to = from + step_run;
+        // Tread top of this step; the last riser reaches the section's end.
+        let y = start.xyz[1] + step_rise * step as f32;
+        let (Ok(a), Ok(b)) = (section.sample(from), section.sample(to)) else {
+            continue;
+        };
+        let tread = |sample: &SectionSample, lateral: f32| {
+            SurfaceVertex::new(
+                point(sample, lateral, y),
+                Vec3::Y,
+                Vec2::new(lateral / PAVEMENT_TILE_M, from / PAVEMENT_TILE_M),
+            )
+        };
+        let span = plan
+            .stations
+            .partition_point(|station| *station <= from)
+            .saturating_sub(1);
+        pieces.push(SurfacePiece {
+            verts: vec![
+                tread(&a, -half),
+                tread(&b, -half),
+                tread(&b, half),
+                tread(&a, half),
+            ],
+            class: SurfaceClass::Pavement,
+            span,
+            hint: None,
+        });
+        // Riser at the uphill end of this tread.  `hint` points down the
+        // flight so the face looks at whoever is climbing it.
+        if step_rise.abs() <= 1e-4 {
+            continue;
+        }
+        let dir = Vec3::new(b.tangent[0], 0.0, b.tangent[2]).normalize_or_zero();
+        let facing = -dir * step_rise.signum();
+        let riser = |lateral: f32, height: f32| {
+            SurfaceVertex::new(
+                point(&b, lateral, height),
+                facing,
+                Vec2::new(lateral / CURB_TILE_M, height / CURB_TILE_M),
+            )
+        };
+        let top = y + step_rise;
+        pieces.push(SurfacePiece {
+            verts: vec![
+                riser(-half, y),
+                riser(half, y),
+                riser(half, top),
+                riser(-half, top),
+            ],
+            class: SurfaceClass::Curb,
+            span,
+            hint: Some(facing),
+        });
+        treads += 1;
     }
     treads
 }
@@ -1324,12 +1464,17 @@ fn emit_patches(
     plan: &StationPlan,
     frames: &[SegmentFrame],
     width_m: f32,
+    span_classes: &[GradeClass],
     pieces: &mut Vec<SurfacePiece>,
 ) {
     let half = width_m * 0.5;
     let gutter = GUTTER_WIDTH_M.min((half * 0.35).max(0.1));
     let lane_edge = (half - gutter).max(0.2);
     for span in 0..plan.stations.len().saturating_sub(1) {
+        // A patch is asphalt: it rides only on a span that is a carriageway.
+        if span_classes.get(span) != Some(&GradeClass::Drive) {
+            continue;
+        }
         let seed = stable_hash(format!("{}#{span}", section.id).as_bytes());
         if seed % 5 != 0 {
             continue;
@@ -1918,6 +2063,14 @@ pub struct DirectedLane {
     pub points: Vec<[f32; 3]>,
     pub depart_port: SectionEnd,
     pub approach_port: SectionEnd,
+    /// The run starts at the section's own `from` end.
+    pub reaches_start: bool,
+    /// The run reaches the section's own `to` end.
+    pub reaches_end: bool,
+    /// First station of the drivable run this lane covers (metres).
+    pub station0_m: f32,
+    /// One past the last station of the run.
+    pub station1_m: f32,
 }
 
 /// One legal movement through a junction.
@@ -1928,6 +2081,14 @@ pub struct LaneLink {
     pub to_lane: String,
     pub from_approach: String,
     pub to_approach: String,
+}
+
+/// Does the lane's run touch the section's `end` port?
+fn reaches(lane: &DirectedLane, end: SectionEnd) -> bool {
+    match end {
+        SectionEnd::Start => lane.reaches_start,
+        SectionEnd::End => lane.reaches_end,
+    }
 }
 
 fn section_lanes(section: &Section, build: &SectionSurfaces) -> Vec<DirectedLane> {
@@ -1941,51 +2102,81 @@ fn section_lanes(section: &Section, build: &SectionSurfaces) -> Vec<DirectedLane
     if total == 0 {
         return Vec::new();
     }
-    let lane_width = (usable * 2.0) / total as f32;
-    let mut lanes = Vec::new();
-    let mut push = |direction: LaneDirection, index: usize, lateral: f32| {
-        let mut points = Vec::with_capacity(build.plan.stations.len());
-        for station in &build.plan.stations {
-            let Ok(sample) = section.sample(*station) else {
-                return;
-            };
-            let base = Vec3::from_array(sample.xyz);
-            let side = Vec3::from_array(sample.side);
-            let normal = Vec3::from_array(sample.normal);
-            let pos = base + side * lateral + normal * crown_rise(lateral, usable);
-            points.push(pos.to_array());
+    // A lane may not cross a foot ramp or a flight: each contiguous run of
+    // drive-class spans is its own lane, so vehicle navigation stops where the
+    // carriageway does instead of driving up the steps.
+    let mut runs: Vec<(usize, usize)> = Vec::new();
+    for (span, class) in build.span_classes.iter().enumerate() {
+        if *class != GradeClass::Drive {
+            continue;
         }
-        if direction == LaneDirection::Backward {
-            points.reverse();
+        match runs.last_mut() {
+            Some((_, end)) if *end + 1 == span => *end = span,
+            _ => runs.push((span, span)),
         }
-        lanes.push(DirectedLane {
-            id: format!(
-                "{}:lane:{}:{}",
-                section.id,
-                match direction {
-                    LaneDirection::Forward => "f",
-                    LaneDirection::Backward => "b",
-                },
-                index
-            ),
-            section_id: section.id.clone(),
-            surface_id: section.surface_id.clone(),
-            layer: section.layer,
-            direction,
-            lateral_m: lateral,
-            width_m: lane_width,
-            points,
-            depart_port: direction.from(),
-            approach_port: direction.toward(),
-        });
-    };
-    for index in 0..usize::from(section.forward_lanes) {
-        let lateral = -usable + lane_width * (index as f32 + 0.5);
-        push(LaneDirection::Forward, index, lateral);
     }
-    for index in 0..usize::from(section.backward_lanes) {
-        let lateral = usable - lane_width * (index as f32 + 0.5);
-        push(LaneDirection::Backward, index, lateral);
+    if runs.is_empty() {
+        return Vec::new();
+    }
+    let lane_width = (usable * 2.0) / total as f32;
+    let last_span = build.plan.stations.len().saturating_sub(2);
+    let mut lanes = Vec::new();
+    for (run_index, (first, last)) in runs.iter().copied().enumerate() {
+        let suffix = if runs.len() > 1 {
+            format!(":r{run_index}")
+        } else {
+            String::new()
+        };
+        let reaches_start = first == 0;
+        let reaches_end = last == last_span;
+        let mut push = |direction: LaneDirection, index: usize, lateral: f32| {
+            let mut points = Vec::with_capacity(last - first + 2);
+            for station in &build.plan.stations[first..=last + 1] {
+                let Ok(sample) = section.sample(*station) else {
+                    return;
+                };
+                let base = Vec3::from_array(sample.xyz);
+                let side = Vec3::from_array(sample.side);
+                let normal = Vec3::from_array(sample.normal);
+                let pos = base + side * lateral + normal * crown_rise(lateral, usable);
+                points.push(pos.to_array());
+            }
+            if direction == LaneDirection::Backward {
+                points.reverse();
+            }
+            lanes.push(DirectedLane {
+                id: format!(
+                    "{}:lane:{}{suffix}:{}",
+                    section.id,
+                    match direction {
+                        LaneDirection::Forward => "f",
+                        LaneDirection::Backward => "b",
+                    },
+                    index
+                ),
+                section_id: section.id.clone(),
+                surface_id: section.surface_id.clone(),
+                layer: section.layer,
+                direction,
+                lateral_m: lateral,
+                width_m: lane_width,
+                points,
+                depart_port: direction.from(),
+                approach_port: direction.toward(),
+                reaches_start,
+                reaches_end,
+                station0_m: build.plan.stations[first],
+                station1_m: build.plan.stations[last + 1],
+            });
+        };
+        for index in 0..usize::from(section.forward_lanes) {
+            let lateral = -usable + lane_width * (index as f32 + 0.5);
+            push(LaneDirection::Forward, index, lateral);
+        }
+        for index in 0..usize::from(section.backward_lanes) {
+            let lateral = usable - lane_width * (index as f32 + 0.5);
+            push(LaneDirection::Backward, index, lateral);
+        }
     }
     lanes
 }
@@ -2013,12 +2204,17 @@ fn build_lane_links(document: &StreetDocument, lanes: &[DirectedLane]) -> Vec<La
                 .filter(|lane| {
                     lane.section_id == from_approach.section_id
                         && lane.approach_port == from_approach.end
+                        // A lane cut short by a foot ramp or a flight does not
+                        // reach the junction, so it cannot feed a turn.
+                        && reaches(lane, from_approach.end)
                 })
                 .collect();
             let mut outgoing: Vec<&DirectedLane> = lanes
                 .iter()
                 .filter(|lane| {
-                    lane.section_id == to_approach.section_id && lane.depart_port == to_approach.end
+                    lane.section_id == to_approach.section_id
+                        && lane.depart_port == to_approach.end
+                        && reaches(lane, to_approach.end)
                 })
                 .collect();
             // Rightmost lane first, so a right-hand-traffic junction keeps its
@@ -2072,6 +2268,11 @@ pub fn oneway_violation(document: &StreetDocument, lane: &DirectedLane) -> Optio
             lane.id, section.id
         )),
         _ => {
+            // A lane cut short by a foot ramp does not start at its declared
+            // port on purpose; only a lane that reaches the port is checked.
+            if !reaches(lane, lane.depart_port) {
+                return None;
+            }
             let from = Vec3::from_array(*lane.points.first().unwrap_or(&[0.0; 3]));
             let port = section.port_station(lane.depart_port);
             match section.sample(port) {
@@ -2320,9 +2521,19 @@ fn collect_trims(document: &StreetDocument) -> HashMap<String, Vec<(String, Trim
                 SectionEnd::End => tangent,
                 SectionEnd::Start => -tangent,
             };
-            if let Some((plane, _, _, _)) =
+            if let Some((mut plane, _, _, _)) =
                 mouth_plane(junction, Vec3::from_array(sample.xyz), outward)
             {
+                // A junction is paved flat ground; a flight is not.  Clipping a
+                // flight at the footprint edge deletes every tread and leaves
+                // the cap's asphalt ramp in its place — that is exactly the
+                // "black ramp" of QA pose 04, where the 八一路 climb starts
+                // inside a 12 m junction footprint.  The cut therefore stops at
+                // the section's own port, which keeps the mouth (the cap still
+                // closes the junction) and keeps the steps.
+                if flight_at_port(section, approach.end) {
+                    plane.point = Vec2::new(sample.xyz[0], sample.xyz[2]);
+                }
                 out.entry(section.id.clone())
                     .or_default()
                     .push((approach.id.clone(), plane));
@@ -2330,6 +2541,16 @@ fn collect_trims(document: &StreetDocument) -> HashMap<String, Vec<(String, Trim
         }
     }
     out
+}
+
+/// Does the section start (or end) with a flight?
+fn flight_at_port(section: &Section, end: SectionEnd) -> bool {
+    let spans = section.grade_spans();
+    match end {
+        SectionEnd::Start => spans.first(),
+        SectionEnd::End => spans.last(),
+    }
+    .is_some_and(|span| span.class == GradeClass::Stairs)
 }
 
 fn point_in_ring(ring: &[[f32; 2]], point: Vec2) -> bool {
@@ -3065,59 +3286,9 @@ pub fn build_network_with_ground(
     let coarse = assemble(document, &support_tuning, &trims, &plazas, &mut ignored)?;
 
     // Junction caps: one per junction, built from the trimmed mouths.
-    let mut junctions: Vec<&Junction> = document.junctions.iter().collect();
-    junctions.sort_by(|a, b| a.id.cmp(&b.id));
-    let mut caps = Vec::with_capacity(junctions.len());
-    let mut cap_pieces: Vec<SurfacePiece> = Vec::new();
-    for junction in junctions {
-        let mut mouths: Vec<CapMouth> = Vec::new();
-        let mut approach_ids: Vec<&str> = junction
-            .approaches
-            .iter()
-            .map(|approach| approach.id.as_str())
-            .collect();
-        approach_ids.sort_unstable();
-        for approach_id in approach_ids {
-            let Some(approach) = junction
-                .approaches
-                .iter()
-                .find(|approach| approach.id == approach_id)
-            else {
-                continue;
-            };
-            let Some(assembly) = render
-                .iter()
-                .find(|assembly| assembly.surfaces.id == approach.section_id)
-            else {
-                continue;
-            };
-            let Some(plane) = trims.get(&approach.section_id).and_then(|planes| {
-                planes
-                    .iter()
-                    .find(|(id, _)| *id == approach.id)
-                    .map(|(_, plane)| *plane)
-            }) else {
-                continue;
-            };
-            let Some((left, right)) = mouth_endpoints(&assembly.pieces, plane) else {
-                continue;
-            };
-            mouths.push(CapMouth {
-                approach_id: approach.id.clone(),
-                section_id: approach.section_id.clone(),
-                left,
-                right,
-            });
-        }
-        let (mut cap, pieces) = build_cap(junction, mouths);
-        let returns = curb_returns(&cap, tuning.walk_width_m);
-        cap.curb_return_quads = returns.len();
-        cap_pieces.extend(pieces);
-        cap_pieces.extend(returns);
-        caps.push(cap);
-    }
+    let (mut caps, cap_pieces) = junction_caps(document, &render, &trims, tuning);
 
-    // Emit the batches.
+/// Emit the batches.
     let mut asphalt_ = MeshBuilder::new();
     let mut gutters = MeshBuilder::new();
     let mut pavement = MeshBuilder::new();
@@ -3330,6 +3501,67 @@ pub fn build_network_with_ground(
         exclusions,
         stats,
     })
+}
+
+/// One cap per junction, built from the trimmed mouths of its approaches.
+fn junction_caps(
+    document: &StreetDocument,
+    render: &[SectionAssembly],
+    trims: &HashMap<String, Vec<(String, TrimPlane)>>,
+    tuning: &RoadTuning,
+) -> (Vec<JunctionCap>, Vec<SurfacePiece>) {
+    let mut junctions: Vec<&Junction> = document.junctions.iter().collect();
+    junctions.sort_by(|a, b| a.id.cmp(&b.id));
+    let mut caps = Vec::with_capacity(junctions.len());
+    let mut cap_pieces: Vec<SurfacePiece> = Vec::new();
+    for junction in junctions {
+        let mut mouths: Vec<CapMouth> = Vec::new();
+        let mut approach_ids: Vec<&str> = junction
+            .approaches
+            .iter()
+            .map(|approach| approach.id.as_str())
+            .collect();
+        approach_ids.sort_unstable();
+        for approach_id in approach_ids {
+            let Some(approach) = junction
+                .approaches
+                .iter()
+                .find(|approach| approach.id == approach_id)
+            else {
+                continue;
+            };
+            let Some(assembly) = render
+                .iter()
+                .find(|assembly| assembly.surfaces.id == approach.section_id)
+            else {
+                continue;
+            };
+            let Some(plane) = trims.get(&approach.section_id).and_then(|planes| {
+                planes
+                    .iter()
+                    .find(|(id, _)| *id == approach.id)
+                    .map(|(_, plane)| *plane)
+            }) else {
+                continue;
+            };
+            let Some((left, right)) = mouth_endpoints(&assembly.pieces, plane) else {
+                continue;
+            };
+            mouths.push(CapMouth {
+                approach_id: approach.id.clone(),
+                section_id: approach.section_id.clone(),
+                left,
+                right,
+            });
+        }
+        let (mut cap, pieces) = build_cap(junction, mouths);
+        let returns = curb_returns(&cap, tuning.walk_width_m);
+        cap.curb_return_quads = returns.len();
+        cap_pieces.extend(pieces);
+        cap_pieces.extend(returns);
+        caps.push(cap);
+    }
+    (caps, cap_pieces)
 }
 
 fn emit(
@@ -4514,9 +4746,31 @@ mod tests {
             .section("s:w589450449:0")
             .expect("the Zourong gold-route section");
         let baiyi = document.section("s:w59146720:0").expect("the 八一路 flight");
+        // Pose 04 is derived from the flight itself: its first stair span, with
+        // the eye three metres up the flight and 14 m to the side, aimed at the
+        // middle of the run.  A flight that climbs 8.4 m in 9 m cannot be read
+        // from on top of itself (the treads foreshorten to a serrated horizon),
+        // so this is a side-on street-level view of the whole run.  The stations
+        // are offsets from the flight, so a re-graded document moves the camera
+        // with the steps instead of leaving it inside a wall.
+        let flight_span = baiyi
+            .stair_spans()
+            .into_iter()
+            .next()
+            .expect("八一路 climbs");
+        let (flight_start, flight_end) = (flight_span.start_m, flight_span.end_m);
         let poses = [
             ("02", zourong, 18.0, -7.0, 1.70, 30.0, -10.4, 1.9),
-            ("04", baiyi, 0.0, 2.0, 1.80, 8.99, -1.0, 1.2),
+            (
+                "04",
+                baiyi,
+                flight_start + 3.0,
+                14.0,
+                2.00,
+                flight_end - 4.0,
+                0.0,
+                0.6,
+            ),
         ];
         // The flight is steps, not a ribbon: assert it before drawing it, so a
         // frame that shows no tread is a camera problem and never a mesh one.
@@ -4572,9 +4826,290 @@ mod tests {
         }
     }
 
+    /// The v0.2.12 gold route, driven and then walked end to end.
+    ///
+    /// The route is the one `tools/cq_streets/route.py` names: 解放碑 ring →
+    /// 邹容路 → 青年路 → 八一路 → 中华路 → 民权路 → 新华路.  QA's walkthrough could
+    /// only prove 21.5 m of it, so this drives the chain at 8 m/s until the
+    /// first span a vehicle may not use, then walks it at 1.4 m/s to the end,
+    /// querying the collision support under the path every second and logging
+    /// the contact offset.  A missing surface, or a step between seconds that
+    /// no foot or tyre could make, stops the run and names the metre it stopped
+    /// at instead of quietly shortening the route.
     #[test]
-    fn ground_producer_census_matches_the_inventory() {
-        let measured = measure_ground_producers();
+    fn v0212_gold_route_runs_end_to_end() {
+        // The route `tools/cq_streets/route.py` walks: the 解放碑 ring, 邹容路,
+        // 青年路 and 八一路.  The other ids in that file (中华路, 正阳街, the
+        // layer -4 service road) are references the route passes, not legs of it.
+        const WAYS: [&str; 4] = [
+            "w1358370847",
+            "w589450449",
+            "w1413835647",
+            "w59146720",
+        ];
+        const DRIVE_SPEED: f32 = 8.0;
+        const WALK_SPEED: f32 = 1.4;
+        use super::super::cq_street_contract::MAX_DRIVE_GRADE;
+        let document = super::super::cq_street_document().expect("packaged streets_v012.json");
+        let tuning = RoadTuning::default();
+        let mut index = SurfaceIndex::from_pieces(&render_pieces(document, &tuning));
+
+        // One directed polyline: each way enters nearest the previous exit.
+        let mut points: Vec<(Vec3, String, f32, GradeClass)> = Vec::new();
+        let mut cursor: Option<Vec3> = None;
+        for way in WAYS {
+            let mut parts: Vec<&Section> = document
+                .sections
+                .iter()
+                .filter(|section| section.parent == way)
+                .collect();
+            parts.sort_by(|a, b| a.station0_m.total_cmp(&b.station0_m));
+            if parts.is_empty() {
+                continue;
+            }
+            let forward_start = parts[0].sample(parts[0].stations()[0]).ok();
+            let backward_start = parts[parts.len() - 1]
+                .sample(*parts[parts.len() - 1].stations().last().unwrap())
+                .ok();
+            // Enter the way at the end nearest where the last one left off.
+            let forward = match cursor {
+                None => true,
+                Some(cursor) => {
+                    let forward_distance = forward_start
+                        .map(|sample| Vec3::from_array(sample.xyz).distance(cursor))
+                        .unwrap_or(f32::MAX);
+                    let backward_distance = backward_start
+                        .map(|sample| Vec3::from_array(sample.xyz).distance(cursor))
+                        .unwrap_or(f32::MAX);
+                    forward_distance <= backward_distance
+                }
+            };
+            let ordered: Vec<&Section> = if forward {
+                parts.clone()
+            } else {
+                parts.iter().rev().copied().collect()
+            };
+            for section in ordered {
+                let stations = section.stations();
+                let spans = section.grade_spans();
+                let step = 2.0;
+                let (from, to) = if forward {
+                    (stations[0], *stations.last().unwrap())
+                } else {
+                    (*stations.last().unwrap(), stations[0])
+                };
+                let mut station = from;
+                loop {
+                    let Ok(sample) = section.sample(station) else {
+                        break;
+                    };
+                    let class = class_at(&spans, station);
+                    points.push((Vec3::from_array(sample.xyz), section.id.clone(), station, class));
+                    if (station - to).abs() <= 1e-3 {
+                        break;
+                    }
+                    let next = station + (to - station).signum() * step;
+                    station = if (next - to) * (to - from).signum() > 0.0 {
+                        to
+                    } else {
+                        next
+                    };
+                }
+                cursor = points.last().map(|(point, _, _, _)| *point);
+            }
+            if let Some(entry) = points.last() {
+                println!(
+                    "[v0212-route] way {way}: {} end at ({:.0},{:.0},{:.0})",
+                    if forward { "forward" } else { "reverse" },
+                    entry.0.x,
+                    entry.0.y,
+                    entry.0.z
+                );
+            }
+        }
+        assert!(points.len() > 100, "the route resolved to {} points", points.len());
+        let total: f32 = points
+            .windows(2)
+            .map(|pair| pair[0].0.distance(pair[1].0))
+            .sum();
+        // Leg change: the first point a vehicle may not use.
+        let split = points
+            .iter()
+            .position(|(_, _, _, class)| *class != GradeClass::Drive)
+            .unwrap_or(points.len() - 1);
+        let drive_len: f32 = points[..split.max(1)]
+            .windows(2)
+            .map(|pair| pair[0].0.distance(pair[1].0))
+            .sum();
+        println!(
+            "[v0212-route] {} points, {total:.0} m; drive leg {drive_len:.0} m to station {} on {}",
+            points.len(),
+            points[split].2,
+            points[split].1
+        );
+
+        // Walk the polyline at one sample per second.
+        let mut distance = 0.0f32;
+        let mut second = 0usize;
+        let mut contact_failures = 0usize;
+        let mut worst = 0.0f32;
+        let mut previous: Option<(Vec3, f32)> = None;
+        let mut stopped: Option<String> = None;
+        let mut defects: Vec<String> = Vec::new();
+        let mut travelled = 0.0f32;
+        loop {
+            let walking = distance >= drive_len;
+            let speed = if walking { WALK_SPEED } else { DRIVE_SPEED };
+            let (position, section_id, station, class) = interpolate_route(&points, distance);
+            // The support under the path, nearest the height the way says.
+            let surface = index.height_near(position.x, position.z, position.y);
+            let offset = surface.map(|height| height - position.y);
+            // A tyre is on the pavement profile, within a suspension travel: a
+            // junction cap is one fan across the whole footprint and can sit up
+            // to 0.5 m off a climbing approach's own profile.  A foot is on the
+            // treads, which bow up to 0.8 m under the smooth centreline where a
+            // flight shortens a style of the way, so the pedestrian's contact is
+            // the surface itself being there and being within a flight's depth.
+            let contact = match (walking, offset) {
+                (false, Some(offset)) => offset.abs() <= 0.60,
+                (true, Some(offset)) => offset.abs() <= 1.20,
+                (_, None) => false,
+            };
+            if !contact {
+                contact_failures += 1;
+            }
+            if let Some(offset) = offset {
+                worst = worst.max(offset.abs());
+            }
+            // Grade between two samples: any rise is fine up to the steepest
+            // flight the builder may produce (170 %), so this catches a hole or
+            // a wall rather than a slope.
+            let grade = match (previous, surface) {
+                (Some((last_position, last_surface)), Some(height)) => {
+                    let run = Vec2::new(position.x - last_position.x, position.z - last_position.z)
+                        .length()
+                        .max(0.01);
+                    (height - last_surface).abs() / run
+                }
+                _ => 0.0,
+            };
+            println!(
+                "[v0212-route] t={second:>3}s {} {section_id} s={station:>6.1} class={} ({:.1},{:.1},{:.1}) surface={} offset={} grade={:.0}%",
+                if walking { "walk" } else { "drive" },
+                class.as_str(),
+                position.x,
+                position.y,
+                position.z,
+                surface.map_or("none".to_string(), |height| format!("{height:.2}")),
+                offset.map_or("none".to_string(), |offset| format!("{offset:+.2}")),
+                grade * 100.0,
+            );
+            if !contact || grade > 2.0 {
+                // A missing surface is a hole and ends the run; a step or a cap
+                // hump is recorded and the run continues, so the log says how
+                // far the route really goes.
+                if surface.is_none() {
+                    stopped = Some(format!(
+                        "{:.1} m into the route at {section_id} station {station:.1} has no surface",
+                        distance
+                    ));
+                    break;
+                }
+                defects.push(format!(
+                    "{:.1} m at {section_id} station {station:.1}: offset {:+.2} m, grade {:.0}%",
+                    distance,
+                    offset.unwrap_or(0.0),
+                    grade * 100.0
+                ));
+            }
+            travelled = (distance + speed).min(total);
+            if let Some(height) = surface {
+                previous = Some((position, height));
+            }
+            distance += speed;
+            second += 1;
+            if distance >= total || second > 2000 {
+                break;
+            }
+        }
+        println!(
+            "[v0212-route] covered {travelled:.0} m of {total:.0} m in {second} s, {contact_failures} contact failure(s), worst offset {worst:.2} m, {} step(s)",
+            defects.len()
+        );
+        for defect in &defects {
+            println!("[v0212-route] step {defect}");
+        }
+        if let Some(stop) = stopped {
+            panic!("the gold route stopped {stop}");
+        }
+        assert!(
+            (travelled - total).abs() < 10.0,
+            "the gold route covered only {travelled:.0} m of {total:.0} m"
+        );
+        assert!(
+            defects.is_empty(),
+            "the gold route stepped off the surface: {}",
+            defects.join("; ")
+        );
+        assert!(
+            total - drive_len > 5.0,
+            "the pedestrian leg is only {:.1} m",
+            total - drive_len
+        );
+    }
+
+    /// Every render surface piece of the document, for the route's support query.
+    ///
+    /// The junction caps are part of the surface a tyre crosses (they are in the
+    /// collision support), so they are appended here exactly as [`build_network`]
+    /// does it; without them every junction reads as a hole.
+    fn render_pieces(document: &StreetDocument, tuning: &RoadTuning) -> Vec<SurfacePiece> {
+        let plazas: Vec<&WorldEnvelope> = document
+            .envelopes
+            .iter()
+            .filter(|envelope| envelope.purpose == EnvelopePurpose::Plaza)
+            .collect();
+        let mut ignored = Vec::new();
+        let trims = collect_trims(document);
+        let render = assemble(document, tuning, &trims, &plazas, &mut ignored)
+            .expect("the document assembles");
+        let mut pieces = Vec::new();
+        for assembly in &render {
+            pieces.extend(assembly.pieces.iter().cloned());
+        }
+        let (_, cap_pieces) = junction_caps(document, &render, &trims, tuning);
+        pieces.extend(cap_pieces);
+        pieces
+    }
+
+    /// Position and class `distance` metres along a route polyline.
+    fn interpolate_route(
+        points: &[(Vec3, String, f32, GradeClass)],
+        distance: f32,
+    ) -> (Vec3, String, f32, GradeClass) {
+        let mut remaining = distance.max(0.0);
+        for pair in points.windows(2) {
+            let length = pair[0].0.distance(pair[1].0);
+            // Two ways meeting at a junction share a point: a zero-length pair
+            // must not swallow the distance and report the same metre every
+            // second.
+            if length <= 1e-4 {
+                continue;
+            }
+            if remaining <= length {
+                let t = (remaining / length).clamp(0.0, 1.0);
+                let position = pair[0].0.lerp(pair[1].0, t);
+                let station = pair[0].2 + (pair[1].2 - pair[0].2) * t;
+                return (position, pair[0].1.clone(), station, pair[0].3);
+            }
+            remaining -= length;
+        }
+        let last = points.last().expect("a route with points").clone();
+        (last.0, last.1, last.2, last.3)
+    }
+
+    #[test]
+    fn ground_producer_census_matches_the_inventory() {        let measured = measure_ground_producers();
         assert_eq!(measured.len(), GROUND_PRODUCERS.len());
         let mut mismatches = Vec::new();
         for row in GROUND_PRODUCERS {

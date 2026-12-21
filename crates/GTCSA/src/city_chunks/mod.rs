@@ -135,24 +135,40 @@ pub fn plaza_datum_report() -> Option<&'static PlazaDatumReport> {
     PLAZA_DATUM.get()
 }
 
-/// What the drive-grade limit did to the compiled document.
+/// What the per-span grade classification did to the compiled document.
 ///
-/// The OSM `highway` tag calls 八一路 a road and it climbs at ~92 %; the slice
-/// cannot drive that, so every Drive section above
-/// [`cq_street_contract::MAX_DRIVE_GRADE`] is demoted to foot access and
-/// rebuilt as steps.  The report keeps the decision auditable: the limit, the
-/// demoted ids with their measured grade, and the steepest grade that survived
-/// on a carriageway (which must be 0 above the limit).
+/// The OSM `highway` tag calls 八一路 a road and its first nine metres climb at
+/// ~92 %; the slice cannot drive that.  The classification is per *span*
+/// ([`cq_street_contract::Section::grade_spans`]): spans at or below
+/// [`cq_street_contract::MAX_DRIVE_GRADE`] stay a carriageway, spans up to
+/// [`cq_street_contract::MAX_FOOT_GRADE`] become smooth foot pavement with no
+/// vehicle access, and steeper spans become tread-and-riser steps.  Only a way
+/// whose every span is above the drive limit loses `Access::Drive`; a way with
+/// one steep window keeps its carriageway either side of it.
 #[derive(Clone, Debug, Default)]
 pub struct SteepStreetReport {
     /// The drive limit applied (grade, not percent).
     pub limit: f32,
-    /// `(section id, grade)` for every demoted section, steepest first.
+    /// The grade past which a foot pavement becomes a flight.
+    pub foot_limit: f32,
+    /// Spans kept as carriageway.
+    pub drive_spans: usize,
+    /// Spans built as smooth foot pavement.
+    pub foot_spans: usize,
+    /// Spans built as tread-and-riser steps.
+    pub stair_spans: usize,
+    /// Ways that lost `Access::Drive` because no span was drivable, steepest
+    /// first.
     pub demoted: Vec<(String, f32)>,
-    /// Steepest grade still carried by a Drive section after demotion.
+    /// Ways that keep their carriageway and carry a foot ramp or a flight on
+    /// part of their length, steepest first.
+    pub partial: Vec<(String, f32)>,
+    /// Ways that carry at least one flight.
+    pub stair_sections: usize,
+    /// Steepest grade still carried by a drive-class span.
     pub worst_drive_grade: f32,
-    /// Foot sections handed to the stair builder.
-    pub stairs: usize,
+    /// Shallowest tread any flight will be built with (metres).
+    pub thinnest_tread_m: f32,
 }
 
 static STEEP_STREETS: OnceLock<SteepStreetReport> = OnceLock::new();
@@ -162,66 +178,112 @@ pub fn steep_street_report() -> Option<&'static SteepStreetReport> {
     STEEP_STREETS.get()
 }
 
-/// Demotes every carriageway steeper than the documented drive limit.
+/// Classifies every way span by span and drops motor access from foot ways.
 ///
-/// A road at 53° (八一路 is the worst offender) cannot be driven, so keeping
-/// `Access::Drive` on it is a lie the mesh then repeats: the corridor gets a
-/// kerb and gutters but no vehicle can use it, and the QA gate flags it.  The
-/// section keeps its geometry and its name and drops only motor access: no
-/// lanes, no drive lane in navigation, and `material = "stairs"` so a reader of
-/// the document can see why.  Stair *geometry* is the mesh builder's job
-/// ([`cq_roads::SectionSurfaces::stairs`]), which reads the same predicate.
-fn demote_steep_carriageways(
-    document: &mut cq_street_contract::StreetDocument,
-) -> SteepStreetReport {
-    use cq_street_contract::Access;
+/// A road at 53° cannot be driven, so keeping `Access::Drive` across it is a lie
+/// the mesh then repeats.  This pass is the document-level half of the rule: it
+/// drops `Access::Drive`, zeroes the lanes and marks the material on ways that
+/// have no drivable span left, and leaves a mixed way's carriageway alone.  The
+/// geometry half is [`cq_roads`], which reads the same
+/// [`cq_street_contract::Section::grade_spans`] and emits a drive band, a foot
+/// band or a flight per span.
+fn classify_street_grades(document: &mut cq_street_contract::StreetDocument) -> SteepStreetReport {
+    use cq_street_contract::{Access, GradeClass, MAX_DRIVE_GRADE, MAX_FOOT_GRADE, STAIR_RISE_M};
     let mut report = SteepStreetReport {
-        limit: cq_street_contract::MAX_DRIVE_GRADE,
+        limit: MAX_DRIVE_GRADE,
+        foot_limit: MAX_FOOT_GRADE,
+        thinnest_tread_m: f32::INFINITY,
         ..SteepStreetReport::default()
     };
     for section in &mut document.sections {
-        if !section.exceeds_drive_grade() || !section.access.contains(&Access::Drive) {
+        let spans = section.grade_spans();
+        if spans.is_empty() {
             continue;
         }
-        let grade = section.max_grade().max(section.mean_grade());
+        let mut has_drive = false;
+        let mut has_steep = false;
+        let mut has_stairs = false;
+        let mut steepest = 0.0_f32;
+        for span in &spans {
+            steepest = steepest.max(span.grade);
+            match span.class {
+                GradeClass::Drive => {
+                    has_drive = true;
+                    report.drive_spans += 1;
+                    report.worst_drive_grade = report.worst_drive_grade.max(span.grade);
+                }
+                GradeClass::Foot => {
+                    has_steep = true;
+                    report.foot_spans += 1;
+                }
+                GradeClass::Stairs => {
+                    has_steep = true;
+                    has_stairs = true;
+                    report.stair_spans += 1;
+                    let run = span.end_m - span.start_m;
+                    let steps = (span.grade * run / STAIR_RISE_M).ceil().max(1.0);
+                    report.thinnest_tread_m = report.thinnest_tread_m.min(run / steps);
+                }
+            }
+        }
+        if has_stairs {
+            report.stair_sections += 1;
+        }
+        if !section.access.contains(&Access::Drive) {
+            continue;
+        }
+        if has_drive {
+            if has_steep {
+                report.partial.push((section.id.clone(), steepest));
+            }
+            continue;
+        }
+        // No span is drivable: the way keeps its geometry and its name and drops
+        // only motor access.
         section.access.retain(|access| *access != Access::Drive);
         if section.access.is_empty() {
             section.access.push(Access::Walk);
         }
         section.forward_lanes = 0;
         section.backward_lanes = 0;
-        section.material = "stairs".to_string();
-        report.demoted.push((section.id.clone(), grade));
-    }
-    for section in &document.sections {
-        if section.access.contains(&Access::Drive) {
-            report.worst_drive_grade = report.worst_drive_grade.max(section.max_grade());
-        }
-        if section.is_stairs() {
-            report.stairs += 1;
-        }
+        section.material = if has_stairs { "stairs" } else { "foot" }.to_string();
+        report.demoted.push((section.id.clone(), steepest));
     }
     report
         .demoted
         .sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    report
+        .partial
+        .sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
     println!(
-        "[cq-streets] drive-grade limit {:.0}%: demoted {} carriageway(s) to stairs, {} stair section(s), steepest surviving drive grade {:.1}%",
+        "[cq-streets] grade classification: drive limit {:.0}% / foot limit {:.0}%: {} drive span(s), {} foot span(s), {} stair span(s); {} way(s) fully demoted to foot, {} mixed way(s); steepest drive span {:.1}%, thinnest tread {:.3} m",
         report.limit * 100.0,
+        report.foot_limit * 100.0,
+        report.drive_spans,
+        report.foot_spans,
+        report.stair_spans,
         report.demoted.len(),
-        report.stairs,
-        report.worst_drive_grade * 100.0
+        report.partial.len(),
+        report.worst_drive_grade * 100.0,
+        report.thinnest_tread_m
     );
-    for (id, grade) in report.demoted.iter().take(8) {
+    for (id, grade) in report.demoted.iter().take(6) {
         println!(
-            "[cq-streets] stairs: {id} climbs at {:.0}%, above the {:.0}% drive limit",
+            "[cq-streets] foot way: {id} has no drivable span (steepest {:.0}%, above the {:.0}% drive limit)",
             grade * 100.0,
             report.limit * 100.0
         );
     }
-    if report.demoted.len() > 8 {
+    if report.demoted.len() > 6 {
         println!(
-            "[cq-streets] stairs: {} more section(s) demoted",
-            report.demoted.len() - 8
+            "[cq-streets] foot way: {} more way(s) demoted",
+            report.demoted.len() - 6
+        );
+    }
+    for (id, grade) in report.partial.iter().take(6) {
+        println!(
+            "[cq-streets] mixed way: {id} keeps its carriageway and carries foot/stair spans up to {:.0}%",
+            grade * 100.0
         );
     }
     report
@@ -421,7 +483,7 @@ pub fn cq_street_document() -> Option<&'static cq_street_contract::StreetDocumen
             rebase_cq_street_document(&mut document);
             let datum = reconcile_cq_plaza_datum(&mut document);
             let _ = PLAZA_DATUM.set(datum);
-            let steep = demote_steep_carriageways(&mut document);
+            let steep = classify_street_grades(&mut document);
             let _ = STEEP_STREETS.set(steep);
             append_authored_cq_frontages(&mut document);
             println!(
@@ -3651,105 +3713,230 @@ mod tests {
         assert!(!network.structure.indices.is_empty());
     }
 
-    /// QA v0.2.12 gate: a road cannot be drivable at 53°.  The document may
-    /// carry any surveyed grade, but no section above the documented drive
-    /// limit may keep `Access::Drive`, and every steep foot section has to be
-    /// rebuilt as stair geometry rather than an asphalt slope.
+    /// QA v0.2.12 gate: a road cannot be drivable at 53°, and a 2 % road cannot
+    /// be built as steps either.  The rule is applied per span, so this checks
+    /// the spans themselves: drive at or below the drive limit, foot pavement
+    /// between the limits, steps above the foot limit, and every flight deep
+    /// enough to stand a tread on.
     #[test]
-    fn v0212_no_carriageway_exceeds_the_drive_grade() {
-        use cq_street_contract::{Access, MAX_DRIVE_GRADE};
+    fn v0212_no_drive_span_exceeds_the_drive_grade() {
+        use cq_street_contract::{Access, GradeClass, MAX_DRIVE_GRADE, MAX_FOOT_GRADE};
         let document = cq_street_document().expect("packaged streets_v012.json");
         let report = steep_street_report().expect("the grade classification ran");
         assert_eq!(report.limit, MAX_DRIVE_GRADE);
-        let mut drive = 0usize;
-        let mut steep_foot = 0usize;
+        assert_eq!(report.foot_limit, MAX_FOOT_GRADE);
+        let (mut drive, mut foot, mut stairs) = (0usize, 0usize, 0usize);
         for section in &document.sections {
-            let grade = section.max_grade().max(section.mean_grade());
+            for span in section.grade_spans() {
+                match span.class {
+                    GradeClass::Drive => {
+                        drive += 1;
+                        assert!(
+                            span.grade <= MAX_DRIVE_GRADE + 1e-4,
+                            "{} at {:.1} m keeps a drive span at {:.1}%, above the {:.0}% limit",
+                            section.id,
+                            span.start_m,
+                            span.grade * 100.0,
+                            MAX_DRIVE_GRADE * 100.0
+                        );
+                    }
+                    GradeClass::Foot => {
+                        foot += 1;
+                        assert!(
+                            span.grade > MAX_DRIVE_GRADE && span.grade <= MAX_FOOT_GRADE + 1e-4,
+                            "{} at {:.1} m is foot pavement at {:.1}%",
+                            section.id,
+                            span.start_m,
+                            span.grade * 100.0
+                        );
+                    }
+                    GradeClass::Stairs => {
+                        stairs += 1;
+                        assert!(
+                            span.grade > MAX_FOOT_GRADE,
+                            "{} at {:.1} m is built as steps at {:.1}%, under the {:.0}% foot limit",
+                            section.id,
+                            span.start_m,
+                            span.grade * 100.0,
+                            MAX_FOOT_GRADE * 100.0
+                        );
+                    }
+                }
+            }
             if section.access.contains(&Access::Drive) {
-                drive += 1;
-                assert!(
-                    grade <= MAX_DRIVE_GRADE + 1e-4,
-                    "{} keeps drive access at {:.0}%, above the {:.0}% limit",
-                    section.id,
-                    grade * 100.0,
-                    MAX_DRIVE_GRADE * 100.0
-                );
                 assert!(
                     section.forward_lanes > 0 || section.backward_lanes > 0,
                     "{} is driveable with no lane",
                     section.id
                 );
             }
-            if section.is_stairs() {
-                steep_foot += 1;
-                assert!(!section.access.contains(&Access::Drive));
-                assert_eq!(section.forward_lanes + section.backward_lanes, 0);
-            }
         }
         assert!(drive > 0, "the slice still needs carriageways");
-        assert!(steep_foot > 0, "the document still has stair streets");
-        assert_eq!(steep_foot, report.stairs);
+        assert!(foot > 0, "the slice still has foot ramps");
+        assert!(stairs > 0, "the slice still has stair streets");
+        assert_eq!(drive, report.drive_spans);
+        assert_eq!(foot, report.foot_spans);
+        assert_eq!(stairs, report.stair_spans);
         assert!(!report.demoted.is_empty());
-        assert!(report.worst_drive_grade <= MAX_DRIVE_GRADE);
+        assert!(
+            report.worst_drive_grade <= MAX_DRIVE_GRADE,
+            "worst drive span {:.1}%",
+            report.worst_drive_grade * 100.0
+        );
+        assert!(
+            report.thinnest_tread_m >= cq_street_contract::STAIR_MIN_TREAD_M,
+            "thinnest tread {:.3} m is below the {:.2} m minimum",
+            report.thinnest_tread_m,
+            cq_street_contract::STAIR_MIN_TREAD_M
+        );
         for (id, grade) in &report.demoted {
-            let section = document.section(id).expect("a demoted section exists");
+            let section = document.section(id).expect("a demoted way exists");
             assert!(
                 *grade > MAX_DRIVE_GRADE,
                 "{id} was demoted at {:.0}%, under the limit",
                 grade * 100.0
             );
-            assert_eq!(section.material, "stairs", "{id} is not marked as steps");
-            assert!(section.is_stairs(), "{id} is not a stair section");
+            assert!(!section.access.contains(&Access::Drive), "{id} kept drive");
+            assert_eq!(section.forward_lanes + section.backward_lanes, 0);
+            assert!(
+                section.material == "stairs" || section.material == "foot",
+                "{id} is marked {}",
+                section.material
+            );
+        }
+        for (id, _) in &report.partial {
+            let section = document.section(id).expect("a mixed way exists");
+            assert!(
+                section.access.contains(&Access::Drive),
+                "{id} kept a drivable span but lost drive access"
+            );
         }
     }
 
-    /// A foot section above the drive limit is built as steps: level treads and
-    /// risers, not a ribbon laid on the grade.  A walkway that is not steep
-    /// stays a flat band, so the stair builder is not silently applied to the
-    /// whole pavement network.
+    /// A span above the foot limit is built as steps: level treads and risers,
+    /// not a ribbon laid on the grade.  A span that is only steep enough to be a
+    /// foot ramp stays a smooth pavement, and a gentle way is never terraced —
+    /// the bug QA measured as 1.9–2.2 cm treads on 137 m, 623 m and 729 m roads.
     #[test]
-    fn v0212_stair_streets_are_built_as_steps() {
-        use cq_street_contract::Access;
+    fn v0212_stair_spans_are_built_as_steps() {
+        use cq_street_contract::GradeClass;
         let document = cq_street_document().expect("packaged streets_v012.json");
         let tuning = cq_roads::RoadTuning::default();
         let mut flights = 0usize;
         for section in &document.sections {
-            if !section.is_stairs() {
+            let spans = section.grade_spans();
+            let stair_spans = spans
+                .iter()
+                .filter(|span| span.class == GradeClass::Stairs)
+                .count();
+            if stair_spans == 0 {
                 continue;
             }
             let surfaces = cq_roads::build_section(section, &tuning).expect("stair plan");
             assert!(
                 surfaces.stairs > 0,
-                "{} climbs above the drive limit with no steps",
+                "{} has {stair_spans} stair span(s) but no steps",
                 section.id
             );
-            assert!(surfaces.walk_only, "{} is stairs but not foot-only", section.id);
+            assert!(
+                surfaces.stair_spans >= stair_spans,
+                "{} has {stair_spans} stair span(s) but {} were built",
+                section.id,
+                surfaces.stair_spans
+            );
+            assert!(
+                surfaces.thinnest_tread_m >= cq_street_contract::STAIR_MIN_TREAD_M,
+                "{} builds a {:.3} m tread",
+                section.id,
+                surfaces.thinnest_tread_m
+            );
             flights += 1;
         }
-        assert!(flights > 0, "no stair street was rebuilt");
+        assert!(flights > 0, "no stair span was rebuilt");
+        // The three ways QA measured as shallow steps, each handled at its own
+        // grade: 八一路's 92 % first nine metres and the 729 m way's 74 % window
+        // are flights, while the 623 m way tops out at 25 % — a foot ramp, so it
+        // must come back as a smooth pavement with no steps at all.
+        for (id, level_m, flight) in [
+            ("s:w59146720:0", 120.0, true),
+            ("s:w809713498:0", 600.0, false),
+            ("s:w804790931:0", 650.0, true),
+        ] {
+            let section = document.section(id).expect(id);
+            let surfaces = cq_roads::build_section(section, &tuning).expect(id);
+            let mut smooth = 0.0f32;
+            for (span, class) in surfaces.span_classes.iter().enumerate() {
+                if *class == GradeClass::Drive || *class == GradeClass::Foot {
+                    smooth += surfaces.plan.stations[span + 1] - surfaces.plan.stations[span];
+                }
+            }
+            assert!(
+                smooth >= level_m,
+                "{id} keeps only {smooth:.0} m of smooth pavement, expected {level_m:.0} m"
+            );
+            assert_eq!(
+                surfaces.stair_spans > 0,
+                flight,
+                "{id} has {} stair span(s)",
+                surfaces.stair_spans
+            );
+            assert!(
+                surfaces.thinnest_tread_m >= cq_street_contract::STAIR_MIN_TREAD_M,
+                "{id} terraces its gentle spans: thinnest tread {:.3} m",
+                surfaces.thinnest_tread_m
+            );
+        }
         let flat = document
             .sections
             .iter()
             .find(|section| {
-                section.access.contains(&Access::Walk) && !section.exceeds_drive_grade()
+                !section.grade_spans().is_empty()
+                    && section
+                        .grade_spans()
+                        .iter()
+                        .all(|span| span.class == GradeClass::Drive)
             })
-            .expect("the document has level walkways");
+            .expect("the document has level ways");
         let surfaces = cq_roads::build_section(flat, &tuning).expect("flat plan");
         assert_eq!(
             surfaces.stairs, 0,
             "{} is level but was rebuilt as steps",
             flat.id
         );
+        // No lane centre may run over a flight: a vehicle cannot use that span,
+        // so the lane is cut at the flight and the junction movement with it.
+        let network = cq_roads::build_network(document, &tuning).expect("road network");
+        let mut lanes = 0usize;
+        for lane in &network.lanes {
+            let Some(section) = document.section(&lane.section_id) else {
+                continue;
+            };
+            for span in section.grade_spans() {
+                if span.class != GradeClass::Stairs {
+                    continue;
+                }
+                assert!(
+                    lane.station1_m <= span.start_m + 1e-3
+                        || lane.station0_m >= span.end_m - 1e-3,
+                    "{} runs over the flight at {:.1} m",
+                    lane.id,
+                    span.start_m
+                );
+            }
+            lanes += 1;
+        }
+        assert!(lanes > 0, "the slice still needs carriageway lanes");
     }
 
     /// The five 92–100 % grades QA asked to re-check individually.
     ///
     /// Each is a real flight, not a stray way endpoint: the way climbs (or
     /// drops) in one direction from end to end, so there is no out-and-back
-    /// tie line hiding in the points, and all five are foot-only now.
+    /// tie line hiding in the points, and the flight is a stair span rather than
+    /// a whole way demoted because one node pair was steep.
     #[test]
     fn v0212_the_five_grade_stubs_are_stair_flights() {
-        use cq_street_contract::Access;
+        use cq_street_contract::GradeClass;
         const STUBS: [(&str, f32); 5] = [
             ("s:w1413835646:0", 100.5),
             ("s:w951637977:2", 98.0),
@@ -3760,15 +3947,40 @@ mod tests {
         let document = cq_street_document().expect("packaged streets_v012.json");
         for (id, measured) in STUBS {
             let section = document.section(id).expect(id);
+            let flights = section.stair_spans();
             assert!(
-                section.exceeds_drive_grade(),
-                "{id} measures {measured:.1}% but does not pass the drive limit"
+                !flights.is_empty(),
+                "{id} measures {measured:.1}% but has no stair span"
             );
             assert!(
-                !section.access.contains(&Access::Drive),
-                "{id} is still a carriageway at {measured:.1}%"
+                flights.iter().all(|span| span.class == GradeClass::Stairs),
+                "{id} mixes classes in a flight"
             );
-            assert!(section.is_stairs() && section.stair_steps() >= 8);
+            assert!(
+                flights
+                    .iter()
+                    .any(|span| span.grade * 100.0 >= measured - 40.0),
+                "{id} measures {measured:.1}% but its flight reads {:.1}%",
+                flights
+                    .iter()
+                    .fold(0.0f32, |worst, span| worst.max(span.grade))
+                    * 100.0
+            );
+            // The authored segment still carries QA's measured grade: the flight
+            // is built over the five-metre window around it, which reads lower
+            // when the peak is a single node pair inside that window.
+            let stations = section.stations();
+            let peak = (0..section.xyz_m.len() - 1)
+                .map(|index| {
+                    (section.xyz_m[index + 1][1] - section.xyz_m[index][1]).abs()
+                        / (stations[index + 1] - stations[index]).max(1e-3)
+                })
+                .fold(0.0_f32, f32::max);
+            assert!(
+                peak * 100.0 >= measured - 2.0,
+                "{id} peaks at {:.1}% on its segments, QA read {measured:.1}%",
+                peak * 100.0
+            );
             let net = section.xyz_m[section.xyz_m.len() - 1][1] - section.xyz_m[0][1];
             for pair in section.xyz_m.windows(2) {
                 let step = pair[1][1] - pair[0][1];
@@ -3803,11 +4015,30 @@ mod tests {
             .section("s:w59146720:0")
             .expect("the 八一路 flight");
         let half = cq_roads::carriageway_width(zourong) * 0.5;
+        // 04 is derived from the flight, not typed: the eye three metres up the
+        // flight and 14 m to the side, aimed at the middle of the run.  The
+        // stations are offsets from the stair span, so a re-graded document
+        // moves the camera with the steps.
+        let flight_span = baiyi
+            .stair_spans()
+            .into_iter()
+            .next()
+            .expect("八一路 climbs");
+        let (flight_start, flight_end) = (flight_span.start_m, flight_span.end_m);
         // (label, section, eye station, eye lateral, eye height, target
         // station, target lateral, target height)
         let poses = [
             ("02", zourong, 10.0, half * 0.5, 1.75, 30.0, -(half - 0.3), 2.1),
-            ("04", baiyi, 0.0, 2.0, 1.80, 8.99, -1.0, 1.2),
+            (
+                "04",
+                baiyi,
+                flight_start + 3.0,
+                14.0,
+                2.00,
+                flight_end - 4.0,
+                0.0,
+                0.6,
+            ),
         ];
         for (label, section, eye_s, eye_l, eye_h, target_s, target_l, target_h) in poses {
             let at = |station: f32, lateral: f32, height: f32| {

@@ -85,27 +85,100 @@ pub const DEGREE_SUSPICION_M: f32 = 180.0;
 /// `0.20` is 1 in 5, about 11.3°: past it a tyre loses the deck and the slice's
 /// vehicle navigation cannot use the span, whatever the OSM `highway` tag says.
 /// Chongqing is a stair city — 八一路 climbs at roughly 92–100 % — so this is a
-/// real classification boundary, not a cosmetic one: the host demotes any
-/// Drive section above the limit to foot access
-/// ([`Section::exceeds_drive_grade`]) and the mesh builder rebuilds foot
-/// sections above it as steps ([`Section::is_stairs`], [`STAIR_RISE_M`]).
+/// real classification boundary, not a cosmetic one: a span above it gets no
+/// drive lane, and above [`MAX_FOOT_GRADE`] it is rebuilt as steps
+/// ([`GradeClass`], [`STAIR_RISE_M`]).
 pub const MAX_DRIVE_GRADE: f32 = 0.20;
 
-/// Rise of one tread on a rebuilt stair street (metres).
+/// Steepest gradient a smooth foot pavement may carry (metres of rise per metre
+/// of run).
 ///
-/// 0.17 m is the usual maximum riser in a public stair; a flight is
+/// `0.35` is 1 in 2.9, about 19.3°.  A pedestrian can walk a ramp this steep and
+/// the city is full of them, so the span stays one smooth paved surface — but a
+/// vehicle cannot, so it carries no drive lane and no kerbed carriageway.  Past
+/// it a slope is not walkable as a ramp and the span is built as tread-and-riser
+/// steps instead.
+pub const MAX_FOOT_GRADE: f32 = 0.35;
+
+/// Rise of one tread on a rebuilt stair span (metres).
+///
+/// 0.17 m is the usual maximum riser in a public stair: a flight is
 /// `ceil(rise / STAIR_RISE_M)` steps, so the run per tread follows the grade.
 pub const STAIR_RISE_M: f32 = 0.17;
+
+/// Shallowest tread a built flight may carry (metres).
+///
+/// Below 0.10 m a "tread" is a nick in a wall, not a step, and a flight built
+/// that way is a terracing bug rather than a stair.  The mesh builder asserts
+/// this on every tread it emits; the diagnostics that classified the packaged
+/// document measured 0.12 m at the thinnest real flight.
+pub const STAIR_MIN_TREAD_M: f32 = 0.10;
 
 /// Length of the window a grade is measured over (metres).
 ///
 /// A grade read from one authored segment is noise: two OSM nodes three metres
 /// apart with 0.7 m of surveyed height between them read as 21 % and are not a
-/// ramp.  Five metres is about a wheelbase, so short node jitter is averaged
-/// away while a real pitch is still measured at its own grade: 八一路 climbs
-/// 8.4 m in 9 m, and a 10 m window would hide that 94 % behind the 128 m of
-/// 11 % that follows it.
+/// ramp, and a stair way whose nodes are one metre apart reads as a wall.  Five
+/// metres is about a wheelbase, so short node jitter is averaged away while a
+/// real pitch is still measured at its own grade: 八一路 climbs 8.4 m in 9 m,
+/// and a 10 m window would hide that 94 % behind the 128 m of 11 % that
+/// follows it.  It is also the span a way is classified and built in
+/// ([`Section::grade_spans`]), so the boundary between a carriageway, a foot
+/// pavement and a flight falls on this grid instead of on one bad node.
 pub const DRIVE_GRADE_WINDOW_M: f32 = 5.0;
+
+/// How one span of a way is built.
+///
+/// The classification is per *span*, not per way: a 137 m street whose first
+/// nine metres climb at 92 % is a flight followed by a foot pavement, and a
+/// 623 m road with one 25 % window keeps its carriageway either side of that
+/// window.  Demoting the whole way was the bug this enum replaces.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum GradeClass {
+    /// At most [`MAX_DRIVE_GRADE`]: a carriageway, lanes included.
+    Drive,
+    /// Between [`MAX_DRIVE_GRADE`] and [`MAX_FOOT_GRADE`]: smooth foot
+    /// pavement, no vehicle access.
+    Foot,
+    /// Above [`MAX_FOOT_GRADE`]: tread-and-riser steps, no vehicle access.
+    Stairs,
+}
+
+impl GradeClass {
+    /// Classify one measured grade.
+    pub fn of_grade(grade: f32) -> Self {
+        if grade <= MAX_DRIVE_GRADE {
+            GradeClass::Drive
+        } else if grade <= MAX_FOOT_GRADE {
+            GradeClass::Foot
+        } else {
+            GradeClass::Stairs
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            GradeClass::Drive => "drive",
+            GradeClass::Foot => "foot",
+            GradeClass::Stairs => "stairs",
+        }
+    }
+}
+
+/// One homogeneous run of a way: stations `start_m..end_m`, measured grade and
+/// the class the mesh builder must use there.
+#[derive(Clone, Copy, Debug)]
+pub struct GradeSpan {
+    /// First station of the run (metres along the parent way).
+    pub start_m: f32,
+    /// One past the last station of the run.
+    pub end_m: f32,
+    /// Steepest five-metre window inside the run: a switchback that climbs and
+    /// drops has a low net grade and is still a flight.
+    pub grade: f32,
+    /// What the builder must put here.
+    pub class: GradeClass,
+}
 
 /// The hand-authored, **test-only** fixture.  Synthetic; never shipped.
 pub const CQ_STREET_FIXTURE: &str = include_str!(concat!(
@@ -528,16 +601,132 @@ impl Section {
         (last - first).abs() / length
     }
 
-    /// True when either grade passes [`MAX_DRIVE_GRADE`]: this is a stair
-    /// street, and no carriageway may be built on it.
+    /// True when any span of the way passes [`MAX_DRIVE_GRADE`]: that span
+    /// carries no carriageway, and one past [`MAX_FOOT_GRADE`] is built as steps.
     pub fn exceeds_drive_grade(&self) -> bool {
-        self.max_grade() > MAX_DRIVE_GRADE || self.mean_grade() > MAX_DRIVE_GRADE
+        self.grade_spans()
+            .iter()
+            .any(|span| span.class != GradeClass::Drive)
+    }
+
+    /// Every homogeneous grade span of this way, in station order.
+    ///
+    /// The way is tiled in [`DRIVE_GRADE_WINDOW_M`] windows from its first
+    /// station; each window is classified by its own rise over its own run, and
+    /// adjacent windows of the same class are merged.  Splitting on this grid
+    /// rather than on the authored nodes is what makes the rule hold at both
+    /// ends: one steep node pair cannot terrace 128 m of a 2 % road, and a real
+    /// flight cannot be averaged away into the gentle street it joins.
+    ///
+    /// The merged span's grade is the steepest window inside it, not its net
+    /// grade, so a switchback cannot hide behind its own descent.
+    pub fn grade_spans(&self) -> Vec<GradeSpan> {
+        let stations = self.stations();
+        let (Some(first), Some(last)) = (stations.first().copied(), stations.last().copied())
+        else {
+            return Vec::new();
+        };
+        if last - first <= MIN_SEGMENT_M || self.xyz_m.len() < 2 {
+            return Vec::new();
+        }
+        let mut cuts = vec![first];
+        let mut station = first;
+        while station < last - MIN_SEGMENT_M {
+            station = (station + DRIVE_GRADE_WINDOW_M).min(last);
+            cuts.push(station);
+        }
+        let y_at = |station: f32| -> Option<f32> {
+            let index = cuts_index(&stations, station)?;
+            let span = stations[index + 1] - stations[index];
+            let t = if span.abs() <= STATION_EPS_M {
+                0.0
+            } else {
+                ((station - stations[index]) / span).clamp(0.0, 1.0)
+            };
+            Some(self.xyz_m[index][1] + (self.xyz_m[index + 1][1] - self.xyz_m[index][1]) * t)
+        };
+        let mut runs: Vec<GradeSpan> = Vec::new();
+        for pair in cuts.windows(2) {
+            let (start_m, end_m) = (pair[0], pair[1]);
+            let run = end_m - start_m;
+            if run <= MIN_SEGMENT_M {
+                continue;
+            }
+            let (Some(a), Some(b)) = (y_at(start_m), y_at(end_m)) else {
+                continue;
+            };
+            let grade = (b - a).abs() / run;
+            let class = GradeClass::of_grade(grade);
+            match runs.last_mut() {
+                Some(run_span) if run_span.class == class => {
+                    run_span.end_m = end_m;
+                    // The run is classified by its steepest window, not its net
+                    // grade: a switchback that climbs and drops has a low net
+                    // grade and is still a flight.
+                    run_span.grade = run_span.grade.max(grade);
+                }
+                _ => runs.push(GradeSpan {
+                    start_m,
+                    end_m,
+                    grade,
+                    class,
+                }),
+            }
+        }
+        // A run shorter than one tread cannot be built as that run: a boundary
+        // that lands a centimetre from an authored node would otherwise ask for
+        // a 1 cm step.  Absorb those into the neighbouring run; the leftover
+        // centimetre keeps the neighbour's class, which is what its own grade on
+        // that grid cell was measured to be.
+        let mut cleaned: Vec<GradeSpan> = Vec::with_capacity(runs.len());
+        for run in runs {
+            let short = run.end_m - run.start_m < STAIR_MIN_TREAD_M;
+            match cleaned.last_mut() {
+                Some(previous) if short => previous.end_m = run.end_m,
+                _ => cleaned.push(run),
+            }
+        }
+        if cleaned.len() > 1 && cleaned[0].end_m - cleaned[0].start_m < STAIR_MIN_TREAD_M {
+            let first = cleaned.remove(0);
+            cleaned[0].start_m = first.start_m;
+        }
+        cleaned
+    }
+
+    /// Steepest span grade in the classification.
+    pub fn steepest_span_grade(&self) -> f32 {
+        self.grade_spans()
+            .iter()
+            .fold(0.0_f32, |worst, span| worst.max(span.grade))
+    }
+
+    /// True when at least one span passes [`MAX_DRIVE_GRADE`]: the way keeps
+    /// `Access::Drive` only for the spans that are still a carriageway.
+    pub fn has_steep_span(&self) -> bool {
+        self.grade_spans()
+            .iter()
+            .any(|span| span.class != GradeClass::Drive)
+    }
+
+    /// True when no span of the way is a carriageway: the way carries no
+    /// vehicle access at all and drops `Access::Drive`.
+    pub fn is_foot_way(&self) -> bool {
+        let spans = self.grade_spans();
+        !spans.is_empty() && spans.iter().all(|span| span.class != GradeClass::Drive)
+    }
+
+    /// Spans rebuilt as tread-and-riser steps.
+    pub fn stair_spans(&self) -> Vec<GradeSpan> {
+        self.grade_spans()
+            .into_iter()
+            .filter(|span| span.class == GradeClass::Stairs)
+            .collect()
     }
 
     /// A foot-only section steeper than the drive limit: it is built as steps,
     /// never as an asphalt slope.
     pub fn is_stairs(&self) -> bool {
-        !self.access.contains(&Access::Drive) && self.exceeds_drive_grade()
+        !self.access.contains(&Access::Drive) && !self.stair_spans().is_empty()
     }
 
     /// Number of treads needed to climb this section at [`STAIR_RISE_M`].
@@ -1944,6 +2133,20 @@ fn q3(value: f32) -> f32 {
 
 fn horizontal_distance(a: [f32; 3], b: [f32; 3]) -> f32 {
     ((b[0] - a[0]).powi(2) + (b[2] - a[2]).powi(2)).sqrt()
+}
+
+/// Index of the authored segment a station falls in, using the same walk as
+/// [`Section::sample`] so a grade read here and a tyre read there agree.
+fn cuts_index(stations: &[f32], station_m: f32) -> Option<usize> {
+    if stations.len() < 2 {
+        return None;
+    }
+    let station = station_m.clamp(stations[0], stations[stations.len() - 1]);
+    let mut index = 0usize;
+    while index + 2 < stations.len() && station > stations[index + 1] {
+        index += 1;
+    }
+    Some(index)
 }
 
 fn length3(v: [f32; 3]) -> f32 {
