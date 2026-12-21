@@ -2,6 +2,30 @@
 
 All notable changes to GTCSA. Dates are the integration dates recorded in the repository.
 
+## v0.2.12.1 — Bundled CJK HUD font
+
+The crates stay at **0.2.12**: Cargo versions are three-part semver, so this is a
+git tag (`v0.2.12.1`) on a patch commit, not a four-part crate version. The
+`release.yml` gate and asset names come from the tag and the build matrix, and
+the workflow asserts nothing about the crate version, so only the tag moves.
+
+- **Embedded OFL subset.** `assets/fonts/hud_cjk/NotoSansCJKsc-HUD-Subset.otf` is a
+  115-character, 54,688 B SIL OFL 1.1 subset of Noto Sans CJK SC carrying every
+  Han character the HUD and minimap can draw. `engine_render::text` embeds it as
+  the second face, after Sansation, so the Chinese street names render on a
+  machine with no Chinese font installed instead of degrading to `?`.
+- **Platform face kept as a fallback.** A system CJK face is still read at
+  runtime, but only to extend coverage beyond the subset; nothing in the shipped
+  UI requires it, and `GTCSA_CJK_FONT` still overrides.
+- **The test no longer depends on the host.**
+  `hud_view::tests::hud_font_renders_every_needed_street_character` keeps its name
+  and every character assertion, and additionally requires the bundled subset to
+  be in the stack. `v0.2.12`'s release run failed on this test because the CI
+  runner has no system CJK font; it now passes with the candidate fonts hidden.
+- **Regeneration.** `tools/make_hud_cjk_subset.py` rebuilds the subset from the
+  HUD sources, so adding a street name is one command plus a review of the
+  committed font diff. README states that no CJK font package is a dependency.
+
 ## v0.2.12 — The street document drives the city
 
 Prepared as version **0.2.12**: `Cargo.toml` and all five workspace members in `Cargo.lock` read
