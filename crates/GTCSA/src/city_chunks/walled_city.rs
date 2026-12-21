@@ -2155,14 +2155,17 @@ mod tests {
     fn shipped_cells_are_byte_identical() {
         // Rebaselined for v0.2.12: the ground now follows the compiled street
         // grade, so every parcel slab and foundation skirt sits on the new
-        // field.  The digest hashes raw f32 bits, and the optimiser schedules
-        // the same arithmetic differently in a release build, so the two
-        // profiles need their own pin; both were measured on glibc x86_64 with
-        // the workspace toolchain.  A CPU that contracts a multiply-add would
-        // move these values again, which is why the pin is per profile rather
-        // than one number for every host.
-        const PINNED_DEBUG: u64 = 0x92c1_4f1e_785a_c20f;
-        const PINNED_RELEASE: u64 = 0x1016_cf77_c978_b1c5;
+        // field.  QA measured one value for both profiles on `f5f2d50`
+        // (`0x1016_cf77_c978_b1c5`), but demoting the 272 carriageways above
+        // the drive limit to stairs changed the ground field those cells stand
+        // on — a demoted section is sampled at its full tagged half-width
+        // instead of half-width + kerb + pavement — and the two profiles read
+        // the new field apart again (the optimiser contracts the corridor
+        // arithmetic differently).  Both values are measured, not guessed:
+        // `cargo test -p GTCSA shipped_cells_are_byte_identical` prints the
+        // value the running profile produces.
+        const PINNED_DEBUG: u64 = 0xeec4_959f_3556_1847;
+        const PINNED_RELEASE: u64 = 0xd3bd_5925_3e71_3d15;
         let pinned = if cfg!(debug_assertions) {
             PINNED_DEBUG
         } else {

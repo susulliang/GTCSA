@@ -135,6 +135,98 @@ pub fn plaza_datum_report() -> Option<&'static PlazaDatumReport> {
     PLAZA_DATUM.get()
 }
 
+/// What the drive-grade limit did to the compiled document.
+///
+/// The OSM `highway` tag calls 八一路 a road and it climbs at ~92 %; the slice
+/// cannot drive that, so every Drive section above
+/// [`cq_street_contract::MAX_DRIVE_GRADE`] is demoted to foot access and
+/// rebuilt as steps.  The report keeps the decision auditable: the limit, the
+/// demoted ids with their measured grade, and the steepest grade that survived
+/// on a carriageway (which must be 0 above the limit).
+#[derive(Clone, Debug, Default)]
+pub struct SteepStreetReport {
+    /// The drive limit applied (grade, not percent).
+    pub limit: f32,
+    /// `(section id, grade)` for every demoted section, steepest first.
+    pub demoted: Vec<(String, f32)>,
+    /// Steepest grade still carried by a Drive section after demotion.
+    pub worst_drive_grade: f32,
+    /// Foot sections handed to the stair builder.
+    pub stairs: usize,
+}
+
+static STEEP_STREETS: OnceLock<SteepStreetReport> = OnceLock::new();
+
+/// The grade classification the running document was built with.
+pub fn steep_street_report() -> Option<&'static SteepStreetReport> {
+    STEEP_STREETS.get()
+}
+
+/// Demotes every carriageway steeper than the documented drive limit.
+///
+/// A road at 53° (八一路 is the worst offender) cannot be driven, so keeping
+/// `Access::Drive` on it is a lie the mesh then repeats: the corridor gets a
+/// kerb and gutters but no vehicle can use it, and the QA gate flags it.  The
+/// section keeps its geometry and its name and drops only motor access: no
+/// lanes, no drive lane in navigation, and `material = "stairs"` so a reader of
+/// the document can see why.  Stair *geometry* is the mesh builder's job
+/// ([`cq_roads::SectionSurfaces::stairs`]), which reads the same predicate.
+fn demote_steep_carriageways(
+    document: &mut cq_street_contract::StreetDocument,
+) -> SteepStreetReport {
+    use cq_street_contract::Access;
+    let mut report = SteepStreetReport {
+        limit: cq_street_contract::MAX_DRIVE_GRADE,
+        ..SteepStreetReport::default()
+    };
+    for section in &mut document.sections {
+        if !section.exceeds_drive_grade() || !section.access.contains(&Access::Drive) {
+            continue;
+        }
+        let grade = section.max_grade().max(section.mean_grade());
+        section.access.retain(|access| *access != Access::Drive);
+        if section.access.is_empty() {
+            section.access.push(Access::Walk);
+        }
+        section.forward_lanes = 0;
+        section.backward_lanes = 0;
+        section.material = "stairs".to_string();
+        report.demoted.push((section.id.clone(), grade));
+    }
+    for section in &document.sections {
+        if section.access.contains(&Access::Drive) {
+            report.worst_drive_grade = report.worst_drive_grade.max(section.max_grade());
+        }
+        if section.is_stairs() {
+            report.stairs += 1;
+        }
+    }
+    report
+        .demoted
+        .sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    println!(
+        "[cq-streets] drive-grade limit {:.0}%: demoted {} carriageway(s) to stairs, {} stair section(s), steepest surviving drive grade {:.1}%",
+        report.limit * 100.0,
+        report.demoted.len(),
+        report.stairs,
+        report.worst_drive_grade * 100.0
+    );
+    for (id, grade) in report.demoted.iter().take(8) {
+        println!(
+            "[cq-streets] stairs: {id} climbs at {:.0}%, above the {:.0}% drive limit",
+            grade * 100.0,
+            report.limit * 100.0
+        );
+    }
+    if report.demoted.len() > 8 {
+        println!(
+            "[cq-streets] stairs: {} more section(s) demoted",
+            report.demoted.len() - 8
+        );
+    }
+    report
+}
+
 /// Bends every ground-level station onto the authored plaza datum.
 ///
 /// A point `d` metres outside the rim is moved by `(target - y) * w(d)`, so a
@@ -329,6 +421,8 @@ pub fn cq_street_document() -> Option<&'static cq_street_contract::StreetDocumen
             rebase_cq_street_document(&mut document);
             let datum = reconcile_cq_plaza_datum(&mut document);
             let _ = PLAZA_DATUM.set(datum);
+            let steep = demote_steep_carriageways(&mut document);
+            let _ = STEEP_STREETS.set(steep);
             append_authored_cq_frontages(&mut document);
             println!(
                 "[cq-streets] document {} sections={} junctions={} names={} frontages={} envelopes={} crossings={} data_gaps={}",
@@ -3555,6 +3649,183 @@ mod tests {
         assert!(network.stats.deck_piers > 0);
         assert!(network.stats.deck_structure_tris > 0);
         assert!(!network.structure.indices.is_empty());
+    }
+
+    /// QA v0.2.12 gate: a road cannot be drivable at 53°.  The document may
+    /// carry any surveyed grade, but no section above the documented drive
+    /// limit may keep `Access::Drive`, and every steep foot section has to be
+    /// rebuilt as stair geometry rather than an asphalt slope.
+    #[test]
+    fn v0212_no_carriageway_exceeds_the_drive_grade() {
+        use cq_street_contract::{Access, MAX_DRIVE_GRADE};
+        let document = cq_street_document().expect("packaged streets_v012.json");
+        let report = steep_street_report().expect("the grade classification ran");
+        assert_eq!(report.limit, MAX_DRIVE_GRADE);
+        let mut drive = 0usize;
+        let mut steep_foot = 0usize;
+        for section in &document.sections {
+            let grade = section.max_grade().max(section.mean_grade());
+            if section.access.contains(&Access::Drive) {
+                drive += 1;
+                assert!(
+                    grade <= MAX_DRIVE_GRADE + 1e-4,
+                    "{} keeps drive access at {:.0}%, above the {:.0}% limit",
+                    section.id,
+                    grade * 100.0,
+                    MAX_DRIVE_GRADE * 100.0
+                );
+                assert!(
+                    section.forward_lanes > 0 || section.backward_lanes > 0,
+                    "{} is driveable with no lane",
+                    section.id
+                );
+            }
+            if section.is_stairs() {
+                steep_foot += 1;
+                assert!(!section.access.contains(&Access::Drive));
+                assert_eq!(section.forward_lanes + section.backward_lanes, 0);
+            }
+        }
+        assert!(drive > 0, "the slice still needs carriageways");
+        assert!(steep_foot > 0, "the document still has stair streets");
+        assert_eq!(steep_foot, report.stairs);
+        assert!(!report.demoted.is_empty());
+        assert!(report.worst_drive_grade <= MAX_DRIVE_GRADE);
+        for (id, grade) in &report.demoted {
+            let section = document.section(id).expect("a demoted section exists");
+            assert!(
+                *grade > MAX_DRIVE_GRADE,
+                "{id} was demoted at {:.0}%, under the limit",
+                grade * 100.0
+            );
+            assert_eq!(section.material, "stairs", "{id} is not marked as steps");
+            assert!(section.is_stairs(), "{id} is not a stair section");
+        }
+    }
+
+    /// A foot section above the drive limit is built as steps: level treads and
+    /// risers, not a ribbon laid on the grade.  A walkway that is not steep
+    /// stays a flat band, so the stair builder is not silently applied to the
+    /// whole pavement network.
+    #[test]
+    fn v0212_stair_streets_are_built_as_steps() {
+        use cq_street_contract::Access;
+        let document = cq_street_document().expect("packaged streets_v012.json");
+        let tuning = cq_roads::RoadTuning::default();
+        let mut flights = 0usize;
+        for section in &document.sections {
+            if !section.is_stairs() {
+                continue;
+            }
+            let surfaces = cq_roads::build_section(section, &tuning).expect("stair plan");
+            assert!(
+                surfaces.stairs > 0,
+                "{} climbs above the drive limit with no steps",
+                section.id
+            );
+            assert!(surfaces.walk_only, "{} is stairs but not foot-only", section.id);
+            flights += 1;
+        }
+        assert!(flights > 0, "no stair street was rebuilt");
+        let flat = document
+            .sections
+            .iter()
+            .find(|section| {
+                section.access.contains(&Access::Walk) && !section.exceeds_drive_grade()
+            })
+            .expect("the document has level walkways");
+        let surfaces = cq_roads::build_section(flat, &tuning).expect("flat plan");
+        assert_eq!(
+            surfaces.stairs, 0,
+            "{} is level but was rebuilt as steps",
+            flat.id
+        );
+    }
+
+    /// The five 92–100 % grades QA asked to re-check individually.
+    ///
+    /// Each is a real flight, not a stray way endpoint: the way climbs (or
+    /// drops) in one direction from end to end, so there is no out-and-back
+    /// tie line hiding in the points, and all five are foot-only now.
+    #[test]
+    fn v0212_the_five_grade_stubs_are_stair_flights() {
+        use cq_street_contract::Access;
+        const STUBS: [(&str, f32); 5] = [
+            ("s:w1413835646:0", 100.5),
+            ("s:w951637977:2", 98.0),
+            ("s:w923828989:0", 96.7),
+            ("s:w1025797972:0", 96.4),
+            ("s:w59146720:0", 92.2),
+        ];
+        let document = cq_street_document().expect("packaged streets_v012.json");
+        for (id, measured) in STUBS {
+            let section = document.section(id).expect(id);
+            assert!(
+                section.exceeds_drive_grade(),
+                "{id} measures {measured:.1}% but does not pass the drive limit"
+            );
+            assert!(
+                !section.access.contains(&Access::Drive),
+                "{id} is still a carriageway at {measured:.1}%"
+            );
+            assert!(section.is_stairs() && section.stair_steps() >= 8);
+            let net = section.xyz_m[section.xyz_m.len() - 1][1] - section.xyz_m[0][1];
+            for pair in section.xyz_m.windows(2) {
+                let step = pair[1][1] - pair[0][1];
+                assert!(
+                    step.abs() < 1e-3 || step.signum() == net.signum(),
+                    "{id} reverses inside the flight: it is a tie line, not stairs"
+                );
+            }
+        }
+    }
+
+    /// The frustum the two QA gate frames are shot with, derived from the
+    /// document instead of hand-typed numbers.
+    ///
+    /// QA numbers its gate frames from the shipped build; frames 02 and 04 were
+    /// shot with poses that were never recorded, which is why nobody could say
+    /// what the dark plane in 02 and the black ramp in 04 actually were.  Both
+    /// poses are computed here from the re-graded document, so the frame and the
+    /// claim stay reproducible:
+    ///
+    /// * 02 — standing on the 邹容路 carriageway looking at the Zourong shop row
+    ///   (`s:w589450449:0`, left frontage).
+    /// * 04 — standing at the foot of the 八一路 flight (`s:w59146720:0`, the
+    ///   8.4 m climb in its first 9 m) looking up it.
+    #[test]
+    fn v0212_qa_gate_frame_poses() {
+        let document = cq_street_document().expect("packaged streets_v012.json");
+        let zourong = document
+            .section("s:w589450449:0")
+            .expect("the Zourong gold-route section");
+        let baiyi = document
+            .section("s:w59146720:0")
+            .expect("the 八一路 flight");
+        let half = cq_roads::carriageway_width(zourong) * 0.5;
+        // (label, section, eye station, eye lateral, eye height, target
+        // station, target lateral, target height)
+        let poses = [
+            ("02", zourong, 10.0, half * 0.5, 1.75, 30.0, -(half - 0.3), 2.1),
+            ("04", baiyi, 0.0, 2.0, 1.80, 8.99, -1.0, 1.2),
+        ];
+        for (label, section, eye_s, eye_l, eye_h, target_s, target_l, target_h) in poses {
+            let at = |station: f32, lateral: f32, height: f32| {
+                let sample = section.sample(station).expect("station in range");
+                let base = Vec3::from_array(sample.xyz);
+                base + Vec3::from_array(sample.side) * lateral + Vec3::Y * height
+            };
+            let eye = at(eye_s, eye_l, eye_h);
+            let target = at(target_s, target_l, target_h);
+            assert!(
+                (eye.y - target.y).abs() > 0.2 || eye.distance(target) > 5.0,
+                "pose {label} has a degenerate aim"
+            );
+            println!(
+                "[cq-gate] pose {label} {} eye={:.2},{:.2},{:.2} look={:.2},{:.2},{:.2}",
+                section.id, eye.x, eye.y, eye.z, target.x, target.y, target.z
+            );
+        }
     }
 
     /// The authored square is the datum: every ground station at its perimeter

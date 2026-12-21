@@ -1811,8 +1811,7 @@ impl MinimapRenderer {
             );
         }
 
-        let label_candidates =
-            build_label_candidates(data, projection, panel, bounds, unit);
+        let label_candidates = build_label_candidates(data, projection, panel, bounds, unit);
         self.cache = StaticCache {
             key: Some(key),
             projection,

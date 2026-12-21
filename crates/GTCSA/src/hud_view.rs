@@ -86,6 +86,29 @@ pub enum MapAction {
     Defer,
 }
 
+/// The lobby's two text fields, in the order Tab visits them.
+#[allow(dead_code)] // Consumed by the host hook in docs/v0212-map-host.patch.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LobbyField {
+    /// The four-digit room code.
+    Code,
+    /// The player name.
+    Name,
+}
+
+/// Map focus an open lobby hands the keyboard to.
+///
+/// Both fields are live text editors, so a printable key belongs to the focused
+/// one: `z` and `m` type, `Tab` moves between fields and only `Escape` leaves
+/// the layer.  Mapping the name field to [`MapFocus::Lobby`] instead closed the
+/// lobby in the middle of a name, because `Lobby` treats `z` as its close key.
+#[allow(dead_code)] // Consumed by the host hook in docs/v0212-map-host.patch.
+pub const fn lobby_focus(field: LobbyField) -> MapFocus {
+    match field {
+        LobbyField::Code | LobbyField::Name => MapFocus::LobbyText,
+    }
+}
+
 /// Single reducer for the `M` map / `Z` lobby swap (roadmap §8.5).
 ///
 /// The event path and the polled path call this same function, and both pass
@@ -4376,6 +4399,55 @@ mod tests {
                 Defer
             );
         }
+    }
+
+    /// QA v0.2.12: typing a name closed the lobby. The name field is a text
+    /// editor, so `z` and `m` have to reach the buffer.
+    ///
+    /// This mirrors the host's two steps exactly: `main.rs` asks
+    /// [`lobby_focus`] for the owner, runs the reducer, and only appends the
+    /// character when the reducer deferred.
+    #[test]
+    fn lobby_name_field_types_z_and_m() {
+        use winit::event::ElementState;
+        use winit::keyboard::KeyCode;
+
+        let mut lobby_open = true;
+        let mut name = String::new();
+        for (code, typed) in [(KeyCode::KeyZ, 'z'), (KeyCode::KeyM, 'm')] {
+            let action = event_map_action(
+                lobby_focus(LobbyField::Name),
+                code,
+                ElementState::Pressed,
+                false,
+                false,
+                true,
+            );
+            assert_eq!(
+                action,
+                MapAction::Defer,
+                "{code:?} was taken by the layer instead of reaching the name"
+            );
+            match action {
+                MapAction::Defer => name.push(typed),
+                MapAction::CloseLobby => lobby_open = false,
+                _ => {}
+            }
+        }
+        assert!(lobby_open, "the lobby closed while the name was typed");
+        assert_eq!(name, "zm", "the name field lost a key");
+        // Escape is still the way out of the layer.
+        assert_eq!(
+            event_map_action(
+                lobby_focus(LobbyField::Name),
+                KeyCode::Escape,
+                ElementState::Pressed,
+                false,
+                false,
+                true
+            ),
+            MapAction::CloseLobby
+        );
     }
 
     /// Replays a real physical key stream through the two host paths: the winit

@@ -13,11 +13,14 @@
 +        let map_focus = if self.minimap_full {
 +            hud_view::MapFocus::Map
 +        } else if self.lobby_open {
-+            if self.lobby_focus_code {
-+                hud_view::MapFocus::LobbyText
++            // Both fields are text editors (the room code, then the name after
++            // Tab), so `z` and `m` belong to whichever one is focused; only
++            // Escape leaves the layer.
++            hud_view::lobby_focus(if self.lobby_focus_code {
++                hud_view::LobbyField::Code
 +            } else {
-+                hud_view::MapFocus::Lobby
-+            }
++                hud_view::LobbyField::Name
++            })
 +        } else if self.pause_open {
 +            hud_view::MapFocus::Pause
 +        } else if self.gta_journal_open {
@@ -103,19 +106,17 @@
              let minimap_hud = hud_view::MinimapHud {
                  renderer: &mut self.minimap_renderer,
                  data: if self.minimap_full {
-@@ -9038,7 +9091,14 @@
+@@ -9038,7 +9091,12 @@
                      }
                      if self.lobby_open && event.state == ElementState::Pressed {
                          match code {
 -                            KeyCode::KeyM | KeyCode::Escape => {
-+                            // [Z] closes the lobby; a text field keeps printable
-+                            // keys, so Z only closes when the field is not focused.
++                            // The reducer above already owns Z and Escape for
++                            // this layer: Escape closes, Z types into the
++                            // focused field because `lobby_focus` returns
++                            // `LobbyText`.
 +                            KeyCode::Escape => {
-+                                self.lobby_open = false;
-+                                self.toggle_cursor_lock(true);
-+                                return;
-+                            }
-+                            KeyCode::KeyZ if !self.lobby_focus_code => {
                                  self.lobby_open = false;
                                  self.toggle_cursor_lock(true);
                                  return;
+

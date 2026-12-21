@@ -5612,11 +5612,15 @@ impl GameApp {
         if self.minimap_full {
             hud_view::MapFocus::Map
         } else if self.lobby_open {
-            if self.lobby_focus_code {
-                hud_view::MapFocus::LobbyText
+            // Both fields are text editors (the room code, then the name after
+            // Tab), so `z` and `m` belong to whichever one is focused; only
+            // Escape leaves the layer.  The name field used to map to `Lobby`,
+            // whose `z` closed the lobby mid-name.
+            hud_view::lobby_focus(if self.lobby_focus_code {
+                hud_view::LobbyField::Code
             } else {
-                hud_view::MapFocus::Lobby
-            }
+                hud_view::LobbyField::Name
+            })
         } else if self.menu.is_open() {
             hud_view::MapFocus::Menu
         } else if self.pause_open {

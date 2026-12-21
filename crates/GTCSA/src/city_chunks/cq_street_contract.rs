@@ -80,6 +80,33 @@ pub const CQ_WORLD_Y_M: [f32; 2] = [100.0, 400.0];
 /// A whole section whose XZ components stay inside ±180 m is degrees, not metres.
 pub const DEGREE_SUSPICION_M: f32 = 180.0;
 
+/// Steepest gradient a carriageway may carry and still be built as a road.
+///
+/// `0.20` is 1 in 5, about 11.3°: past it a tyre loses the deck and the slice's
+/// vehicle navigation cannot use the span, whatever the OSM `highway` tag says.
+/// Chongqing is a stair city — 八一路 climbs at roughly 92–100 % — so this is a
+/// real classification boundary, not a cosmetic one: the host demotes any
+/// Drive section above the limit to foot access
+/// ([`Section::exceeds_drive_grade`]) and the mesh builder rebuilds foot
+/// sections above it as steps ([`Section::is_stairs`], [`STAIR_RISE_M`]).
+pub const MAX_DRIVE_GRADE: f32 = 0.20;
+
+/// Rise of one tread on a rebuilt stair street (metres).
+///
+/// 0.17 m is the usual maximum riser in a public stair; a flight is
+/// `ceil(rise / STAIR_RISE_M)` steps, so the run per tread follows the grade.
+pub const STAIR_RISE_M: f32 = 0.17;
+
+/// Length of the window a grade is measured over (metres).
+///
+/// A grade read from one authored segment is noise: two OSM nodes three metres
+/// apart with 0.7 m of surveyed height between them read as 21 % and are not a
+/// ramp.  Five metres is about a wheelbase, so short node jitter is averaged
+/// away while a real pitch is still measured at its own grade: 八一路 climbs
+/// 8.4 m in 9 m, and a 10 m window would hide that 94 % behind the 128 m of
+/// 11 % that follows it.
+pub const DRIVE_GRADE_WINDOW_M: f32 = 5.0;
+
 /// The hand-authored, **test-only** fixture.  Synthetic; never shipped.
 pub const CQ_STREET_FIXTURE: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -450,6 +477,76 @@ impl Section {
             Oneway::Backward => (last, first),
             Oneway::Forward | Oneway::TwoWay => (first, last),
         }
+    }
+
+    /// Steepest grade a vehicle meets: the mean gradient over the shortest
+    /// window of at least [`DRIVE_GRADE_WINDOW_M`] metres, or over the whole
+    /// section when it is shorter.
+    ///
+    /// Measuring per authored segment instead would read OSM node jitter as a
+    /// wall (two nodes 3 m apart with 0.7 m between them are 23 %, not a ramp),
+    /// and measuring only the net grade would hide a switchback.
+    pub fn max_grade(&self) -> f32 {
+        let stations = self.stations();
+        let count = self.xyz_m.len();
+        if count < 2 {
+            return 0.0;
+        }
+        let mut grade = 0.0_f32;
+        for index in 0..count - 1 {
+            let start = stations[index];
+            // The first station at least one window away; the last point when
+            // the remnant is shorter than the window.
+            let mut end = count - 1;
+            for (offset, station) in stations.iter().enumerate().skip(index + 1) {
+                if station - start >= DRIVE_GRADE_WINDOW_M {
+                    end = offset;
+                    break;
+                }
+            }
+            let run = stations[end] - start;
+            if run > MIN_SEGMENT_M {
+                let rise = (self.xyz_m[end][1] - self.xyz_m[index][1]).abs();
+                grade = grade.max(rise / run);
+            }
+        }
+        grade
+    }
+
+    /// Net grade: total rise over total horizontal length.
+    ///
+    /// A switchback that climbs and drops has a low net grade and a high
+    /// [`Section::max_grade`], so both are tested before a deck is called
+    /// driveable.
+    pub fn mean_grade(&self) -> f32 {
+        let length = self.length_m();
+        if length <= MIN_SEGMENT_M || self.xyz_m.len() < 2 {
+            return 0.0;
+        }
+        let first = self.xyz_m[0][1];
+        let last = self.xyz_m[self.xyz_m.len() - 1][1];
+        (last - first).abs() / length
+    }
+
+    /// True when either grade passes [`MAX_DRIVE_GRADE`]: this is a stair
+    /// street, and no carriageway may be built on it.
+    pub fn exceeds_drive_grade(&self) -> bool {
+        self.max_grade() > MAX_DRIVE_GRADE || self.mean_grade() > MAX_DRIVE_GRADE
+    }
+
+    /// A foot-only section steeper than the drive limit: it is built as steps,
+    /// never as an asphalt slope.
+    pub fn is_stairs(&self) -> bool {
+        !self.access.contains(&Access::Drive) && self.exceeds_drive_grade()
+    }
+
+    /// Number of treads needed to climb this section at [`STAIR_RISE_M`].
+    pub fn stair_steps(&self) -> usize {
+        if self.xyz_m.len() < 2 {
+            return 0;
+        }
+        let rise = (self.xyz_m[self.xyz_m.len() - 1][1] - self.xyz_m[0][1]).abs();
+        ((rise / STAIR_RISE_M).ceil() as usize).max(1)
     }
 
     /// The single station query.  Mesh, support, paint and sensors must all use

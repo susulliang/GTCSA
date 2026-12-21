@@ -40,8 +40,8 @@ use engine_render::mesh::{CpuMesh, Vertex};
 use glam::{Vec2, Vec3};
 
 use super::cq_street_contract::{
-    Access, ContractError, ContractErrorCode, EnvelopePurpose, Junction, Oneway, Section,
-    SectionEnd, StreetDocument, WorldEnvelope,
+    Access, ContractError, ContractErrorCode, EnvelopePurpose, Junction, Oneway, STAIR_RISE_M,
+    Section, SectionEnd, SectionSample, StreetDocument, WorldEnvelope,
 };
 
 // ---------------------------------------------------------------------------
@@ -1013,10 +1013,15 @@ pub struct SectionSurfaces {
     pub span_chunks: Vec<(i32, i32)>,
     /// Corners resolved as a bevel instead of a miter.
     pub bevels: usize,
+    /// Treads emitted instead of a flat band: non-zero only on a stair street.
+    pub stairs: usize,
     pieces: Vec<SurfacePiece>,
 }
 
-fn build_section(section: &Section, tuning: &RoadTuning) -> Result<SectionSurfaces, ContractError> {
+pub(crate) fn build_section(
+    section: &Section,
+    tuning: &RoadTuning,
+) -> Result<SectionSurfaces, ContractError> {
     let mut plan = plan_stations(section, tuning)?;
     insert_chunk_crossings(section, &mut plan);
     if tuning.decimate_chord_m > 0.0 {
@@ -1046,7 +1051,15 @@ fn build_section(section: &Section, tuning: &RoadTuning) -> Result<SectionSurfac
     }
     let mut pieces: Vec<SurfacePiece> = Vec::new();
     let mut bevels = 0usize;
-    for band in &layout.bands {
+    // A foot section above the drive limit is a stair street: a level tread and
+    // a riser, never a continuous asphalt slope.  Everything below `stairs > 0`
+    // is skipped so one section can only be one of the two.
+    let stairs = if layout.walk_only && section.is_stairs() {
+        emit_stairs(section, &plan, &frames, layout.width_m, &mut pieces)
+    } else {
+        0
+    };
+    for band in layout.bands.iter().filter(|_| stairs == 0) {
         let left = &rows[band.left];
         let right = &rows[band.right];
         for span in 0..plan.stations.len().saturating_sub(1) {
@@ -1117,8 +1130,103 @@ fn build_section(section: &Section, tuning: &RoadTuning) -> Result<SectionSurfac
         plan,
         span_chunks,
         bevels,
+        stairs,
         pieces,
     })
+}
+
+/// Rebuild a foot ramp as steps: level treads, one riser per tread.
+///
+/// Chongqing's stair streets climb past [`super::cq_street_contract::MAX_DRIVE_GRADE`]
+/// by design, and a flat ribbon laid on that grade is a walkable-looking sheet
+/// at 53° that nothing can stand on.  Each station span is split into
+/// `ceil(|dy| / STAIR_RISE_M)` steps: the tread is a level pavement quad (so it
+/// lands in the collision support) and the riser is a kerb-class stone face
+/// standing at the uphill end of that tread.  Returns the tread count.
+fn emit_stairs(
+    section: &Section,
+    plan: &StationPlan,
+    frames: &[SegmentFrame],
+    width_m: f32,
+    pieces: &mut Vec<SurfacePiece>,
+) -> usize {
+    let half = (width_m * 0.5).max(0.6);
+    let mut treads = 0usize;
+    for span in 0..plan.stations.len().saturating_sub(1) {
+        let (s0, s1) = (plan.stations[span], plan.stations[span + 1]);
+        let (Ok(start), Ok(end)) = (section.sample(s0), section.sample(s1)) else {
+            continue;
+        };
+        let frame = frames[plan
+            .span_segment
+            .get(span)
+            .copied()
+            .unwrap_or(0)
+            .min(frames.len() - 1)];
+        let rise = end.xyz[1] - start.xyz[1];
+        let count = ((rise.abs() / STAIR_RISE_M).ceil() as usize).max(1);
+        let step_rise = rise / count as f32;
+        let step_run = (s1 - s0) / count as f32;
+        // One point on a tread: station `sample`, `lateral` metres off the
+        // centreline, at the level of the tread top.
+        let point = |sample: &SectionSample, lateral: f32, height: f32| {
+            Vec3::new(sample.xyz[0], height, sample.xyz[2]) + frame.side * lateral
+        };
+        for step in 0..count {
+            let from = s0 + step_run * step as f32;
+            let to = from + step_run;
+            // Tread top of this step; the last riser reaches the section's end.
+            let y = start.xyz[1] + step_rise * step as f32;
+            let (Ok(a), Ok(b)) = (section.sample(from), section.sample(to)) else {
+                continue;
+            };
+            let tread = |sample: &SectionSample, lateral: f32| {
+                SurfaceVertex::new(
+                    point(sample, lateral, y),
+                    Vec3::Y,
+                    Vec2::new(lateral / PAVEMENT_TILE_M, from / PAVEMENT_TILE_M),
+                )
+            };
+            pieces.push(SurfacePiece {
+                verts: vec![
+                    tread(&a, -half),
+                    tread(&b, -half),
+                    tread(&b, half),
+                    tread(&a, half),
+                ],
+                class: SurfaceClass::Pavement,
+                span,
+                hint: None,
+            });
+            // Riser at the uphill end of this tread.  `hint` points down the
+            // flight so the face looks at whoever is climbing it.
+            if step_rise.abs() <= 1e-4 {
+                continue;
+            }
+            let facing = -frame.dir * step_rise.signum();
+            let riser = |lateral: f32, height: f32| {
+                SurfaceVertex::new(
+                    point(&b, lateral, height),
+                    facing,
+                    Vec2::new(lateral / CURB_TILE_M, height / CURB_TILE_M),
+                )
+            };
+            let top = y + step_rise;
+            pieces.push(SurfacePiece {
+                verts: vec![
+                    riser(-half, y),
+                    riser(half, y),
+                    riser(half, top),
+                    riser(-half, top),
+                ],
+                class: SurfaceClass::Curb,
+                span,
+                hint: Some(facing),
+            });
+            treads += 1;
+        }
+    }
+    treads
 }
 
 /// Drop interior stations the chord already represents within `tolerance_m`.
@@ -2384,6 +2492,9 @@ pub struct RoadStats {
     pub max_step_m: f32,
     pub max_chord_error_m: f32,
     pub bevels: usize,
+    /// Treads emitted by the stair builder on foot sections above the drive
+    /// grade: a stair street is steps, not an asphalt slope.
+    pub stairs: usize,
     pub lanes: usize,
     pub lane_links: usize,
     pub exclusions: usize,
@@ -3174,6 +3285,7 @@ pub fn build_network_with_ground(
     for assembly in &render {
         stats.stations += assembly.surfaces.plan.stations.len();
         stats.spans += assembly.surfaces.plan.stations.len().saturating_sub(1);
+        stats.stairs += assembly.surfaces.stairs;
         stats.max_step_m = stats.max_step_m.max(assembly.surfaces.plan.max_step_m);
         let Some(section) = document.section(&assembly.surfaces.id) else {
             continue;
@@ -4270,9 +4382,22 @@ mod tests {
         });
     }
 
+    /// Renders the fixture's before/after road evidence when a capture script
+    /// asks for it.
+    ///
+    /// This used to be `#[ignore]`d, which hid a real rendering check behind a
+    /// manual flag.  It now runs whenever `GTCSA_CAPTURE_ROADS` names an output
+    /// directory and returns immediately otherwise, so a plain `cargo test`
+    /// writes nothing into the tree while
+    /// `GTCSA_CAPTURE_ROADS=captures/v0212-roads cargo test capture_roads_evidence`
+    /// produces the frames.
     #[test]
-    #[ignore = "writes PNG evidence into captures/v0212-roads"]
     fn capture_roads_evidence() {
+        let Ok(directory) = std::env::var("GTCSA_CAPTURE_ROADS") else {
+            eprintln!("[v0212-roads] GTCSA_CAPTURE_ROADS unset; no evidence written");
+            return;
+        };
+        let out = std::path::PathBuf::from(directory);
         let document = fixture();
         let network = network_of(&document);
         let section = document.section("cz:minzu:seg1").expect("minzu");
@@ -4318,8 +4443,6 @@ mod tests {
                 flat.push((quad[0], quad[3], quad[2], [0.24, 0.24, 0.23]));
             }
         }
-        let out =
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../captures/v0212-roads");
         for (name, eye, target) in poses {
             let camera = Camera {
                 eye,
@@ -4351,6 +4474,102 @@ mod tests {
             );
         }
         println!("[v0212-roads] stats {:?}", network.stats);
+    }
+
+    /// QA gate frames 02 and 04, drawn from the shipped slice's own geometry.
+    ///
+    /// QA shoots these two frames with the packaged build on a GPU host.  This
+    /// host has no Vulkan X11 surface (the software ICD only exposes a headless
+    /// device), so the frame is rasterized on the CPU from the same meshes the
+    /// renderer uploads — road, kerbs, risers and the shop row — which is
+    /// enough to answer what the frame shows: which geometry covers the 邹容路
+    /// shop frontage, and whether the 八一路 climb is a slope or steps.
+    ///
+    /// What the two regressions turned out to be:
+    ///
+    /// * 02 — the old pose stood on the carriageway under the `layer = -4`
+    ///   viaduct (`s:w1206032653:1/2`), whose deck sits at y ≈ 100 m over a
+    ///   street at y ≈ 87 m: its pier row and soffit crossed the whole frame and
+    ///   hid the row.  The pose below stands in front of the row instead.
+    /// * 04 — the black ramp is the retaining wall
+    ///   ([`build_ground_retaining`]) built under the 八一路 bank, where the
+    ///   street stands 9 m above the field.  The climb itself is steps now.
+    ///
+    /// The poses are the ones `v0212_qa_gate_frame_poses` prints; both frames
+    /// are written when `GTCSA_CAPTURE_ROADS` is set.
+    #[test]
+    fn capture_qa_gate_frames() {
+        let Ok(directory) = std::env::var("GTCSA_CAPTURE_ROADS") else {
+            eprintln!("[v0212-roads] GTCSA_CAPTURE_ROADS unset; no gate frames written");
+            return;
+        };
+        let out = std::path::PathBuf::from(directory);
+        let document = super::super::cq_street_document().expect("packaged streets_v012.json");
+        let network = build_network(document, &RoadTuning::default()).expect("road network");
+        let shops = super::super::cq_shopfronts::plan_shopfronts(
+            document,
+            &super::super::cq_shopfronts::ShopOptions::default(),
+        );
+        let zourong = document
+            .section("s:w589450449:0")
+            .expect("the Zourong gold-route section");
+        let baiyi = document.section("s:w59146720:0").expect("the 八一路 flight");
+        let poses = [
+            ("02", zourong, 18.0, -7.0, 1.70, 30.0, -10.4, 1.9),
+            ("04", baiyi, 0.0, 2.0, 1.80, 8.99, -1.0, 1.2),
+        ];
+        // The flight is steps, not a ribbon: assert it before drawing it, so a
+        // frame that shows no tread is a camera problem and never a mesh one.
+        let flight = build_section(baiyi, &RoadTuning::default()).expect("the flight plans");
+        let treads = flight
+            .pieces
+            .iter()
+            .filter(|piece| piece.class == SurfaceClass::Pavement)
+            .count();
+        assert!(
+            flight.stairs > 0 && treads >= flight.stairs,
+            "the 八一路 flight has no treads to draw ({} steps, {treads} treads)",
+            flight.stairs
+        );
+        for (label, section, eye_s, eye_l, eye_h, target_s, target_l, target_h) in poses {
+            let at = |station: f32, lateral: f32, height: f32| {
+                let sample = section.sample(station).expect("station in range");
+                Vec3::from_array(sample.xyz) + Vec3::from_array(sample.side) * lateral
+                    + Vec3::Y * height
+            };
+            let camera = Camera {
+                eye: at(eye_s, eye_l, eye_h),
+                target: at(target_s, target_l, target_h),
+                width: 960,
+                height: 540,
+            };
+            let mut triangles: Vec<(Vec3, Vec3, Vec3, [f32; 3])> = Vec::new();
+            triangles.extend(mesh_triangles(&network.asphalt, [0.16, 0.16, 0.15]));
+            triangles.extend(mesh_triangles(&network.gutters, [0.13, 0.13, 0.12]));
+            // Treads are pavements and risers are kerbs: the stair street reads
+            // here as a ribbed band, which is exactly what the frame has to show.
+            triangles.extend(mesh_triangles(&network.pavement, [0.58, 0.57, 0.53]));
+            triangles.extend(mesh_triangles(&network.curb, [0.36, 0.35, 0.33]));
+            triangles.extend(mesh_triangles(&network.structure, [0.30, 0.30, 0.33]));
+            for batch in &shops.batches {
+                triangles.extend(mesh_triangles(&batch.mesh, [0.66, 0.44, 0.38]));
+            }
+            near(&mut triangles, camera.eye, 160.0);
+            let path = out.join(format!("qa-{label}-roads.png"));
+            rasterize(&triangles, &camera, &path);
+            println!(
+                "[v0212-roads] gate {label} {} eye={:.2},{:.2},{:.2} look={:.2},{:.2},{:.2} tris={} -> {}",
+                section.id,
+                camera.eye.x,
+                camera.eye.y,
+                camera.eye.z,
+                camera.target.x,
+                camera.target.y,
+                camera.target.z,
+                triangles.len(),
+                path.display()
+            );
+        }
     }
 
     #[test]
