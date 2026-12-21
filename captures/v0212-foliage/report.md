@@ -192,8 +192,9 @@ tools/v0212_foliage_capture.sh --tag after
 
 ## Mailbox patch
 
-The integrator consumes code, not prose. The branch is published as a five-commit
-`git am` stream relative to `origin/v0212/base` (`2221b5e`):
+The integrator consumes code, not prose. The branch is published as a `git am`
+stream relative to `origin/v0212/base` (`2221b5e`): five code/evidence commits plus
+report-only follow-ups:
 
 ```
 <shared>/v0212-foliage/v0212-foliage.patch      # git format-patch 2221b5e..HEAD
@@ -201,7 +202,7 @@ The integrator consumes code, not prose. The branch is published as a five-commi
 ```
 
 Apply with `git am --3way < v0212-foliage.patch` on a checkout of `2221b5e`.
-Verified by applying the patch to a throwaway worktree at `2221b5e`: five commits
+Verified by applying the patch to a throwaway worktree at `2221b5e`: every commit
 replayed, worktree clean. The stream is ~1.7 MB because it carries the generated
 atlas binaries inline (`albedo.png` 592 KB, `rough.jpg` 366 KB, `normal.jpg`
 158 KB); the code delta alone is a few hundred KB. `Cargo.lock` gains one line
