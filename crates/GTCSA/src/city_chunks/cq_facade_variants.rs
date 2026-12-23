@@ -10,7 +10,7 @@
 //! * [`gold_route_inventory`] — the bound material, roughness, normal, UV repeat
 //!   and per-draw tint of every family a player actually sees on the gold route,
 //!   plus the pinned landmark sets and the monument sightline.
-//! * [`VARIANT_ASSETS`] — seventeen exclusively named `cq_fv_*` materials.  One
+//! * [`VARIANT_ASSETS`] — forty-two exclusively named `cq_fv_*` materials.  One
 //!   *skin* per recipe finish repaints the wall; the rest are the accents §6
 //!   asks for (plinth, fins, entrance, mechanical band, cap, parapet, awning,
 //!   deep reveal).  Each maps to an *explicit* demolition policy or is
@@ -454,7 +454,16 @@ pub fn gold_route_inventory() -> Vec<SurfaceInventory> {
 // The exclusive material library
 // ---------------------------------------------------------------------------
 
-/// The four composed frontage recipes of §6 of the v0.2.12 plan.
+/// The composed frontage recipes of §6 of the v0.2.12 plan plus the v0.2.13
+/// Jiefangbei landmark typologies.
+///
+/// The first four are the v0.2.12 recipes and keep their geometry, material
+/// sets and ids byte-for-byte.  The six added in v0.2.13 are grounded in real
+/// Jiefangbei / Chongqing CBD buildings (see `LANDMARK_RESEARCH` and the bake
+/// manifest): WFC's vertical lines and faceted crown, Yingli's double-skin
+/// breathing glass, WTC/Xinhua granite piers, 时代广场's bronze curtain wall and
+/// lit crown, 重百/大都会's department-store stone, and the dense 八一路
+/// shop-row tile/awning language.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum FrontageRecipe {
     /// Pale stone shop base, champagne/bronze fins, recessed cap.
@@ -465,14 +474,78 @@ pub enum FrontageRecipe {
     OlderMixedUse,
     /// Stone plinth, pale concrete strips, stepped roof, deep reveals.
     CivicHillside,
+    /// WFC-class vertical-line curtain wall with a faceted star crown.
+    GlassMullion,
+    /// Yingli / WTC-class ribbon spandrel over glazing, breathing double skin.
+    RibbonSpandrel,
+    /// Xinhua / WTC-class granite piers with horizontal glazing.
+    GranitePier,
+    /// 重百 / 大都会 department-store stone, signage frame, awnings.
+    DepartmentStone,
+    /// 时代广场-class bronze curtain wall and a lit stepped crown.
+    BronzeCrown,
+    /// 八一路 dense shop row: glazed tile, awnings, parapet and shop reveal.
+    TiledShopRow,
 }
 
+/// Which vertical rhythm a recipe's fin layer draws.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FinKind {
+    /// No fin layer.
+    None,
+    /// The v0.2.12 boutique fin: narrow, deep, on the street faces.
+    Boutique,
+    /// WFC-class mullion: thin, shallow, close pitch.
+    Mullion,
+    /// Granite pier: wide, shallow, wide pitch.
+    Pier,
+    /// Signage frame: a short projecting frame at the shop band.
+    SignFrame,
+}
+
+/// Structural form of one recipe: which accent layers it emits and the kind of
+/// fin it uses.
+///
+/// Geometry (`push_layer`) and the completeness test both read this table, so a
+/// new recipe can never advertise a layer it does not draw.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RecipeForm {
+    pub fin: FinKind,
+    pub entrance: bool,
+    pub band: bool,
+    pub cap: bool,
+    pub parapet: bool,
+    pub awning: bool,
+    pub plinth: bool,
+    pub reveal: bool,
+    /// Cap is a stack of setback steps rather than one collar.
+    pub stepped_cap: bool,
+}
+
+const FORM_RETAIL: RecipeForm = RecipeForm {
+    fin: FinKind::Boutique,
+    entrance: false,
+    band: false,
+    cap: true,
+    parapet: false,
+    awning: false,
+    plinth: false,
+    reveal: false,
+    stepped_cap: false,
+};
+
 impl FrontageRecipe {
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 10] = [
         Self::RetailHighRise,
         Self::Office,
         Self::OlderMixedUse,
         Self::CivicHillside,
+        Self::GlassMullion,
+        Self::RibbonSpandrel,
+        Self::GranitePier,
+        Self::DepartmentStone,
+        Self::BronzeCrown,
+        Self::TiledShopRow,
     ];
 
     pub const fn id(self) -> &'static str {
@@ -481,15 +554,155 @@ impl FrontageRecipe {
             Self::Office => "office",
             Self::OlderMixedUse => "older_mixed_use",
             Self::CivicHillside => "civic_hillside",
+            Self::GlassMullion => "glass_mullion",
+            Self::RibbonSpandrel => "ribbon_spandrel",
+            Self::GranitePier => "granite_pier",
+            Self::DepartmentStone => "department_stone",
+            Self::BronzeCrown => "bronze_crown",
+            Self::TiledShopRow => "tiled_shop_row",
         }
     }
 
-    fn slot(self) -> usize {
+    pub const fn slot(self) -> usize {
         match self {
             Self::RetailHighRise => 0,
             Self::Office => 1,
             Self::OlderMixedUse => 2,
             Self::CivicHillside => 3,
+            Self::GlassMullion => 4,
+            Self::RibbonSpandrel => 5,
+            Self::GranitePier => 6,
+            Self::DepartmentStone => 7,
+            Self::BronzeCrown => 8,
+            Self::TiledShopRow => 9,
+        }
+    }
+
+    /// The layers this recipe actually draws.
+    pub const fn form(self) -> RecipeForm {
+        match self {
+            Self::RetailHighRise => FORM_RETAIL,
+            Self::Office => RecipeForm {
+                fin: FinKind::None,
+                entrance: true,
+                band: true,
+                cap: false,
+                parapet: false,
+                awning: false,
+                plinth: false,
+                reveal: false,
+                stepped_cap: false,
+            },
+            Self::OlderMixedUse => RecipeForm {
+                fin: FinKind::None,
+                entrance: false,
+                band: false,
+                cap: false,
+                parapet: true,
+                awning: true,
+                plinth: false,
+                reveal: false,
+                stepped_cap: false,
+            },
+            Self::CivicHillside => RecipeForm {
+                fin: FinKind::None,
+                entrance: false,
+                band: false,
+                cap: true,
+                parapet: false,
+                awning: false,
+                plinth: true,
+                reveal: true,
+                stepped_cap: true,
+            },
+            // WFC: vertical lines, clear entrance, mechanical band, crown.
+            Self::GlassMullion => RecipeForm {
+                fin: FinKind::Mullion,
+                entrance: true,
+                band: true,
+                cap: true,
+                parapet: false,
+                awning: false,
+                plinth: false,
+                reveal: false,
+                stepped_cap: false,
+            },
+            // Yingli / WTC ribbon: entrance, spandrel band, crown.
+            Self::RibbonSpandrel => RecipeForm {
+                fin: FinKind::None,
+                entrance: true,
+                band: true,
+                cap: true,
+                parapet: false,
+                awning: false,
+                plinth: false,
+                reveal: false,
+                stepped_cap: false,
+            },
+            // Xinhua / WTC granite piers, plinth and parapet.
+            Self::GranitePier => RecipeForm {
+                fin: FinKind::Pier,
+                entrance: true,
+                band: false,
+                cap: false,
+                parapet: true,
+                awning: false,
+                plinth: true,
+                reveal: false,
+                stepped_cap: false,
+            },
+            // 重百 / 大都会: stone base, signage frame, awnings, parapet.
+            Self::DepartmentStone => RecipeForm {
+                fin: FinKind::SignFrame,
+                entrance: true,
+                band: false,
+                cap: true,
+                parapet: true,
+                awning: true,
+                plinth: true,
+                reveal: false,
+                stepped_cap: false,
+            },
+            // 时代广场: bronze wall, lit band, stepped crown.
+            Self::BronzeCrown => RecipeForm {
+                fin: FinKind::None,
+                entrance: true,
+                band: true,
+                cap: true,
+                parapet: false,
+                awning: false,
+                plinth: false,
+                reveal: false,
+                stepped_cap: true,
+            },
+            // 八一路 shop row: signage frame, awnings, parapet, shop reveal.
+            Self::TiledShopRow => RecipeForm {
+                fin: FinKind::SignFrame,
+                entrance: false,
+                band: false,
+                cap: false,
+                parapet: true,
+                awning: true,
+                plinth: false,
+                reveal: true,
+                stepped_cap: false,
+            },
+        }
+    }
+
+    /// True when the recipe draws `layer`.
+    pub const fn uses_layer(self, layer: AccentLayer) -> bool {
+        let form = self.form();
+        match layer {
+            AccentLayer::Skin => true,
+            AccentLayer::Plinth => form.plinth,
+            AccentLayer::Fin => !matches!(form.fin, FinKind::None),
+            AccentLayer::Entrance => form.entrance,
+            AccentLayer::Band => form.band,
+            AccentLayer::Cap => form.cap,
+            AccentLayer::Parapet => form.parapet,
+            AccentLayer::Awning => form.awning,
+            AccentLayer::Reveal => form.reveal,
         }
     }
 }
@@ -565,7 +778,9 @@ pub enum VariantDemolition {
 pub struct VariantAsset {
     /// Directory and log name; every one starts with `cq_fv_`.
     pub id: &'static str,
-    pub recipe: FrontageRecipe,
+    /// Recipes this finish/ accent is compatible with.  Empty for a landmark
+    /// signature material that is only selected by a [`LandmarkFace`].
+    pub recipes: &'static [FrontageRecipe],
     pub layer: AccentLayer,
     /// Fallback albedo (sRGB), roughness, metallic — equal to the baked mean so
     /// the unbound path reads like the textured one.
@@ -577,15 +792,15 @@ pub struct VariantAsset {
     pub note: &'static str,
 }
 
-/// The seventeen exclusive variant materials.
+/// The forty-two exclusive variant materials.
 ///
 /// Each recipe owns two skin finishes, so two neighbouring same-recipe blocks
 /// still separate in greyscale (pale vs warm stone, teal vs smoke glass, ceramic
 /// vs brick, pale vs ash concrete).
-pub const VARIANT_ASSETS: [VariantAsset; 21] = [
+pub const VARIANT_ASSETS: [VariantAsset; 42] = [
     VariantAsset {
         id: "cq_fv_retail_stone_pale",
-        recipe: FrontageRecipe::RetailHighRise,
+        recipes: &[FrontageRecipe::RetailHighRise],
         layer: AccentLayer::Skin,
         fallback: (Vec3::new(0.81, 0.77, 0.70), 0.58, 0.0),
         tile_m: (3.0, 3.6),
@@ -595,7 +810,7 @@ pub const VARIANT_ASSETS: [VariantAsset; 21] = [
     },
     VariantAsset {
         id: "cq_fv_retail_stone_warm",
-        recipe: FrontageRecipe::RetailHighRise,
+        recipes: &[FrontageRecipe::RetailHighRise],
         layer: AccentLayer::Skin,
         fallback: (Vec3::new(0.60, 0.57, 0.53), 0.66, 0.0),
         tile_m: (3.0, 3.6),
@@ -605,7 +820,7 @@ pub const VARIANT_ASSETS: [VariantAsset; 21] = [
     },
     VariantAsset {
         id: "cq_fv_retail_stone_grey",
-        recipe: FrontageRecipe::RetailHighRise,
+        recipes: &[FrontageRecipe::RetailHighRise],
         layer: AccentLayer::Skin,
         fallback: (Vec3::new(0.67, 0.66, 0.64), 0.64, 0.0),
         tile_m: (3.0, 3.6),
@@ -615,7 +830,12 @@ pub const VARIANT_ASSETS: [VariantAsset; 21] = [
     },
     VariantAsset {
         id: "cq_fv_retail_fin_champagne",
-        recipe: FrontageRecipe::RetailHighRise,
+        recipes: &[
+            FrontageRecipe::RetailHighRise,
+            FrontageRecipe::GranitePier,
+            FrontageRecipe::DepartmentStone,
+            FrontageRecipe::TiledShopRow,
+        ],
         layer: AccentLayer::Fin,
         fallback: (Vec3::new(0.69, 0.63, 0.43), 0.34, 0.86),
         tile_m: (1.2, 1.2),
@@ -625,7 +845,7 @@ pub const VARIANT_ASSETS: [VariantAsset; 21] = [
     },
     VariantAsset {
         id: "cq_fv_retail_fin_bronze",
-        recipe: FrontageRecipe::RetailHighRise,
+        recipes: &[FrontageRecipe::RetailHighRise, FrontageRecipe::GranitePier],
         layer: AccentLayer::Fin,
         fallback: (Vec3::new(0.53, 0.44, 0.30), 0.40, 0.82),
         tile_m: (1.2, 1.2),
@@ -635,7 +855,13 @@ pub const VARIANT_ASSETS: [VariantAsset; 21] = [
     },
     VariantAsset {
         id: "cq_fv_retail_cap_recess",
-        recipe: FrontageRecipe::RetailHighRise,
+        recipes: &[
+            FrontageRecipe::RetailHighRise,
+            FrontageRecipe::GlassMullion,
+            FrontageRecipe::RibbonSpandrel,
+            FrontageRecipe::DepartmentStone,
+            FrontageRecipe::BronzeCrown,
+        ],
         layer: AccentLayer::Cap,
         fallback: (Vec3::new(0.42, 0.41, 0.40), 0.86, 0.0),
         tile_m: (2.4, 2.4),
@@ -645,7 +871,14 @@ pub const VARIANT_ASSETS: [VariantAsset; 21] = [
     },
     VariantAsset {
         id: "cq_fv_office_glass_clear",
-        recipe: FrontageRecipe::Office,
+        recipes: &[
+            FrontageRecipe::Office,
+            FrontageRecipe::GlassMullion,
+            FrontageRecipe::RibbonSpandrel,
+            FrontageRecipe::GranitePier,
+            FrontageRecipe::DepartmentStone,
+            FrontageRecipe::BronzeCrown,
+        ],
         layer: AccentLayer::Entrance,
         fallback: (Vec3::new(0.52, 0.53, 0.54), 0.11, 0.32),
         tile_m: (8.0, 16.0),
@@ -655,7 +888,7 @@ pub const VARIANT_ASSETS: [VariantAsset; 21] = [
     },
     VariantAsset {
         id: "cq_fv_office_curtain_teal",
-        recipe: FrontageRecipe::Office,
+        recipes: &[FrontageRecipe::Office],
         layer: AccentLayer::Skin,
         fallback: (Vec3::new(0.22, 0.32, 0.34), 0.24, 0.34),
         tile_m: (12.0, 21.6),
@@ -665,7 +898,7 @@ pub const VARIANT_ASSETS: [VariantAsset; 21] = [
     },
     VariantAsset {
         id: "cq_fv_office_curtain_smoke",
-        recipe: FrontageRecipe::Office,
+        recipes: &[FrontageRecipe::Office],
         layer: AccentLayer::Skin,
         fallback: (Vec3::new(0.37, 0.39, 0.39), 0.28, 0.30),
         tile_m: (12.0, 21.6),
@@ -675,7 +908,7 @@ pub const VARIANT_ASSETS: [VariantAsset; 21] = [
     },
     VariantAsset {
         id: "cq_fv_office_curtain_graphite",
-        recipe: FrontageRecipe::Office,
+        recipes: &[FrontageRecipe::Office],
         layer: AccentLayer::Skin,
         fallback: (Vec3::new(0.20, 0.22, 0.24), 0.30, 0.36),
         tile_m: (12.0, 21.6),
@@ -685,7 +918,12 @@ pub const VARIANT_ASSETS: [VariantAsset; 21] = [
     },
     VariantAsset {
         id: "cq_fv_office_mech_band",
-        recipe: FrontageRecipe::Office,
+        recipes: &[
+            FrontageRecipe::Office,
+            FrontageRecipe::GlassMullion,
+            FrontageRecipe::RibbonSpandrel,
+            FrontageRecipe::BronzeCrown,
+        ],
         layer: AccentLayer::Band,
         fallback: (Vec3::new(0.45, 0.46, 0.48), 0.56, 0.44),
         tile_m: (1.6, 1.6),
@@ -695,7 +933,7 @@ pub const VARIANT_ASSETS: [VariantAsset; 21] = [
     },
     VariantAsset {
         id: "cq_fv_mixed_ceramic_warm",
-        recipe: FrontageRecipe::OlderMixedUse,
+        recipes: &[FrontageRecipe::OlderMixedUse],
         layer: AccentLayer::Skin,
         fallback: (Vec3::new(0.64, 0.54, 0.41), 0.40, 0.0),
         tile_m: (1.20, 0.90),
@@ -705,7 +943,7 @@ pub const VARIANT_ASSETS: [VariantAsset; 21] = [
     },
     VariantAsset {
         id: "cq_fv_mixed_brick_warm",
-        recipe: FrontageRecipe::OlderMixedUse,
+        recipes: &[FrontageRecipe::OlderMixedUse],
         layer: AccentLayer::Skin,
         fallback: (Vec3::new(0.49, 0.36, 0.29), 0.78, 0.0),
         tile_m: (1.35, 1.20),
@@ -715,7 +953,7 @@ pub const VARIANT_ASSETS: [VariantAsset; 21] = [
     },
     VariantAsset {
         id: "cq_fv_mixed_render_warm",
-        recipe: FrontageRecipe::OlderMixedUse,
+        recipes: &[FrontageRecipe::OlderMixedUse],
         layer: AccentLayer::Skin,
         fallback: (Vec3::new(0.66, 0.58, 0.48), 0.84, 0.0),
         tile_m: (2.4, 2.4),
@@ -725,7 +963,12 @@ pub const VARIANT_ASSETS: [VariantAsset; 21] = [
     },
     VariantAsset {
         id: "cq_fv_mixed_parapet_weather",
-        recipe: FrontageRecipe::OlderMixedUse,
+        recipes: &[
+            FrontageRecipe::OlderMixedUse,
+            FrontageRecipe::GranitePier,
+            FrontageRecipe::DepartmentStone,
+            FrontageRecipe::TiledShopRow,
+        ],
         layer: AccentLayer::Parapet,
         fallback: (Vec3::new(0.62, 0.59, 0.52), 0.88, 0.0),
         tile_m: (2.4, 1.2),
@@ -735,7 +978,11 @@ pub const VARIANT_ASSETS: [VariantAsset; 21] = [
     },
     VariantAsset {
         id: "cq_fv_mixed_awning_canvas",
-        recipe: FrontageRecipe::OlderMixedUse,
+        recipes: &[
+            FrontageRecipe::OlderMixedUse,
+            FrontageRecipe::DepartmentStone,
+            FrontageRecipe::TiledShopRow,
+        ],
         layer: AccentLayer::Awning,
         fallback: (Vec3::new(0.43, 0.37, 0.29), 0.84, 0.0),
         tile_m: (2.0, 1.0),
@@ -745,7 +992,11 @@ pub const VARIANT_ASSETS: [VariantAsset; 21] = [
     },
     VariantAsset {
         id: "cq_fv_civic_stone_plinth",
-        recipe: FrontageRecipe::CivicHillside,
+        recipes: &[
+            FrontageRecipe::CivicHillside,
+            FrontageRecipe::GranitePier,
+            FrontageRecipe::DepartmentStone,
+        ],
         layer: AccentLayer::Plinth,
         fallback: (Vec3::new(0.55, 0.54, 0.52), 0.72, 0.0),
         tile_m: (2.0, 1.0),
@@ -755,7 +1006,7 @@ pub const VARIANT_ASSETS: [VariantAsset; 21] = [
     },
     VariantAsset {
         id: "cq_fv_civic_concrete_pale",
-        recipe: FrontageRecipe::CivicHillside,
+        recipes: &[FrontageRecipe::CivicHillside],
         layer: AccentLayer::Skin,
         fallback: (Vec3::new(0.81, 0.81, 0.79), 0.70, 0.0),
         tile_m: (3.0, 3.6),
@@ -765,7 +1016,7 @@ pub const VARIANT_ASSETS: [VariantAsset; 21] = [
     },
     VariantAsset {
         id: "cq_fv_civic_concrete_ash",
-        recipe: FrontageRecipe::CivicHillside,
+        recipes: &[FrontageRecipe::CivicHillside],
         layer: AccentLayer::Skin,
         fallback: (Vec3::new(0.58, 0.58, 0.57), 0.74, 0.0),
         tile_m: (3.0, 3.6),
@@ -775,7 +1026,7 @@ pub const VARIANT_ASSETS: [VariantAsset; 21] = [
     },
     VariantAsset {
         id: "cq_fv_civic_concrete_white",
-        recipe: FrontageRecipe::CivicHillside,
+        recipes: &[FrontageRecipe::CivicHillside],
         layer: AccentLayer::Skin,
         fallback: (Vec3::new(0.70, 0.70, 0.69), 0.68, 0.0),
         tile_m: (3.0, 3.6),
@@ -785,13 +1036,255 @@ pub const VARIANT_ASSETS: [VariantAsset; 21] = [
     },
     VariantAsset {
         id: "cq_fv_civic_soffit_reveal",
-        recipe: FrontageRecipe::CivicHillside,
+        recipes: &[FrontageRecipe::CivicHillside, FrontageRecipe::TiledShopRow],
         layer: AccentLayer::Reveal,
         fallback: (Vec3::new(0.35, 0.35, 0.33), 0.90, 0.0),
         tile_m: (1.8, 1.8),
         normal_strength: 0.55,
         demolition: VariantDemolition::Facade("cq_board_concrete"),
         note: "deep reveal / soffit shadow band",
+    },
+    // --- v0.2.13 Jiefangbei landmark typologies --------------------------
+    // Stone skins: 重百 / 大都会 department stone (limestone, sandstone) and the
+    // WTC / 新华 granite darkness.
+    VariantAsset {
+        id: "cq_fv_retail_stone_limestone",
+        recipes: &[
+            FrontageRecipe::RetailHighRise,
+            FrontageRecipe::DepartmentStone,
+            FrontageRecipe::GranitePier,
+        ],
+        layer: AccentLayer::Skin,
+        fallback: (Vec3::new(0.83, 0.80, 0.73), 0.60, 0.0),
+        tile_m: (3.0, 3.6),
+        normal_strength: 0.70,
+        demolition: VariantDemolition::Facade("cq_stone_department"),
+        note: "重百 / 大都会 pale limestone, honed with 0.62 m courses",
+    },
+    VariantAsset {
+        id: "cq_fv_retail_stone_sandstone",
+        recipes: &[
+            FrontageRecipe::RetailHighRise,
+            FrontageRecipe::DepartmentStone,
+            FrontageRecipe::GranitePier,
+        ],
+        layer: AccentLayer::Skin,
+        fallback: (Vec3::new(0.68, 0.59, 0.47), 0.72, 0.0),
+        tile_m: (3.0, 3.6),
+        normal_strength: 0.78,
+        demolition: VariantDemolition::Facade("cq_stone_department"),
+        note: "金渝-class warm sandstone pier infill, the second department finish",
+    },
+    VariantAsset {
+        id: "cq_fv_retail_stone_basalt",
+        recipes: &[FrontageRecipe::GranitePier],
+        layer: AccentLayer::Skin,
+        fallback: (Vec3::new(0.33, 0.34, 0.35), 0.58, 0.0),
+        tile_m: (3.0, 3.6),
+        normal_strength: 0.85,
+        demolition: VariantDemolition::Facade("cq_stone_tower_dark"),
+        note: "新华 / WTC dark basalt-granite pier field",
+    },
+    // Glass skins: WFC silver-blue mullion glass, Yingli double-skin blue,
+    // WTC pale spandrel and 时代广场 amber/smoke bronze.
+    VariantAsset {
+        id: "cq_fv_glass_mullion_silver",
+        recipes: &[FrontageRecipe::GlassMullion, FrontageRecipe::RibbonSpandrel],
+        layer: AccentLayer::Skin,
+        fallback: (Vec3::new(0.46, 0.54, 0.62), 0.18, 0.45),
+        tile_m: (12.0, 21.6),
+        normal_strength: 0.55,
+        demolition: VariantDemolition::Facade("cq_glass_tower_blue"),
+        note: "WFC silver-blue vertical-line curtain wall, hidden-frame glazing",
+    },
+    VariantAsset {
+        id: "cq_fv_glass_mullion_blue",
+        recipes: &[
+            FrontageRecipe::GlassMullion,
+            FrontageRecipe::RibbonSpandrel,
+            FrontageRecipe::BronzeCrown,
+        ],
+        layer: AccentLayer::Skin,
+        fallback: (Vec3::new(0.28, 0.41, 0.52), 0.22, 0.40),
+        tile_m: (12.0, 21.6),
+        normal_strength: 0.60,
+        demolition: VariantDemolition::Facade("cq_glass_tower_blue"),
+        note: "英利 IFC double-skin breathing glass, the cooler blue outer pane",
+    },
+    VariantAsset {
+        id: "cq_fv_glass_spandrel_pale",
+        recipes: &[FrontageRecipe::RibbonSpandrel, FrontageRecipe::GlassMullion],
+        layer: AccentLayer::Skin,
+        fallback: (Vec3::new(0.58, 0.62, 0.62), 0.34, 0.22),
+        tile_m: (18.0, 28.8),
+        normal_strength: 0.70,
+        demolition: VariantDemolition::Facade("cq_glass_tower_ribbon"),
+        note: "WTC / ribbon-office pale spandrel over green-grey glazing",
+    },
+    VariantAsset {
+        id: "cq_fv_glass_bronze_amber",
+        recipes: &[FrontageRecipe::BronzeCrown],
+        layer: AccentLayer::Skin,
+        fallback: (Vec3::new(0.64, 0.47, 0.29), 0.26, 0.38),
+        tile_m: (12.0, 21.6),
+        normal_strength: 0.55,
+        demolition: VariantDemolition::Facade("cq_glass_tower_bronze"),
+        note: "时代广场 amber-bronze curtain wall over the department podium",
+    },
+    VariantAsset {
+        id: "cq_fv_glass_bronze_smoke",
+        recipes: &[FrontageRecipe::BronzeCrown],
+        layer: AccentLayer::Skin,
+        fallback: (Vec3::new(0.42, 0.33, 0.25), 0.30, 0.34),
+        tile_m: (12.0, 21.6),
+        normal_strength: 0.58,
+        demolition: VariantDemolition::Facade("cq_glass_tower_bronze"),
+        note: "deeper smoke-bronze pane for a second 时代广场-class tower",
+    },
+    // 八一路 shop-row tile and terracotta panel.
+    VariantAsset {
+        id: "cq_fv_mixed_tile_cream",
+        recipes: &[
+            FrontageRecipe::TiledShopRow,
+            FrontageRecipe::DepartmentStone,
+        ],
+        layer: AccentLayer::Skin,
+        fallback: (Vec3::new(0.72, 0.68, 0.57), 0.40, 0.0),
+        tile_m: (1.20, 0.90),
+        normal_strength: 1.00,
+        demolition: VariantDemolition::Facade("cq_panel_midrise"),
+        note: "cream glazed wall tile, 300 x 150 mm, the 1990s 解放碑 shop row",
+    },
+    VariantAsset {
+        id: "cq_fv_mixed_tile_green",
+        recipes: &[FrontageRecipe::TiledShopRow],
+        layer: AccentLayer::Skin,
+        fallback: (Vec3::new(0.55, 0.63, 0.56), 0.40, 0.0),
+        tile_m: (1.20, 0.90),
+        normal_strength: 1.00,
+        demolition: VariantDemolition::Facade("cq_panel_midrise"),
+        note: "pale green glazed tile, the second 八一路 shop-row finish",
+    },
+    VariantAsset {
+        id: "cq_fv_mixed_panel_terracotta",
+        recipes: &[FrontageRecipe::TiledShopRow],
+        layer: AccentLayer::Skin,
+        fallback: (Vec3::new(0.66, 0.55, 0.44), 0.66, 0.0),
+        tile_m: (2.4, 2.4),
+        normal_strength: 0.80,
+        demolition: VariantDemolition::Facade("cq_panel_midrise"),
+        note: "terracotta rainscreen panel between tile and brick",
+    },
+    VariantAsset {
+        id: "cq_fv_dept_stone_ash",
+        recipes: &[FrontageRecipe::DepartmentStone, FrontageRecipe::GranitePier],
+        layer: AccentLayer::Skin,
+        fallback: (Vec3::new(0.53, 0.53, 0.51), 0.62, 0.0),
+        tile_m: (3.0, 3.6),
+        normal_strength: 0.72,
+        demolition: VariantDemolition::Facade("cq_stone_tower_dark"),
+        note: "金鹰 / 银座 ash stone cladding, the cooler department finish",
+    },
+    // Accents: mullion and pier fins, spandrel band, lit bronze crown and the
+    // red/ivory signage frame.
+    VariantAsset {
+        id: "cq_fv_mullion_fin_silver",
+        recipes: &[FrontageRecipe::GlassMullion, FrontageRecipe::RibbonSpandrel],
+        layer: AccentLayer::Fin,
+        fallback: (Vec3::new(0.74, 0.75, 0.76), 0.30, 0.88),
+        tile_m: (0.9, 1.2),
+        normal_strength: 1.10,
+        demolition: VariantDemolition::Dressing,
+        note: "WFC silver anodized mullion fin at a 0.9 m pitch",
+    },
+    VariantAsset {
+        id: "cq_fv_pier_stone_dark",
+        recipes: &[FrontageRecipe::GranitePier, FrontageRecipe::DepartmentStone],
+        layer: AccentLayer::Fin,
+        fallback: (Vec3::new(0.31, 0.32, 0.33), 0.70, 0.0),
+        tile_m: (3.6, 3.6),
+        normal_strength: 1.00,
+        demolition: VariantDemolition::Facade("cq_stone_tower_dark"),
+        note: "新华 / WTC wide granite pier, 0.85 m wide at a 3.6 m pitch",
+    },
+    VariantAsset {
+        id: "cq_fv_spandrel_band_pale",
+        recipes: &[
+            FrontageRecipe::RibbonSpandrel,
+            FrontageRecipe::GlassMullion,
+            FrontageRecipe::BronzeCrown,
+        ],
+        layer: AccentLayer::Band,
+        fallback: (Vec3::new(0.62, 0.66, 0.66), 0.40, 0.20),
+        tile_m: (3.6, 1.6),
+        normal_strength: 1.20,
+        demolition: VariantDemolition::Dressing,
+        note: "pale spandrel band under the crown, the ribbon-office rhythm",
+    },
+    VariantAsset {
+        id: "cq_fv_crown_bronze_lit",
+        recipes: &[FrontageRecipe::BronzeCrown],
+        layer: AccentLayer::Cap,
+        fallback: (Vec3::new(0.72, 0.52, 0.26), 0.34, 0.55),
+        tile_m: (2.4, 2.4),
+        normal_strength: 0.60,
+        demolition: VariantDemolition::Facade("cq_glass_tower_bronze"),
+        note: "lit bronze crown band, the 时代广场 night signature",
+    },
+    VariantAsset {
+        id: "cq_fv_sign_frame_red",
+        recipes: &[
+            FrontageRecipe::DepartmentStone,
+            FrontageRecipe::TiledShopRow,
+        ],
+        layer: AccentLayer::Fin,
+        fallback: (Vec3::new(0.52, 0.17, 0.13), 0.48, 0.30),
+        tile_m: (2.0, 1.0),
+        normal_strength: 0.90,
+        demolition: VariantDemolition::Dressing,
+        note: "red signage frame over the shop band, 重百 / 八一路 storefront",
+    },
+    // Landmark signature surfaces: only selected by a [`LandmarkFace`], never by
+    // the procedural recipe table.
+    VariantAsset {
+        id: "cq_fv_landmark_wfc_crown",
+        recipes: &[],
+        layer: AccentLayer::Cap,
+        fallback: (Vec3::new(0.64, 0.72, 0.80), 0.14, 0.60),
+        tile_m: (3.0, 1.8),
+        normal_strength: 0.45,
+        demolition: VariantDemolition::Facade("cq_glass_tower_blue"),
+        note: "WFC faceted star crown, hidden-frame reflective glass",
+    },
+    VariantAsset {
+        id: "cq_fv_landmark_times_crown",
+        recipes: &[],
+        layer: AccentLayer::Cap,
+        fallback: (Vec3::new(0.74, 0.55, 0.28), 0.30, 0.65),
+        tile_m: (3.0, 1.8),
+        normal_strength: 0.55,
+        demolition: VariantDemolition::Facade("cq_glass_tower_bronze"),
+        note: "时代广场 gold crown and LED band above the bronze curtain wall",
+    },
+    VariantAsset {
+        id: "cq_fv_landmark_xinhua_node",
+        recipes: &[],
+        layer: AccentLayer::Band,
+        fallback: (Vec3::new(0.57, 0.55, 0.50), 0.58, 0.0),
+        tile_m: (3.0, 1.2),
+        normal_strength: 0.95,
+        demolition: VariantDemolition::Facade("cq_stone_tower_dark"),
+        note: "新华 '竹节' three-storey node band with chamfered corners",
+    },
+    VariantAsset {
+        id: "cq_fv_landmark_daduhui_ribbon",
+        recipes: &[],
+        layer: AccentLayer::Band,
+        fallback: (Vec3::new(0.70, 0.70, 0.66), 0.38, 0.18),
+        tile_m: (4.0, 1.2),
+        normal_strength: 0.70,
+        demolition: VariantDemolition::Facade("cq_glass_tower_ribbon"),
+        note: "大都会 horizontal silk-ribbon panel and box-module fascia",
     },
 ];
 
@@ -805,7 +1298,7 @@ pub fn layer_assets(recipe: FrontageRecipe, layer: AccentLayer) -> Vec<usize> {
     VARIANT_ASSETS
         .iter()
         .enumerate()
-        .filter(|(_, asset)| asset.recipe == recipe && asset.layer == layer)
+        .filter(|(_, asset)| asset.recipes.contains(&recipe) && asset.layer == layer)
         .map(|(slot, _)| slot)
         .collect()
 }
@@ -826,6 +1319,179 @@ pub fn demolition_for(asset: &VariantAsset) -> Option<CbdDemolition> {
 /// every parcel outside the composed core, and the civic recipe delegates two of
 /// its finishes to its policy.
 pub const CREAM_FAMILY: &str = "cq_panel_midrise";
+
+// ---------------------------------------------------------------------------
+// Individually authored landmark faces
+// ---------------------------------------------------------------------------
+
+/// One custom face for a named Jiefangbei landmark.
+///
+/// Unlike a procedural recipe, a landmark face is a hand-authored composition:
+/// one named skin, a fixed bay rhythm, a crown treatment and the accent layers
+/// that building actually reads by.  It is emitted in addition to the shipped
+/// massing (which keeps its family batch), never instead of it, and only for the
+/// pinned skyline towers, so the monument sightline and the cream pass are
+/// untouched.
+#[derive(Clone, Copy, Debug)]
+pub struct LandmarkFace {
+    pub osm_id: u64,
+    pub label: &'static str,
+    /// Structural form the face borrows (its fin rhythm and layer defaults).
+    pub base: FrontageRecipe,
+    /// Skin material id.
+    pub skin: &'static str,
+    /// Extra layers: `(asset id, layer)`.
+    pub layers: &'static [(&'static str, AccentLayer)],
+    pub bay_m: f32,
+    pub cap_m: f32,
+    pub band_at: f32,
+    /// Number of band collars; `>1` distributes them evenly up the shaft.
+    pub bands: u8,
+    pub plinth_m: f32,
+    /// Real building / style the face is grounded in.
+    pub source: &'static str,
+    pub note: &'static str,
+}
+
+/// The v0.2.13 landmark faces, one per named tower the slice carries.
+///
+/// Every id is a [`geography_cq::CQ_SKYLINE`] tower, so the parcel is already
+/// pinned (it takes no procedural recipe) and its massing, HLOD and base family
+/// batch are unchanged.
+pub const LANDMARK_FACES: [LandmarkFace; 7] = [
+    LandmarkFace {
+        osm_id: 1_314_075_403,
+        label: "重庆环球金融中心 / WFC",
+        base: FrontageRecipe::GlassMullion,
+        skin: "cq_fv_glass_mullion_silver",
+        layers: &[
+            ("cq_fv_mullion_fin_silver", AccentLayer::Fin),
+            ("cq_fv_landmark_wfc_crown", AccentLayer::Cap),
+            ("cq_fv_office_glass_clear", AccentLayer::Entrance),
+        ],
+        bay_m: 2.8,
+        cap_m: 4.2,
+        band_at: 0.94,
+        bands: 1,
+        plinth_m: 5.0,
+        source: "WFC, 339 m; vertical-line hidden-frame glass, folded corners, faceted star crown",
+        note: "close vertical mullion rhythm, mechanical band and a faceted reflective crown",
+    },
+    LandmarkFace {
+        osm_id: 704_026_256,
+        label: "英利国际购物中心 / Yingli IFC",
+        base: FrontageRecipe::RibbonSpandrel,
+        skin: "cq_fv_glass_mullion_blue",
+        layers: &[
+            ("cq_fv_spandrel_band_pale", AccentLayer::Band),
+            ("cq_fv_landmark_wfc_crown", AccentLayer::Cap),
+            ("cq_fv_office_glass_clear", AccentLayer::Entrance),
+        ],
+        bay_m: 3.6,
+        cap_m: 2.8,
+        band_at: 0.90,
+        bands: 1,
+        plinth_m: 6.0,
+        source: "英利 IFC, 288 m; first double-skin breathing glass curtain wall in Chongqing, IFC-MALL podium",
+        note: "double-skin blue glazing, pale spandrel band and an IFC-MALL podium entrance",
+    },
+    LandmarkFace {
+        osm_id: 412_612_144,
+        label: "重庆时代广场 / Times Square",
+        base: FrontageRecipe::BronzeCrown,
+        skin: "cq_fv_glass_bronze_amber",
+        layers: &[
+            ("cq_fv_crown_bronze_lit", AccentLayer::Band),
+            ("cq_fv_landmark_times_crown", AccentLayer::Cap),
+            ("cq_fv_retail_stone_pale", AccentLayer::Plinth),
+        ],
+        bay_m: 3.2,
+        cap_m: 4.0,
+        band_at: 0.90,
+        bands: 1,
+        plinth_m: 6.0,
+        source: "时代广场 (原美美百货), 195 m; amber-bronze curtain wall over a department podium, lit crown",
+        note: "amber-bronze wall, lit band, gold stepped crown and a pale stone department podium",
+    },
+    LandmarkFace {
+        osm_id: 486_221_602,
+        label: "新华国际 / Xinhua",
+        base: FrontageRecipe::GranitePier,
+        skin: "cq_fv_retail_stone_basalt",
+        layers: &[
+            ("cq_fv_pier_stone_dark", AccentLayer::Fin),
+            ("cq_fv_landmark_xinhua_node", AccentLayer::Band),
+            ("cq_fv_mixed_parapet_weather", AccentLayer::Parapet),
+        ],
+        bay_m: 7.2,
+        cap_m: 0.0,
+        band_at: 0.25,
+        bands: 4,
+        plinth_m: 5.4,
+        source: "新华国际, 239 m; '竹节' three-storey node bands, chamfered corners, tapering crown",
+        note: "dark granite pier field with four stone node bands and a weathered parapet",
+    },
+    LandmarkFace {
+        osm_id: 439_938_678,
+        label: "金渝大厦 / Jinyu",
+        base: FrontageRecipe::GranitePier,
+        skin: "cq_fv_retail_stone_sandstone",
+        layers: &[
+            ("cq_fv_pier_stone_dark", AccentLayer::Fin),
+            ("cq_fv_retail_cap_recess", AccentLayer::Cap),
+        ],
+        bay_m: 7.0,
+        cap_m: 2.2,
+        band_at: 0.0,
+        bands: 0,
+        plinth_m: 5.4,
+        source: "金渝大厦 (原纽约纽约大厦), 228 m, 2004; stone-fin office tower by 英利地产",
+        note: "warm sandstone field, dark granite piers and a recessed stone crown",
+    },
+    LandmarkFace {
+        osm_id: 412_612_147,
+        label: "重庆大都会广场 / Daduhui",
+        base: FrontageRecipe::DepartmentStone,
+        skin: "cq_fv_dept_stone_ash",
+        layers: &[
+            ("cq_fv_landmark_daduhui_ribbon", AccentLayer::Band),
+            ("cq_fv_sign_frame_red", AccentLayer::Fin),
+            ("cq_fv_office_glass_clear", AccentLayer::Entrance),
+            ("cq_fv_mixed_parapet_weather", AccentLayer::Parapet),
+        ],
+        bay_m: 5.6,
+        cap_m: 1.8,
+        band_at: 0.30,
+        bands: 3,
+        plinth_m: 4.4,
+        source: "大都会东方广场; horizontal silk-ribbon panels with scattered box modules and three street-level entrances",
+        note: "ash stone with three ribbon fascia bands, a red signage frame and a glazed street entrance",
+    },
+    LandmarkFace {
+        osm_id: 64_902_246,
+        label: "重庆世界贸易中心 / WTC",
+        base: FrontageRecipe::GranitePier,
+        skin: "cq_fv_retail_stone_basalt",
+        layers: &[
+            ("cq_fv_pier_stone_dark", AccentLayer::Fin),
+            ("cq_fv_spandrel_band_pale", AccentLayer::Band),
+            ("cq_fv_retail_cap_recess", AccentLayer::Cap),
+        ],
+        bay_m: 7.2,
+        cap_m: 2.0,
+        band_at: 0.92,
+        bands: 1,
+        plinth_m: 5.4,
+        source: "重庆世界贸易中心, 262 m; granite-pier tower with horizontal glazing bands",
+        note: "dark granite piers, a pale spandrel band at the crown and a recessed cap",
+    },
+];
+
+/// The custom face for a parcel's OSM id, if it is a named landmark.
+pub fn landmark_face(osm_id: Option<u64>) -> Option<&'static LandmarkFace> {
+    let id = osm_id?;
+    LANDMARK_FACES.iter().find(|face| face.osm_id == id)
+}
 
 // ---------------------------------------------------------------------------
 // Three scales
@@ -1002,6 +1668,96 @@ pub fn building_rhythm(recipe: FrontageRecipe, facts: &LotFacts) -> BuildingRhyt
             awning_y_m: 0.0,
             steps: 2,
         },
+        // WFC: a close vertical rhythm, a mechanical band and a faceted crown.
+        FrontageRecipe::GlassMullion => BuildingRhythm {
+            bay_m: 2.8 + (h % 2) as f32 * 0.4,
+            fin_pitch_m: 0.86 + (h >> 4) as f32 % 3.0 * 0.06,
+            fin_depth_m: 0.14 + (h >> 7) as f32 % 3.0 * 0.02,
+            fin_width_m: 0.07,
+            plinth_m: 5.0,
+            band_at: 0.94,
+            band_m: 2.6,
+            cap_m: 3.4,
+            parapet_m: 0.0,
+            reveal_m: 0.0,
+            awning_y_m: 0.0,
+            steps: 1,
+        },
+        // Yingli / WTC ribbon: wide bays, spandrel band, thin crown.
+        FrontageRecipe::RibbonSpandrel => BuildingRhythm {
+            bay_m: 3.6 + (h % 3) as f32 * 0.3,
+            fin_pitch_m: 0.0,
+            fin_depth_m: 0.0,
+            fin_width_m: 0.0,
+            plinth_m: 6.0,
+            band_at: 0.90 + (h >> 5) as f32 % 3.0 * 0.01,
+            band_m: 2.0,
+            cap_m: 2.2,
+            parapet_m: 0.0,
+            reveal_m: 0.0,
+            awning_y_m: 0.0,
+            steps: 0,
+        },
+        // Xinhua / WTC granite pier: wide piers, plinth and parapet.
+        FrontageRecipe::GranitePier => BuildingRhythm {
+            bay_m: 7.2 + (h % 3) as f32 * 0.6,
+            fin_pitch_m: 3.4 + (h >> 4) as f32 % 3.0 * 0.3,
+            fin_depth_m: 0.18 + (h >> 8) as f32 % 2.0 * 0.03,
+            fin_width_m: 0.85,
+            plinth_m: 5.4,
+            band_at: 0.0,
+            band_m: 0.0,
+            cap_m: 0.0,
+            parapet_m: 1.3 + (h >> 7) as f32 % 3.0 * 0.12,
+            reveal_m: 0.0,
+            awning_y_m: 0.0,
+            steps: 0,
+        },
+        // 重百 / 大都会 department stone: signage frame, awnings, parapet.
+        FrontageRecipe::DepartmentStone => BuildingRhythm {
+            bay_m: 5.6 + (h % 3) as f32 * 0.6,
+            fin_pitch_m: 2.2 + (h >> 3) as f32 % 3.0 * 0.2,
+            fin_depth_m: 0.34 + (h >> 6) as f32 % 3.0 * 0.04,
+            fin_width_m: 0.14,
+            plinth_m: 4.4,
+            band_at: 0.0,
+            band_m: 0.0,
+            cap_m: 1.8,
+            parapet_m: 1.0 + (h >> 9) as f32 % 2.0 * 0.15,
+            reveal_m: 0.0,
+            awning_y_m: 3.8,
+            steps: 0,
+        },
+        // 时代广场: bronze wall, lit band and a stepped crown.
+        FrontageRecipe::BronzeCrown => BuildingRhythm {
+            bay_m: 3.2 + (h % 2) as f32 * 0.3,
+            fin_pitch_m: 0.0,
+            fin_depth_m: 0.0,
+            fin_width_m: 0.0,
+            plinth_m: 5.6,
+            band_at: 0.90 + (h >> 4) as f32 % 3.0 * 0.01,
+            band_m: 2.4,
+            cap_m: 3.0,
+            parapet_m: 0.0,
+            reveal_m: 0.0,
+            awning_y_m: 0.0,
+            steps: 2,
+        },
+        // 八一路 shop row: short bays, awnings, parapet and a shop reveal.
+        FrontageRecipe::TiledShopRow => BuildingRhythm {
+            bay_m: 3.0 + (h % 4) as f32 * 0.25,
+            fin_pitch_m: 2.0 + (h >> 3) as f32 % 3.0 * 0.2,
+            fin_depth_m: 0.30,
+            fin_width_m: 0.12,
+            plinth_m: 0.0,
+            band_at: 0.0,
+            band_m: 0.0,
+            cap_m: 0.0,
+            parapet_m: 1.0 + (h >> 7) as f32 % 3.0 * 0.12,
+            reveal_m: 0.35,
+            awning_y_m: 3.2,
+            steps: 0,
+        },
     };
     // A 12 m shed must not get a 4.2 m podium plus a 2.2 m cap: clamp every
     // vertical band so the structural rhythm always leaves a shaft.
@@ -1042,69 +1798,79 @@ pub enum RecipeChoice {
     Variant(FrontageRecipe),
 }
 
+/// The ordered recipe candidates of one `(district, use, band)` cell.
+///
+/// The first entry is the v0.2.12 preference (so an unchanged hash-0 parcel
+/// keeps its old recipe); the rest are the v0.2.13 typologies that stop a street
+/// from repeating one frontage.  A cell always returns at least one recipe.
+pub fn recipe_candidates(
+    district: District,
+    use_: LotUse,
+    band: HeightBand,
+) -> &'static [FrontageRecipe] {
+    use FrontageRecipe as R;
+    match (district, use_, band) {
+        // 解放碑 retail core: shop podiums keep the retail recipe; tower-height
+        // retail becomes an office tower with a shop base.  Department stone and
+        // the 八一路 tile row are the two new podium languages.
+        (District::Jiefangbei, LotUse::Retail, HeightBand::Podium | HeightBand::MidRise) => {
+            &[R::RetailHighRise, R::DepartmentStone, R::TiledShopRow]
+        }
+        (District::Jiefangbei, LotUse::Retail, _) => &[
+            R::Office,
+            R::BronzeCrown,
+            R::GlassMullion,
+            R::RibbonSpandrel,
+        ],
+        (District::Jiefangbei, LotUse::Office, _) => &[
+            R::Office,
+            R::GlassMullion,
+            R::RibbonSpandrel,
+            R::GranitePier,
+            R::BronzeCrown,
+        ],
+        (District::Jiefangbei, LotUse::MixedUse, HeightBand::Podium) => {
+            &[R::RetailHighRise, R::TiledShopRow, R::DepartmentStone]
+        }
+        (District::Jiefangbei, LotUse::MixedUse, HeightBand::MidRise) => {
+            &[R::OlderMixedUse, R::TiledShopRow, R::DepartmentStone]
+        }
+        (District::Jiefangbei, LotUse::MixedUse, _) => {
+            &[R::Office, R::RibbonSpandrel, R::GlassMullion]
+        }
+        (District::Jiefangbei, LotUse::Civic, _) => &[R::CivicHillside],
+        // Cliff band: hillside stone and concrete win, with the mixed-use street
+        // wall where the parcel is only podium height.
+        (District::Hongyadong, LotUse::Civic, _) => &[R::CivicHillside],
+        (District::Hongyadong, LotUse::MixedUse, HeightBand::Podium) => {
+            &[R::OlderMixedUse, R::TiledShopRow]
+        }
+        (District::Hongyadong, LotUse::MixedUse, _) => &[R::CivicHillside, R::GranitePier],
+        (District::Hongyadong, LotUse::Retail, _) => &[R::RetailHighRise, R::TiledShopRow],
+        (District::Hongyadong, LotUse::Office, _) => &[R::CivicHillside, R::GranitePier],
+        // River strip: older mixed-use street wall, no glass towers at grade.
+        (District::JialingRiverside, LotUse::Office, HeightBand::Tower | HeightBand::Supertall) => {
+            &[R::Office, R::RibbonSpandrel, R::GlassMullion]
+        }
+        (District::JialingRiverside, LotUse::Office, _) => &[R::OlderMixedUse, R::TiledShopRow],
+        (District::JialingRiverside, LotUse::Civic, _) => &[R::CivicHillside],
+        (District::JialingRiverside, LotUse::Retail, _) => &[R::RetailHighRise, R::DepartmentStone],
+        (District::JialingRiverside, LotUse::MixedUse, _) => &[R::OlderMixedUse, R::TiledShopRow],
+    }
+}
+
 /// Deterministic recipe for one parcel.
 ///
-/// The table is explicit and total over `(district, use, band)`; the hash only
-/// picks between the two recipes a block palette allows.  A pinned parcel short
-/// circuits before any of this.
+/// The cell table above is explicit and total over `(district, use, band)`; the
+/// stable lot hash picks one candidate, so two parcels in the same cell do not
+/// automatically share a frontage.  A pinned parcel short circuits before any
+/// of this and keeps its shipped family.
 pub fn choose_recipe(facts: &LotFacts) -> RecipeChoice {
     if let Some(pin) = facts.pin {
         return RecipeChoice::Pinned(pin);
     }
-    let palette = block_palette(facts);
-    let preferred = match (facts.district, facts.use_, facts.band) {
-        // 解放碑 retail core: shop podiums keep the retail recipe; tower-height
-        // retail becomes an office tower with a shop base.
-        (District::Jiefangbei, LotUse::Retail, HeightBand::Podium | HeightBand::MidRise) => {
-            FrontageRecipe::RetailHighRise
-        }
-        (District::Jiefangbei, LotUse::Retail, _) => FrontageRecipe::Office,
-        (District::Jiefangbei, LotUse::Office, _) => FrontageRecipe::Office,
-        (District::Jiefangbei, LotUse::MixedUse, HeightBand::Podium) => {
-            FrontageRecipe::RetailHighRise
-        }
-        (District::Jiefangbei, LotUse::MixedUse, HeightBand::MidRise) => {
-            FrontageRecipe::OlderMixedUse
-        }
-        (District::Jiefangbei, LotUse::MixedUse, _) => FrontageRecipe::Office,
-        (District::Jiefangbei, LotUse::Civic, _) => FrontageRecipe::CivicHillside,
-        // Cliff band: hillside stone and concrete win, with the mixed-use street
-        // wall where the parcel is only podium height.
-        (District::Hongyadong, LotUse::Civic, _) => FrontageRecipe::CivicHillside,
-        (District::Hongyadong, LotUse::MixedUse, HeightBand::Podium) => {
-            FrontageRecipe::OlderMixedUse
-        }
-        (District::Hongyadong, LotUse::MixedUse, _) => FrontageRecipe::CivicHillside,
-        (District::Hongyadong, LotUse::Retail, _) => FrontageRecipe::RetailHighRise,
-        (District::Hongyadong, LotUse::Office, _) => FrontageRecipe::CivicHillside,
-        // River strip: older mixed-use street wall, no glass towers at grade.
-        (District::JialingRiverside, LotUse::Office, HeightBand::Tower | HeightBand::Supertall) => {
-            FrontageRecipe::Office
-        }
-        (District::JialingRiverside, LotUse::Office, _) => FrontageRecipe::OlderMixedUse,
-        (District::JialingRiverside, LotUse::Civic, _) => FrontageRecipe::CivicHillside,
-        (District::JialingRiverside, LotUse::Retail, _) => FrontageRecipe::RetailHighRise,
-        (District::JialingRiverside, LotUse::MixedUse, _) => FrontageRecipe::OlderMixedUse,
-    };
-    // Inside one block, a parcel whose hash picks the block's second palette
-    // entry takes it only when that recipe fits its use: an office slab never
-    // takes the older mixed-use facade.
-    let chosen = match palette.allowed[1] {
-        Some(other)
-            if other != preferred
-                && facts.hash & 3 == 0
-                && matches!(
-                    (other, facts.use_),
-                    (FrontageRecipe::Office, LotUse::Office)
-                        | (FrontageRecipe::RetailHighRise, LotUse::Retail)
-                        | (FrontageRecipe::OlderMixedUse, LotUse::MixedUse)
-                        | (FrontageRecipe::CivicHillside, LotUse::Civic)
-                ) =>
-        {
-            other
-        }
-        _ => preferred,
-    };
+    let candidates = recipe_candidates(facts.district, facts.use_, facts.band);
+    let chosen = candidates[(facts.hash as usize) % candidates.len().max(1)];
     RecipeChoice::Variant(chosen)
 }
 
@@ -1753,20 +2519,22 @@ pub fn push_layer(
     let Some(recipe) = plan.recipe else {
         return false;
     };
+    if !recipe.uses_layer(layer) {
+        return false;
+    }
     let Some(slot) = accent_slot(recipe, layer, plan.finish) else {
         return false;
     };
     let tile = VARIANT_ASSETS[slot].tile_m;
     let rhythm = plan.rhythm;
-    let top = base + height;
     if !layer.per_bay() && tone != 0 {
         return false;
     }
-    let radius = corner_radius_m(Vec2::new(row.size[0], row.size[1]) * 0.5);
+    let form = recipe.form();
 
-    match (recipe, layer) {
+    match layer {
         // The wall: one skin per finish, alternating bay value.
-        (_, AccentLayer::Skin) => push_skin(
+        AccentLayer::Skin => push_skin(
             out,
             row,
             base,
@@ -1776,218 +2544,434 @@ pub fn push_layer(
             tone,
             plan.bays.uv_phase_flip,
         ),
-        // --- retail high-rise ------------------------------------------------
-        (FrontageRecipe::RetailHighRise, AccentLayer::Fin) => {
-            let mut wrote = false;
-            // Fins run on the two street faces; a party wall does not get them.
-            let planes = wall_planes(row, base, base, height);
-            let longest = planes
-                .iter()
-                .map(|(_, _, _, half)| *half)
-                .fold(0.0f32, f32::max);
-            for (wall, normal, tangent, half) in planes {
-                if half < longest - 1e-3 {
-                    continue;
-                }
-                let usable = (half - radius - 0.2).max(0.0) * 2.0;
-                if usable < rhythm.fin_pitch_m * 2.0 {
-                    continue;
-                }
-                let bays = (usable / rhythm.fin_pitch_m).floor() as usize;
-                if bays == 0 {
-                    continue;
-                }
-                let pitch = usable / bays as f32;
-                let wall = wall + normal * SKIN_PROUD_M;
-                for bay in 0..bays {
-                    if bay % 2 != tone {
-                        continue;
-                    }
-                    let offset = -half + radius + 0.2 + pitch * (bay as f32 + 0.5);
-                    let depth = rhythm.fin_depth_m
-                        + if bay % 4 >= 2 {
-                            0.0
-                        } else {
-                            plan.bays.depth_jitter_m
-                        };
-                    push_projection(
-                        out,
-                        wall + tangent * offset,
-                        tangent,
-                        normal,
-                        rhythm.fin_width_m,
-                        depth,
-                        base + rhythm.plinth_m,
-                        (top - rhythm.cap_m).min(first_tier_top(row, base, height)),
-                        tile,
-                    );
-                    wrote = true;
-                }
+        AccentLayer::Fin => push_fin(
+            out,
+            row,
+            base,
+            height,
+            &rhythm,
+            plan.bays.depth_jitter_m,
+            tile,
+            tone,
+            form.fin,
+        ),
+        AccentLayer::Entrance => push_entrance(out, row, base, height, &rhythm, tile),
+        AccentLayer::Band => push_band(out, row, base, height, &rhythm, tile),
+        AccentLayer::Cap => push_cap(out, row, base, height, &rhythm, tile, form.stepped_cap),
+        AccentLayer::Parapet => push_parapet(out, row, base, height, &rhythm, tile),
+        AccentLayer::Awning => push_awning(out, row, base, height, &rhythm, tile, tone),
+        AccentLayer::Plinth => push_plinth(out, row, base, height, &rhythm, tile),
+        AccentLayer::Reveal => push_reveal(out, row, base, height, &rhythm, tile),
+    }
+}
+
+/// Fins, mullions, granite piers and the shop signage frame.
+#[allow(clippy::too_many_arguments)]
+fn push_fin(
+    out: &mut CpuMesh,
+    row: &LotRow,
+    base: f32,
+    height: f32,
+    rhythm: &BuildingRhythm,
+    depth_jitter_m: f32,
+    tile: (f32, f32),
+    tone: usize,
+    kind: FinKind,
+) -> bool {
+    let top = base + height;
+    let radius = corner_radius_m(Vec2::new(row.size[0], row.size[1]) * 0.5);
+    // (pitch, width, depth, footprint inset, y0, y1, jitter)
+    let (pitch, width, depth, inset, y0, y1) = match kind {
+        FinKind::None => return false,
+        FinKind::Boutique => (
+            rhythm.fin_pitch_m,
+            rhythm.fin_width_m,
+            rhythm.fin_depth_m,
+            0.2,
+            base + rhythm.plinth_m,
+            (top - rhythm.cap_m).min(first_tier_top(row, base, height)),
+        ),
+        FinKind::Mullion => (
+            rhythm.fin_pitch_m,
+            rhythm.fin_width_m,
+            rhythm.fin_depth_m,
+            0.15,
+            base + rhythm.plinth_m,
+            top - rhythm.cap_m,
+        ),
+        FinKind::Pier => (
+            rhythm.fin_pitch_m,
+            rhythm.fin_width_m,
+            rhythm.fin_depth_m,
+            0.3,
+            base + rhythm.plinth_m,
+            top - rhythm.parapet_m,
+        ),
+        FinKind::SignFrame => (
+            rhythm.fin_pitch_m,
+            rhythm.fin_width_m,
+            rhythm.fin_depth_m,
+            0.3,
+            base + rhythm.awning_y_m.max(3.0),
+            base + rhythm.awning_y_m.max(3.0) + 1.7,
+        ),
+    };
+    if pitch < 0.3 || width <= 0.0 || y1 <= y0 + 0.05 {
+        return false;
+    }
+    let mut wrote = false;
+    let planes = wall_planes(row, base, base, height);
+    let longest = planes
+        .iter()
+        .map(|(_, _, _, half)| *half)
+        .fold(0.0f32, f32::max);
+    for (wall, normal, tangent, half) in planes {
+        if half < longest - 1e-3 {
+            continue;
+        }
+        let usable = (half - radius - inset).max(0.0) * 2.0;
+        if usable < pitch * 2.0 {
+            continue;
+        }
+        let bays = (usable / pitch).floor() as usize;
+        if bays == 0 {
+            continue;
+        }
+        let step = usable / bays as f32;
+        let wall = wall + normal * SKIN_PROUD_M;
+        for bay in 0..bays {
+            if bay % 2 != tone {
+                continue;
             }
-            wrote
-        }
-        (FrontageRecipe::RetailHighRise, AccentLayer::Cap) => {
-            push_collar(
-                out,
-                row,
-                (base, height),
-                top - rhythm.cap_m,
-                top,
-                SKIN_PROUD_M + 0.10,
-                true,
-                tile,
-            );
-            top - rhythm.cap_m < top
-        }
-        // --- office ----------------------------------------------------------
-        (FrontageRecipe::Office, AccentLayer::Entrance) => {
-            let (wall, normal, tangent, half) = wall_planes(row, base, base, height)
-                .into_iter()
-                .max_by(|a, b| a.3.total_cmp(&b.3))
-                .expect("four wall planes");
-            let width = (half * 0.8).clamp(4.0, 14.0);
+            let offset = -half + radius + inset + step * (bay as f32 + 0.5);
+            let jitter = if bay % 4 >= 2 { 0.0 } else { depth_jitter_m };
             push_projection(
                 out,
-                wall + normal * SKIN_PROUD_M,
+                wall + tangent * offset,
                 tangent,
                 normal,
                 width,
-                0.30,
-                base,
-                base + rhythm.plinth_m.min(height * 0.4),
+                depth + jitter,
+                y0,
+                y1,
                 tile,
             );
-            true
+            wrote = true;
         }
-        (FrontageRecipe::Office, AccentLayer::Band) => {
-            let y = base + height * rhythm.band_at;
+    }
+    wrote
+}
+
+fn push_entrance(
+    out: &mut CpuMesh,
+    row: &LotRow,
+    base: f32,
+    height: f32,
+    rhythm: &BuildingRhythm,
+    tile: (f32, f32),
+) -> bool {
+    let (wall, normal, tangent, half) = wall_planes(row, base, base, height)
+        .into_iter()
+        .max_by(|a, b| a.3.total_cmp(&b.3))
+        .expect("four wall planes");
+    let width = (half * 0.8).clamp(4.0, 14.0);
+    push_projection(
+        out,
+        wall + normal * SKIN_PROUD_M,
+        tangent,
+        normal,
+        width,
+        0.30,
+        base,
+        base + rhythm.plinth_m.min(height * 0.4),
+        tile,
+    );
+    true
+}
+
+fn push_band(
+    out: &mut CpuMesh,
+    row: &LotRow,
+    base: f32,
+    height: f32,
+    rhythm: &BuildingRhythm,
+    tile: (f32, f32),
+) -> bool {
+    let y = base + height * rhythm.band_at;
+    if rhythm.band_m <= 0.0 {
+        return false;
+    }
+    push_collar(
+        out,
+        row,
+        (base, height),
+        y,
+        y + rhythm.band_m,
+        SKIN_PROUD_M + 0.04,
+        false,
+        tile,
+    );
+    true
+}
+
+fn push_cap(
+    out: &mut CpuMesh,
+    row: &LotRow,
+    base: f32,
+    height: f32,
+    rhythm: &BuildingRhythm,
+    tile: (f32, f32),
+    stepped: bool,
+) -> bool {
+    let top = base + height;
+    if rhythm.cap_m <= 0.0 {
+        return false;
+    }
+    push_collar(
+        out,
+        row,
+        (base, height),
+        top - rhythm.cap_m,
+        top,
+        SKIN_PROUD_M + 0.10,
+        true,
+        tile,
+    );
+    if stepped {
+        let steps = rhythm.steps.max(1) as f32;
+        for step in 1..=rhythm.steps {
+            let y = top - rhythm.cap_m + rhythm.cap_m * (step as f32 / (steps + 1.0));
+            if y <= base + rhythm.plinth_m {
+                continue;
+            }
             push_collar(
                 out,
                 row,
                 (base, height),
                 y,
-                y + rhythm.band_m,
-                SKIN_PROUD_M + 0.04,
+                y + 0.5,
+                SKIN_PROUD_M + 0.12 + 0.06 * step as f32,
                 false,
                 tile,
             );
-            y + rhythm.band_m > y
         }
-        // --- older mixed-use -------------------------------------------------
-        (FrontageRecipe::OlderMixedUse, AccentLayer::Awning) => {
-            let mut wrote = false;
-            let planes = wall_planes(row, base, base, height);
-            let longest = planes
-                .iter()
-                .map(|(_, _, _, half)| *half)
-                .fold(0.0f32, f32::max);
-            for (wall, normal, tangent, half) in planes {
-                if half < longest - 1e-3 {
-                    continue;
-                }
-                let usable = (half - radius - 0.3).max(0.0) * 2.0;
-                if usable < rhythm.bay_m * 2.0 {
-                    continue;
-                }
-                let bays = (usable / rhythm.bay_m).floor() as usize;
-                if bays == 0 {
-                    continue;
-                }
-                let pitch = usable / bays as f32;
-                let wall = wall + normal * SKIN_PROUD_M;
-                for bay in 0..bays {
-                    if bay % 2 != tone {
-                        continue;
-                    }
-                    let offset = -half + radius + 0.3 + pitch * (bay as f32 + 0.5);
-                    push_projection(
-                        out,
-                        wall + tangent * offset,
-                        tangent,
-                        normal,
-                        (pitch * 0.82).min(4.2),
-                        0.95,
-                        base + rhythm.awning_y_m,
-                        base + rhythm.awning_y_m + 0.09,
-                        tile,
-                    );
-                    wrote = true;
-                }
+    }
+    true
+}
+
+fn push_parapet(
+    out: &mut CpuMesh,
+    row: &LotRow,
+    base: f32,
+    height: f32,
+    rhythm: &BuildingRhythm,
+    tile: (f32, f32),
+) -> bool {
+    if rhythm.parapet_m <= 0.0 {
+        return false;
+    }
+    let top = base + height;
+    push_collar(
+        out,
+        row,
+        (base, height),
+        top - rhythm.parapet_m,
+        top,
+        SKIN_PROUD_M + 0.03,
+        false,
+        tile,
+    );
+    true
+}
+
+fn push_awning(
+    out: &mut CpuMesh,
+    row: &LotRow,
+    base: f32,
+    height: f32,
+    rhythm: &BuildingRhythm,
+    tile: (f32, f32),
+    tone: usize,
+) -> bool {
+    let radius = corner_radius_m(Vec2::new(row.size[0], row.size[1]) * 0.5);
+    let mut wrote = false;
+    let planes = wall_planes(row, base, base, height);
+    let longest = planes
+        .iter()
+        .map(|(_, _, _, half)| *half)
+        .fold(0.0f32, f32::max);
+    for (wall, normal, tangent, half) in planes {
+        if half < longest - 1e-3 {
+            continue;
+        }
+        let usable = (half - radius - 0.3).max(0.0) * 2.0;
+        if usable < rhythm.bay_m * 2.0 {
+            continue;
+        }
+        let bays = (usable / rhythm.bay_m).floor() as usize;
+        if bays == 0 {
+            continue;
+        }
+        let pitch = usable / bays as f32;
+        let wall = wall + normal * SKIN_PROUD_M;
+        for bay in 0..bays {
+            if bay % 2 != tone {
+                continue;
             }
-            wrote
-        }
-        (FrontageRecipe::OlderMixedUse, AccentLayer::Parapet) => {
-            push_collar(
+            let offset = -half + radius + 0.3 + pitch * (bay as f32 + 0.5);
+            push_projection(
                 out,
-                row,
-                (base, height),
-                top - rhythm.parapet_m,
-                top,
-                SKIN_PROUD_M + 0.03,
-                false,
+                wall + tangent * offset,
+                tangent,
+                normal,
+                (pitch * 0.82).min(4.2),
+                0.95,
+                base + rhythm.awning_y_m,
+                base + rhythm.awning_y_m + 0.09,
                 tile,
             );
-            rhythm.parapet_m > 0.0
+            wrote = true;
         }
-        // --- civic / hillside ------------------------------------------------
-        (FrontageRecipe::CivicHillside, AccentLayer::Plinth) => {
-            push_collar(
-                out,
-                row,
-                (base, height),
-                base - 0.04,
-                base + rhythm.plinth_m,
-                SKIN_PROUD_M + 0.06,
-                true,
-                tile,
-            );
-            rhythm.plinth_m > 0.0
-        }
-        (FrontageRecipe::CivicHillside, AccentLayer::Reveal) => {
-            push_collar(
-                out,
-                row,
-                (base, height),
-                top - rhythm.cap_m - rhythm.reveal_m,
-                top - rhythm.cap_m,
-                SKIN_PROUD_M + 0.02,
-                false,
-                tile,
-            );
-            rhythm.reveal_m > 0.0
-        }
-        (FrontageRecipe::CivicHillside, AccentLayer::Cap) => {
-            // Stepped roof: the cap plus one setback collar per step.
-            push_collar(
-                out,
-                row,
-                (base, height),
-                top - rhythm.cap_m,
-                top,
-                SKIN_PROUD_M + 0.10,
-                true,
-                tile,
-            );
-            let steps = rhythm.steps.max(1) as f32;
-            for step in 1..=rhythm.steps {
-                let y = top - rhythm.cap_m + rhythm.cap_m * (step as f32 / (steps + 1.0));
-                if y <= base + rhythm.plinth_m {
-                    continue;
-                }
+    }
+    wrote
+}
+
+fn push_plinth(
+    out: &mut CpuMesh,
+    row: &LotRow,
+    base: f32,
+    height: f32,
+    rhythm: &BuildingRhythm,
+    tile: (f32, f32),
+) -> bool {
+    if rhythm.plinth_m <= 0.0 {
+        return false;
+    }
+    push_collar(
+        out,
+        row,
+        (base, height),
+        base - 0.04,
+        base + rhythm.plinth_m,
+        SKIN_PROUD_M + 0.06,
+        true,
+        tile,
+    );
+    true
+}
+
+fn push_reveal(
+    out: &mut CpuMesh,
+    row: &LotRow,
+    base: f32,
+    height: f32,
+    rhythm: &BuildingRhythm,
+    tile: (f32, f32),
+) -> bool {
+    if rhythm.reveal_m <= 0.0 {
+        return false;
+    }
+    let top = base + height;
+    push_collar(
+        out,
+        row,
+        (base, height),
+        top - rhythm.cap_m - rhythm.reveal_m,
+        top - rhythm.cap_m,
+        SKIN_PROUD_M + 0.02,
+        false,
+        tile,
+    );
+    true
+}
+
+// ---------------------------------------------------------------------------
+// Landmark face geometry
+// ---------------------------------------------------------------------------
+
+/// Rhythm of a landmark face: the base recipe's defaults with the face's
+/// hand-authored bay, crown, band and plinth overrides.
+fn landmark_rhythm(face: &LandmarkFace, row: &LotRow, height: f32) -> BuildingRhythm {
+    let facts = lot_facts(row);
+    let mut rhythm = building_rhythm(face.base, &facts);
+    rhythm.bay_m = face.bay_m;
+    rhythm.cap_m = face.cap_m.min(height * 0.18).max(0.0);
+    rhythm.plinth_m = face.plinth_m.min(height * 0.30).max(0.0);
+    rhythm.band_at = face.band_at;
+    rhythm.band_m = if face.bands > 0 { 1.4 } else { 0.0 };
+    rhythm.steps = 2;
+    rhythm
+}
+
+/// Emits one landmark layer into the mesh of its own material slot.
+pub fn push_landmark_layer(
+    out: &mut CpuMesh,
+    row: &LotRow,
+    face: &LandmarkFace,
+    base: f32,
+    height: f32,
+    layer: AccentLayer,
+    slot: usize,
+) -> bool {
+    let tile = VARIANT_ASSETS[slot].tile_m;
+    let rhythm = landmark_rhythm(face, row, height);
+    match layer {
+        AccentLayer::Skin => push_skin(out, row, base, height, face.bay_m, tile, 0, false),
+        AccentLayer::Fin => push_fin(
+            out,
+            row,
+            base,
+            height,
+            &rhythm,
+            0.0,
+            tile,
+            0,
+            face.base.form().fin,
+        ),
+        AccentLayer::Entrance => push_entrance(out, row, base, height, &rhythm, tile),
+        AccentLayer::Band => {
+            if face.bands == 0 {
+                return false;
+            }
+            if face.bands == 1 {
+                let y = base + height * face.band_at;
                 push_collar(
                     out,
                     row,
                     (base, height),
                     y,
-                    y + 0.5,
-                    SKIN_PROUD_M + 0.12 + 0.06 * step as f32,
+                    y + rhythm.band_m,
+                    SKIN_PROUD_M + 0.05,
                     false,
                     tile,
                 );
+            } else {
+                for step in 1..=face.bands {
+                    let y = base + height * (step as f32 / (face.bands as f32 + 1.0));
+                    push_collar(
+                        out,
+                        row,
+                        (base, height),
+                        y,
+                        y + 1.2,
+                        SKIN_PROUD_M + 0.05,
+                        false,
+                        tile,
+                    );
+                }
             }
             true
         }
-        _ => false,
+        AccentLayer::Cap => {
+            if face.cap_m <= 0.0 {
+                return false;
+            }
+            push_cap(out, row, base, height, &rhythm, tile, true)
+        }
+        AccentLayer::Parapet => push_parapet(out, row, base, height, &rhythm, tile),
+        AccentLayer::Awning => push_awning(out, row, base, height, &rhythm, tile, 0),
+        AccentLayer::Plinth => push_plinth(out, row, base, height, &rhythm, tile),
+        AccentLayer::Reveal => push_reveal(out, row, base, height, &rhythm, tile),
     }
 }
 
@@ -2010,7 +2994,7 @@ impl VariantMaterialTable {
     }
 }
 
-/// Registers the seventeen exclusive materials as their own streaming materials.
+/// Registers the forty-two exclusive materials as their own streaming materials.
 ///
 /// Call once, right after the CQ facade materials.  The directories are the baked
 /// `cq_fv_*` packs; an absent pack falls back to the declared mean colour and
@@ -2070,15 +3054,19 @@ pub struct VariantReport {
     pub batches: usize,
     pub tris: usize,
     /// Building count per recipe, in [`FrontageRecipe::ALL`] order.
-    pub per_recipe: [usize; 4],
+    pub per_recipe: [usize; 10],
     /// Batch count per asset slot.
     pub per_asset: Vec<usize>,
+    /// Landmark faces emitted (one per matched named building).
+    pub landmarks: usize,
+    /// High-detail triangles of the custom landmark faces.
+    pub landmark_tris: usize,
 }
 
 impl VariantReport {
     pub fn summary(&self) -> String {
         format!(
-            "{} chunks / {} variant buildings ({} pinned, {} outside core) -> {} batches, {} tris; {}",
+            "{} chunks / {} variant buildings ({} pinned, {} outside core) -> {} batches, {} tris; {}; landmarks {} ({} tris)",
             self.chunks,
             self.buildings,
             self.pinned,
@@ -2090,7 +3078,9 @@ impl VariantReport {
                 .zip(self.per_recipe)
                 .map(|(recipe, count)| format!("{}={count}", recipe.id()))
                 .collect::<Vec<_>>()
-                .join(" ")
+                .join(" "),
+            self.landmarks,
+            self.landmark_tris
         )
     }
 }
@@ -2117,13 +3107,64 @@ pub fn build_variants(
         else {
             continue;
         };
-        // One mesh per (asset, bay tone, block era); BTreeMap keeps the batch
-        // order stable across reloads.
-        let mut meshes: BTreeMap<(usize, usize, usize), CpuMesh> = BTreeMap::new();
+        // One mesh per (asset, bay tone, block era, landmark); BTreeMap keeps the
+        // batch order stable across reloads.
+        let mut meshes: BTreeMap<(usize, usize, usize, bool), CpuMesh> = BTreeMap::new();
         let mut buildings = 0usize;
         let mut skipped = 0usize;
         let mut pinned = 0usize;
         for row in &chunk.lots {
+            // A named landmark takes its custom, individually authored face.
+            // Its parcel stays pinned, so the massing and its family batch are
+            // untouched; the face only overlays the visible wall.
+            if let Some(face) = landmark_face(row.osm_id) {
+                let base = geography_cq::lot_base_y(row);
+                let height = geography_cq::lot_height(row).max(3.0);
+                let era = match face.base {
+                    FrontageRecipe::GlassMullion
+                    | FrontageRecipe::RibbonSpandrel
+                    | FrontageRecipe::BronzeCrown => era_slot(BlockEra::GlassEra),
+                    _ => era_slot(BlockEra::TradeEra),
+                };
+                let mut wrote = false;
+                if let Some(slot) = asset_slot(face.skin) {
+                    let entry = meshes
+                        .entry((slot, 0, era, true))
+                        .or_insert_with(|| CpuMesh {
+                            verts: Vec::new(),
+                            indices: Vec::new(),
+                        });
+                    wrote |= push_landmark_layer(
+                        entry,
+                        row,
+                        face,
+                        base,
+                        height,
+                        AccentLayer::Skin,
+                        slot,
+                    );
+                }
+                for (asset_id, layer) in face.layers {
+                    let Some(slot) = asset_slot(asset_id) else {
+                        continue;
+                    };
+                    let entry = meshes
+                        .entry((slot, 0, era, true))
+                        .or_insert_with(|| CpuMesh {
+                            verts: Vec::new(),
+                            indices: Vec::new(),
+                        });
+                    wrote |= push_landmark_layer(entry, row, face, base, height, *layer, slot);
+                }
+                pinned += 1;
+                if wrote {
+                    buildings += 1;
+                    report.landmarks += 1;
+                } else {
+                    skipped += 1;
+                }
+                continue;
+            }
             let Some(building) = plan_for(row) else {
                 skipped += 1;
                 continue;
@@ -2142,10 +3183,12 @@ pub fn build_variants(
                     continue;
                 };
                 for tone in 0..if layer.per_bay() { 2 } else { 1 } {
-                    let entry = meshes.entry((slot, tone, era)).or_insert_with(|| CpuMesh {
-                        verts: Vec::new(),
-                        indices: Vec::new(),
-                    });
+                    let entry = meshes
+                        .entry((slot, tone, era, false))
+                        .or_insert_with(|| CpuMesh {
+                            verts: Vec::new(),
+                            indices: Vec::new(),
+                        });
                     if push_layer(entry, row, &building, base, height, layer, tone) {
                         wrote = true;
                     }
@@ -2158,7 +3201,7 @@ pub fn build_variants(
             }
         }
         let mut batches = Vec::new();
-        for ((slot, tone, era), mesh) in meshes {
+        for ((slot, tone, era, landmark), mesh) in meshes {
             if mesh.indices.is_empty() {
                 continue;
             }
@@ -2166,18 +3209,26 @@ pub fn build_variants(
                 continue;
             };
             let asset = &VARIANT_ASSETS[slot];
-            let tint = Vec3::splat(1.0 - BAY_VALUE_STEP * tone as f32) * era_bias_index(era);
+            let tint = if landmark {
+                era_bias_index(era)
+            } else {
+                Vec3::splat(1.0 - BAY_VALUE_STEP * tone as f32) * era_bias_index(era)
+            };
             report.batches += 1;
             report.tris += mesh.indices.len() / 3;
+            if landmark {
+                report.landmark_tris += mesh.indices.len() / 3;
+            }
             report.per_asset[slot] += 1;
             batches.push(VariantBatch {
                 asset: slot,
                 label: format!(
-                    "cq_chunk_{}_{}_fv_{}{}",
+                    "cq_chunk_{}_{}_fv_{}{}{}",
                     plan.cx,
                     plan.cz,
                     asset.id,
-                    if tone == 0 { "" } else { "_b" }
+                    if tone == 0 { "" } else { "_b" },
+                    if landmark { "_lm" } else { "" }
                 ),
                 material_id,
                 tint,
@@ -2231,11 +3282,14 @@ pub fn composition_key(row: &LotRow) -> String {
         RecipeChoice::Variant(recipe) => {
             let plan = plan_for(row).expect("eligible parcel has a plan");
             format!(
-                "{}:fin{}:bay{:.1}:pitch{:.1}",
+                "{}:fin{}:bay{:.1}:pitch{:.1}:band{:.2}:cap{:.1}:par{:.1}",
                 recipe.id(),
                 plan.finish,
                 plan.rhythm.bay_m,
-                plan.rhythm.fin_pitch_m.max(plan.rhythm.awning_y_m)
+                plan.rhythm.fin_pitch_m.max(plan.rhythm.awning_y_m),
+                plan.rhythm.band_at,
+                plan.rhythm.cap_m,
+                plan.rhythm.parapet_m
             )
         }
     }
@@ -2334,19 +3388,7 @@ mod tests {
 
     /// Layers each recipe draws; the emission match must agree.
     fn recipe_uses_layer(recipe: FrontageRecipe, layer: AccentLayer) -> bool {
-        matches!(
-            (recipe, layer),
-            (_, AccentLayer::Skin)
-                | (FrontageRecipe::RetailHighRise, AccentLayer::Fin)
-                | (FrontageRecipe::RetailHighRise, AccentLayer::Cap)
-                | (FrontageRecipe::Office, AccentLayer::Entrance)
-                | (FrontageRecipe::Office, AccentLayer::Band)
-                | (FrontageRecipe::OlderMixedUse, AccentLayer::Awning)
-                | (FrontageRecipe::OlderMixedUse, AccentLayer::Parapet)
-                | (FrontageRecipe::CivicHillside, AccentLayer::Plinth)
-                | (FrontageRecipe::CivicHillside, AccentLayer::Reveal)
-                | (FrontageRecipe::CivicHillside, AccentLayer::Cap)
-        )
+        recipe.uses_layer(layer)
     }
 
     #[test]
@@ -2437,6 +3479,154 @@ mod tests {
         let unique = ids.len();
         ids.dedup();
         assert_eq!(ids.len(), unique, "variant ids must be unique");
+    }
+
+    #[test]
+    fn every_new_family_resolves_a_real_demolition_policy() {
+        // The explicit v0.2.13 guard: a new surface may delegate to an existing
+        // family, but it may never fall through to the catch-all concrete
+        // default.  `concrete_default` is a gameplay decision, not a bucket.
+        for asset in VARIANT_ASSETS.iter() {
+            if let VariantDemolition::Facade(family) = asset.demolition {
+                let policy = cbd_demolition::for_facade_family(family);
+                assert_ne!(
+                    policy.label, "concrete_default",
+                    "{} delegates to {family}, which resolves concrete_default",
+                    asset.id
+                );
+            }
+        }
+        // A landmark face may only name materials that exist and that register.
+        for face in LANDMARK_FACES.iter() {
+            assert!(
+                asset_slot(face.skin).is_some(),
+                "{} names missing skin {}",
+                face.label,
+                face.skin
+            );
+            for (asset_id, _) in face.layers {
+                let slot = asset_slot(asset_id)
+                    .unwrap_or_else(|| panic!("{} names missing layer {asset_id}", face.label));
+                let asset = &VARIANT_ASSETS[slot];
+                if let VariantDemolition::Facade(family) = asset.demolition {
+                    assert_ne!(
+                        cbd_demolition::for_facade_family(family).label,
+                        "concrete_default",
+                        "{} layer {asset_id} falls to concrete_default",
+                        face.label
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn landmark_faces_cover_named_towers_and_stay_inside_the_budget() {
+        let rows: Vec<&'static LotRow> = geography_cq::lots()
+            .chunks
+            .iter()
+            .flat_map(|chunk| chunk.lots.iter())
+            .collect();
+        let mut checked = 0usize;
+        for face in LANDMARK_FACES.iter() {
+            let row = *rows
+                .iter()
+                .find(|row| row.osm_id == Some(face.osm_id))
+                .unwrap_or_else(|| panic!("landmark {} has no parcel", face.label));
+            assert!(
+                geography_cq::skyline_tower(row.osm_id).is_some(),
+                "{} must be a verified skyline tower",
+                face.label
+            );
+            assert!(matches!(
+                choose_recipe(&lot_facts(row)),
+                RecipeChoice::Pinned(_)
+            ));
+            let base = geography_cq::lot_base_y(row);
+            let height = geography_cq::lot_height(row).max(3.0);
+            let mut mesh = CpuMesh {
+                verts: Vec::new(),
+                indices: Vec::new(),
+            };
+            let skin = asset_slot(face.skin).expect("skin in library");
+            push_landmark_layer(&mut mesh, row, face, base, height, AccentLayer::Skin, skin);
+            for (asset_id, layer) in face.layers {
+                let slot = asset_slot(asset_id).expect("layer in library");
+                push_landmark_layer(&mut mesh, row, face, base, height, *layer, slot);
+            }
+            assert!(
+                !mesh.verts.is_empty(),
+                "{} emitted no landmark geometry",
+                face.label
+            );
+            // Same silhouette contract as the procedural accents.
+            let (sin, cos) = row.yaw_rad.sin_cos();
+            let half = Vec2::new(row.size[0], row.size[1]) * 0.5;
+            for vertex in &mesh.verts {
+                let dx = vertex.pos[0] - row.center[0];
+                let dz = vertex.pos[2] - row.center[1];
+                let local = Vec2::new(dx * cos + dz * sin, -dx * sin + dz * cos);
+                let outside = (local.x.abs() - half.x).max(local.y.abs() - half.y);
+                assert!(
+                    outside <= MAX_ACCENT_PROUD_M + 0.01,
+                    "{} accent {outside:.3} m outside its footprint",
+                    face.label
+                );
+            }
+            // A landmark face is an overlay, not a new tower: keep each one
+            // well under the six-building accent budget so the v0.2.12 render
+            // budget is not regressed.
+            assert!(
+                mesh.verts.len() < 6_000,
+                "{} landmark face is {} vertices",
+                face.label,
+                mesh.verts.len()
+            );
+            checked += 1;
+        }
+        assert_eq!(checked, LANDMARK_FACES.len());
+        assert!(checked >= 6, "the named landmark set must stay complete");
+    }
+
+    #[test]
+    fn composed_core_shows_a_materially_wider_library() {
+        // The owner complaint was that the CBD read as a handful of repeated
+        // facades.  Count what a walk through the composed core actually sees:
+        // at least eight of the ten recipes and a broad spread of compositions.
+        let mut recipes: Vec<&str> = Vec::new();
+        let mut keys: Vec<String> = Vec::new();
+        for chunk in &geography_cq::lots().chunks {
+            for row in &chunk.lots {
+                if !variant_eligible(row) {
+                    continue;
+                }
+                let facts = lot_facts(row);
+                let RecipeChoice::Variant(recipe) = choose_recipe(&facts) else {
+                    continue;
+                };
+                recipes.push(recipe.id());
+                keys.push(composition_key(row));
+            }
+        }
+        recipes.sort_unstable();
+        recipes.dedup();
+        keys.sort_unstable();
+        keys.dedup();
+        println!(
+            "DIVERSITY recipes = {} / {}  compositions = {}",
+            recipes.len(),
+            FrontageRecipe::ALL.len(),
+            keys.len()
+        );
+        assert!(
+            recipes.len() >= 8,
+            "the composed core must show at least eight recipes, got {recipes:?}"
+        );
+        assert!(
+            keys.len() >= 30,
+            "the composed core must show at least 30 distinct compositions, got {}",
+            keys.len()
+        );
     }
 
     #[test]
@@ -3035,6 +4225,21 @@ mod tests {
                 .unwrap_or_else(|| panic!("{} missing from the manifest", asset.id));
             assert_eq!(record["license"], "CC0-1.0");
             assert_eq!(record["layer"], asset.layer.id());
+            // Every family records the real building/style it is grounded in.
+            assert!(
+                record["source_building"]
+                    .as_str()
+                    .is_some_and(|value| !value.is_empty()),
+                "{} has no source_building",
+                asset.id
+            );
+            assert!(
+                record["style"]
+                    .as_str()
+                    .is_some_and(|value| !value.is_empty()),
+                "{} has no style",
+                asset.id
+            );
             let files = record["files"].as_object().expect("file digests");
             for name in ["albedo.jpg", "normal.jpg", "rough.jpg"] {
                 let digest = files[name]["sha256"].as_str().expect("sha256");
@@ -3063,6 +4268,16 @@ mod tests {
                 "{} fallback drifted from the bake",
                 asset.id
             );
+        }
+        // Every landmark face's skin and layers are manifest families.
+        for face in LANDMARK_FACES.iter() {
+            for id in std::iter::once(face.skin).chain(face.layers.iter().map(|(id, _)| *id)) {
+                assert!(
+                    families.iter().any(|record| record["id"] == id),
+                    "{} references {id}, which has no bake record",
+                    face.label
+                );
+            }
         }
     }
 
