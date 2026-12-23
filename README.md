@@ -162,7 +162,8 @@ This document covers the **v0.2.5** release line, which builds on the v0.2.4 `dd
 | Restart RAID contract | `F6` (raid only) |
 | Tactical laser | `L` (`off` → `visible` → `IR`) |
 | Flashlight | `F` |
-| Night vision / thermal | `N` (normal → NVG → thermal) |
+| Night vision / thermal | `K` (normal → NVG → thermal) |
+| Building number labels (debug) | `N` (Chongqing CBD / any plan; `--labels` on boot) |
 | Environment Toggles | `F1` Time-of-Day · `F2` Weather regime (snow → monsoon → clear) · `F3` FXAA |
 | Lock / Unlock Mouse | Click Window / `Esc` |
 

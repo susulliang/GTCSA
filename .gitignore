@@ -76,3 +76,5 @@ v0.2.13-handoff/
 # v0.2.13 work items 3/5 local evidence: boot screen, bare/dressed character and
 # the inventory panel frames. Hashes live in the delivery report, not in the tree.
 captures/v0213-inventory/
+# v0.2.13 W7 building-label captures (local evidence; hashes live in the report)
+captures/v0213-labels/

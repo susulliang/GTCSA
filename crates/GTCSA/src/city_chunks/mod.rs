@@ -17,6 +17,7 @@
 #![allow(dead_code)] // map-build API for phase G
 
 pub mod archetypes;
+pub mod building_labels;
 pub mod cbd_demolition;
 pub mod cq_facade_variants;
 pub mod cq_road_details;
