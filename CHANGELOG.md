@@ -7,12 +7,23 @@ All notable changes to GTCSA. Dates are the integration dates recorded in the re
 Work items 3 and 5. The crate versions stay at **0.2.12**: this is a work-item
 commit on top of `v0.2.12.1`, not a release tag.
 
-- **Chongqing is the default city.** `geography_cq::requested_map_for` returns
-  `chongqing_cbd` when neither `--map` nor `GTCSA_MAP` is set, so a fresh launch
-  builds the Jiefangbei slice instead of Hong Kong. `MapChoice::DEFAULT` follows,
-  and the splash MAP row plus `SplashMenu::map_choice_for_mode` resolve to it for
-  every mode, so the launch path never relaunches on the default. Hong Kong stays
-  one left/right press away and `--map hk_downtown` still boots it.
+- **Chongqing is the default city.** `geography_cq::boot_map_for` — the single
+  boot policy `main` applies — resolves a launch with no `--map`/`GTCSA_MAP` to
+  `chongqing_cbd`, so a fresh start builds the Jiefangbei slice instead of Hong
+  Kong. `requested_map_for` stays explicit-only, so `active()` and every city
+  dispatcher keep their old behaviour until the process actually boots, and the
+  city contracts in the test suite keep testing Hong Kong. `MapChoice::DEFAULT`
+  follows, and the splash MAP row plus `SplashMenu::map_choice_for_mode` resolve
+  to it for every mode, so the launch path never relaunches on the default. Hong
+  Kong stays one left/right press away and `--map hk_downtown` still boots it.
+- **Legacy saves are migrated once.** Profiles written before this build stored
+  the cap + courier backpack as equipped, so returning players would still boot
+  dressed. `FileGtaStash` now runs `GtaProfile::migrate_legacy_wearables` on load:
+  when the new `wearables_migrated` marker is absent it clears both wearable
+  sockets, writes the migrated profile back with the marker and leaves everything
+  else (cash, stash, outfit colourway) alone. Every save this build writes carries
+  the marker, so a later deliberate equip is never cleared again. Schema bumped to
+  `save_schema: 3` and the W4 save-id row lists the new field.
 - **No cap or backpack by default.** `CharacterAppearance::player_default()` is
   now the bare look (`headwear_id`/`back_gear_id` both `0`), and
   `attachments::populated_sockets` makes "what is equipped" an explicit decision
@@ -29,7 +40,8 @@ commit on top of `v0.2.12.1`, not a release tag.
 - **Equipping re-dresses the live rig.** The panel writes through
   `commit_player_appearance`, so the attachment meshes, the 10-byte appearance
   mirror for peers and `$HOME/.gtcsa/gta_profile.json` all follow the choice —
-  the selection survives a relaunch.
+  the selection survives a relaunch, and the migration marker means it is not
+  cleared by a later load.
 
 ## v0.2.12.1 — Bundled CJK HUD font
 

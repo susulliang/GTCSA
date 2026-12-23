@@ -802,10 +802,19 @@ pub struct ExpansionCollider {
 /// The four hero chunks contribute nothing here - their collision stays the
 /// authored `map_hk_cyberpunk` set - but the ground plates overlap that block by
 /// two metres so there is no moat between Central and the expansion.
+///
+/// v0.2.13: Chongqing is the boot default, so the HK set has its own name. The
+/// v0.2.3 expansion contracts test [`hk_expansion_colliders`] explicitly instead
+/// of depending on which city the process happened to boot.
 pub fn expansion_colliders() -> Vec<ExpansionCollider> {
     if geography_cq::active() {
         return geography_cq::expansion_colliders();
     }
+    hk_expansion_colliders()
+}
+
+/// The Hong Kong expansion collider set (see [`expansion_colliders`]).
+pub fn hk_expansion_colliders() -> Vec<ExpansionCollider> {
     let world = district_plan::compile();
     let slice = slice_build::compile_city();
     let mut out = Vec::new();

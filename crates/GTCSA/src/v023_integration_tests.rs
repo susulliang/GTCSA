@@ -235,8 +235,10 @@ fn expansion_road_point(around_x: f32) -> Vec3 {
 
 #[test]
 fn expansion_colliders_cover_ground_and_buildings_without_touching_hero() {
-    use crate::city_chunks::{ExpansionColliderKind, expansion_colliders};
-    let colliders = expansion_colliders();
+    use crate::city_chunks::{ExpansionColliderKind, hk_expansion_colliders};
+    // v0.2.13: the boot city is Chongqing, so this v0.2.3 contract asks for the
+    // Hong Kong expansion set by name instead of the ambient active city.
+    let colliders = hk_expansion_colliders();
     let count = |kind| colliders.iter().filter(|c| c.kind == kind).count();
     // v0.2.4 D adds the corridor's carriageway/walk boxes and the raised-market
     // table to the four G2 stitch plates.
@@ -374,7 +376,7 @@ fn walking_across_the_hero_boundary_never_drops_below_street_level() {
             material: engine_core::MaterialKind::Concrete,
         },
     );
-    for collider in crate::city_chunks::expansion_colliders() {
+    for collider in crate::city_chunks::hk_expansion_colliders() {
         world.add_static_box(
             collider.center,
             collider.half,
@@ -427,7 +429,7 @@ fn walking_across_the_hero_boundary_never_drops_below_street_level() {
 fn expansion_walk_and_drive_do_not_fall_at_x400() {
     use engine_physics::{ColliderKind, ColliderTag, CsMovementInput, CsPlayerController};
     let mut world = engine_physics::HybridPhysicsWorld::new(1.0 / 128.0);
-    for collider in crate::city_chunks::expansion_colliders() {
+    for collider in crate::city_chunks::hk_expansion_colliders() {
         world.add_static_box(
             collider.center,
             collider.half,
