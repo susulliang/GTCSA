@@ -418,7 +418,463 @@ FAMILIES = [
         "demolition": "facade:cq_board_concrete",
         "note": "deep reveal / soffit shadow band under the stepped roof",
     },
+    # --- v0.2.13 Jiefangbei landmark typologies ---------------------------
+    {
+        "id": "cq_fv_retail_stone_limestone",
+        "recipe": "department_stone",
+        "recipes": ["retail_high_rise", "department_stone", "granite_pier"],
+        "layer": "skin",
+        "source": {"kind": "derive", "family": "cq_stone_department"},
+        "transform": {
+            "gain": [1.18, 1.14, 1.06],
+            "desaturate": 0.12,
+            "roughness": 0.60,
+            "metallic": 0.0,
+            "normal_strength": 0.70,
+            "courses_m": 0.62,
+        },
+        "metres_per_tile": [3.0, 3.6],
+        "fallback": [[0.83, 0.80, 0.73], 0.60, 0.0],
+        "demolition": "facade:cq_stone_department",
+        "source_building": "重庆百货 / 重庆大都会广场 stone base",
+        "style": "honed pale limestone with 0.62 m courses",
+        "note": "重百 / 大都会 pale limestone, honed with 0.62 m courses",
+    },
+    {
+        "id": "cq_fv_retail_stone_sandstone",
+        "recipe": "department_stone",
+        "recipes": ["retail_high_rise", "department_stone", "granite_pier"],
+        "layer": "skin",
+        "source": {"kind": "derive", "family": "cq_stone_department"},
+        "transform": {
+            "gain": [1.02, 0.92, 0.78],
+            "desaturate": 0.18,
+            "roughness": 0.72,
+            "metallic": 0.0,
+            "normal_strength": 0.78,
+            "courses_m": 0.62,
+        },
+        "metres_per_tile": [3.0, 3.6],
+        "fallback": [[0.68, 0.59, 0.47], 0.72, 0.0],
+        "demolition": "facade:cq_stone_department",
+        "source_building": "金渝大厦 (原纽约纽约大厦), 228 m",
+        "style": "warm sandstone pier infill",
+        "note": "金渝-class warm sandstone pier infill, the second department finish",
+    },
+    {
+        "id": "cq_fv_retail_stone_basalt",
+        "recipe": "granite_pier",
+        "recipes": ["granite_pier"],
+        "layer": "skin",
+        "source": {"kind": "derive", "family": "cq_stone_tower_dark"},
+        "transform": {
+            "gain": [0.98, 0.98, 1.00],
+            "desaturate": 0.10,
+            "roughness": 0.58,
+            "metallic": 0.0,
+            "normal_strength": 0.85,
+        },
+        "metres_per_tile": [3.0, 3.6],
+        "fallback": [[0.33, 0.34, 0.35], 0.58, 0.0],
+        "demolition": "facade:cq_stone_tower_dark",
+        "source_building": "新华国际 / 重庆世界贸易中心",
+        "style": "dark basalt-granite pier field",
+        "note": "新华 / WTC dark basalt-granite pier field",
+    },
+    {
+        "id": "cq_fv_glass_mullion_silver",
+        "recipe": "glass_mullion",
+        "recipes": ["glass_mullion", "ribbon_spandrel"],
+        "layer": "skin",
+        "source": {"kind": "derive", "family": "cq_glass_tower_blue"},
+        "transform": {
+            "gain": [1.10, 1.14, 1.20],
+            "desaturate": 0.05,
+            "roughness": 0.18,
+            "metallic": 0.45,
+            "normal_strength": 0.55,
+        },
+        "metres_per_tile": [12.0, 21.6],
+        "fallback": [[0.46, 0.54, 0.62], 0.18, 0.45],
+        "demolition": "facade:cq_glass_tower_blue",
+        "source_building": "重庆环球金融中心 / WFC, 339 m",
+        "style": "silver-blue vertical-line hidden-frame glass",
+        "note": "WFC silver-blue vertical-line curtain wall, hidden-frame glazing",
+    },
+    {
+        "id": "cq_fv_glass_mullion_blue",
+        "recipe": "glass_mullion",
+        "recipes": ["glass_mullion", "ribbon_spandrel", "bronze_crown"],
+        "layer": "skin",
+        "source": {"kind": "derive", "family": "cq_glass_tower_blue"},
+        "transform": {
+            "gain": [0.78, 0.94, 1.08],
+            "desaturate": 0.0,
+            "roughness": 0.22,
+            "metallic": 0.40,
+            "normal_strength": 0.60,
+        },
+        "metres_per_tile": [12.0, 21.6],
+        "fallback": [[0.28, 0.41, 0.52], 0.22, 0.40],
+        "demolition": "facade:cq_glass_tower_blue",
+        "source_building": "英利国际购物中心 / Yingli IFC, 288 m",
+        "style": "double-skin breathing blue glass",
+        "note": "英利 IFC double-skin breathing glass, the cooler blue outer pane",
+    },
+    {
+        "id": "cq_fv_glass_spandrel_pale",
+        "recipe": "ribbon_spandrel",
+        "recipes": ["ribbon_spandrel", "glass_mullion"],
+        "layer": "skin",
+        "source": {"kind": "derive", "family": "cq_glass_tower_ribbon"},
+        "transform": {
+            "gain": [1.12, 1.10, 1.05],
+            "desaturate": 0.05,
+            "roughness": 0.34,
+            "metallic": 0.22,
+            "normal_strength": 0.70,
+        },
+        "metres_per_tile": [18.0, 28.8],
+        "fallback": [[0.58, 0.62, 0.62], 0.34, 0.22],
+        "demolition": "facade:cq_glass_tower_ribbon",
+        "source_building": "重庆世界贸易中心 / WTC, 262 m",
+        "style": "pale spandrel band over green-grey glazing",
+        "note": "WTC / ribbon-office pale spandrel over green-grey glazing",
+    },
+    {
+        "id": "cq_fv_glass_bronze_amber",
+        "recipe": "bronze_crown",
+        "recipes": ["bronze_crown"],
+        "layer": "skin",
+        "source": {"kind": "derive", "family": "cq_glass_tower_ribbon"},
+        "transform": {
+            "gain": [1.22, 0.94, 0.62],
+            "desaturate": 0.05,
+            "roughness": 0.26,
+            "metallic": 0.38,
+            "normal_strength": 0.55,
+        },
+        "metres_per_tile": [12.0, 21.6],
+        "fallback": [[0.64, 0.47, 0.29], 0.26, 0.38],
+        "demolition": "facade:cq_glass_tower_bronze",
+        "source_building": "重庆时代广场 / Times Square, 195 m",
+        "style": "amber-bronze curtain wall over a department podium",
+        "note": "时代广场 amber-bronze curtain wall over the department podium",
+    },
+    {
+        "id": "cq_fv_glass_bronze_smoke",
+        "recipe": "bronze_crown",
+        "recipes": ["bronze_crown"],
+        "layer": "skin",
+        "source": {"kind": "derive", "family": "cq_glass_tower_ribbon"},
+        "transform": {
+            "gain": [0.92, 0.72, 0.50],
+            "desaturate": 0.10,
+            "roughness": 0.30,
+            "metallic": 0.34,
+            "normal_strength": 0.58,
+        },
+        "metres_per_tile": [12.0, 21.6],
+        "fallback": [[0.42, 0.33, 0.25], 0.30, 0.34],
+        "demolition": "facade:cq_glass_tower_bronze",
+        "source_building": "重庆时代广场 / Times Square dark pane",
+        "style": "smoke-bronze pane",
+        "note": "deeper smoke-bronze pane for a second 时代广场-class tower",
+    },
+    {
+        "id": "cq_fv_mixed_tile_cream",
+        "recipe": "tiled_shop_row",
+        "recipes": ["tiled_shop_row", "department_stone"],
+        "layer": "skin",
+        "source": {"kind": "procedural", "generator": "ceramic_tile"},
+        "procedural": {
+            "seed": 51,
+            "base": [0.72, 0.68, 0.57],
+            "grout": [0.46, 0.43, 0.37],
+        },
+        "transform": {"roughness": 0.40, "metallic": 0.0, "normal_strength": 1.00},
+        "metres_per_tile": [1.20, 0.90],
+        "fallback": [[0.72, 0.68, 0.57], 0.40, 0.0],
+        "demolition": "facade:cq_panel_midrise",
+        "source_building": "解放碑 / 八一路 1990s shop row",
+        "style": "cream glazed wall tile, 300 x 150 mm",
+        "note": "cream glazed wall tile, 300 x 150 mm, the 1990s 解放碑 shop row",
+    },
+    {
+        "id": "cq_fv_mixed_tile_green",
+        "recipe": "tiled_shop_row",
+        "recipes": ["tiled_shop_row"],
+        "layer": "skin",
+        "source": {"kind": "procedural", "generator": "ceramic_tile"},
+        "procedural": {
+            "seed": 53,
+            "base": [0.55, 0.63, 0.56],
+            "grout": [0.38, 0.44, 0.39],
+        },
+        "transform": {"roughness": 0.40, "metallic": 0.0, "normal_strength": 1.00},
+        "metres_per_tile": [1.20, 0.90],
+        "fallback": [[0.55, 0.63, 0.56], 0.40, 0.0],
+        "demolition": "facade:cq_panel_midrise",
+        "source_building": "解放碑 / 八一路 shop row",
+        "style": "pale green glazed tile",
+        "note": "pale green glazed tile, the second 八一路 shop-row finish",
+    },
+    {
+        "id": "cq_fv_mixed_panel_terracotta",
+        "recipe": "tiled_shop_row",
+        "recipes": ["tiled_shop_row"],
+        "layer": "skin",
+        "source": {"kind": "derive", "family": "cq_panel_midrise"},
+        "transform": {
+            "gain": [1.02, 0.88, 0.72],
+            "desaturate": 0.18,
+            "roughness": 0.66,
+            "metallic": 0.0,
+            "normal_strength": 0.80,
+        },
+        "metres_per_tile": [2.4, 2.4],
+        "fallback": [[0.66, 0.55, 0.44], 0.66, 0.0],
+        "demolition": "facade:cq_panel_midrise",
+        "source_building": "解放碑 back-block 1990s mixed-use row",
+        "style": "terracotta rainscreen panel",
+        "note": "terracotta rainscreen panel between tile and brick",
+    },
+    {
+        "id": "cq_fv_dept_stone_ash",
+        "recipe": "department_stone",
+        "recipes": ["department_stone", "granite_pier"],
+        "layer": "skin",
+        "source": {"kind": "derive", "family": "cq_stone_tower_dark"},
+        "transform": {
+            "gain": [1.14, 1.14, 1.12],
+            "desaturate": 0.12,
+            "roughness": 0.62,
+            "metallic": 0.0,
+            "normal_strength": 0.72,
+        },
+        "metres_per_tile": [3.0, 3.6],
+        "fallback": [[0.53, 0.53, 0.51], 0.62, 0.0],
+        "demolition": "facade:cq_stone_tower_dark",
+        "source_building": "金鹰财富中心 / 银座广场, 解放碑",
+        "style": "ash stone cladding",
+        "note": "金鹰 / 银座 ash stone cladding, the cooler department finish",
+    },
+    {
+        "id": "cq_fv_mullion_fin_silver",
+        "recipe": "glass_mullion",
+        "recipes": ["glass_mullion", "ribbon_spandrel"],
+        "layer": "fin",
+        "source": {"kind": "derive", "family": "cq_painted_metal"},
+        "transform": {
+            "gain": [1.20, 1.20, 1.22],
+            "desaturate": 0.05,
+            "roughness": 0.30,
+            "metallic": 0.88,
+            "normal_strength": 1.10,
+        },
+        "metres_per_tile": [0.9, 1.2],
+        "fallback": [[0.74, 0.75, 0.76], 0.30, 0.88],
+        "demolition": "dressing",
+        "source_building": "重庆环球金融中心 / WFC vertical mullion",
+        "style": "silver anodized mullion at a 0.9 m pitch",
+        "note": "WFC silver anodized mullion fin at a 0.9 m pitch",
+    },
+    {
+        "id": "cq_fv_pier_stone_dark",
+        "recipe": "granite_pier",
+        "recipes": ["granite_pier", "department_stone"],
+        "layer": "fin",
+        "source": {"kind": "derive", "family": "cq_stone_tower_dark"},
+        "transform": {
+            "gain": [0.92, 0.92, 0.94],
+            "desaturate": 0.10,
+            "roughness": 0.70,
+            "metallic": 0.0,
+            "normal_strength": 1.00,
+        },
+        "metres_per_tile": [3.6, 3.6],
+        "fallback": [[0.31, 0.32, 0.33], 0.70, 0.0],
+        "demolition": "facade:cq_stone_tower_dark",
+        "source_building": "新华国际 / 重庆世界贸易中心 granite pier",
+        "style": "dark granite pier, 0.85 m wide at a 3.6 m pitch",
+        "note": "新华 / WTC wide granite pier, 0.85 m wide at a 3.6 m pitch",
+    },
+    {
+        "id": "cq_fv_spandrel_band_pale",
+        "recipe": "ribbon_spandrel",
+        "recipes": ["ribbon_spandrel", "glass_mullion", "bronze_crown"],
+        "layer": "band",
+        "source": {"kind": "derive", "family": "cq_glass_tower_ribbon"},
+        "transform": {
+            "gain": [1.20, 1.18, 1.12],
+            "desaturate": 0.05,
+            "roughness": 0.40,
+            "metallic": 0.20,
+            "normal_strength": 1.20,
+        },
+        "metres_per_tile": [3.6, 1.6],
+        "fallback": [[0.62, 0.66, 0.66], 0.40, 0.20],
+        "demolition": "dressing",
+        "source_building": "英利 IFC / WTC spandrel band",
+        "style": "pale spandrel band under the crown",
+        "note": "pale spandrel band under the crown, the ribbon-office rhythm",
+    },
+    {
+        "id": "cq_fv_crown_bronze_lit",
+        "recipe": "bronze_crown",
+        "recipes": ["bronze_crown"],
+        "layer": "cap",
+        "source": {"kind": "derive", "family": "cq_painted_metal"},
+        "transform": {
+            "gain": [1.30, 0.98, 0.55],
+            "desaturate": 0.05,
+            "roughness": 0.34,
+            "metallic": 0.55,
+            "normal_strength": 0.60,
+        },
+        "metres_per_tile": [2.4, 2.4],
+        "fallback": [[0.72, 0.52, 0.26], 0.34, 0.55],
+        "demolition": "facade:cq_glass_tower_bronze",
+        "source_building": "重庆时代广场 / Times Square lit crown band",
+        "style": "lit bronze crown band",
+        "note": "lit bronze crown band, the 时代广场 night signature",
+    },
+    {
+        "id": "cq_fv_sign_frame_red",
+        "recipe": "department_stone",
+        "recipes": ["department_stone", "tiled_shop_row"],
+        "layer": "fin",
+        "source": {"kind": "derive", "family": "cq_red_band"},
+        "transform": {
+            "gain": [0.95, 0.95, 0.95],
+            "desaturate": 0.0,
+            "roughness": 0.48,
+            "metallic": 0.30,
+            "normal_strength": 0.90,
+        },
+        "metres_per_tile": [2.0, 1.0],
+        "fallback": [[0.52, 0.17, 0.13], 0.48, 0.30],
+        "demolition": "dressing",
+        "source_building": "重庆百货 / 八一路 storefront signage",
+        "style": "red signage frame over the shop band",
+        "note": "red signage frame over the shop band, 重百 / 八一路 storefront",
+    },
+    {
+        "id": "cq_fv_landmark_wfc_crown",
+        "recipe": "landmark_wfc",
+        "recipes": [],
+        "layer": "cap",
+        "source": {"kind": "derive", "family": "cq_glass_tower_blue"},
+        "transform": {
+            "gain": [1.35, 1.42, 1.50],
+            "desaturate": 0.0,
+            "roughness": 0.14,
+            "metallic": 0.60,
+            "normal_strength": 0.45,
+        },
+        "metres_per_tile": [3.0, 1.8],
+        "fallback": [[0.64, 0.72, 0.80], 0.14, 0.60],
+        "demolition": "facade:cq_glass_tower_blue",
+        "source_building": "重庆环球金融中心 / WFC faceted star crown",
+        "style": "hidden-frame reflective faceted glass crown",
+        "note": "WFC faceted star crown, hidden-frame reflective glass",
+    },
+    {
+        "id": "cq_fv_landmark_times_crown",
+        "recipe": "landmark_times",
+        "recipes": [],
+        "layer": "cap",
+        "source": {"kind": "derive", "family": "cq_painted_metal"},
+        "transform": {
+            "gain": [1.35, 1.02, 0.55],
+            "desaturate": 0.0,
+            "roughness": 0.30,
+            "metallic": 0.65,
+            "normal_strength": 0.55,
+        },
+        "metres_per_tile": [3.0, 1.8],
+        "fallback": [[0.74, 0.55, 0.28], 0.30, 0.65],
+        "demolition": "facade:cq_glass_tower_bronze",
+        "source_building": "重庆时代广场 / Times Square gold crown",
+        "style": "gold stepped crown with an LED band",
+        "note": "时代广场 gold crown and LED band above the bronze curtain wall",
+    },
+    {
+        "id": "cq_fv_landmark_xinhua_node",
+        "recipe": "landmark_xinhua",
+        "recipes": [],
+        "layer": "band",
+        "source": {"kind": "derive", "family": "cq_stone_tower_dark"},
+        "transform": {
+            "gain": [1.22, 1.18, 1.10],
+            "desaturate": 0.08,
+            "roughness": 0.58,
+            "metallic": 0.0,
+            "normal_strength": 0.95,
+        },
+        "metres_per_tile": [3.0, 1.2],
+        "fallback": [[0.57, 0.55, 0.50], 0.58, 0.0],
+        "demolition": "facade:cq_stone_tower_dark",
+        "source_building": "新华国际 / Xinhua '竹节' node band",
+        "style": "three-storey stone node band with chamfered corners",
+        "note": "新华 '竹节' three-storey node band with chamfered corners",
+    },
+    {
+        "id": "cq_fv_landmark_daduhui_ribbon",
+        "recipe": "landmark_daduhui",
+        "recipes": [],
+        "layer": "band",
+        "source": {"kind": "derive", "family": "cq_glass_tower_ribbon"},
+        "transform": {
+            "gain": [1.15, 1.15, 1.12],
+            "desaturate": 0.05,
+            "roughness": 0.38,
+            "metallic": 0.18,
+            "normal_strength": 0.70,
+        },
+        "metres_per_tile": [4.0, 1.2],
+        "fallback": [[0.70, 0.70, 0.66], 0.38, 0.18],
+        "demolition": "facade:cq_glass_tower_ribbon",
+        "source_building": "重庆大都会东方广场 horizontal facade",
+        "style": "silk-ribbon panel and box-module fascia",
+        "note": "大都会 horizontal silk-ribbon panel and box-module fascia",
+    },
 ]
+
+# Real Jiefangbei buildings / styles each v0.2.12 recipe language is grounded
+# in.  A spec may override these; otherwise the recipe's grounding is recorded
+# so every shipped family names a real source building/style in the manifest.
+GROUNDING_BY_RECIPE = {
+    "retail_high_rise": (
+        "解放碑 1990s stone retail block (重百 / 大都会 language)",
+        "honed pale stone shop base, metal fins and a recessed cap",
+    ),
+    "office": (
+        "WFC / 英利 / WTC class curtain-wall tower",
+        "clear glazed entrance, teal or smoke curtain wall, mechanical band",
+    ),
+    "older_mixed_use": (
+        "解放碑 back-block mixed-use row (八一路 shop-row language)",
+        "warm ceramic tile or brick, awnings and a weathered parapet",
+    ),
+    "civic_hillside": (
+        "国泰艺术中心 / 洪崖洞 hillside civic block",
+        "stone plinth, pale concrete strips and a stepped roof",
+    ),
+}
+
+
+def grounding(spec: dict) -> tuple[str, str]:
+    if spec.get("source_building") and spec.get("style"):
+        return spec["source_building"], spec["style"]
+    return GROUNDING_BY_RECIPE.get(
+        spec["recipe"],
+        (
+            "Jiefangbei CBD facade study",
+            spec.get("note", "composed facade finish"),
+        ),
+    )
+
 
 # ---------------------------------------------------------------------------
 # Small image helpers
@@ -557,7 +1013,11 @@ def brick_course(seed: int = 41) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return albedo, height, np.clip(rough, 0.05, 0.98)
 
 
-def ceramic_tile(seed: int = 43) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def ceramic_tile(
+    seed: int = 43,
+    base: tuple = (0.66, 0.56, 0.42),
+    grout: tuple = (0.42, 0.38, 0.32),
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """300 x 150 mm glazed tile at 1.20 x 0.90 m per tile."""
     rng = np.random.default_rng(seed)
     cell_w = max(8, int(round(SIZE * 0.30 / 1.20)))
@@ -567,8 +1027,8 @@ def ceramic_tile(seed: int = 43) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     tone = rng.uniform(-0.05, 0.05, (rows, cols)).astype(np.float32)
     albedo = np.zeros((SIZE, SIZE, 3), dtype=np.float32)
     height = np.zeros((SIZE, SIZE), dtype=np.float32)
-    base = np.array([0.66, 0.56, 0.42], dtype=np.float32)
-    grout = np.array([0.42, 0.38, 0.32], dtype=np.float32)
+    base = np.array(base, dtype=np.float32)
+    grout = np.array(grout, dtype=np.float32)
     for cy in range(rows):
         for cx in range(cols):
             x0 = cx * cell_w
@@ -656,7 +1116,8 @@ def build_family(spec: dict, source_meta: dict) -> dict:
         }
     else:
         generator = spec["source"]["generator"]
-        albedo, height, rough = PROCEDURAL[generator]()
+        options = spec.get("procedural", {})
+        albedo, height, rough = PROCEDURAL[generator](**options)
         normal = normal_from_height(height, 2.2)
         source_record = {
             "kind": "procedural",
@@ -705,12 +1166,16 @@ def build_family(spec: dict, source_meta: dict) -> dict:
         files[name] = {"bytes": size, "sha256": digest_file(path)}
 
     fallback_rgb, fallback_rough, fallback_metal = spec["fallback"]
+    source_building, style = grounding(spec)
     return {
         "id": ident,
         "runtime_dir": f"assets/maps/chongqing_cbd/textures/{ident}",
         "recipe": spec["recipe"],
+        "recipes": spec.get("recipes", [spec["recipe"]]),
         "layer": spec["layer"],
         "note": spec["note"],
+        "source_building": source_building,
+        "style": style,
         "license": LICENCE,
         "license_url": LICENCE_URL,
         "baked": BAKED,
@@ -859,7 +1324,7 @@ def build_manifest(families: list, source_meta: dict) -> dict:
         "namespace": "assets/maps/chongqing_cbd/textures",
         "generated_by": "tools/cq_fv_bake.py",
         "baked": BAKED,
-        "owner": "F (facades), v0.2.12",
+        "owner": "F (facades), v0.2.13",
         "engine_contract": {
             "files": [
                 "albedo.jpg",

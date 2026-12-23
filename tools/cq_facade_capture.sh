@@ -99,6 +99,8 @@ capture tower_teal "street level under the blue-green curtain wall of 重庆世�
 # compositions, adjacent value gaps >= 0.02, and the same frame after a reload.
 capture facade_six "six-building facade sequence: plaza north edge looking up the 民族路 axis" \
   "--cam-pos 352,96,780 --look-at 400,120,470"
+capture landmark_wfc "WFC landmark face: vertical mullions and faceted star crown" \
+  "--cam-pos 330,110,760 --look-at 381,205,592"
 capture shopfront "shopfront level on the 国泰广场 pale stone podium and awning line" \
   "--cam-pos 300,83.6,520 --look-at 279,86,504"
 

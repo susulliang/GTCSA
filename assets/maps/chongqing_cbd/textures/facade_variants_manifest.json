@@ -3,7 +3,7 @@
   "namespace": "assets/maps/chongqing_cbd/textures",
   "generated_by": "tools/cq_fv_bake.py",
   "baked": "2026-12-21",
-  "owner": "F (facades), v0.2.12",
+  "owner": "F (facades), v0.2.13",
   "engine_contract": {
     "files": [
       "albedo.jpg",
@@ -120,6 +120,62 @@
         "normal.jpg": "58ca3f3a75354a2cff38fd6f5a49142914669a48674130887f6e3870155aa259",
         "roughness.jpg": "27be37f9c7831b33a7d93742379cd115078d41e7e9e6cd172cd620afbe89df2e"
       }
+    },
+    "cq_stone_department": {
+      "family": "cq_stone_department",
+      "upstream_id": "Facade018A",
+      "upstream_url": "https://ambientcg.com/view?id=Facade018A",
+      "author": "ambientCG / Lennart Demes",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "upstream_zip_sha256": "b0d5bdc619b181985b8bb64e55624a780b19faeefd43073bd9dafbee11ebc2ac",
+      "source_files": {
+        "albedo.jpg": "005f7941f56b4b8a3e4ee8357014d256b92c6a17be735ec81b9a595729e19ecb",
+        "normal.jpg": "3077cef8ece0e94f554e4797173dc511080d9d9c95d8729defc0fd4533465fc1",
+        "roughness.jpg": "2a3abdf90224790fba8258ff9310cab366f84d7834034fcedb8174589ff8be02"
+      }
+    },
+    "cq_stone_tower_dark": {
+      "family": "cq_stone_tower_dark",
+      "upstream_id": "Facade019A",
+      "upstream_url": "https://ambientcg.com/view?id=Facade019A",
+      "author": "ambientCG / Lennart Demes",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "upstream_zip_sha256": "45db5e9c0c080e90ccdb896b953ca31bebdee4772fba762b3663688236be3d8e",
+      "source_files": {
+        "albedo.jpg": "5f3af0bf31ebbe3c9bb1430e2a3464aa40f5cc75a08e3c95801a941edeb7401b",
+        "normal.jpg": "3ca6a9edad0a133977ef16fd3b3ca7ae84d3bca4c2a5e4e5feed19502502c8bb",
+        "roughness.jpg": "885806321186b659983cf844aee8c67020a9893ad51dc81d29559ccd87ca37aa"
+      }
+    },
+    "cq_panel_midrise": {
+      "family": "cq_panel_midrise",
+      "upstream_id": "Facade024A",
+      "upstream_url": "https://ambientcg.com/view?id=Facade024A",
+      "author": "ambientCG / Lennart Demes",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "upstream_zip_sha256": "4913cf98e1e002608182c4631069e3e0bfe4baa424788a52c5a790c88f43272a",
+      "source_files": {
+        "albedo.jpg": "5130e8642ab9c7171a661974bd463fa2fc85c74783c6eef8c1f46ad41238551d",
+        "normal.jpg": "1ebb7dedcee0bd8f0596e4dcb4eb9c86b46f65cb6e5517b3243742f7bee4cd7b",
+        "roughness.jpg": "9dacec29796ca645a32e6004760786fcd56f0c3f60da9aae4b7033f086c995a7"
+      }
+    },
+    "cq_red_band": {
+      "family": "cq_red_band",
+      "upstream_id": "PaintedMetal004",
+      "upstream_url": "https://ambientcg.com/view?id=PaintedMetal004",
+      "author": "ambientCG / Lennart Demes",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "upstream_zip_sha256": "02c243e8e8441f0ee24e68645f5d8c9bd6d8ee0a3b9bfa3d952840902653f978",
+      "source_files": {
+        "albedo.jpg": "db34e11aaaf192139b704a71f8f29b31a9845bd9d0066ad75d2f82cba86157ee",
+        "normal.jpg": "ddd75052f1da91a8fbcb9b80c74f9b8f359fa285993268de553d928c3d9e9b7a",
+        "roughness.jpg": "178634c3e73feda5fc1c0578afa9c9627070b500ea9bb8e952ee58d956992550"
+      }
     }
   },
   "research": [
@@ -201,8 +257,13 @@
       "id": "cq_fv_retail_stone_pale",
       "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_retail_stone_pale",
       "recipe": "retail_high_rise",
+      "recipes": [
+        "retail_high_rise"
+      ],
       "layer": "skin",
       "note": "honed pale limestone shop base; warm-neutral, no gloss",
+      "source_building": "\u89e3\u653e\u7891 1990s stone retail block (\u91cd\u767e / \u5927\u90fd\u4f1a language)",
+      "style": "honed pale stone shop base, metal fins and a recessed cap",
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "baked": "2026-12-21",
@@ -284,8 +345,13 @@
       "id": "cq_fv_retail_stone_warm",
       "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_retail_stone_warm",
       "recipe": "retail_high_rise",
+      "recipes": [
+        "retail_high_rise"
+      ],
       "layer": "skin",
       "note": "second pale-stone finish so two neighbouring retail blocks separate in greyscale",
+      "source_building": "\u89e3\u653e\u7891 1990s stone retail block (\u91cd\u767e / \u5927\u90fd\u4f1a language)",
+      "style": "honed pale stone shop base, metal fins and a recessed cap",
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "baked": "2026-12-21",
@@ -367,8 +433,13 @@
       "id": "cq_fv_retail_stone_grey",
       "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_retail_stone_grey",
       "recipe": "retail_high_rise",
+      "recipes": [
+        "retail_high_rise"
+      ],
       "layer": "skin",
       "note": "third stone finish: neutral grey between the pale and warm values",
+      "source_building": "\u89e3\u653e\u7891 1990s stone retail block (\u91cd\u767e / \u5927\u90fd\u4f1a language)",
+      "style": "honed pale stone shop base, metal fins and a recessed cap",
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "baked": "2026-12-21",
@@ -450,8 +521,13 @@
       "id": "cq_fv_retail_fin_champagne",
       "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_retail_fin_champagne",
       "recipe": "retail_high_rise",
+      "recipes": [
+        "retail_high_rise"
+      ],
       "layer": "fin",
       "note": "champagne anodized fin: narrow metal highlight, no demolition policy",
+      "source_building": "\u89e3\u653e\u7891 1990s stone retail block (\u91cd\u767e / \u5927\u90fd\u4f1a language)",
+      "style": "honed pale stone shop base, metal fins and a recessed cap",
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "baked": "2026-12-21",
@@ -533,8 +609,13 @@
       "id": "cq_fv_retail_fin_bronze",
       "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_retail_fin_bronze",
       "recipe": "retail_high_rise",
+      "recipes": [
+        "retail_high_rise"
+      ],
       "layer": "fin",
       "note": "darker bronze fin alternative; same geometry, different value",
+      "source_building": "\u89e3\u653e\u7891 1990s stone retail block (\u91cd\u767e / \u5927\u90fd\u4f1a language)",
+      "style": "honed pale stone shop base, metal fins and a recessed cap",
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "baked": "2026-12-21",
@@ -616,8 +697,13 @@
       "id": "cq_fv_retail_cap_recess",
       "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_retail_cap_recess",
       "recipe": "retail_high_rise",
+      "recipes": [
+        "retail_high_rise"
+      ],
       "layer": "cap",
       "note": "recessed roof cap / soffit band under the retail crown",
+      "source_building": "\u89e3\u653e\u7891 1990s stone retail block (\u91cd\u767e / \u5927\u90fd\u4f1a language)",
+      "style": "honed pale stone shop base, metal fins and a recessed cap",
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "baked": "2026-12-21",
@@ -699,8 +785,13 @@
       "id": "cq_fv_office_glass_clear",
       "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_office_glass_clear",
       "recipe": "office",
+      "recipes": [
+        "office"
+      ],
       "layer": "entrance",
       "note": "clear glazed entrance: neutral glass, mullions read as dark lines",
+      "source_building": "WFC / \u82f1\u5229 / WTC class curtain-wall tower",
+      "style": "clear glazed entrance, teal or smoke curtain wall, mechanical band",
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "baked": "2026-12-21",
@@ -782,8 +873,13 @@
       "id": "cq_fv_office_curtain_teal",
       "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_office_curtain_teal",
       "recipe": "office",
+      "recipes": [
+        "office"
+      ],
       "layer": "skin",
       "note": "teal curtain wall band; matte mullions separate the reflections",
+      "source_building": "WFC / \u82f1\u5229 / WTC class curtain-wall tower",
+      "style": "clear glazed entrance, teal or smoke curtain wall, mechanical band",
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "baked": "2026-12-21",
@@ -865,8 +961,13 @@
       "id": "cq_fv_office_curtain_smoke",
       "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_office_curtain_smoke",
       "recipe": "office",
+      "recipes": [
+        "office"
+      ],
       "layer": "skin",
       "note": "smoke curtain wall alternative to the teal band",
+      "source_building": "WFC / \u82f1\u5229 / WTC class curtain-wall tower",
+      "style": "clear glazed entrance, teal or smoke curtain wall, mechanical band",
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "baked": "2026-12-21",
@@ -948,8 +1049,13 @@
       "id": "cq_fv_office_curtain_graphite",
       "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_office_curtain_graphite",
       "recipe": "office",
+      "recipes": [
+        "office"
+      ],
       "layer": "skin",
       "note": "graphite curtain wall, the dark third finish",
+      "source_building": "WFC / \u82f1\u5229 / WTC class curtain-wall tower",
+      "style": "clear glazed entrance, teal or smoke curtain wall, mechanical band",
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "baked": "2026-12-21",
@@ -1031,8 +1137,13 @@
       "id": "cq_fv_office_mech_band",
       "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_office_mech_band",
       "recipe": "office",
+      "recipes": [
+        "office"
+      ],
       "layer": "band",
       "note": "louvred mechanical band; corrugation supplies the vertical rhythm",
+      "source_building": "WFC / \u82f1\u5229 / WTC class curtain-wall tower",
+      "style": "clear glazed entrance, teal or smoke curtain wall, mechanical band",
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "baked": "2026-12-21",
@@ -1114,8 +1225,13 @@
       "id": "cq_fv_mixed_ceramic_warm",
       "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_mixed_ceramic_warm",
       "recipe": "older_mixed_use",
+      "recipes": [
+        "older_mixed_use"
+      ],
       "layer": "skin",
       "note": "warm glazed ceramic tile, 300 x 150 mm cells with recessed grout",
+      "source_building": "\u89e3\u653e\u7891 back-block mixed-use row (\u516b\u4e00\u8def shop-row language)",
+      "style": "warm ceramic tile or brick, awnings and a weathered parapet",
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "baked": "2026-12-21",
@@ -1175,8 +1291,13 @@
       "id": "cq_fv_mixed_brick_warm",
       "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_mixed_brick_warm",
       "recipe": "older_mixed_use",
+      "recipes": [
+        "older_mixed_use"
+      ],
       "layer": "skin",
       "note": "215 x 75 mm running-bond brick; readable masonry scale at 1.7 m eye height",
+      "source_building": "\u89e3\u653e\u7891 back-block mixed-use row (\u516b\u4e00\u8def shop-row language)",
+      "style": "warm ceramic tile or brick, awnings and a weathered parapet",
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "baked": "2026-12-21",
@@ -1236,8 +1357,13 @@
       "id": "cq_fv_mixed_render_warm",
       "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_mixed_render_warm",
       "recipe": "older_mixed_use",
+      "recipes": [
+        "older_mixed_use"
+      ],
       "layer": "skin",
       "note": "warm rendered stucco between the ceramic and brick values",
+      "source_building": "\u89e3\u653e\u7891 back-block mixed-use row (\u516b\u4e00\u8def shop-row language)",
+      "style": "warm ceramic tile or brick, awnings and a weathered parapet",
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "baked": "2026-12-21",
@@ -1319,8 +1445,13 @@
       "id": "cq_fv_mixed_parapet_weather",
       "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_mixed_parapet_weather",
       "recipe": "older_mixed_use",
+      "recipes": [
+        "older_mixed_use"
+      ],
       "layer": "parapet",
       "note": "parapet band with vertical rain streaks from the ledge",
+      "source_building": "\u89e3\u653e\u7891 back-block mixed-use row (\u516b\u4e00\u8def shop-row language)",
+      "style": "warm ceramic tile or brick, awnings and a weathered parapet",
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "baked": "2026-12-21",
@@ -1402,8 +1533,13 @@
       "id": "cq_fv_mixed_awning_canvas",
       "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_mixed_awning_canvas",
       "recipe": "older_mixed_use",
+      "recipes": [
+        "older_mixed_use"
+      ],
       "layer": "awning",
       "note": "woven canvas awning with a muted warm stripe; dressing, no demolition",
+      "source_building": "\u89e3\u653e\u7891 back-block mixed-use row (\u516b\u4e00\u8def shop-row language)",
+      "style": "warm ceramic tile or brick, awnings and a weathered parapet",
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "baked": "2026-12-21",
@@ -1463,8 +1599,13 @@
       "id": "cq_fv_civic_stone_plinth",
       "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_civic_stone_plinth",
       "recipe": "civic_hillside",
+      "recipes": [
+        "civic_hillside"
+      ],
       "layer": "plinth",
       "note": "stone retaining plinth; horizontal courses so the slope base reads as built",
+      "source_building": "\u56fd\u6cf0\u827a\u672f\u4e2d\u5fc3 / \u6d2a\u5d16\u6d1e hillside civic block",
+      "style": "stone plinth, pale concrete strips and a stepped roof",
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "baked": "2026-12-21",
@@ -1546,8 +1687,13 @@
       "id": "cq_fv_civic_concrete_pale",
       "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_civic_concrete_pale",
       "recipe": "civic_hillside",
+      "recipes": [
+        "civic_hillside"
+      ],
       "layer": "skin",
       "note": "pale board-marked concrete strip; no universal cream override",
+      "source_building": "\u56fd\u6cf0\u827a\u672f\u4e2d\u5fc3 / \u6d2a\u5d16\u6d1e hillside civic block",
+      "style": "stone plinth, pale concrete strips and a stepped roof",
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "baked": "2026-12-21",
@@ -1629,8 +1775,13 @@
       "id": "cq_fv_civic_concrete_ash",
       "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_civic_concrete_ash",
       "recipe": "civic_hillside",
+      "recipes": [
+        "civic_hillside"
+      ],
       "layer": "skin",
       "note": "second civic finish: ash-grey concrete so two adjacent civic blocks separate in value",
+      "source_building": "\u56fd\u6cf0\u827a\u672f\u4e2d\u5fc3 / \u6d2a\u5d16\u6d1e hillside civic block",
+      "style": "stone plinth, pale concrete strips and a stepped roof",
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "baked": "2026-12-21",
@@ -1712,8 +1863,13 @@
       "id": "cq_fv_civic_concrete_white",
       "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_civic_concrete_white",
       "recipe": "civic_hillside",
+      "recipes": [
+        "civic_hillside"
+      ],
       "layer": "skin",
       "note": "white concrete, the mid finish between pale and ash",
+      "source_building": "\u56fd\u6cf0\u827a\u672f\u4e2d\u5fc3 / \u6d2a\u5d16\u6d1e hillside civic block",
+      "style": "stone plinth, pale concrete strips and a stepped roof",
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "baked": "2026-12-21",
@@ -1795,8 +1951,13 @@
       "id": "cq_fv_civic_soffit_reveal",
       "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_civic_soffit_reveal",
       "recipe": "civic_hillside",
+      "recipes": [
+        "civic_hillside"
+      ],
       "layer": "reveal",
       "note": "deep reveal / soffit shadow band under the stepped roof",
+      "source_building": "\u56fd\u6cf0\u827a\u672f\u4e2d\u5fc3 / \u6d2a\u5d16\u6d1e hillside civic block",
+      "style": "stone plinth, pale concrete strips and a stepped roof",
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "baked": "2026-12-21",
@@ -1873,12 +2034,1823 @@
         }
       },
       "total_bytes": 125913
+    },
+    {
+      "id": "cq_fv_retail_stone_limestone",
+      "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_retail_stone_limestone",
+      "recipe": "department_stone",
+      "recipes": [
+        "retail_high_rise",
+        "department_stone",
+        "granite_pier"
+      ],
+      "layer": "skin",
+      "note": "\u91cd\u767e / \u5927\u90fd\u4f1a pale limestone, honed with 0.62 m courses",
+      "source_building": "\u91cd\u5e86\u767e\u8d27 / \u91cd\u5e86\u5927\u90fd\u4f1a\u5e7f\u573a stone base",
+      "style": "honed pale limestone with 0.62 m courses",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "baked": "2026-12-21",
+      "metres_per_tile": 3.0,
+      "metres_per_tile_v": 3.6,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "fallback": {
+        "rgb": [
+          0.83,
+          0.8,
+          0.73
+        ],
+        "roughness": 0.6,
+        "metallic": 0.0
+      },
+      "demolition": "facade:cq_stone_department",
+      "source": {
+        "kind": "derive",
+        "family": "cq_stone_department",
+        "upstream_id": "Facade018A",
+        "upstream_url": "https://ambientcg.com/view?id=Facade018A",
+        "author": "ambientCG / Lennart Demes",
+        "license": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "upstream_zip_sha256": "b0d5bdc619b181985b8bb64e55624a780b19faeefd43073bd9dafbee11ebc2ac",
+        "source_files": {
+          "albedo.jpg": "005f7941f56b4b8a3e4ee8357014d256b92c6a17be735ec81b9a595729e19ecb",
+          "normal.jpg": "3077cef8ece0e94f554e4797173dc511080d9d9c95d8729defc0fd4533465fc1",
+          "roughness.jpg": "2a3abdf90224790fba8258ff9310cab366f84d7834034fcedb8174589ff8be02"
+        },
+        "transform": {
+          "gain": [
+            1.18,
+            1.14,
+            1.06
+          ],
+          "desaturate": 0.12,
+          "roughness": 0.6,
+          "metallic": 0.0,
+          "normal_strength": 0.7,
+          "courses_m": 0.62,
+          "streaks": 0.0
+        }
+      },
+      "files": {
+        "albedo.jpg": {
+          "bytes": 82458,
+          "sha256": "1d462e9c7c066af0b2c2cc89cb85c1b2b0d805068bb9b7840d4aad8cb740dc31"
+        },
+        "albedo_low.jpg": {
+          "bytes": 7018,
+          "sha256": "b8c77ed4f51698e579a88462b65df1a425b67c0e90e217a499ec0e909960b682"
+        },
+        "normal.jpg": {
+          "bytes": 102980,
+          "sha256": "e27b6ccf4c53ebc74cbfa99129935df4f7f3d4822c143f8773a31119baa6fddd"
+        },
+        "normal_low.jpg": {
+          "bytes": 6855,
+          "sha256": "a345af120d6565aebe308fdc0cfbff23399ac53c1d6425351f6ed53c05c6a6f8"
+        },
+        "rough.jpg": {
+          "bytes": 36658,
+          "sha256": "ebcad45ddd4cad1c8887f0bce5c62a50f9df59228940a7aa078020898e61046d"
+        },
+        "rough_low.jpg": {
+          "bytes": 4254,
+          "sha256": "6a83be575d01d96858f75669fcfc76dab3e87e4ef712dc330d6098d6910e30f8"
+        },
+        "roughness.jpg": {
+          "bytes": 39161,
+          "sha256": "3138234576b93ac272fe3f8713567507831018488189eaaff66d071ffa022128"
+        }
+      },
+      "total_bytes": 279384
+    },
+    {
+      "id": "cq_fv_retail_stone_sandstone",
+      "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_retail_stone_sandstone",
+      "recipe": "department_stone",
+      "recipes": [
+        "retail_high_rise",
+        "department_stone",
+        "granite_pier"
+      ],
+      "layer": "skin",
+      "note": "\u91d1\u6e1d-class warm sandstone pier infill, the second department finish",
+      "source_building": "\u91d1\u6e1d\u5927\u53a6 (\u539f\u7ebd\u7ea6\u7ebd\u7ea6\u5927\u53a6), 228 m",
+      "style": "warm sandstone pier infill",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "baked": "2026-12-21",
+      "metres_per_tile": 3.0,
+      "metres_per_tile_v": 3.6,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "fallback": {
+        "rgb": [
+          0.68,
+          0.59,
+          0.47
+        ],
+        "roughness": 0.72,
+        "metallic": 0.0
+      },
+      "demolition": "facade:cq_stone_department",
+      "source": {
+        "kind": "derive",
+        "family": "cq_stone_department",
+        "upstream_id": "Facade018A",
+        "upstream_url": "https://ambientcg.com/view?id=Facade018A",
+        "author": "ambientCG / Lennart Demes",
+        "license": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "upstream_zip_sha256": "b0d5bdc619b181985b8bb64e55624a780b19faeefd43073bd9dafbee11ebc2ac",
+        "source_files": {
+          "albedo.jpg": "005f7941f56b4b8a3e4ee8357014d256b92c6a17be735ec81b9a595729e19ecb",
+          "normal.jpg": "3077cef8ece0e94f554e4797173dc511080d9d9c95d8729defc0fd4533465fc1",
+          "roughness.jpg": "2a3abdf90224790fba8258ff9310cab366f84d7834034fcedb8174589ff8be02"
+        },
+        "transform": {
+          "gain": [
+            1.02,
+            0.92,
+            0.78
+          ],
+          "desaturate": 0.18,
+          "roughness": 0.72,
+          "metallic": 0.0,
+          "normal_strength": 0.78,
+          "courses_m": 0.62,
+          "streaks": 0.0
+        }
+      },
+      "files": {
+        "albedo.jpg": {
+          "bytes": 75453,
+          "sha256": "706bc9da2285714ffd8813db3ff09a8593f4e3b311393038c0a8c881587030a4"
+        },
+        "albedo_low.jpg": {
+          "bytes": 6424,
+          "sha256": "b780b8c1837ffb3247b26612b9dedfad180eb6a3d1bc0ed64f703cfe824ca29b"
+        },
+        "normal.jpg": {
+          "bytes": 108424,
+          "sha256": "f40198b4f6d90efc0a54cbac8a9a9cfabdba7823cbd40ac97b36519990aea57c"
+        },
+        "normal_low.jpg": {
+          "bytes": 7298,
+          "sha256": "e8ac9f49f4c69d168ed90c22dc37837f3efefdd10f35bd68d6d9673364494312"
+        },
+        "rough.jpg": {
+          "bytes": 35568,
+          "sha256": "2722f66a03da7eefe7610cc5dccc7378847c1ca673c0e7a2eb4b43e4a0ed4063"
+        },
+        "rough_low.jpg": {
+          "bytes": 4400,
+          "sha256": "6144be2c90da5443b67c1a5a10edbf499d5c760107f74062fa909d90efb3a22e"
+        },
+        "roughness.jpg": {
+          "bytes": 37571,
+          "sha256": "bedeaed6df213e2ee32a699c9edf2650a0a69750955a6287823d5915082773ae"
+        }
+      },
+      "total_bytes": 275138
+    },
+    {
+      "id": "cq_fv_retail_stone_basalt",
+      "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_retail_stone_basalt",
+      "recipe": "granite_pier",
+      "recipes": [
+        "granite_pier"
+      ],
+      "layer": "skin",
+      "note": "\u65b0\u534e / WTC dark basalt-granite pier field",
+      "source_building": "\u65b0\u534e\u56fd\u9645 / \u91cd\u5e86\u4e16\u754c\u8d38\u6613\u4e2d\u5fc3",
+      "style": "dark basalt-granite pier field",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "baked": "2026-12-21",
+      "metres_per_tile": 3.0,
+      "metres_per_tile_v": 3.6,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "fallback": {
+        "rgb": [
+          0.33,
+          0.34,
+          0.35
+        ],
+        "roughness": 0.58,
+        "metallic": 0.0
+      },
+      "demolition": "facade:cq_stone_tower_dark",
+      "source": {
+        "kind": "derive",
+        "family": "cq_stone_tower_dark",
+        "upstream_id": "Facade019A",
+        "upstream_url": "https://ambientcg.com/view?id=Facade019A",
+        "author": "ambientCG / Lennart Demes",
+        "license": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "upstream_zip_sha256": "45db5e9c0c080e90ccdb896b953ca31bebdee4772fba762b3663688236be3d8e",
+        "source_files": {
+          "albedo.jpg": "5f3af0bf31ebbe3c9bb1430e2a3464aa40f5cc75a08e3c95801a941edeb7401b",
+          "normal.jpg": "3ca6a9edad0a133977ef16fd3b3ca7ae84d3bca4c2a5e4e5feed19502502c8bb",
+          "roughness.jpg": "885806321186b659983cf844aee8c67020a9893ad51dc81d29559ccd87ca37aa"
+        },
+        "transform": {
+          "gain": [
+            0.98,
+            0.98,
+            1.0
+          ],
+          "desaturate": 0.1,
+          "roughness": 0.58,
+          "metallic": 0.0,
+          "normal_strength": 0.85,
+          "courses_m": 0.0,
+          "streaks": 0.0
+        }
+      },
+      "files": {
+        "albedo.jpg": {
+          "bytes": 80280,
+          "sha256": "cad92fe7829df4f430cfabe945bd5a36eaaef7fed219c1b3d2ecc72bfd6f40ee"
+        },
+        "albedo_low.jpg": {
+          "bytes": 6550,
+          "sha256": "f75d9f2e5e249ec5b35163fe4a7241897ba543ddfb3e3a7a314a9559e39fec9d"
+        },
+        "normal.jpg": {
+          "bytes": 125038,
+          "sha256": "1740b3889ff8809a46c227deff870416030fcc16b7062b38d000e92ff5891d05"
+        },
+        "normal_low.jpg": {
+          "bytes": 7851,
+          "sha256": "61ff8acd3678adf508cd5e68cd3a1dbd31ec0affa309799a808f0e58bcdaafbd"
+        },
+        "rough.jpg": {
+          "bytes": 37142,
+          "sha256": "fd0bcf4d176d4c06cb25ab7b82f305c5719983cd3e63e3b919e5c9f50854068c"
+        },
+        "rough_low.jpg": {
+          "bytes": 4327,
+          "sha256": "ff13adb84baa5058d3bb03b20d7313aab184dbdbe4bafd42735706fe6e151237"
+        },
+        "roughness.jpg": {
+          "bytes": 40418,
+          "sha256": "cfa51c3ab87552343b1fb8276da8ba1f6328830ee8cfa87b1c6c1aa0f2169933"
+        }
+      },
+      "total_bytes": 301606
+    },
+    {
+      "id": "cq_fv_glass_mullion_silver",
+      "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_glass_mullion_silver",
+      "recipe": "glass_mullion",
+      "recipes": [
+        "glass_mullion",
+        "ribbon_spandrel"
+      ],
+      "layer": "skin",
+      "note": "WFC silver-blue vertical-line curtain wall, hidden-frame glazing",
+      "source_building": "\u91cd\u5e86\u73af\u7403\u91d1\u878d\u4e2d\u5fc3 / WFC, 339 m",
+      "style": "silver-blue vertical-line hidden-frame glass",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "baked": "2026-12-21",
+      "metres_per_tile": 12.0,
+      "metres_per_tile_v": 21.6,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "fallback": {
+        "rgb": [
+          0.46,
+          0.54,
+          0.62
+        ],
+        "roughness": 0.18,
+        "metallic": 0.45
+      },
+      "demolition": "facade:cq_glass_tower_blue",
+      "source": {
+        "kind": "derive",
+        "family": "cq_glass_tower_blue",
+        "upstream_id": "Facade001",
+        "upstream_url": "https://ambientcg.com/view?id=Facade001",
+        "author": "ambientCG / Lennart Demes",
+        "license": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "upstream_zip_sha256": "e804ad49d692ca60b260394db2ec05d8a274ad319759f536a042471b58d38ea9",
+        "source_files": {
+          "albedo.jpg": "a645ebd28d37e88c4cb5aaccce6a400592af1d605088949cc7c833aa9a06af1c",
+          "normal.jpg": "503149c91949191cfb63456e5b489ce02aad56f02bb2a82260bcf89dd89bcd01",
+          "roughness.jpg": "952033820ce5af83d1b0c80989a31039da5e9ea3879fd3e901f5e17664ffad35"
+        },
+        "transform": {
+          "gain": [
+            1.1,
+            1.14,
+            1.2
+          ],
+          "desaturate": 0.05,
+          "roughness": 0.18,
+          "metallic": 0.45,
+          "normal_strength": 0.55,
+          "courses_m": 0.0,
+          "streaks": 0.0
+        }
+      },
+      "files": {
+        "albedo.jpg": {
+          "bytes": 56773,
+          "sha256": "c1763fbc621976ce5ce1964bd925dff57cdea077290582f7de213642e83d5425"
+        },
+        "albedo_low.jpg": {
+          "bytes": 5548,
+          "sha256": "198db3417552dce383c0f3d0628d68322804121009bab92373e05ff9a8ff5af3"
+        },
+        "normal.jpg": {
+          "bytes": 44211,
+          "sha256": "deed4b2f9c1496c3618284ce4b5e2215028fb96d46f187fb3f79a1250f14a586"
+        },
+        "normal_low.jpg": {
+          "bytes": 2606,
+          "sha256": "4b949031d922aabe2e313a341f0d83360e16f42d934f0fdf7c51b0793a955cb0"
+        },
+        "rough.jpg": {
+          "bytes": 21524,
+          "sha256": "7030447b75470563cf2d827a87542642c0091d87692bf91e77534fe8761f0644"
+        },
+        "rough_low.jpg": {
+          "bytes": 2214,
+          "sha256": "2cb4ec62491f71b5a7a8b6d3ed23b42ae4ca30c71a54590926e6fd5a9639333b"
+        },
+        "roughness.jpg": {
+          "bytes": 23214,
+          "sha256": "ef00c092dcbfb346062b31c66e21a63caa90a83d40adde6aedf86df9f195d37c"
+        }
+      },
+      "total_bytes": 156090
+    },
+    {
+      "id": "cq_fv_glass_mullion_blue",
+      "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_glass_mullion_blue",
+      "recipe": "glass_mullion",
+      "recipes": [
+        "glass_mullion",
+        "ribbon_spandrel",
+        "bronze_crown"
+      ],
+      "layer": "skin",
+      "note": "\u82f1\u5229 IFC double-skin breathing glass, the cooler blue outer pane",
+      "source_building": "\u82f1\u5229\u56fd\u9645\u8d2d\u7269\u4e2d\u5fc3 / Yingli IFC, 288 m",
+      "style": "double-skin breathing blue glass",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "baked": "2026-12-21",
+      "metres_per_tile": 12.0,
+      "metres_per_tile_v": 21.6,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "fallback": {
+        "rgb": [
+          0.28,
+          0.41,
+          0.52
+        ],
+        "roughness": 0.22,
+        "metallic": 0.4
+      },
+      "demolition": "facade:cq_glass_tower_blue",
+      "source": {
+        "kind": "derive",
+        "family": "cq_glass_tower_blue",
+        "upstream_id": "Facade001",
+        "upstream_url": "https://ambientcg.com/view?id=Facade001",
+        "author": "ambientCG / Lennart Demes",
+        "license": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "upstream_zip_sha256": "e804ad49d692ca60b260394db2ec05d8a274ad319759f536a042471b58d38ea9",
+        "source_files": {
+          "albedo.jpg": "a645ebd28d37e88c4cb5aaccce6a400592af1d605088949cc7c833aa9a06af1c",
+          "normal.jpg": "503149c91949191cfb63456e5b489ce02aad56f02bb2a82260bcf89dd89bcd01",
+          "roughness.jpg": "952033820ce5af83d1b0c80989a31039da5e9ea3879fd3e901f5e17664ffad35"
+        },
+        "transform": {
+          "gain": [
+            0.78,
+            0.94,
+            1.08
+          ],
+          "desaturate": 0.0,
+          "roughness": 0.22,
+          "metallic": 0.4,
+          "normal_strength": 0.6,
+          "courses_m": 0.0,
+          "streaks": 0.0
+        }
+      },
+      "files": {
+        "albedo.jpg": {
+          "bytes": 55778,
+          "sha256": "2c40e7e3e2b47585e0bbd6bfd9f538a89712ea806f6db0a02d124496030905e3"
+        },
+        "albedo_low.jpg": {
+          "bytes": 5287,
+          "sha256": "dd264b5e579ab33b31b235967fd34a5116f6d291b08df755be3d5f1d90274db6"
+        },
+        "normal.jpg": {
+          "bytes": 45846,
+          "sha256": "8c158ac5cb0c73826e838bc4454d43dfab3a353a0344826be0ba5869631cc39a"
+        },
+        "normal_low.jpg": {
+          "bytes": 2616,
+          "sha256": "e111f80840bd13f9a94f4f225878962f764cd7f199c2faba46a7b9f3d7e4b5a6"
+        },
+        "rough.jpg": {
+          "bytes": 22926,
+          "sha256": "d0565fe325a5dcc0b4d7d198f5e169967f163ef261146c628c360758147014ac"
+        },
+        "rough_low.jpg": {
+          "bytes": 2121,
+          "sha256": "0f67e32a9732a3dba2a602ea5780120508edd6769507371a0ef754a920ec6ce8"
+        },
+        "roughness.jpg": {
+          "bytes": 22836,
+          "sha256": "6992f0c682e58c0dca1e3ec009e63afd6df135d741880fbeee7f254ffb32c6b7"
+        }
+      },
+      "total_bytes": 157410
+    },
+    {
+      "id": "cq_fv_glass_spandrel_pale",
+      "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_glass_spandrel_pale",
+      "recipe": "ribbon_spandrel",
+      "recipes": [
+        "ribbon_spandrel",
+        "glass_mullion"
+      ],
+      "layer": "skin",
+      "note": "WTC / ribbon-office pale spandrel over green-grey glazing",
+      "source_building": "\u91cd\u5e86\u4e16\u754c\u8d38\u6613\u4e2d\u5fc3 / WTC, 262 m",
+      "style": "pale spandrel band over green-grey glazing",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "baked": "2026-12-21",
+      "metres_per_tile": 18.0,
+      "metres_per_tile_v": 28.8,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "fallback": {
+        "rgb": [
+          0.58,
+          0.62,
+          0.62
+        ],
+        "roughness": 0.34,
+        "metallic": 0.22
+      },
+      "demolition": "facade:cq_glass_tower_ribbon",
+      "source": {
+        "kind": "derive",
+        "family": "cq_glass_tower_ribbon",
+        "upstream_id": "Facade006",
+        "upstream_url": "https://ambientcg.com/view?id=Facade006",
+        "author": "ambientCG / Lennart Demes",
+        "license": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "upstream_zip_sha256": "1a5c82f4f2c261b550a3c77f02a625a7b39841c8da20836a3bb52cd8c5186b81",
+        "source_files": {
+          "albedo.jpg": "d091c1c452655d1afb3c532e1efbd5e9847e6f99c8ef1e4a34dfbf73ded12270",
+          "normal.jpg": "d9c881483bfae72e360ec3166373642f5bed3840dbec81958d9b418493b0f0c0",
+          "roughness.jpg": "f2ac7b2ca651f6d2644913062c3c4c164d15f43278a89c6fcc352982d1197185"
+        },
+        "transform": {
+          "gain": [
+            1.12,
+            1.1,
+            1.05
+          ],
+          "desaturate": 0.05,
+          "roughness": 0.34,
+          "metallic": 0.22,
+          "normal_strength": 0.7,
+          "courses_m": 0.0,
+          "streaks": 0.0
+        }
+      },
+      "files": {
+        "albedo.jpg": {
+          "bytes": 61456,
+          "sha256": "c2007597dc80164f5a30b08c58145dcca7f818e428fe5c02b8c2b48ab4bfc65e"
+        },
+        "albedo_low.jpg": {
+          "bytes": 9252,
+          "sha256": "c5e8ccae2e24565a151b685277b858c2e95a4fae9baff23116a82f0b0160a463"
+        },
+        "normal.jpg": {
+          "bytes": 40462,
+          "sha256": "d190b71aae6dbe7e2ca4c47fc7a0b07d94182fa3ad7fb29f24f9d4b048f97bd9"
+        },
+        "normal_low.jpg": {
+          "bytes": 3466,
+          "sha256": "aadaac3bb9edece642380d59b673fd56a9d288982bd7a05b0574706be7a5e236"
+        },
+        "rough.jpg": {
+          "bytes": 20377,
+          "sha256": "0098380621be307bc847e4a245fb63a8bb962ae371478156dd4c08970c0f0eb4"
+        },
+        "rough_low.jpg": {
+          "bytes": 2760,
+          "sha256": "feacc2782abe5f6ebc8afb8a469cd75e25b80ac83b0cac29781419dda77b38f5"
+        },
+        "roughness.jpg": {
+          "bytes": 20757,
+          "sha256": "a5f3e402d419171d8bbda2b39f5e73d0c8bc3b2c886be4ad2419e84741b8b119"
+        }
+      },
+      "total_bytes": 158530
+    },
+    {
+      "id": "cq_fv_glass_bronze_amber",
+      "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_glass_bronze_amber",
+      "recipe": "bronze_crown",
+      "recipes": [
+        "bronze_crown"
+      ],
+      "layer": "skin",
+      "note": "\u65f6\u4ee3\u5e7f\u573a amber-bronze curtain wall over the department podium",
+      "source_building": "\u91cd\u5e86\u65f6\u4ee3\u5e7f\u573a / Times Square, 195 m",
+      "style": "amber-bronze curtain wall over a department podium",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "baked": "2026-12-21",
+      "metres_per_tile": 12.0,
+      "metres_per_tile_v": 21.6,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "fallback": {
+        "rgb": [
+          0.64,
+          0.47,
+          0.29
+        ],
+        "roughness": 0.26,
+        "metallic": 0.38
+      },
+      "demolition": "facade:cq_glass_tower_bronze",
+      "source": {
+        "kind": "derive",
+        "family": "cq_glass_tower_ribbon",
+        "upstream_id": "Facade006",
+        "upstream_url": "https://ambientcg.com/view?id=Facade006",
+        "author": "ambientCG / Lennart Demes",
+        "license": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "upstream_zip_sha256": "1a5c82f4f2c261b550a3c77f02a625a7b39841c8da20836a3bb52cd8c5186b81",
+        "source_files": {
+          "albedo.jpg": "d091c1c452655d1afb3c532e1efbd5e9847e6f99c8ef1e4a34dfbf73ded12270",
+          "normal.jpg": "d9c881483bfae72e360ec3166373642f5bed3840dbec81958d9b418493b0f0c0",
+          "roughness.jpg": "f2ac7b2ca651f6d2644913062c3c4c164d15f43278a89c6fcc352982d1197185"
+        },
+        "transform": {
+          "gain": [
+            1.22,
+            0.94,
+            0.62
+          ],
+          "desaturate": 0.05,
+          "roughness": 0.26,
+          "metallic": 0.38,
+          "normal_strength": 0.55,
+          "courses_m": 0.0,
+          "streaks": 0.0
+        }
+      },
+      "files": {
+        "albedo.jpg": {
+          "bytes": 66843,
+          "sha256": "0ee0494246270d74c44dbf4f304ff1653bfe91dac835e67f90f0a187be511611"
+        },
+        "albedo_low.jpg": {
+          "bytes": 9376,
+          "sha256": "eff85e8149e5383434c5a48c686df54ed2d2178db621ed87c25037457f13f660"
+        },
+        "normal.jpg": {
+          "bytes": 35791,
+          "sha256": "3225e1d33db7198ef0367cfa80ce923dd7a73743179710e8238f1a91c930bf29"
+        },
+        "normal_low.jpg": {
+          "bytes": 3153,
+          "sha256": "f84ad5614928e03101c6322c54cf15069404f3e9c5d0a2ab2915f5ea63dd54bf"
+        },
+        "rough.jpg": {
+          "bytes": 19309,
+          "sha256": "fe7c588b2799d171626959443cf5f0ac5f1fc03954bb6cc6b6e0dee716b3ab90"
+        },
+        "rough_low.jpg": {
+          "bytes": 2627,
+          "sha256": "79ff362c66ceeb81678a5b4e81367160e877d32f4004889137cadd2150575965"
+        },
+        "roughness.jpg": {
+          "bytes": 19295,
+          "sha256": "12b04de9be5ffb7e360de20bb6d844fe1d303930c0a44ac963638da327712997"
+        }
+      },
+      "total_bytes": 156394
+    },
+    {
+      "id": "cq_fv_glass_bronze_smoke",
+      "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_glass_bronze_smoke",
+      "recipe": "bronze_crown",
+      "recipes": [
+        "bronze_crown"
+      ],
+      "layer": "skin",
+      "note": "deeper smoke-bronze pane for a second \u65f6\u4ee3\u5e7f\u573a-class tower",
+      "source_building": "\u91cd\u5e86\u65f6\u4ee3\u5e7f\u573a / Times Square dark pane",
+      "style": "smoke-bronze pane",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "baked": "2026-12-21",
+      "metres_per_tile": 12.0,
+      "metres_per_tile_v": 21.6,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "fallback": {
+        "rgb": [
+          0.42,
+          0.33,
+          0.25
+        ],
+        "roughness": 0.3,
+        "metallic": 0.34
+      },
+      "demolition": "facade:cq_glass_tower_bronze",
+      "source": {
+        "kind": "derive",
+        "family": "cq_glass_tower_ribbon",
+        "upstream_id": "Facade006",
+        "upstream_url": "https://ambientcg.com/view?id=Facade006",
+        "author": "ambientCG / Lennart Demes",
+        "license": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "upstream_zip_sha256": "1a5c82f4f2c261b550a3c77f02a625a7b39841c8da20836a3bb52cd8c5186b81",
+        "source_files": {
+          "albedo.jpg": "d091c1c452655d1afb3c532e1efbd5e9847e6f99c8ef1e4a34dfbf73ded12270",
+          "normal.jpg": "d9c881483bfae72e360ec3166373642f5bed3840dbec81958d9b418493b0f0c0",
+          "roughness.jpg": "f2ac7b2ca651f6d2644913062c3c4c164d15f43278a89c6fcc352982d1197185"
+        },
+        "transform": {
+          "gain": [
+            0.92,
+            0.72,
+            0.5
+          ],
+          "desaturate": 0.1,
+          "roughness": 0.3,
+          "metallic": 0.34,
+          "normal_strength": 0.58,
+          "courses_m": 0.0,
+          "streaks": 0.0
+        }
+      },
+      "files": {
+        "albedo.jpg": {
+          "bytes": 60195,
+          "sha256": "6378a73d558aaa6884afaab265aa51bcc69dd79c41c59d1e566155e30a4aacaf"
+        },
+        "albedo_low.jpg": {
+          "bytes": 8521,
+          "sha256": "92c0e9b367f8fc64dddce12ddef1d90a186cfca87e2747b5a46c54eace7b3ede"
+        },
+        "normal.jpg": {
+          "bytes": 37373,
+          "sha256": "c0de95d0c7160d8255b4eaa355ada70bf40c24327f60a10bb70fd71795ac78c0"
+        },
+        "normal_low.jpg": {
+          "bytes": 3224,
+          "sha256": "b1607f7b3c28bc84aa7fbe350b98e8e4826735a7c44c818937dcac5d045696a3"
+        },
+        "rough.jpg": {
+          "bytes": 20273,
+          "sha256": "33f487a17002dbb61c354c57218c4bfccfa7b087bc35a5176c3a161270d58d86"
+        },
+        "rough_low.jpg": {
+          "bytes": 3004,
+          "sha256": "a9c79a302b8e1eb487f87bf3cc17ff13d08f46c2253135cfc3103aae6dc88896"
+        },
+        "roughness.jpg": {
+          "bytes": 19615,
+          "sha256": "b9260cf3f3693ac3f300674e7b472d79ad281c70420e5ee2ee6b14586ef71c9b"
+        }
+      },
+      "total_bytes": 152205
+    },
+    {
+      "id": "cq_fv_mixed_tile_cream",
+      "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_mixed_tile_cream",
+      "recipe": "tiled_shop_row",
+      "recipes": [
+        "tiled_shop_row",
+        "department_stone"
+      ],
+      "layer": "skin",
+      "note": "cream glazed wall tile, 300 x 150 mm, the 1990s \u89e3\u653e\u7891 shop row",
+      "source_building": "\u89e3\u653e\u7891 / \u516b\u4e00\u8def 1990s shop row",
+      "style": "cream glazed wall tile, 300 x 150 mm",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "baked": "2026-12-21",
+      "metres_per_tile": 1.2,
+      "metres_per_tile_v": 0.9,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "fallback": {
+        "rgb": [
+          0.72,
+          0.68,
+          0.57
+        ],
+        "roughness": 0.4,
+        "metallic": 0.0
+      },
+      "demolition": "facade:cq_panel_midrise",
+      "source": {
+        "kind": "procedural",
+        "generator": "tools/cq_fv_bake.py:ceramic_tile",
+        "seed": "fixed",
+        "note": "generated from a fixed seed; no external imagery"
+      },
+      "files": {
+        "albedo.jpg": {
+          "bytes": 32129,
+          "sha256": "8e5746c38aeaf3533215e4b477a5a01af80e7e08466a8a9317549570641f6a13"
+        },
+        "albedo_low.jpg": {
+          "bytes": 3974,
+          "sha256": "306f1844de582d578379f56f7f3b7750d38f6c2ee2da31b9e95a9a2e14bc9a62"
+        },
+        "normal.jpg": {
+          "bytes": 34039,
+          "sha256": "06ded4dc7181e7924f062bd182cd5a5238337c1bfbb9a08efdcf604c553157f1"
+        },
+        "normal_low.jpg": {
+          "bytes": 5418,
+          "sha256": "17f26026f130347f2c33e73008a8268fb8c452a4c5c2a02c37db98c22071cf9d"
+        },
+        "rough.jpg": {
+          "bytes": 93113,
+          "sha256": "e3287ae8880789306bdd0694a484aa090178793960c54dcc8b8a755841a1d018"
+        },
+        "rough_low.jpg": {
+          "bytes": 6165,
+          "sha256": "fd5b7cf60c9f5b03eb86f4e7d9cdfba09d6a10c3e3cfac27df888ae8c538901e"
+        },
+        "roughness.jpg": {
+          "bytes": 105259,
+          "sha256": "6a1bd118afb20bd98a109c0afa0bdd3ba615affa804f73032a8ff18dbc62a54b"
+        }
+      },
+      "total_bytes": 280097
+    },
+    {
+      "id": "cq_fv_mixed_tile_green",
+      "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_mixed_tile_green",
+      "recipe": "tiled_shop_row",
+      "recipes": [
+        "tiled_shop_row"
+      ],
+      "layer": "skin",
+      "note": "pale green glazed tile, the second \u516b\u4e00\u8def shop-row finish",
+      "source_building": "\u89e3\u653e\u7891 / \u516b\u4e00\u8def shop row",
+      "style": "pale green glazed tile",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "baked": "2026-12-21",
+      "metres_per_tile": 1.2,
+      "metres_per_tile_v": 0.9,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "fallback": {
+        "rgb": [
+          0.55,
+          0.63,
+          0.56
+        ],
+        "roughness": 0.4,
+        "metallic": 0.0
+      },
+      "demolition": "facade:cq_panel_midrise",
+      "source": {
+        "kind": "procedural",
+        "generator": "tools/cq_fv_bake.py:ceramic_tile",
+        "seed": "fixed",
+        "note": "generated from a fixed seed; no external imagery"
+      },
+      "files": {
+        "albedo.jpg": {
+          "bytes": 30415,
+          "sha256": "0ead98f93480fccb5090fbe2d6cfe421527512ba79730e43e9355f179d2cfcf9"
+        },
+        "albedo_low.jpg": {
+          "bytes": 3684,
+          "sha256": "b41f834e4386c696ca6c50b0f9547bcaa11e9fd9c094a818d25067f29e0dbaa4"
+        },
+        "normal.jpg": {
+          "bytes": 34039,
+          "sha256": "06ded4dc7181e7924f062bd182cd5a5238337c1bfbb9a08efdcf604c553157f1"
+        },
+        "normal_low.jpg": {
+          "bytes": 5418,
+          "sha256": "17f26026f130347f2c33e73008a8268fb8c452a4c5c2a02c37db98c22071cf9d"
+        },
+        "rough.jpg": {
+          "bytes": 93120,
+          "sha256": "222cf3140de732c0ea97752f47b793f5a7fac8c9a745a69415428ded4f603480"
+        },
+        "rough_low.jpg": {
+          "bytes": 6180,
+          "sha256": "33b877b5d9170ec0f5962aecbc1e9cf926c314cbb6ec64aad0c110d4666b5663"
+        },
+        "roughness.jpg": {
+          "bytes": 105082,
+          "sha256": "d5225bf4c7401ad302c5657f307cfec6bb951e595ac5462b529768eab0a3ac5c"
+        }
+      },
+      "total_bytes": 277938
+    },
+    {
+      "id": "cq_fv_mixed_panel_terracotta",
+      "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_mixed_panel_terracotta",
+      "recipe": "tiled_shop_row",
+      "recipes": [
+        "tiled_shop_row"
+      ],
+      "layer": "skin",
+      "note": "terracotta rainscreen panel between tile and brick",
+      "source_building": "\u89e3\u653e\u7891 back-block 1990s mixed-use row",
+      "style": "terracotta rainscreen panel",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "baked": "2026-12-21",
+      "metres_per_tile": 2.4,
+      "metres_per_tile_v": 2.4,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "fallback": {
+        "rgb": [
+          0.66,
+          0.55,
+          0.44
+        ],
+        "roughness": 0.66,
+        "metallic": 0.0
+      },
+      "demolition": "facade:cq_panel_midrise",
+      "source": {
+        "kind": "derive",
+        "family": "cq_panel_midrise",
+        "upstream_id": "Facade024A",
+        "upstream_url": "https://ambientcg.com/view?id=Facade024A",
+        "author": "ambientCG / Lennart Demes",
+        "license": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "upstream_zip_sha256": "4913cf98e1e002608182c4631069e3e0bfe4baa424788a52c5a790c88f43272a",
+        "source_files": {
+          "albedo.jpg": "5130e8642ab9c7171a661974bd463fa2fc85c74783c6eef8c1f46ad41238551d",
+          "normal.jpg": "1ebb7dedcee0bd8f0596e4dcb4eb9c86b46f65cb6e5517b3243742f7bee4cd7b",
+          "roughness.jpg": "9dacec29796ca645a32e6004760786fcd56f0c3f60da9aae4b7033f086c995a7"
+        },
+        "transform": {
+          "gain": [
+            1.02,
+            0.88,
+            0.72
+          ],
+          "desaturate": 0.18,
+          "roughness": 0.66,
+          "metallic": 0.0,
+          "normal_strength": 0.8,
+          "courses_m": 0.0,
+          "streaks": 0.0
+        }
+      },
+      "files": {
+        "albedo.jpg": {
+          "bytes": 42605,
+          "sha256": "b9ebd3e6d8dc1c4b13c9726f1b2bdab00197221caa0d43d62eef9fc629fb14e9"
+        },
+        "albedo_low.jpg": {
+          "bytes": 5142,
+          "sha256": "98a36d8e2eb61a5232c1023652c4dafcbada0a1b8d6c6a375811d012abd55a7c"
+        },
+        "normal.jpg": {
+          "bytes": 42890,
+          "sha256": "59173ad9a35672731e7e5e0435baed7826fe1ba0fe5bb75a401fe9387c89b041"
+        },
+        "normal_low.jpg": {
+          "bytes": 4721,
+          "sha256": "f0ad3e47315b2b316a26c1dbab0431be4a2d8de1c453202843448332de167168"
+        },
+        "rough.jpg": {
+          "bytes": 26741,
+          "sha256": "0571ab3ca2abab83dd9fdba0f70f6e134c82aa6c7ccaa8bd7c4bea323c36833c"
+        },
+        "rough_low.jpg": {
+          "bytes": 3587,
+          "sha256": "e8ba2ce9df4271bbd16b9e2a2206fdc54ef2d4ef4af0f28eece274d1818b4e71"
+        },
+        "roughness.jpg": {
+          "bytes": 26254,
+          "sha256": "285d07aec557d5293d7d8ce0269f00e78e2e3159e0f26732f366d83c3e4471ee"
+        }
+      },
+      "total_bytes": 151940
+    },
+    {
+      "id": "cq_fv_dept_stone_ash",
+      "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_dept_stone_ash",
+      "recipe": "department_stone",
+      "recipes": [
+        "department_stone",
+        "granite_pier"
+      ],
+      "layer": "skin",
+      "note": "\u91d1\u9e70 / \u94f6\u5ea7 ash stone cladding, the cooler department finish",
+      "source_building": "\u91d1\u9e70\u8d22\u5bcc\u4e2d\u5fc3 / \u94f6\u5ea7\u5e7f\u573a, \u89e3\u653e\u7891",
+      "style": "ash stone cladding",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "baked": "2026-12-21",
+      "metres_per_tile": 3.0,
+      "metres_per_tile_v": 3.6,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "fallback": {
+        "rgb": [
+          0.53,
+          0.53,
+          0.51
+        ],
+        "roughness": 0.62,
+        "metallic": 0.0
+      },
+      "demolition": "facade:cq_stone_tower_dark",
+      "source": {
+        "kind": "derive",
+        "family": "cq_stone_tower_dark",
+        "upstream_id": "Facade019A",
+        "upstream_url": "https://ambientcg.com/view?id=Facade019A",
+        "author": "ambientCG / Lennart Demes",
+        "license": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "upstream_zip_sha256": "45db5e9c0c080e90ccdb896b953ca31bebdee4772fba762b3663688236be3d8e",
+        "source_files": {
+          "albedo.jpg": "5f3af0bf31ebbe3c9bb1430e2a3464aa40f5cc75a08e3c95801a941edeb7401b",
+          "normal.jpg": "3ca6a9edad0a133977ef16fd3b3ca7ae84d3bca4c2a5e4e5feed19502502c8bb",
+          "roughness.jpg": "885806321186b659983cf844aee8c67020a9893ad51dc81d29559ccd87ca37aa"
+        },
+        "transform": {
+          "gain": [
+            1.14,
+            1.14,
+            1.12
+          ],
+          "desaturate": 0.12,
+          "roughness": 0.62,
+          "metallic": 0.0,
+          "normal_strength": 0.72,
+          "courses_m": 0.0,
+          "streaks": 0.0
+        }
+      },
+      "files": {
+        "albedo.jpg": {
+          "bytes": 85851,
+          "sha256": "b84b88f304fecefaf7bdabb062a312bb0c2a2502d9e9c3520aae3122d55a057f"
+        },
+        "albedo_low.jpg": {
+          "bytes": 6896,
+          "sha256": "44090b26864b8d2bb0c1213729a4d6843bcb497dda661488477508673535233c"
+        },
+        "normal.jpg": {
+          "bytes": 115915,
+          "sha256": "29ac0c62af11bd7f79d52f1d012538652aa0843b5acfdde38c5aca32726d089a"
+        },
+        "normal_low.jpg": {
+          "bytes": 7210,
+          "sha256": "e29a4eba567b065f4db6007d743ee1b530f0bda50c19bd6e3cacd40ee24e9806"
+        },
+        "rough.jpg": {
+          "bytes": 37005,
+          "sha256": "f769399580a28a39603dcbb3ac9ceaaa297ef42e44ddd8d35976304e30f19684"
+        },
+        "rough_low.jpg": {
+          "bytes": 4223,
+          "sha256": "2d11db25ebb08323a1760ee23d217f8878d801fc93f4068e9dccdde6ab517221"
+        },
+        "roughness.jpg": {
+          "bytes": 39798,
+          "sha256": "aa899bf559ab3f3d08ae20151aedd566c53e631fbfbef5f39235514c28f33f62"
+        }
+      },
+      "total_bytes": 296898
+    },
+    {
+      "id": "cq_fv_mullion_fin_silver",
+      "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_mullion_fin_silver",
+      "recipe": "glass_mullion",
+      "recipes": [
+        "glass_mullion",
+        "ribbon_spandrel"
+      ],
+      "layer": "fin",
+      "note": "WFC silver anodized mullion fin at a 0.9 m pitch",
+      "source_building": "\u91cd\u5e86\u73af\u7403\u91d1\u878d\u4e2d\u5fc3 / WFC vertical mullion",
+      "style": "silver anodized mullion at a 0.9 m pitch",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "baked": "2026-12-21",
+      "metres_per_tile": 0.9,
+      "metres_per_tile_v": 1.2,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "fallback": {
+        "rgb": [
+          0.74,
+          0.75,
+          0.76
+        ],
+        "roughness": 0.3,
+        "metallic": 0.88
+      },
+      "demolition": "dressing",
+      "source": {
+        "kind": "derive",
+        "family": "cq_painted_metal",
+        "upstream_id": "Metal032",
+        "upstream_url": "https://ambientcg.com/view?id=Metal032",
+        "author": "ambientCG / Lennart Demes",
+        "license": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "upstream_zip_sha256": "9e4f363905a647958c273154fa125d2a6440892d0e583f9b3af24bb08b5afc3c",
+        "source_files": {
+          "albedo.jpg": "326c8347ae7c4441eb22031c98de4cfb5a3cb39894dcfbebbf4f7fad124618e2",
+          "normal.jpg": "87f4a375ba5e00874b7424f75098694a8d0cf981730e2f54f23fcd9370ab2fc4",
+          "roughness.jpg": "15611b922a1d58bd881a296ff5f5e599c3eb804dfcdb4ef26b82b99bfd433305"
+        },
+        "transform": {
+          "gain": [
+            1.2,
+            1.2,
+            1.22
+          ],
+          "desaturate": 0.05,
+          "roughness": 0.3,
+          "metallic": 0.88,
+          "normal_strength": 1.1,
+          "courses_m": 0.0,
+          "streaks": 0.0
+        }
+      },
+      "files": {
+        "albedo.jpg": {
+          "bytes": 25068,
+          "sha256": "d4eeb6a61c769032ddf97018eb4a8f9c8965d9a863956b4084aa1354e341754c"
+        },
+        "albedo_low.jpg": {
+          "bytes": 1505,
+          "sha256": "1d7170a50d832ac33565f806aa1f2b836a03bab7255165478354aab38d1c17d9"
+        },
+        "normal.jpg": {
+          "bytes": 4731,
+          "sha256": "8af0fbd9302aef4e1653d82437352cde163aebd5d2f37d21e3267d153b0838f7"
+        },
+        "normal_low.jpg": {
+          "bytes": 887,
+          "sha256": "fb52c3de40362b791b9a0fcd9d15a8693df3fa176a2f5ef42e03feaafc685410"
+        },
+        "rough.jpg": {
+          "bytes": 6249,
+          "sha256": "3434a88ee88ebd40b9c426de767bd240690d4e56ddf0f99209eb3c5d934603b1"
+        },
+        "rough_low.jpg": {
+          "bytes": 1011,
+          "sha256": "8303ce19bbdd42d1e338c4be62cbbeaed92dbf7d1278f2d3644065cff57680bc"
+        },
+        "roughness.jpg": {
+          "bytes": 6632,
+          "sha256": "a5e793314497eaa26ba232d5f082a80373d0a4822ce632289f3c45d329a3d9ee"
+        }
+      },
+      "total_bytes": 46083
+    },
+    {
+      "id": "cq_fv_pier_stone_dark",
+      "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_pier_stone_dark",
+      "recipe": "granite_pier",
+      "recipes": [
+        "granite_pier",
+        "department_stone"
+      ],
+      "layer": "fin",
+      "note": "\u65b0\u534e / WTC wide granite pier, 0.85 m wide at a 3.6 m pitch",
+      "source_building": "\u65b0\u534e\u56fd\u9645 / \u91cd\u5e86\u4e16\u754c\u8d38\u6613\u4e2d\u5fc3 granite pier",
+      "style": "dark granite pier, 0.85 m wide at a 3.6 m pitch",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "baked": "2026-12-21",
+      "metres_per_tile": 3.6,
+      "metres_per_tile_v": 3.6,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "fallback": {
+        "rgb": [
+          0.31,
+          0.32,
+          0.33
+        ],
+        "roughness": 0.7,
+        "metallic": 0.0
+      },
+      "demolition": "facade:cq_stone_tower_dark",
+      "source": {
+        "kind": "derive",
+        "family": "cq_stone_tower_dark",
+        "upstream_id": "Facade019A",
+        "upstream_url": "https://ambientcg.com/view?id=Facade019A",
+        "author": "ambientCG / Lennart Demes",
+        "license": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "upstream_zip_sha256": "45db5e9c0c080e90ccdb896b953ca31bebdee4772fba762b3663688236be3d8e",
+        "source_files": {
+          "albedo.jpg": "5f3af0bf31ebbe3c9bb1430e2a3464aa40f5cc75a08e3c95801a941edeb7401b",
+          "normal.jpg": "3ca6a9edad0a133977ef16fd3b3ca7ae84d3bca4c2a5e4e5feed19502502c8bb",
+          "roughness.jpg": "885806321186b659983cf844aee8c67020a9893ad51dc81d29559ccd87ca37aa"
+        },
+        "transform": {
+          "gain": [
+            0.92,
+            0.92,
+            0.94
+          ],
+          "desaturate": 0.1,
+          "roughness": 0.7,
+          "metallic": 0.0,
+          "normal_strength": 1.0,
+          "courses_m": 0.0,
+          "streaks": 0.0
+        }
+      },
+      "files": {
+        "albedo.jpg": {
+          "bytes": 77910,
+          "sha256": "f862e155b1ddbd4db44811b3dc73fab7ffb68b200ed13fa8564300435b10cd3a"
+        },
+        "albedo_low.jpg": {
+          "bytes": 6352,
+          "sha256": "d80fdf1dae08500b9533b41802f14c17157116153f530b72cc8e9240083f9f05"
+        },
+        "normal.jpg": {
+          "bytes": 134784,
+          "sha256": "57a894e39b47529cd36d396e766d37ed999575375121f91646d72df2d7e4a172"
+        },
+        "normal_low.jpg": {
+          "bytes": 8602,
+          "sha256": "4d582ad439e78bd2d1a75e31194102493e288c18c3ee9a3e8e9ca4025f8848e8"
+        },
+        "rough.jpg": {
+          "bytes": 37518,
+          "sha256": "c46ef57cb6e6cbb3bd8ad1dfe67da36acd8cfab67cd2c1e5f50d9ba61b241ae1"
+        },
+        "rough_low.jpg": {
+          "bytes": 4319,
+          "sha256": "c272cbfbdd0b2262273afd5b526b1e60f3a7f5f05a1dc725c0d2612dd70c7530"
+        },
+        "roughness.jpg": {
+          "bytes": 40361,
+          "sha256": "d25f9b9bdd7424aded7b04c8ae9706b6b429c24cca3d657354344a13d973587c"
+        }
+      },
+      "total_bytes": 309846
+    },
+    {
+      "id": "cq_fv_spandrel_band_pale",
+      "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_spandrel_band_pale",
+      "recipe": "ribbon_spandrel",
+      "recipes": [
+        "ribbon_spandrel",
+        "glass_mullion",
+        "bronze_crown"
+      ],
+      "layer": "band",
+      "note": "pale spandrel band under the crown, the ribbon-office rhythm",
+      "source_building": "\u82f1\u5229 IFC / WTC spandrel band",
+      "style": "pale spandrel band under the crown",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "baked": "2026-12-21",
+      "metres_per_tile": 3.6,
+      "metres_per_tile_v": 1.6,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "fallback": {
+        "rgb": [
+          0.62,
+          0.66,
+          0.66
+        ],
+        "roughness": 0.4,
+        "metallic": 0.2
+      },
+      "demolition": "dressing",
+      "source": {
+        "kind": "derive",
+        "family": "cq_glass_tower_ribbon",
+        "upstream_id": "Facade006",
+        "upstream_url": "https://ambientcg.com/view?id=Facade006",
+        "author": "ambientCG / Lennart Demes",
+        "license": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "upstream_zip_sha256": "1a5c82f4f2c261b550a3c77f02a625a7b39841c8da20836a3bb52cd8c5186b81",
+        "source_files": {
+          "albedo.jpg": "d091c1c452655d1afb3c532e1efbd5e9847e6f99c8ef1e4a34dfbf73ded12270",
+          "normal.jpg": "d9c881483bfae72e360ec3166373642f5bed3840dbec81958d9b418493b0f0c0",
+          "roughness.jpg": "f2ac7b2ca651f6d2644913062c3c4c164d15f43278a89c6fcc352982d1197185"
+        },
+        "transform": {
+          "gain": [
+            1.2,
+            1.18,
+            1.12
+          ],
+          "desaturate": 0.05,
+          "roughness": 0.4,
+          "metallic": 0.2,
+          "normal_strength": 1.2,
+          "courses_m": 0.0,
+          "streaks": 0.0
+        }
+      },
+      "files": {
+        "albedo.jpg": {
+          "bytes": 61784,
+          "sha256": "9ff5cc36c75ba58e3b2efb23870af644964cde4805815344b78d8e2a1b9195c0"
+        },
+        "albedo_low.jpg": {
+          "bytes": 9336,
+          "sha256": "6088a38f5119a566fb139c816ff097da16e7dee4e7dcc18be1e94cc41db714cd"
+        },
+        "normal.jpg": {
+          "bytes": 49138,
+          "sha256": "b2398d34f153652329ac841438a12feb2d3b672cb56bcbe60e8842386c2cf9e7"
+        },
+        "normal_low.jpg": {
+          "bytes": 4364,
+          "sha256": "dbaa301e89f9f88fcf7d855a2c55e6521fc5dfb7f596465e318ac0d1db9877a2"
+        },
+        "rough.jpg": {
+          "bytes": 21000,
+          "sha256": "b3244a3b6e20944456887d64011b2ff7d570d9b6ef8bd816a4c52248a6716bc4"
+        },
+        "rough_low.jpg": {
+          "bytes": 2562,
+          "sha256": "aaafa05774cab00423098af785c088ce918497569d6cffb3b1fc1629353e33be"
+        },
+        "roughness.jpg": {
+          "bytes": 21468,
+          "sha256": "58f8874b679c4665b005fcbd8e439ce2488f038ac842868ca01166ffe6520b92"
+        }
+      },
+      "total_bytes": 169652
+    },
+    {
+      "id": "cq_fv_crown_bronze_lit",
+      "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_crown_bronze_lit",
+      "recipe": "bronze_crown",
+      "recipes": [
+        "bronze_crown"
+      ],
+      "layer": "cap",
+      "note": "lit bronze crown band, the \u65f6\u4ee3\u5e7f\u573a night signature",
+      "source_building": "\u91cd\u5e86\u65f6\u4ee3\u5e7f\u573a / Times Square lit crown band",
+      "style": "lit bronze crown band",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "baked": "2026-12-21",
+      "metres_per_tile": 2.4,
+      "metres_per_tile_v": 2.4,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "fallback": {
+        "rgb": [
+          0.72,
+          0.52,
+          0.26
+        ],
+        "roughness": 0.34,
+        "metallic": 0.55
+      },
+      "demolition": "facade:cq_glass_tower_bronze",
+      "source": {
+        "kind": "derive",
+        "family": "cq_painted_metal",
+        "upstream_id": "Metal032",
+        "upstream_url": "https://ambientcg.com/view?id=Metal032",
+        "author": "ambientCG / Lennart Demes",
+        "license": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "upstream_zip_sha256": "9e4f363905a647958c273154fa125d2a6440892d0e583f9b3af24bb08b5afc3c",
+        "source_files": {
+          "albedo.jpg": "326c8347ae7c4441eb22031c98de4cfb5a3cb39894dcfbebbf4f7fad124618e2",
+          "normal.jpg": "87f4a375ba5e00874b7424f75098694a8d0cf981730e2f54f23fcd9370ab2fc4",
+          "roughness.jpg": "15611b922a1d58bd881a296ff5f5e599c3eb804dfcdb4ef26b82b99bfd433305"
+        },
+        "transform": {
+          "gain": [
+            1.3,
+            0.98,
+            0.55
+          ],
+          "desaturate": 0.05,
+          "roughness": 0.34,
+          "metallic": 0.55,
+          "normal_strength": 0.6,
+          "courses_m": 0.0,
+          "streaks": 0.0
+        }
+      },
+      "files": {
+        "albedo.jpg": {
+          "bytes": 22052,
+          "sha256": "9cc985aee128c2c6b7127256d3dcbefc374a3f8ed824edd720c3fd55c5fe6d6f"
+        },
+        "albedo_low.jpg": {
+          "bytes": 1421,
+          "sha256": "f9dbe56ab7b1dd9a72ebd9e0292455f4796d3d48fe24daba1c5572d6f0c2ca87"
+        },
+        "normal.jpg": {
+          "bytes": 4727,
+          "sha256": "27072523b6c7659867297a16755f869889ca511441742e878892a5af009468f4"
+        },
+        "normal_low.jpg": {
+          "bytes": 887,
+          "sha256": "603198553fe091936519e5395e8cb56a1673c14ecc2bff405b9075ec74d9c4c7"
+        },
+        "rough.jpg": {
+          "bytes": 5772,
+          "sha256": "2d74de8d479bdbf8178d5e628fb7393ed2f88902a56aecdd15b848f5de7d474a"
+        },
+        "rough_low.jpg": {
+          "bytes": 985,
+          "sha256": "934d5a087e78f937cdffad750bcaf705cdeb38e6be01db7db8421fd05fc0b0dc"
+        },
+        "roughness.jpg": {
+          "bytes": 7130,
+          "sha256": "a53fe248cf72546010717b5d05a41dfbda04e70bc04f1cbfa21a6ed534a3a513"
+        }
+      },
+      "total_bytes": 42974
+    },
+    {
+      "id": "cq_fv_sign_frame_red",
+      "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_sign_frame_red",
+      "recipe": "department_stone",
+      "recipes": [
+        "department_stone",
+        "tiled_shop_row"
+      ],
+      "layer": "fin",
+      "note": "red signage frame over the shop band, \u91cd\u767e / \u516b\u4e00\u8def storefront",
+      "source_building": "\u91cd\u5e86\u767e\u8d27 / \u516b\u4e00\u8def storefront signage",
+      "style": "red signage frame over the shop band",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "baked": "2026-12-21",
+      "metres_per_tile": 2.0,
+      "metres_per_tile_v": 1.0,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "fallback": {
+        "rgb": [
+          0.52,
+          0.17,
+          0.13
+        ],
+        "roughness": 0.48,
+        "metallic": 0.3
+      },
+      "demolition": "dressing",
+      "source": {
+        "kind": "derive",
+        "family": "cq_red_band",
+        "upstream_id": "PaintedMetal004",
+        "upstream_url": "https://ambientcg.com/view?id=PaintedMetal004",
+        "author": "ambientCG / Lennart Demes",
+        "license": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "upstream_zip_sha256": "02c243e8e8441f0ee24e68645f5d8c9bd6d8ee0a3b9bfa3d952840902653f978",
+        "source_files": {
+          "albedo.jpg": "db34e11aaaf192139b704a71f8f29b31a9845bd9d0066ad75d2f82cba86157ee",
+          "normal.jpg": "ddd75052f1da91a8fbcb9b80c74f9b8f359fa285993268de553d928c3d9e9b7a",
+          "roughness.jpg": "178634c3e73feda5fc1c0578afa9c9627070b500ea9bb8e952ee58d956992550"
+        },
+        "transform": {
+          "gain": [
+            0.95,
+            0.95,
+            0.95
+          ],
+          "desaturate": 0.0,
+          "roughness": 0.48,
+          "metallic": 0.3,
+          "normal_strength": 0.9,
+          "courses_m": 0.0,
+          "streaks": 0.0
+        }
+      },
+      "files": {
+        "albedo.jpg": {
+          "bytes": 111990,
+          "sha256": "bb90955f209df70a6bb092c4cf10faf47222b96318f9d056d833bd0c45a597a0"
+        },
+        "albedo_low.jpg": {
+          "bytes": 8042,
+          "sha256": "3423a8c389d753a784bc77419e381d4217285354b2e223a4f09ef149e86f47be"
+        },
+        "normal.jpg": {
+          "bytes": 54650,
+          "sha256": "8f7baed4db5208b4f7db8ab37590b311f3b8adaedcf85f02ebab76c322487365"
+        },
+        "normal_low.jpg": {
+          "bytes": 2493,
+          "sha256": "63bc53fa8212cdb2f166cbc15e1d4472dbdb568dbb6627af0ce358d420beb737"
+        },
+        "rough.jpg": {
+          "bytes": 22003,
+          "sha256": "d8e1d49797a5639dc11a990f19f1c1ec525452292925bd85c33478c19f38798e"
+        },
+        "rough_low.jpg": {
+          "bytes": 2219,
+          "sha256": "3a8cd78668ecebbe78e08ae1dc0542df0340ed0921c329098a94f204027fb6f6"
+        },
+        "roughness.jpg": {
+          "bytes": 24210,
+          "sha256": "7b3146e479c77433a4568d937a3e36766aa8e69aca0e1160f2d8e0079395de3c"
+        }
+      },
+      "total_bytes": 225607
+    },
+    {
+      "id": "cq_fv_landmark_wfc_crown",
+      "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_landmark_wfc_crown",
+      "recipe": "landmark_wfc",
+      "recipes": [],
+      "layer": "cap",
+      "note": "WFC faceted star crown, hidden-frame reflective glass",
+      "source_building": "\u91cd\u5e86\u73af\u7403\u91d1\u878d\u4e2d\u5fc3 / WFC faceted star crown",
+      "style": "hidden-frame reflective faceted glass crown",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "baked": "2026-12-21",
+      "metres_per_tile": 3.0,
+      "metres_per_tile_v": 1.8,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "fallback": {
+        "rgb": [
+          0.64,
+          0.72,
+          0.8
+        ],
+        "roughness": 0.14,
+        "metallic": 0.6
+      },
+      "demolition": "facade:cq_glass_tower_blue",
+      "source": {
+        "kind": "derive",
+        "family": "cq_glass_tower_blue",
+        "upstream_id": "Facade001",
+        "upstream_url": "https://ambientcg.com/view?id=Facade001",
+        "author": "ambientCG / Lennart Demes",
+        "license": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "upstream_zip_sha256": "e804ad49d692ca60b260394db2ec05d8a274ad319759f536a042471b58d38ea9",
+        "source_files": {
+          "albedo.jpg": "a645ebd28d37e88c4cb5aaccce6a400592af1d605088949cc7c833aa9a06af1c",
+          "normal.jpg": "503149c91949191cfb63456e5b489ce02aad56f02bb2a82260bcf89dd89bcd01",
+          "roughness.jpg": "952033820ce5af83d1b0c80989a31039da5e9ea3879fd3e901f5e17664ffad35"
+        },
+        "transform": {
+          "gain": [
+            1.35,
+            1.42,
+            1.5
+          ],
+          "desaturate": 0.0,
+          "roughness": 0.14,
+          "metallic": 0.6,
+          "normal_strength": 0.45,
+          "courses_m": 0.0,
+          "streaks": 0.0
+        }
+      },
+      "files": {
+        "albedo.jpg": {
+          "bytes": 62143,
+          "sha256": "66233f244c2fe5b7f2a7314481155841f728a8e6637991fa82e07e3c2e02785a"
+        },
+        "albedo_low.jpg": {
+          "bytes": 5997,
+          "sha256": "591529ab055bf083c1067fe01ea3742191a831641fc5edb219333c32f5dfc995"
+        },
+        "normal.jpg": {
+          "bytes": 40305,
+          "sha256": "5035b964d2a2dca8cf9c876217ef56ef34c22b58891da051ed1566f4bdf97d7f"
+        },
+        "normal_low.jpg": {
+          "bytes": 2289,
+          "sha256": "b5db957c6b9ffa4fc697a03ceeb78f41d625483a2d3fca5fdad26a100c493c2f"
+        },
+        "rough.jpg": {
+          "bytes": 22202,
+          "sha256": "20ff13b4e7e50a8604398a6f92256532edec1be574b2f6ea1f2e2a2151e9c66d"
+        },
+        "rough_low.jpg": {
+          "bytes": 2223,
+          "sha256": "615c81a3992c8171bced08353d9228ef891b53bae25a8fc0c7779d0f045f860a"
+        },
+        "roughness.jpg": {
+          "bytes": 23501,
+          "sha256": "e955cb0d1cac167f8162b19df14ab7f471fb47405bbfc835fbe0027b9fe26967"
+        }
+      },
+      "total_bytes": 158660
+    },
+    {
+      "id": "cq_fv_landmark_times_crown",
+      "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_landmark_times_crown",
+      "recipe": "landmark_times",
+      "recipes": [],
+      "layer": "cap",
+      "note": "\u65f6\u4ee3\u5e7f\u573a gold crown and LED band above the bronze curtain wall",
+      "source_building": "\u91cd\u5e86\u65f6\u4ee3\u5e7f\u573a / Times Square gold crown",
+      "style": "gold stepped crown with an LED band",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "baked": "2026-12-21",
+      "metres_per_tile": 3.0,
+      "metres_per_tile_v": 1.8,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "fallback": {
+        "rgb": [
+          0.74,
+          0.55,
+          0.28
+        ],
+        "roughness": 0.3,
+        "metallic": 0.65
+      },
+      "demolition": "facade:cq_glass_tower_bronze",
+      "source": {
+        "kind": "derive",
+        "family": "cq_painted_metal",
+        "upstream_id": "Metal032",
+        "upstream_url": "https://ambientcg.com/view?id=Metal032",
+        "author": "ambientCG / Lennart Demes",
+        "license": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "upstream_zip_sha256": "9e4f363905a647958c273154fa125d2a6440892d0e583f9b3af24bb08b5afc3c",
+        "source_files": {
+          "albedo.jpg": "326c8347ae7c4441eb22031c98de4cfb5a3cb39894dcfbebbf4f7fad124618e2",
+          "normal.jpg": "87f4a375ba5e00874b7424f75098694a8d0cf981730e2f54f23fcd9370ab2fc4",
+          "roughness.jpg": "15611b922a1d58bd881a296ff5f5e599c3eb804dfcdb4ef26b82b99bfd433305"
+        },
+        "transform": {
+          "gain": [
+            1.35,
+            1.02,
+            0.55
+          ],
+          "desaturate": 0.0,
+          "roughness": 0.3,
+          "metallic": 0.65,
+          "normal_strength": 0.55,
+          "courses_m": 0.0,
+          "streaks": 0.0
+        }
+      },
+      "files": {
+        "albedo.jpg": {
+          "bytes": 22053,
+          "sha256": "406a2411cdd0a5d276b7edaa218b07001d8e1a1db7dd2a99b761dc6bd7b17dc9"
+        },
+        "albedo_low.jpg": {
+          "bytes": 1435,
+          "sha256": "88c44181e2860aacbe264302895071d6ae632e7c148daccae2b5193e9176af90"
+        },
+        "normal.jpg": {
+          "bytes": 4727,
+          "sha256": "27072523b6c7659867297a16755f869889ca511441742e878892a5af009468f4"
+        },
+        "normal_low.jpg": {
+          "bytes": 887,
+          "sha256": "603198553fe091936519e5395e8cb56a1673c14ecc2bff405b9075ec74d9c4c7"
+        },
+        "rough.jpg": {
+          "bytes": 6806,
+          "sha256": "599e4a391a012e85f845f29f6c9b586be62b07fff5289742b524738d866307c0"
+        },
+        "rough_low.jpg": {
+          "bytes": 1047,
+          "sha256": "0f0b9728a60b605faf84e12dccbdf2462da6140b32cc79c048aa139aabf8dbda"
+        },
+        "roughness.jpg": {
+          "bytes": 6632,
+          "sha256": "a5e793314497eaa26ba232d5f082a80373d0a4822ce632289f3c45d329a3d9ee"
+        }
+      },
+      "total_bytes": 43587
+    },
+    {
+      "id": "cq_fv_landmark_xinhua_node",
+      "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_landmark_xinhua_node",
+      "recipe": "landmark_xinhua",
+      "recipes": [],
+      "layer": "band",
+      "note": "\u65b0\u534e '\u7af9\u8282' three-storey node band with chamfered corners",
+      "source_building": "\u65b0\u534e\u56fd\u9645 / Xinhua '\u7af9\u8282' node band",
+      "style": "three-storey stone node band with chamfered corners",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "baked": "2026-12-21",
+      "metres_per_tile": 3.0,
+      "metres_per_tile_v": 1.2,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "fallback": {
+        "rgb": [
+          0.57,
+          0.55,
+          0.5
+        ],
+        "roughness": 0.58,
+        "metallic": 0.0
+      },
+      "demolition": "facade:cq_stone_tower_dark",
+      "source": {
+        "kind": "derive",
+        "family": "cq_stone_tower_dark",
+        "upstream_id": "Facade019A",
+        "upstream_url": "https://ambientcg.com/view?id=Facade019A",
+        "author": "ambientCG / Lennart Demes",
+        "license": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "upstream_zip_sha256": "45db5e9c0c080e90ccdb896b953ca31bebdee4772fba762b3663688236be3d8e",
+        "source_files": {
+          "albedo.jpg": "5f3af0bf31ebbe3c9bb1430e2a3464aa40f5cc75a08e3c95801a941edeb7401b",
+          "normal.jpg": "3ca6a9edad0a133977ef16fd3b3ca7ae84d3bca4c2a5e4e5feed19502502c8bb",
+          "roughness.jpg": "885806321186b659983cf844aee8c67020a9893ad51dc81d29559ccd87ca37aa"
+        },
+        "transform": {
+          "gain": [
+            1.22,
+            1.18,
+            1.1
+          ],
+          "desaturate": 0.08,
+          "roughness": 0.58,
+          "metallic": 0.0,
+          "normal_strength": 0.95,
+          "courses_m": 0.0,
+          "streaks": 0.0
+        }
+      },
+      "files": {
+        "albedo.jpg": {
+          "bytes": 87806,
+          "sha256": "0c4f49ef1477fa13eb724175f8493047cd65c6fe08d15d9ac742a19b9949edd4"
+        },
+        "albedo_low.jpg": {
+          "bytes": 6998,
+          "sha256": "617d49cb315f8e32eedb7dd2bd440b864253571ed1fe385c2e7efe5f1a95e62b"
+        },
+        "normal.jpg": {
+          "bytes": 131346,
+          "sha256": "4ca8071980cf3335e75b8076646a31a74088146d0f7c05c180af9db0ea5c3915"
+        },
+        "normal_low.jpg": {
+          "bytes": 8315,
+          "sha256": "58c5ecab162da6c881dec11976b71165a663d475ac48059a8260c447b03315c5"
+        },
+        "rough.jpg": {
+          "bytes": 37142,
+          "sha256": "fd0bcf4d176d4c06cb25ab7b82f305c5719983cd3e63e3b919e5c9f50854068c"
+        },
+        "rough_low.jpg": {
+          "bytes": 4327,
+          "sha256": "ff13adb84baa5058d3bb03b20d7313aab184dbdbe4bafd42735706fe6e151237"
+        },
+        "roughness.jpg": {
+          "bytes": 40418,
+          "sha256": "cfa51c3ab87552343b1fb8276da8ba1f6328830ee8cfa87b1c6c1aa0f2169933"
+        }
+      },
+      "total_bytes": 316352
+    },
+    {
+      "id": "cq_fv_landmark_daduhui_ribbon",
+      "runtime_dir": "assets/maps/chongqing_cbd/textures/cq_fv_landmark_daduhui_ribbon",
+      "recipe": "landmark_daduhui",
+      "recipes": [],
+      "layer": "band",
+      "note": "\u5927\u90fd\u4f1a horizontal silk-ribbon panel and box-module fascia",
+      "source_building": "\u91cd\u5e86\u5927\u90fd\u4f1a\u4e1c\u65b9\u5e7f\u573a horizontal facade",
+      "style": "silk-ribbon panel and box-module fascia",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "baked": "2026-12-21",
+      "metres_per_tile": 4.0,
+      "metres_per_tile_v": 1.2,
+      "normal_convention": "OpenGL +Y (green up), tangent space, linear data",
+      "arm_packing": "R=ambient occlusion, G=roughness, B=metallic (all linear)",
+      "fallback": {
+        "rgb": [
+          0.7,
+          0.7,
+          0.66
+        ],
+        "roughness": 0.38,
+        "metallic": 0.18
+      },
+      "demolition": "facade:cq_glass_tower_ribbon",
+      "source": {
+        "kind": "derive",
+        "family": "cq_glass_tower_ribbon",
+        "upstream_id": "Facade006",
+        "upstream_url": "https://ambientcg.com/view?id=Facade006",
+        "author": "ambientCG / Lennart Demes",
+        "license": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "upstream_zip_sha256": "1a5c82f4f2c261b550a3c77f02a625a7b39841c8da20836a3bb52cd8c5186b81",
+        "source_files": {
+          "albedo.jpg": "d091c1c452655d1afb3c532e1efbd5e9847e6f99c8ef1e4a34dfbf73ded12270",
+          "normal.jpg": "d9c881483bfae72e360ec3166373642f5bed3840dbec81958d9b418493b0f0c0",
+          "roughness.jpg": "f2ac7b2ca651f6d2644913062c3c4c164d15f43278a89c6fcc352982d1197185"
+        },
+        "transform": {
+          "gain": [
+            1.15,
+            1.15,
+            1.12
+          ],
+          "desaturate": 0.05,
+          "roughness": 0.38,
+          "metallic": 0.18,
+          "normal_strength": 0.7,
+          "courses_m": 0.0,
+          "streaks": 0.0
+        }
+      },
+      "files": {
+        "albedo.jpg": {
+          "bytes": 61349,
+          "sha256": "2dc1389d89304a55bbc705edae68815debbdb93929300f28776a00e641cd4201"
+        },
+        "albedo_low.jpg": {
+          "bytes": 9308,
+          "sha256": "cc8b90af228c604bf84d4e6c98dff4f8269f5d1247796f88989ee2a26ff19bf6"
+        },
+        "normal.jpg": {
+          "bytes": 40462,
+          "sha256": "d190b71aae6dbe7e2ca4c47fc7a0b07d94182fa3ad7fb29f24f9d4b048f97bd9"
+        },
+        "normal_low.jpg": {
+          "bytes": 3466,
+          "sha256": "aadaac3bb9edece642380d59b673fd56a9d288982bd7a05b0574706be7a5e236"
+        },
+        "rough.jpg": {
+          "bytes": 18939,
+          "sha256": "7ecff7f1eb2cbcb94422891c7419e49906c62d4119fe880809a8505836a21609"
+        },
+        "rough_low.jpg": {
+          "bytes": 2634,
+          "sha256": "9bbd154b32ea580b9b2098192af82d9b6212e467a34f5fa857a9901d5b41307e"
+        },
+        "roughness.jpg": {
+          "bytes": 21493,
+          "sha256": "e4e80ecb968394c3c32de7c69ef69fe38473fe5ef25b9aff30e36265f3f36a78"
+        }
+      },
+      "total_bytes": 157651
     }
   ],
   "totals": {
-    "families": 21,
-    "bytes": 3718191,
-    "derived": 18,
-    "procedural": 3
+    "families": 42,
+    "bytes": 7832233,
+    "derived": 37,
+    "procedural": 5
   }
 }
