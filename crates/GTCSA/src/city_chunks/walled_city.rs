@@ -370,6 +370,7 @@ fn lot_row(lot: &WalledLot, id: u32) -> LotRow {
         // The plan already resolved the height (OSM height/levels or a measured
         // estimate); the slice's own re-profiling must not override it.
         height_source: Some("osm_height".to_string()),
+        layout_seed: None,
     }
 }
 
@@ -2178,7 +2179,12 @@ mod tests {
         // profiles, and there is deliberately no per-profile constant: a split
         // would mean the arithmetic is profile-dependent and the pin hides it.
         // The value below is measured 3/3 runs in each profile.
-        const PINNED: u64 = 0x4990_dca8_e804_b73a;
+        // Rebaselined for v0.2.13: the street/footprint reconciliation moves
+        // 17 parcels off a carriageway and resamples their grade, so every cell
+        // slab and foundation skirt that touches them sits on a corrected field.
+        // Measured 2/2 runs in each profile after the pass; the digest stays
+        // quantized to 0.1 mm.
+        const PINNED: u64 = 0xa59b_fd20_96b1_0751;
         let digest = shipped_chunk_digest();
         println!("[walled-city] shipped cell digest {digest:#018x}");
         assert_eq!(

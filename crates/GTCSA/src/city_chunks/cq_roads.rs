@@ -2744,6 +2744,12 @@ fn assemble(
     sections.sort_by(|a, b| a.id.cmp(&b.id));
     let mut out = Vec::with_capacity(sections.len());
     for section in sections {
+        // v0.2.13: a section whose access was withdrawn is not part of the
+        // visible street network (the CBD's underground ways). It keeps its
+        // document identity but emits no carriageway, kerb, cap or support.
+        if section.access.is_empty() {
+            continue;
+        }
         let surfaces = build_section(section, tuning)?;
         let planes = trims.get(&section.id);
         let mut pieces = Vec::with_capacity(surfaces.pieces.len());
@@ -3443,7 +3449,21 @@ pub fn build_network_with_ground(
     tuning: &RoadTuning,
     ground: &dyn Fn(f32, f32) -> f32,
 ) -> Result<RoadNetwork, ContractError> {
-    let trims = collect_trims(document);
+    let mut trims = collect_trims(document);
+    // A withdrawn (underground) way must not cut a notch into the surface
+    // streets it used to join.
+    let withdrawn: std::collections::HashSet<&str> = document
+        .sections
+        .iter()
+        .filter(|section| section.access.is_empty())
+        .map(|section| section.id.as_str())
+        .collect();
+    if !withdrawn.is_empty() {
+        trims.retain(|id, _| !withdrawn.contains(id.as_str()));
+        for planes in trims.values_mut() {
+            planes.retain(|(partner, _)| !withdrawn.contains(partner.as_str()));
+        }
+    }
     let plazas: Vec<&WorldEnvelope> = document
         .envelopes
         .iter()
@@ -5436,6 +5456,386 @@ mod tests {
         }
         let last = points.last().expect("a route with points").clone();
         (last.0, last.1, last.2, last.3)
+    }
+
+    /// One visible span that stands above the ground field.
+    struct DeckSpan {
+        section: String,
+        layer: i32,
+        station: f32,
+        clearance: f32,
+        /// A lower visible road corridor the span passes over.
+        under: Option<String>,
+    }
+
+    fn accessible(section: &Section) -> bool {
+        section
+            .access
+            .iter()
+            .any(|access| matches!(access, Access::Walk | Access::Drive))
+    }
+
+    /// Every station of every visible section, measured against the ground
+    /// field, with the lower road beneath it when there is one.
+    fn deck_inventory(document: &StreetDocument) -> Vec<DeckSpan> {
+        let tuning = RoadTuning::default();
+        let (x0, x1, z0, z1) = super::super::cbd_aoi_m();
+        let mut out = Vec::new();
+        for section in &document.sections {
+            if section.xyz_m.len() < 2 || !accessible(section) {
+                continue;
+            }
+            let rise = pavement_edge_rise_m(section);
+            let length = section.length_m();
+            let steps = (length / 4.0).ceil().max(1.0) as usize;
+            for step in 0..=steps {
+                let station = section.station0_m + length * step as f32 / steps as f32;
+                let Ok(sample) = section.sample(station) else {
+                    continue;
+                };
+                let (x, y, z) = (sample.xyz[0], sample.xyz[1] + rise, sample.xyz[2]);
+                if x < x0 || x > x1 || z < z0 || z > z1 {
+                    continue;
+                }
+                let clearance = y - super::super::geography_cq::terrain_y(x, z);
+                if clearance <= 1.0 {
+                    continue;
+                }
+                let mut under = None;
+                for other in &document.sections {
+                    if other.id == section.id || !accessible(other) {
+                        continue;
+                    }
+                    let other_half = corridor_half_m(other, &tuning);
+                    for pair in other.xyz_m.windows(2) {
+                        let (a, b) = (pair[0], pair[1]);
+                        let (dx, dz) = (b[0] - a[0], b[2] - a[2]);
+                        let length_sq = dx * dx + dz * dz;
+                        if length_sq < 1e-6 {
+                            continue;
+                        }
+                        let t = (((x - a[0]) * dx + (z - a[2]) * dz) / length_sq).clamp(0.0, 1.0);
+                        let (px, pz) = (a[0] + dx * t, a[2] + dz * t);
+                        if ((x - px).powi(2) + (z - pz).powi(2)).sqrt() > other_half {
+                            continue;
+                        }
+                        let other_y = a[1] + (b[1] - a[1]) * t;
+                        if other_y < y - 0.5 {
+                            under = Some(other.id.clone());
+                            break;
+                        }
+                    }
+                    if under.is_some() {
+                        break;
+                    }
+                }
+                out.push(DeckSpan {
+                    section: section.id.clone(),
+                    layer: section.layer,
+                    station,
+                    clearance,
+                    under,
+                });
+            }
+        }
+        out
+    }
+
+    /// No non-crossing deck stands above the ground field in the CBD AOI.
+    ///
+    /// v0.2.13 inventory first, then the rule: a span more than 1 m above the
+    /// field is only allowed when a lower visible carriageway runs under it (a
+    /// genuine crossing). The floating 解放碑 ring road, the 石灰市/临江门/
+    /// 洪崖洞 tunnels and the dangling 新华路 footway end all violated this and
+    /// are gone from the network now.
+    #[test]
+    fn v0213_no_floating_deck_in_the_cbd() {
+        let document = super::super::cq_street_document().expect("packaged streets_v012.json");
+        let inventory = deck_inventory(document);
+        println!(
+            "[v0213] deck spans above 1 m in the CBD AOI: {} ({} crossings)",
+            inventory.len(),
+            inventory.iter().filter(|span| span.under.is_some()).count()
+        );
+        for span in &inventory {
+            println!(
+                "[v0213] layer {:>2} {:32} s={:6.1} clearance={:5.2} m under={}",
+                span.layer,
+                span.section,
+                span.station,
+                span.clearance,
+                span.under.as_deref().unwrap_or("-")
+            );
+        }
+        let floating: Vec<&DeckSpan> = inventory
+            .iter()
+            .filter(|span| span.under.is_none())
+            .collect();
+        assert!(
+            floating.is_empty(),
+            "{} non-crossing deck span(s) float in the CBD AOI: {:?}",
+            floating.len(),
+            floating
+                .iter()
+                .map(|span| format!(
+                    "{} layer {} at station {:.1} (+{:.2} m)",
+                    span.section, span.layer, span.station, span.clearance
+                ))
+                .collect::<Vec<_>>()
+        );
+        let report = super::super::cbd_grounding_report().expect("the CBD ground pass ran");
+        println!(
+            "[v0213] grounded {:?}; withdrawn underground {:?}",
+            report.grounded, report.underground_ids
+        );
+        assert!(
+            report.grounded_sections > 0 && report.underground_sections > 0,
+            "the v0.2.13 pass must have both grounded and hidden ways: {report:?}"
+        );
+    }
+
+    /// Segment against a rotated parcel footprint: `true` when they overlap.
+    fn segment_crosses_footprint(
+        center: [f32; 2],
+        yaw: f32,
+        size: [f32; 2],
+        a: [f32; 2],
+        b: [f32; 2],
+    ) -> bool {
+        let (sin, cos) = (-yaw).sin_cos();
+        let local = |point: [f32; 2]| {
+            let (dx, dz) = (point[0] - center[0], point[1] - center[1]);
+            (dx * cos - dz * sin, dx * sin + dz * cos)
+        };
+        let (ax, az) = local(a);
+        let (bx, bz) = local(b);
+        let (hx, hz) = (size[0] * 0.5, size[1] * 0.5);
+        let (dx, dz) = (bx - ax, bz - az);
+        let (mut t0, mut t1) = (0.0_f32, 1.0_f32);
+        for (p, q) in [(-dx, ax + hx), (dx, hx - ax), (-dz, az + hz), (dz, hz - az)] {
+            if p.abs() < 1e-9 {
+                if q < 0.0 {
+                    return false;
+                }
+            } else {
+                let t = q / p;
+                if p < 0.0 {
+                    t0 = t0.max(t);
+                } else {
+                    t1 = t1.min(t);
+                }
+                if t0 > t1 {
+                    return false;
+                }
+            }
+        }
+        true
+    }
+
+    /// No carriageway centreline passes through a parcel footprint.
+    ///
+    /// The street document is the road authority and the parcels are procedural
+    /// blocks, so the v0.2.13 pass moves or resizes the block. This test reads
+    /// the published parcels, not the committed JSON, so a regression in the
+    /// reconciliation fails here instead of in a render.
+    #[test]
+    fn v0213_carriageways_clear_the_building_footprints() {
+        let document = super::super::cq_street_document().expect("packaged streets_v012.json");
+        let lots = super::super::geography_cq::lots();
+        let mut violations = Vec::new();
+        let mut probes = 0usize;
+        for section in &document.sections {
+            if section.layer != 0 || !section.access.contains(&Access::Drive) {
+                continue;
+            }
+            for pair in section.xyz_m.windows(2) {
+                let a = [pair[0][0], pair[0][2]];
+                let b = [pair[1][0], pair[1][2]];
+                for chunk in &lots.chunks {
+                    for row in &chunk.lots {
+                        probes += 1;
+                        if segment_crosses_footprint(row.center, row.yaw_rad, row.size, a, b) {
+                            violations.push(format!(
+                                "{} crosses parcel {} ({} at {:.1},{:.1})",
+                                section.id, row.id, row.archetype, row.center[0], row.center[1]
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+        let fixes = super::super::geography_cq::footprint_fix_report();
+        println!(
+            "[v0213] footprint reconciliation: {} parcel(s) corrected, {} segment/parcel probes, {} violation(s)",
+            fixes.len(),
+            probes,
+            violations.len()
+        );
+        for fix in fixes {
+            println!(
+                "[v0213] {} parcel {} chunk {:?}: centre ({:.1},{:.1}) -> ({:.1},{:.1}), size ({:.1},{:.1}) -> ({:.1},{:.1}), roads={:?}",
+                fix.kind,
+                fix.id,
+                fix.chunk,
+                fix.before_center[0],
+                fix.before_center[1],
+                fix.after_center[0],
+                fix.after_center[1],
+                fix.before_size[0],
+                fix.before_size[1],
+                fix.after_size[0],
+                fix.after_size[1],
+                fix.roads
+            );
+        }
+        assert!(
+            violations.is_empty(),
+            "{} carriageway/footprint violation(s): {:?}",
+            violations.len(),
+            violations
+        );
+        assert!(
+            !fixes.is_empty(),
+            "the reconciliation must have corrected parcels"
+        );
+    }
+
+    /// Headless before/after evidence for the two v0.2.13 defects.
+    ///
+    /// Writes four frames when `GTCSA_CAPTURE_ROADS` is set and does nothing
+    /// otherwise. "Before" is the committed document with only the rebase and
+    /// the plaza bend applied (the shipped v0.2.12 state); "after" is the live
+    /// document with the ground pass, the underground suppression and the
+    /// parcel reconciliation. Both use the same camera and the same terrain, so
+    /// the only difference in the frame is the work item.
+    #[test]
+    fn capture_v0213_evidence() {
+        let Ok(directory) = std::env::var("GTCSA_CAPTURE_ROADS") else {
+            eprintln!("[v0213] GTCSA_CAPTURE_ROADS unset; no evidence written");
+            return;
+        };
+        let out = std::path::PathBuf::from(directory);
+        let path = crate::runtime_paths::asset_path(super::super::CQ_STREETS_V012_PATH);
+        let text = std::fs::read_to_string(&path).expect("packaged streets_v012.json");
+        let mut before_document =
+            super::super::cq_street_contract::StreetDocument::parse_validated(&text)
+                .expect("valid street document");
+        super::super::rebase_cq_street_document(&mut before_document);
+        let _ = super::super::reconcile_cq_plaza_datum(&mut before_document);
+        let after_document = super::super::cq_street_document().expect("live document");
+        let tuning = RoadTuning::default();
+        let before_network = build_network(&before_document, &tuning).expect("before network");
+        let after_network = build_network(after_document, &tuning).expect("after network");
+        let terrain = mesh_triangles(
+            &super::super::geography_cq::terrain_mesh(),
+            [0.33, 0.34, 0.31],
+        );
+
+        // Parcels: the live set, and the same set rewound through the report so
+        // the "before" frame shows the footprints the reconciliation corrected.
+        let mut before_lots = super::super::geography_cq::lots().clone();
+        for fix in super::super::geography_cq::footprint_fix_report() {
+            for chunk in &mut before_lots.chunks {
+                if (chunk.cx, chunk.cz) != fix.chunk {
+                    continue;
+                }
+                for row in &mut chunk.lots {
+                    if row.id == fix.id {
+                        row.center = fix.before_center;
+                        row.size = fix.before_size;
+                    }
+                }
+            }
+        }
+        let after_lots = super::super::geography_cq::lots().clone();
+        let boxes = |lots: &crate::city_chunks::BuildingLotsDocument| {
+            let mut triangles = Vec::new();
+            for chunk in &lots.chunks {
+                for row in &chunk.lots {
+                    let base = row.support_level_m.unwrap_or(0.0);
+                    let top = base + row.height_m;
+                    let corners = super::super::geography_cq::footprint_corners(row);
+                    let shade = 0.52 + ((row.id % 5) as f32) * 0.025;
+                    let tint = [shade, shade * 0.96, shade * 0.90];
+                    let p: Vec<Vec3> = corners
+                        .iter()
+                        .map(|corner| Vec3::new(corner.x, base, corner.y))
+                        .collect();
+                    let q: Vec<Vec3> = corners
+                        .iter()
+                        .map(|corner| Vec3::new(corner.x, top, corner.y))
+                        .collect();
+                    for i in 0..4 {
+                        let j = (i + 1) % 4;
+                        triangles.push((p[i], p[j], q[j], tint));
+                        triangles.push((p[i], q[j], q[i], tint));
+                    }
+                    triangles.push((q[0], q[1], q[2], tint));
+                    triangles.push((q[0], q[2], q[3], tint));
+                }
+            }
+            triangles
+        };
+        let before_boxes = boxes(&before_lots);
+        let after_boxes = boxes(&after_lots);
+        let road = |network: &RoadNetwork| {
+            let mut triangles = Vec::new();
+            triangles.extend(mesh_triangles(&network.asphalt, [0.11, 0.11, 0.12]));
+            triangles.extend(mesh_triangles(&network.caps, [0.13, 0.13, 0.14]));
+            triangles.extend(mesh_triangles(&network.pavement, [0.55, 0.54, 0.50]));
+            triangles.extend(mesh_triangles(&network.curb, [0.48, 0.47, 0.44]));
+            triangles.extend(mesh_triangles(&network.structure, [0.30, 0.29, 0.28]));
+            triangles
+        };
+        let before_road = road(&before_network);
+        let after_road = road(&after_network);
+
+        // (label, eye, target): the ring-road deck over the square, then the
+        // 中华路 megablock that carried four carriageways through its footprint.
+        let poses = [
+            (
+                "floating-ringroad",
+                Vec3::new(396.0, 83.4, 738.0),
+                Vec3::new(441.0, 99.0, 780.0),
+            ),
+            (
+                "road-through-building",
+                Vec3::new(282.0, 196.0, 556.0),
+                Vec3::new(300.0, 55.0, 486.0),
+            ),
+        ];
+        for (label, eye, target) in poses {
+            let camera = Camera {
+                eye,
+                target,
+                width: 1280,
+                height: 720,
+            };
+            let mut frame = terrain.clone();
+            frame.extend(before_boxes.iter().copied());
+            frame.extend(before_road.iter().copied());
+            near(&mut frame, eye, 900.0);
+            rasterize(
+                &frame,
+                &camera,
+                &out.join(format!("v0213-{label}-before.png")),
+            );
+            let mut frame = terrain.clone();
+            frame.extend(after_boxes.iter().copied());
+            frame.extend(after_road.iter().copied());
+            near(&mut frame, eye, 900.0);
+            rasterize(
+                &frame,
+                &camera,
+                &out.join(format!("v0213-{label}-after.png")),
+            );
+            println!(
+                "[v0213] {label} eye=({:.1},{:.1},{:.1}) look=({:.1},{:.1},{:.1})",
+                eye.x, eye.y, eye.z, target.x, target.y, target.z
+            );
+        }
+        println!("[v0213] before stats {:?}", before_network.stats);
+        println!("[v0213] after stats {:?}", after_network.stats);
     }
 
     #[test]

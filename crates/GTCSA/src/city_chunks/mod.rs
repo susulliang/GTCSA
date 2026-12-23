@@ -386,6 +386,258 @@ fn reconcile_cq_plaza_datum(document: &mut cq_street_contract::StreetDocument) -
     report
 }
 
+/// The CBD area of interest: the square plus the band the plaza datum owns.
+///
+/// Every v0.2.13 deck rule is stated on this rectangle, so the fix is scoped to
+/// the district the owner reported instead of toggling the whole map.
+pub fn cbd_aoi_m() -> (f32, f32, f32, f32) {
+    let (x0, x1, z0, z1) = geography_cq::plaza_rect_m();
+    let reach = geography_cq::PLAZA_RECONCILE_R_M;
+    (x0 - reach, x1 + reach, z0 - reach, z1 + reach)
+}
+
+/// What the v0.2.13 CBD ground pass changed.
+#[derive(Clone, Debug, Default)]
+pub struct CbdGroundingReport {
+    /// AOI rectangle `(x0, x1, z0, z1)` (m).
+    pub aoi: (f32, f32, f32, f32),
+    /// Ground-level sections re-graded onto a road they were floating over.
+    pub grounded_sections: usize,
+    /// Stations that moved.
+    pub grounded_points: usize,
+    /// Largest single-station drop (m).
+    pub max_drop_m: f32,
+    /// Section that carried the largest drop.
+    pub max_section: Option<String>,
+    /// Each grounded section with its drop (m) and moved station count.
+    pub grounded: Vec<(String, f32, usize)>,
+    /// Below-grade sections removed from the visible street network.
+    pub underground_sections: usize,
+    /// Below-grade sections whose ids were suppressed.
+    pub underground_ids: Vec<String>,
+}
+
+static CBD_GROUNDING: OnceLock<CbdGroundingReport> = OnceLock::new();
+
+/// The v0.2.13 CBD ground report, once the document is loaded.
+pub fn cbd_grounding_report() -> Option<&'static CbdGroundingReport> {
+    CBD_GROUNDING.get()
+}
+
+/// Grounds the floating carriageways of the CBD and hides its underground ways.
+///
+/// The owner's verdict on the shipped map: around Jiefangbei there are no
+/// elevated streets. Two defects produced the overpass look:
+///
+/// * a ground-level section whose station sits metres above the carriageway it
+///   runs onto (a dangling end or a junction that kept its OSM elevation), and
+/// * the below-grade ways (解放碑地下环道, 石灰市/临江门/洪崖洞地下道), which were
+///   meshed at their OSM elevation and floated up to 19 m in open air.
+///
+/// Ground-level stations that stand more than [`CBD_GROUND_TOLERANCE_M`] above
+/// the road corridor under them are dropped onto that corridor's deck (the
+/// surveyed road wins over the stale node elevation). Underground ways lose
+/// their access inside the AOI: they keep their document identity, but no
+/// surface, support, lane paint or junction cap is built for them. Everything
+/// outside the AOI, and every positive-layer bridge deck, is untouched.
+pub const CBD_GROUND_TOLERANCE_M: f32 = 0.50;
+
+fn ground_cbd_streets(document: &mut cq_street_contract::StreetDocument) -> CbdGroundingReport {
+    use cq_street_contract::Access;
+    let aoi = cbd_aoi_m();
+    let mut report = CbdGroundingReport {
+        aoi,
+        ..CbdGroundingReport::default()
+    };
+    let in_aoi = |x: f32, z: f32| x >= aoi.0 && x <= aoi.1 && z >= aoi.2 && z <= aoi.3;
+    let tuning = cq_roads::RoadTuning::default();
+    // Snapshot the ground corridors before any station moves, so the pass is
+    // deterministic and does not chase its own corrections.
+    struct Corridor {
+        a: [f32; 2],
+        b: [f32; 2],
+        ya: f32,
+        yb: f32,
+        half: f32,
+        section: usize,
+    }
+    let mut corridors: Vec<Corridor> = Vec::new();
+    for (index, section) in document.sections.iter().enumerate() {
+        if section.layer != 0 || section.xyz_m.len() < 2 {
+            continue;
+        }
+        if !section
+            .access
+            .iter()
+            .any(|access| matches!(access, Access::Walk | Access::Drive))
+        {
+            continue;
+        }
+        let half = cq_roads::corridor_half_m(section, &tuning);
+        for pair in section.xyz_m.windows(2) {
+            corridors.push(Corridor {
+                a: [pair[0][0], pair[0][2]],
+                b: [pair[1][0], pair[1][2]],
+                ya: pair[0][1],
+                yb: pair[1][1],
+                half,
+                section: index,
+            });
+        }
+    }
+    // Uniform bucket grid over the AOI, so the owner lookup stays linear.
+    const CELL_M: f32 = 24.0;
+    let cells_x = ((aoi.1 - aoi.0) / CELL_M).ceil() as i32 + 1;
+    let cells_z = ((aoi.3 - aoi.2) / CELL_M).ceil() as i32 + 1;
+    let cell_of = |x: f32, z: f32| {
+        (
+            ((x - aoi.0) / CELL_M).floor() as i32,
+            ((z - aoi.2) / CELL_M).floor() as i32,
+        )
+    };
+    let mut grid: Vec<Vec<u32>> = vec![Vec::new(); (cells_x * cells_z) as usize];
+    for (slot, corridor) in corridors.iter().enumerate() {
+        let (ax, az) = cell_of(corridor.a[0], corridor.a[1]);
+        let (bx, bz) = cell_of(corridor.b[0], corridor.b[1]);
+        for cz in az.min(bz).max(0)..=az.max(bz).min(cells_z - 1) {
+            for cx in ax.min(bx).max(0)..=ax.max(bx).min(cells_x - 1) {
+                grid[(cz * cells_x + cx) as usize].push(slot as u32);
+            }
+        }
+    }
+    let owner_at = |x: f32, z: f32, section: usize| -> Option<f32> {
+        let (cx, cz) = cell_of(x, z);
+        let mut best: Option<(f32, f32)> = None;
+        for dz in -1..=1 {
+            for dx in -1..=1 {
+                let (gx, gz) = (cx + dx, cz + dz);
+                if gx < 0 || gz < 0 || gx >= cells_x || gz >= cells_z {
+                    continue;
+                }
+                for slot in &grid[(gz * cells_x + gx) as usize] {
+                    let corridor = &corridors[*slot as usize];
+                    if corridor.section == section {
+                        continue;
+                    }
+                    let (dxs, dzs) = (corridor.b[0] - corridor.a[0], corridor.b[1] - corridor.a[1]);
+                    let length_sq = dxs * dxs + dzs * dzs;
+                    if length_sq < 1e-6 {
+                        continue;
+                    }
+                    let t = (((x - corridor.a[0]) * dxs + (z - corridor.a[1]) * dzs) / length_sq)
+                        .clamp(0.0, 1.0);
+                    let (px, pz) = (corridor.a[0] + dxs * t, corridor.a[1] + dzs * t);
+                    let distance = ((x - px).powi(2) + (z - pz).powi(2)).sqrt() - corridor.half;
+                    if distance > 1.0 {
+                        continue;
+                    }
+                    if best.is_none_or(|(current, _)| distance < current) {
+                        let y = corridor.ya + (corridor.yb - corridor.ya) * t;
+                        best = Some((distance, y));
+                    }
+                }
+            }
+        }
+        best.map(|(_, y)| y)
+    };
+    // Ground the floating stations of every AOI ground section.
+    for (index, section) in document.sections.iter_mut().enumerate() {
+        if section.layer != 0 || section.xyz_m.len() < 2 {
+            continue;
+        }
+        if !section
+            .access
+            .iter()
+            .any(|access| matches!(access, Access::Walk | Access::Drive))
+        {
+            continue;
+        }
+        // Stair flights climb over the street below them on purpose: the
+        // 八一路 flight and the five v0.2.12 grade stubs are authored features,
+        // not floating carriageways. Only stations on a walkable grade are
+        // candidates, so a re-grade cannot flatten a flight.
+        let points = section.xyz_m.len();
+        let mut stair_neighbour = vec![false; points];
+        for i in 0..points {
+            let neighbours = [i.checked_sub(1), (i + 1 < points).then_some(i + 1)];
+            for other in neighbours.into_iter().flatten() {
+                let a = section.xyz_m[i];
+                let b = section.xyz_m[other];
+                let run = ((b[0] - a[0]).powi(2) + (b[2] - a[2]).powi(2)).sqrt();
+                if run > 1e-3 && (b[1] - a[1]).abs() / run > 0.35 {
+                    stair_neighbour[i] = true;
+                }
+            }
+        }
+        let mut dropped = 0;
+        let mut worst = 0.0_f32;
+        for (point_index, point) in section.xyz_m.iter_mut().enumerate() {
+            // A station that belongs to a stair flight is part of a shipped
+            // v0.2.12 flight (八一路, the five grade stubs): leave it alone.
+            if stair_neighbour[point_index] {
+                continue;
+            }
+            if !in_aoi(point[0], point[2]) {
+                continue;
+            }
+            let Some(owner) = owner_at(point[0], point[2], index) else {
+                continue;
+            };
+            let drop = point[1] - owner;
+            if drop <= CBD_GROUND_TOLERANCE_M {
+                continue;
+            }
+            point[1] = owner;
+            dropped += 1;
+            worst = worst.max(drop);
+        }
+        if dropped == 0 {
+            continue;
+        }
+        report.grounded_sections += 1;
+        report.grounded_points += dropped;
+        report.grounded.push((section.id.clone(), worst, dropped));
+        if worst > report.max_drop_m {
+            report.max_drop_m = worst;
+            report.max_section = Some(section.id.clone());
+        }
+    }
+    // Below-grade ways inside the AOI are underground: no visible surface.
+    for section in &mut document.sections {
+        if section.layer >= 0 || section.xyz_m.len() < 2 {
+            continue;
+        }
+        let inside = section.xyz_m.iter().any(|point| in_aoi(point[0], point[2]));
+        if !inside {
+            continue;
+        }
+        if section.access.is_empty() {
+            continue;
+        }
+        section.access.clear();
+        section.forward_lanes = 0;
+        section.backward_lanes = 0;
+        report.underground_sections += 1;
+        report.underground_ids.push(section.id.clone());
+    }
+    println!(
+        "[cq-streets] v0213 CBD ground: aoi=({:.0},{:.0})-({:.0},{:.0}) grounded_sections={} points={} max_drop={:.2} m at {} underground_removed={}",
+        aoi.0,
+        aoi.2,
+        aoi.1,
+        aoi.3,
+        report.grounded_sections,
+        report.grounded_points,
+        report.max_drop_m,
+        report.max_section.as_deref().unwrap_or("-"),
+        report.underground_sections
+    );
+    for (id, drop, points) in &report.grounded {
+        println!("[cq-streets] v0213 grounded {id}: {points} station(s), max drop {drop:.2} m");
+    }
+    report
+}
+
 /// The compiled document carries no shop frontages yet (V leaves them to S).
 ///
 /// The gold route needs a real frontage to open, so the host authors a small,
@@ -484,6 +736,8 @@ pub fn cq_street_document() -> Option<&'static cq_street_contract::StreetDocumen
             rebase_cq_street_document(&mut document);
             let datum = reconcile_cq_plaza_datum(&mut document);
             let _ = PLAZA_DATUM.set(datum);
+            let grounding = ground_cbd_streets(&mut document);
+            let _ = CBD_GROUNDING.set(grounding);
             let steep = classify_street_grades(&mut document);
             let _ = STEEP_STREETS.set(steep);
             append_authored_cq_frontages(&mut document);
@@ -568,6 +822,14 @@ pub struct LotRow {
     /// Chongqing skyline (HK rows leave it absent).
     #[serde(default)]
     pub height_source: Option<String>,
+    /// Stable massing seed frozen before a v0.2.13 layout correction.
+    ///
+    /// The facade family, tier count and estimated height of a parcel are keyed
+    /// on [`geography_cq::lot_hash`], which mixes the centre. A parcel the street
+    /// reconciliation had to move or resize keeps the hash it had in the
+    /// committed document, so the correction cannot silently re-cast its facade.
+    #[serde(default)]
+    pub layout_seed: Option<u32>,
 }
 
 impl LotRow {
