@@ -2084,6 +2084,10 @@ pub struct HudExtras<'a> {
     /// `[assets] FALLBACK`: the player body is the fallback mannequin because
     /// the selected rig failed to load. Never an invisible player, but visible.
     pub assets_fallback: bool,
+    /// v0.2.14: the gunship drone owns the frame. The normal crosshair, hitmarker
+    /// and weapon panel are suppressed; `gunship::draw_hud` draws their gunship
+    /// replacements after this pass.
+    pub gunship: bool,
 }
 
 /// Open-city HUD inputs: rule state plus the journal selection and the
@@ -2338,7 +2342,7 @@ pub fn build_hud(
     }
 
     // 1. Dynamic CS Crosshair (or AWP Scope overlay)
-    if vis.crosshair {
+    if vis.crosshair && !extras.gunship {
         if player.scoped {
             ui.hud.push_rect(
                 0.0,
@@ -2381,7 +2385,7 @@ pub fn build_hud(
     }
 
     // 2. Hitmarker Feedback (White body, Crimson/Gold double-tick headshot, Kill flash)
-    if vis.hitmarker {
+    if vis.hitmarker && !extras.gunship {
         if let Some(hm) = player.hitmarker {
             let alpha = (hm.timer / 0.24).clamp(0.0, 1.0);
             let col = if hm.killed || hm.headshot {
@@ -3681,7 +3685,7 @@ pub fn build_hud(
     }
 
     // 8. Bottom-Right Weapon, ammo, fire mode and reload stages
-    if vis.weapon {
+    if vis.weapon && !extras.gunship {
         let weapon = panel_rect(layout, hud_mode, HudPanel::Weapon);
         ui.fill(weapon, [0.04, 0.06, 0.09, 0.78]);
         if let Some(weap) = player.active_weapon() {

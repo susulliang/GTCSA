@@ -9,6 +9,7 @@ mod cs2_map_import;
 mod editor;
 mod explosives;
 mod gta_persist;
+mod gunship;
 mod hud_view;
 mod icon_assets;
 mod inventory;
@@ -59,13 +60,14 @@ use engine_render::{
     StreetEnvCard, UiLayout, ViewMode, WeatherMode,
 };
 
-use crate::ballistics::BallisticsSystem;
+use crate::ballistics::{BallisticsSystem, GunshipRound};
 use crate::bots::{Bot, BotProfile, SquadRole, Team};
 use crate::character_custom::{AppearanceMaterialCache, AttachmentLibrary, CharacterAppearance};
 use crate::character_rig::{CharacterAnimState, RiggedCharacter};
 use crate::city_chunks::HkCityMap;
 use crate::explosives::{ExplosivesSystem, GrenadeKind};
 use crate::gta_persist::FileGtaStash;
+use crate::gunship::{GunshipState, GunshipWeapon};
 use crate::inventory::Inventory;
 use crate::map_de_snow::{DeSnowMap, MapAssets};
 use crate::menu::{
@@ -239,6 +241,8 @@ struct GameApp {
     bots: Vec<Bot>,
     ballistics: BallisticsSystem,
     explosives: ExplosivesSystem,
+    /// v0.2.14 GTA gunship drone (U).
+    gunship: GunshipState,
     match_state: MatchState,
     mode_state: crate::modes::ModeState,
     prev_fire_down: bool,
@@ -411,6 +415,8 @@ struct GameApp {
     ambient_traffic: Option<AmbientTrafficPool>,
     /// Player-drivable and parked vehicles.
     vehicles: VehicleManager,
+    /// v0.2.14 police cars parked as gunship targets (square + gold route).
+    gunship_target_ids: Vec<u32>,
     /// Single drivable-vehicle registry (parked anchors, police hulls).
     vehicle_registry: crate::vehicles::VehicleRegistry,
     /// `[assets] FALLBACK`: the player body is the fallback mannequin.
@@ -1251,6 +1257,7 @@ impl GameApp {
             bots,
             ballistics: BallisticsSystem::new(),
             explosives: ExplosivesSystem::new(),
+            gunship: GunshipState::new(),
             match_state: MatchState::new(),
             mode_state,
             prev_fire_down: false,
@@ -1358,6 +1365,7 @@ impl GameApp {
             lane_network: None,
             ambient_traffic: None,
             vehicles: VehicleManager::new(),
+            gunship_target_ids: Vec::new(),
             vehicle_registry: crate::vehicles::VehicleRegistry::new(),
             assets_fallback: false,
             vehicle_sets: HashMap::new(),
@@ -1755,6 +1763,7 @@ impl GameApp {
             self.match_state.status_banner =
                 String::from("GTA: CQ FREE ROAM - RONAN CIVILIAN - RADIO [P] [F9/F10]");
             self.spawn_cq_ronan_civilian();
+            self.spawn_gunship_police_targets();
             println!(
                 "[gta] CQ sandbox active; HK-only contacts, robbery props and faction patrols skipped"
             );
@@ -1769,6 +1778,68 @@ impl GameApp {
         self.sync_gta_response();
         self.apply_gta_demo_setup();
         self.stage_character_demo();
+    }
+
+    /// v0.2.14: a handful of stationary police cars around 解放碑 square and
+    /// along the Zourong gold-route leg, using the existing patrol-car GLB and
+    /// the normal vehicle hull path so they dent, catch fire and explode like
+    /// every other car.
+    fn spawn_gunship_police_targets(&mut self) {
+        use crate::city_chunks::geography_cq as cq;
+        if !cq::active() {
+            return;
+        }
+        for id in self.gunship_target_ids.drain(..) {
+            self.vehicles.despawn(&mut self.physics, id);
+        }
+        // (x, z, yaw). Four ring the 106 x 102 m square outside the 22 m
+        // monument clear zone; two sit on the Zourong section the gold route
+        // starts on. Ground height is ray-cast from above the CQ ridge so the
+        // 80-100 m datum and the sloped Zourong leg both land on the deck.
+        const SLOTS: [(f32, f32, f32); 6] = [
+            (cq::MONUMENT_X + 34.0, cq::MONUMENT_Z + 4.0, 1.45),
+            (cq::MONUMENT_X - 30.0, cq::MONUMENT_Z - 12.0, -1.55),
+            (cq::MONUMENT_X + 2.0, cq::MONUMENT_Z - 36.0, 0.05),
+            (cq::MONUMENT_X - 8.0, cq::MONUMENT_Z + 33.0, 3.10),
+            (430.0, 737.5, -2.10),
+            (405.0, 722.5, -2.10),
+        ];
+        let mut spawned = 0usize;
+        for (x, z, yaw) in SLOTS {
+            let Some(rig) = self.vehicles.rig_for(VehicleKind::PatrolCar) else {
+                println!("[gunship] WARN patrol car rig unavailable; no targets spawned");
+                break;
+            };
+            // CQ sits 80-100 m above the river datum, so the HK fleet probe
+            // (a 12 m ray) would miss and report 0. Cast from above the ridge.
+            let ground = engine_physics::cast_ray_world(
+                &self.physics,
+                Vec3::new(x, 480.0, z),
+                Vec3::NEG_Y,
+                600.0,
+            )
+            .map(|hit| hit.pos.y)
+            .unwrap_or_else(|| {
+                crate::city_chunks::geography_cq::chunk_ground_y(x, z).unwrap_or(0.0)
+            });
+            let id = self.vehicles.spawn(
+                &mut self.physics,
+                VehicleKind::PatrolCar,
+                rig,
+                Vec3::new(x, ground, z),
+                yaw,
+                Occupant::Empty,
+            );
+            if let Some(actor) = self.vehicles.actor_mut(id) {
+                actor.siren_on = false;
+                actor.lights_on = false;
+            }
+            self.gunship_target_ids.push(id);
+            spawned += 1;
+        }
+        println!(
+            "[gunship] police targets spawned={spawned} square=4 gold_route=2 ground_probe=ray_down"
+        );
     }
 
     fn spawn_cq_ronan_civilian(&mut self) {
@@ -3419,6 +3490,10 @@ impl GameApp {
         if self.mode_state.mode() != GameMode::Gta {
             return false;
         }
+        // The drone never drives: handing control to a car puts it down first.
+        if self.gunship.engaged() {
+            self.gunship.disengage();
+        }
         if self.vehicles.driven.is_some() {
             let driven = self.vehicles.driven;
             if let Some(exit) = self
@@ -4819,6 +4894,118 @@ impl GameApp {
         }
     }
 
+    /// v0.2.14: U toggles the GTA gunship drone. Entering while driving is
+    /// refused (the chase camera owns the frame); everything else just flips
+    /// the camera owner and leaves the body standing.
+    fn toggle_gunship(&mut self) {
+        if self.vehicles.driven.is_some() && !self.gunship.active() {
+            self.match_state.status_banner = String::from("GUNSHIP UNAVAILABLE WHILE DRIVING");
+            return;
+        }
+        let pos = self.player.controller.pos;
+        let yaw = self.player.yaw;
+        self.gunship.toggle(pos, yaw);
+        if self.gunship.active() {
+            self.match_state.status_banner =
+                String::from("GUNSHIP DRONE - [A] 7.62  [S] 20MM  [D] 40MM  [H] 105MM  [U] EXIT");
+            self.audio.play_2d(SoundId::SmokeHiss, -12.0);
+        } else {
+            self.match_state.status_banner = String::from("GUNSHIP DRONE RECALLED - NORMAL CAMERA");
+        }
+    }
+
+    /// Selects with a key press and fires the selected gun while held. The
+    /// rounds use the same ballistics step as every other projectile, so the
+    /// live demolition, vehicle and bot damage paths all see them.
+    fn step_gunship_weapons(
+        gunship: &mut GunshipState,
+        input: &InputState,
+        ballistics: &mut BallisticsSystem,
+        audio: &mut AudioSystem,
+        bots: &mut [Bot],
+        player: &mut LocalPlayer,
+        police_shot: &mut bool,
+        gta_mode: bool,
+    ) {
+        if !gunship.engaged() || !gta_mode {
+            return;
+        }
+        const KEYS: [(KeyCode, GunshipWeapon); 4] = [
+            (KeyCode::KeyA, GunshipWeapon::Rifle762),
+            (KeyCode::KeyS, GunshipWeapon::Cannon20),
+            (KeyCode::KeyD, GunshipWeapon::Bofors40),
+            (KeyCode::KeyH, GunshipWeapon::Howitzer105),
+        ];
+        for (key, weapon) in KEYS {
+            if input.was_key_pressed(key) || input.is_key_down(key) {
+                gunship.select(weapon);
+            }
+        }
+        let selected = gunship.selected();
+        let held = KEYS.iter().any(|(key, weapon)| {
+            *weapon == selected && (input.was_key_pressed(*key) || input.is_key_down(*key))
+        });
+        if !held || !gunship.can_fire() {
+            return;
+        }
+        let Some(aim) = gunship.begin_fire() else {
+            return;
+        };
+        let camera = gunship.camera();
+        let dir = (aim - camera).normalize_or_zero();
+        if dir.length_squared() < 0.1 {
+            return;
+        }
+        let origin = camera + dir * 1.2;
+        let tracer = camera + dir * 2.4;
+        if selected == GunshipWeapon::Rifle762 {
+            ballistics.spawn_bullet_mods_from_muzzle(
+                origin,
+                tracer,
+                dir,
+                WeaponKind::Ak47,
+                WeaponMods::default(),
+                true,
+            );
+            audio.play_3d(SoundId::RifleShot, camera, -5.0);
+        } else {
+            let (blast_radius, blast_damage) = selected.blast().unwrap_or((0.0, 0.0));
+            ballistics.spawn_gunship_round(
+                origin,
+                tracer,
+                dir,
+                GunshipRound {
+                    damage: blast_damage.max(selected.struct_damage()),
+                    struct_damage: selected.struct_damage(),
+                    carve_radius: selected.carve_radius(),
+                    pen_energy: selected.pen_energy(),
+                    muzzle_speed: selected.muzzle_speed(),
+                    blast_radius,
+                    blast_damage,
+                    blast_struct_damage: selected.blast_struct_damage(),
+                    smoke_secs: selected.smoke_secs(),
+                    tracer_scale: selected.tracer_scale(),
+                    weapon_name: selected.label(),
+                },
+                true,
+            );
+            audio.play_3d(
+                if selected == GunshipWeapon::Cannon20 {
+                    SoundId::SniperShot
+                } else {
+                    SoundId::Explosion
+                },
+                camera,
+                -3.0,
+            );
+        }
+        for bot in bots {
+            bot.hear_noise(camera, 90.0);
+        }
+        player.screen_shake = (player.screen_shake + 0.18).min(0.6);
+        *police_shot = true;
+    }
+
     /// Resolves the `[E]` prompt: nearby robbery/bribe prop > fixer > active
     /// objective > street event.
     fn update_gta_prompt(&mut self) {
@@ -5887,6 +6074,12 @@ impl GameApp {
                 self.audio.radio_next();
                 return;
             }
+            // v0.2.14: U lifts the gunship drone over the street ahead. The
+            // body stays standing; movement input is suspended while it flies.
+            if self.input.was_key_pressed(KeyCode::KeyU) && self.input.cursor_locked {
+                self.toggle_gunship();
+                return;
+            }
             // Fixer journal overlay [J] / Esc-close, plus the journal's own
             // accept and abandon keys. Kept ahead of the combat hotkeys so the
             // modal never leaks input into the world.
@@ -6530,7 +6723,9 @@ impl GameApp {
         self.sim_anim_time += sim_dt;
         self.physics.inner.integration_parameters.dt = sim_dt.max(1e-4);
 
-        // Apply mouse look (stays crisp during bullet time)
+        // Apply mouse look (stays crisp during bullet time). While the v0.2.14
+        // gunship drone owns the frame, the same delta flies the drone and the
+        // standing body keeps the yaw it had when U was pressed.
         let sens = if self.player.scoped {
             0.0011
         } else if bullet_time_now {
@@ -6538,10 +6733,36 @@ impl GameApp {
         } else {
             0.0024
         };
-        self.player.yaw -= self.input.mouse_delta.0 * sens;
-        self.player.pitch =
-            (self.player.pitch - self.input.mouse_delta.1 * sens).clamp(-1.45, 1.45);
+        let gta_mode_now = self.mode_state.mode() == GameMode::Gta;
+        if crate::gunship::owns_input(self.gunship.engaged(), gta_mode_now) {
+            self.gunship.apply_look(
+                self.input.mouse_delta.0,
+                self.input.mouse_delta.1,
+                crate::gunship::DRONE_LOOK_SENSITIVITY,
+            );
+        } else {
+            self.player.yaw -= self.input.mouse_delta.0 * sens;
+            self.player.pitch =
+                (self.player.pitch - self.input.mouse_delta.1 * sens).clamp(-1.45, 1.45);
+        }
         self.input.mouse_delta = (0.0, 0.0);
+        self.gunship.step(
+            sim_dt,
+            &self.physics,
+            self.player.controller.pos,
+            self.player.hp,
+            gta_mode_now,
+        );
+        Self::step_gunship_weapons(
+            &mut self.gunship,
+            &self.input,
+            &mut self.ballistics,
+            &mut self.audio,
+            &mut self.bots,
+            &mut self.player,
+            &mut self.police_contact_shot,
+            gta_mode_now,
+        );
 
         // Recoil recovery & feedback decay
         self.player.recoil_pitch = (self.player.recoil_pitch - sim_dt * 0.25).max(0.0);
@@ -6564,6 +6785,7 @@ impl GameApp {
         // Movement wish direction & GTA locomotion inputs
         let aiming_now = ((self.input.cursor_locked || self.window_focused)
             && !self.match_state.buy_menu_open
+            && !self.gunship.engaged()
             && self.player.hp > 0.0
             && self.input.is_mouse_down(MouseButton::Right))
             || bullet_time_now;
@@ -6588,7 +6810,13 @@ impl GameApp {
         let right_flat = Vec3::new(self.player.yaw.cos(), 0.0, -self.player.yaw.sin());
         let mut wish = Vec3::ZERO;
         let driving_tick = self.vehicles.driven.is_some();
-        if !driving_tick && self.input.cursor_locked && self.player.hp > 0.0 {
+        // The drone owns the four weapon keys, so WASD locomotion is suspended
+        // while it is up; the body keeps standing exactly where it was.
+        if !driving_tick
+            && !self.gunship.engaged()
+            && self.input.cursor_locked
+            && self.player.hp > 0.0
+        {
             if self.input.is_key_down(KeyCode::KeyW) {
                 wish += fwd_flat;
             }
@@ -6724,6 +6952,7 @@ impl GameApp {
         self.queued_fire_click = false;
         let can_shoot = (self.input.cursor_locked || self.window_focused || self.test_tracer)
             && !self.match_state.buy_menu_open
+            && !self.gunship.engaged()
             && self.player.hp > 0.0;
         let fire_down = can_shoot && self.input.is_mouse_down(MouseButton::Left);
         let fire_just_pressed = (fire_down && !self.prev_fire_down) || (can_shoot && click_now);
@@ -7198,6 +7427,7 @@ impl GameApp {
             &mut self.remotes,
             self.net.as_ref(),
             &mut self.match_state.killfeed,
+            &occluders,
             sim_dt,
             Some(&mut self.vehicles),
         );
@@ -7509,7 +7739,7 @@ impl GameApp {
             0.08,
             1200.0,
         );
-        let (cam_pos, cam_view) = if let Some((cpos, cyaw, cpitch)) = self.cam_override {
+        let (mut cam_pos, mut cam_view) = if let Some((cpos, cyaw, cpitch)) = self.cam_override {
             let fwd = Vec3::new(
                 -cyaw.sin() * cpitch.cos(),
                 cpitch.sin(),
@@ -7531,6 +7761,20 @@ impl GameApp {
             let (p, v, _) = self.player.third_person_camera(&self.physics);
             (p, v)
         };
+
+        // v0.2.14 gunship blend: lerp position and look direction from the
+        // normal camera to the drone, so U entry and exit are one smooth move.
+        if self.gunship.engaged() {
+            let t = self.gunship.blend_smooth();
+            let normal_inv = cam_view.inverse();
+            let normal_fwd = normal_inv.transform_vector3(Vec3::NEG_Z).normalize();
+            let drone_fwd = self.gunship.forward();
+            let fwd = normal_fwd.lerp(drone_fwd, t).normalize_or_zero();
+            cam_pos = cam_pos.lerp(self.gunship.camera(), t);
+            if fwd.length_squared() > 0.5 {
+                cam_view = glam::camera::rh::view::look_at_mat4(cam_pos, cam_pos + fwd, Vec3::Y);
+            }
+        }
 
         let anim_dt = frame_dt.clamp(0.0005, 0.05);
         // Crowd animation LOD (v0.2.3): 0-32 m skins every frame, 32-75 m every
@@ -7592,8 +7836,20 @@ impl GameApp {
         // expanded map keeps `visible_draws <= 650` from street level.
         let vehicle_light_budget = 8usize;
         let mut vehicle_lights: Vec<LocalLightGpu> = Vec::new();
+        // The patrol car is uploaded through the police-asset path, not the
+        // civilian `vehicle_sets` map; fall back to that set so the v0.2.14
+        // gunship targets (and any spawned police hull) draw.
+        let police_patrol_set = self.police_vehicle_assets[0].as_ref();
         for actor in &self.vehicles.actors {
-            let Some(set) = self.vehicle_sets.get(&actor.kind) else {
+            let set =
+                self.vehicle_sets
+                    .get(&actor.kind)
+                    .or(if actor.kind == VehicleKind::PatrolCar {
+                        police_patrol_set
+                    } else {
+                        None
+                    });
+            let Some(set) = set else {
                 continue;
             };
             let Some(kin) = actor.body_kinematics(&self.physics) else {
@@ -8345,8 +8601,12 @@ impl GameApp {
                     vehicle: vehicle_hud,
                     appearance: Some(&self.player_appearance),
                     assets_fallback: self.assets_fallback,
+                    gunship: self.gunship.engaged(),
                 },
             );
+            // v0.2.14 gunship overlay: weapon rack, cooldown, reticle, settle
+            // bar and the world-projected impact marker.
+            crate::gunship::draw_hud(&mut renderer.hud, &layout, &self.gunship, proj * cam_view);
 
             // v0.2.13 W7: debug building-number layer. It rides the same HUD
             // batch and text path as the markers above; the list is built on

@@ -2,7 +2,56 @@
 
 All notable changes to GTCSA. Dates are the integration dates recorded in the repository.
 
-## v0.2.13 — Chongqing boots first, floating decks are gone and 解放碑 has a facade library
+## v0.2.14 — GTA mode gets a gunship drone over 解放碑
+
+The crate versions are **0.2.14**; the release tag is `v0.2.14`. One workstream:
+a playable gunship/drone mode in GTA free roam.
+
+### Drone view (`U`)
+
+- **`U` lifts a drone** 72 m above the street, under a point 45 m ahead of the
+  standing body, and frames the block down-and-forward (`-60 deg` entry pitch).
+  Entry and exit blend position and look direction over 0.55 s / 0.40 s, and the
+  player body is left standing where it was: WASD locomotion is suspended while
+  the drone owns mouse look, and the normal crosshair/weapon HUD is replaced by
+  the gunship overlay. Exiting (`U` again, entering a car, death or leaving GTA
+  mode) returns the normal camera.
+- **Ground aim with a settle gate.** The reticle ray-casts the street; a reticle
+  and a world-projected impact marker show the landing point. Moving the aim or
+  changing calibre re-arms a settle timer (7.62 instant, 20 mm 0.20 s, 40 mm
+  0.35 s, 105 mm 0.50 s) and the reticle is amber until it expires.
+
+### Weapons and cooldown ladder
+
+- **`A` 7.62 mm, `S` 20 mm M61, `D` 40 mm Bofors, `H` 105 mm**, all unlimited.
+  WASD movement is suspended in drone view, so the four keys have no live
+  gameplay conflict and none needed remapping. Per-weapon cooldowns grow with
+  calibre: 0.085 s, 0.22 s, 1.0 s and 4.5 s; the HUD rack draws each calibre's
+  cooldown and highlights the selected one.
+
+### Live damage and effects
+
+- **No second damage path.** 7.62 spawns the existing AK-47 round through
+  `BallisticsSystem`; 20 mm and up spawn a gunship round that stops on the first
+  surface and calls `DestructionSystem::damage_mesh_batch`, `apply_explosion`
+  and the vehicle/bot blast paths. Against the registered CBD profiles the
+  ladder is: 7.62 chips/carves without opening stone; 20 mm opens shop steel,
+  stone cladding and plaza/podium stone; 40 mm opens the denser fin-tower
+  cladding; 105 mm breaches the walled-city stone (`for_city_wall`, 210).
+- **Blast FX.** 20 mm and up deploy the existing froxel smoke plume (growing and
+  fading, one shared plume so rapid impacts stay affordable), add a layered
+  additive fireball (3 billboards per impact, capped at 12 puffs/8 lights), and
+  reuse the debris/shards and spark paths. 7.62 keeps only the small spark/dust
+  puff from the rifle impact path.
+
+### Props
+
+- **Six stationary police cars** from the existing `police_car` GLB: four ring
+  the 106 x 102 m 解放碑 square outside the monument clear zone, two sit on the
+  Zourong gold-route leg. They are ordinary vehicle hulls, so they dent, catch
+  fire and explode through `VehicleManager` like the rest of the fleet.
+
+
 
 All four v0.2.13 workstreams in one release. The crate versions are **0.2.13**;
 the release tag is `v0.2.13`.

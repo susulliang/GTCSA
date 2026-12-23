@@ -5,7 +5,7 @@ use crate::player::{HitmarkerState, LocalPlayer, local_hit_part};
 use crate::remote_players::{REMOTE_COLLIDER_ID_OFFSET, RemotePlayer};
 use crate::weapons::{WeaponKind, WeaponMods};
 use engine_audio::{AudioSystem, SoundId};
-use engine_core::MaterialKind;
+use engine_core::{Aabb, MaterialKind};
 use engine_physics::world::ColliderKind;
 use engine_physics::{DestructionSystem, HybridPhysicsWorld, cast_ray};
 use engine_render::gi::DynamicGiSystem;
@@ -105,6 +105,44 @@ pub struct ActiveBullet {
     pub weapon_name: &'static str,
     pub ttl: f32,
     pub whizzed: bool,
+    /// 0 for small arms. Positive values detonate on the first surface instead
+    /// of penetrating, which is how the v0.2.14 gunship rounds use the same
+    /// demolition path as every other projectile.
+    pub blast_radius: f32,
+    pub blast_damage: f32,
+    /// Structural portion of the radial blast, separate from actor/vehicle
+    /// damage so the calibre ladder can be tuned against wall thresholds.
+    pub blast_struct_damage: f32,
+    /// Volumetric plume lifetime deployed at the impact.
+    pub smoke_secs: f32,
+    /// Tracer thickness multiplier (1.0 = rifle tracer).
+    pub tracer_scale: f32,
+}
+
+/// One growing/fading additive fireball layer set. Three billboards per puff
+/// keep several simultaneous impacts cheap.
+pub struct FirePuff {
+    pub pos: Vec3,
+    pub ttl: f32,
+    pub total: f32,
+    pub size: f32,
+}
+
+/// A single gunship projectile spec, kept independent of the weapon enum so the
+/// ballistics path can be tested without HUD or player state.
+#[derive(Clone, Copy, Debug)]
+pub struct GunshipRound {
+    pub damage: f32,
+    pub struct_damage: f32,
+    pub carve_radius: f32,
+    pub pen_energy: f32,
+    pub muzzle_speed: f32,
+    pub blast_radius: f32,
+    pub blast_damage: f32,
+    pub blast_struct_damage: f32,
+    pub smoke_secs: f32,
+    pub tracer_scale: f32,
+    pub weapon_name: &'static str,
 }
 
 pub struct ImpactParticle {
@@ -131,8 +169,16 @@ pub struct BallisticsSystem {
     pub particles: Vec<ImpactParticle>,
     pub decals: Vec<BulletHoleDecal>,
     pub muzzle_lights: Vec<(Vec3, f32)>, // (pos, ttl)
+    /// v0.2.14 gunship blast visuals: growing fireballs and their local lights.
+    pub fire_puffs: Vec<FirePuff>,
+    pub blast_lights: Vec<(Vec3, f32, f32)>, // (pos, ttl, radius)
     decal_seq: u32,
 }
+
+/// Several simultaneous gunship impacts stay affordable: 12 fireballs is 36
+/// additive quads and 8 local lights.
+const MAX_FIRE_PUFFS: usize = 12;
+const MAX_BLAST_LIGHTS: usize = 8;
 
 impl BallisticsSystem {
     pub fn new() -> Self {
@@ -141,6 +187,8 @@ impl BallisticsSystem {
             particles: Vec::new(),
             decals: Vec::new(),
             muzzle_lights: Vec::new(),
+            fire_puffs: Vec::new(),
+            blast_lights: Vec::new(),
             decal_seq: 0,
         }
     }
@@ -298,9 +346,51 @@ impl BallisticsSystem {
             weapon_name: spec.name,
             ttl: 2.2,
             whizzed: false,
+            blast_radius: 0.0,
+            blast_damage: 0.0,
+            blast_struct_damage: 0.0,
+            smoke_secs: 0.0,
+            tracer_scale: 1.0,
         });
         // Muzzle flash sits on the barrel end, not at the eye/camera origin.
         self.muzzle_lights.push((tracer_start + dir * 0.15, 0.06));
+    }
+
+    /// Spawns one gunship round. Small rounds behave like rifle bullets; 20 mm
+    /// and up stop on the first surface and detonate through `destruction` and
+    /// `vehicles` in [`Self::step`], so the blast is not a second damage path.
+    pub fn spawn_gunship_round(
+        &mut self,
+        origin: Vec3,
+        tracer_origin: Vec3,
+        dir: Vec3,
+        round: GunshipRound,
+        shooter_is_player: bool,
+    ) {
+        if round.muzzle_speed <= 0.0 {
+            return;
+        }
+        self.bullets.push(ActiveBullet {
+            pos: origin,
+            prev_pos: origin,
+            trail: vec![tracer_origin],
+            vel: dir.normalize_or_zero() * round.muzzle_speed,
+            damage: round.damage,
+            struct_damage: round.struct_damage,
+            carve_radius: round.carve_radius,
+            armor_pen: 1.0,
+            pen_energy: round.pen_energy,
+            shooter_is_player,
+            weapon_name: round.weapon_name,
+            ttl: 3.0,
+            whizzed: false,
+            blast_radius: round.blast_radius,
+            blast_damage: round.blast_damage,
+            blast_struct_damage: round.blast_struct_damage,
+            smoke_secs: round.smoke_secs,
+            tracer_scale: round.tracer_scale,
+        });
+        self.muzzle_lights.push((tracer_origin + dir * 0.25, 0.12));
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -316,6 +406,7 @@ impl BallisticsSystem {
         remotes: &mut HashMap<u32, RemotePlayer>,
         net: Option<&NetClient>,
         killfeed: &mut Vec<(String, f32)>,
+        occluders: &[Aabb],
         dt: f32,
         vehicles: Option<&mut crate::vehicles::VehicleManager>,
     ) {
@@ -324,6 +415,14 @@ impl BallisticsSystem {
             ml.1 -= dt;
         }
         self.muzzle_lights.retain(|m| m.1 > 0.0);
+        for puff in &mut self.fire_puffs {
+            puff.ttl -= dt;
+        }
+        self.fire_puffs.retain(|puff| puff.ttl > 0.0);
+        for light in &mut self.blast_lights {
+            light.1 -= dt;
+        }
+        self.blast_lights.retain(|light| light.1 > 0.0);
         let mut b_hole_queue: Vec<(Vec3, Vec3, MaterialKind, f32)> = Vec::new();
 
         let mut i = 0;
@@ -393,6 +492,106 @@ impl BallisticsSystem {
 
             // Swept physics raycast against static world, destructibles, and bot hitboxes
             if let Some(hit) = cast_ray(physics, b.prev_pos, dir, seg_len, true) {
+                // v0.2.14 gunship rounds: 20 mm and up stop on the first
+                // surface and detonate. The direct batch carve, the radial
+                // structural damage, the vehicle blast and the fireball all use
+                // the existing systems; only the trigger is new.
+                if b.blast_radius > 0.0 {
+                    let blast_radius = b.blast_radius;
+                    let blast_damage = b.blast_damage;
+                    let blast_struct_damage = b.blast_struct_damage;
+                    let smoke_secs = b.smoke_secs;
+                    let carve_radius = b.carve_radius;
+                    let struct_damage = b.struct_damage;
+                    let pen_energy = b.pen_energy;
+                    if hit.tag.kind == ColliderKind::DestructibleWorldBatch {
+                        destruction.damage_mesh_batch(
+                            physics,
+                            hit.tag.id,
+                            hit.pos,
+                            hit.normal,
+                            carve_radius,
+                            struct_damage,
+                            pen_energy,
+                            dir,
+                        );
+                    }
+                    destruction.apply_explosion(
+                        physics,
+                        hit.pos,
+                        blast_radius,
+                        blast_struct_damage,
+                    );
+                    gi.invalidate_sphere(hit.pos, blast_radius * 2.2);
+                    if let Some(vehicles) = vehicles.as_deref_mut() {
+                        vehicles.apply_blast(
+                            physics,
+                            hit.pos,
+                            blast_radius * 1.25,
+                            blast_damage * 1.2,
+                        );
+                    }
+                    if player.hp > 0.0 {
+                        let distance = player.controller.pos.distance(hit.pos);
+                        if distance < blast_radius * 1.2 {
+                            let falloff = (1.0 - distance / (blast_radius * 1.2)).clamp(0.0, 1.0);
+                            player.take_damage(blast_damage * 0.45 * falloff, hit.pos);
+                        }
+                    }
+                    for bot in bots.iter_mut() {
+                        if !bot.alive {
+                            continue;
+                        }
+                        let target = bot.pos + Vec3::Y;
+                        let distance = target.distance(hit.pos);
+                        if distance >= blast_radius * 1.35 {
+                            continue;
+                        }
+                        let falloff = (1.0 - distance / (blast_radius * 1.35)).clamp(0.0, 1.0);
+                        bot.provoke(player.controller.pos);
+                        bot.hp -= blast_damage * 0.9 * falloff;
+                        bot.flinch_timer = 0.3;
+                        if bot.hp <= 0.0 {
+                            bot.alive = false;
+                            bot.sync_colliders(physics);
+                            player.kills += 1;
+                            killfeed.push((format!("GUNSHIP {}", bot.name), 4.0));
+                        }
+                    }
+                    // One plume at a time keeps the froxel volume affordable:
+                    // nearby rapid impacts let the existing plume keep growing
+                    // instead of resetting it every 220 ms.
+                    if smoke_secs > 0.0
+                        && volumetrics
+                            .active_center
+                            .is_none_or(|center| center.distance(hit.pos) > 12.0)
+                    {
+                        volumetrics.deploy_smoke(hit.pos + Vec3::Y * 0.5, smoke_secs, occluders);
+                    }
+                    volumetrics.carve_segment(
+                        hit.pos - Vec3::Y * 0.5,
+                        hit.pos + Vec3::Y * 1.4,
+                        blast_radius * 0.45,
+                    );
+                    audio.play_3d(SoundId::Explosion, hit.pos, 2.0);
+                    self.spawn_sparks(hit.pos, Vec3::new(2.8, 1.35, 0.4), 36);
+                    if self.fire_puffs.len() >= MAX_FIRE_PUFFS {
+                        self.fire_puffs.remove(0);
+                    }
+                    self.fire_puffs.push(FirePuff {
+                        pos: hit.pos + hit.normal * 0.35,
+                        ttl: 0.9,
+                        total: 0.9,
+                        size: blast_radius * 0.85,
+                    });
+                    if self.blast_lights.len() >= MAX_BLAST_LIGHTS {
+                        self.blast_lights.remove(0);
+                    }
+                    self.blast_lights
+                        .push((hit.pos + Vec3::Y * 0.5, 0.65, blast_radius * 3.0));
+                    self.bullets.swap_remove(i);
+                    continue;
+                }
                 match hit.tag.kind {
                     ColliderKind::BotHead | ColliderKind::BotBody if b.shooter_is_player => {
                         let headshot = hit.tag.kind == ColliderKind::BotHead;
@@ -813,6 +1012,12 @@ impl BallisticsSystem {
                 color_int: [1.0, 0.72, 0.32, 6.0 * (ttl / 0.06)],
             });
         }
+        for (pos, ttl, radius) in &self.blast_lights {
+            out.push(LocalLightGpu {
+                pos_radius: [pos.x, pos.y, pos.z, *radius],
+                color_int: [1.0, 0.42, 0.12, 22.0 * (ttl / 0.65).clamp(0.0, 1.0)],
+            });
+        }
     }
 
     pub fn append_draws(&self, assets: &MapAssets, cam_pos: Vec3, out: &mut Vec<DrawCmd>) {
@@ -825,12 +1030,13 @@ impl BallisticsSystem {
             let rot = face_normal_quat(t_dir);
             let len = seg_len.max((b.vel.length() * 0.032).clamp(0.45, 2.4));
             let mid = b.pos - t_dir * (len * 0.5);
+            let thickness = 0.011 * b.tracer_scale;
             out.push(DrawCmd {
                 mesh_id: assets.box_mesh,
                 material_id: assets.mat_tracer,
                 model: Mat4::from_translation(mid)
                     * Mat4::from_quat(rot)
-                    * Mat4::from_scale(Vec3::new(0.011, 0.011, len)),
+                    * Mat4::from_scale(Vec3::new(thickness, thickness, len)),
                 tint: Vec3::new(4.8, 2.8, 0.85),
                 snow_weight: -2.0,
                 cast_shadow: false,
@@ -841,11 +1047,33 @@ impl BallisticsSystem {
                 material_id: assets.mat_spark_dot,
                 model: Mat4::from_translation(b.pos)
                     * Mat4::from_quat(face_normal_quat(to_cam))
-                    * Mat4::from_scale(Vec3::splat(0.085)),
+                    * Mat4::from_scale(Vec3::splat(0.085 * b.tracer_scale)),
                 tint: Vec3::new(6.0, 4.0, 1.4),
                 snow_weight: -2.0,
                 cast_shadow: false,
             });
+        }
+        // Layered additive fireballs: three growing, fading billboards per
+        // impact, so 12 simultaneous blasts cost 36 quads and no extra pass.
+        for puff in &self.fire_puffs {
+            let life = (puff.ttl / puff.total.max(0.001)).clamp(0.0, 1.0);
+            let grow = 1.0 + (1.0 - life) * 0.85;
+            for (layer, scale) in [0.55f32, 0.85, 1.15].into_iter().enumerate() {
+                let size = puff.size * scale * grow;
+                let to_cam = (cam_pos - puff.pos).normalize_or_zero();
+                let tint =
+                    Vec3::new(3.4, 1.35, 0.38) * (life * (1.0 - layer as f32 * 0.16)).max(0.0);
+                out.push(DrawCmd {
+                    mesh_id: assets.spark_quad_mesh,
+                    material_id: assets.mat_spark_dot,
+                    model: Mat4::from_translation(puff.pos + Vec3::Y * size * 0.22)
+                        * Mat4::from_quat(face_normal_quat(to_cam))
+                        * Mat4::from_scale(Vec3::splat(size)),
+                    tint,
+                    snow_weight: -2.0,
+                    cast_shadow: false,
+                });
+            }
         }
         for p in &self.particles {
             let to_cam = (cam_pos - p.pos).normalize_or_zero();

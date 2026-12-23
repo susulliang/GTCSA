@@ -45,25 +45,27 @@ MANIFEST="$ROOT_DIR/tools/gate_quick_tests.txt"
 CARGO="${CARGO:-cargo}"
 PYTHON="${PYTHON:-python3}"
 # Denominators for the coverage line, measured on this tree with
-# `cargo test --workspace` (the v0.2.13 release tree): 1098 tests pass and 2 are
-# `#[ignore]`d, so 1100 are discovered. The +24 over the v0.2.12 1074/1/1075 come
+# `cargo test --workspace` (the v0.2.14 release tree): 1105 tests pass and 2 are
+# `#[ignore]`d, so 1107 are discovered. The +7 over v0.2.13 1098/2/1100 are the
+# gunship rules and live-batch calibre ladder. The +24 over the v0.2.12 1074/1/1075 come
 # from the four v0.2.13 workstreams (CBD decks and street/footprint
 # reconciliation, the facade library, boot/inventory, the building-number
 # layer); the second ignore is the label-export regenerator. tools/gate_full.sh
 # asserts all three exactly, so a stale baseline fails the release gate instead
 # of skewing the percentage.
-FULL_SUITE_DISCOVERED=1100
-FULL_SUITE_PASSING=1098
+FULL_SUITE_DISCOVERED=1107
+FULL_SUITE_PASSING=1105
 FULL_SUITE_IGNORED=2
-# Curated selection size (21.8% of the 1098-test live suite). tools/gate_quick_tests.txt
+# Curated selection size (22.3% of the 1105-test live suite). tools/gate_quick_tests.txt
 # must add up to exactly this, so removing a row fails the gate instead of
 # silently shrinking the selection. 231 -> 235 when the four W1
 # district-compilation tests joined the city_chunks::district_plan::tests:: row,
 # then 235 -> 236 when W4's gta_persist migration test joined that row, 236 -> 237
 # when the formerly ignored V repro harness became a passing test, and 237 -> 239
 # when the two v0.2.13 legacy-wearable migration tests joined the same
-# gta_persist::tests:: row (3 -> 5).
-SELECTION_TOTAL=239
+# gta_persist::tests:: row (3 -> 5), and 239 -> 246 for the v0.2.14 gunship
+# rules (6) plus its live-batch calibre ladder (1).
+SELECTION_TOTAL=246
 
 LIST_ONLY=0
 if [[ "${1:-}" == "--list" ]]; then

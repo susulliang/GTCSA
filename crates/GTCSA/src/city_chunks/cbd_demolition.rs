@@ -474,6 +474,122 @@ mod tests {
         panic!("the shop hard panel never opened under a rifle burst");
     }
 
+    /// v0.2.14 gunship calibres against the registered CBD surfaces.
+    ///
+    /// The batch mesh is the real gold-route shop panel the map draws, paired
+    /// with the real [`DemolitionProfile`] each surface family registers: no
+    /// synthetic slab and no mock damage function.
+    #[test]
+    fn gunship_calibres_open_the_registered_cbd_surfaces() {
+        use crate::city_chunks::{cq_shopfronts, cq_street_document};
+        use crate::gunship::GunshipWeapon;
+        use engine_physics::{BatchVert, DestructibleBatch, HybridPhysicsWorld};
+        use glam::Vec3;
+
+        let document = cq_street_document().expect("packaged streets_v012.json");
+        let plan = cq_shopfronts::plan_shopfronts(document, &cq_shopfronts::ShopOptions::default());
+        let panel = plan
+            .batches
+            .iter()
+            .find(|batch| batch.surface.policy().destruction.is_some())
+            .expect("gold-route shop has no destructible hard panel");
+        let verts: Vec<BatchVert> = panel
+            .mesh
+            .verts
+            .iter()
+            .map(|v| BatchVert {
+                pos: v.pos,
+                normal: v.normal,
+                uv: v.uv,
+                tangent: v.tangent,
+            })
+            .collect();
+        let indices = panel.mesh.indices.clone();
+        let (target, normal) = panel
+            .mesh
+            .verts
+            .iter()
+            .map(|v| (Vec3::from(v.pos), Vec3::from(v.normal)))
+            .find(|(_, n)| n.y.abs() < 0.3 && n.x.abs() + n.z.abs() > 0.5)
+            .expect("the shop hard panel has no vertical face");
+
+        let fired = |weapon: GunshipWeapon, policy: CbdDemolition| -> bool {
+            let mut world = HybridPhysicsWorld::new(1.0 / 128.0);
+            let mut batch = DestructibleBatch::new_with_profile(
+                &mut world,
+                0,
+                policy.profile,
+                0,
+                0,
+                Vec3::ONE,
+                0.0,
+                verts.clone(),
+                indices.clone(),
+            );
+            batch.drawn_by_map = false;
+            world.step();
+            let result = batch.apply_impact(
+                &world,
+                target,
+                normal,
+                -normal,
+                weapon.carve_radius(),
+                weapon.struct_damage(),
+                weapon.pen_energy(),
+            );
+            batch.rebuild_collider(&mut world);
+            world.step();
+            result.breached || batch.has_hole
+        };
+
+        // 7.62 chips and carves: one round must not open the stone cladding.
+        assert!(
+            !fired(
+                GunshipWeapon::Rifle762,
+                for_facade_family("cq_stone_tower_dark")
+            ),
+            "a single 7.62 round opened stone cladding"
+        );
+        // 20 mm opens shop steel, stone cladding and podium/plaza stone...
+        assert!(
+            fired(GunshipWeapon::Cannon20, for_shop_hard_panel()),
+            "20 mm did not open the shop hard panel"
+        );
+        assert!(
+            fired(
+                GunshipWeapon::Cannon20,
+                for_facade_family("cq_stone_tower_dark")
+            ),
+            "20 mm did not open stone cladding"
+        );
+        assert!(
+            fired(
+                GunshipWeapon::Cannon20,
+                for_prop_texture("cq_plaza_granite").expect("plaza granite")
+            ),
+            "20 mm did not open podium/plaza stone"
+        );
+        // ...40 mm clears the denser fin-tower cladding...
+        assert!(
+            fired(GunshipWeapon::Bofors40, for_facade_family("cq_fin_tower")),
+            "40 mm did not open the fin-tower stone"
+        );
+        // ...while 20 mm and 40 mm direct rounds stay under the 210 wall
+        // threshold, and only 105 mm breaches the walled-city stone.
+        assert!(
+            !fired(GunshipWeapon::Cannon20, for_city_wall()),
+            "20 mm breached the walled-city stone"
+        );
+        assert!(
+            !fired(GunshipWeapon::Bofors40, for_city_wall()),
+            "40 mm breached the walled-city stone"
+        );
+        assert!(
+            fired(GunshipWeapon::Howitzer105, for_city_wall()),
+            "105 mm did not breach the walled-city stone"
+        );
+    }
+
     #[test]
     fn a_rifle_burst_still_opens_the_city_wall_and_gate_door() {
         use engine_physics::{BatchVert, DestructibleBatch, HybridPhysicsWorld};
