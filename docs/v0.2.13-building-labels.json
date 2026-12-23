@@ -1,0 +1,3207 @@
+{
+  "cap": 24,
+  "city": "chongqing_cbd",
+  "labels": [
+    {
+      "anchor": [
+        296.65,
+        127.29,
+        242.17
+      ],
+      "chunk": [
+        2,
+        1
+      ],
+      "label_anchor": [
+        296.65,
+        85.29,
+        242.17
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 1,
+      "osm_id": 11154723,
+      "roof_y": 125.79,
+      "row_id": 0,
+      "stable_key": "osm:11154723"
+    },
+    {
+      "anchor": [
+        479.74,
+        223.85,
+        268.88
+      ],
+      "chunk": [
+        3,
+        2
+      ],
+      "label_anchor": [
+        479.74,
+        126.85,
+        268.88
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 2,
+      "osm_id": 11154724,
+      "roof_y": 222.35,
+      "row_id": 3,
+      "stable_key": "osm:11154724"
+    },
+    {
+      "anchor": [
+        117.19,
+        166.09,
+        241.52
+      ],
+      "chunk": [
+        0,
+        1
+      ],
+      "label_anchor": [
+        117.19,
+        80.09,
+        241.52
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 3,
+      "osm_id": 11154725,
+      "roof_y": 164.59,
+      "row_id": 1,
+      "stable_key": "osm:11154725"
+    },
+    {
+      "anchor": [
+        223.34,
+        131.26,
+        776.78
+      ],
+      "chunk": [
+        1,
+        6
+      ],
+      "label_anchor": [
+        223.34,
+        110.26,
+        776.78
+      ],
+      "lot_id": null,
+      "name": "解放碑时尚文化城",
+      "number": 4,
+      "osm_id": 1179975775,
+      "roof_y": 129.76,
+      "row_id": 3,
+      "stable_key": "osm:1179975775"
+    },
+    {
+      "anchor": [
+        748.15,
+        286.19,
+        378.91
+      ],
+      "chunk": [
+        5,
+        2
+      ],
+      "label_anchor": [
+        748.15,
+        101.19,
+        378.91
+      ],
+      "lot_id": null,
+      "name": "复星国际中心",
+      "number": 5,
+      "osm_id": 1309512033,
+      "roof_y": 284.69,
+      "row_id": 5,
+      "stable_key": "osm:1309512033"
+    },
+    {
+      "anchor": [
+        434.46,
+        430.35,
+        495.67
+      ],
+      "chunk": [
+        3,
+        3
+      ],
+      "label_anchor": [
+        434.46,
+        119.35,
+        495.67
+      ],
+      "lot_id": null,
+      "name": "重庆环球金融中心",
+      "number": 6,
+      "osm_id": 1314075403,
+      "roof_y": 428.85,
+      "row_id": 0,
+      "stable_key": "osm:1314075403"
+    },
+    {
+      "anchor": [
+        78.41,
+        217.24,
+        856.52
+      ],
+      "chunk": [
+        0,
+        6
+      ],
+      "label_anchor": [
+        78.41,
+        120.24,
+        856.52
+      ],
+      "lot_id": null,
+      "name": "万摩购物中心",
+      "number": 7,
+      "osm_id": 1374948899,
+      "roof_y": 215.74,
+      "row_id": 2,
+      "stable_key": "osm:1374948899"
+    },
+    {
+      "anchor": [
+        153.88,
+        90.57,
+        711.37
+      ],
+      "chunk": [
+        1,
+        5
+      ],
+      "label_anchor": [
+        153.88,
+        90.57,
+        711.37
+      ],
+      "lot_id": null,
+      "name": "国民参政会旧址",
+      "number": 8,
+      "osm_id": 1375053754,
+      "roof_y": 89.07,
+      "row_id": 0,
+      "stable_key": "osm:1375053754"
+    },
+    {
+      "anchor": [
+        442.3,
+        244.6,
+        506.79
+      ],
+      "chunk": [
+        3,
+        3
+      ],
+      "label_anchor": [
+        442.3,
+        124.6,
+        506.79
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 9,
+      "osm_id": 1423606094,
+      "roof_y": 243.1,
+      "row_id": 1,
+      "stable_key": "osm:1423606094"
+    },
+    {
+      "anchor": [
+        17.74,
+        152.85,
+        413.42
+      ],
+      "chunk": [
+        0,
+        3
+      ],
+      "label_anchor": [
+        17.74,
+        99.85,
+        413.42
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 10,
+      "osm_id": 1430314851,
+      "roof_y": 151.35,
+      "row_id": 0,
+      "stable_key": "osm:1430314851"
+    },
+    {
+      "anchor": [
+        115.13,
+        375.21,
+        637.05
+      ],
+      "chunk": [
+        0,
+        4
+      ],
+      "label_anchor": [
+        115.13,
+        120.21,
+        637.05
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 11,
+      "osm_id": 1430534886,
+      "roof_y": 373.71,
+      "row_id": 2,
+      "stable_key": "osm:1430534886"
+    },
+    {
+      "anchor": [
+        748.46,
+        176.02,
+        661.96
+      ],
+      "chunk": [
+        5,
+        5
+      ],
+      "label_anchor": [
+        748.46,
+        123.02,
+        661.96
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 12,
+      "osm_id": 1446705831,
+      "roof_y": 174.52,
+      "row_id": 3,
+      "stable_key": "osm:1446705831"
+    },
+    {
+      "anchor": [
+        212.27,
+        138.23,
+        651.54
+      ],
+      "chunk": [
+        1,
+        5
+      ],
+      "label_anchor": [
+        212.27,
+        117.23,
+        651.54
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 13,
+      "osm_id": 1446707827,
+      "roof_y": 136.73,
+      "row_id": 1,
+      "stable_key": "osm:1446707827"
+    },
+    {
+      "anchor": [
+        165.79,
+        195.0,
+        501.21
+      ],
+      "chunk": [
+        1,
+        3
+      ],
+      "label_anchor": [
+        165.79,
+        115.0,
+        501.21
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 14,
+      "osm_id": 1446707828,
+      "roof_y": 193.5,
+      "row_id": 1,
+      "stable_key": "osm:1446707828"
+    },
+    {
+      "anchor": [
+        196.49,
+        380.33,
+        774.44
+      ],
+      "chunk": [
+        1,
+        6
+      ],
+      "label_anchor": [
+        196.49,
+        108.33,
+        774.44
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 15,
+      "osm_id": 1479510814,
+      "roof_y": 378.83,
+      "row_id": 2,
+      "stable_key": "osm:1479510814"
+    },
+    {
+      "anchor": [
+        584.95,
+        249.94,
+        611.56
+      ],
+      "chunk": [
+        4,
+        4
+      ],
+      "label_anchor": [
+        584.95,
+        132.94,
+        611.56
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 16,
+      "osm_id": 1479516695,
+      "roof_y": 248.44,
+      "row_id": 1,
+      "stable_key": "osm:1479516695"
+    },
+    {
+      "anchor": [
+        17.3,
+        153.08,
+        349.19
+      ],
+      "chunk": [
+        0,
+        2
+      ],
+      "label_anchor": [
+        17.3,
+        100.08,
+        349.19
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 17,
+      "osm_id": 1504446988,
+      "roof_y": 151.58,
+      "row_id": 0,
+      "stable_key": "osm:1504446988"
+    },
+    {
+      "anchor": [
+        26.12,
+        211.7,
+        803.55
+      ],
+      "chunk": [
+        0,
+        6
+      ],
+      "label_anchor": [
+        26.12,
+        125.7,
+        803.55
+      ],
+      "lot_id": null,
+      "name": "重庆国贸格兰维大酒店",
+      "number": 18,
+      "osm_id": 1548338129,
+      "roof_y": 210.2,
+      "row_id": 0,
+      "stable_key": "osm:1548338129"
+    },
+    {
+      "anchor": [
+        37.04,
+        171.54,
+        765.56
+      ],
+      "chunk": [
+        0,
+        5
+      ],
+      "label_anchor": [
+        37.04,
+        129.54,
+        765.56
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 19,
+      "osm_id": 1548338130,
+      "roof_y": 170.04,
+      "row_id": 1,
+      "stable_key": "osm:1548338130"
+    },
+    {
+      "anchor": [
+        39.5,
+        138.49,
+        817.67
+      ],
+      "chunk": [
+        0,
+        6
+      ],
+      "label_anchor": [
+        39.5,
+        118.49,
+        817.67
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 20,
+      "osm_id": 1548338132,
+      "roof_y": 136.99,
+      "row_id": 1,
+      "stable_key": "osm:1548338132"
+    },
+    {
+      "anchor": [
+        504.34,
+        239.24,
+        747.29
+      ],
+      "chunk": [
+        3,
+        5
+      ],
+      "label_anchor": [
+        504.34,
+        130.24,
+        747.29
+      ],
+      "lot_id": null,
+      "name": "凯悦解放碑",
+      "number": 21,
+      "osm_id": 230583760,
+      "roof_y": 237.74,
+      "row_id": 1,
+      "stable_key": "osm:230583760"
+    },
+    {
+      "anchor": [
+        353.31,
+        280.74,
+        594.98
+      ],
+      "chunk": [
+        2,
+        4
+      ],
+      "label_anchor": [
+        353.31,
+        113.74,
+        594.98
+      ],
+      "lot_id": null,
+      "name": "重庆时代广场",
+      "number": 22,
+      "osm_id": 412612144,
+      "roof_y": 279.24,
+      "row_id": 0,
+      "stable_key": "osm:412612144"
+    },
+    {
+      "anchor": [
+        443.68,
+        106.42,
+        686.74
+      ],
+      "chunk": [
+        3,
+        5
+      ],
+      "label_anchor": [
+        443.68,
+        106.42,
+        686.74
+      ],
+      "lot_id": null,
+      "name": "扬子岛酒店",
+      "number": 23,
+      "osm_id": 412612146,
+      "roof_y": 104.92,
+      "row_id": 0,
+      "stable_key": "osm:412612146"
+    },
+    {
+      "anchor": [
+        541.89,
+        255.71,
+        645.79
+      ],
+      "chunk": [
+        4,
+        5
+      ],
+      "label_anchor": [
+        541.89,
+        139.01,
+        645.79
+      ],
+      "lot_id": null,
+      "name": "重庆大都会广场",
+      "number": 24,
+      "osm_id": 412612147,
+      "roof_y": 254.21,
+      "row_id": 0,
+      "stable_key": "osm:412612147"
+    },
+    {
+      "anchor": [
+        614.35,
+        198.19,
+        806.63
+      ],
+      "chunk": [
+        4,
+        6
+      ],
+      "label_anchor": [
+        614.35,
+        123.19,
+        806.63
+      ],
+      "lot_id": null,
+      "name": "半岛国际大厦",
+      "number": 25,
+      "osm_id": 412612148,
+      "roof_y": 196.69,
+      "row_id": 1,
+      "stable_key": "osm:412612148"
+    },
+    {
+      "anchor": [
+        670.76,
+        219.34,
+        654.99
+      ],
+      "chunk": [
+        5,
+        5
+      ],
+      "label_anchor": [
+        670.76,
+        133.34,
+        654.99
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 26,
+      "osm_id": 412612149,
+      "roof_y": 217.84,
+      "row_id": 1,
+      "stable_key": "osm:412612149"
+    },
+    {
+      "anchor": [
+        723.76,
+        187.55,
+        695.5
+      ],
+      "chunk": [
+        5,
+        5
+      ],
+      "label_anchor": [
+        723.76,
+        123.55,
+        695.5
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 27,
+      "osm_id": 412612150,
+      "roof_y": 186.05,
+      "row_id": 2,
+      "stable_key": "osm:412612150"
+    },
+    {
+      "anchor": [
+        643.85,
+        349.52,
+        729.19
+      ],
+      "chunk": [
+        5,
+        5
+      ],
+      "label_anchor": [
+        643.85,
+        132.52,
+        729.19
+      ],
+      "lot_id": null,
+      "name": "解放碑威斯汀酒店",
+      "number": 28,
+      "osm_id": 412612151,
+      "roof_y": 348.02,
+      "row_id": 0,
+      "stable_key": "osm:412612151"
+    },
+    {
+      "anchor": [
+        718.45,
+        200.63,
+        552.84
+      ],
+      "chunk": [
+        5,
+        4
+      ],
+      "label_anchor": [
+        718.45,
+        125.63,
+        552.84
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 29,
+      "osm_id": 412612152,
+      "roof_y": 199.13,
+      "row_id": 0,
+      "stable_key": "osm:412612152"
+    },
+    {
+      "anchor": [
+        193.11,
+        170.11,
+        457.5
+      ],
+      "chunk": [
+        1,
+        3
+      ],
+      "label_anchor": [
+        193.11,
+        117.11,
+        457.5
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 30,
+      "osm_id": 412612154,
+      "roof_y": 168.61,
+      "row_id": 2,
+      "stable_key": "osm:412612154"
+    },
+    {
+      "anchor": [
+        146.6,
+        186.46,
+        548.48
+      ],
+      "chunk": [
+        1,
+        4
+      ],
+      "label_anchor": [
+        146.6,
+        116.46,
+        548.48
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 31,
+      "osm_id": 412612155,
+      "roof_y": 184.96,
+      "row_id": 0,
+      "stable_key": "osm:412612155"
+    },
+    {
+      "anchor": [
+        365.33,
+        142.7,
+        389.16
+      ],
+      "chunk": [
+        2,
+        3
+      ],
+      "label_anchor": [
+        365.33,
+        122.7,
+        389.16
+      ],
+      "lot_id": null,
+      "name": "重庆国泰艺术中心",
+      "number": 32,
+      "osm_id": 412612156,
+      "roof_y": 141.2,
+      "row_id": 2,
+      "stable_key": "osm:412612156"
+    },
+    {
+      "anchor": [
+        172.41,
+        170.96,
+        852.93
+      ],
+      "chunk": [
+        1,
+        6
+      ],
+      "label_anchor": [
+        172.41,
+        110.96,
+        852.93
+      ],
+      "lot_id": null,
+      "name": "英利国际购物中心",
+      "number": 33,
+      "osm_id": 412612160,
+      "roof_y": 169.46,
+      "row_id": 0,
+      "stable_key": "osm:412612160"
+    },
+    {
+      "anchor": [
+        451.35,
+        326.15,
+        626.11
+      ],
+      "chunk": [
+        3,
+        4
+      ],
+      "label_anchor": [
+        451.35,
+        126.15,
+        626.11
+      ],
+      "lot_id": null,
+      "name": "金渝大厦",
+      "number": 34,
+      "osm_id": 439938678,
+      "roof_y": 324.65,
+      "row_id": 0,
+      "stable_key": "osm:439938678"
+    },
+    {
+      "anchor": [
+        357.59,
+        190.0,
+        492.87
+      ],
+      "chunk": [
+        2,
+        3
+      ],
+      "label_anchor": [
+        357.59,
+        120.0,
+        492.87
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 35,
+      "osm_id": 439938686,
+      "roof_y": 188.5,
+      "row_id": 1,
+      "stable_key": "osm:439938686"
+    },
+    {
+      "anchor": [
+        354.0,
+        214.36,
+        878.91
+      ],
+      "chunk": [
+        2,
+        6
+      ],
+      "label_anchor": [
+        354.0,
+        114.36,
+        878.91
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 36,
+      "osm_id": 486221601,
+      "roof_y": 212.86,
+      "row_id": 1,
+      "stable_key": "osm:486221601"
+    },
+    {
+      "anchor": [
+        400.0,
+        325.37,
+        845.0
+      ],
+      "chunk": [
+        3,
+        6
+      ],
+      "label_anchor": [
+        400.0,
+        114.77,
+        845.0
+      ],
+      "lot_id": null,
+      "name": "新华国际",
+      "number": 37,
+      "osm_id": 486221602,
+      "roof_y": 323.87,
+      "row_id": 0,
+      "stable_key": "osm:486221602"
+    },
+    {
+      "anchor": [
+        108.74,
+        356.07,
+        626.59
+      ],
+      "chunk": [
+        0,
+        4
+      ],
+      "label_anchor": [
+        108.74,
+        122.07,
+        626.59
+      ],
+      "lot_id": null,
+      "name": "重庆世界贸易中心",
+      "number": 38,
+      "osm_id": 64902246,
+      "roof_y": 354.57,
+      "row_id": 1,
+      "stable_key": "osm:64902246"
+    },
+    {
+      "anchor": [
+        27.93,
+        166.06,
+        539.38
+      ],
+      "chunk": [
+        0,
+        4
+      ],
+      "label_anchor": [
+        27.93,
+        113.06,
+        539.38
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 39,
+      "osm_id": 704006918,
+      "roof_y": 164.56,
+      "row_id": 0,
+      "stable_key": "osm:704006918"
+    },
+    {
+      "anchor": [
+        2.38,
+        224.38,
+        716.24
+      ],
+      "chunk": [
+        0,
+        5
+      ],
+      "label_anchor": [
+        2.38,
+        127.38,
+        716.24
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 40,
+      "osm_id": 704006931,
+      "roof_y": 222.88,
+      "row_id": 0,
+      "stable_key": "osm:704006931"
+    },
+    {
+      "anchor": [
+        102.34,
+        242.82,
+        881.89
+      ],
+      "chunk": [
+        0,
+        6
+      ],
+      "label_anchor": [
+        102.34,
+        113.82,
+        881.89
+      ],
+      "lot_id": null,
+      "name": "重庆万豪行政公寓",
+      "number": 41,
+      "osm_id": 704024913,
+      "roof_y": 241.32,
+      "row_id": 3,
+      "stable_key": "osm:704024913"
+    },
+    {
+      "anchor": [
+        76.57,
+        177.57,
+        766.35
+      ],
+      "chunk": [
+        0,
+        5
+      ],
+      "label_anchor": [
+        76.57,
+        113.57,
+        766.35
+      ],
+      "lot_id": null,
+      "name": "A栋",
+      "number": 42,
+      "osm_id": 704026252,
+      "roof_y": 176.07,
+      "row_id": 2,
+      "stable_key": "osm:704026252"
+    },
+    {
+      "anchor": [
+        114.68,
+        129.61,
+        719.22
+      ],
+      "chunk": [
+        0,
+        5
+      ],
+      "label_anchor": [
+        114.68,
+        122.41,
+        719.22
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 43,
+      "osm_id": 704026253,
+      "roof_y": 128.11,
+      "row_id": 3,
+      "stable_key": "osm:704026253"
+    },
+    {
+      "anchor": [
+        262.92,
+        102.25,
+        701.02
+      ],
+      "chunk": [
+        2,
+        5
+      ],
+      "label_anchor": [
+        262.92,
+        102.25,
+        701.02
+      ],
+      "lot_id": null,
+      "name": "重百大楼 / Cbest Building",
+      "number": 44,
+      "osm_id": 704026255,
+      "roof_y": 100.75,
+      "row_id": 0,
+      "stable_key": "osm:704026255"
+    },
+    {
+      "anchor": [
+        180.48,
+        366.4,
+        873.35
+      ],
+      "chunk": [
+        1,
+        6
+      ],
+      "label_anchor": [
+        180.48,
+        106.4,
+        873.35
+      ],
+      "lot_id": null,
+      "name": "英利国际购物中心",
+      "number": 45,
+      "osm_id": 704026256,
+      "roof_y": 364.9,
+      "row_id": 1,
+      "stable_key": "osm:704026256"
+    },
+    {
+      "anchor": [
+        724.79,
+        156.56,
+        81.85
+      ],
+      "chunk": [
+        5,
+        0
+      ],
+      "label_anchor": [
+        724.79,
+        72.56,
+        81.85
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 46,
+      "osm_id": 748940003,
+      "roof_y": 155.06,
+      "row_id": 0,
+      "stable_key": "osm:748940003"
+    },
+    {
+      "anchor": [
+        482.89,
+        176.03,
+        799.62
+      ],
+      "chunk": [
+        3,
+        6
+      ],
+      "label_anchor": [
+        482.89,
+        127.03,
+        799.62
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 47,
+      "osm_id": 809271248,
+      "roof_y": 174.53,
+      "row_id": 1,
+      "stable_key": "osm:809271248"
+    },
+    {
+      "anchor": [
+        489.16,
+        196.65,
+        831.0
+      ],
+      "chunk": [
+        3,
+        6
+      ],
+      "label_anchor": [
+        489.16,
+        126.65,
+        831.0
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 48,
+      "osm_id": 809271249,
+      "roof_y": 195.15,
+      "row_id": 2,
+      "stable_key": "osm:809271249"
+    },
+    {
+      "anchor": [
+        463.43,
+        174.52,
+        878.0
+      ],
+      "chunk": [
+        3,
+        6
+      ],
+      "label_anchor": [
+        463.43,
+        124.52,
+        878.0
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 49,
+      "osm_id": 809271250,
+      "roof_y": 173.02,
+      "row_id": 0,
+      "stable_key": "osm:809271250"
+    },
+    {
+      "anchor": [
+        576.0,
+        213.84,
+        851.76
+      ],
+      "chunk": [
+        4,
+        6
+      ],
+      "label_anchor": [
+        576.0,
+        123.84,
+        851.76
+      ],
+      "lot_id": null,
+      "name": "韩国光复军总司令部旧址",
+      "number": 50,
+      "osm_id": 809271288,
+      "roof_y": 212.34,
+      "row_id": 0,
+      "stable_key": "osm:809271288"
+    },
+    {
+      "anchor": [
+        736.4,
+        159.68,
+        842.47
+      ],
+      "chunk": [
+        5,
+        6
+      ],
+      "label_anchor": [
+        736.4,
+        117.68,
+        842.47
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 51,
+      "osm_id": 809273589,
+      "roof_y": 158.18,
+      "row_id": 8,
+      "stable_key": "osm:809273589"
+    },
+    {
+      "anchor": [
+        721.76,
+        192.11,
+        846.71
+      ],
+      "chunk": [
+        5,
+        6
+      ],
+      "label_anchor": [
+        721.76,
+        117.11,
+        846.71
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 52,
+      "osm_id": 809273590,
+      "roof_y": 190.61,
+      "row_id": 6,
+      "stable_key": "osm:809273590"
+    },
+    {
+      "anchor": [
+        730.57,
+        222.78,
+        814.4
+      ],
+      "chunk": [
+        5,
+        6
+      ],
+      "label_anchor": [
+        730.57,
+        125.78,
+        814.4
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 53,
+      "osm_id": 809273591,
+      "roof_y": 221.28,
+      "row_id": 7,
+      "stable_key": "osm:809273591"
+    },
+    {
+      "anchor": [
+        707.94,
+        146.3,
+        797.62
+      ],
+      "chunk": [
+        5,
+        6
+      ],
+      "label_anchor": [
+        707.94,
+        126.3,
+        797.62
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 54,
+      "osm_id": 809273592,
+      "roof_y": 144.8,
+      "row_id": 3,
+      "stable_key": "osm:809273592"
+    },
+    {
+      "anchor": [
+        696.97,
+        195.2,
+        822.91
+      ],
+      "chunk": [
+        5,
+        6
+      ],
+      "label_anchor": [
+        696.97,
+        120.2,
+        822.91
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 55,
+      "osm_id": 809273593,
+      "roof_y": 193.7,
+      "row_id": 2,
+      "stable_key": "osm:809273593"
+    },
+    {
+      "anchor": [
+        686.42,
+        151.36,
+        816.61
+      ],
+      "chunk": [
+        5,
+        6
+      ],
+      "label_anchor": [
+        686.42,
+        120.36,
+        816.61
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 56,
+      "osm_id": 809273594,
+      "roof_y": 149.86,
+      "row_id": 1,
+      "stable_key": "osm:809273594"
+    },
+    {
+      "anchor": [
+        715.71,
+        193.75,
+        829.9
+      ],
+      "chunk": [
+        5,
+        6
+      ],
+      "label_anchor": [
+        715.71,
+        118.75,
+        829.9
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 57,
+      "osm_id": 809273595,
+      "roof_y": 192.25,
+      "row_id": 5,
+      "stable_key": "osm:809273595"
+    },
+    {
+      "anchor": [
+        755.09,
+        160.33,
+        839.85
+      ],
+      "chunk": [
+        5,
+        6
+      ],
+      "label_anchor": [
+        755.09,
+        118.33,
+        839.85
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 58,
+      "osm_id": 809273596,
+      "roof_y": 158.83,
+      "row_id": 10,
+      "stable_key": "osm:809273596"
+    },
+    {
+      "anchor": [
+        740.03,
+        135.05,
+        868.34
+      ],
+      "chunk": [
+        5,
+        6
+      ],
+      "label_anchor": [
+        740.03,
+        115.05,
+        868.34
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 59,
+      "osm_id": 809273597,
+      "roof_y": 133.55,
+      "row_id": 9,
+      "stable_key": "osm:809273597"
+    },
+    {
+      "anchor": [
+        714.27,
+        200.63,
+        877.18
+      ],
+      "chunk": [
+        5,
+        6
+      ],
+      "label_anchor": [
+        714.27,
+        114.63,
+        877.18
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 60,
+      "osm_id": 809273598,
+      "roof_y": 199.13,
+      "row_id": 4,
+      "stable_key": "osm:809273598"
+    },
+    {
+      "anchor": [
+        685.48,
+        204.39,
+        852.66
+      ],
+      "chunk": [
+        5,
+        6
+      ],
+      "label_anchor": [
+        685.48,
+        118.39,
+        852.66
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 61,
+      "osm_id": 809273599,
+      "roof_y": 202.89,
+      "row_id": 0,
+      "stable_key": "osm:809273599"
+    },
+    {
+      "anchor": [
+        144.07,
+        171.22,
+        336.99
+      ],
+      "chunk": [
+        1,
+        2
+      ],
+      "label_anchor": [
+        144.07,
+        107.22,
+        336.99
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 62,
+      "osm_id": 809713441,
+      "roof_y": 169.72,
+      "row_id": 1,
+      "stable_key": "osm:809713441"
+    },
+    {
+      "anchor": [
+        246.42,
+        210.54,
+        402.08
+      ],
+      "chunk": [
+        1,
+        3
+      ],
+      "label_anchor": [
+        246.42,
+        113.54,
+        402.08
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 63,
+      "osm_id": 809713444,
+      "roof_y": 209.04,
+      "row_id": 3,
+      "stable_key": "osm:809713444"
+    },
+    {
+      "anchor": [
+        279.56,
+        185.42,
+        504.19
+      ],
+      "chunk": [
+        2,
+        3
+      ],
+      "label_anchor": [
+        279.56,
+        115.42,
+        504.19
+      ],
+      "lot_id": null,
+      "name": "重庆国泰广场",
+      "number": 64,
+      "osm_id": 809713447,
+      "roof_y": 183.92,
+      "row_id": 0,
+      "stable_key": "osm:809713447"
+    },
+    {
+      "anchor": [
+        138.82,
+        210.98,
+        400.29
+      ],
+      "chunk": [
+        1,
+        3
+      ],
+      "label_anchor": [
+        138.82,
+        113.98,
+        400.29
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 65,
+      "osm_id": 809713449,
+      "roof_y": 209.48,
+      "row_id": 0,
+      "stable_key": "osm:809713449"
+    },
+    {
+      "anchor": [
+        106.58,
+        130.72,
+        398.09
+      ],
+      "chunk": [
+        0,
+        3
+      ],
+      "label_anchor": [
+        106.58,
+        110.72,
+        398.09
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 66,
+      "osm_id": 809713450,
+      "roof_y": 129.22,
+      "row_id": 2,
+      "stable_key": "osm:809713450"
+    },
+    {
+      "anchor": [
+        75.5,
+        131.05,
+        419.72
+      ],
+      "chunk": [
+        0,
+        3
+      ],
+      "label_anchor": [
+        75.5,
+        111.05,
+        419.72
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 67,
+      "osm_id": 809713451,
+      "roof_y": 129.55,
+      "row_id": 1,
+      "stable_key": "osm:809713451"
+    },
+    {
+      "anchor": [
+        212.78,
+        128.49,
+        357.85
+      ],
+      "chunk": [
+        1,
+        2
+      ],
+      "label_anchor": [
+        212.78,
+        108.49,
+        357.85
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 68,
+      "osm_id": 809713452,
+      "roof_y": 126.99,
+      "row_id": 7,
+      "stable_key": "osm:809713452"
+    },
+    {
+      "anchor": [
+        179.32,
+        144.99,
+        356.55
+      ],
+      "chunk": [
+        1,
+        2
+      ],
+      "label_anchor": [
+        179.32,
+        113.99,
+        356.55
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 69,
+      "osm_id": 809713453,
+      "roof_y": 143.49,
+      "row_id": 5,
+      "stable_key": "osm:809713453"
+    },
+    {
+      "anchor": [
+        608.23,
+        171.44,
+        347.17
+      ],
+      "chunk": [
+        4,
+        2
+      ],
+      "label_anchor": [
+        608.23,
+        107.44,
+        347.17
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 70,
+      "osm_id": 809713456,
+      "roof_y": 169.94,
+      "row_id": 5,
+      "stable_key": "osm:809713456"
+    },
+    {
+      "anchor": [
+        575.94,
+        180.43,
+        349.87
+      ],
+      "chunk": [
+        4,
+        2
+      ],
+      "label_anchor": [
+        575.94,
+        127.43,
+        349.87
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 71,
+      "osm_id": 809713457,
+      "roof_y": 178.93,
+      "row_id": 3,
+      "stable_key": "osm:809713457"
+    },
+    {
+      "anchor": [
+        630.61,
+        206.79,
+        320.41
+      ],
+      "chunk": [
+        4,
+        2
+      ],
+      "label_anchor": [
+        630.61,
+        120.79,
+        320.41
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 72,
+      "osm_id": 809713458,
+      "roof_y": 205.29,
+      "row_id": 7,
+      "stable_key": "osm:809713458"
+    },
+    {
+      "anchor": [
+        680.37,
+        187.98,
+        312.35
+      ],
+      "chunk": [
+        5,
+        2
+      ],
+      "label_anchor": [
+        680.37,
+        101.98,
+        312.35
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 73,
+      "osm_id": 809713460,
+      "roof_y": 186.48,
+      "row_id": 2,
+      "stable_key": "osm:809713460"
+    },
+    {
+      "anchor": [
+        664.35,
+        173.72,
+        297.77
+      ],
+      "chunk": [
+        5,
+        2
+      ],
+      "label_anchor": [
+        664.35,
+        109.72,
+        297.77
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 74,
+      "osm_id": 809713461,
+      "roof_y": 172.22,
+      "row_id": 1,
+      "stable_key": "osm:809713461"
+    },
+    {
+      "anchor": [
+        661.34,
+        169.45,
+        279.39
+      ],
+      "chunk": [
+        5,
+        2
+      ],
+      "label_anchor": [
+        661.34,
+        116.45,
+        279.39
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 75,
+      "osm_id": 809713462,
+      "roof_y": 167.95,
+      "row_id": 0,
+      "stable_key": "osm:809713462"
+    },
+    {
+      "anchor": [
+        698.21,
+        160.62,
+        270.8
+      ],
+      "chunk": [
+        5,
+        2
+      ],
+      "label_anchor": [
+        698.21,
+        118.62,
+        270.8
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 76,
+      "osm_id": 809713463,
+      "roof_y": 159.12,
+      "row_id": 3,
+      "stable_key": "osm:809713463"
+    },
+    {
+      "anchor": [
+        736.13,
+        203.53,
+        251.88
+      ],
+      "chunk": [
+        5,
+        1
+      ],
+      "label_anchor": [
+        736.13,
+        117.53,
+        251.88
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 77,
+      "osm_id": 809713464,
+      "roof_y": 202.03,
+      "row_id": 8,
+      "stable_key": "osm:809713464"
+    },
+    {
+      "anchor": [
+        721.27,
+        155.52,
+        293.72
+      ],
+      "chunk": [
+        5,
+        2
+      ],
+      "label_anchor": [
+        721.27,
+        102.52,
+        293.72
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 78,
+      "osm_id": 809713465,
+      "roof_y": 154.02,
+      "row_id": 4,
+      "stable_key": "osm:809713465"
+    },
+    {
+      "anchor": [
+        730.74,
+        174.84,
+        214.58
+      ],
+      "chunk": [
+        5,
+        1
+      ],
+      "label_anchor": [
+        730.74,
+        113.24,
+        214.58
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 79,
+      "osm_id": 809713466,
+      "roof_y": 173.34,
+      "row_id": 7,
+      "stable_key": "osm:809713466"
+    },
+    {
+      "anchor": [
+        717.2,
+        168.11,
+        179.45
+      ],
+      "chunk": [
+        5,
+        1
+      ],
+      "label_anchor": [
+        717.2,
+        106.51,
+        179.45
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 80,
+      "osm_id": 809713467,
+      "roof_y": 166.61,
+      "row_id": 6,
+      "stable_key": "osm:809713467"
+    },
+    {
+      "anchor": [
+        697.03,
+        149.11,
+        230.34
+      ],
+      "chunk": [
+        5,
+        1
+      ],
+      "label_anchor": [
+        697.03,
+        118.11,
+        230.34
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 81,
+      "osm_id": 809713468,
+      "roof_y": 147.61,
+      "row_id": 5,
+      "stable_key": "osm:809713468"
+    },
+    {
+      "anchor": [
+        664.53,
+        161.32,
+        199.44
+      ],
+      "chunk": [
+        5,
+        1
+      ],
+      "label_anchor": [
+        664.53,
+        97.32,
+        199.44
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 82,
+      "osm_id": 809713470,
+      "roof_y": 159.82,
+      "row_id": 3,
+      "stable_key": "osm:809713470"
+    },
+    {
+      "anchor": [
+        651.65,
+        144.67,
+        176.29
+      ],
+      "chunk": [
+        5,
+        1
+      ],
+      "label_anchor": [
+        651.65,
+        91.67,
+        176.29
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 83,
+      "osm_id": 809713471,
+      "roof_y": 143.17,
+      "row_id": 1,
+      "stable_key": "osm:809713471"
+    },
+    {
+      "anchor": [
+        629.46,
+        123.71,
+        193.97
+      ],
+      "chunk": [
+        4,
+        1
+      ],
+      "label_anchor": [
+        629.46,
+        92.71,
+        193.97
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 84,
+      "osm_id": 809713472,
+      "roof_y": 122.21,
+      "row_id": 5,
+      "stable_key": "osm:809713472"
+    },
+    {
+      "anchor": [
+        638.93,
+        139.46,
+        223.8
+      ],
+      "chunk": [
+        4,
+        1
+      ],
+      "label_anchor": [
+        638.93,
+        97.46,
+        223.8
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 85,
+      "osm_id": 809713473,
+      "roof_y": 137.96,
+      "row_id": 6,
+      "stable_key": "osm:809713473"
+    },
+    {
+      "anchor": [
+        658.88,
+        162.53,
+        218.56
+      ],
+      "chunk": [
+        5,
+        1
+      ],
+      "label_anchor": [
+        658.88,
+        98.53,
+        218.56
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 86,
+      "osm_id": 809713474,
+      "roof_y": 161.03,
+      "row_id": 2,
+      "stable_key": "osm:809713474"
+    },
+    {
+      "anchor": [
+        672.3,
+        137.64,
+        240.23
+      ],
+      "chunk": [
+        5,
+        1
+      ],
+      "label_anchor": [
+        672.3,
+        117.64,
+        240.23
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 87,
+      "osm_id": 809713475,
+      "roof_y": 136.14,
+      "row_id": 4,
+      "stable_key": "osm:809713475"
+    },
+    {
+      "anchor": [
+        647.27,
+        169.46,
+        255.11
+      ],
+      "chunk": [
+        5,
+        1
+      ],
+      "label_anchor": [
+        647.27,
+        116.46,
+        255.11
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 88,
+      "osm_id": 809713476,
+      "roof_y": 167.96,
+      "row_id": 0,
+      "stable_key": "osm:809713476"
+    },
+    {
+      "anchor": [
+        602.29,
+        127.14,
+        253.37
+      ],
+      "chunk": [
+        4,
+        1
+      ],
+      "label_anchor": [
+        602.29,
+        96.14,
+        253.37
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 89,
+      "osm_id": 809713477,
+      "roof_y": 125.64,
+      "row_id": 4,
+      "stable_key": "osm:809713477"
+    },
+    {
+      "anchor": [
+        612.92,
+        161.12,
+        272.87
+      ],
+      "chunk": [
+        4,
+        2
+      ],
+      "label_anchor": [
+        612.92,
+        119.12,
+        272.87
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 90,
+      "osm_id": 809713478,
+      "roof_y": 159.62,
+      "row_id": 6,
+      "stable_key": "osm:809713478"
+    },
+    {
+      "anchor": [
+        584.37,
+        219.23,
+        283.13
+      ],
+      "chunk": [
+        4,
+        2
+      ],
+      "label_anchor": [
+        584.37,
+        122.23,
+        283.13
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 91,
+      "osm_id": 809713479,
+      "roof_y": 217.73,
+      "row_id": 4,
+      "stable_key": "osm:809713479"
+    },
+    {
+      "anchor": [
+        561.89,
+        179.12,
+        299.84
+      ],
+      "chunk": [
+        4,
+        2
+      ],
+      "label_anchor": [
+        561.89,
+        126.12,
+        299.84
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 92,
+      "osm_id": 809713480,
+      "roof_y": 177.62,
+      "row_id": 2,
+      "stable_key": "osm:809713480"
+    },
+    {
+      "anchor": [
+        523.99,
+        202.03,
+        281.62
+      ],
+      "chunk": [
+        4,
+        2
+      ],
+      "label_anchor": [
+        523.99,
+        127.03,
+        281.62
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 93,
+      "osm_id": 809713482,
+      "roof_y": 200.53,
+      "row_id": 0,
+      "stable_key": "osm:809713482"
+    },
+    {
+      "anchor": [
+        558.24,
+        162.81,
+        272.17
+      ],
+      "chunk": [
+        4,
+        2
+      ],
+      "label_anchor": [
+        558.24,
+        98.81,
+        272.17
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 94,
+      "osm_id": 809713483,
+      "roof_y": 161.31,
+      "row_id": 1,
+      "stable_key": "osm:809713483"
+    },
+    {
+      "anchor": [
+        551.55,
+        125.72,
+        249.48
+      ],
+      "chunk": [
+        4,
+        1
+      ],
+      "label_anchor": [
+        551.55,
+        94.72,
+        249.48
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 95,
+      "osm_id": 809713484,
+      "roof_y": 124.22,
+      "row_id": 2,
+      "stable_key": "osm:809713484"
+    },
+    {
+      "anchor": [
+        578.05,
+        135.47,
+        220.31
+      ],
+      "chunk": [
+        4,
+        1
+      ],
+      "label_anchor": [
+        578.05,
+        93.47,
+        220.31
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 96,
+      "osm_id": 809713485,
+      "roof_y": 133.97,
+      "row_id": 3,
+      "stable_key": "osm:809713485"
+    },
+    {
+      "anchor": [
+        517.71,
+        169.46,
+        236.88
+      ],
+      "chunk": [
+        4,
+        1
+      ],
+      "label_anchor": [
+        517.71,
+        94.46,
+        236.88
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 97,
+      "osm_id": 809713486,
+      "roof_y": 167.96,
+      "row_id": 0,
+      "stable_key": "osm:809713486"
+    },
+    {
+      "anchor": [
+        486.51,
+        214.62,
+        395.34
+      ],
+      "chunk": [
+        3,
+        3
+      ],
+      "label_anchor": [
+        486.51,
+        128.62,
+        395.34
+      ],
+      "lot_id": null,
+      "name": "地王广场",
+      "number": 98,
+      "osm_id": 809713487,
+      "roof_y": 213.12,
+      "row_id": 2,
+      "stable_key": "osm:809713487"
+    },
+    {
+      "anchor": [
+        475.85,
+        187.62,
+        358.6
+      ],
+      "chunk": [
+        3,
+        2
+      ],
+      "label_anchor": [
+        475.85,
+        123.62,
+        358.6
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 99,
+      "osm_id": 809713488,
+      "roof_y": 186.12,
+      "row_id": 2,
+      "stable_key": "osm:809713488"
+    },
+    {
+      "anchor": [
+        13.14,
+        161.45,
+        252.14
+      ],
+      "chunk": [
+        0,
+        1
+      ],
+      "label_anchor": [
+        13.14,
+        97.45,
+        252.14
+      ],
+      "lot_id": null,
+      "name": "高盛创富展示中心",
+      "number": 100,
+      "osm_id": 809713490,
+      "roof_y": 159.95,
+      "row_id": 0,
+      "stable_key": "osm:809713490"
+    },
+    {
+      "anchor": [
+        257.19,
+        181.89,
+        344.34
+      ],
+      "chunk": [
+        2,
+        2
+      ],
+      "label_anchor": [
+        257.19,
+        106.89,
+        344.34
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 101,
+      "osm_id": 809713494,
+      "roof_y": 180.39,
+      "row_id": 0,
+      "stable_key": "osm:809713494"
+    },
+    {
+      "anchor": [
+        304.37,
+        177.68,
+        326.26
+      ],
+      "chunk": [
+        2,
+        2
+      ],
+      "label_anchor": [
+        304.37,
+        102.68,
+        326.26
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 102,
+      "osm_id": 809713497,
+      "roof_y": 176.18,
+      "row_id": 4,
+      "stable_key": "osm:809713497"
+    },
+    {
+      "anchor": [
+        451.7,
+        190.99,
+        209.4
+      ],
+      "chunk": [
+        3,
+        1
+      ],
+      "label_anchor": [
+        451.7,
+        93.99,
+        209.4
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 103,
+      "osm_id": 809713507,
+      "roof_y": 189.49,
+      "row_id": 2,
+      "stable_key": "osm:809713507"
+    },
+    {
+      "anchor": [
+        372.96,
+        126.9,
+        182.09
+      ],
+      "chunk": [
+        2,
+        1
+      ],
+      "label_anchor": [
+        372.96,
+        62.9,
+        182.09
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 104,
+      "osm_id": 809713509,
+      "roof_y": 125.4,
+      "row_id": 2,
+      "stable_key": "osm:809713509"
+    },
+    {
+      "anchor": [
+        118.57,
+        157.31,
+        318.34
+      ],
+      "chunk": [
+        0,
+        2
+      ],
+      "label_anchor": [
+        118.57,
+        104.31,
+        318.34
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 105,
+      "osm_id": 809713517,
+      "roof_y": 155.81,
+      "row_id": 1,
+      "stable_key": "osm:809713517"
+    },
+    {
+      "anchor": [
+        138.51,
+        144.0,
+        292.23
+      ],
+      "chunk": [
+        1,
+        2
+      ],
+      "label_anchor": [
+        138.51,
+        102.0,
+        292.23
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 106,
+      "osm_id": 809713518,
+      "roof_y": 142.5,
+      "row_id": 0,
+      "stable_key": "osm:809713518"
+    },
+    {
+      "anchor": [
+        145.36,
+        158.61,
+        277.53
+      ],
+      "chunk": [
+        1,
+        2
+      ],
+      "label_anchor": [
+        145.36,
+        94.61,
+        277.53
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 107,
+      "osm_id": 809713519,
+      "roof_y": 157.11,
+      "row_id": 2,
+      "stable_key": "osm:809713519"
+    },
+    {
+      "anchor": [
+        177.22,
+        203.62,
+        301.65
+      ],
+      "chunk": [
+        1,
+        2
+      ],
+      "label_anchor": [
+        177.22,
+        106.62,
+        301.65
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 108,
+      "osm_id": 809713520,
+      "roof_y": 202.12,
+      "row_id": 4,
+      "stable_key": "osm:809713520"
+    },
+    {
+      "anchor": [
+        173.55,
+        170.08,
+        277.43
+      ],
+      "chunk": [
+        1,
+        2
+      ],
+      "label_anchor": [
+        173.55,
+        84.08,
+        277.43
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 109,
+      "osm_id": 809713521,
+      "roof_y": 168.58,
+      "row_id": 3,
+      "stable_key": "osm:809713521"
+    },
+    {
+      "anchor": [
+        206.32,
+        190.42,
+        275.46
+      ],
+      "chunk": [
+        1,
+        2
+      ],
+      "label_anchor": [
+        206.32,
+        104.42,
+        275.46
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 110,
+      "osm_id": 809713522,
+      "roof_y": 188.92,
+      "row_id": 6,
+      "stable_key": "osm:809713522"
+    },
+    {
+      "anchor": [
+        234.27,
+        144.44,
+        283.02
+      ],
+      "chunk": [
+        1,
+        2
+      ],
+      "label_anchor": [
+        234.27,
+        102.44,
+        283.02
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 111,
+      "osm_id": 809713523,
+      "roof_y": 142.94,
+      "row_id": 10,
+      "stable_key": "osm:809713523"
+    },
+    {
+      "anchor": [
+        228.27,
+        157.82,
+        262.35
+      ],
+      "chunk": [
+        1,
+        2
+      ],
+      "label_anchor": [
+        228.27,
+        93.82,
+        262.35
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 112,
+      "osm_id": 809713524,
+      "roof_y": 156.32,
+      "row_id": 9,
+      "stable_key": "osm:809713524"
+    },
+    {
+      "anchor": [
+        286.76,
+        142.18,
+        268.09
+      ],
+      "chunk": [
+        2,
+        2
+      ],
+      "label_anchor": [
+        286.76,
+        100.18,
+        268.09
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 113,
+      "osm_id": 809713525,
+      "roof_y": 140.68,
+      "row_id": 2,
+      "stable_key": "osm:809713525"
+    },
+    {
+      "anchor": [
+        311.56,
+        201.27,
+        267.12
+      ],
+      "chunk": [
+        2,
+        2
+      ],
+      "label_anchor": [
+        311.56,
+        104.27,
+        267.12
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 114,
+      "osm_id": 809713526,
+      "roof_y": 199.77,
+      "row_id": 5,
+      "stable_key": "osm:809713526"
+    },
+    {
+      "anchor": [
+        359.0,
+        168.93,
+        264.32
+      ],
+      "chunk": [
+        2,
+        2
+      ],
+      "label_anchor": [
+        359.0,
+        104.93,
+        264.32
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 115,
+      "osm_id": 809713527,
+      "roof_y": 167.43,
+      "row_id": 7,
+      "stable_key": "osm:809713527"
+    },
+    {
+      "anchor": [
+        363.59,
+        198.57,
+        282.66
+      ],
+      "chunk": [
+        2,
+        2
+      ],
+      "label_anchor": [
+        363.59,
+        101.57,
+        282.66
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 116,
+      "osm_id": 809713528,
+      "roof_y": 197.07,
+      "row_id": 8,
+      "stable_key": "osm:809713528"
+    },
+    {
+      "anchor": [
+        371.75,
+        161.76,
+        298.59
+      ],
+      "chunk": [
+        2,
+        2
+      ],
+      "label_anchor": [
+        371.75,
+        108.76,
+        298.59
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 117,
+      "osm_id": 809713529,
+      "roof_y": 160.26,
+      "row_id": 9,
+      "stable_key": "osm:809713529"
+    },
+    {
+      "anchor": [
+        342.73,
+        191.82,
+        296.68
+      ],
+      "chunk": [
+        2,
+        2
+      ],
+      "label_anchor": [
+        342.73,
+        105.82,
+        296.68
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 118,
+      "osm_id": 809713530,
+      "roof_y": 190.32,
+      "row_id": 6,
+      "stable_key": "osm:809713530"
+    },
+    {
+      "anchor": [
+        301.57,
+        198.82,
+        300.65
+      ],
+      "chunk": [
+        2,
+        2
+      ],
+      "label_anchor": [
+        301.57,
+        101.82,
+        300.65
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 119,
+      "osm_id": 809713531,
+      "roof_y": 197.32,
+      "row_id": 3,
+      "stable_key": "osm:809713531"
+    },
+    {
+      "anchor": [
+        258.26,
+        132.87,
+        296.7
+      ],
+      "chunk": [
+        2,
+        2
+      ],
+      "label_anchor": [
+        258.26,
+        101.87,
+        296.7
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 120,
+      "osm_id": 809713534,
+      "roof_y": 131.37,
+      "row_id": 1,
+      "stable_key": "osm:809713534"
+    },
+    {
+      "anchor": [
+        219.15,
+        136.49,
+        315.48
+      ],
+      "chunk": [
+        1,
+        2
+      ],
+      "label_anchor": [
+        219.15,
+        105.49,
+        315.48
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 121,
+      "osm_id": 809713535,
+      "roof_y": 134.99,
+      "row_id": 8,
+      "stable_key": "osm:809713535"
+    },
+    {
+      "anchor": [
+        350.87,
+        131.39,
+        235.45
+      ],
+      "chunk": [
+        2,
+        1
+      ],
+      "label_anchor": [
+        350.87,
+        89.39,
+        235.45
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 122,
+      "osm_id": 809713537,
+      "roof_y": 129.89,
+      "row_id": 1,
+      "stable_key": "osm:809713537"
+    },
+    {
+      "anchor": [
+        392.71,
+        163.68,
+        224.29
+      ],
+      "chunk": [
+        3,
+        1
+      ],
+      "label_anchor": [
+        392.71,
+        77.68,
+        224.29
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 123,
+      "osm_id": 809713538,
+      "roof_y": 162.18,
+      "row_id": 0,
+      "stable_key": "osm:809713538"
+    },
+    {
+      "anchor": [
+        404.39,
+        209.37,
+        257.46
+      ],
+      "chunk": [
+        3,
+        2
+      ],
+      "label_anchor": [
+        404.39,
+        112.37,
+        257.46
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 124,
+      "osm_id": 809713539,
+      "roof_y": 207.87,
+      "row_id": 1,
+      "stable_key": "osm:809713539"
+    },
+    {
+      "anchor": [
+        397.62,
+        153.54,
+        283.65
+      ],
+      "chunk": [
+        3,
+        2
+      ],
+      "label_anchor": [
+        397.62,
+        111.54,
+        283.65
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 125,
+      "osm_id": 809713540,
+      "roof_y": 152.04,
+      "row_id": 0,
+      "stable_key": "osm:809713540"
+    },
+    {
+      "anchor": [
+        433.95,
+        208.99,
+        242.02
+      ],
+      "chunk": [
+        3,
+        1
+      ],
+      "label_anchor": [
+        433.95,
+        111.99,
+        242.02
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 126,
+      "osm_id": 809713541,
+      "roof_y": 207.49,
+      "row_id": 1,
+      "stable_key": "osm:809713541"
+    },
+    {
+      "anchor": [
+        660.88,
+        155.37,
+        402.27
+      ],
+      "chunk": [
+        5,
+        3
+      ],
+      "label_anchor": [
+        660.88,
+        102.37,
+        402.27
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 127,
+      "osm_id": 846586984,
+      "roof_y": 153.87,
+      "row_id": 1,
+      "stable_key": "osm:846586984"
+    },
+    {
+      "anchor": [
+        608.36,
+        198.33,
+        435.04
+      ],
+      "chunk": [
+        4,
+        3
+      ],
+      "label_anchor": [
+        608.36,
+        112.33,
+        435.04
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 128,
+      "osm_id": 846586985,
+      "roof_y": 196.83,
+      "row_id": 2,
+      "stable_key": "osm:846586985"
+    },
+    {
+      "anchor": [
+        637.92,
+        192.22,
+        429.85
+      ],
+      "chunk": [
+        4,
+        3
+      ],
+      "label_anchor": [
+        637.92,
+        106.22,
+        429.85
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 129,
+      "osm_id": 846586986,
+      "roof_y": 190.72,
+      "row_id": 3,
+      "stable_key": "osm:846586986"
+    },
+    {
+      "anchor": [
+        632.37,
+        194.7,
+        550.82
+      ],
+      "chunk": [
+        4,
+        4
+      ],
+      "label_anchor": [
+        632.37,
+        130.7,
+        550.82
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 130,
+      "osm_id": 846586987,
+      "roof_y": 193.2,
+      "row_id": 4,
+      "stable_key": "osm:846586987"
+    },
+    {
+      "anchor": [
+        645.25,
+        180.94,
+        497.09
+      ],
+      "chunk": [
+        5,
+        3
+      ],
+      "label_anchor": [
+        645.25,
+        109.74,
+        497.09
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 131,
+      "osm_id": 846586989,
+      "roof_y": 179.44,
+      "row_id": 0,
+      "stable_key": "osm:846586989"
+    },
+    {
+      "anchor": [
+        626.28,
+        234.29,
+        526.94
+      ],
+      "chunk": [
+        4,
+        4
+      ],
+      "label_anchor": [
+        626.28,
+        137.29,
+        526.94
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 132,
+      "osm_id": 846586990,
+      "roof_y": 232.79,
+      "row_id": 3,
+      "stable_key": "osm:846586990"
+    },
+    {
+      "anchor": [
+        601.81,
+        154.79,
+        531.29
+      ],
+      "chunk": [
+        4,
+        4
+      ],
+      "label_anchor": [
+        601.81,
+        137.99,
+        531.29
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 133,
+      "osm_id": 846586991,
+      "roof_y": 153.29,
+      "row_id": 2,
+      "stable_key": "osm:846586991"
+    },
+    {
+      "anchor": [
+        565.3,
+        174.34,
+        471.9
+      ],
+      "chunk": [
+        4,
+        3
+      ],
+      "label_anchor": [
+        565.3,
+        121.34,
+        471.9
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 134,
+      "osm_id": 846586992,
+      "roof_y": 172.84,
+      "row_id": 1,
+      "stable_key": "osm:846586992"
+    },
+    {
+      "anchor": [
+        550.48,
+        238.16,
+        490.7
+      ],
+      "chunk": [
+        4,
+        3
+      ],
+      "label_anchor": [
+        550.48,
+        141.16,
+        490.7
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 135,
+      "osm_id": 846586993,
+      "roof_y": 236.66,
+      "row_id": 0,
+      "stable_key": "osm:846586993"
+    },
+    {
+      "anchor": [
+        529.91,
+        138.76,
+        520.85
+      ],
+      "chunk": [
+        4,
+        4
+      ],
+      "label_anchor": [
+        529.91,
+        138.76,
+        520.85
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 136,
+      "osm_id": 846586994,
+      "roof_y": 137.26,
+      "row_id": 0,
+      "stable_key": "osm:846586994"
+    },
+    {
+      "anchor": [
+        510.24,
+        199.97,
+        548.84
+      ],
+      "chunk": [
+        3,
+        4
+      ],
+      "label_anchor": [
+        510.24,
+        138.37,
+        548.84
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 137,
+      "osm_id": 846586995,
+      "roof_y": 198.47,
+      "row_id": 1,
+      "stable_key": "osm:846586995"
+    },
+    {
+      "anchor": [
+        754.85,
+        127.65,
+        109.98
+      ],
+      "chunk": [
+        5,
+        0
+      ],
+      "label_anchor": [
+        754.85,
+        74.65,
+        109.98
+      ],
+      "lot_id": null,
+      "name": "",
+      "number": 138,
+      "osm_id": 847288631,
+      "roof_y": 126.15,
+      "row_id": 1,
+      "stable_key": "osm:847288631"
+    },
+    {
+      "anchor": [
+        544.84,
+        129.98,
+        147.37
+      ],
+      "chunk": [
+        4,
+        1
+      ],
+      "label_anchor": [
+        544.84,
+        98.98,
+        147.37
+      ],
+      "lot_id": null,
+      "name": "洪崖洞",
+      "number": 139,
+      "osm_id": 939578294,
+      "roof_y": 128.48,
+      "row_id": 1,
+      "stable_key": "osm:939578294"
+    }
+  ],
+  "max_distance_m": 240.0,
+  "number_rule": "1-based rank of the building in the active lot document sorted by stable identity (osm:<id>, then lot:<id>, then v023/lot/<cx>,<cz>/<row>), independent of chunk/draw order",
+  "schema": 1,
+  "source": "crates/GTCSA/src/city_chunks/building_labels.rs"
+}

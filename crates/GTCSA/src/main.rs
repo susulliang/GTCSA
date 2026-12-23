@@ -294,6 +294,10 @@ struct GameApp {
     /// 0 = off, 1 = visible green, 2 = IR (only shown under NVG).
     laser_mode: u8,
     view_mode: ViewMode,
+    /// v0.2.13 W7 debug building-number layer (`N`, or `--labels` on boot).
+    /// `None` until first enabled, so the off state costs nothing.
+    building_labels: Option<Vec<crate::city_chunks::building_labels::BuildingLabel>>,
+    building_labels_on: bool,
     last_frame_start: Instant,
     stats_time: f32,
     stats_frames: u32,
@@ -590,6 +594,9 @@ impl GameApp {
         let mut at_debug: Option<Vec3> = None;
         let mut at_yaw_debug: Option<f32> = None;
         let mut minimap_full = false;
+        // v0.2.13 W7: `--labels` boots with the building-number layer on so a
+        // capture run does not need to inject a key press.
+        let mut labels_debug = false;
         let mut warmup_override: Option<u32> = None;
         let mut gta_event_debug: Option<crate::modes::StreetEventKind> = None;
         let mut lobby_debug_open = false;
@@ -737,6 +744,10 @@ impl GameApp {
                 }
                 "--minimap-full" => {
                     minimap_full = true;
+                    ai += 1;
+                }
+                "--labels" => {
+                    labels_debug = true;
                     ai += 1;
                 }
                 "--gta-event" if ai + 1 < args.len() => {
@@ -1272,6 +1283,8 @@ impl GameApp {
             flashlight_on,
             laser_mode,
             view_mode,
+            building_labels: None,
+            building_labels_on: labels_debug,
             last_frame_start: Instant::now(),
             stats_time: 0.0,
             stats_frames: 0,
@@ -5662,6 +5675,28 @@ impl GameApp {
         }
     }
 
+    fn toggle_building_labels(&mut self) {
+        self.building_labels_on = !self.building_labels_on;
+        if self.building_labels_on {
+            self.building_labels.get_or_insert_with(|| {
+                let labels = crate::city_chunks::building_labels::collect_active();
+                crate::city_chunks::building_labels::log_list(&labels);
+                labels
+            });
+        }
+    }
+
+    /// True while a text field owns the keyboard (lobby room code / name,
+    /// splash menu) or a modal that must not leak input is open. `N` must not
+    /// toggle the layer from any of them.
+    fn label_text_focus(&self) -> bool {
+        self.lobby_open
+            || self.menu.is_open()
+            || self.gta_journal_open
+            || self.match_state.buy_menu_open
+            || self.editor_is_active()
+    }
+
     fn handle_hotkeys(&mut self) {
         if self.menu.is_open() {
             return;
@@ -5692,6 +5727,16 @@ impl GameApp {
                 self.cycle_player_back_gear();
             }
             return;
+        }
+        // v0.2.13 W7: `[N]` toggles the debug building-number layer. It sits
+        // before the pause branch so it survives that overlay (the state is
+        // kept, not reset), and the focus gate keeps it from firing while a
+        // text field or a non-pause modal owns the keyboard.
+        if crate::city_chunks::building_labels::toggle_pressed(
+            self.input.was_key_pressed(KeyCode::KeyN),
+            self.label_text_focus(),
+        ) {
+            self.toggle_building_labels();
         }
         // Esc opens the pause overlay; it is the only in-game modal besides the
         // lobby and it owns the quality row. F4 is left to the lobby below.
@@ -5877,14 +5922,15 @@ impl GameApp {
                 };
             }
             // L cycles the tactical laser (off -> visible -> IR), F toggles the
-            // flashlight, N cycles the night-ops overlay (normal -> NVG -> thermal).
+            // flashlight, K cycles the night-ops overlay (normal -> NVG -> thermal).
+            // N is the v0.2.13 building-number debug layer instead.
             if self.input.was_key_pressed(KeyCode::KeyL) {
                 self.laser_mode = (self.laser_mode + 1) % 3;
             }
             if !vehicle_key && self.input.was_key_pressed(KeyCode::KeyF) {
                 self.flashlight_on = !self.flashlight_on;
             }
-            if self.input.was_key_pressed(KeyCode::KeyN) {
+            if self.input.was_key_pressed(KeyCode::KeyK) {
                 self.view_mode = self.view_mode.next();
             }
         }
@@ -8208,6 +8254,29 @@ impl GameApp {
                     assets_fallback: self.assets_fallback,
                 },
             );
+
+            // v0.2.13 W7: debug building-number layer. It rides the same HUD
+            // batch and text path as the markers above; the list is built on
+            // the first enabled frame, so the off state allocates nothing.
+            if self.building_labels_on {
+                let labels = self.building_labels.get_or_insert_with(|| {
+                    let labels = crate::city_chunks::building_labels::collect_active();
+                    crate::city_chunks::building_labels::log_list(&labels);
+                    labels
+                });
+                let camera = crate::city_chunks::building_labels::LabelCamera {
+                    eye: cam_pos,
+                    forward: cam_fwd,
+                    view_proj: proj * cam_view,
+                };
+                crate::city_chunks::building_labels::draw(
+                    &mut renderer.hud,
+                    &layout,
+                    labels,
+                    &camera,
+                    true,
+                );
+            }
         }
 
         if self.font_diag {

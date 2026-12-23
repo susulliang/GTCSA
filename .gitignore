@@ -69,3 +69,5 @@ captures/v0212-map/
 # delivery report, not in the source tree.
 captures/v0212-foliage/
 captures/v0212-shops/
+# v0.2.13 W7 building-label captures (local evidence; hashes live in the report)
+captures/v0213-labels/
