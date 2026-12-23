@@ -530,8 +530,22 @@ pub struct FootprintFix {
 pub const FOOTPRINT_CLEARANCE_M: f32 = 0.5;
 /// Longest translation the pass will use to keep a whole footprint (m).
 pub const FOOTPRINT_MAX_MOVE_M: f32 = 12.0;
+/// Longest translation the pass will use for a landmark the reference plan
+/// anchors by policy (m).
+///
+/// [`CQ_LAYOUT_MOVES`] places 新华国际 by hand; 八一路 crosses the authored
+/// footprint diagonally, so the ordinary candidates would either move the tower
+/// 5 m and cut it to an 11.3 m blade or leave the road inside it. A
+/// reference-anchored landmark therefore keeps its authored footprint and yields
+/// by translation, past the ordinary cap, instead of being resized.
+pub const FOOTPRINT_LANDMARK_MAX_MOVE_M: f32 = 24.0;
 /// Smallest extent a resize may leave (m); below this a move is preferred.
 pub const FOOTPRINT_MIN_EXTENT_M: f32 = 6.0;
+
+/// True when [`CQ_LAYOUT_MOVES`] anchors this row by policy.
+fn is_reference_landmark(osm_id: Option<u64>) -> bool {
+    osm_id.is_some_and(|id| CQ_LAYOUT_MOVES.iter().any(|mv| mv.osm_id == id))
+}
 
 static FOOTPRINT_FIXES: OnceLock<Vec<FootprintFix>> = OnceLock::new();
 
@@ -632,6 +646,12 @@ fn reconcile_street_footprints(doc: &mut BuildingLotsDocument) -> Vec<FootprintF
             if working.layout_seed.is_none() {
                 working.layout_seed = Some(lot_hash(&working));
             }
+            let landmark = is_reference_landmark(working.osm_id);
+            let max_move = if landmark {
+                FOOTPRINT_LANDMARK_MAX_MOVE_M
+            } else {
+                FOOTPRINT_MAX_MOVE_M
+            };
             let mut kind: Option<&'static str> = None;
             for _round in 0..4 {
                 let hit: Vec<&(String, [f32; 2], [f32; 2])> = roads
@@ -688,7 +708,7 @@ fn reconcile_street_footprints(doc: &mut BuildingLotsDocument) -> Vec<FootprintF
                 for axis in 0..2 {
                     for sign in [-1.0_f32, 1.0] {
                         let mut shift = 0.5_f32;
-                        while shift <= FOOTPRINT_MAX_MOVE_M {
+                        while shift <= max_move {
                             let mut center = working.center;
                             let (sin, cos) = working.yaw_rad.sin_cos();
                             let (ax, az) = if axis == 0 { (cos, sin) } else { (-sin, cos) };
@@ -753,6 +773,9 @@ fn reconcile_street_footprints(doc: &mut BuildingLotsDocument) -> Vec<FootprintF
                     }
                 }
                 let chosen = match (best_move, best_resize) {
+                    // A reference-anchored landmark never trades its footprint
+                    // for a slab: it steps far enough off the corridor instead.
+                    (Some(mv), _) if landmark => Some(("move", mv.1, mv.2)),
                     (Some(mv), Some(rs)) if rs.0 > mv.0 * 0.9 => Some(("resize", rs.1, rs.2)),
                     (Some(mv), _) => Some(("move", mv.1, mv.2)),
                     (None, Some(rs)) => Some(("resize", rs.1, rs.2)),

@@ -5632,6 +5632,57 @@ mod tests {
         true
     }
 
+    /// A reference-anchored landmark keeps its authored footprint.
+    ///
+    /// 新华国际 is the one row `CQ_LAYOUT_MOVES` and the reference plan draw by
+    /// hand, and 八一路 crosses the authored footprint diagonally. Resizing it
+    /// the ordinary way left a 239 m tower 11.3 m deep (half its measured
+    /// depth), so the pass gives a reference-anchored landmark the whole
+    /// footprint and translates it clear of the carriageway instead. The
+    /// footprint must stay the authored one and the street must not cross it.
+    #[test]
+    fn v0213_reference_landmark_keeps_its_authored_footprint() {
+        let lots = super::super::geography_cq::lots();
+        let fixed = super::super::geography_cq::footprint_fix_report()
+            .iter()
+            .find(|fix| fix.osm_id == Some(486221602))
+            .expect("新华国际 is corrected by the reconciliation");
+        assert_eq!(
+            fixed.before_size, fixed.after_size,
+            "the landmark's footprint must not be resized"
+        );
+        let document = super::super::cq_street_document().expect("packaged streets_v012.json");
+        let row = lots
+            .chunks
+            .iter()
+            .flat_map(|chunk| chunk.lots.iter())
+            .find(|row| row.osm_id == Some(486221602))
+            .expect("published 新华国际 row");
+        for section in &document.sections {
+            if section.layer != 0 || !section.access.contains(&Access::Drive) {
+                continue;
+            }
+            for pair in section.xyz_m.windows(2) {
+                let a = [pair[0][0], pair[0][2]];
+                let b = [pair[1][0], pair[1][2]];
+                assert!(
+                    !segment_crosses_footprint(row.center, row.yaw_rad, row.size, a, b),
+                    "{} crosses the landmark footprint",
+                    section.id
+                );
+            }
+        }
+        let shift = ((row.center[0] - 400.0).powi(2) + (row.center[1] - 845.0).powi(2)).sqrt();
+        println!(
+            "[v0213] 新华国际 keeps ({:.1} x {:.1}) m at ({:.1},{:.1}); {:.1} m off its reference anchor",
+            row.size[0], row.size[1], row.center[0], row.center[1], shift
+        );
+        assert!(
+            shift <= super::super::geography_cq::FOOTPRINT_LANDMARK_MAX_MOVE_M,
+            "the landmark left its block ({shift:.1} m)"
+        );
+    }
+
     /// No carriageway centreline passes through a parcel footprint.
     ///
     /// The street document is the road authority and the parcels are procedural
