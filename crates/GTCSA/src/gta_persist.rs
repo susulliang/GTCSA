@@ -12,7 +12,10 @@ use std::path::{Path, PathBuf};
 use crate::modes::{GtaProfile, GtaStash, GtaStashStore};
 
 /// Save document schema this build writes.
-pub const SAVE_SCHEMA_VERSION: u32 = 2;
+///
+/// v3 adds `wearables_migrated`: the one-time marker that tells a later load the
+/// legacy cap + backpack default has already been cleared.
+pub const SAVE_SCHEMA_VERSION: u32 = 3;
 
 /// What happens to one id family a save may carry.
 #[allow(dead_code)]
@@ -78,9 +81,28 @@ impl FileGtaStash {
     }
 
     /// Opens a specific path; used by tests and screenshot runs.
+    ///
+    /// v0.2.13: a profile written before the "wearables are opt-in" change is
+    /// migrated here — both wearable sockets are cleared once and the marker is
+    /// written back, so the boot look is bare and a later deliberate equip is
+    /// never overwritten.
     pub fn at(path: impl Into<PathBuf>) -> Self {
         let path = path.into();
-        let (profile, extras) = read_document(&path).unwrap_or_default();
+        let Some((mut profile, extras)) = read_document(&path) else {
+            // No save yet: nothing to migrate, and no file is created just to
+            // stamp a marker.
+            return Self {
+                path,
+                profile: GtaProfile::default(),
+                extras: serde_json::Map::new(),
+            };
+        };
+        if profile.migrate_legacy_wearables() {
+            eprintln!("[save] legacy cap/backpack cleared (one-time wearable migration)");
+            if let Err(err) = write_profile(&path, &profile, &extras) {
+                eprintln!("[save] wearable migration not persisted: {err}");
+            }
+        }
         Self {
             path,
             profile,
@@ -152,7 +174,12 @@ impl GtaStashStore for FileGtaStash {
     }
 
     fn save_profile(&mut self, profile: &GtaProfile) -> Result<(), String> {
-        self.profile = profile.clone();
+        let mut profile = profile.clone();
+        // This build only ever stores post-migration state: whatever wearable it
+        // writes is a deliberate choice, so the marker rides along and the load
+        // path never clears it again.
+        profile.wearables_migrated = true;
+        self.profile = profile;
         write_profile(&self.path, &self.profile, &self.extras)
     }
 }
@@ -204,6 +231,7 @@ mod tests {
                         back_gear_id: 3,
                         ..crate::character_custom::CharacterAppearance::DEFAULT
                     }),
+                    wearables_migrated: true,
                 })
                 .expect("save profile");
         }
@@ -272,5 +300,115 @@ mod tests {
             1
         );
         let _ = fs::remove_file(&path);
+    }
+
+    /// A pre-v0.2.13 save: the old build wrote the cap + courier backpack as
+    /// equipped and has no `wearables_migrated` marker.
+    const LEGACY_DRESSED_SAVE: &str = r#"{
+        "cash": 900,
+        "reputation": 4,
+        "stash": { "credits": 12, "items": [] },
+        "missions_completed": 2,
+        "events_claimed": 1,
+        "save_schema": 2,
+        "appearance": {
+            "base_rig_id": 0,
+            "skin_tone_idx": 0,
+            "hair_color_idx": 0,
+            "top_palette_idx": 3,
+            "bottom_palette_idx": 1,
+            "accent_idx": 0,
+            "headwear_id": 1,
+            "back_gear_id": 1,
+            "build_preset": 0
+        }
+    }"#;
+
+    #[test]
+    fn legacy_wearables_are_cleared_once_and_the_choice_afterwards_sticks() {
+        let path = temp_path("wearables-migration");
+        fs::write(&path, LEGACY_DRESSED_SAVE).expect("seed legacy save");
+
+        // First load migrates: the character is bare but keeps the rest of the
+        // old profile (the outfit colourway included).
+        let store = FileGtaStash::at(&path);
+        let profile = store.load_profile();
+        let appearance = profile.appearance.expect("legacy appearance kept");
+        assert_eq!(appearance.headwear_id, 0, "legacy cap survived the load");
+        assert_eq!(appearance.back_gear_id, 0, "legacy backpack survived");
+        assert_eq!(appearance.headwear().label(), "None");
+        assert_eq!(appearance.back_gear().label(), "None");
+        assert_eq!(appearance.top_palette_idx, 3, "outfit colourway is kept");
+        assert!(profile.wearables_migrated, "the marker was not set");
+        assert_eq!(profile.cash, 900, "the wallet is untouched");
+
+        // The migration was persisted with the marker, so a second open is a
+        // no-op even before the player touches anything.
+        let text = fs::read_to_string(&path).expect("migrated document");
+        assert!(
+            text.contains("\"wearables_migrated\": true"),
+            "the marker must be written once: {text}"
+        );
+        assert!(text.contains("\"headwear_id\": 0"), "{text}");
+        assert!(text.contains("\"back_gear_id\": 0"), "{text}");
+        let reopened = FileGtaStash::at(&path);
+        assert_eq!(
+            reopened
+                .load_profile()
+                .appearance
+                .expect("appearance")
+                .headwear_id,
+            0
+        );
+
+        // The player deliberately re-equips; that choice must survive every
+        // later load instead of being cleared again.
+        let mut store = FileGtaStash::at(&path);
+        let mut profile = store.load_profile();
+        let dressed = profile.appearance.expect("appearance").with_equipment(
+            crate::character_custom::HeadwearId::BaseballCap,
+            crate::character_custom::BackGearId::CourierBackpack,
+        );
+        profile.appearance = Some(dressed);
+        store.save_profile(&profile).expect("save re-equipped look");
+
+        for _ in 0..2 {
+            let reloaded = FileGtaStash::at(&path);
+            let profile = reloaded.load_profile();
+            let appearance = profile.appearance.expect("appearance");
+            assert_eq!(appearance.headwear_id, 1, "a deliberate cap was cleared");
+            assert_eq!(
+                appearance.back_gear_id, 1,
+                "a deliberate backpack was cleared"
+            );
+            assert!(profile.wearables_migrated);
+        }
+
+        // A save with no appearance at all only stamps the marker.
+        let bare_path = temp_path("wearables-marker-only");
+        fs::write(
+            &bare_path,
+            r#"{ "cash": 100, "reputation": 0, "stash": { "credits": 0, "items": [] } }"#,
+        )
+        .expect("seed marker-only save");
+        let marker_only = FileGtaStash::at(&bare_path).load_profile();
+        assert!(marker_only.appearance.is_none());
+        assert!(marker_only.wearables_migrated);
+        assert_eq!(marker_only.cash, 100);
+        let text = fs::read_to_string(&bare_path).expect("written marker");
+        assert!(text.contains("\"wearables_migrated\": true"), "{text}");
+
+        let _ = fs::remove_file(&path);
+        let _ = fs::remove_file(&bare_path);
+    }
+
+    #[test]
+    fn a_missing_save_is_not_created_just_to_stamp_the_marker() {
+        let path = temp_path("wearables-missing");
+        let store = FileGtaStash::at(&path);
+        let profile = store.load_profile();
+        assert!(profile.appearance.is_none());
+        assert!(!profile.wearables_migrated);
+        assert!(!path.exists(), "opening a missing save must not write one");
     }
 }

@@ -12,7 +12,7 @@
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
 
-use crate::character_custom::CharacterAppearance;
+use crate::character_custom::{BackGearId, CharacterAppearance, HeadwearId};
 use crate::lane_graph::{AuthoredRoadSource, LaneGraph, LaneRoute, PurePursuit, plan_lane_route};
 use crate::player::LocalPlayer;
 use engine_core::GameMode;
@@ -1927,6 +1927,13 @@ pub struct GtaProfile {
     /// wearable equipped) instead of the all-zero wire appearance.
     #[serde(default)]
     pub appearance: Option<CharacterAppearance>,
+    /// v0.2.13 marker: `true` once the "wearables are opt-in" migration has run
+    /// on this profile (or once this build has written it). Profiles from
+    /// earlier builds lack the key, so `serde` reads `false` and
+    /// [`GtaProfile::migrate_legacy_wearables`] clears the old cap + backpack
+    /// default exactly once.
+    #[serde(default)]
+    pub wearables_migrated: bool,
 }
 
 impl Default for GtaProfile {
@@ -1938,7 +1945,32 @@ impl Default for GtaProfile {
             missions_completed: 0,
             events_claimed: 0,
             appearance: None,
+            wearables_migrated: false,
         }
+    }
+}
+
+impl GtaProfile {
+    /// One-time v0.2.13 migration: earlier builds stored the baseball cap and the
+    /// courier backpack as equipped, so a returning player would still boot
+    /// dressed after the defaults changed.
+    ///
+    /// The first load of a pre-marker profile clears both wearable sockets and
+    /// sets [`Self::wearables_migrated`], which the store persists. Every later
+    /// deliberate choice (re-equipping from the `[I]` panel) is written with the
+    /// marker already set, so it is never cleared again. Returns `true` when the
+    /// profile was changed and needs writing back.
+    pub fn migrate_legacy_wearables(&mut self) -> bool {
+        if self.wearables_migrated {
+            return false;
+        }
+        if let Some(appearance) = self.appearance.as_mut() {
+            *appearance = appearance
+                .with_equipment(HeadwearId::None, BackGearId::None)
+                .sanitized();
+        }
+        self.wearables_migrated = true;
+        true
     }
 }
 
@@ -3366,6 +3398,8 @@ impl GtaState {
             missions_completed: self.missions_completed,
             events_claimed: self.events_claimed,
             appearance: None,
+            // A save written by this build is already post-migration.
+            wearables_migrated: true,
         }
     }
 

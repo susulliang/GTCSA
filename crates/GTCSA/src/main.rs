@@ -12054,7 +12054,7 @@ mod w4_ledger {
         path: "$HOME/.gtcsa/gta_profile.json",
         env_override: "GTCSA_GTA_SAVE",
         format: "json",
-        schema: "unversioned (serde defaults only)",
+        schema: "v3 (save_schema field + serde defaults)",
         fields: &[
             "appearance",
             "cash",
@@ -12062,6 +12062,8 @@ mod w4_ledger {
             "missions_completed",
             "reputation",
             "stash",
+            // v0.2.13: one-time "wearables are opt-in" migration marker.
+            "wearables_migrated",
         ],
     }];
 
@@ -14075,26 +14077,25 @@ mod police_contact_host_tests {
 }
 
 fn main() {
-    // Second city: `--map chongqing_cbd` (or `GTCSA_MAP=chongqing_cbd`) loads
-    // the Jiefangbei-Hongyadong hero slice headlessly and exits. Without the
-    // flag the shipped Hong Kong map boots exactly as before.
-    if let Some(map) = crate::city_chunks::geography_cq::requested_map() {
-        match map.as_str() {
-            crate::city_chunks::geography_cq::DEFAULT_MAP_ID => {}
-            crate::city_chunks::geography_cq::MAP_ID => {
-                // Second city: activate the slice and boot the real app. The
-                // dispatchers in `city_chunks` then resolve documents, plans,
-                // colliders, bounds and spawn to Chongqing for this process.
-                crate::city_chunks::geography_cq::activate();
-            }
-            other => {
-                eprintln!(
-                    "[map] unknown map {other:?}; expected {} or {}",
-                    crate::city_chunks::geography_cq::DEFAULT_MAP_ID,
-                    crate::city_chunks::geography_cq::MAP_ID
-                );
-                std::process::exit(2);
-            }
+    // v0.2.13 item 1: a fresh launch boots the Chongqing CBD slice; `--map
+    // hk_downtown` (or `GTCSA_MAP=hk_downtown`) keeps the shipped Hong Kong map.
+    // `boot_map()` is the single boot policy, while `requested_map()` stays
+    // explicit-only so the test harness never silently switches cities.
+    match crate::city_chunks::geography_cq::boot_map().as_str() {
+        crate::city_chunks::geography_cq::DEFAULT_MAP_ID => {}
+        crate::city_chunks::geography_cq::MAP_ID => {
+            // Second city: activate the slice and boot the real app. The
+            // dispatchers in `city_chunks` then resolve documents, plans,
+            // colliders, bounds and spawn to Chongqing for this process.
+            crate::city_chunks::geography_cq::activate();
+        }
+        other => {
+            eprintln!(
+                "[map] unknown map {other:?}; expected {} or {}",
+                crate::city_chunks::geography_cq::DEFAULT_MAP_ID,
+                crate::city_chunks::geography_cq::MAP_ID
+            );
+            std::process::exit(2);
         }
     }
     // W4 packaged check: resolve the map inputs and prove the shipped fixture is

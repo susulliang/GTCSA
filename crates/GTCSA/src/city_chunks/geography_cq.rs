@@ -36,6 +36,7 @@
 #![allow(dead_code)]
 
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use glam::{Vec2, Vec3};
 
@@ -237,20 +238,30 @@ impl CqSliceStats {
     }
 }
 
+/// Process-wide "the CQ slice is the active city" cache, plus the sticky
+/// override [`activate`] writes.
+static ACTIVE: OnceLock<bool> = OnceLock::new();
+static FORCED: AtomicBool = AtomicBool::new(false);
+
 /// True when the CQ slice is the active city for this process.
 ///
-/// v0.2.13: true on a fresh launch, because [`requested_map`] defaults to
-/// [`MAP_ID`]; `--map hk_downtown` is the way to boot Hong Kong.
+/// v0.2.13: true on a fresh launch, because `main` applies [`boot_map`] and calls
+/// [`activate`]; `--map hk_downtown` is the way to boot Hong Kong. A process that
+/// never boots the game (the test harness) keeps the Hong Kong data path.
 pub fn active() -> bool {
-    static ACTIVE: OnceLock<bool> = OnceLock::new();
+    // v0.2.13: one process-wide flag. `active()` and `activate()` used to declare
+    // separate function-local `OnceLock`s, so `activate()` only ever wrote a
+    // static nobody read; the boot default now depends on `activate()` being real.
+    if FORCED.load(Ordering::Relaxed) {
+        return true;
+    }
     *ACTIVE.get_or_init(|| requested_map().as_deref() == Some(MAP_ID))
 }
 
 /// Marks the slice active without consulting the environment again (the CLI
 /// selector already validated the id before boot).
 pub fn activate() {
-    static ACTIVE: OnceLock<bool> = OnceLock::new();
-    let _ = ACTIVE.set(true);
+    FORCED.store(true, Ordering::Relaxed);
 }
 
 /// Playable envelope of the active slice (`min`, `max`), river datum included.
@@ -5975,22 +5986,24 @@ pub fn map_label() -> &'static str {
     if active() { CQ_MAP_LABEL } else { HK_MAP_LABEL }
 }
 
-/// The `--map` / `GTCSA_MAP` selector. **Chongqing is the boot default.**
+/// Explicit `--map` / `GTCSA_MAP` selector, `None` when the user asked for no
+/// particular city.
 ///
 /// `--map <id>` and `--map=<id>` both win over the environment, so the flag can
 /// override a shell default without exporting anything, and `--map hk_downtown`
 /// keeps the shipped Hong Kong map playable and selectable.
+///
+/// This stays explicit-only on purpose: [`active`] is a process-wide cache that
+/// every city dispatcher reads, so the boot default lives in [`boot_map_for`] and
+/// is applied by `main`. Unit tests that never boot the game therefore keep the
+/// Hong Kong data path.
 pub fn requested_map() -> Option<String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let env_map = std::env::var("GTCSA_MAP").ok();
     requested_map_for(&args, env_map.as_deref())
 }
 
-/// Pure map-selection policy used by startup and its regression tests.
-///
-/// v0.2.13 item 1: with no explicit selector the process boots the Chongqing
-/// CBD slice, so a fresh launch never lands in Hong Kong. Hong Kong stays
-/// reachable with `--map hk_downtown` (or `GTCSA_MAP=hk_downtown`).
+/// Pure selector policy: only an explicit `--map` / `GTCSA_MAP` counts.
 pub fn requested_map_for(args: &[String], env_map: Option<&str>) -> Option<String> {
     let mut index = 0;
     while index < args.len() {
@@ -6007,13 +6020,23 @@ pub fn requested_map_for(args: &[String], env_map: Option<&str>) -> Option<Strin
             index += 1;
         }
     }
-    if let Some(value) = env_map.map(str::trim).filter(|value| !value.is_empty()) {
-        return Some(value.to_string());
-    }
-    // No flag and no environment: the Chongqing CBD slice is the boot default.
-    // `--gta` used to be the only implicit route to it; every mode now shares
-    // that one default city.
-    Some(MAP_ID.to_string())
+    env_map
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string)
+}
+
+/// City this process boots: the explicit selector, or Chongqing when none was
+/// given (v0.2.13 item 1). `main` maps this onto [`activate`].
+pub fn boot_map() -> String {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let env_map = std::env::var("GTCSA_MAP").ok();
+    boot_map_for(&args, env_map.as_deref())
+}
+
+/// Pure boot policy shared by startup and its regression tests.
+pub fn boot_map_for(args: &[String], env_map: Option<&str>) -> String {
+    requested_map_for(args, env_map).unwrap_or_else(|| MAP_ID.to_string())
 }
 
 /// True when the user supplied a map directly, so a mode-specific default
@@ -7250,25 +7273,26 @@ mod tests {
         let mode_gta = vec!["--mode".to_string(), "gta".to_string()];
         let ordinary = vec!["--quality".to_string(), "performance".to_string()];
         let explicit_hk = vec!["--gta".to_string(), "--map=hk_downtown".to_string()];
-        // v0.2.13 item 1: a fresh boot with no selector lands in Chongqing.
-        assert_eq!(requested_map_for(&[], None).as_deref(), Some(MAP_ID));
-        assert_eq!(requested_map_for(&ordinary, None).as_deref(), Some(MAP_ID));
-        assert_eq!(requested_map_for(&gta, None).as_deref(), Some(MAP_ID));
-        assert_eq!(requested_map_for(&mode_gta, None).as_deref(), Some(MAP_ID));
-        // Hong Kong stays playable and selectable through the same selector.
+
+        // The selector itself stays explicit-only: `active()` must not flip just
+        // because a process was started without arguments.
+        assert_eq!(requested_map_for(&[], None), None);
+        assert_eq!(requested_map_for(&ordinary, None), None);
+
+        // v0.2.13 item 1: the boot policy defaults to Chongqing, with or without
+        // `--gta`, and an explicit selector still wins.
+        for args in [&[][..], &ordinary[..], &gta[..], &mode_gta[..]] {
+            assert_eq!(boot_map_for(args, None), MAP_ID, "{args:?}");
+        }
+        assert_eq!(boot_map_for(&explicit_hk, None), DEFAULT_MAP_ID);
+        assert_eq!(boot_map_for(&gta, Some(DEFAULT_MAP_ID)), DEFAULT_MAP_ID);
+        assert_eq!(boot_map_for(&explicit_hk, Some(MAP_ID)), DEFAULT_MAP_ID);
+        assert_eq!(boot_map_for(&[], Some(" ")), MAP_ID);
+        // Unknown ids pass through so `main` can reject them.
         assert_eq!(
-            requested_map_for(&explicit_hk, None).as_deref(),
-            Some(DEFAULT_MAP_ID)
+            boot_map_for(&["--map".to_string(), "atlantis".to_string()], None),
+            "atlantis"
         );
-        assert_eq!(
-            requested_map_for(&gta, Some(DEFAULT_MAP_ID)).as_deref(),
-            Some(DEFAULT_MAP_ID)
-        );
-        assert_eq!(
-            requested_map_for(&explicit_hk, Some(MAP_ID)).as_deref(),
-            Some(DEFAULT_MAP_ID)
-        );
-        assert_eq!(requested_map_for(&[], Some(" ")).as_deref(), Some(MAP_ID));
     }
 
     #[test]
