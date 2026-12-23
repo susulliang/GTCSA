@@ -2,10 +2,12 @@
 
 All notable changes to GTCSA. Dates are the integration dates recorded in the repository.
 
-## v0.2.13 — Chongqing boots first, and wearables are opt-in
+## v0.2.13 — Chongqing boots first, floating decks are gone and 解放碑 has a facade library
 
-Work items 3 and 5. The crate versions stay at **0.2.12**: this is a work-item
-commit on top of `v0.2.12.1`, not a release tag.
+All four v0.2.13 workstreams in one release. The crate versions are **0.2.13**;
+the release tag is `v0.2.13`.
+
+### Boot, wearables and the inventory panel (items 3 and 5)
 
 - **Chongqing is the default city.** `geography_cq::boot_map_for` — the single
   boot policy `main` applies — resolves a launch with no `--map`/`GTCSA_MAP` to
@@ -42,6 +44,101 @@ commit on top of `v0.2.12.1`, not a release tag.
   mirror for peers and `$HOME/.gtcsa/gta_profile.json` all follow the choice —
   the selection survives a relaunch, and the migration marker means it is not
   cleared by a later load.
+
+### CBD decks and the street/footprint reconciliation (items 1 and 2)
+
+- **Underground ways stop being meshed as surface carriageways.** The 23
+  below-grade ways inside the CBD AOI (解放碑地下环道 at `layer -4`, its `-4`
+  connectors, two `-1` ramps and 太平门地下道) were drawn at their OSM elevation,
+  up to 19.4 m above the ground field and on piers — an overpass over the square.
+  They keep their document identity (id, name, layer, grade spans) for naming and
+  `street_grade_at` but build nothing: no carriageway, kerb, gutter, cap, support,
+  pier, bevel or lane paint, and their trim planes are dropped so they cannot
+  notch the surface streets they join. Network effect: 894 → 871 sections,
+  188 → 176 deck sections, 2 248 → 2 116 piers, 247 080 → 233 396 structure
+  triangles.
+- **Seven ground stations stop floating.** `s:w804790937:0` (9.33 m),
+  `s:w734029580:1` (3.36 m), `s:w59146778:0` (1.70 m), `s:w1300942272:0`
+  (1.43 m), `s:w589450464:0` (1.38 m) and `s:w59146729:0/1` (1.29 m) kept an OSM
+  elevation their junction no longer has; they are dropped onto the deck of the
+  road under them. Stair flights (an adjacent segment steeper than 35 %) are
+  never touched, so the 八一路 flight and the v0.2.12 grade stubs are unchanged.
+  The sunken 国泰 court no longer carves under a ground carriageway: 邹容路 and
+  the square sections sit on the field and the court floor stops at the kerb.
+  The three remaining elevated spans in the AOI are 1.0–1.4 m junction ramps with
+  a lower visible road beneath them, and every positive-layer bridge outside the
+  AOI (千厮门大桥, 嘉陵江滨江路, 魁星桥, 黄花园大桥, 东水门大桥, 朝天门隧道) is
+  untouched.
+- **17 parcels stop carrying a carriageway through their footprint.** The street
+  document is the road authority and the parcels are procedural blocks, so
+  `geography_cq::reconcile_street_footprints` runs once before the height field is
+  sampled and either translates a parcel (≤ 12 m, when that clears every road and
+  keeps more area) or resizes it to the larger free side (≥ 6 m). Only `center`
+  and `size` change: the massing hash is frozen in the new `LotRow::layout_seed`,
+  so facade family, tier count, estimated height and demolition policy stay the
+  parcel's own, and the parcel count is unchanged (139 before and after).
+- **The grade contract is untouched.** Drive ≤ 20 %, foot ≤ 35 %, stairs above
+  (983 drive / 282 foot / 147 stair spans, steepest drive span 20.0 %), and the
+  gold-route continuity test still passes.
+
+### Facade library and landmark faces (item 4)
+
+- **10 recipes instead of 4**, with 6 new typologies grounded in real Jiefangbei
+  buildings (`glass_mullion` WFC, `ribbon_spandrel` 英利 IFC, `granite_pier`
+  新华国际, `department_stone` 重庆百货/大都会, `bronze_crown` 时代广场,
+  `tiled_shop_row` 八一路 shop row). The four v0.2.12 recipes keep their ids,
+  geometry and materials, and `recipe_candidates` keeps the old preference as its
+  first entry, so an unchanged hash-0 parcel keeps its old recipe. Composed core:
+  4 → 10 recipes, 20 → 40 distinct compositions, and the six-building street walk
+  now uses 4 recipes with every adjacent key different.
+- **Seven individually authored landmark faces** (WFC, 英利国际, 时代广场,
+  新华国际, 金渝大厦, 大都会广场, 世界贸易中心), emitted as overlays on the pinned
+  massing: 7 faces, 3 268 triangles, each inside the existing
+  `MAX_ACCENT_PROUD_M` silhouette contract.
+- **21 new facade families** baked by `tools/cq_fv_bake.py` from the repo's
+  existing ambientCG CC0 sources or the procedural generators — 42 families
+  shipped, every file listed with its upstream id, per-source and shipped
+  SHA-256 in `assets/maps/chongqing_cbd/textures/facade_variants_manifest.json`.
+  The 21 v0.2.12 packs are re-baked byte-identically.
+- **Destruction is per family.** Every new surface carries a `VariantDemolition`
+  that resolves a real `for_facade_family` family; fins, signage frames and
+  spandrels register as `Dressing`. `every_new_family_resolves_a_real_demolition_policy`
+  fails if any family falls back to `concrete_default`.
+- **HLOD and culling are unchanged** (chunk `hlod_tris` 43 610, byte-identical).
+  The cost is close-range overlay geometry: 185 → 283 batches, 18 420 → 31 928
+  variant triangles, +4.1 MB of texture payload (~0.9 % of `assets/`).
+
+### Building-number debug layer (item 7)
+
+- **`N` toggles stable building numbers**, `K` takes over night-ops (NVG and
+  thermal), and `--labels` boots with the layer on for headless captures. Numbers
+  are 1-based ranks in canonical identity order (`osm:<way id>`, else
+  `lot:<editor id>`, else the frozen `v023/lot/<cx>,<cz>/<row>` key), so the
+  mapping is independent of chunk iteration and render order.
+- **Culling and cap:** 24 pills per frame, 240 m distance cull, frustum test
+  through the shared `view_proj`, forward-axis dot ≥ 0.35, far-to-near order so
+  the nearest pill wins overlaps. Occlusion is deliberately coarse (no per-triangle
+  or raycast test).
+- **Exported list:** `docs/v0.2.13-building-labels.json` — 139 buildings, 26 with
+  a plan name, regenerated from the reconciled lot document so a label can never
+  point at a dropped parcel. The state survives the pause overlay; a focused text
+  field or a non-pause modal keeps `N` out.
+
+### Layout notes from the release review
+
+- **新华国际 keeps its authored footprint.** 八一路 crosses the reference-anchored
+  parcel diagonally, and the ordinary reconciliation either moved it 5.3 m and cut
+  it from 23.4 m to 11.3 m deep — a 239 m tower shipped as a blade — or left the
+  carriageway inside it. A row anchored by `CQ_LAYOUT_MOVES` now keeps its measured
+  size and translates clear of the street instead
+  (`FOOTPRINT_LANDMARK_MAX_MOVE_M`). The shipped tower is 57.4 × 23.4 m at
+  (415.3, 853.5), 17.5 m from its reference anchor and still SSE of the monument,
+  with 八一路 outside the footprint.
+- **The 中华路 block stays as resized.** The 251.8 × 111 m single mass became
+  88.7 × 111 m: a 252 m-long 38 m mass was the implausible shape, and the resized
+  block is a plausible downtown floor plate that leaves the carriageways a kerbed
+  corridor. Kept as shipped, with its centre 112 m off the
+  original megablock centre (32.5 m east, 74.8 m north).
 
 ## v0.2.12.1 — Bundled CJK HUD font
 

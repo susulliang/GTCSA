@@ -2182,9 +2182,9 @@ mod tests {
         // Rebaselined for v0.2.13: the street/footprint reconciliation moves
         // 17 parcels off a carriageway and resamples their grade, so every cell
         // slab and foundation skirt that touches them sits on a corrected field.
-        // Measured 2/2 runs in each profile after the pass; the digest stays
-        // quantized to 0.1 mm.
-        const PINNED: u64 = 0xa59b_fd20_96b1_0751;
+        // Measured 2/2 runs on the integration tree (v0.2.13's four workstreams
+        // merged); the digest stays quantized to 0.1 mm.
+        const PINNED: u64 = 0xae5c_7508_ec6a_ece4;
         let digest = shipped_chunk_digest();
         println!("[walled-city] shipped cell digest {digest:#018x}");
         assert_eq!(

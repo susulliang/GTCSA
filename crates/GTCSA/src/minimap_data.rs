@@ -1046,8 +1046,12 @@ mod tests {
         );
         assert_eq!(stats.lod, MinimapLod::Follow);
         assert_eq!(stats.budget, MINIMAP_VERTEX_BUDGET);
-        assert_eq!(out.len(), 1905, "follow vertex count changed");
-        assert_eq!(vertex_hash(&out), 0x2419_0b95_3da2_1eda);
+        assert_eq!(out.len(), 1848, "follow vertex count changed");
+        // Re-pinned for v0.2.13: the street/footprint reconciliation moves and
+        // resizes 17 parcels before `lot_aabbs()` is read, so the building layer
+        // of the follow radar changes with the corrected footprints (1905 → 1848
+        // vertices). Nothing else about the layer moved.
+        assert_eq!(vertex_hash(&out), 0x54e7_a682_c601_a0a9);
 
         // The small fixed view is retired by v0.2.12 (`M` opens the centered
         // overlay instead). Its document is now the full street hierarchy, so

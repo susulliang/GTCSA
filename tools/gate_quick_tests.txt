@@ -30,12 +30,13 @@
 # away from the suite again. Rationale and the deferred list live in
 # docs/gate-test-selection.md.
 #
-# Curation budget: the rows below select 237 tests, 22.1% of the 1074-test live
+# Curation budget: the rows below select 239 tests, 21.8% of the 1098-test live
 # suite. The `city_chunks::district_plan::tests::` row carries the four W1
 # district-compilation tests (28 + 4 = 32), so it was lifted from 28 to 32, and
-# `gta_persist::tests::` carries W4's migration test (2 + 1 = 3); SELECTION_TOTAL
-# moved 231 -> 235 -> 236 in tools/gate_quick.sh; no row was added or removed and
-# no test was touched. The kept groups are the ones
+# `gta_persist::tests::` carries the W4 save-id migration test plus the two
+# v0.2.13 legacy-wearable migration tests (2 + 1 + 2 = 5); SELECTION_TOTAL moved
+# 231 -> 235 -> 236 -> 237 -> 239 in tools/gate_quick.sh; no row was added or
+# removed and no test was touched. The kept groups are the ones
 # that regress silently: asset loading, character rigs, vehicles, GTA vitals,
 # map seams/anchors plus the plan filters, editor overrides and render paths.
 # Deferred to tools/gate_full.sh (never dropped from the suite): network
@@ -90,7 +91,7 @@ GTCSA | bin:GTCSA | gta_respawn_restores_420_armor | 1 | respawn restores the 42
 GTCSA | bin:GTCSA | damage_absorbs_through_420_armor | 1 | damage order through the 420 armor pool
 GTCSA | bin:GTCSA | hp_and_armor_are_run_state_and_are_never_persisted | 1 | vitals stay run state, never written to the profile
 GTCSA | bin:GTCSA | bomb_mode_keeps_100_hp | 1 | non-GTA modes keep their own HP rule
-GTCSA | bin:GTCSA | gta_persist::tests:: | 3 | profile store defaults, reopen round-trip and W4's saved-id migration (legacy ids preserved, never rebound)
+GTCSA | bin:GTCSA | gta_persist::tests:: | 5 | profile store defaults, reopen round-trip, W4's saved-id migration (legacy ids preserved, never rebound) and the v0.2.13 one-time legacy-wearable migration
 GTCSA | bin:GTCSA | test_health_override_scales_body_and_survives_respawn | 1 | health override scales body parts and survives respawn
 
 # --- 5. Map seams, colliders, anchors and the Wave 2 plan modules ---------

@@ -67,19 +67,20 @@ PYTHON="${PYTHON:-python3}"
 OUT_DIR="${GTCSA_GATE_OUT:-${TMPDIR:-/tmp}/gtcsa-gate-full}"
 
 # The live suite on this tree, measured with `cargo test --workspace` on the
-# v0.2.12 release tree: 1074 pass, 1 is `#[ignore]`d, 1075 are discovered. The
-# v0.2.10 baseline was 960/1/961; the +114 come from the v0.2.12 street-document
-# work: the road tessellation, per-span grade classification, paint/shopfront
-# and facade-recipe tests, the foliage and centred-map suites, the plaza datum
-# and junction/deck fixes, and the per-way smooth/step split the QA round asked
-# for. No test was removed, renamed or newly ignored: the census regeneration
-# test stays the only ignore. The assertion below is exact in both directions: a
-# smaller suite means tests were deleted, a larger one means this baseline and
-# the denominator in tools/gate_quick_tests.txt must be raised in the same
-# commit.
-BASE_PASSING=1074
-BASE_IGNORED=1
-BASE_DISCOVERED=1075
+# v0.2.13 release tree: 1098 pass, 2 are `#[ignore]`d, 1100 are discovered. The
+# v0.2.12 baseline was 1074/1/1075; the +24 passing and +1 ignored come from the
+# four v0.2.13 workstreams: the CBD deck and street/footprint reconciliation
+# tests (floating-deck inventory, carriageway clearance, the reference-landmark
+# footprint), the facade library and landmark-face gates, the boot/inventory
+# panel and wearable-migration tests, and the building-number layer. The extra
+# ignore is `building_labels::tests::regenerate_exported_list`, the exporter that
+# rewrites docs/v0.2.13-building-labels.json on demand. No test was removed or
+# renamed. The assertion below is exact in both directions: a smaller suite means
+# tests were deleted, a larger one means this baseline and the denominator in
+# tools/gate_quick_tests.txt must be raised in the same commit.
+BASE_PASSING=1098
+BASE_IGNORED=2
+BASE_DISCOVERED=1100
 
 KEEP_GOING=0
 LIST_ONLY=0
