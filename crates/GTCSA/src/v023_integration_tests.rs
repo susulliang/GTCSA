@@ -4,7 +4,7 @@
 //! minimap / appearance workstreams, and freeze the v0.2.1 / v0.2.2 anchors the
 //! roadmap says must never move.
 
-use crate::character_custom::CharacterAppearance;
+use crate::character_custom::{BackGearId, CharacterAppearance, HeadwearId};
 use crate::city_chunks::geography::{CITY_BOUNDS_MAX, CITY_BOUNDS_MIN, city_metamap};
 use crate::map_hk_cyberpunk::{
     EXTRACTION_ANCHORS, HIGH_VALUE_LOOT_ANCHORS, PLAYABLE_BOUNDS_MAX, PLAYABLE_BOUNDS_MIN, fixers,
@@ -547,13 +547,28 @@ fn expansion_high_detail_switches_before_the_street_budget_breaks() {
 }
 
 #[test]
-fn player_default_outfit_fills_both_attachment_sockets() {
+fn player_default_boots_bare_and_sockets_fill_only_when_equipped() {
+    // v0.2.13 item 2: no cap or backpack is assumed on the boot look.
     let appearance = CharacterAppearance::player_default();
-    assert_eq!(appearance.headwear_id, 1);
-    assert_eq!(appearance.back_gear_id, 1);
-    assert!(appearance.headwear().label() != "None");
-    assert!(appearance.back_gear().label() != "None");
+    assert_eq!(appearance, CharacterAppearance::DEFAULT);
+    assert_eq!(appearance.headwear(), HeadwearId::None);
+    assert_eq!(appearance.back_gear(), BackGearId::None);
+    assert_eq!(appearance.headwear().label(), "None");
+    assert_eq!(appearance.back_gear().label(), "None");
     assert_eq!(appearance.sanitized(), appearance);
+    let bare = crate::character_custom::populated_sockets(&appearance);
+    assert!(bare[0].is_none() && bare[1].is_none(), "bare character");
+
+    // Equipping both sockets fills them, and clearing them empties the sockets
+    // again — the same write path the inventory panel uses.
+    let dressed = appearance.with_equipment(HeadwearId::BaseballCap, BackGearId::CourierBackpack);
+    assert_ne!(dressed, appearance);
+    let filled = crate::character_custom::populated_sockets(&dressed);
+    assert_eq!(filled[0].map(|spec| spec.key), Some("baseball_cap"));
+    assert_eq!(filled[1].map(|spec| spec.key), Some("courier_backpack"));
+    let undressed = dressed.with_equipment(HeadwearId::None, BackGearId::None);
+    assert_eq!(undressed, appearance);
+
     // The legacy all-zero look still round-trips for old peers / saves.
     assert_eq!(CharacterAppearance::DEFAULT.to_net()[7], 0);
     assert_eq!(CharacterAppearance::DEFAULT.to_net()[8], 0);

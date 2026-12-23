@@ -1923,7 +1923,8 @@ pub struct GtaProfile {
     #[serde(default)]
     pub events_claimed: u32,
     /// `None` for profiles written before v0.2.3, so the boot path can fall back
-    /// to [`CharacterAppearance::player_default`] instead of the all-zero look.
+    /// to [`CharacterAppearance::player_default`] (the bare v0.2.13 look, no
+    /// wearable equipped) instead of the all-zero wire appearance.
     #[serde(default)]
     pub appearance: Option<CharacterAppearance>,
 }

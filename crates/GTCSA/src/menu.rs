@@ -19,6 +19,10 @@ pub enum MapChoice {
 impl MapChoice {
     pub const ALL: [MapChoice; 2] = [Self::HongKong, Self::Chongqing];
 
+    /// City a fresh launch boots (v0.2.13 item 1: the Chongqing CBD slice).
+    /// Hong Kong stays in [`Self::ALL`] and is reachable with left/right.
+    pub const DEFAULT: MapChoice = Self::Chongqing;
+
     pub fn id(self) -> &'static str {
         match self {
             Self::HongKong => "hk_downtown",
@@ -319,7 +323,7 @@ impl Default for SplashMenu {
             splash_index: 0,
             mode_index: 0,
             settings_index: 0,
-            map_choice: MapChoice::HongKong,
+            map_choice: MapChoice::DEFAULT,
             map_choice_overridden: false,
             selected_character: CharacterChoice::Sul,
         }
@@ -379,13 +383,15 @@ impl SplashMenu {
     }
 
     /// City the selected mode should launch in when no map override was set.
-    pub fn map_choice_for_mode(&self, mode: GameMode) -> MapChoice {
+    ///
+    /// v0.2.13 item 1: every mode defaults to [`MapChoice::DEFAULT`]
+    /// (Chongqing), so a fresh boot never relaunches or lands in Hong Kong. A
+    /// deliberate left/right selection still wins.
+    pub fn map_choice_for_mode(&self, _mode: GameMode) -> MapChoice {
         if self.map_choice_overridden {
             self.map_choice
-        } else if mode == GameMode::Gta {
-            MapChoice::Chongqing
         } else {
-            MapChoice::HongKong
+            MapChoice::DEFAULT
         }
     }
 
@@ -639,25 +645,27 @@ mod tests {
     }
 
     #[test]
-    fn launch_map_selector_defaults_to_hk_and_cycles() {
+    fn launch_map_selector_defaults_to_chongqing_and_cycles() {
         let mut menu = SplashMenu::new();
         let mut settings = SettingsValues::default();
-        assert_eq!(menu.selected_map(), MapChoice::HongKong);
-        assert_eq!(menu.selected_map().label(), "HONG KONG — DOWNTOWN");
-        assert_eq!(menu.selected_map().id(), "hk_downtown");
+        assert_eq!(menu.selected_map(), MapChoice::Chongqing);
+        assert_eq!(menu.selected_map(), MapChoice::DEFAULT);
+        assert_eq!(menu.selected_map().label(), "CHONGQING — JIEFANGBEI CBD");
+        assert_eq!(menu.selected_map().id(), "chongqing_cbd");
         // The MAP row is the second entry; left/right only act on it.
         menu.handle(MenuNav::Down, &mut settings);
         assert_eq!(menu.selected_item(), SplashItem::Map);
+        // Hong Kong is still one press away and fully selectable.
         menu.handle(MenuNav::Right, &mut settings);
-        assert_eq!(menu.selected_map(), MapChoice::Chongqing);
-        assert_eq!(menu.selected_map().label(), "CHONGQING — JIEFANGBEI CBD");
-        assert_eq!(menu.selected_map().id(), "chongqing_cbd");
-        menu.handle(MenuNav::Left, &mut settings);
         assert_eq!(menu.selected_map(), MapChoice::HongKong);
-        // Overrides seed the selector to the map the process booted.
-        menu.seed_map_choice(MapChoice::from_id(" chongqing_cbd "), true);
+        assert_eq!(menu.selected_map().label(), "HONG KONG — DOWNTOWN");
+        assert_eq!(menu.selected_map().id(), "hk_downtown");
+        menu.handle(MenuNav::Left, &mut settings);
         assert_eq!(menu.selected_map(), MapChoice::Chongqing);
-        assert_eq!(MapChoice::from_id("hk_downtown"), MapChoice::HongKong);
+        // Overrides seed the selector to the map the process booted.
+        menu.seed_map_choice(MapChoice::from_id(" hk_downtown "), true);
+        assert_eq!(menu.selected_map(), MapChoice::HongKong);
+        assert_eq!(MapChoice::from_id("chongqing_cbd"), MapChoice::Chongqing);
     }
 
     #[test]
@@ -677,24 +685,26 @@ mod tests {
     }
 
     #[test]
-    fn gta_defaults_to_chongqing_unless_a_city_was_explicitly_selected() {
+    fn boot_default_is_chongqing_unless_a_city_was_explicitly_selected() {
         let mut menu = SplashMenu::new();
-        assert_eq!(
-            menu.map_choice_for_mode(GameMode::Gta),
-            MapChoice::Chongqing
-        );
-        assert_eq!(
-            menu.map_choice_for_mode(GameMode::BombDefusal),
-            MapChoice::HongKong
-        );
+        // v0.2.13 item 1: no mode-specific map defaults left — a fresh boot
+        // resolves to Chongqing for every mode.
+        for mode in GameMode::ALL {
+            assert_eq!(menu.map_choice_for_mode(mode), MapChoice::Chongqing);
+        }
 
+        // A deliberate selection wins for every mode, including GTA.
         menu.seed_map_choice(MapChoice::HongKong, true);
-        assert_eq!(menu.map_choice_for_mode(GameMode::Gta), MapChoice::HongKong);
+        for mode in GameMode::ALL {
+            assert_eq!(menu.map_choice_for_mode(mode), MapChoice::HongKong);
+        }
 
+        // A selector seeded from a Hong Kong boot (not overridden) still reports
+        // the boot default, so the launch path never relaunches by accident.
         menu.seed_map_choice(MapChoice::Chongqing, false);
         assert_eq!(
             menu.map_choice_for_mode(GameMode::BombDefusal),
-            MapChoice::HongKong
+            MapChoice::Chongqing
         );
     }
 

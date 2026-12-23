@@ -11,6 +11,7 @@ mod explosives;
 mod gta_persist;
 mod hud_view;
 mod icon_assets;
+mod inventory;
 mod lane_graph;
 mod map_de_snow;
 mod map_hk_cyberpunk;
@@ -65,6 +66,7 @@ use crate::character_rig::{CharacterAnimState, RiggedCharacter};
 use crate::city_chunks::HkCityMap;
 use crate::explosives::{ExplosivesSystem, GrenadeKind};
 use crate::gta_persist::FileGtaStash;
+use crate::inventory::Inventory;
 use crate::map_de_snow::{DeSnowMap, MapAssets};
 use crate::menu::{
     MapChoice, MenuAction, MenuNav, PauseAction, PauseMenu, SettingsValues, SplashMenu,
@@ -120,6 +122,8 @@ enum MenuScreenDebug {
     Pause,
     Lobby,
     Journal,
+    /// v0.2.13: opens the wearable inventory panel for its evidence capture.
+    Inventory,
 }
 
 /// `--street-env-card` baked local environment assigned to capture sessions.
@@ -424,6 +428,10 @@ struct GameApp {
     minimap_full: bool,
     /// Local customisation: outfit / headwear / back gear.
     player_appearance: CharacterAppearance,
+    /// v0.2.13 item 3: owned wearables + explicit equipped state behind `[I]`.
+    inventory: Inventory,
+    /// Physical-pixel cursor position, used by the inventory row hit test.
+    cursor_px: (f32, f32),
     /// Runtime palette bake cache, capped at 64 variants (32 MiB).
     appearance_cache: AppearanceMaterialCache,
     /// Headwear / back-gear GLB library (8 attachments).
@@ -959,9 +967,10 @@ impl GameApp {
                             gta_journal_debug = true;
                             Some(MenuScreenDebug::Journal)
                         }
+                        "inventory" => Some(MenuScreenDebug::Inventory),
                         other => {
                             eprintln!(
-                                "Unknown --menu-screen '{other}'; expected main | settings | modes | pause | lobby | journal"
+                                "Unknown --menu-screen '{other}'; expected main | settings | modes | pause | lobby | journal | inventory"
                             );
                             None
                         }
@@ -1347,6 +1356,8 @@ impl GameApp {
             minimap_overview: engine_render::MinimapData::default(),
             minimap_full,
             player_appearance: CharacterAppearance::default(),
+            inventory: Inventory::new(),
+            cursor_px: (0.0, 0.0),
             appearance_cache: AppearanceMaterialCache::new(64),
             attachments: None,
             vehicle_locks: HashMap::new(),
@@ -1362,13 +1373,16 @@ impl GameApp {
             v027_last_pick_s: f32::NEG_INFINITY,
         };
         // The stored outfit seeds the local player; profiles written before
-        // v0.2.3 fall back to the default cap + courier backpack look.
+        // v0.2.13 fall back to the bare boot look (no cap, no backpack).
         app.player_appearance = app
             .gta_stash
             .load_profile()
             .appearance
             .unwrap_or_else(CharacterAppearance::player_default)
             .sanitized();
+        // The inventory mirrors that look, so a stored outfit opens the panel with
+        // its worn rows marked instead of silently unequipping them.
+        app.inventory = Inventory::from_appearance(&app.player_appearance);
         println!(
             "[appearance] local headwear={} back_gear={} outfit={}/{}",
             app.player_appearance.headwear_id,
@@ -1388,6 +1402,7 @@ impl GameApp {
                     app.gta_journal_open = true;
                     app.mode_state = ModeState::new(GameMode::Gta, &[0]);
                 }
+                Some(MenuScreenDebug::Inventory) => app.inventory.open(),
                 None => {}
             }
         }
@@ -1519,8 +1534,8 @@ impl GameApp {
         let character = self.menu.selected_character();
         // The launch selector reuses the `--map` path: when the chosen city is
         // not the one this process booted, relaunch into it before touching the
-        // match state. Selecting HK (the default) never relaunches, so the HK
-        // launch path is unchanged.
+        // match state. Since v0.2.13 the boot city is Chongqing, so picking
+        // Hong Kong (or a stored override) is what triggers the relaunch.
         if self.relaunch_for_selected_map(mode, character) {
             return;
         }
@@ -5623,6 +5638,10 @@ impl GameApp {
             })
         } else if self.menu.is_open() {
             hud_view::MapFocus::Menu
+        } else if self.inventory.is_open() {
+            // v0.2.13 item 3: the inventory panel owns the keyboard; `M`/`Z` and
+            // the lobby text reducers all defer behind it.
+            hud_view::MapFocus::Inventory
         } else if self.pause_open {
             hud_view::MapFocus::Pause
         } else if self.gta_journal_open {
@@ -5662,6 +5681,46 @@ impl GameApp {
         }
     }
 
+    /// Opens/closes the wearable inventory panel (v0.2.13 item 3).
+    ///
+    /// It is a modal layer like the pause overlay: the simulation freezes and the
+    /// cursor is released so the rows can be clicked. Opening it closes every
+    /// other overlay, so two modals can never fight over the keyboard.
+    fn apply_inventory_action(&mut self, action: hud_view::InventoryAction) {
+        match action {
+            hud_view::InventoryAction::Open => {
+                self.inventory.open();
+                self.minimap_full = false;
+                self.lobby_open = false;
+                self.pause_open = false;
+                self.gta_journal_open = false;
+                self.match_state.buy_menu_open = false;
+                self.toggle_cursor_lock(false);
+                println!(
+                    "[inventory] open head={} back={}",
+                    self.inventory.equipped_head().label(),
+                    self.inventory.equipped_back().label()
+                );
+            }
+            hud_view::InventoryAction::Close => {
+                self.inventory.close();
+                self.toggle_cursor_lock(true);
+            }
+            hud_view::InventoryAction::Defer => {}
+        }
+    }
+
+    /// Equips/unequips the row under the cursor (or `index`) and re-dresses the
+    /// character through the normal appearance commit, so the attachment meshes,
+    /// the peers and the profile all follow the panel.
+    fn toggle_inventory_row(&mut self, index: usize) {
+        if !self.inventory.toggle_at(index) {
+            return;
+        }
+        self.inventory.apply(&mut self.player_appearance);
+        self.commit_player_appearance("inventory");
+    }
+
     fn handle_hotkeys(&mut self) {
         if self.menu.is_open() {
             return;
@@ -5674,6 +5733,29 @@ impl GameApp {
             hud_view::poll_map_hotkeys(&self.input, map_focus, self.mode() != GameMode::Hunt);
         if map_action != hud_view::MapAction::Defer {
             self.apply_map_action(map_action);
+            return;
+        }
+        // v0.2.13 item 3: `[I]` opens/closes the wearable inventory panel. The
+        // reducer only acts in Play / Inventory focus, so it never shadows the
+        // map, the lobby or the text fields.
+        let inventory_action = hud_view::poll_inventory_hotkey(&self.input, map_focus);
+        if inventory_action != hud_view::InventoryAction::Defer {
+            self.apply_inventory_action(inventory_action);
+            return;
+        }
+        if self.inventory.is_open() {
+            // Panel keys: arrows move, Enter/Space toggles the row.
+            if self.input.was_key_pressed(KeyCode::ArrowUp) {
+                self.inventory.move_cursor(-1);
+            } else if self.input.was_key_pressed(KeyCode::ArrowDown) {
+                self.inventory.move_cursor(1);
+            } else if self.input.was_key_pressed(KeyCode::Enter)
+                || self.input.was_key_pressed(KeyCode::NumpadEnter)
+                || self.input.was_key_pressed(KeyCode::Space)
+            {
+                let cursor = self.inventory.cursor();
+                self.toggle_inventory_row(cursor);
+            }
             return;
         }
         if self.minimap_full {
@@ -6353,6 +6435,13 @@ impl GameApp {
         // The Esc pause overlay freezes local simulation (network polling above
         // still runs) so quality changes can be inspected on a still frame.
         if self.pause_open {
+            self.input.mouse_delta = (0.0, 0.0);
+            self.queued_fire_click = false;
+            return;
+        }
+        // v0.2.13 item 3: the inventory panel is a modal layer too, so combat
+        // holds still while the player equips something.
+        if self.inventory.is_open() {
             self.input.mouse_delta = (0.0, 0.0);
             self.queued_fire_click = false;
             return;
@@ -8149,6 +8238,10 @@ impl GameApp {
                 &self.settings,
                 Some(&self.player_appearance),
             );
+        } else if self.inventory.is_open() {
+            // v0.2.13 item 3: the wearable panel replaces the combat HUD while it
+            // is open, drawn with the same HUD primitives as the pause overlay.
+            hud_view::build_inventory(&mut renderer.hud, &layout, &self.inventory);
         } else {
             // Host hook (v0.2.12 §8.1): deck height let the current-street
             // tracker separate a stacked crossing.
@@ -9159,6 +9252,19 @@ impl ApplicationHandler for GameApp {
                             self.apply_map_action(action);
                             return;
                         }
+                        // v0.2.13 item 3: `[I]` / `Esc` for the inventory panel,
+                        // through the same reducer the polled path uses.
+                        let inventory_action = hud_view::event_inventory_action(
+                            self.map_focus(),
+                            code,
+                            event.state,
+                            event.repeat,
+                            false,
+                        );
+                        if inventory_action != hud_view::InventoryAction::Defer {
+                            self.apply_inventory_action(inventory_action);
+                            return;
+                        }
                     }
                     if self.lobby_open && event.state == ElementState::Pressed {
                         match code {
@@ -9290,7 +9396,32 @@ impl ApplicationHandler for GameApp {
                     self.toggle_cursor_lock(false);
                 }
             }
+            WindowEvent::CursorMoved { position, .. } => {
+                // Physical pixels; the inventory row hit test uses the same
+                // `UiLayout` the panel was drawn with.
+                self.cursor_px = (position.x as f32, position.y as f32);
+            }
             WindowEvent::MouseInput { state, button, .. } => {
+                if self.inventory.is_open() {
+                    // v0.2.13 item 3: clicking a row selects and equips it.
+                    if state == ElementState::Pressed && button == MouseButton::Left {
+                        let rows = self.inventory.rows().len();
+                        let hit = self.renderer.as_ref().and_then(|renderer| {
+                            let layout = UiLayout::new(
+                                renderer.ctx.size.0,
+                                renderer.ctx.size.1,
+                                renderer.ctx.dpi_scale,
+                                self.settings.ui_scale,
+                            );
+                            hud_view::inventory_row_at(&layout, rows, self.cursor_px)
+                        });
+                        if let Some(index) = hit {
+                            self.toggle_inventory_row(index);
+                        }
+                    }
+                    self.input.on_mouse_button(button, state);
+                    return;
+                }
                 if self.editor_is_active() {
                     if state == ElementState::Pressed && button == MouseButton::Left {
                         let aspect = self

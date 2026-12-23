@@ -21,6 +21,7 @@ pub mod palette_baker;
 pub use attachments::{
     ATTACHMENT_DIR, AttachmentDraw, AttachmentDraws, AttachmentLibrary, AttachmentSpec, BackGearId,
     HeadwearId, MAX_ATTACHMENT_DRAWS, attachment_root, back_gear_spec, headwear_spec,
+    populated_sockets,
 };
 #[allow(unused_imports)] // public surface consumed by the Coordinator merge
 pub use palette_baker::{
@@ -289,15 +290,29 @@ impl CharacterAppearance {
     };
 
     /// The look the local player boots with (and the fallback when the profile
-    /// has never stored an appearance): the default Sul rig wearing a baseball
-    /// cap and a courier backpack, so the attachment sockets are populated out
-    /// of the box instead of reading as a bare mannequin.
+    /// has never stored an appearance).
+    ///
+    /// v0.2.13 item 2: the boot look is bare — no cap, no backpack. Wearables are
+    /// opt-in through the inventory panel, so nothing is assumed equipped and
+    /// `headwear_id`/`back_gear_id` stay `0` (= `None`) until the player equips
+    /// something.
     pub fn player_default() -> Self {
-        Self {
-            headwear_id: 1,
-            back_gear_id: 1,
-            ..Self::DEFAULT
-        }
+        Self::DEFAULT
+    }
+
+    /// Explicit equipped state of both wearable sockets.
+    ///
+    /// `None` means the socket is empty; the inventory panel owns the choice and
+    /// writes it back through [`Self::with_equipment`].
+    pub fn equipment(&self) -> (HeadwearId, BackGearId) {
+        (self.headwear(), self.back_gear())
+    }
+
+    /// Applies an equipped-state pair (see [`Self::equipment`]).
+    pub fn with_equipment(mut self, head: HeadwearId, back: BackGearId) -> Self {
+        self.headwear_id = head.id();
+        self.back_gear_id = back.id();
+        self.sanitized()
     }
 
     /// Base rig registry entry for this appearance.

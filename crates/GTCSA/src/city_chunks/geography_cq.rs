@@ -14,12 +14,12 @@
 //! minus `168 m` (the Jialing/Yangtze level at the confluence), so the slice
 //! reads as a ridge 40-80 m above the water instead of a 168 m-high plane.
 //!
-//! Scope: the slice is a full runtime dataset. When `--map chongqing_cbd` (or
-//! `GTCSA_MAP=chongqing_cbd`) is present this module becomes the active city:
-//! [`chunk_plans`] feeds the C2 render build, [`ground_mesh`] and
-//! [`expansion_colliders`] give it ground, and [`spawn_pose`] puts the player on
-//! the Jiefangbei ridge. Without the flag every dispatcher in
-//! [`city_chunks`](crate::city_chunks) still resolves to Hong Kong.
+//! Scope: the slice is a full runtime dataset and, since v0.2.13, the boot
+//! default. Unless `--map hk_downtown` (or `GTCSA_MAP=hk_downtown`) asks for the
+//! Hong Kong city, this module becomes the active city: [`chunk_plans`] feeds
+//! the C2 render build, [`ground_mesh`] and [`expansion_colliders`] give it
+//! ground, and [`spawn_pose`] puts the player on the Jiefangbei ridge. Hong Kong
+//! stays fully playable through the same selector.
 //!
 //! Massing: every parcel is grounded on a shared 8 m height field
 //! ([`terrain_y`]) built from the measured `support_level_m` grades and the
@@ -50,7 +50,8 @@ use crate::metamap::schema::{CityMetaMap, DistrictId};
 
 /// Map id selected by `--map chongqing_cbd` / `GTCSA_MAP=chongqing_cbd`.
 pub const MAP_ID: &str = "chongqing_cbd";
-/// Map id of the shipped Hong Kong map (the default).
+/// Map id of the shipped Hong Kong map (still selectable, no longer the boot
+/// default since v0.2.13; `--map hk_downtown` loads it).
 pub const DEFAULT_MAP_ID: &str = "hk_downtown";
 
 /// Streaming chunk edge length, identical to the HK contract.
@@ -235,6 +236,9 @@ impl CqSliceStats {
 }
 
 /// True when the CQ slice is the active city for this process.
+///
+/// v0.2.13: true on a fresh launch, because [`requested_map`] defaults to
+/// [`MAP_ID`]; `--map hk_downtown` is the way to boot Hong Kong.
 pub fn active() -> bool {
     static ACTIVE: OnceLock<bool> = OnceLock::new();
     *ACTIVE.get_or_init(|| requested_map().as_deref() == Some(MAP_ID))
@@ -5615,7 +5619,8 @@ pub const HK_MAP_LABEL: &str = "MAP · HONG KONG — DOWNTOWN";
 /// Persistent HUD label of the Chongqing slice.
 pub const CQ_MAP_LABEL: &str = "MAP · CHONGQING — JIEFANGBEI CBD";
 
-/// HUD map indicator for a selector value, `None` meaning "no flag given".
+/// HUD map indicator for a selector value; `None` / an unknown id falls back to
+/// the Hong Kong label (the boot default itself is [`MAP_ID`], Chongqing).
 ///
 /// Pure so the per-city label can be tested without touching the process-wide
 /// [`active`] cache; [`map_label`] is the runtime form.
@@ -5631,11 +5636,11 @@ pub fn map_label() -> &'static str {
     if active() { CQ_MAP_LABEL } else { HK_MAP_LABEL }
 }
 
-/// The `--map` / `GTCSA_MAP` selector, with Chongqing as GTA's implicit city.
+/// The `--map` / `GTCSA_MAP` selector. **Chongqing is the boot default.**
 ///
 /// `--map <id>` and `--map=<id>` both win over the environment, so the flag can
-/// override a shell default without exporting anything. An explicit map or
-/// environment setting also wins over GTA's default.
+/// override a shell default without exporting anything, and `--map hk_downtown`
+/// keeps the shipped Hong Kong map playable and selectable.
 pub fn requested_map() -> Option<String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let env_map = std::env::var("GTCSA_MAP").ok();
@@ -5643,6 +5648,10 @@ pub fn requested_map() -> Option<String> {
 }
 
 /// Pure map-selection policy used by startup and its regression tests.
+///
+/// v0.2.13 item 1: with no explicit selector the process boots the Chongqing
+/// CBD slice, so a fresh launch never lands in Hong Kong. Hong Kong stays
+/// reachable with `--map hk_downtown` (or `GTCSA_MAP=hk_downtown`).
 pub fn requested_map_for(args: &[String], env_map: Option<&str>) -> Option<String> {
     let mut index = 0;
     while index < args.len() {
@@ -5662,7 +5671,10 @@ pub fn requested_map_for(args: &[String], env_map: Option<&str>) -> Option<Strin
     if let Some(value) = env_map.map(str::trim).filter(|value| !value.is_empty()) {
         return Some(value.to_string());
     }
-    gta_mode_requested(args).then(|| MAP_ID.to_string())
+    // No flag and no environment: the Chongqing CBD slice is the boot default.
+    // `--gta` used to be the only implicit route to it; every mode now shares
+    // that one default city.
+    Some(MAP_ID.to_string())
 }
 
 /// True when the user supplied a map directly, so a mode-specific default
@@ -5674,18 +5686,6 @@ pub fn map_was_explicitly_requested() -> bool {
         || std::env::var("GTCSA_MAP")
             .ok()
             .is_some_and(|value| !value.trim().is_empty())
-}
-
-fn gta_mode_requested(args: &[String]) -> bool {
-    args.iter().any(|arg| {
-        arg == "--gta"
-            || arg.starts_with("--gta-")
-            || arg == "--drive"
-            || arg == "--at"
-            || arg == "--mode=gta"
-    }) || args
-        .windows(2)
-        .any(|pair| pair[0] == "--mode" && pair[1] == "gta")
 }
 
 /// Headless load: parse, validate, compile and print the slice census.
@@ -6905,14 +6905,21 @@ mod tests {
     }
 
     #[test]
-    fn gta_defaults_to_chongqing_but_explicit_map_overrides_win() {
+    fn chongqing_is_the_boot_default_and_explicit_map_overrides_win() {
         let gta = vec!["--gta".to_string()];
         let mode_gta = vec!["--mode".to_string(), "gta".to_string()];
         let ordinary = vec!["--quality".to_string(), "performance".to_string()];
         let explicit_hk = vec!["--gta".to_string(), "--map=hk_downtown".to_string()];
+        // v0.2.13 item 1: a fresh boot with no selector lands in Chongqing.
+        assert_eq!(requested_map_for(&[], None).as_deref(), Some(MAP_ID));
+        assert_eq!(requested_map_for(&ordinary, None).as_deref(), Some(MAP_ID));
         assert_eq!(requested_map_for(&gta, None).as_deref(), Some(MAP_ID));
         assert_eq!(requested_map_for(&mode_gta, None).as_deref(), Some(MAP_ID));
-        assert_eq!(requested_map_for(&ordinary, None), None);
+        // Hong Kong stays playable and selectable through the same selector.
+        assert_eq!(
+            requested_map_for(&explicit_hk, None).as_deref(),
+            Some(DEFAULT_MAP_ID)
+        );
         assert_eq!(
             requested_map_for(&gta, Some(DEFAULT_MAP_ID)).as_deref(),
             Some(DEFAULT_MAP_ID)
@@ -6921,6 +6928,7 @@ mod tests {
             requested_map_for(&explicit_hk, Some(MAP_ID)).as_deref(),
             Some(DEFAULT_MAP_ID)
         );
+        assert_eq!(requested_map_for(&[], Some(" ")).as_deref(), Some(MAP_ID));
     }
 
     #[test]

@@ -69,3 +69,6 @@ captures/v0212-map/
 # delivery report, not in the source tree.
 captures/v0212-foliage/
 captures/v0212-shops/
+# v0.2.13 work items 3/5 local evidence: boot screen, bare/dressed character and
+# the inventory panel frames. Hashes live in the delivery report, not in the tree.
+captures/v0213-inventory/

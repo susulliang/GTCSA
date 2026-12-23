@@ -221,6 +221,22 @@ pub fn back_gear_spec(id: BackGearId) -> Option<&'static AttachmentSpec> {
         .and_then(|spec| spec.as_ref())
 }
 
+/// Sockets an appearance actually fills, in draw order: `(head, back)`.
+///
+/// This is the explicit "what is equipped" decision. A fresh character has
+/// [`HeadwearId::None`] / [`BackGearId::None`], so both entries are `None` and
+/// [`AttachmentLibrary::draws`] adds no meshes at all until the inventory
+/// equips something. Pure, so the socket contract is testable without a rig or
+/// a GPU.
+pub fn populated_sockets(
+    appearance: &CharacterAppearance,
+) -> [Option<&'static AttachmentSpec>; MAX_ATTACHMENT_DRAWS] {
+    [
+        headwear_spec(appearance.headwear()),
+        back_gear_spec(appearance.back_gear()),
+    ]
+}
+
 /// Socket transform: `bone_world` scaled about the socket origin.
 ///
 /// `socket_scale` is `CharacterAppearance::socket_scale()`, i.e. the rig height
@@ -375,23 +391,14 @@ impl AttachmentLibrary {
         let scale = app.socket_scale();
         let mut draws = AttachmentDraws::new();
 
-        if let (Some(spec), Some(mesh_id)) = (
-            headwear_spec(app.headwear()),
-            self.headwear_mesh(app.headwear()),
-        ) {
-            draws.push(AttachmentDraw {
-                mesh_id,
-                material_id: self.material_id,
-                transform: socket_transform(
-                    rig.bone_world_matrix(char_world, spec.socket_bone),
-                    scale,
-                ),
-            });
-        }
-        if let (Some(spec), Some(mesh_id)) = (
-            back_gear_spec(app.back_gear()),
-            self.back_gear_mesh(app.back_gear()),
-        ) {
+        let [head, back] = populated_sockets(&app);
+        for (spec, mesh_id) in [
+            (head, self.headwear_mesh(app.headwear())),
+            (back, self.back_gear_mesh(app.back_gear())),
+        ] {
+            let (Some(spec), Some(mesh_id)) = (spec, mesh_id) else {
+                continue;
+            };
             draws.push(AttachmentDraw {
                 mesh_id,
                 material_id: self.material_id,
@@ -700,9 +707,15 @@ mod tests {
         let scale = CharacterAppearance::DEFAULT.socket_scale();
         assert!((scale - 1.0).abs() < 1e-6, "1.80 m rig scale {scale}");
 
-        // The default outfit the player boots with must include a real pack.
+        // v0.2.13 item 2: the boot look is bare, so neither socket is filled
+        // until the inventory equips something.
         let default = CharacterAppearance::player_default();
-        assert_eq!(default.back_gear(), BackGearId::CourierBackpack);
+        assert_eq!(default.equipment(), (HeadwearId::None, BackGearId::None));
+        let sockets = populated_sockets(&default);
+        assert!(
+            sockets[0].is_none() && sockets[1].is_none(),
+            "a fresh character must not spawn a cap or a backpack"
+        );
 
         // Back gear: a real backpack silhouette (0.35-0.45 w, 0.45-0.55 h,
         // 0.15-0.25 d) that hangs behind the spine and stays on the torso band.
@@ -733,7 +746,7 @@ mod tests {
             );
         }
 
-        // The courier pack is the one the player sees by default: flush against
+        // The courier pack is the backpack the inventory offers: flush against
         // the upper back (front face just behind the torso surface) and inside
         // the shoulder width, never a socket-scaled slab.
         let spec = back_gear_spec(BackGearId::CourierBackpack).unwrap();
