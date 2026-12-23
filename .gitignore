@@ -69,3 +69,7 @@ captures/v0212-map/
 # delivery report, not in the source tree.
 captures/v0212-foliage/
 captures/v0212-shops/
+
+# v0.2.13 CBD deck / footprint evidence and handoff artefacts (local, untracked)
+v0.2.13-captures/
+v0.2.13-handoff/

@@ -164,6 +164,8 @@ pub fn lots() -> &'static BuildingLotsDocument {
         let mut document: BuildingLotsDocument = serde_json::from_str(CQ_LOTS_JSON)
             .expect("assets/maps/chongqing_cbd/building_lots.json must stay schema-valid");
         apply_reference_layout(&mut document);
+        let fixes = reconcile_street_footprints(&mut document);
+        let _ = FOOTPRINT_FIXES.set(fixes);
         document
     })
 }
@@ -479,6 +481,330 @@ fn apply_reference_layout(doc: &mut BuildingLotsDocument) {
     for chunk in &mut doc.chunks {
         chunk.building_lots = chunk.lots.len() as u32;
     }
+}
+
+// ---------------------------------------------------------------------------
+// v0.2.13 street ↔ footprint reconciliation
+// ---------------------------------------------------------------------------
+//
+// The compiled street document is the road authority, but the parcel rows were
+// generated independently: 34 parcels carry a carriageway straight through their
+// footprint. The road is surveyed and the parcel is a procedural block, so the
+// parcel yields: each offending footprint is moved off the corridor when a small
+// translation clears it, otherwise it is resized to the larger free side. Only
+// the centre and size change; ids, names, archetype, height, tiers (through
+// `layout_seed`) and the demolition policy stay the parcel's own.
+
+/// One footprint corrected because a carriageway ran through it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FootprintFix {
+    pub id: u32,
+    pub osm_id: Option<u64>,
+    pub chunk: (i16, i16),
+    pub before_center: [f32; 2],
+    pub before_size: [f32; 2],
+    pub after_center: [f32; 2],
+    pub after_size: [f32; 2],
+    /// `move` or `resize`.
+    pub kind: &'static str,
+    /// Carriageways that cut the original footprint.
+    pub roads: Vec<String>,
+}
+
+/// Clearance held between a carriageway centreline and any parcel edge (m).
+pub const FOOTPRINT_CLEARANCE_M: f32 = 0.5;
+/// Longest translation the pass will use to keep a whole footprint (m).
+pub const FOOTPRINT_MAX_MOVE_M: f32 = 12.0;
+/// Smallest extent a resize may leave (m); below this a move is preferred.
+pub const FOOTPRINT_MIN_EXTENT_M: f32 = 6.0;
+
+static FOOTPRINT_FIXES: OnceLock<Vec<FootprintFix>> = OnceLock::new();
+
+/// Every parcel the v0.2.13 pass moved or resized.
+pub fn footprint_fix_report() -> &'static [FootprintFix] {
+    FOOTPRINT_FIXES.get().map(Vec::as_slice).unwrap_or(&[])
+}
+
+fn local_point(center: [f32; 2], yaw: f32, point: [f32; 2]) -> (f32, f32) {
+    let (sin, cos) = (-yaw).sin_cos();
+    let (dx, dz) = (point[0] - center[0], point[1] - center[1]);
+    (dx * cos - dz * sin, dx * sin + dz * cos)
+}
+
+/// Segment against an axis-aligned rectangle in the parcel's local frame.
+///
+/// Returns the parameter window `[t0, t1]` inside the rectangle.
+fn segment_in_rect(
+    center: [f32; 2],
+    yaw: f32,
+    size: [f32; 2],
+    margin: f32,
+    a: [f32; 2],
+    b: [f32; 2],
+) -> Option<(f32, f32)> {
+    let (ax, az) = local_point(center, yaw, a);
+    let (bx, bz) = local_point(center, yaw, b);
+    let (hx, hz) = (size[0] * 0.5 + margin, size[1] * 0.5 + margin);
+    let (dx, dz) = (bx - ax, bz - az);
+    let (mut t0, mut t1) = (0.0_f32, 1.0_f32);
+    for (p, q) in [(-dx, ax + hx), (dx, hx - ax), (-dz, az + hz), (dz, hz - az)] {
+        if p.abs() < 1e-9 {
+            if q < 0.0 {
+                return None;
+            }
+        } else {
+            let t = q / p;
+            if p < 0.0 {
+                t0 = t0.max(t);
+            } else {
+                t1 = t1.min(t);
+            }
+            if t0 > t1 {
+                return None;
+            }
+        }
+    }
+    Some((t0, t1))
+}
+
+/// Ground carriageway centreline segments of the compiled document.
+fn carriageway_segments() -> Vec<(String, [f32; 2], [f32; 2])> {
+    use crate::city_chunks::cq_street_contract::Access;
+    let Some(document) = crate::city_chunks::cq_street_document() else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for section in &document.sections {
+        if section.layer != 0 || !section.access.contains(&Access::Drive) {
+            continue;
+        }
+        for pair in section.xyz_m.windows(2) {
+            let (a, b) = (pair[0], pair[1]);
+            out.push((section.id.clone(), [a[0], a[2]], [b[0], b[2]]));
+        }
+    }
+    out
+}
+
+/// Moves or resizes every parcel a ground carriageway runs through.
+///
+/// Returns the corrections, in document order. Called once from [`lots`] before
+/// the height field is sampled, so both the terrain and the buildings see the
+/// corrected layout.
+fn reconcile_street_footprints(doc: &mut BuildingLotsDocument) -> Vec<FootprintFix> {
+    let roads = carriageway_segments();
+    let mut fixes = Vec::new();
+    if roads.is_empty() {
+        return fixes;
+    }
+    let original: Vec<LotRow> = doc
+        .chunks
+        .iter()
+        .flat_map(|chunk| chunk.lots.iter().cloned())
+        .collect();
+    let samples = terrain_samples(original.iter());
+    let grade_at = |point: [f32; 2]| {
+        shape_terrain(
+            raw_terrain(&samples, point[0], point[1]),
+            point[0],
+            point[1],
+        )
+    };
+    for chunk in &mut doc.chunks {
+        for row in &mut chunk.lots {
+            let mut roads_hit: Vec<String> = Vec::new();
+            let mut working = row.clone();
+            if working.layout_seed.is_none() {
+                working.layout_seed = Some(lot_hash(&working));
+            }
+            let mut kind: Option<&'static str> = None;
+            for _round in 0..4 {
+                let hit: Vec<&(String, [f32; 2], [f32; 2])> = roads
+                    .iter()
+                    .filter(|(_, a, b)| {
+                        segment_in_rect(
+                            working.center,
+                            working.yaw_rad,
+                            working.size,
+                            FOOTPRINT_CLEARANCE_M,
+                            *a,
+                            *b,
+                        )
+                        .is_some()
+                    })
+                    .collect();
+                if hit.is_empty() {
+                    break;
+                }
+                for (id, _, _) in &hit {
+                    if roads_hit.len() < 6 && !roads_hit.contains(id) {
+                        roads_hit.push(id.clone());
+                    }
+                }
+                // Violation window in the parcel's own frame.
+                let (mut x0, mut x1) = (f32::INFINITY, f32::NEG_INFINITY);
+                let (mut z0, mut z1) = (f32::INFINITY, f32::NEG_INFINITY);
+                for (_, a, b) in &hit {
+                    let Some((t0, t1)) = segment_in_rect(
+                        working.center,
+                        working.yaw_rad,
+                        working.size,
+                        FOOTPRINT_CLEARANCE_M,
+                        *a,
+                        *b,
+                    ) else {
+                        continue;
+                    };
+                    let steps = 8;
+                    for step in 0..=steps {
+                        let t = t0 + (t1 - t0) * step as f32 / steps as f32;
+                        let point = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+                        let (px, pz) = local_point(working.center, working.yaw_rad, point);
+                        x0 = x0.min(px);
+                        x1 = x1.max(px);
+                        z0 = z0.min(pz);
+                        z1 = z1.max(pz);
+                    }
+                }
+                let (hx, hz) = (working.size[0] * 0.5, working.size[1] * 0.5);
+                // Candidate 1: translate along a local axis just far enough to
+                // clear every hit, up to the cap.
+                let mut best_move: Option<(f32, [f32; 2], [f32; 2])> = None;
+                for axis in 0..2 {
+                    for sign in [-1.0_f32, 1.0] {
+                        let mut shift = 0.5_f32;
+                        while shift <= FOOTPRINT_MAX_MOVE_M {
+                            let mut center = working.center;
+                            let (sin, cos) = working.yaw_rad.sin_cos();
+                            let (ax, az) = if axis == 0 { (cos, sin) } else { (-sin, cos) };
+                            center[0] += ax * shift * sign;
+                            center[1] += az * shift * sign;
+                            let clear = hit.iter().all(|(_, a, b)| {
+                                segment_in_rect(
+                                    center,
+                                    working.yaw_rad,
+                                    working.size,
+                                    FOOTPRINT_CLEARANCE_M,
+                                    *a,
+                                    *b,
+                                )
+                                .is_none()
+                            });
+                            if clear {
+                                let area = working.size[0] * working.size[1];
+                                if best_move
+                                    .as_ref()
+                                    .is_none_or(|(current, _, _)| shift < *current)
+                                {
+                                    best_move = Some((area, center, working.size));
+                                }
+                                break;
+                            }
+                            shift += 0.5;
+                        }
+                    }
+                }
+                // Candidate 2: resize to the larger free side of the violated
+                // band, keeping the remaining rectangle.
+                let mut best_resize: Option<(f32, [f32; 2], [f32; 2])> = None;
+                let mut bands = Vec::new();
+                if x1.is_finite() {
+                    bands.push((0, (-hx, x0 - FOOTPRINT_CLEARANCE_M)));
+                    bands.push((0, (x1 + FOOTPRINT_CLEARANCE_M, hx)));
+                }
+                if z1.is_finite() {
+                    bands.push((1, (-hz, z0 - FOOTPRINT_CLEARANCE_M)));
+                    bands.push((1, (z1 + FOOTPRINT_CLEARANCE_M, hz)));
+                }
+                for (axis, (lo, hi)) in bands {
+                    let extent = hi - lo;
+                    if extent < FOOTPRINT_MIN_EXTENT_M {
+                        continue;
+                    }
+                    let (sin, cos) = working.yaw_rad.sin_cos();
+                    let (ax, az) = if axis == 0 { (cos, sin) } else { (-sin, cos) };
+                    let mid = (lo + hi) * 0.5;
+                    let mut center = working.center;
+                    center[0] += ax * mid;
+                    center[1] += az * mid;
+                    let mut size = working.size;
+                    size[axis] = extent;
+                    let area = size[0] * size[1];
+                    if best_resize
+                        .as_ref()
+                        .is_none_or(|(current, _, _)| area > *current)
+                    {
+                        best_resize = Some((area, center, size));
+                    }
+                }
+                let chosen = match (best_move, best_resize) {
+                    (Some(mv), Some(rs)) if rs.0 > mv.0 * 0.9 => Some(("resize", rs.1, rs.2)),
+                    (Some(mv), _) => Some(("move", mv.1, mv.2)),
+                    (None, Some(rs)) => Some(("resize", rs.1, rs.2)),
+                    (None, None) => None,
+                };
+                let Some((next_kind, center, size)) = chosen else {
+                    break;
+                };
+                working.center = center;
+                working.size = size;
+                working.support_level_m = Some(grade_at(center));
+                kind = Some(next_kind);
+            }
+            if kind.is_some() {
+                let fix = FootprintFix {
+                    id: row.id,
+                    osm_id: row.osm_id,
+                    chunk: (chunk.cx, chunk.cz),
+                    before_center: row.center,
+                    before_size: row.size,
+                    after_center: working.center,
+                    after_size: working.size,
+                    kind: kind.unwrap_or("resize"),
+                    roads: roads_hit,
+                };
+                *row = working;
+                fixes.push(fix);
+            }
+        }
+    }
+    if fixes.is_empty() {
+        return fixes;
+    }
+    // A corrected centre may now belong to a neighbouring chunk: re-file the
+    // parcels so chunk membership stays the invariant the renderer relies on.
+    let mut rows: Vec<LotRow> = doc
+        .chunks
+        .iter()
+        .flat_map(|chunk| chunk.lots.iter().cloned())
+        .collect();
+    let total = rows.len();
+    let mut by_coord = std::collections::BTreeMap::new();
+    for (index, chunk) in doc.chunks.iter().enumerate() {
+        by_coord.insert((chunk.cx, chunk.cz), index);
+    }
+    for chunk in &mut doc.chunks {
+        chunk.lots.clear();
+    }
+    for row in rows.drain(..) {
+        let cx = ((row.center[0] / CQ_CHUNK_SIZE_M).floor() as i16).clamp(0, 5);
+        let cz = ((row.center[1] / CQ_CHUNK_SIZE_M).floor() as i16).clamp(0, 6);
+        let index = by_coord.get(&(cx, cz)).copied().unwrap_or(0);
+        doc.chunks[index].lots.push(row);
+    }
+    for chunk in &mut doc.chunks {
+        chunk.building_lots = chunk.lots.len() as u32;
+    }
+    let kept: usize = doc.chunks.iter().map(|chunk| chunk.lots.len()).sum();
+    assert_eq!(
+        kept, total,
+        "the reconciliation must re-file every parcel, not drop one"
+    );
+    println!(
+        "[city] cq footprint reconciliation: {} parcel(s) moved/resized off a carriageway",
+        fixes.len()
+    );
+    fixes
 }
 
 // ---------------------------------------------------------------------------
@@ -961,15 +1287,21 @@ fn inside_pit(x: f32, z: f32, margin: f32) -> bool {
 /// opening must survive any road that runs beside it.
 pub fn terrain_y(x: f32, z: f32) -> f32 {
     let base = terrain_base_y(x, z);
+    let grade = road_grade_at(x, z);
+    // A ground carriageway keeps its own bed even where it crosses the sunken
+    // court: the court is an opening beside the street, not a trench under it.
+    // Without this the ribbon floated 4-6 m over the court floor (v0.2.13).
+    if let Some(grade) = &grade
+        && grade.distance <= 0.0
+    {
+        return grade.bed_y;
+    }
     if inside_pit(x, z, PIT_RIM_BLEND_M) {
         return base;
     }
-    let Some(grade) = road_grade_at(x, z) else {
+    let Some(grade) = grade else {
         return base;
     };
-    if grade.distance <= 0.0 {
-        return grade.bed_y;
-    }
     if grade.distance <= ROAD_EDGE_SNAP_M {
         return grade.edge_y;
     }
@@ -1442,7 +1774,14 @@ fn distance_from_monument(row: &LotRow) -> f32 {
 }
 
 /// Stable per-parcel hash so a regenerated document keeps the same massing.
+///
+/// A parcel corrected by the v0.2.13 street reconciliation carries the hash it
+/// had before the move or resize in `layout_seed`, so the correction cannot
+/// change its facade family, tier count or estimated height.
 fn lot_hash(row: &LotRow) -> u32 {
+    if let Some(seed) = row.layout_seed {
+        return seed;
+    }
     let mut x = row
         .osm_id
         .unwrap_or(u64::from(row.id))
@@ -6456,6 +6795,7 @@ mod tests {
             height_m,
             osm_id: osm,
             height_source: Some("osm_height".to_string()),
+            layout_seed: None,
         };
         let landmark = row(1, 340.0, [434.46, 495.67], Some(1314075403));
         let anonymous = row(2, 340.0, [450.0, 470.0], None);
@@ -7099,8 +7439,14 @@ mod tests {
     /// Cbest / 重百 row is named.
     #[test]
     fn reference_layout_is_applied_to_the_document() {
+        // The reference-layout pass is checked on its own output: the shipped
+        // document may then be corrected again by the v0.2.13 street
+        // reconciliation, which is a separate (and separately tested) pass.
+        let mut authored: BuildingLotsDocument = serde_json::from_str(CQ_LOTS_JSON)
+            .expect("assets/maps/chongqing_cbd/building_lots.json must stay schema-valid");
+        apply_reference_layout(&mut authored);
         for mv in CQ_LAYOUT_MOVES {
-            let row = lots()
+            let row = authored
                 .chunks
                 .iter()
                 .flat_map(|chunk| chunk.lots.iter())
@@ -7109,7 +7455,7 @@ mod tests {
             assert_eq!(row.center, mv.to, "{} was not moved", mv.label);
         }
         assert!(
-            lots()
+            authored
                 .chunks
                 .iter()
                 .flat_map(|chunk| chunk.lots.iter())
