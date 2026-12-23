@@ -2,6 +2,35 @@
 
 All notable changes to GTCSA. Dates are the integration dates recorded in the repository.
 
+## v0.2.13 — Chongqing boots first, and wearables are opt-in
+
+Work items 3 and 5. The crate versions stay at **0.2.12**: this is a work-item
+commit on top of `v0.2.12.1`, not a release tag.
+
+- **Chongqing is the default city.** `geography_cq::requested_map_for` returns
+  `chongqing_cbd` when neither `--map` nor `GTCSA_MAP` is set, so a fresh launch
+  builds the Jiefangbei slice instead of Hong Kong. `MapChoice::DEFAULT` follows,
+  and the splash MAP row plus `SplashMenu::map_choice_for_mode` resolve to it for
+  every mode, so the launch path never relaunches on the default. Hong Kong stays
+  one left/right press away and `--map hk_downtown` still boots it.
+- **No cap or backpack by default.** `CharacterAppearance::player_default()` is
+  now the bare look (`headwear_id`/`back_gear_id` both `0`), and
+  `attachments::populated_sockets` makes "what is equipped" an explicit decision
+  that `AttachmentLibrary::draws` consumes. A fresh character renders with empty
+  head and back sockets.
+- **Wearable inventory panel (`I`).** `inventory::Inventory` owns the eight
+  authored attachments and their explicit `equipped` state; `hud_view` draws the
+  panel with the existing HUD primitives and shares the row rectangles with the
+  mouse hit test. Up/Down select, Enter/Space equips or unequips, `[I]`/`Esc`
+  closes, and a click equips the row under the cursor. The panel freezes the
+  simulation like the pause overlay and releases the cursor. It only opens from
+  play focus and only closes from its own focus, so `M`, `Z`, `Escape`, `Tab` and
+  the lobby text fields keep their behaviour.
+- **Equipping re-dresses the live rig.** The panel writes through
+  `commit_player_appearance`, so the attachment meshes, the 10-byte appearance
+  mirror for peers and `$HOME/.gtcsa/gta_profile.json` all follow the choice —
+  the selection survives a relaunch.
+
 ## v0.2.12.1 — Bundled CJK HUD font
 
 The crates stay at **0.2.12**: Cargo versions are three-part semver, so this is a

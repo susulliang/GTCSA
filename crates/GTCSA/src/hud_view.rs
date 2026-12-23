@@ -1,6 +1,7 @@
 use crate::bots::Bot;
 use crate::character_custom::CharacterAppearance;
 use crate::explosives::ExplosivesSystem;
+use crate::inventory::Inventory;
 use crate::menu::{
     PauseItem, PauseMenu, SINGLE_PLAYER_MODES, SettingsItem, SettingsValues, SplashItem,
     SplashMenu, SplashScreen,
@@ -60,6 +61,9 @@ pub enum MapFocus {
     Journal,
     BuyMenu,
     Editor,
+    /// The wearable inventory panel is open (v0.2.13 item 3). It owns `I`,
+    /// `Escape`, the arrows and the click, so `M`/`Z`/`Tab` stay inert behind it.
+    Inventory,
 }
 
 /// Key the map reducer cares about.
@@ -185,14 +189,91 @@ pub fn event_map_action(
     )
 }
 
-/// Keyless variant for the gameplay HUD, where the outfit keys are not bound.
+/// Key the inventory reducer cares about (v0.2.13 item 3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum InventoryKey {
+    /// `I` — open from gameplay, close from the panel.
+    Toggle,
+    /// `Escape` — close from the panel only.
+    Back,
+    Other,
+}
+
+/// One resolved inventory-panel transition.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum InventoryAction {
+    Open,
+    Close,
+    /// Another layer, or a modifier/repeat, keeps the press.
+    Defer,
+}
+
+/// Single reducer for the `[I]` inventory panel.
+///
+/// It only ever opens from [`MapFocus::Play`] and only ever closes from
+/// [`MapFocus::Inventory`], so it cannot collide with the map (`M`), the lobby
+/// (`Z`), the pause overlay (`Escape`), bullet time (`Tab`) or the lobby text
+/// fields — those layers report their own focus, and every other focus defers.
+#[allow(dead_code)] // the binary consumes it; the tests pin the contract
+pub const fn reduce_inventory_key(
+    focus: MapFocus,
+    key: InventoryKey,
+    pressed: bool,
+    repeat: bool,
+    modified: bool,
+) -> InventoryAction {
+    if !pressed || repeat || modified {
+        return InventoryAction::Defer;
+    }
+    match (focus, key) {
+        (MapFocus::Play, InventoryKey::Toggle) => InventoryAction::Open,
+        (MapFocus::Inventory, InventoryKey::Toggle | InventoryKey::Back) => InventoryAction::Close,
+        _ => InventoryAction::Defer,
+    }
+}
+
+/// Keyboard event path entry point for the inventory panel.
+#[allow(dead_code)] // the binary consumes it; the tests pin the contract
+pub fn event_inventory_action(
+    focus: MapFocus,
+    code: winit::keyboard::KeyCode,
+    state: winit::event::ElementState,
+    repeat: bool,
+    modified: bool,
+) -> InventoryAction {
+    let key = match code {
+        winit::keyboard::KeyCode::KeyI => InventoryKey::Toggle,
+        winit::keyboard::KeyCode::Escape => InventoryKey::Back,
+        _ => InventoryKey::Other,
+    };
+    reduce_inventory_key(
+        focus,
+        key,
+        state == winit::event::ElementState::Pressed,
+        repeat,
+        modified,
+    )
+}
+
+/// Polled path: `InputState` already suppresses held-key repeats.
+#[allow(dead_code)] // the binary consumes it; the tests pin the contract
+pub fn poll_inventory_hotkey(input: &engine_core::InputState, focus: MapFocus) -> InventoryAction {
+    if input.was_key_pressed(winit::keyboard::KeyCode::KeyI) {
+        return reduce_inventory_key(focus, InventoryKey::Toggle, true, false, false);
+    }
+    InventoryAction::Defer
+}
+
+/// Gameplay appearance summary plus the inventory hint, because `[I]` is only
+/// live in play (the splash/lobby row uses [`outfit_line`] with `[C]`/`[H]`/`[B]`).
 pub fn outfit_summary(appearance: &CharacterAppearance) -> String {
     format!(
-        "OUTFIT {}/{}   {}   {}",
+        "OUTFIT {}/{}   {}   {}   {}",
         appearance.top_palette_idx,
         appearance.bottom_palette_idx,
         appearance.headwear().label(),
         appearance.back_gear().label(),
+        crate::inventory::TOGGLE_HINT,
     )
 }
 
@@ -735,6 +816,182 @@ pub fn build_pause_menu(
         panel_h - 36.0,
         1.6,
         "UP/DOWN SELECT   LEFT/RIGHT CHANGE QUALITY   ENTER/ESC RESUME",
+        [0.55, 0.66, 0.78, 1.0],
+    );
+}
+
+/// Panel rectangle of the wearable inventory (reference units, 1920x1080).
+///
+/// Shared by [`build_inventory`] and [`inventory_row_at`], so the rectangle the
+/// mouse clicks is exactly the rectangle that was drawn.
+pub fn inventory_panel_rect(layout: &UiLayout, rows: usize) -> UiRect {
+    let (dw, dh) = layout.design;
+    let panel_w = 620.0_f32.min(dw - 80.0).max(380.0);
+    let wanted = inventory_panel_height(rows);
+    let panel_h = wanted.min(dh - 40.0);
+    layout.rect(
+        UiAnchor::Center,
+        -panel_w * 0.5,
+        -panel_h * 0.5,
+        panel_w,
+        panel_h,
+    )
+}
+
+/// Panel height that fits `rows` wearable rows plus the header and footer.
+fn inventory_panel_height(rows: usize) -> f32 {
+    (INVENTORY_ROWS_TOP
+        + rows.max(1) as f32 * (INVENTORY_ROW_H + INVENTORY_ROW_GAP)
+        + INVENTORY_FOOTER_H)
+        .max(240.0)
+}
+
+/// Reference-unit height of one inventory row.
+const INVENTORY_ROW_H: f32 = 34.0;
+/// Reference-unit gap between inventory rows.
+const INVENTORY_ROW_GAP: f32 = 6.0;
+/// Reference-unit offset from the panel top to the first row.
+const INVENTORY_ROWS_TOP: f32 = 96.0;
+/// Reference-unit space kept for the hint line at the bottom.
+const INVENTORY_FOOTER_H: f32 = 52.0;
+
+/// Clickable rectangles of every inventory row, top to bottom.
+pub fn inventory_rows(layout: &UiLayout, rows: usize) -> Vec<UiRect> {
+    let panel = inventory_panel_rect(layout, rows);
+    (0..rows)
+        .map(|idx| UiRect {
+            x: panel.x + layout.px(24.0),
+            y: panel.y
+                + layout
+                    .px(INVENTORY_ROWS_TOP + idx as f32 * (INVENTORY_ROW_H + INVENTORY_ROW_GAP)),
+            w: panel.w - layout.px(48.0),
+            h: layout.px(INVENTORY_ROW_H),
+        })
+        .collect()
+}
+
+/// Row index under a physical-pixel cursor position, `None` outside the rows.
+pub fn inventory_row_at(layout: &UiLayout, rows: usize, cursor: (f32, f32)) -> Option<usize> {
+    inventory_rows(layout, rows).into_iter().position(|row| {
+        cursor.0 >= row.x
+            && cursor.0 <= row.right()
+            && cursor.1 >= row.y
+            && cursor.1 <= row.bottom()
+    })
+}
+
+/// Wearable inventory panel (v0.2.13 item 3).
+///
+/// Every row is the head/back attachment the player owns; `EQUIP`/`UNEQUIP` is
+/// the live action, and the worn rows carry the accent bar. Keyboard and mouse
+/// share [`inventory_rows`], so both hit the same targets.
+pub fn build_inventory(hud: &mut Hud2d, layout: &UiLayout, inventory: &Inventory) {
+    hud.clear();
+    let mut ui = Ui::new(hud, layout);
+    let (w, h) = layout.physical;
+    ui.hud
+        .push_rect(0.0, 0.0, w, h, [0.008, 0.012, 0.020, 0.72]);
+    ui.hud
+        .push_rect(0.0, 0.0, layout.px(6.0), h, [0.10, 0.90, 0.70, 0.90]);
+
+    let rows = inventory.rows().len();
+    let panel = inventory_panel_rect(layout, rows);
+    ui.fill(panel, [0.025, 0.040, 0.065, 0.96]);
+    ui.fill(
+        UiRect {
+            h: layout.px(3.0),
+            ..panel
+        },
+        NEON_TEAL,
+    );
+    ui.fill(
+        UiRect {
+            y: panel.bottom() - layout.px(3.0),
+            h: layout.px(3.0),
+            ..panel
+        },
+        NEON_MAGENTA,
+    );
+
+    ui.text_in(
+        panel,
+        26.0,
+        26.0,
+        3.2,
+        crate::inventory::PANEL_TITLE,
+        [0.95, 0.98, 1.0, 1.0],
+    );
+    ui.text_in(
+        panel,
+        28.0,
+        66.0,
+        1.4,
+        "OWNED WEARABLES - EQUIP OR TAKE OFF",
+        MUTED_TEXT,
+    );
+
+    for (idx, (row, wearable)) in inventory_rows(layout, rows)
+        .into_iter()
+        .zip(inventory.rows())
+        .enumerate()
+    {
+        let selected = idx == inventory.cursor();
+        ui.fill(
+            row,
+            if selected {
+                [0.06, 0.20, 0.17, 0.96]
+            } else if wearable.equipped {
+                [0.05, 0.12, 0.14, 0.92]
+            } else {
+                [0.035, 0.055, 0.085, 0.86]
+            },
+        );
+        if wearable.equipped {
+            ui.fill(
+                UiRect {
+                    w: layout.px(5.0),
+                    ..row
+                },
+                NEON_AMBER,
+            );
+        }
+        if selected {
+            ui.fill(
+                UiRect {
+                    w: layout.px(3.0),
+                    ..row
+                },
+                NEON_TEAL,
+            );
+        }
+        let label_col = if selected {
+            [0.85, 1.0, 0.92, 1.0]
+        } else {
+            [0.80, 0.86, 0.94, 1.0]
+        };
+        ui.text_in(row, 16.0, 8.0, 1.7, &wearable.title(), label_col);
+        ui.text_right_in(
+            row,
+            16.0,
+            8.0,
+            1.7,
+            wearable.action_label(),
+            if wearable.equipped {
+                NEON_AMBER
+            } else if selected {
+                NEON_TEAL
+            } else {
+                MUTED_TEXT
+            },
+        );
+    }
+
+    ui.text_in(
+        panel,
+        26.0,
+        panel.h / layout.unit - 28.0,
+        1.3,
+        crate::inventory::PANEL_HINT,
         [0.55, 0.66, 0.78, 1.0],
     );
 }
@@ -2979,7 +3236,8 @@ pub fn build_hud(
     }
 
     // 5a. Persistent city indicator, on the row beside the mode badge: which map
-    // the runtime actually loaded (`--map` / `GTCSA_MAP`, Hong Kong by default).
+    // the runtime actually loaded (`--map` / `GTCSA_MAP`, Chongqing by default
+    // since v0.2.13).
     if vis.radar {
         let label = crate::city_chunks::geography_cq::map_label();
         let width = (ui.text_w(label, 1.5) + 26.0).max(264.0);
@@ -4468,6 +4726,175 @@ mod tests {
             ),
             MapAction::CloseLobby
         );
+    }
+
+    /// v0.2.13 item 3: `[I]` opens the inventory from play and closes it from the
+    /// panel, and it is inert in every other layer — the map (`M`), the lobby
+    /// (`Z`), the lobby text fields, the pause overlay (`Escape`) and `Tab`
+    /// focus included.
+    #[test]
+    fn inventory_key_never_collides_with_the_map_lobby_or_text_layers() {
+        use winit::event::ElementState;
+        use winit::keyboard::KeyCode;
+
+        // Play opens; the panel closes on `I` and on `Escape`.
+        assert_eq!(
+            reduce_inventory_key(MapFocus::Play, InventoryKey::Toggle, true, false, false),
+            InventoryAction::Open
+        );
+        assert_eq!(
+            reduce_inventory_key(
+                MapFocus::Inventory,
+                InventoryKey::Toggle,
+                true,
+                false,
+                false
+            ),
+            InventoryAction::Close
+        );
+        assert_eq!(
+            reduce_inventory_key(MapFocus::Inventory, InventoryKey::Back, true, false, false),
+            InventoryAction::Close
+        );
+
+        // Every other layer keeps the press.
+        for focus in [
+            MapFocus::Map,
+            MapFocus::Lobby,
+            MapFocus::LobbyText,
+            MapFocus::Menu,
+            MapFocus::Pause,
+            MapFocus::Journal,
+            MapFocus::BuyMenu,
+            MapFocus::Editor,
+        ] {
+            for key in [InventoryKey::Toggle, InventoryKey::Back] {
+                assert_eq!(
+                    reduce_inventory_key(focus, key, true, false, false),
+                    InventoryAction::Defer,
+                    "{focus:?} stole {key:?}"
+                );
+            }
+        }
+
+        // Repeats, releases and modified presses never open the panel, so `Ctrl+I`
+        // and held keys stay owned by the game.
+        assert_eq!(
+            reduce_inventory_key(MapFocus::Play, InventoryKey::Toggle, false, false, false),
+            InventoryAction::Defer
+        );
+        assert_eq!(
+            reduce_inventory_key(MapFocus::Play, InventoryKey::Toggle, true, true, false),
+            InventoryAction::Defer
+        );
+        assert_eq!(
+            reduce_inventory_key(MapFocus::Play, InventoryKey::Toggle, true, false, true),
+            InventoryAction::Defer
+        );
+
+        // The winit event path maps the physical keys onto the same reducer.
+        assert_eq!(
+            event_inventory_action(
+                MapFocus::Play,
+                KeyCode::KeyI,
+                ElementState::Pressed,
+                false,
+                false
+            ),
+            InventoryAction::Open
+        );
+        // In play, Escape still belongs to the pause overlay.
+        assert_eq!(
+            event_inventory_action(
+                MapFocus::Play,
+                KeyCode::Escape,
+                ElementState::Pressed,
+                false,
+                false
+            ),
+            InventoryAction::Defer
+        );
+        // In the lobby name field `i` types instead of opening the panel.
+        assert_eq!(
+            event_inventory_action(
+                lobby_focus(LobbyField::Name),
+                KeyCode::KeyI,
+                ElementState::Pressed,
+                false,
+                false
+            ),
+            InventoryAction::Defer
+        );
+        // And `M`/`Z`/`Escape` never fire behind the open panel.
+        for key in [MapKey::M, MapKey::Z, MapKey::Escape] {
+            assert_eq!(
+                reduce_map_key(MapFocus::Inventory, key, true, false, false, true),
+                MapAction::Defer
+            );
+        }
+        // The polled `[I]` path agrees with the event path.
+        let mut input = engine_core::InputState::default();
+        assert_eq!(
+            poll_inventory_hotkey(&input, MapFocus::Play),
+            InventoryAction::Defer
+        );
+        input.on_key(KeyCode::KeyI, ElementState::Pressed);
+        assert_eq!(
+            poll_inventory_hotkey(&input, MapFocus::Play),
+            InventoryAction::Open
+        );
+        assert_eq!(
+            poll_inventory_hotkey(&input, MapFocus::Pause),
+            InventoryAction::Defer
+        );
+    }
+
+    /// The clicked rectangle is the drawn rectangle: every row sits inside the
+    /// panel, no two rows overlap, and the centre of row `n` resolves to row `n`
+    /// at every gate resolution.
+    #[test]
+    fn inventory_rows_are_inside_the_panel_and_click_the_right_row() {
+        let rows = crate::inventory::Inventory::new().rows().len();
+        assert_eq!(rows, 8);
+        for (w, h) in RESOLUTIONS {
+            for dpi in DPIS {
+                let layout = UiLayout::new(w, h, dpi, None);
+                let panel = inventory_panel_rect(&layout, rows);
+                assert!(
+                    panel.h <= layout.design.1,
+                    "{w}x{h}@{dpi}: panel {:.1} taller than the design height",
+                    panel.h
+                );
+                let rects = inventory_rows(&layout, rows);
+                assert_eq!(rects.len(), rows);
+                for (idx, rect) in rects.iter().enumerate() {
+                    assert!(
+                        panel.contains_rect(rect),
+                        "{w}x{h}@{dpi}: row {idx} {rect:?} escapes {panel:?}"
+                    );
+                    let (cx, cy) = rect.center();
+                    assert_eq!(
+                        inventory_row_at(&layout, rows, (cx, cy)),
+                        Some(idx),
+                        "{w}x{h}@{dpi}: row {idx} is not clickable"
+                    );
+                    for (other, neighbour) in rects.iter().enumerate() {
+                        if other != idx {
+                            assert!(
+                                !rect.intersects(neighbour),
+                                "{w}x{h}@{dpi}: rows {idx}/{other} overlap"
+                            );
+                        }
+                    }
+                }
+                // The header band and anything off-panel is not a row.
+                assert_eq!(
+                    inventory_row_at(&layout, rows, (panel.x + 1.0, panel.y + 1.0)),
+                    None
+                );
+                assert_eq!(inventory_row_at(&layout, rows, (-80.0, -80.0)), None);
+            }
+        }
     }
 
     /// Replays a real physical key stream through the two host paths: the winit
