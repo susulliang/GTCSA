@@ -1,0 +1,18 @@
+{
+  "tag": "before",
+  "map": "chongqing_cbd",
+  "quality": "standard",
+  "tod": 17.9,
+  "captures": [
+    {"name": "plaza", "pose": "spawn eye, 14 m south of the monument", "file": "plaza.png", "sha256": "67cbf230309fbe3eb22919d65f8ddcd83990192b03dd1f9ab3a01bd0db847295"},
+    {"name": "skyline", "pose": "plaza south edge looking north across the towers", "file": "skyline.png", "sha256": "8bfe9dd4a2d2a457f0620b707d155ab54d10fe8463265aa16473f43e01cb075f"},
+    {"name": "reference", "pose": "reference viewpoint: plaza south-east, looking north-west past the monument", "file": "reference.png", "sha256": "e385fc6bb5e71192599950e1af52b9f9796f448cd791b0d9a69a634010e4a000"},
+    {"name": "monument", "pose": "43 m south-east of the cenotaph, full elevation with dome and spike", "file": "monument.png", "sha256": "ddc330e6a3fe1b563e06e845c2c350e98f831ae9c0368c6150b316106d091b84"},
+    {"name": "columns", "pose": "street-level colonnade in front of the 时代广场 faceted podium", "file": "columns.png", "sha256": "eaa96f3925da3217e48ef9c67b4f2f22df0fee92e78ceeb95ca2305fa71737a5"},
+    {"name": "tower_bronze", "pose": "street level under the 时代广场 gold/bronze curtain wall", "file": "tower_bronze.png", "sha256": "5da8110b8de7246afed771530f035b103a8b12757fd958e4577f057b01bf6f78"},
+    {"name": "tower_teal", "pose": "street level under the blue-green curtain wall of 重庆世界贸易中心", "file": "tower_teal.png", "sha256": "b2629ab461c9dd3c2c83a4f9fe79a2aa5fcbbcdd852d387865c4d2dd10a5f2f4"},
+    {"name": "facade_six", "pose": "six-building facade sequence: plaza north edge looking up the 民族路 axis", "file": "facade_six.png", "sha256": "5c321b4c2837e349a7e0c2237ad70f2a5c0527082a9c20bab09d34363b7a279a"},
+    {"name": "landmark_wfc", "pose": "WFC landmark face: vertical mullions and faceted star crown", "file": "landmark_wfc.png", "sha256": "7eedec2aaaa860fe455651dd7e6de1090934536932a1920ab82cb26d19179f27"},
+    {"name": "shopfront", "pose": "shopfront level on the 国泰广场 pale stone podium and awning line", "file": "shopfront.png", "sha256": "48c494aed669eb8b793cb33fae2eff38109460e4e40e41edfecc1a1505380f65"}
+  ]
+}

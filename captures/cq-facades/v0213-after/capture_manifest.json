@@ -1,0 +1,18 @@
+{
+  "tag": "after",
+  "map": "chongqing_cbd",
+  "quality": "standard",
+  "tod": 17.9,
+  "captures": [
+    {"name": "plaza", "pose": "spawn eye, 14 m south of the monument", "file": "plaza.png", "sha256": "4285270816d23c321b04cb0469e28f74ed5f51de23ea172bed8fc6b71ee7015d"},
+    {"name": "skyline", "pose": "plaza south edge looking north across the towers", "file": "skyline.png", "sha256": "a99ee7101e211277e996da2888930945156c1036b815bd1a9d3cb20110c29562"},
+    {"name": "reference", "pose": "reference viewpoint: plaza south-east, looking north-west past the monument", "file": "reference.png", "sha256": "7f5ed68ecab8296d661cfaf21f1c7b5f63b36fb9fc14299f2be0d60f27f47ad0"},
+    {"name": "monument", "pose": "43 m south-east of the cenotaph, full elevation with dome and spike", "file": "monument.png", "sha256": "580b1548b5377fe193f32ad24329add30c9e4a0c598961f919f935738663bb35"},
+    {"name": "columns", "pose": "street-level colonnade in front of the 时代广场 faceted podium", "file": "columns.png", "sha256": "de151ad910881ea67fb110ccac6b19f099e70b6ddf0209e0d84f07ac4a366800"},
+    {"name": "tower_bronze", "pose": "street level under the 时代广场 gold/bronze curtain wall", "file": "tower_bronze.png", "sha256": "bce5d03e4a88c800eed6d1f7f24384ec29377a913e7cf0da899f656d62db9fe7"},
+    {"name": "tower_teal", "pose": "street level under the blue-green curtain wall of 重庆世界贸易中心", "file": "tower_teal.png", "sha256": "3b969b2041ec71d71e861428de8b244488d5d89e485130674dfa6ce9fd0b854b"},
+    {"name": "facade_six", "pose": "six-building facade sequence: plaza north edge looking up the 民族路 axis", "file": "facade_six.png", "sha256": "485eecbf3bf8c932b854c2052f0e910c086075b366fe19505648b92d706a9e3b"},
+    {"name": "landmark_wfc", "pose": "WFC landmark face: vertical mullions and faceted star crown", "file": "landmark_wfc.png", "sha256": "5e3876f13525b1f8a0eca090490da515d4ad48d68d652dcce5cb7fa506dcfd08"},
+    {"name": "shopfront", "pose": "shopfront level on the 国泰广场 pale stone podium and awning line", "file": "shopfront.png", "sha256": "6277acc538579feea82ebc595e28f0eb6673d87d7e0c5bac1d4ef9ce4e9443ba"}
+  ]
+}
