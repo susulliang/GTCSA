@@ -435,6 +435,8 @@ struct GameApp {
     vehicle_input: VehicleInput,
     /// Cooldown preventing bumper destruction from firing 60x/sec while grinding.
     car_impact_cooldown: f32,
+    /// Reusable per-frame occluder buffer to avoid cloning `map.static_aabbs` every frame.
+    occluders_scratch: Vec<engine_core::Aabb>,
     /// Minimap renderer (built once) and its immutable city document.
     minimap_renderer: engine_render::MinimapRenderer,
     minimap_data: engine_render::MinimapData,
@@ -1381,6 +1383,7 @@ impl GameApp {
             chase_camera: None,
             vehicle_input: VehicleInput::NEUTRAL,
             car_impact_cooldown: 0.0,
+            occluders_scratch: Vec::new(),
             minimap_renderer: engine_render::MinimapRenderer::new(Default::default()),
             minimap_data: engine_render::MinimapData::default(),
             minimap_overview: engine_render::MinimapData::default(),
@@ -7972,8 +7975,9 @@ impl GameApp {
         }
         self.destruction.step_debris(&mut self.physics, sim_dt);
 
-        let mut occluders = map.static_aabbs.clone();
-        self.destruction.append_active_aabbs(&mut occluders);
+        self.occluders_scratch.clear();
+        self.occluders_scratch.extend_from_slice(&map.static_aabbs);
+        self.destruction.append_active_aabbs(&mut self.occluders_scratch);
 
         let bots_alive_before: Vec<bool> = self.bots.iter().map(|b| b.alive).collect();
 
@@ -7988,7 +7992,7 @@ impl GameApp {
             &mut self.remotes,
             self.net.as_ref(),
             &mut self.match_state.killfeed,
-            &occluders,
+            &self.occluders_scratch,
             sim_dt,
             Some(&mut self.vehicles),
         );
@@ -8002,7 +8006,7 @@ impl GameApp {
             &mut self.audio,
             &mut self.player,
             &mut self.bots,
-            &occluders,
+            &self.occluders_scratch,
             &mut self.match_state.killfeed,
             sim_dt,
             Some(&mut self.vehicles),
@@ -8012,9 +8016,10 @@ impl GameApp {
             self.destruction.structure_changed = false;
             // Remove bullet hole decals whose wall/prop/monument just broke or toppled away.
             self.ballistics.prune_floating_decals(&self.physics);
-            occluders = map.static_aabbs.clone();
-            self.destruction.append_active_aabbs(&mut occluders);
-            renderer.volumetrics.refresh_solid_mask(&occluders);
+            self.occluders_scratch.clear();
+            self.occluders_scratch.extend_from_slice(&map.static_aabbs);
+            self.destruction.append_active_aabbs(&mut self.occluders_scratch);
+            renderer.volumetrics.refresh_solid_mask(&self.occluders_scratch);
             map_de_snow::sync_dirty_voxel_meshes(renderer, &mut self.destruction);
         } else if self.destruction.mesh_batches.iter().any(|b| b.dirty_mesh) {
             map_de_snow::sync_dirty_voxel_meshes(renderer, &mut self.destruction);
@@ -8045,7 +8050,7 @@ impl GameApp {
                     self.raid_smoke_accum = 1.8;
                     renderer
                         .volumetrics
-                        .deploy_smoke(pos + Vec3::Y * 1.4, 12.0, &occluders);
+                        .deploy_smoke(pos + Vec3::Y * 1.4, 12.0, &self.occluders_scratch);
                     self.audio.play_3d(SoundId::SmokeHiss, pos, -8.0);
                 }
             }
@@ -8847,8 +8852,9 @@ impl GameApp {
         self.ballistics.append_lights(&mut lights);
         self.explosives.append_lights(&mut lights);
 
-        let mut occluders = map.static_aabbs.clone();
-        self.destruction.append_active_aabbs(&mut occluders);
+        self.occluders_scratch.clear();
+        self.occluders_scratch.extend_from_slice(&map.static_aabbs);
+        self.destruction.append_active_aabbs(&mut self.occluders_scratch);
 
         let cam = CameraParams {
             pos: cam_pos,
@@ -9387,7 +9393,7 @@ impl GameApp {
                 renderer.capture_frame_png(
                     &cam,
                     &frame,
-                    &occluders,
+                    &self.occluders_scratch,
                     &lights,
                     &world_draws,
                     &vm_draws,
@@ -9477,7 +9483,7 @@ impl GameApp {
             }
         }
         self.perf.stage_begin(Stage::RenderSubmit);
-        renderer.render_frame(&cam, &frame, &occluders, &lights, &world_draws, &vm_draws);
+        renderer.render_frame(&cam, &frame, &self.occluders_scratch, &lights, &world_draws, &vm_draws);
         self.perf.stage_end();
         self.last_draw_counts = (renderer.stats.world_draws, renderer.stats.visible_draws);
         self.perf

@@ -790,7 +790,7 @@ impl DestructibleBatch {
                 return *spot_dmg;
             }
         }
-        if self.damage_spots.len() >= 96 {
+        if self.damage_spots.len() >= 48 {
             self.damage_spots.remove(0);
         }
         self.damage_spots.push((pos, dmg));

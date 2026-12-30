@@ -34,10 +34,13 @@ pub struct DestructibleProp {
     pub collider: Option<ColliderHandle>,
 }
 
-/// Hard ceiling for live debris chunks (Ultra preset uses 220).
-const MAX_DEBRIS_CHUNKS: usize = 220;
-/// Historical default before quality presets existed.
-const DEFAULT_DEBRIS_CHUNKS: usize = 180;
+/// Hard ceiling for live debris chunks (RAM budget guard).
+const MAX_DEBRIS_CHUNKS: usize = 180;
+/// Default debris budget before quality presets override it.
+const DEFAULT_DEBRIS_CHUNKS: usize = 120;
+const MAX_GI_DIRTY_POINTS: usize = 64;
+const MAX_SUPPORT_QUEUE: usize = 64;
+const MAX_FALLING_CLUSTERS: usize = 16;
 
 pub struct DebrisChunk {
     pub body: RigidBodyHandle,
@@ -427,6 +430,7 @@ impl DestructionSystem {
                 batch.collapse,
                 crate::mesh_destruction::CollapseState::Standing
             ) && !batch.support_dirty
+                && self.support_check_queue.len() < MAX_SUPPORT_QUEUE
             {
                 batch.support_dirty = true;
                 self.support_check_queue.push(batch_id);
@@ -1462,6 +1466,22 @@ impl DestructionSystem {
                         ttl,
                     },
                 );
+            }
+        }
+        // Bound dirty GI points and active falling clusters so RPG spam never
+        // causes unbounded memory growth.
+        if self.gi_dirty_points.len() > MAX_GI_DIRTY_POINTS {
+            let drop_n = self.gi_dirty_points.len() - MAX_GI_DIRTY_POINTS;
+            self.gi_dirty_points.drain(0..drop_n);
+        }
+        while self.falling_clusters.len() > MAX_FALLING_CLUSTERS {
+            let old = self.falling_clusters.remove(0);
+            for (bid, _) in &old.parts {
+                if let Some(b) = self.mesh_batches.get_mut(*bid as usize)
+                    && b.profile.props.style != engine_core::SurfaceDamageStyle::Organic
+                {
+                    b.rebuild_collider(world);
+                }
             }
         }
         // Flush at most 3 dirty mesh collider rebuilds per physics tick to prevent frame hitches

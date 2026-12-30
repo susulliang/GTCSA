@@ -319,6 +319,9 @@ impl BallisticsSystem {
             struct_damage *= 1.05;
         }
         let tracer_start = tracer_origin.unwrap_or(origin);
+        if self.bullets.len() >= 96 {
+            self.bullets.remove(0);
+        }
         self.bullets.push(ActiveBullet {
             pos: origin,
             prev_pos: origin,
@@ -356,6 +359,9 @@ impl BallisticsSystem {
     ) {
         if round.muzzle_speed <= 0.0 {
             return;
+        }
+        if self.bullets.len() >= 96 {
+            self.bullets.remove(0);
         }
         self.bullets.push(ActiveBullet {
             pos: origin,
@@ -1110,9 +1116,16 @@ fn face_normal_quat(n: Vec3) -> Quat {
     }
 }
 
+const MAX_PARTICLES: usize = 512;
+
 fn push_sparks(particles: &mut Vec<ImpactParticle>, pos: Vec3, color: Vec3, count: usize) {
     let seed = ((pos.x * 37.0 + pos.y * 53.0 + pos.z * 71.0).abs() * 100.0) as usize;
-    for k in 0..count {
+    let room = MAX_PARTICLES.saturating_sub(particles.len());
+    if room < count {
+        let drop_n = (count - room).min(particles.len());
+        particles.drain(0..drop_n);
+    }
+    for k in 0..count.min(MAX_PARTICLES) {
         let a = (k + seed) as f32 * 2.39996;
         let spd = 2.0 + ((k * 7 + seed) % 5) as f32 * 0.72;
         let vel = Vec3::new(
