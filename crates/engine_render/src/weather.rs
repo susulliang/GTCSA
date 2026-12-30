@@ -101,13 +101,13 @@ pub struct FogLook {
 impl FogLook {
     /// Daytime: Chongqing hazy silver-grey air with a soft forward lobe.
     pub const DAY: Self = Self {
-        density: 0.0019,
-        height_falloff: 0.055,
-        phase_g: 0.55,
-        sun_gain: 0.65,
+        density: 0.0032,
+        height_falloff: 0.048,
+        phase_g: 0.68,
+        sun_gain: 1.35,
         haze: Vec3::new(0.72, 0.75, 0.79),
         shadow_haze: Vec3::new(0.52, 0.56, 0.63),
-        depth_bias: 0.32,
+        depth_bias: 0.28,
     };
 
     /// Sunset: thicker medium, a strong forward lobe and warm in-scatter so the
@@ -115,13 +115,13 @@ impl FogLook {
     /// purpose: the shipped look is deliberately desaturated, so the warmth comes
     /// from hue rather than chroma.
     pub const SUNSET: Self = Self {
-        density: 0.0022,
-        height_falloff: 0.075,
-        phase_g: 0.80,
-        sun_gain: 2.0,
-        haze: Vec3::new(0.80, 0.71, 0.64),
+        density: 0.0046,
+        height_falloff: 0.052,
+        phase_g: 0.84,
+        sun_gain: 3.4,
+        haze: Vec3::new(0.84, 0.73, 0.63),
         shadow_haze: Vec3::new(0.44, 0.49, 0.59),
-        depth_bias: 0.55,
+        depth_bias: 0.38,
     };
 
     /// Night / blue hour: dense cold haze, no strong sun lobe.

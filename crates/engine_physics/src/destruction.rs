@@ -1234,7 +1234,7 @@ impl DestructionSystem {
                     .get(batch_id as usize)
                     .map(|b| (b.material, b.material_id, b.tint))
                     .unwrap_or((MaterialKind::Wood, 0, Vec3::ONE));
-                for b in &self.mesh_batches {
+                for b in &mut self.mesh_batches {
                     let companion_ok = if is_tree {
                         (b.material == MaterialKind::Wood
                             || b.profile.props.style == engine_core::SurfaceDamageStyle::Organic)
@@ -1254,11 +1254,15 @@ impl DestructionSystem {
                     {
                         continue;
                     }
-                    // Collect WHOLE triangles by centroid so leaf cards and lamp
-                    // shades never tear in half with stretched vertices. Deduplicate
-                    // with a bitmap so no shared vertex is ever rotated twice.
-                    let mut chosen = vec![false; b.verts.len()];
-                    for tri in b.indices.chunks_exact(3) {
+                    // Collect WHOLE triangles by centroid, and collapse any boundary
+                    // triangle that shares a vertex between the falling prop and the
+                    // stationary remainder. That makes stretched/rubber-banded meshes
+                    // (e.g. torn tree leaves or lamp poles) mathematically impossible.
+                    let n_verts = b.verts.len();
+                    let n_tris = b.indices.len() / 3;
+                    let mut tri_in = vec![false; n_tris];
+                    let mut chosen = vec![false; n_verts];
+                    for (ti, tri) in b.indices.chunks_exact(3).enumerate() {
                         let (i0, i1, i2) = (tri[0] as usize, tri[1] as usize, tri[2] as usize);
                         let (Some(v0), Some(v1), Some(v2)) =
                             (b.verts.get(i0), b.verts.get(i1), b.verts.get(i2))
@@ -1273,11 +1277,31 @@ impl DestructionSystem {
                             && c.y >= pivot.y - 0.15
                             && c.y <= pivot.y + height_cap
                         {
+                            tri_in[ti] = true;
                             chosen[i0] = true;
                             chosen[i1] = true;
                             chosen[i2] = true;
                             top_y = top_y.max(v0.pos[1]).max(v1.pos[1]).max(v2.pos[1]);
                         }
+                    }
+                    // Any unselected triangle touching a chosen vertex would stretch
+                    // across the plaza when the prop rotates; snap it degenerate cleanly.
+                    let mut hid_seam = false;
+                    for (ti, tri) in b.indices.chunks_exact_mut(3).enumerate() {
+                        if !tri_in[ti] {
+                            let (i0, i1, i2) = (tri[0] as usize, tri[1] as usize, tri[2] as usize);
+                            if (i0 < n_verts && chosen[i0])
+                                || (i1 < n_verts && chosen[i1])
+                                || (i2 < n_verts && chosen[i2])
+                            {
+                                tri[1] = tri[0];
+                                tri[2] = tri[0];
+                                hid_seam = true;
+                            }
+                        }
+                    }
+                    if hid_seam {
+                        b.dirty_mesh = true;
                     }
                     let idxs: Vec<u32> = chosen
                         .iter()

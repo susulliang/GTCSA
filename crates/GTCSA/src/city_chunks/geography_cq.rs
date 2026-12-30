@@ -4745,6 +4745,157 @@ pub fn street_parts(ground: f32) -> Vec<PropMesh> {
     out
 }
 
+/// Companion v0.2.17 Chongqing street accents kept separate from
+/// [`street_parts`] so the 3-draw lamp contract stays intact: curved-arm road
+/// lamps, bilingual street-name signposts, the red spiral sculpture, vertical
+/// crimson banners, and the pastel-pink snack cart canopy.
+fn street_accents(ground: f32) -> Vec<PropMesh> {
+    let mut iron = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut stone = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut bells = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut sign_blue = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut crimson = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut pink_canopy = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    // Curved single-arm municipal road streetlamps (`单臂路灯`) along CBD street approaches.
+    for &(lx, lz, yaw) in &[
+        (-10.5f32, 34.0f32, 0.0f32),
+        (10.5, 34.0, std::f32::consts::PI),
+        (-10.5, -34.0, 0.0),
+        (10.5, -34.0, std::f32::consts::PI),
+        (-36.0, -10.5, std::f32::consts::FRAC_PI_2),
+        (-36.0, 10.5, -std::f32::consts::FRAC_PI_2),
+        (36.0, -10.5, std::f32::consts::FRAC_PI_2),
+        (36.0, 10.5, -std::f32::consts::FRAC_PI_2),
+    ] {
+        let px = MONUMENT_X + lx;
+        let pz = MONUMENT_Z + lz;
+        let fwd = Vec3::new(yaw.cos(), 0.0, yaw.sin());
+        oct_frustum(&mut stone, px, pz, 0.22, 0.19, ground, ground + 0.32);
+        oct_frustum(&mut iron, px, pz, 0.12, 0.075, ground + 0.32, ground + 5.8);
+        let mut prev = Vec3::new(px, ground + 5.8, pz);
+        for s in 1..=5 {
+            let t = s as f32 / 5.0;
+            let next = Vec3::new(
+                px,
+                ground + 5.8 + 1.35 * (t * std::f32::consts::FRAC_PI_2).sin(),
+                pz,
+            ) + fwd * (1.75 * t);
+            prop_bar(&mut iron, prev, next, 0.042, Vec3::Y);
+            if s <= 3 {
+                let rib = next - Vec3::Y * 0.26;
+                prop_bar(&mut iron, prev - Vec3::Y * 0.18, rib, 0.020, Vec3::Y);
+            }
+            prev = next;
+        }
+        axis_box(
+            &mut iron,
+            prev + Vec3::new(-0.20, -0.02, -0.14),
+            prev + Vec3::new(0.20, 0.10, 0.14),
+        );
+        axis_box(
+            &mut bells,
+            prev + Vec3::new(-0.16, -0.07, -0.10),
+            prev + Vec3::new(0.16, -0.02, 0.10),
+        );
+    }
+    // Bilingual CQ street-name signposts (`民族路` / `邹容路` / `八一路` / `民权路`).
+    for &(sx, sz) in &[(-9.0f32, 26.5f32), (9.0, 26.5), (-26.5, 9.0), (26.5, -9.0)] {
+        let bx = MONUMENT_X + sx;
+        let bz = MONUMENT_Z + sz;
+        oct_frustum(&mut iron, bx, bz, 0.045, 0.04, ground, ground + 2.55);
+        axis_box(
+            &mut sign_blue,
+            Vec3::new(bx - 0.56, ground + 2.18, bz - 0.04),
+            Vec3::new(bx + 0.56, ground + 2.48, bz + 0.04),
+        );
+        axis_box(
+            &mut sign_blue,
+            Vec3::new(bx - 0.04, ground + 1.88, bz - 0.56),
+            Vec3::new(bx + 0.04, ground + 2.18, bz + 0.56),
+        );
+    }
+    // Civic red spiral ring sculpture on circular granite plinth (SE plaza accent).
+    let rx = MONUMENT_X + 26.5;
+    let rz = MONUMENT_Z + 22.0;
+    oct_ring(&mut stone, rx, rz, 2.2, ground, ground + 0.55);
+    oct_lid(&mut stone, rx, rz, 2.2, ground + 0.55);
+    for seg in 0..16 {
+        let t0 = seg as f32 / 16.0 * std::f32::consts::PI * 1.35;
+        let t1 = (seg + 1) as f32 / 16.0 * std::f32::consts::PI * 1.35;
+        let r = 2.6;
+        let p0 = Vec3::new(rx + t0.cos() * r, ground + 0.55 + t0.sin() * 2.8, rz + t0 * 0.25);
+        let p1 = Vec3::new(rx + t1.cos() * r, ground + 0.55 + t1.sin() * 2.8, rz + t1 * 0.25);
+        prop_bar(&mut crimson, p0, p1, 0.16, Vec3::Z);
+        let p0_in = Vec3::new(
+            rx + t0.cos() * (r - 0.45),
+            ground + 0.55 + t0.sin() * 2.35,
+            rz + t0 * 0.25,
+        );
+        let p1_in = Vec3::new(
+            rx + t1.cos() * (r - 0.45),
+            ground + 0.55 + t1.sin() * 2.35,
+            rz + t1 * 0.25,
+        );
+        prop_bar(&mut crimson, p0_in, p1_in, 0.10, Vec3::Z);
+        prop_bar(&mut crimson, p0, p0_in, 0.06, Vec3::Z);
+    }
+    // Tall vertical crimson architectural banners flanking the plaza edge.
+    for &(bx, bz) in &[(38.0f32, 18.0f32), (-38.0, 14.0)] {
+        let wx = MONUMENT_X + bx;
+        let wz = MONUMENT_Z + bz;
+        axis_box(
+            &mut iron,
+            Vec3::new(wx - 0.12, ground, wz - 0.12),
+            Vec3::new(wx + 0.12, ground + 15.5, wz + 0.12),
+        );
+        axis_box(
+            &mut crimson,
+            Vec3::new(wx - 1.15, ground + 4.5, wz - 0.06),
+            Vec3::new(wx + 1.15, ground + 15.2, wz + 0.06),
+        );
+    }
+    // Pastel-pink pitched canopy roof accent for the east snack cart.
+    let px = MONUMENT_X + 24.0;
+    let pz = MONUMENT_Z + 8.5;
+    axis_box(
+        &mut pink_canopy,
+        Vec3::new(px - 1.06, ground + 2.26, pz - 0.58),
+        Vec3::new(px + 1.06, ground + 2.48, pz + 0.58),
+    );
+    let mut out = Vec::new();
+    for (mut mesh, tile, rough, metallic, tint, family) in [
+        (iron, 0.8f32, 0.40f32, 0.82f32, Vec3::new(0.24, 0.25, 0.27), "cq_painted_metal"),
+        (bells, 0.5, 0.34, 0.15, Vec3::new(3.8, 3.3, 2.5), "cq_lamp_enamel"),
+        (sign_blue, 0.8, 0.36, 0.25, Vec3::new(0.14, 0.34, 0.68), "cq_painted_metal"),
+        (crimson, 1.0, 0.48, 0.25, Vec3::new(0.76, 0.18, 0.16), "cq_painted_metal"),
+        (pink_canopy, 1.0, 0.78, 0.0, Vec3::new(0.90, 0.66, 0.66), "cq_monument_stone"),
+        (stone, 1.2, 0.72, 0.0, Vec3::new(0.46, 0.46, 0.45), "cq_plaza_granite"),
+    ] {
+        repair_winding(&mut mesh);
+        reproject_uvs(&mut mesh, tile);
+        out.push(PropMesh::textured(mesh, family, rough, metallic, tint, false));
+    }
+    out
+}
+
 // ---------------------------------------------------------------------------
 // 解放碑 plaza build-out: paving, ring, planting, LEDs, trees and lamps
 // ---------------------------------------------------------------------------
@@ -4881,6 +5032,7 @@ fn plaza_props(ground: f32) -> Vec<PropMesh> {
     // chandelier lamps replaced the old five-globe clusters, and the slab
     // paving replaced the flat diagonal band grid.
     let mut street = street_parts(deck);
+    let mut accents = street_accents(deck);
 
     // Decorative metal columns along the podium frontages that frame the square.
     // The old build put cyan LED media walls here; in the reference these are
@@ -4949,6 +5101,7 @@ fn plaza_props(ground: f32) -> Vec<PropMesh> {
     let mut props = Vec::new();
     props.append(&mut paving);
     props.append(&mut street);
+    props.append(&mut accents);
     props.extend([
         PropMesh::textured(
             perimeter,
