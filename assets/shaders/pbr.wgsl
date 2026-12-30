@@ -344,55 +344,59 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
         discard;
     }
 
-    // Parallax Occlusion Mapping (POM) for opaque 3D surface relief on stone,
-    // brick, pavers, and architectural facades within 40 m.
+    // Parallax Occlusion Mapping (POM) for opaque rough stone/brick/paver
+    // surfaces within 36 m. Skip signages, LEDs, glass, hero facades (rough < 0.58)
+    // and packs without an authored ARM height channel so text/logos never
+    // double or stack when viewed from oblique angles.
     var pom_shadow = 1.0;
-    let pom_fade = 1.0 - smoothstep(16.0, 40.0, in.view_z);
+    let pom_fade = 1.0 - smoothstep(14.0, 36.0, in.view_z);
     if (!is_interior && alb_s.a > 0.98 && in.tint_snow.w >= -0.5 && in.tint_snow.w < 1.5 && pom_fade > 0.01) {
-        let arm_h0 = textureSampleLevel(t_arm, s_linear, in.uv, 0.0).a;
-        let use_arm_h = arm_h0 < 0.995;
-        let depth_scale = select(0.020, 0.038, use_arm_h) * pom_fade;
-        let v_ts = vec3<f32>(dot(v, t_n), dot(v, b_n), max(dot(v, n_n), 0.28));
-        let num_layers = 6.0;
-        let layer_depth = 1.0 / num_layers;
-        let p_delta = (v_ts.xy / v_ts.z) * (depth_scale / num_layers);
+        let arm_0 = textureSampleLevel(t_arm, s_linear, in.uv, 0.0);
+        let is_grey_r = abs(arm_0.r - arm_0.b) < 0.04 && abs(arm_0.g - arm_0.b) < 0.04 && arm_0.b > 0.35;
+        let use_arm_h = arm_0.a < 0.995 && !is_grey_r && arm_0.g >= 0.58;
+        if (use_arm_h) {
+            let depth_scale = 0.016 * pom_fade;
+            let v_ts = vec3<f32>(dot(v, t_n), dot(v, b_n), max(dot(v, n_n), 0.55));
+            let num_layers = 6.0;
+            let layer_depth = 1.0 / num_layers;
+            let p_delta = (v_ts.xy / v_ts.z) * (depth_scale / num_layers);
 
-        var cur_uv = in.uv;
-        var cur_layer = 0.0;
-        var cur_h = 1.0 - pom_height(cur_uv, use_arm_h);
-        var prev_uv = cur_uv;
-        var prev_h = cur_h;
+            var cur_uv = in.uv;
+            var cur_layer = 0.0;
+            var cur_h = 1.0 - pom_height(cur_uv, true);
+            var prev_uv = cur_uv;
+            var prev_h = cur_h;
 
-        for (var s = 0; s < 6; s++) {
-            if (cur_layer >= cur_h) {
-                break;
+            for (var s = 0; s < 6; s++) {
+                if (cur_layer >= cur_h) {
+                    break;
+                }
+                prev_uv = cur_uv;
+                prev_h = cur_h;
+                cur_uv -= p_delta;
+                cur_layer += layer_depth;
+                cur_h = 1.0 - pom_height(cur_uv, true);
             }
-            prev_uv = cur_uv;
-            prev_h = cur_h;
-            cur_uv -= p_delta;
-            cur_layer += layer_depth;
-            cur_h = 1.0 - pom_height(cur_uv, use_arm_h);
-        }
 
-        let after_d = cur_h - cur_layer;
-        let before_d = prev_h - (cur_layer - layer_depth);
-        let weight = clamp(after_d / max(after_d - before_d, 1e-4), 0.0, 1.0);
-        sample_uv = mix(cur_uv, prev_uv, weight);
-        alb_s = textureSampleGrad(t_albedo, s_linear, sample_uv, uv_dx, uv_dy);
+            let after_d = cur_h - cur_layer;
+            let before_d = prev_h - (cur_layer - layer_depth);
+            let weight = clamp(after_d / max(after_d - before_d, 1e-4), 0.0, 1.0);
+            sample_uv = mix(cur_uv, prev_uv, weight);
+            alb_s = textureSampleGrad(t_albedo, s_linear, sample_uv, uv_dx, uv_dy);
 
-        // Self-shadowing in tangent space along the sun vector for mortar/crevice depth.
-        let l_sun_pom = normalize(u_frame.sun_dir.xyz);
-        let sun_ts_z = dot(l_sun_pom, n_n);
-        if (sun_ts_z > 0.05) {
-            let sun_delta = (vec2<f32>(dot(l_sun_pom, t_n), dot(l_sun_pom, b_n)) / max(sun_ts_z, 0.25)) * (depth_scale * 0.35);
-            let h_hit = 1.0 - pom_height(sample_uv, use_arm_h);
-            var occ = 0.0;
-            for (var k = 1; k <= 3; k++) {
-                let f = f32(k) / 3.0;
-                let h_s = 1.0 - pom_height(sample_uv + sun_delta * f, use_arm_h);
-                occ = max(occ, (h_hit - h_s - f * 0.12) * 1.4);
+            let l_sun_pom = normalize(u_frame.sun_dir.xyz);
+            let sun_ts_z = dot(l_sun_pom, n_n);
+            if (sun_ts_z > 0.08) {
+                let sun_delta = (vec2<f32>(dot(l_sun_pom, t_n), dot(l_sun_pom, b_n)) / max(sun_ts_z, 0.35)) * (depth_scale * 0.35);
+                let h_hit = 1.0 - pom_height(sample_uv, true);
+                var occ = 0.0;
+                for (var k = 1; k <= 3; k++) {
+                    let f = f32(k) / 3.0;
+                    let h_s = 1.0 - pom_height(sample_uv + sun_delta * f, true);
+                    occ = max(occ, (h_hit - h_s - f * 0.14) * 1.2);
+                }
+                pom_shadow = 1.0 - clamp(occ, 0.0, 0.28) * pom_fade;
             }
-            pom_shadow = 1.0 - clamp(occ, 0.0, 0.34) * pom_fade;
         }
     }
 

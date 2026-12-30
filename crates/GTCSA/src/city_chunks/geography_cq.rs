@@ -5372,32 +5372,21 @@ fn push_uv_quad(
     }
 }
 
-/// Builds one of the 4 iconic 解放碑 CBD podium buildings with a UV-mapped hero
-/// front facade (`u: 0..1`, `v: 0..1` top-to-bottom), side/back masonry massing,
-/// and 3D cornice / canopy trim.
+/// Builds a solid oriented 3D box inside a building's `(right, fwd, y)` frame.
 #[allow(clippy::too_many_arguments)]
-fn push_hero_cbd_building(
-    out: &mut Vec<PropMesh>,
+fn push_local_box(
+    out: &mut CpuMesh,
     center: Vec2,
-    facing: Vec2,
-    width: f32,
-    depth: f32,
-    height: f32,
-    deck: f32,
-    hero_texture: &'static str,
-    side_texture: &'static str,
-    side_tint: Vec3,
-    canopy_y: Option<f32>,
+    right: Vec2,
+    fwd: Vec2,
+    r0: f32,
+    r1: f32,
+    f0: f32,
+    f1: f32,
+    y0: f32,
+    y1: f32,
+    uv_scale: f32,
 ) {
-    let fwd = facing.normalize_or_zero();
-    // Right-hand basis when facing `fwd` (looking from monument toward the facade,
-    // left-to-right across the facade is `right = (+fwd.y, -fwd.x)`).
-    let right = Vec2::new(fwd.y, -fwd.x);
-    let hw = width * 0.5;
-    let hd = depth * 0.5;
-    let y0 = deck - 0.10;
-    let y1 = deck + height;
-
     let pt = |r: f32, f: f32, y: f32| {
         Vec3::new(
             center.x + right.x * r + fwd.x * f,
@@ -5409,13 +5398,181 @@ fn push_hero_cbd_building(
     let n_back = -n_fwd;
     let n_right = Vec3::new(right.x, 0.0, right.y);
     let n_left = -n_right;
+    let w = (r1 - r0).abs().max(0.1) / uv_scale;
+    let d = (f1 - f0).abs().max(0.1) / uv_scale;
+    let h = (y1 - y0).abs().max(0.1) / uv_scale;
 
-    // 1. Hero front facade (exact 0..1 UV mapping, proud by 0.06 m over shell)
+    // Front (+fwd)
+    push_uv_quad(
+        out,
+        [
+            (pt(r0, f1, y0), [0.0, h]),
+            (pt(r1, f1, y0), [w, h]),
+            (pt(r1, f1, y1), [w, 0.0]),
+            (pt(r0, f1, y1), [0.0, 0.0]),
+        ],
+        n_fwd,
+        n_right,
+    );
+    // Back (-fwd)
+    push_uv_quad(
+        out,
+        [
+            (pt(r1, f0, y0), [0.0, h]),
+            (pt(r0, f0, y0), [w, h]),
+            (pt(r0, f0, y1), [w, 0.0]),
+            (pt(r1, f0, y1), [0.0, 0.0]),
+        ],
+        n_back,
+        n_left,
+    );
+    // Left (-right)
+    push_uv_quad(
+        out,
+        [
+            (pt(r0, f0, y0), [0.0, h]),
+            (pt(r0, f1, y0), [d, h]),
+            (pt(r0, f1, y1), [d, 0.0]),
+            (pt(r0, f0, y1), [0.0, 0.0]),
+        ],
+        n_left,
+        n_fwd,
+    );
+    // Right (+right)
+    push_uv_quad(
+        out,
+        [
+            (pt(r1, f1, y0), [0.0, h]),
+            (pt(r1, f0, y0), [d, h]),
+            (pt(r1, f0, y1), [d, 0.0]),
+            (pt(r1, f1, y1), [0.0, 0.0]),
+        ],
+        n_right,
+        n_back,
+    );
+    // Top (+Y)
+    push_uv_quad(
+        out,
+        [
+            (pt(r0, f1, y1), [0.0, 0.0]),
+            (pt(r1, f1, y1), [w, 0.0]),
+            (pt(r1, f0, y1), [w, d]),
+            (pt(r0, f0, y1), [0.0, d]),
+        ],
+        Vec3::Y,
+        n_right,
+    );
+    // Bottom (-Y)
+    push_uv_quad(
+        out,
+        [
+            (pt(r0, f0, y0), [0.0, 0.0]),
+            (pt(r1, f0, y0), [w, 0.0]),
+            (pt(r1, f1, y0), [w, d]),
+            (pt(r0, f1, y0), [0.0, d]),
+        ],
+        Vec3::NEG_Y,
+        n_right,
+    );
+}
+
+/// Samples the highest ground height along a facade's front edge so the
+/// first-level storefront never sinks into sloped terrain or plaza paving.
+fn sample_front_ground(center: Vec2, right: Vec2, fwd: Vec2, width: f32, hd: f32, deck: f32) -> f32 {
+    let mut y = deck;
+    for frac in [-0.45f32, 0.0, 0.45] {
+        let p = center + right * (width * frac) + fwd * hd;
+        if let Some(gy) = chunk_ground_y(p.x, p.y) {
+            y = y.max(gy);
+        }
+    }
+    y + 0.04
+}
+
+/// Builds a UV-mapped hero front facade quad (exact `0..1` UV, zero clipping on
+/// level 1), a solid side/back/roof shell, and a deep foundation plinth skirt.
+#[allow(clippy::too_many_arguments)]
+fn push_hero_cbd_base(
+    out: &mut Vec<PropMesh>,
+    center: Vec2,
+    facing: Vec2,
+    width: f32,
+    depth: f32,
+    height: f32,
+    deck: f32,
+    hero_texture: &'static str,
+    side_texture: &'static str,
+    side_tint: Vec3,
+) -> (Vec2, Vec2, f32, f32, f32) {
+    let fwd = facing.normalize_or_zero();
+    // Right-hand basis when facing `fwd` (looking from monument toward the facade,
+    // left-to-right across the facade is `right = (+fwd.y, -fwd.x)`).
+    let right = Vec2::new(fwd.y, -fwd.x);
+    let hw = width * 0.5;
+    let hd = depth * 0.5;
+    let y0 = sample_front_ground(center, right, fwd, width, hd, deck);
+    let y1 = y0 + height;
+
+    let pt = |r: f32, f: f32, y: f32| {
+        Vec3::new(
+            center.x + right.x * r + fwd.x * f,
+            y,
+            center.y + right.y * r + fwd.y * f,
+        )
+    };
+    let n_fwd = Vec3::new(fwd.x, 0.0, fwd.y);
+    let n_right = Vec3::new(right.x, 0.0, right.y);
+
+    // 1. Solid main podium body
+    let mut shell = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    push_local_box(&mut shell, center, right, fwd, -hw, hw, -hd, hd, y0, y1, 6.0);
+    out.push(PropMesh::textured(
+        shell,
+        side_texture,
+        0.68,
+        0.05,
+        side_tint,
+        false,
+    ));
+
+    // 2. Solid foundation plinth skirt down to y0 - 3.0 m (anchors on slopes
+    //    without burying the first-level storefront doors!)
+    let mut plinth = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    push_local_box(
+        &mut plinth,
+        center,
+        right,
+        fwd,
+        -hw - 0.12,
+        hw + 0.12,
+        -hd - 0.12,
+        hd + 0.18,
+        y0 - 3.0,
+        y0,
+        2.5,
+    );
+    out.push(PropMesh::textured(
+        plinth,
+        "cq_plaza_granite",
+        0.72,
+        0.0,
+        Vec3::new(0.42, 0.42, 0.41),
+        false,
+    ));
+
+    // 3. Hero front facade (exact 0..1 UV mapping, rough 0.42 so POM never
+    //    ghosts signage/text at oblique angles!)
     let mut hero = CpuMesh {
         verts: Vec::new(),
         indices: Vec::new(),
     };
-    let f_front = hd + 0.06;
+    let f_front = hd + 0.14;
     push_uv_quad(
         &mut hero,
         [
@@ -5430,199 +5587,187 @@ fn push_hero_cbd_building(
     out.push(PropMesh::textured(
         hero,
         hero_texture,
-        0.52,
-        0.12,
+        0.42,
+        0.08,
         Vec3::ONE,
         false,
     ));
 
-    // 2. Structural side, back, and roof shell
-    let mut shell = CpuMesh {
-        verts: Vec::new(),
-        indices: Vec::new(),
-    };
-    // Back face
-    push_uv_quad(
-        &mut shell,
-        [
-            (pt(hw, -hd, y0), [0.0, height / 6.0]),
-            (pt(-hw, -hd, y0), [width / 6.0, height / 6.0]),
-            (pt(-hw, -hd, y1), [width / 6.0, 0.0]),
-            (pt(hw, -hd, y1), [0.0, 0.0]),
-        ],
-        n_back,
-        n_left,
-    );
-    // Left face
-    push_uv_quad(
-        &mut shell,
-        [
-            (pt(-hw, -hd, y0), [0.0, height / 6.0]),
-            (pt(-hw, hd, y0), [depth / 6.0, height / 6.0]),
-            (pt(-hw, hd, y1), [depth / 6.0, 0.0]),
-            (pt(-hw, -hd, y1), [0.0, 0.0]),
-        ],
-        n_left,
-        n_fwd,
-    );
-    // Right face
-    push_uv_quad(
-        &mut shell,
-        [
-            (pt(hw, hd, y0), [0.0, height / 6.0]),
-            (pt(hw, -hd, y0), [depth / 6.0, height / 6.0]),
-            (pt(hw, -hd, y1), [depth / 6.0, 0.0]),
-            (pt(hw, hd, y1), [0.0, 0.0]),
-        ],
-        n_right,
-        n_back,
-    );
-    // Roof cap
-    push_uv_quad(
-        &mut shell,
-        [
-            (pt(-hw, hd, y1), [0.0, 0.0]),
-            (pt(hw, hd, y1), [width / 6.0, 0.0]),
-            (pt(hw, -hd, y1), [width / 6.0, depth / 6.0]),
-            (pt(-hw, -hd, y1), [0.0, depth / 6.0]),
-        ],
-        Vec3::Y,
-        n_right,
-    );
-    out.push(PropMesh::textured(
-        shell,
-        side_texture,
-        0.68,
-        0.05,
-        side_tint,
-        false,
-    ));
-
-    // 3. 3D architectural cornice + optional mid-level projecting canopy
-    let mut trim = CpuMesh {
-        verts: Vec::new(),
-        indices: Vec::new(),
-    };
-    let add_slab = |mesh: &mut CpuMesh, f0: f32, f1: f32, sy0: f32, sy1: f32| {
-        push_uv_quad(
-            mesh,
-            [
-                (pt(-hw - 0.35, f1, sy0), [0.0, 1.0]),
-                (pt(hw + 0.35, f1, sy0), [width / 3.0, 1.0]),
-                (pt(hw + 0.35, f1, sy1), [width / 3.0, 0.0]),
-                (pt(-hw - 0.35, f1, sy1), [0.0, 0.0]),
-            ],
-            n_fwd,
-            n_right,
-        );
-        push_uv_quad(
-            mesh,
-            [
-                (pt(-hw - 0.35, f1, sy1), [0.0, 0.0]),
-                (pt(hw + 0.35, f1, sy1), [width / 3.0, 0.0]),
-                (pt(hw + 0.35, f0, sy1), [width / 3.0, 1.0]),
-                (pt(-hw - 0.35, f0, sy1), [0.0, 1.0]),
-            ],
-            Vec3::Y,
-            n_right,
-        );
-        push_uv_quad(
-            mesh,
-            [
-                (pt(-hw - 0.35, f0, sy0), [0.0, 0.0]),
-                (pt(hw + 0.35, f0, sy0), [width / 3.0, 0.0]),
-                (pt(hw + 0.35, f1, sy0), [width / 3.0, 1.0]),
-                (pt(-hw - 0.35, f1, sy0), [0.0, 1.0]),
-            ],
-            Vec3::NEG_Y,
-            n_right,
-        );
-    };
-    // Roof cornice overhang
-    add_slab(&mut trim, hd, hd + 1.15, y1 - 0.55, y1 + 0.15);
-    if let Some(cy) = canopy_y {
-        add_slab(&mut trim, hd, hd + 1.65, deck + cy - 0.35, deck + cy + 0.15);
-    }
-    out.push(PropMesh::textured(
-        trim,
-        "cq_painted_metal",
-        0.42,
-        0.65,
-        Vec3::new(0.28, 0.29, 0.31),
-        false,
-    ));
+    (right, fwd, y0, y1, hd)
 }
 
-/// The 4 iconic shopping-mall landmarks tightly enclosing 解放碑 square per
-/// the Google Maps CBD layout and street-level facade references:
-/// 1. Times Square (NW/N)  2. 金鹰财富中心 (E)  3. SE Rolex/ABC Mall (S/SE)  4. 重百大楼 (W/SW)
+/// The 4 iconic shopping-mall landmarks enclosing 解放碑 square with solid 3D
+/// architectural blocks matching the Google Maps CBD layout and street photos:
+/// 1. Times Square — merged onto tower `412612144` SW face next to Apple Store
+///    (leaving Minquan Rd / 民族路 towards Chaotianmen completely open!)
+/// 2. 金鹰财富中心 (Eagle Fortune Mall) — East
+/// 3. SE Corner Mall (Rolex / ABC Bank / Colorful Glass / Corner LED) — South/SE
+/// 4. 重百大楼 (Chongqing Department Store) — West/SW
 fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
     let mut out = Vec::new();
     let monument = Vec2::new(MONUMENT_X, MONUMENT_Z);
 
-    // 1. 重庆时代广场 (Times Square Shopping Mall) — North / NW quadrant
-    let ts_center = Vec2::new(374.0, 648.0);
-    push_hero_cbd_building(
+    // ------------------------------------------------------------------
+    // 1. 重庆时代广场 (Times Square) — MERGED onto lower SW face of tower
+    //    412612144: corner (292.1, 623.4) -> (351.3, 662.4).
+    //    Nothing extends past x=351.3 into Minquan Rd towards Chaotianmen!
+    // ------------------------------------------------------------------
+    let ts_width = 58.0;
+    let ts_depth = 5.0;
+    let ts_height = 21.5;
+    let ts_facing = Vec2::new(-0.550, 0.835).normalize();
+    let ts_center = Vec2::new(324.5, 644.8) + ts_facing * 1.2;
+    let (ts_r, ts_f, ts_y0, ts_y1, ts_hd) = push_hero_cbd_base(
         &mut out,
         ts_center,
-        monument - ts_center,
-        46.0,
-        20.0,
-        21.0,
+        ts_facing,
+        ts_width,
+        ts_depth,
+        ts_height,
         deck,
         "cq_hero_times_square",
         "cq_plaza_granite",
-        Vec3::new(0.50, 0.52, 0.54),
-        Some(7.8),
+        Vec3::new(0.48, 0.50, 0.52),
     );
+    let mut ts_trim = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut ts_silver = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    // Roof cornice & ground-floor luxury storefront canopy
+    push_local_box(&mut ts_trim, ts_center, ts_r, ts_f, -29.4, 29.4, ts_hd, ts_hd + 1.0, ts_y1 - 0.6, ts_y1 + 0.2, 3.0);
+    push_local_box(&mut ts_trim, ts_center, ts_r, ts_f, -29.3, 29.3, ts_hd, ts_hd + 1.45, ts_y0 + 7.4, ts_y0 + 7.9, 3.0);
+    // 3D projecting vertical directory pylon frame & Cartier frame
+    push_local_box(&mut ts_trim, ts_center, ts_r, ts_f, -14.2, -13.6, ts_hd, ts_hd + 0.75, ts_y0 + 8.0, ts_y1 - 0.6, 2.0);
+    push_local_box(&mut ts_trim, ts_center, ts_r, ts_f, -28.8, -14.4, ts_hd, ts_hd + 0.55, ts_y0 + 8.0, ts_y0 + 8.5, 2.0);
+    // 4 staggered projecting 3D camellia mullion fin dividers across floors 2-4
+    for i in 0..5 {
+        let rx = -7.6 + i as f32 * 9.0;
+        let depth_p = if i % 2 == 0 { 0.85 } else { 0.45 };
+        push_local_box(&mut ts_silver, ts_center, ts_r, ts_f, rx - 0.22, rx + 0.22, ts_hd, ts_hd + depth_p, ts_y0 + 8.1, ts_y1 - 0.6, 2.0);
+    }
+    out.push(PropMesh::textured(ts_trim, "cq_painted_metal", 0.40, 0.65, Vec3::new(0.24, 0.25, 0.27), false));
+    out.push(PropMesh::textured(ts_silver, "cq_apple_metal", 0.30, 0.85, Vec3::new(0.76, 0.78, 0.80), false));
 
+    // ------------------------------------------------------------------
     // 2. 金鹰财富中心 (Eagle Fortune Shopping Mall) — East quadrant
-    let ef_center = Vec2::new(410.0, 688.0);
-    push_hero_cbd_building(
+    // ------------------------------------------------------------------
+    let ef_center = Vec2::new(412.0, 688.0);
+    let (ef_r, ef_f, ef_y0, ef_y1, ef_hd) = push_hero_cbd_base(
         &mut out,
         ef_center,
         monument - ef_center,
         42.0,
-        20.0,
-        24.0,
+        22.0,
+        25.0,
         deck,
         "cq_hero_eagle_fortune",
         "cq_painted_metal",
-        Vec3::new(0.24, 0.25, 0.28),
-        Some(11.2),
+        Vec3::new(0.22, 0.23, 0.26),
     );
+    let mut ef_dark = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut ef_gold = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    // Roof crown & deep cantilevered mid-level canopy above GUCCI podium
+    push_local_box(&mut ef_dark, ef_center, ef_r, ef_f, -21.5, 21.5, ef_hd, ef_hd + 0.95, ef_y1 - 0.7, ef_y1 + 0.25, 3.0);
+    push_local_box(&mut ef_dark, ef_center, ef_r, ef_f, -21.6, 21.6, ef_hd, ef_hd + 2.35, ef_y0 + 11.2, ef_y0 + 11.9, 3.0);
+    // 16 solid 3D vertical gold fluted fins along the GUCCI double-height podium
+    for k in 0..16 {
+        let rx = -19.5 + k as f32 * 2.6;
+        push_local_box(&mut ef_gold, ef_center, ef_r, ef_f, rx - 0.10, rx + 0.10, ef_hd + 0.14, ef_hd + 0.48, ef_y0 + 0.1, ef_y0 + 11.2, 1.5);
+    }
+    // Gold front trim strip along canopy edge
+    push_local_box(&mut ef_gold, ef_center, ef_r, ef_f, -21.6, 21.6, ef_hd + 2.25, ef_hd + 2.42, ef_y0 + 11.2, ef_y0 + 11.38, 2.0);
+    out.push(PropMesh::textured(ef_dark, "cq_painted_metal", 0.38, 0.70, Vec3::new(0.20, 0.21, 0.24), false));
+    out.push(PropMesh::textured(ef_gold, "cq_apple_metal", 0.28, 0.90, Vec3::new(0.84, 0.70, 0.36), false));
 
-    // 3. SE Corner Mall (Rolex / Agricultural Bank / Colorful Glass / Corner LED) — South / SE
-    let rm_center = Vec2::new(366.0, 756.0);
-    push_hero_cbd_building(
+    // ------------------------------------------------------------------
+    // 3. SE Corner Mall (Colorful Glass + Corner LED + ROLEX + ABC Bank)
+    // ------------------------------------------------------------------
+    let rm_center = Vec2::new(368.0, 758.0);
+    let (rm_r, rm_f, rm_y0, rm_y1, rm_hd) = push_hero_cbd_base(
         &mut out,
         rm_center,
         monument - rm_center,
         46.0,
-        20.0,
-        21.0,
+        22.0,
+        22.0,
         deck,
         "cq_hero_rolex_mall",
         "cq_painted_metal",
-        Vec3::new(0.22, 0.23, 0.25),
-        Some(5.6),
+        Vec3::new(0.20, 0.21, 0.23),
     );
+    let mut rm_trim = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut rm_cream = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    // Cantilevered grey roof cornice + 12 solid 3D soffit brackets
+    push_local_box(&mut rm_trim, rm_center, rm_r, rm_f, -23.6, 23.6, rm_hd, rm_hd + 1.9, rm_y1 - 0.8, rm_y1 + 0.15, 3.0);
+    for k in 0..12 {
+        let rx = -21.0 + k as f32 * 3.82;
+        push_local_box(&mut rm_trim, rm_center, rm_r, rm_f, rx - 0.18, rx + 0.18, rm_hd, rm_hd + 1.55, rm_y1 - 2.1, rm_y1 - 0.8, 1.5);
+    }
+    // 3D side framing rails around the projecting corner LED cabinet
+    push_local_box(&mut rm_trim, rm_center, rm_r, rm_f, -9.8, -9.2, rm_hd, rm_hd + 1.15, rm_y0 + 0.1, rm_y1 - 0.8, 2.0);
+    push_local_box(&mut rm_trim, rm_center, rm_r, rm_f, 1.8, 2.4, rm_hd, rm_hd + 1.15, rm_y0 + 0.1, rm_y1 - 0.8, 2.0);
+    // 3D cream-limestone Rolex portal canopy & piers
+    push_local_box(&mut rm_cream, rm_center, rm_r, rm_f, 2.8, 13.0, rm_hd, rm_hd + 0.85, rm_y0 + 4.9, rm_y0 + 5.4, 2.0);
+    push_local_box(&mut rm_cream, rm_center, rm_r, rm_f, 2.7, 3.2, rm_hd, rm_hd + 0.55, rm_y0, rm_y0 + 5.4, 2.0);
+    push_local_box(&mut rm_cream, rm_center, rm_r, rm_f, 12.6, 13.1, rm_hd, rm_hd + 0.55, rm_y0, rm_y0 + 5.4, 2.0);
+    out.push(PropMesh::textured(rm_trim, "cq_painted_metal", 0.42, 0.60, Vec3::new(0.28, 0.29, 0.31), false));
+    out.push(PropMesh::textured(rm_cream, "cq_monument_granite", 0.58, 0.0, Vec3::new(0.82, 0.79, 0.72), false));
 
+    // ------------------------------------------------------------------
     // 4. 重百大楼 (Chongqing Department Store) — West / SW quadrant
-    let cb_center = Vec2::new(296.0, 712.0);
-    push_hero_cbd_building(
+    // ------------------------------------------------------------------
+    let cb_center = Vec2::new(298.0, 712.0);
+    let (cb_r, cb_f, cb_y0, cb_y1, cb_hd) = push_hero_cbd_base(
         &mut out,
         cb_center,
         monument - cb_center,
         44.0,
-        20.0,
-        25.0,
+        22.0,
+        26.0,
         deck,
         "cq_hero_chongbai",
         "cq_monument_granite",
-        Vec3::new(0.62, 0.55, 0.44),
-        None,
+        Vec3::new(0.60, 0.53, 0.42),
     );
+    let mut cb_stone = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut cb_dark = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    // 2-tier stepped rooftop penthouse block
+    push_local_box(&mut cb_stone, cb_center, cb_r, cb_f, -17.0, 17.0, -cb_hd + 2.0, cb_hd - 2.5, cb_y1, cb_y1 + 3.2, 4.0);
+    push_local_box(&mut cb_stone, cb_center, cb_r, cb_f, -12.0, 12.0, -cb_hd + 4.0, cb_hd - 5.0, cb_y1 + 3.2, cb_y1 + 5.6, 4.0);
+    // Proud 3D granite corner piers flanking the recessed central LED frame
+    push_local_box(&mut cb_stone, cb_center, cb_r, cb_f, -22.2, -18.0, cb_hd, cb_hd + 1.1, cb_y0, cb_y1 + 0.2, 3.0);
+    push_local_box(&mut cb_stone, cb_center, cb_r, cb_f, 10.2, 12.6, cb_hd, cb_hd + 1.1, cb_y0, cb_y1 + 0.2, 3.0);
+    // 3D recessed LED surround frame beams (top, bottom, left, right)
+    push_local_box(&mut cb_dark, cb_center, cb_r, cb_f, -17.8, 10.0, cb_hd, cb_hd + 0.95, cb_y1 - 3.6, cb_y1 - 2.9, 2.0);
+    push_local_box(&mut cb_dark, cb_center, cb_r, cb_f, -17.8, 10.0, cb_hd, cb_hd + 0.95, cb_y0 + 10.2, cb_y0 + 10.8, 2.0);
+    push_local_box(&mut cb_dark, cb_center, cb_r, cb_f, -17.8, -17.1, cb_hd, cb_hd + 0.95, cb_y0 + 10.2, cb_y1 - 2.9, 2.0);
+    push_local_box(&mut cb_dark, cb_center, cb_r, cb_f, 9.3, 10.0, cb_hd, cb_hd + 0.95, cb_y0 + 10.2, cb_y1 - 2.9, 2.0);
+    // 3D bronze ground entrance canopy
+    push_local_box(&mut cb_dark, cb_center, cb_r, cb_f, -17.8, 10.0, cb_hd, cb_hd + 1.75, cb_y0 + 4.8, cb_y0 + 5.3, 2.5);
+    out.push(PropMesh::textured(cb_stone, "cq_monument_granite", 0.62, 0.0, Vec3::new(0.66, 0.58, 0.46), false));
+    out.push(PropMesh::textured(cb_dark, "cq_painted_metal", 0.40, 0.65, Vec3::new(0.26, 0.22, 0.18), false));
 
     out
 }
