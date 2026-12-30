@@ -418,6 +418,21 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     // Softened normals: a cream plaster wall keeps the pack's window relief at
     // low amplitude instead of a hard normal-mapped bevel.
     n = normalize(mix(n, n_n, cream * 0.35));
+    // Rounded-edge corner bevel shading: detect sharp 3D geometric corners on
+    // buildings and props via screen-space normal curvature, then gently bend
+    // the shading normal and wrap the diffuse terminator so boxy edges read as
+    // chamfered, rounded stone/concrete/metal rather than razor-sharp CG corners.
+    let w_dx_b = max(length(dpdx(in.world_pos)), 1e-4);
+    let w_dy_b = max(length(dpdy(in.world_pos)), 1e-4);
+    let dn_x = dpdx(n_n);
+    let dn_y = dpdy(n_n);
+    let geo_curv = 0.5 * (length(dn_x) / w_dx_b + length(dn_y) / w_dy_b);
+    let bevel_fade = 1.0 - smoothstep(45.0, 120.0, in.view_z);
+    let corner_bevel = smoothstep(0.18, 1.45, geo_curv) * bevel_fade;
+    if (corner_bevel > 0.01) {
+        let rounded_n = normalize(n_n + v * 0.28 + (dn_x + dn_y) * 0.22);
+        n = normalize(mix(n, rounded_n, corner_bevel * 0.42));
+    }
     var albedo = alb_s.rgb * in.tint_snow.rgb;
     // Greyscale `rough.jpg` packs (R == G == B) are roughness-only, not ARM;
     // treat their B channel as non-metallic so asphalt and stone never read as
@@ -556,7 +571,8 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     // the reference. `n_dot_l` stays the true cosine for specular and shadows.
     let l_sun = normalize(u_frame.sun_dir.xyz);
     let n_dot_l = max(dot(n, l_sun), 0.0);
-    let wrap_l = clamp((n_dot_l + cream * 0.18) / (1.0 + cream * 0.18), 0.0, 1.0);
+    let wrap_amt = max(cream * 0.18, corner_bevel * 0.26);
+    let wrap_l = clamp((n_dot_l + wrap_amt) / (1.0 + wrap_amt), 0.0, 1.0);
     let spec_soft = mix(1.0, 0.65, cream);
     if (wrap_l > 0.0 && u_frame.sun_dir.w > 0.0) {
         let shadow = sample_csm(in.world_pos + n * 0.015, in.view_z, max(n_dot_l, 0.02)) * pom_shadow;
@@ -676,19 +692,16 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     final_col = mix(final_col, vec3<f32>(fc_luma), fog_t * 0.34);
     final_col = mix(final_col, fog_col, fog_t);
 
-    // Screen-space curvature lift: normal derivatives are converted into world-space
-    // curvature (1/m) so the response is independent of tessellation, distance and
-    // resolution, then weighted by grazing angle so it lights silhouettes and chamfer
-    // returns instead of flat front-facing panels. Metals (rails, poles, vehicles)
-    // get the strongest neon rim; plaster walls stay clean.
-    let w_dx = max(length(dpdx(in.world_pos)), 1e-4);
-    let w_dy = max(length(dpdy(in.world_pos)), 1e-4);
-    let curvature = 0.5 * (length(dpdx(n_n)) / w_dx + length(dpdy(n_n)) / w_dy);
-    let edge = smoothstep(0.35, 2.6, curvature);
+    // Screen-space curvature lift: softly rounds boxy building corners and prop
+    // edges with a subtle chamfer highlight, weighted by grazing angle so flat
+    // panels stay clean while corners catch warm sky/sunset rim sheen.
+    let curvature = geo_curv;
+    let edge = smoothstep(0.20, 1.85, curvature);
     let grazing = 1.0 - clamp(abs(dot(n_n, v)), 0.0, 1.0);
-    let edge_lift = min(edge * (0.10 + metallic * 0.75) * (1.1 - rough * 0.45) * (1.0 - rough * 0.85) * (0.2 + 0.8 * grazing), 0.8);
-    let edge_tint = mix(u_frame.sky_horizon.rgb * 0.8 + u_frame.sun_color.rgb * 0.25, vec3<f32>(1.0), 0.3);
-    final_col += edge_tint * edge_lift * (0.25 + 0.8 * wet) * 0.3;
+    let base_bevel_gain = 0.16 + metallic * 0.65;
+    let edge_lift = min(edge * base_bevel_gain * (1.15 - rough * 0.40) * (0.28 + 0.72 * grazing), 0.85);
+    let edge_tint = mix(u_frame.sky_horizon.rgb * 0.75 + u_frame.sun_color.rgb * 0.35, vec3<f32>(1.0), 0.25);
+    final_col += edge_tint * edge_lift * (0.32 + 0.72 * wet) * 0.28;
 
     // Cream edge shading: a gentle, warm roll-off along the rounded silhouette
     // and parapet returns, replacing the neon metal rim with a soft plaster
