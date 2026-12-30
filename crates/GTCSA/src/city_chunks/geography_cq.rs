@@ -3923,11 +3923,19 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
         verts: Vec::new(),
         indices: Vec::new(),
     };
+    let mut stair_glass = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
     let mut metal = CpuMesh {
         verts: Vec::new(),
         indices: Vec::new(),
     };
-    let mut interior = CpuMesh {
+    let mut oak = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut under_wall = CpuMesh {
         verts: Vec::new(),
         indices: Vec::new(),
     };
@@ -3940,17 +3948,21 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
         indices: Vec::new(),
     };
 
-    // Low plinth: two steps up from the sunken court to the store floor.
+    // Concentric circular stepped dark-granite amphitheater platform (Photo 1).
     let pit_floor = ground - PIT_DEPTH_M;
-    for i in 0..2 {
-        let outer = 12.2 - 0.70 * i as f32;
-        let inner = if i == 1 {
-            APPLE_PLATFORM_R_M
-        } else {
-            outer - 0.70
-        };
-        let top = pit_floor + 0.11 * (i + 1) as f32;
-        prop_annulus(&mut stone, APPLE_X, APPLE_Z, inner, outer, top, 48, true);
+    let floor = pit_floor + APPLE_PLATFORM_RISE_M;
+    let top = floor + APPLE_GLASS_HEIGHT_M;
+    let well_r: f32 = 4.65;
+    let under_y: f32 = floor - 5.40;
+    let ceil_y: f32 = floor - 0.55;
+
+    for i in 0..8 {
+        let step_h = APPLE_PLATFORM_RISE_M / 4.0 + 0.04;
+        let outer = 13.2 - 0.30 * i as f32;
+        let inner = (outer - 0.34).max(APPLE_PLATFORM_R_M);
+        let st = pit_floor + step_h * (i + 1) as f32 * 0.45;
+        let st_top = st.min(floor);
+        prop_annulus(&mut stone, APPLE_X, APPLE_Z, inner, outer, st_top, 56, true);
         prop_wall_arc(
             &mut stone,
             APPLE_X,
@@ -3958,26 +3970,59 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
             outer,
             0.0,
             TAU,
-            top - 0.11,
-            top,
-            48,
+            (st_top - 0.14).max(pit_floor),
+            st_top,
+            56,
             false,
         );
     }
-    prop_disc(
+    // Upper landing deck WITH open circular floor well (`r = well_r`) looking
+    // straight down onto the glass spiral stairs & underground flagship store!
+    prop_annulus(
         &mut stone,
         APPLE_X,
         APPLE_Z,
+        well_r,
         APPLE_PLATFORM_R_M,
-        pit_floor + APPLE_PLATFORM_RISE_M,
+        floor,
         64,
         true,
     );
+    // Floor-well curb liner down into the underground ceiling oculus.
+    prop_wall_arc(
+        &mut metal,
+        APPLE_X,
+        APPLE_Z,
+        well_r,
+        0.0,
+        TAU,
+        ceil_y,
+        floor + 0.02,
+        48,
+        true,
+    );
+    // Ring of 24 glowing recessed rim lights circling the floor well opening.
+    for k in 0..24 {
+        let a = TAU * k as f32 / 24.0;
+        let lx = APPLE_X + a.cos() * (well_r + 0.24);
+        let lz = APPLE_Z + a.sin() * (well_r + 0.24);
+        prop_disc(&mut logo, lx, lz, 0.10, floor + 0.015, 8, true);
+    }
+    // Safety stainless-steel balustrade around the floor well (leaving entry gap).
+    let rail_r = well_r + 0.14;
+    for k in 0..20 {
+        let a0 = TAU * k as f32 / 24.0 + 0.35;
+        let a1 = TAU * (k + 1) as f32 / 24.0 + 0.35;
+        let p0 = Vec3::new(APPLE_X + a0.cos() * rail_r, floor + 0.96, APPLE_Z + a0.sin() * rail_r);
+        let p1 = Vec3::new(APPLE_X + a1.cos() * rail_r, floor + 0.96, APPLE_Z + a1.sin() * rail_r);
+        prop_bar(&mut metal, p0, p1, 0.025, Vec3::Y);
+        if k % 3 == 0 {
+            prop_bar(&mut metal, p0 - Vec3::Y * 0.96, p0, 0.022, Vec3::Z);
+        }
+    }
 
-    let floor = pit_floor + APPLE_PLATFORM_RISE_M;
-    let top = floor + APPLE_GLASS_HEIGHT_M;
-
-    // Glazing: 24 vertical panels between thin mullions.
+    // Glazing cylinder: 24 seamless vertical curved panels (exact APPLE_RADIUS_M
+    // diameter and APPLE_GLASS_HEIGHT_M height).
     prop_wall_arc(
         &mut glass,
         APPLE_X,
@@ -3998,34 +4043,11 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
             APPLE_Z + a.sin() * APPLE_RADIUS_M,
             floor - 0.02,
             top + 0.02,
-            0.07,
-            0.09,
+            0.055,
+            0.075,
             a,
         );
     }
-    // Second-floor slab edge: the storey band that reads through the glazing.
-    prop_wall_arc(
-        &mut metal,
-        APPLE_X,
-        APPLE_Z,
-        APPLE_RADIUS_M - 0.08,
-        0.0,
-        TAU,
-        floor + 7.00,
-        floor + 7.44,
-        32,
-        false,
-    );
-    prop_annulus(
-        &mut metal,
-        APPLE_X,
-        APPLE_Z,
-        6.86,
-        APPLE_RADIUS_M - 0.06,
-        floor + 7.44,
-        32,
-        true,
-    );
     // Spider fittings at every panel joint (6 rows x 24 columns).
     for row in 1..6 {
         let y = floor + APPLE_GLASS_HEIGHT_M * row as f32 / 6.0;
@@ -4035,16 +4057,15 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
                 &mut metal,
                 APPLE_X + a.cos() * APPLE_RADIUS_M,
                 APPLE_Z + a.sin() * APPLE_RADIUS_M,
-                y - 0.20,
-                y + 0.20,
-                0.22,
-                0.05,
+                y - 0.16,
+                y + 0.16,
+                0.18,
+                0.04,
                 a,
             );
         }
     }
-
-    // Metal top ring, eight radial spokes and a hub.
+    // Metal top ring, eight radial glass/steel roof spokes, and central hub.
     prop_wall_arc(
         &mut metal,
         APPLE_X,
@@ -4052,7 +4073,7 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
         APPLE_RADIUS_M + 0.10,
         0.0,
         TAU,
-        top - 0.42,
+        top - 0.36,
         top,
         24,
         false,
@@ -4073,7 +4094,7 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
         APPLE_Z,
         APPLE_RADIUS_M - 0.18,
         APPLE_RADIUS_M + 0.16,
-        top - 0.42,
+        top - 0.36,
         24,
         false,
     );
@@ -4084,8 +4105,8 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
             &mut metal,
             APPLE_X + a.cos() * r_mid,
             APPLE_Z + a.sin() * r_mid,
-            top - 0.32,
-            top - 0.22,
+            top - 0.30,
+            top - 0.20,
             0.05,
             APPLE_RADIUS_M - 0.30,
             a,
@@ -4105,46 +4126,152 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
     );
     prop_disc(&mut metal, APPLE_X, APPLE_Z, 0.34, top, 12, true);
 
-    // Interior: floor, curved back-of-house wall, two display tables, ceiling.
-    prop_disc(
-        &mut interior,
-        APPLE_X,
-        APPLE_Z,
-        7.15,
-        floor + 0.02,
-        48,
-        true,
-    );
+    // -----------------------------------------------------------------------
+    // Hero centerpiece: Glass Spiral Staircase (Photo 3!)
+    // Central cylindrical glass core + 28 cantilevered frosted-glass treads +
+    // stainless spider pins + curved glass balustrade + tubular handrail.
+    // -----------------------------------------------------------------------
+    let core_r: f32 = 1.55;
+    let tread_r0: f32 = 1.58;
+    let tread_r1: f32 = 3.92;
     prop_wall_arc(
-        &mut interior,
+        &mut stair_glass,
         APPLE_X,
         APPLE_Z,
-        6.9,
-        3.665,
-        5.760,
-        floor,
-        floor + 3.2,
-        12,
-        true,
-    );
-    for dx in [-2.2f32, 2.2] {
-        axis_box(
-            &mut interior,
-            Vec3::new(APPLE_X + dx - 1.6, floor, APPLE_Z + 1.6),
-            Vec3::new(APPLE_X + dx + 1.6, floor + 0.92, APPLE_Z + 3.1),
-        );
-    }
-    prop_disc(&mut ceiling, APPLE_X, APPLE_Z, 7.2, top - 0.95, 48, false);
-    prop_annulus(
-        &mut ceiling,
-        APPLE_X,
-        APPLE_Z,
-        4.7,
-        5.5,
-        top - 0.97,
-        40,
+        core_r,
+        0.0,
+        TAU,
+        under_y,
+        floor + 1.80,
+        24,
         false,
     );
+    // Stainless steel tension collars on the central glass shaft.
+    for cy in [under_y + 0.08, under_y + 2.75, ceil_y, floor + 0.05] {
+        prop_annulus(&mut metal, APPLE_X, APPLE_Z, core_r - 0.05, core_r + 0.06, cy, 24, true);
+    }
+    const TREADS: usize = 28;
+    let sweep = TAU * 0.88;
+    let mut prev_rail: Option<Vec3> = None;
+    for i in 0..TREADS {
+        let t = i as f32 / (TREADS - 1) as f32;
+        let a = 0.25 + t * sweep;
+        let y = under_y + 0.18 + t * (floor - under_y - 0.22);
+        let r_mid = (tread_r0 + tread_r1) * 0.5;
+        let tx = APPLE_X + a.cos() * r_mid;
+        let tz = APPLE_Z + a.sin() * r_mid;
+        // Frosted laminated glass tread (0.09 m thick).
+        yaw_box(
+            &mut stair_glass,
+            tx,
+            tz,
+            y - 0.045,
+            y + 0.045,
+            0.38,
+            tread_r1 - tread_r0,
+            a,
+        );
+        // Outer & inner stainless spider-pin brackets.
+        for r_pin in [tread_r0 + 0.08, tread_r1 - 0.06] {
+            yaw_box(
+                &mut metal,
+                APPLE_X + a.cos() * r_pin,
+                APPLE_Z + a.sin() * r_pin,
+                y - 0.055,
+                y + 0.055,
+                0.06,
+                0.06,
+                a,
+            );
+        }
+        // Curved outer glass balustrade panel segment rising 1.05 m above tread.
+        let panel_r = tread_r1 + 0.03;
+        yaw_box(
+            &mut stair_glass,
+            APPLE_X + a.cos() * panel_r,
+            APPLE_Z + a.sin() * panel_r,
+            y,
+            y + 1.04,
+            0.40,
+            0.03,
+            a,
+        );
+        // Continuous curved stainless tubular handrail.
+        let rail_pt = Vec3::new(
+            APPLE_X + a.cos() * (panel_r + 0.06),
+            y + 1.00,
+            APPLE_Z + a.sin() * (panel_r + 0.06),
+        );
+        if let Some(prev) = prev_rail {
+            prop_bar(&mut metal, prev, rail_pt, 0.028, Vec3::Y);
+        }
+        prev_rail = Some(rail_pt);
+    }
+
+    // -----------------------------------------------------------------------
+    // Full Underground Flagship Store (Photo 2!): 28 x 22 m bright retail hall
+    // with poured concrete floor, white oculus ceiling, 9 parallel linear LED
+    // light strips, 4 silver columns, oak display tables with miniature devices,
+    // and backlit perimeter gallery lightboxes.
+    // -----------------------------------------------------------------------
+    let (ux0, ux1) = (APPLE_X - 14.0, APPLE_X + 14.0);
+    let (uz0, uz1) = (APPLE_Z - 11.0, APPLE_Z + 11.0);
+    // Light-grey poured concrete floor.
+    monument_quad(
+        &mut under_wall,
+        [
+            Vec3::new(ux0, under_y, uz0),
+            Vec3::new(ux1, under_y, uz0),
+            Vec3::new(ux1, under_y, uz1),
+            Vec3::new(ux0, under_y, uz1),
+        ],
+        Vec3::Y,
+    );
+    // Four perimeter walls (inward facing).
+    monument_quad(&mut under_wall, [Vec3::new(ux0, under_y, uz0), Vec3::new(ux0, ceil_y, uz0), Vec3::new(ux1, ceil_y, uz0), Vec3::new(ux1, under_y, uz0)], Vec3::Z);
+    monument_quad(&mut under_wall, [Vec3::new(ux1, under_y, uz1), Vec3::new(ux1, ceil_y, uz1), Vec3::new(ux0, ceil_y, uz1), Vec3::new(ux0, under_y, uz1)], Vec3::NEG_Z);
+    monument_quad(&mut under_wall, [Vec3::new(ux0, under_y, uz1), Vec3::new(ux0, ceil_y, uz1), Vec3::new(ux0, ceil_y, uz0), Vec3::new(ux0, under_y, uz0)], Vec3::X);
+    monument_quad(&mut under_wall, [Vec3::new(ux1, under_y, uz0), Vec3::new(ux1, ceil_y, uz0), Vec3::new(ux1, ceil_y, uz1), Vec3::new(ux1, under_y, uz1)], Vec3::NEG_X);
+    // Stepped bright white ceiling oculus around the spiral stairwell.
+    prop_annulus(&mut ceiling, APPLE_X, APPLE_Z, well_r, 15.0, ceil_y, 48, false);
+    prop_annulus(&mut metal, APPLE_X, APPLE_Z, well_r + 0.08, well_r + 0.65, ceil_y - 0.08, 40, false);
+    // Nine parallel continuous linear recessed white LED ceiling light strips!
+    for idx in -4..=4 {
+        let lz = APPLE_Z + idx as f32 * 2.35;
+        if (lz - APPLE_Z).abs() < well_r + 0.25 {
+            // Split left and right around the circular stairwell oculus.
+            axis_box(&mut logo, Vec3::new(ux0 + 0.6, ceil_y - 0.06, lz - 0.08), Vec3::new(APPLE_X - well_r - 0.4, ceil_y - 0.01, lz + 0.08));
+            axis_box(&mut logo, Vec3::new(APPLE_X + well_r + 0.4, ceil_y - 0.06, lz - 0.08), Vec3::new(ux1 - 0.6, ceil_y - 0.01, lz + 0.08));
+        } else {
+            axis_box(&mut logo, Vec3::new(ux0 + 0.6, ceil_y - 0.06, lz - 0.08), Vec3::new(ux1 - 0.6, ceil_y - 0.01, lz + 0.08));
+        }
+    }
+    // Backlit horizontal gallery lightboxes along north, west, and east walls.
+    axis_box(&mut logo, Vec3::new(ux0 + 3.0, under_y + 1.85, uz0 + 0.08), Vec3::new(ux1 - 3.0, under_y + 2.95, uz0 + 0.16));
+    axis_box(&mut logo, Vec3::new(ux0 + 0.08, under_y + 1.85, uz0 + 3.0), Vec3::new(ux0 + 0.16, under_y + 2.95, uz1 - 3.0));
+    axis_box(&mut logo, Vec3::new(ux1 - 0.16, under_y + 1.85, uz0 + 3.0), Vec3::new(ux1 - 0.08, under_y + 2.95, uz1 - 3.0));
+    // Four brushed-silver cylindrical structural columns flanking the sales floor.
+    for &(cx, cz) in &[(-8.5f32, -5.8f32), (8.5, -5.8), (-8.5, 5.8), (8.5, 5.8)] {
+        oct_frustum(&mut metal, APPLE_X + cx, APPLE_Z + cz, 0.42, 0.42, under_y, ceil_y);
+    }
+    // Two rows of light warm-oak display tables with miniature glowing devices.
+    for row_z in [-6.8f32, 6.2] {
+        for col_x in [-7.5f32, 0.0, 7.5] {
+            let tx = APPLE_X + col_x;
+            let tz = APPLE_Z + row_z;
+            // Tabletop slab.
+            axis_box(&mut oak, Vec3::new(tx - 1.7, under_y + 0.80, tz - 0.55), Vec3::new(tx + 1.7, under_y + 0.90, tz + 0.55));
+            // Four square oak legs.
+            for &(lx, lz) in &[(-1.58f32, -0.43f32), (1.58, -0.43), (-1.58, 0.43), (1.58, 0.43)] {
+                axis_box(&mut oak, Vec3::new(tx + lx - 0.08, under_y, tz + lz - 0.08), Vec3::new(tx + lx + 0.08, under_y + 0.80, tz + lz + 0.08));
+            }
+            // Three upright miniature display screens (iPhone/iPad/MacBook silhouettes).
+            for dx in [-1.05f32, 0.0, 1.05] {
+                axis_box(&mut metal, Vec3::new(tx + dx - 0.16, under_y + 0.90, tz - 0.04), Vec3::new(tx + dx + 0.16, under_y + 1.12, tz + 0.04));
+                axis_box(&mut logo, Vec3::new(tx + dx - 0.13, under_y + 0.93, tz + 0.04), Vec3::new(tx + dx + 0.13, under_y + 1.09, tz + 0.055));
+            }
+        }
+    }
 
     // Suspended white Apple logo on the upper level, facing the plaza (+Z).
     let logo_centre = Vec3::new(APPLE_X, floor + 9.70, APPLE_Z + 2.0);
@@ -4162,7 +4289,6 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
         let b = APPLE_LOGO_OUTLINE[(k + 1) % APPLE_LOGO_OUTLINE.len()];
         prop_tri(&mut logo, [centroid, at(a.0, a.1), at(b.0, b.1)], Vec3::Z);
     }
-    // Leaf: a rotated ellipse above the notch.
     let leaf_centre = (0.28f32, 0.92f32);
     let (lr_x, lr_y, tilt) = (0.38f32, 0.16f32, 0.62f32);
     let leaf: [Vec3; 8] = std::array::from_fn(|k| {
@@ -4185,17 +4311,21 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
     for part in [
         &mut stone,
         &mut glass,
+        &mut stair_glass,
         &mut metal,
-        &mut interior,
+        &mut oak,
+        &mut under_wall,
         &mut ceiling,
         &mut logo,
     ] {
         repair_winding(part);
     }
-    reproject_uvs(&mut stone, 3.2);
+    reproject_uvs(&mut stone, 2.4);
     reproject_uvs(&mut glass, 3.0);
+    reproject_uvs(&mut stair_glass, 1.4);
     reproject_uvs(&mut metal, 1.0);
-    reproject_uvs(&mut interior, 2.0);
+    reproject_uvs(&mut oak, 1.2);
+    reproject_uvs(&mut under_wall, 3.0);
     reproject_uvs(&mut ceiling, 2.0);
     reproject_uvs(&mut logo, 2.0);
 
@@ -4203,35 +4333,51 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
         PropMesh::textured(
             stone,
             "cq_plaza_granite",
-            0.62,
+            0.64,
             0.0,
-            Vec3::new(1.45, 1.42, 1.36),
+            Vec3::new(0.46, 0.48, 0.50),
             false,
         ),
-        PropMesh::textured(glass, "cq_apple_glass", 0.10, 0.15, Vec3::splat(1.30), true),
+        PropMesh::textured(glass, "cq_apple_glass", 0.08, 0.15, Vec3::splat(1.25), true),
+        PropMesh::textured(
+            stair_glass,
+            "cq_apple_glass",
+            0.08,
+            0.12,
+            Vec3::new(0.84, 1.06, 1.12),
+            true,
+        ),
         PropMesh::textured(
             metal,
             "cq_apple_metal",
-            0.26,
+            0.24,
             0.92,
-            Vec3::splat(1.20),
+            Vec3::splat(1.16),
             false,
         ),
         PropMesh::textured(
-            interior,
+            oak,
             "cq_monument_stone",
-            0.55,
+            0.66,
             0.0,
-            Vec3::new(1.55, 1.42, 1.24),
+            Vec3::new(1.15, 0.88, 0.62),
             false,
         ),
-        // Ceiling + light ring read as a lit white plane at night.
+        PropMesh::textured(
+            under_wall,
+            "cq_monument_stone",
+            0.52,
+            0.0,
+            Vec3::new(0.92, 0.94, 0.96),
+            false,
+        ),
+        // Bright seamless white underground ceiling.
         PropMesh::textured(
             ceiling,
             "cq_lamp_enamel",
-            0.40,
+            0.38,
             0.0,
-            Vec3::new(1.95, 1.92, 1.82),
+            Vec3::new(2.05, 2.08, 2.12),
             false,
         ),
         PropMesh::textured(logo, "cq_lamp_enamel", 0.35, 0.0, Vec3::splat(1.75), false),

@@ -8846,6 +8846,37 @@ impl GameApp {
         }
 
         let mut lights: Vec<LocalLightGpu> = map.map_lamps.clone();
+        // Apple Store Jiefangbei indoor LED lighting: bright 5600K underground
+        // retail ceiling pools + warm-white circular rim uplights around the well.
+        if crate::city_chunks::geography_cq::active() {
+            let ax = crate::city_chunks::geography_cq::APPLE_X;
+            let az = crate::city_chunks::geography_cq::APPLE_Z;
+            let deck = crate::city_chunks::geography_cq::chunk_ground_y(ax, az)
+                .unwrap_or(crate::city_chunks::geography_cq::PLAZA_DECK_Y);
+            let floor = deck - crate::city_chunks::geography_cq::PIT_DEPTH_M
+                + crate::city_chunks::geography_cq::APPLE_PLATFORM_RISE_M;
+            let under_ceil = floor - 1.05;
+            for &(ox, oz) in &[
+                (-8.5f32, -5.0f32),
+                (0.0, -5.0),
+                (8.5, -5.0),
+                (-8.5, 5.0),
+                (0.0, 5.0),
+                (8.5, 5.0),
+            ] {
+                lights.push(LocalLightGpu {
+                    pos_radius: [ax + ox, under_ceil, az + oz, 16.0],
+                    color_int: [0.96, 0.98, 1.0, 2.8],
+                });
+            }
+            for k in 0..4 {
+                let a = std::f32::consts::FRAC_PI_2 * k as f32;
+                lights.push(LocalLightGpu {
+                    pos_radius: [ax + a.cos() * 4.8, floor + 0.65, az + a.sin() * 4.8, 12.0],
+                    color_int: [1.0, 0.95, 0.88, 2.1],
+                });
+            }
+        }
         lights.extend(raid_lights);
         lights.extend(police_lights);
         lights.extend(vehicle_lights);
