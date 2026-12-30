@@ -242,7 +242,7 @@ pub struct LocalPlayer {
     pub money: i32,
     pub kills: u32,
     pub deaths: u32,
-    pub slots: [Option<WeaponInstance>; 4], // 0: Primary, 1: Pistol, 2: Knife, 3: Utility
+    pub slots: [Option<WeaponInstance>; 4], // 0: Primary, 1: Pistol, 2: RPG-7, 3: Utility
     pub active_slot: usize,
     pub recoil_pitch: f32,
     pub recoil_yaw: f32,
@@ -295,7 +295,7 @@ impl LocalPlayer {
             slots: [
                 Some(WeaponInstance::new(WeaponKind::Ak47)),
                 Some(WeaponInstance::new(WeaponKind::Deagle)),
-                Some(WeaponInstance::new(WeaponKind::Knife)),
+                Some(WeaponInstance::new(WeaponKind::RocketLauncher)),
                 Some(WeaponInstance::new(WeaponKind::HeGrenade)),
             ],
             active_slot: 0,

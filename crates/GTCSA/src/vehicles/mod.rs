@@ -1230,7 +1230,8 @@ impl VehicleManager {
                 VehicleInput::NEUTRAL
             };
             let mut wheels = self.actors[index].wheels;
-            let speed_before = self.actors[index].last_speed.abs();
+            let signed_speed_before = self.actors[index].last_speed;
+            let speed_before = signed_speed_before.abs();
             let step = step_raycast_vehicle(world, body, &rig, &spec, wheel_input, dt, &mut wheels);
             let mut events = Vec::new();
             {
@@ -1248,9 +1249,11 @@ impl VehicleManager {
                     && speed_after < speed_before * 0.5
                     && let Some(kin) = world.body_kinematics(body)
                 {
+                    let travel_sign = if signed_speed_before >= 0.0 { 1.0 } else { -1.0 };
+                    let impact_dir = kin.forward() * travel_sign;
                     let impact = SolidImpact {
-                        point: kin.pos + kin.forward() * rig.collision_half.z,
-                        normal: -kin.forward(),
+                        point: kin.pos + impact_dir * rig.collision_half.z,
+                        normal: -impact_dir,
                         relative_speed: speed_before,
                         damage: hull_damage(speed_before),
                     };

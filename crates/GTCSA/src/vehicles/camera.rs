@@ -126,7 +126,7 @@ impl ChaseCamera {
         if self.free_look_secs <= 0.0 {
             let speed = vehicle_vel.length();
             let target_yaw = if speed > CHASE_CAMERA_ALIGN_SPEED {
-                vehicle_vel.x.atan2(vehicle_vel.z)
+                (-vehicle_vel.x).atan2(-vehicle_vel.z)
             } else {
                 vehicle_yaw
             };
@@ -318,12 +318,19 @@ mod tests {
         let world = flat_world();
         let mut slow = ChaseCamera::new(Vec3::ZERO, 0.0);
         let mut fast = ChaseCamera::new(Vec3::ZERO, 0.0);
-        let mut slow_fov = 0.0;
-        let mut fast_fov = 0.0;
+        let mut slow_shot = frame(&mut slow, &world, Vec3::new(0.0, 0.0, -3.0), 0.0);
+        let mut fast_shot = frame(&mut fast, &world, Vec3::new(0.0, 0.0, -30.0), 0.0);
         for _ in 0..120 {
-            slow_fov = frame(&mut slow, &world, Vec3::new(0.0, 0.0, -3.0), 0.0).fov_deg;
-            fast_fov = frame(&mut fast, &world, Vec3::new(0.0, 0.0, -30.0), 0.0).fov_deg;
+            slow_shot = frame(&mut slow, &world, Vec3::new(0.0, 0.0, -3.0), 0.0);
+            fast_shot = frame(&mut fast, &world, Vec3::new(0.0, 0.0, -30.0), 0.0);
         }
+        let slow_fov = slow_shot.fov_deg;
+        let fast_fov = fast_shot.fov_deg;
+        assert!(
+            fast_shot.position.z > 4.0,
+            "moving chase camera should trail behind -Z velocity: {:?}",
+            fast_shot.position
+        );
         assert!(fast_fov > slow_fov + 4.0, "slow {slow_fov} fast {fast_fov}");
         assert!(fast_fov <= CHASE_CAMERA_MAX_FOV + 0.1);
     }

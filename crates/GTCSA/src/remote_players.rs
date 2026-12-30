@@ -458,6 +458,7 @@ impl RemotePlayer {
                 WeaponKind::Shotgun => (assets.shotgun_mesh, assets.mat_shotgun),
                 WeaponKind::Deagle => (assets.pistol_mesh, assets.mat_pistol),
                 WeaponKind::Knife => (assets.knife_mesh, assets.mat_gun_dark),
+                WeaponKind::RocketLauncher => (assets.sniper_mesh, assets.mat_gun_dark),
                 WeaponKind::HeGrenade => (assets.frag_mesh, assets.mat_frag),
                 WeaponKind::SmokeGrenade => (assets.smoke_mesh, assets.mat_smoke),
                 WeaponKind::Flashbang => (assets.flash_mesh, assets.mat_flash),
@@ -491,6 +492,7 @@ pub fn weapon_to_idx(kind: WeaponKind) -> u8 {
         WeaponKind::HeGrenade => 7,
         WeaponKind::SmokeGrenade => 8,
         WeaponKind::Flashbang => 9,
+        WeaponKind::RocketLauncher => 10,
     }
 }
 
@@ -505,6 +507,7 @@ pub fn weapon_from_idx(idx: u8) -> WeaponKind {
         7 => WeaponKind::HeGrenade,
         8 => WeaponKind::SmokeGrenade,
         9 => WeaponKind::Flashbang,
+        10 => WeaponKind::RocketLauncher,
         _ => WeaponKind::Ak47,
     }
 }

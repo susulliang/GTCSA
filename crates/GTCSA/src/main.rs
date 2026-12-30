@@ -1679,7 +1679,7 @@ impl GameApp {
             self.player.slots = [
                 Some(WeaponInstance::new(WeaponKind::Ak47)),
                 Some(WeaponInstance::new(WeaponKind::Deagle)),
-                Some(WeaponInstance::new(WeaponKind::Knife)),
+                Some(WeaponInstance::new(WeaponKind::RocketLauncher)),
                 Some(WeaponInstance::new(WeaponKind::HeGrenade)),
             ];
             self.player.active_slot = 0;
@@ -1732,7 +1732,7 @@ impl GameApp {
         self.player.slots = [
             Some(WeaponInstance::new(WeaponKind::Ak47)),
             Some(WeaponInstance::new(WeaponKind::Deagle)),
-            Some(WeaponInstance::new(WeaponKind::Knife)),
+            Some(WeaponInstance::new(WeaponKind::RocketLauncher)),
             Some(WeaponInstance::new(WeaponKind::HeGrenade)),
         ];
         self.player.active_slot = 0;
@@ -3693,13 +3693,107 @@ impl GameApp {
                     self.perf.add(Counter::ParticlesCreated, 10);
                 }
                 VehicleEvent::Dent {
-                    position, severity, ..
+                    id,
+                    position,
+                    severity,
+                    damage,
+                    ..
                 } => {
                     self.ballistics
                         .spawn_sparks(position, Vec3::new(0.9, 0.8, 0.5), 6);
                     self.perf.add(Counter::ParticlesCreated, 6);
                     if let Some(cam) = self.chase_camera.as_mut() {
                         cam.add_shake(severity * 0.35);
+                    }
+                    // Route vehicle impacts into the same destruction system
+                    // bullets use so slamming walls, facades, glass or props
+                    // breaks and spalls them with physical debris.
+                    if let Some(actor) = self.vehicles.actor(id)
+                        && let Some(kin) = actor.body_kinematics(&self.physics)
+                    {
+                        let raw_dir = (position - kin.pos).normalize_or_zero();
+                        let dir = if raw_dir.length_squared() > 0.25 {
+                            raw_dir
+                        } else {
+                            kin.forward()
+                        };
+                        let probe_start = position + dir * 0.08;
+                        if let Some(hit) =
+                            engine_physics::cast_ray(&self.physics, probe_start, dir, 2.2, true)
+                        {
+                            let carve_radius = 1.0 + severity * 1.45;
+                            let struct_damage = (damage * 2.2).max(28.0);
+                            let pen_energy = 110.0 + severity * 260.0;
+                            match hit.tag.kind {
+                                engine_physics::world::ColliderKind::DestructibleWorldBatch => {
+                                    if let Some(res) = self.destruction.damage_mesh_batch(
+                                        &mut self.physics,
+                                        hit.tag.id,
+                                        hit.pos,
+                                        hit.normal,
+                                        carve_radius,
+                                        struct_damage,
+                                        pen_energy,
+                                        dir,
+                                    ) && res.smashed
+                                    {
+                                        let sound = match res.material {
+                                            engine_core::MaterialKind::Glass
+                                            | engine_core::MaterialKind::LedScreen => {
+                                                SoundId::GlassBreak
+                                            }
+                                            engine_core::MaterialKind::Metal => {
+                                                SoundId::SurfaceImpact
+                                            }
+                                            _ => SoundId::WoodBreak,
+                                        };
+                                        self.audio.play_3d(sound, hit.pos, -1.0);
+                                    }
+                                }
+                                engine_physics::world::ColliderKind::DestructibleCell
+                                | engine_physics::world::ColliderKind::DestructibleProp => {
+                                    if let Some((pos, broke_mat)) =
+                                        self.destruction.damage_collider(
+                                            &mut self.physics,
+                                            hit.tag,
+                                            struct_damage,
+                                            dir,
+                                        )
+                                    {
+                                        let sound =
+                                            if broke_mat == engine_core::MaterialKind::Glass {
+                                                SoundId::GlassBreak
+                                            } else {
+                                                SoundId::WoodBreak
+                                            };
+                                        self.audio.play_3d(sound, pos, -1.0);
+                                    }
+                                }
+                                engine_physics::world::ColliderKind::VoxelWall => {
+                                    self.destruction.damage_voxel_wall(
+                                        &mut self.physics,
+                                        hit.tag.id,
+                                        hit.pos,
+                                        hit.normal,
+                                        carve_radius,
+                                        struct_damage,
+                                        false,
+                                        dir,
+                                    );
+                                }
+                                engine_physics::world::ColliderKind::FracturePiece => {
+                                    self.destruction.damage_fracture_piece(
+                                        &mut self.physics,
+                                        hit.tag.id,
+                                        hit.pos,
+                                        hit.normal,
+                                        struct_damage,
+                                        dir,
+                                    );
+                                }
+                                _ => {}
+                            }
+                        }
                     }
                 }
                 VehicleEvent::SmashedProp(smash) => {
@@ -5471,7 +5565,7 @@ impl GameApp {
         self.player.slots = [
             None,
             Some(WeaponInstance::new(WeaponKind::Deagle)),
-            Some(WeaponInstance::new(WeaponKind::Knife)),
+            Some(WeaponInstance::new(WeaponKind::RocketLauncher)),
             None,
         ];
         self.player.active_slot = 1;
@@ -5540,7 +5634,7 @@ impl GameApp {
         self.player.slots = [
             Some(WeaponInstance::new(WeaponKind::Ak47)),
             Some(WeaponInstance::new(WeaponKind::Deagle)),
-            Some(WeaponInstance::new(WeaponKind::Knife)),
+            Some(WeaponInstance::new(WeaponKind::RocketLauncher)),
             Some(WeaponInstance::new(WeaponKind::HeGrenade)),
         ];
         self.player.active_slot = 0;
@@ -6299,20 +6393,25 @@ impl GameApp {
             return;
         }
 
-        if self.input.was_key_pressed(KeyCode::Digit1) {
-            self.player.active_slot = 0;
-            self.player.scoped = false;
-        }
-        if self.input.was_key_pressed(KeyCode::Digit2) {
-            self.player.active_slot = 1;
-            self.player.scoped = false;
-        }
-        if self.input.was_key_pressed(KeyCode::Digit3) {
-            self.player.active_slot = 2;
-            self.player.scoped = false;
-        }
-        if self.input.was_key_pressed(KeyCode::Digit4) {
-            self.player.active_slot = 3;
+        let pressed_slot = if self.input.was_key_pressed(KeyCode::Digit1) {
+            Some(0)
+        } else if self.input.was_key_pressed(KeyCode::Digit2) {
+            Some(1)
+        } else if self.input.was_key_pressed(KeyCode::Digit3) {
+            Some(2)
+        } else if self.input.was_key_pressed(KeyCode::Digit4) {
+            Some(3)
+        } else {
+            None
+        };
+        if let Some(slot) = pressed_slot {
+            // Pressing the already-equipped slot unequips it into bare-hands walk mode.
+            if self.player.active_slot == slot {
+                self.player.active_slot = usize::MAX;
+                self.player.aiming = false;
+            } else {
+                self.player.active_slot = slot;
+            }
             self.player.scoped = false;
         }
         if self.input.was_key_pressed(KeyCode::KeyG)
@@ -7124,6 +7223,33 @@ impl GameApp {
                     _ => GrenadeKind::Flash,
                 };
                 self.explosives.throw(&mut self.physics, gkind, muzzle, dir);
+            } else if kind == WeaponKind::RocketLauncher {
+                // Unlimited-ammo RPG-7: massive explosive crater, structural demolition,
+                // vehicle blast impulse, volumetric plume, and flying debris shower.
+                let rocket = crate::ballistics::GunshipRound {
+                    weapon_name: "RPG-7",
+                    muzzle_speed: s.muzzle_speed,
+                    damage: s.damage,
+                    struct_damage: s.struct_damage,
+                    carve_radius: s.carve_radius,
+                    pen_energy: s.penetration_power,
+                    blast_radius: 12.0,
+                    blast_damage: 650.0,
+                    blast_struct_damage: 1200.0,
+                    smoke_secs: 8.0,
+                    tracer_scale: 4.5,
+                };
+                self.ballistics.spawn_gunship_round(
+                    muzzle,
+                    tracer_from,
+                    dir,
+                    rocket,
+                    true,
+                );
+                self.player.recoil_pitch = (self.player.recoil_pitch + s.recoil_pitch).min(0.32);
+                self.player.viewmodel_kick = 1.0;
+                self.player.screen_shake = (self.player.screen_shake + 0.55).min(1.0);
+                self.audio.play_3d(SoundId::Explosion, muzzle, -1.0);
             } else if kind == WeaponKind::Knife {
                 if let Some(hit) = engine_physics::cast_ray(&self.physics, eye, cam_dir, 2.2, true)
                 {
@@ -7923,8 +8049,13 @@ impl GameApp {
             // `kin.pos` is the collider centre while the GLB origin is the tyre
             // contact patch, so drop the model by the collider's model-space
             // height instead of adding the ride height twice.
+            // `BodyKinematics` and the GLB assets both treat `-Z` as forward,
+            // while `VehicleRenderSet` bakes a `PI` Y-flip for `+Z`-forward
+            // lane/rules callers. Cancel that flip here so W drives forward,
+            // headlights face the travel direction, and A/D match the front axle.
             let base = Mat4::from_translation(kin.pos - kin.up() * set.collision_center().y)
-                * Mat4::from_quat(kin.rot);
+                * Mat4::from_quat(kin.rot)
+                * Mat4::from_rotation_y(std::f32::consts::PI);
             let pose = crate::vehicle_glb::VehiclePose {
                 steer: actor.wheels.steer,
                 spin: actor.wheels.spin_angle[crate::vehicle_glb::WheelCorner::FrontLeft.index()],
@@ -10240,6 +10371,7 @@ fn weapon_mesh_and_mat(assets: &crate::map_de_snow::MapAssets, kind: WeaponKind)
         WeaponKind::Shotgun => (assets.shotgun_mesh, assets.mat_shotgun),
         WeaponKind::Deagle => (assets.pistol_mesh, assets.mat_pistol),
         WeaponKind::Knife => (assets.knife_mesh, assets.mat_gun_dark),
+        WeaponKind::RocketLauncher => (assets.sniper_mesh, assets.mat_gun_dark),
         WeaponKind::HeGrenade => (assets.frag_mesh, assets.mat_frag),
         WeaponKind::SmokeGrenade => (assets.smoke_mesh, assets.mat_smoke),
         WeaponKind::Flashbang => (assets.flash_mesh, assets.mat_flash),

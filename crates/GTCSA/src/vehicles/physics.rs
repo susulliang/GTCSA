@@ -258,8 +258,10 @@ pub fn step_raycast_vehicle(
         wheel_force += wheel_right * lat;
 
         // Longitudinal drive / brake, rear-biased.
-        let braking =
-            input.brake || (input.handbrake && !corner.steers() && forward_speed.abs() > 0.5);
+        // Holding S sets both `brake = true` and `throttle = -1.0`: brake while
+        // moving forward noticeably, then release into reverse once nearly stopped.
+        let braking = (input.brake && forward_speed > 0.75)
+            || (input.handbrake && !corner.steers() && forward_speed.abs() > 0.5);
         if braking {
             let share = if corner.steers() { 0.30 } else { 0.70 };
             let brake = -v_long.signum() * spec.brake_force * share / active_count;
