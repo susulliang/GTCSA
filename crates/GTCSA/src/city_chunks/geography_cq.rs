@@ -5338,6 +5338,292 @@ pub fn landmark_props() -> Vec<PropMesh> {
     out.extend(apple_store(deck));
     out.extend(plaza_props(deck));
     out.extend(facade_dressing());
+    out.extend(cbd_four_landmarks(deck));
+    out
+}
+
+/// Push a single quad with explicit UV corners `[a, b, c, d]` (auto-wound to face `normal`).
+fn push_uv_quad(
+    out: &mut CpuMesh,
+    corners: [(Vec3, [f32; 2]); 4],
+    normal: Vec3,
+    tangent: Vec3,
+) {
+    let base = out.verts.len() as u32;
+    let n_vec = normal.normalize_or_zero();
+    let n = n_vec.to_array();
+    let t = [tangent.x, tangent.y, tangent.z, 1.0];
+    let geo = (corners[1].0 - corners[0].0).cross(corners[2].0 - corners[0].0);
+    let flip = geo.dot(n_vec) < 0.0;
+    for (pos, uv) in corners {
+        out.verts.push(Vertex {
+            pos: pos.to_array(),
+            normal: n,
+            uv,
+            tangent: t,
+        });
+    }
+    if flip {
+        out.indices
+            .extend_from_slice(&[base, base + 2, base + 1, base, base + 3, base + 2]);
+    } else {
+        out.indices
+            .extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
+    }
+}
+
+/// Builds one of the 4 iconic 解放碑 CBD podium buildings with a UV-mapped hero
+/// front facade (`u: 0..1`, `v: 0..1` top-to-bottom), side/back masonry massing,
+/// and 3D cornice / canopy trim.
+#[allow(clippy::too_many_arguments)]
+fn push_hero_cbd_building(
+    out: &mut Vec<PropMesh>,
+    center: Vec2,
+    facing: Vec2,
+    width: f32,
+    depth: f32,
+    height: f32,
+    deck: f32,
+    hero_texture: &'static str,
+    side_texture: &'static str,
+    side_tint: Vec3,
+    canopy_y: Option<f32>,
+) {
+    let fwd = facing.normalize_or_zero();
+    // Right-hand basis when facing `fwd` (looking from monument toward the facade,
+    // left-to-right across the facade is `right = (+fwd.y, -fwd.x)`).
+    let right = Vec2::new(fwd.y, -fwd.x);
+    let hw = width * 0.5;
+    let hd = depth * 0.5;
+    let y0 = deck - 0.10;
+    let y1 = deck + height;
+
+    let pt = |r: f32, f: f32, y: f32| {
+        Vec3::new(
+            center.x + right.x * r + fwd.x * f,
+            y,
+            center.y + right.y * r + fwd.y * f,
+        )
+    };
+    let n_fwd = Vec3::new(fwd.x, 0.0, fwd.y);
+    let n_back = -n_fwd;
+    let n_right = Vec3::new(right.x, 0.0, right.y);
+    let n_left = -n_right;
+
+    // 1. Hero front facade (exact 0..1 UV mapping, proud by 0.06 m over shell)
+    let mut hero = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let f_front = hd + 0.06;
+    push_uv_quad(
+        &mut hero,
+        [
+            (pt(-hw, f_front, y0), [0.0, 1.0]),
+            (pt(hw, f_front, y0), [1.0, 1.0]),
+            (pt(hw, f_front, y1), [1.0, 0.0]),
+            (pt(-hw, f_front, y1), [0.0, 0.0]),
+        ],
+        n_fwd,
+        n_right,
+    );
+    out.push(PropMesh::textured(
+        hero,
+        hero_texture,
+        0.52,
+        0.12,
+        Vec3::ONE,
+        false,
+    ));
+
+    // 2. Structural side, back, and roof shell
+    let mut shell = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    // Back face
+    push_uv_quad(
+        &mut shell,
+        [
+            (pt(hw, -hd, y0), [0.0, height / 6.0]),
+            (pt(-hw, -hd, y0), [width / 6.0, height / 6.0]),
+            (pt(-hw, -hd, y1), [width / 6.0, 0.0]),
+            (pt(hw, -hd, y1), [0.0, 0.0]),
+        ],
+        n_back,
+        n_left,
+    );
+    // Left face
+    push_uv_quad(
+        &mut shell,
+        [
+            (pt(-hw, -hd, y0), [0.0, height / 6.0]),
+            (pt(-hw, hd, y0), [depth / 6.0, height / 6.0]),
+            (pt(-hw, hd, y1), [depth / 6.0, 0.0]),
+            (pt(-hw, -hd, y1), [0.0, 0.0]),
+        ],
+        n_left,
+        n_fwd,
+    );
+    // Right face
+    push_uv_quad(
+        &mut shell,
+        [
+            (pt(hw, hd, y0), [0.0, height / 6.0]),
+            (pt(hw, -hd, y0), [depth / 6.0, height / 6.0]),
+            (pt(hw, -hd, y1), [depth / 6.0, 0.0]),
+            (pt(hw, hd, y1), [0.0, 0.0]),
+        ],
+        n_right,
+        n_back,
+    );
+    // Roof cap
+    push_uv_quad(
+        &mut shell,
+        [
+            (pt(-hw, hd, y1), [0.0, 0.0]),
+            (pt(hw, hd, y1), [width / 6.0, 0.0]),
+            (pt(hw, -hd, y1), [width / 6.0, depth / 6.0]),
+            (pt(-hw, -hd, y1), [0.0, depth / 6.0]),
+        ],
+        Vec3::Y,
+        n_right,
+    );
+    out.push(PropMesh::textured(
+        shell,
+        side_texture,
+        0.68,
+        0.05,
+        side_tint,
+        false,
+    ));
+
+    // 3. 3D architectural cornice + optional mid-level projecting canopy
+    let mut trim = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let add_slab = |mesh: &mut CpuMesh, f0: f32, f1: f32, sy0: f32, sy1: f32| {
+        push_uv_quad(
+            mesh,
+            [
+                (pt(-hw - 0.35, f1, sy0), [0.0, 1.0]),
+                (pt(hw + 0.35, f1, sy0), [width / 3.0, 1.0]),
+                (pt(hw + 0.35, f1, sy1), [width / 3.0, 0.0]),
+                (pt(-hw - 0.35, f1, sy1), [0.0, 0.0]),
+            ],
+            n_fwd,
+            n_right,
+        );
+        push_uv_quad(
+            mesh,
+            [
+                (pt(-hw - 0.35, f1, sy1), [0.0, 0.0]),
+                (pt(hw + 0.35, f1, sy1), [width / 3.0, 0.0]),
+                (pt(hw + 0.35, f0, sy1), [width / 3.0, 1.0]),
+                (pt(-hw - 0.35, f0, sy1), [0.0, 1.0]),
+            ],
+            Vec3::Y,
+            n_right,
+        );
+        push_uv_quad(
+            mesh,
+            [
+                (pt(-hw - 0.35, f0, sy0), [0.0, 0.0]),
+                (pt(hw + 0.35, f0, sy0), [width / 3.0, 0.0]),
+                (pt(hw + 0.35, f1, sy0), [width / 3.0, 1.0]),
+                (pt(-hw - 0.35, f1, sy0), [0.0, 1.0]),
+            ],
+            Vec3::NEG_Y,
+            n_right,
+        );
+    };
+    // Roof cornice overhang
+    add_slab(&mut trim, hd, hd + 1.15, y1 - 0.55, y1 + 0.15);
+    if let Some(cy) = canopy_y {
+        add_slab(&mut trim, hd, hd + 1.65, deck + cy - 0.35, deck + cy + 0.15);
+    }
+    out.push(PropMesh::textured(
+        trim,
+        "cq_painted_metal",
+        0.42,
+        0.65,
+        Vec3::new(0.28, 0.29, 0.31),
+        false,
+    ));
+}
+
+/// The 4 iconic shopping-mall landmarks tightly enclosing 解放碑 square per
+/// the Google Maps CBD layout and street-level facade references:
+/// 1. Times Square (NW/N)  2. 金鹰财富中心 (E)  3. SE Rolex/ABC Mall (S/SE)  4. 重百大楼 (W/SW)
+fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
+    let mut out = Vec::new();
+    let monument = Vec2::new(MONUMENT_X, MONUMENT_Z);
+
+    // 1. 重庆时代广场 (Times Square Shopping Mall) — North / NW quadrant
+    let ts_center = Vec2::new(374.0, 648.0);
+    push_hero_cbd_building(
+        &mut out,
+        ts_center,
+        monument - ts_center,
+        46.0,
+        20.0,
+        21.0,
+        deck,
+        "cq_hero_times_square",
+        "cq_plaza_granite",
+        Vec3::new(0.50, 0.52, 0.54),
+        Some(7.8),
+    );
+
+    // 2. 金鹰财富中心 (Eagle Fortune Shopping Mall) — East quadrant
+    let ef_center = Vec2::new(410.0, 688.0);
+    push_hero_cbd_building(
+        &mut out,
+        ef_center,
+        monument - ef_center,
+        42.0,
+        20.0,
+        24.0,
+        deck,
+        "cq_hero_eagle_fortune",
+        "cq_painted_metal",
+        Vec3::new(0.24, 0.25, 0.28),
+        Some(11.2),
+    );
+
+    // 3. SE Corner Mall (Rolex / Agricultural Bank / Colorful Glass / Corner LED) — South / SE
+    let rm_center = Vec2::new(366.0, 756.0);
+    push_hero_cbd_building(
+        &mut out,
+        rm_center,
+        monument - rm_center,
+        46.0,
+        20.0,
+        21.0,
+        deck,
+        "cq_hero_rolex_mall",
+        "cq_painted_metal",
+        Vec3::new(0.22, 0.23, 0.25),
+        Some(5.6),
+    );
+
+    // 4. 重百大楼 (Chongqing Department Store) — West / SW quadrant
+    let cb_center = Vec2::new(296.0, 712.0);
+    push_hero_cbd_building(
+        &mut out,
+        cb_center,
+        monument - cb_center,
+        44.0,
+        20.0,
+        25.0,
+        deck,
+        "cq_hero_chongbai",
+        "cq_monument_granite",
+        Vec3::new(0.62, 0.55, 0.44),
+        None,
+    );
+
     out
 }
 

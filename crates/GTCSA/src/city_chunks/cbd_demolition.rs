@@ -395,6 +395,16 @@ pub fn for_prop_texture(family: &str) -> Option<CbdDemolition> {
             0.38,
             15.0,
         )),
+        "cq_hero_times_square"
+        | "cq_hero_eagle_fortune"
+        | "cq_hero_rolex_mall"
+        | "cq_hero_chongbai" => Some(tuned(
+            "hero_cbd_facade",
+            MaterialKind::Concrete,
+            SurfaceDamageStyle::ChipAndBreach,
+            0.55,
+            24.0,
+        )),
         _ => None,
     }
 }
