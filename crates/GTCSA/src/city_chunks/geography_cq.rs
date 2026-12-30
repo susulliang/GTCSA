@@ -3224,22 +3224,94 @@ pub fn monument_meshes() -> Vec<PropMesh> {
         oct_annulus(&mut rib_shadow, cx, cz, CORE_A, inner_shaft_a + 0.04, y1, true);
         oct_ring(&mut rib_shadow, cx, cz, inner_shaft_a + 0.02, y0, y1);
     }
-    // Eight shallow pilasters on the octagon corners, proud of the panels so the
-    // ribbing reads as pilaster / recess / pilaster from the plaza.
-    let corner_radius = SHAFT_APOTHEM / (PI / 8.0).cos() - 0.05;
+    // Eight proud terracotta-amber ribbed corner pilasters + tapered capitals
+    // matching the reference photo's signature warm vertical stripes.
+    let corner_radius = SHAFT_APOTHEM / (PI / 8.0).cos() - 0.03;
     for k in 0..8 {
         let yaw = PI / 8.0 + k as f32 * FRAC_PI_4;
         let (sin, cos) = yaw.sin_cos();
         yaw_box(
-            &mut stone,
+            &mut gold,
             cx + cos * corner_radius,
             cz + sin * corner_radius,
             my + SHAFT_Y0,
+            my + SHAFT_Y1 - 0.9,
+            0.22,
+            0.20,
+            yaw,
+        );
+        // Slightly stepped darker cap at the top of each terracotta pilaster.
+        yaw_box(
+            &mut gold,
+            cx + cos * (corner_radius - 0.03),
+            cz + sin * (corner_radius - 0.03),
+            my + SHAFT_Y1 - 0.9,
             my + SHAFT_Y1,
-            0.16,
+            0.18,
             0.16,
             yaw,
         );
+    }
+    // Eight projecting concrete corner buttresses around the octagonal base plinth.
+    for k in 0..8 {
+        let yaw = PI / 8.0 + k as f32 * FRAC_PI_4;
+        let (sin, cos) = yaw.sin_cos();
+        let br = 2.75 / (PI / 8.0).cos() - 0.08;
+        yaw_box(
+            &mut granite,
+            cx + cos * br,
+            cz + sin * br,
+            my + 0.60,
+            my + SHAFT_Y0,
+            0.26,
+            0.34,
+            yaw,
+        );
+    }
+    // Five vertically stacked recessed rectangular windows on all 4 diagonal faces.
+    for k in [1usize, 3, 5, 7] {
+        let face_ang = k as f32 * FRAC_PI_4;
+        let fn_dir = Vec3::new(face_ang.cos(), 0.0, face_ang.sin());
+        let ft = Vec3::new(-face_ang.sin(), 0.0, face_ang.cos());
+        let fc = Vec3::new(cx, 0.0, cz) + fn_dir * (SHAFT_APOTHEM + 0.015);
+        for &wy in &[5.4f32, 8.6, 11.8, 15.0, 18.0] {
+            let cy = my + wy;
+            let hw = 0.24;
+            let hh = 0.42;
+            // Dark recessed window pane.
+            monument_quad(
+                &mut ink,
+                [
+                    fc - ft * hw + Vec3::Y * (cy - hh),
+                    fc + ft * hw + Vec3::Y * (cy - hh),
+                    fc + ft * hw + Vec3::Y * (cy + hh),
+                    fc - ft * hw + Vec3::Y * (cy + hh),
+                ],
+                fn_dir,
+            );
+            // Proud light-grey concrete sill and lintel framing.
+            let frame_out = fn_dir * 0.05;
+            monument_quad(
+                &mut granite,
+                [
+                    fc - ft * (hw + 0.06) + Vec3::Y * (cy - hh - 0.10) + frame_out,
+                    fc + ft * (hw + 0.06) + Vec3::Y * (cy - hh - 0.10) + frame_out,
+                    fc + ft * (hw + 0.06) + Vec3::Y * (cy - hh) + frame_out,
+                    fc - ft * (hw + 0.06) + Vec3::Y * (cy - hh) + frame_out,
+                ],
+                fn_dir,
+            );
+            monument_quad(
+                &mut granite,
+                [
+                    fc - ft * (hw + 0.06) + Vec3::Y * (cy + hh) + frame_out,
+                    fc + ft * (hw + 0.06) + Vec3::Y * (cy + hh) + frame_out,
+                    fc + ft * (hw + 0.06) + Vec3::Y * (cy + hh + 0.10) + frame_out,
+                    fc - ft * (hw + 0.06) + Vec3::Y * (cy + hh + 0.10) + frame_out,
+                ],
+                fn_dir,
+            );
+        }
     }
     // Thin dark cornice closing the shaft and opening the clock band.
     oct_ring(
@@ -3368,6 +3440,39 @@ pub fn monument_meshes() -> Vec<PropMesh> {
     oct_lid(&mut dome, cx, cz, 0.26, my + 24.14);
     oct_ring(&mut dome, cx, cz, 0.34, my + 24.14, my + 24.26);
     oct_lid(&mut dome, cx, cz, 0.34, my + 24.26);
+    // Crenellated observation gallery parapet & dark window arcade around the crown.
+    for k in 0..8 {
+        let fa = k as f32 * FRAC_PI_4;
+        let (s, c) = fa.sin_cos();
+        // Dark recessed observation gallery window slot on each face.
+        let fn_dir = Vec3::new(c, 0.0, s);
+        let ft = Vec3::new(-s, 0.0, c);
+        let wc = Vec3::new(cx, my + 22.05, cz) + fn_dir * 1.98;
+        monument_quad(
+            &mut ink,
+            [
+                wc - ft * 0.42 - Vec3::Y * 0.34,
+                wc + ft * 0.42 - Vec3::Y * 0.34,
+                wc + ft * 0.42 + Vec3::Y * 0.34,
+                wc - ft * 0.42 + Vec3::Y * 0.34,
+            ],
+            fn_dir,
+        );
+        // Three projecting toothed battlements per parapet edge.
+        for tooth in [-0.36f32, 0.0, 0.36] {
+            let bp = Vec3::new(cx, my, cz) + fn_dir * 2.02 + ft * tooth;
+            yaw_box(
+                &mut stone,
+                bp.x,
+                bp.z,
+                my + 22.40,
+                my + 22.74,
+                0.10,
+                0.14,
+                fa,
+            );
+        }
+    }
 
     // Slim spike: a thin rod with a finial collar and a tapered tip that lands
     // exactly on MONUMENT_HEIGHT_M.
@@ -3392,6 +3497,22 @@ pub fn monument_meshes() -> Vec<PropMesh> {
         );
     }
     oct_frustum(&mut spike, cx, cz, 0.045, 0.012, my + 27.38, my + 27.50);
+    // Four small angled anemometer / wind-vane flags mounted near the mast crown
+    // (kept within +-0.22 m radius to preserve the slim-mast silhouette contract).
+    for k in 0..4 {
+        let ang = k as f32 * std::f32::consts::FRAC_PI_2 + 0.35;
+        let (sin, cos) = ang.sin_cos();
+        yaw_box(
+            &mut ink,
+            cx + cos * 0.16,
+            cz + sin * 0.16,
+            my + 26.72 + (k % 2) as f32 * 0.28,
+            my + 26.94 + (k % 2) as f32 * 0.28,
+            0.09,
+            0.025,
+            ang,
+        );
+    }
 
     // Vertical gilded inscription: one plaque per character of 人民解放纪念碑.
     for k in 0..7 {
@@ -3428,41 +3549,49 @@ pub fn monument_meshes() -> Vec<PropMesh> {
         reproject_uvs(part, tile);
     }
     vec![
-        // Cream limestone shaft: the reference reads beige, not white.
+        // Crisp warm off-white octagonal limestone shaft matching reference photo.
         PropMesh::textured(
             stone,
             "cq_monument_stone",
             0.58,
             0.0,
-            Vec3::new(1.00, 0.94, 0.84),
+            Vec3::new(0.95, 0.95, 0.92),
             false,
         ),
+        // Cool light-mid weathered concrete base plinth, buttresses & window frames.
         PropMesh::textured(
             granite,
             "cq_plaza_granite",
-            0.86,
+            0.84,
             0.0,
-            Vec3::new(0.36, 0.35, 0.33),
+            Vec3::new(0.58, 0.58, 0.56),
             false,
         ),
-        // Recessed rib slots: the same limestone, held back in shadow.
+        // Recessed rib slots & inner core: darker warm grey-beige limestone.
         PropMesh::textured(
             rib_shadow,
             "cq_monument_stone",
             0.70,
             0.0,
-            Vec3::new(0.58, 0.53, 0.47),
+            Vec3::new(0.62, 0.60, 0.56),
             false,
         ),
-        // Dark enamel clock band (reference: near-black stage, no red/white).
-        PropMesh::textured(band, "cq_monument_band", 0.36, 0.35, Vec3::ONE, false),
-        // Gilded trim, kept below the 1.4 emissive gate so it never glows.
+        // Light off-white clock band matching the shaft (per reference photo).
+        PropMesh::textured(
+            band,
+            "cq_monument_band",
+            0.52,
+            0.05,
+            Vec3::new(0.88, 0.89, 0.86),
+            false,
+        ),
+        // Warm terracotta-amber ochre corner pilasters & trim.
         PropMesh::textured(
             gold,
             "cq_apple_metal",
-            0.30,
-            0.88,
-            Vec3::new(1.34, 1.02, 0.46),
+            0.62,
+            0.12,
+            Vec3::new(0.84, 0.44, 0.20),
             false,
         ),
         PropMesh::textured(
@@ -3470,26 +3599,26 @@ pub fn monument_meshes() -> Vec<PropMesh> {
             "cq_lamp_enamel",
             0.34,
             0.0,
-            Vec3::new(1.36, 1.35, 1.28),
+            Vec3::new(0.94, 0.96, 0.98),
             false,
         ),
-        PropMesh::textured(ink, "cq_apple_metal", 0.46, 0.30, Vec3::splat(0.12), false),
-        // Weathered grey-green copper dome + lantern.
+        PropMesh::textured(ink, "cq_apple_metal", 0.46, 0.30, Vec3::splat(0.10), false),
+        // Light cool concrete-grey observation crown & dome.
         PropMesh::textured(
             dome,
             "cq_monument_dome",
-            0.46,
+            0.58,
             0.72,
-            Vec3::new(1.10, 1.14, 1.08),
+            Vec3::new(0.78, 0.80, 0.80),
             false,
         ),
-        // Slim spike and finial.
+        // Slim silver-grey mast and anemometer finial.
         PropMesh::textured(
             spike,
             "cq_monument_spike",
             0.32,
             0.88,
-            Vec3::new(0.92, 0.94, 0.95),
+            Vec3::new(0.88, 0.90, 0.92),
             false,
         ),
     ]
@@ -8041,7 +8170,7 @@ mod tests {
         // Four clock faces, one per cardinal elevation.
         let gold = parts
             .iter()
-            .find(|prop| prop.texture == Some("cq_apple_metal") && prop.metallic > 0.8)
+            .find(|prop| prop.texture == Some("cq_apple_metal") && prop.tint.x > 0.5)
             .expect("no clock bezel");
         assert!(gold.mesh.indices.len() > 4 * 3, "no clock bezel");
         let ink = parts
