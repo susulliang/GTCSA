@@ -299,6 +299,14 @@ fn ray_capsule_dist(ro: vec3<f32>, rd: vec3<f32>, max_t: f32, a: vec3<f32>, b: v
     return length(c1 - c2);
 }
 
+fn pom_height(uv: vec2<f32>, use_arm: bool) -> f32 {
+    if (use_arm) {
+        return clamp(textureSampleLevel(t_arm, s_linear, uv, 0.0).a, 0.0, 1.0);
+    }
+    let c = textureSampleLevel(t_albedo, s_linear, uv, 0.0).rgb;
+    return clamp(dot(c, vec3<f32>(0.299, 0.587, 0.114)), 0.0, 1.0);
+}
+
 @fragment
 fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0) vec4<f32> {
     let face_sign = select(-1.0, 1.0, front_facing);
@@ -306,10 +314,13 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     let t_n = normalize(in.world_t);
     let b_n = normalize(in.world_b);
     let v = normalize(u_frame.cam_pos.xyz - in.world_pos);
+    let uv_dx = dpdx(in.uv);
+    let uv_dy = dpdy(in.uv);
 
     var sample_uv = in.uv;
     var interior_depth = 0.0;
-    if (in.tint_snow.w < -0.5 && in.tint_snow.w > -1.5) {
+    let is_interior = in.tint_snow.w < -0.5 && in.tint_snow.w > -1.5;
+    if (is_interior) {
         let v_ts = vec3<f32>(dot(v, t_n), dot(v, b_n), max(dot(v, n_n), 0.24));
         let p_step = vec2<f32>(v_ts.x, -v_ts.y) / v_ts.z * (0.18 / 5.0);
         var cur_uv = in.uv;
@@ -328,13 +339,66 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
         interior_depth = cur_layer;
     }
 
-    let alb_s = textureSample(t_albedo, s_linear, sample_uv);
+    var alb_s = textureSampleGrad(t_albedo, s_linear, sample_uv, uv_dx, uv_dy);
     if (alb_s.a < 0.45) {
         discard;
     }
-    let n_ts = textureSample(t_normal, s_linear, sample_uv).xyz * 2.0 - 1.0;
-    let arm = textureSample(t_arm, s_linear, sample_uv);
-    let mask_s = textureSample(t_surface_mask, s_linear, sample_uv);
+
+    // Parallax Occlusion Mapping (POM) for opaque 3D surface relief on stone,
+    // brick, pavers, and architectural facades within 40 m.
+    var pom_shadow = 1.0;
+    let pom_fade = 1.0 - smoothstep(16.0, 40.0, in.view_z);
+    if (!is_interior && alb_s.a > 0.98 && in.tint_snow.w >= -0.5 && in.tint_snow.w < 1.5 && pom_fade > 0.01) {
+        let arm_h0 = textureSampleLevel(t_arm, s_linear, in.uv, 0.0).a;
+        let use_arm_h = arm_h0 < 0.995;
+        let depth_scale = select(0.020, 0.038, use_arm_h) * pom_fade;
+        let v_ts = vec3<f32>(dot(v, t_n), dot(v, b_n), max(dot(v, n_n), 0.28));
+        let num_layers = 6.0;
+        let layer_depth = 1.0 / num_layers;
+        let p_delta = (v_ts.xy / v_ts.z) * (depth_scale / num_layers);
+
+        var cur_uv = in.uv;
+        var cur_layer = 0.0;
+        var cur_h = 1.0 - pom_height(cur_uv, use_arm_h);
+        var prev_uv = cur_uv;
+        var prev_h = cur_h;
+
+        for (var s = 0; s < 6; s++) {
+            if (cur_layer >= cur_h) {
+                break;
+            }
+            prev_uv = cur_uv;
+            prev_h = cur_h;
+            cur_uv -= p_delta;
+            cur_layer += layer_depth;
+            cur_h = 1.0 - pom_height(cur_uv, use_arm_h);
+        }
+
+        let after_d = cur_h - cur_layer;
+        let before_d = prev_h - (cur_layer - layer_depth);
+        let weight = clamp(after_d / max(after_d - before_d, 1e-4), 0.0, 1.0);
+        sample_uv = mix(cur_uv, prev_uv, weight);
+        alb_s = textureSampleGrad(t_albedo, s_linear, sample_uv, uv_dx, uv_dy);
+
+        // Self-shadowing in tangent space along the sun vector for mortar/crevice depth.
+        let l_sun_pom = normalize(u_frame.sun_dir.xyz);
+        let sun_ts_z = dot(l_sun_pom, n_n);
+        if (sun_ts_z > 0.05) {
+            let sun_delta = (vec2<f32>(dot(l_sun_pom, t_n), dot(l_sun_pom, b_n)) / max(sun_ts_z, 0.25)) * (depth_scale * 0.35);
+            let h_hit = 1.0 - pom_height(sample_uv, use_arm_h);
+            var occ = 0.0;
+            for (var k = 1; k <= 3; k++) {
+                let f = f32(k) / 3.0;
+                let h_s = 1.0 - pom_height(sample_uv + sun_delta * f, use_arm_h);
+                occ = max(occ, (h_hit - h_s - f * 0.12) * 1.4);
+            }
+            pom_shadow = 1.0 - clamp(occ, 0.0, 0.34) * pom_fade;
+        }
+    }
+
+    let n_ts = textureSampleGrad(t_normal, s_linear, sample_uv, uv_dx, uv_dy).xyz * 2.0 - 1.0;
+    let arm = textureSampleGrad(t_arm, s_linear, sample_uv, uv_dx, uv_dy);
+    let mask_s = textureSampleGrad(t_surface_mask, s_linear, sample_uv, uv_dx, uv_dy);
     let has_mask = mask_s.a > 0.5;
     let basin = clamp(mask_s.r, 0.0, 1.0);
     let cover_mask = clamp(mask_s.g, 0.0, 1.0);
@@ -427,6 +491,15 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     // Without the mask the previous up-facing weight is used unchanged.
     let geo_up = clamp(normalize(in.world_n).y * face_sign, 0.0, 1.0);
     let cover = select(under_roof, max(cover_mask, under_roof), has_mask);
+    // Subtle humid stone/paver dampness patches on upward-facing matte surfaces
+    // so plazas and steps catch soft overcast sky sheen without full rain.
+    if (cream < 0.5 && metallic < 0.25 && geo_up > 0.75) {
+        let damp_n = vnoise2(wp.xz * 0.13 + vec2<f32>(3.1, 7.4)) * 0.65
+            + vnoise2(wp.xz * 0.42) * 0.35;
+        let damp = smoothstep(0.48, 0.82, damp_n) * (1.0 - cover) * smoothstep(0.75, 0.95, geo_up);
+        albedo *= 1.0 - 0.11 * damp;
+        rough = mix(rough, min(rough, 0.28), damp * 0.55);
+    }
     var pool_w = smoothstep(0.3, 0.92, n.y);
     if (has_mask) {
         pool_w = smoothstep(0.72, 0.98, geo_up) * smoothstep(0.35, 0.80, basin) * (1.0 - cover);
@@ -465,7 +538,7 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     let wrap_l = clamp((n_dot_l + cream * 0.18) / (1.0 + cream * 0.18), 0.0, 1.0);
     let spec_soft = mix(1.0, 0.65, cream);
     if (wrap_l > 0.0 && u_frame.sun_dir.w > 0.0) {
-        let shadow = sample_csm(in.world_pos + n * 0.015, in.view_z, max(n_dot_l, 0.02));
+        let shadow = sample_csm(in.world_pos + n * 0.015, in.view_z, max(n_dot_l, 0.02)) * pom_shadow;
         let h = normalize(v + l_sun);
         let ndf = distribution_ggx(max(dot(n, h), 0.0), rough);
         let g = geometry_smith(max(dot(n, v), 0.0), max(n_dot_l, 0.02), rough);
@@ -532,16 +605,16 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
         }
     }
 
-    // Dynamic GI Probes + Sky Reflection approximation. When a baked district card
-    // is assigned (`debug_params.z` > 0) its prefiltered L1 environment replaces the
-    // sky reflection, so wet asphalt picks up the local shelter/sign colour instead
-    // of a generic blue-grey sky. No per-frame capture: the card is baked offline and
-    // only switched by region.
-    let gi_irr = sample_gi_probes(in.world_pos, n);
-    let f_env = fresnel_schlick(max(dot(n, v), 0.0), f0);
+    // Dynamic GI Probes + Hemisphere Sky/Ground Fill + Sky Reflection.
+    let hemi = n.y * 0.5 + 0.5;
+    let sky_fill = mix(u_frame.sky_horizon.rgb * 0.40, u_frame.sky_zenith.rgb * 0.52, hemi);
+    let ground_bounce = u_frame.sky_horizon.rgb * 0.22;
+    let env_hemi = mix(ground_bounce, sky_fill, hemi);
+    let gi_irr = max(sample_gi_probes(in.world_pos, n), env_hemi * 0.85);
+    let f_env = fresnel_schlick(max(dot(n, v), 0.0), f0) * (1.0 - rough * 0.90);
     let kd_env = (1.0 - f_env) * (1.0 - metallic);
     let refl_dir = reflect(-v, n);
-    var spec_env = mix(u_frame.sky_horizon.rgb, u_frame.sky_zenith.rgb, clamp(refl_dir.y * 0.5 + 0.5, 0.0, 1.0)) * (1.0 - rough) * 0.45 * (1.0 - cover * 0.75);
+    var spec_env = mix(u_frame.sky_horizon.rgb, u_frame.sky_zenith.rgb, clamp(refl_dir.y * 0.5 + 0.5, 0.0, 1.0)) * (1.0 - rough) * (1.0 - rough * 0.65) * 0.45 * (1.0 - cover * 0.75);
     let env_strength = clamp(u_frame.debug_params.z, 0.0, 1.0);
     if (env_strength > 0.001) {
         let card = eval_street_env(refl_dir) * (1.0 - rough * 0.55);
@@ -573,8 +646,9 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     // fixed blue: cool shadow-side in-scatter near the camera, warm sunlit haze at
     // the far band, with a little sky bleed so the mist matches the sky behind it.
     let mist_far_t = smoothstep(max(u_frame.atmosphere.x, 0.0), max(u_frame.atmosphere.z, 0.002), in.view_z);
-    let fog_col = mix(u_frame.fog_shadow.rgb, u_frame.fog_color.rgb, mist_far_t) * 0.80
-        + u_frame.sky_horizon.rgb * 0.12;
+    let mist_near_col = u_frame.fog_shadow.rgb * 0.84 + u_frame.sky_horizon.rgb * 0.10;
+    let mist_far_col = mix(u_frame.fog_color.rgb * 0.88, u_frame.sky_horizon.rgb * 0.96, 0.55);
+    let fog_col = mix(mist_near_col, mist_far_col, mist_far_t);
     final_col = mix(final_col, fog_col, fog_t);
 
     // Screen-space curvature lift: normal derivatives are converted into world-space
@@ -587,7 +661,7 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     let curvature = 0.5 * (length(dpdx(n_n)) / w_dx + length(dpdy(n_n)) / w_dy);
     let edge = smoothstep(0.35, 2.6, curvature);
     let grazing = 1.0 - clamp(abs(dot(n_n, v)), 0.0, 1.0);
-    let edge_lift = min(edge * (0.10 + metallic * 0.75) * (1.1 - rough * 0.45) * (0.2 + 0.8 * grazing), 0.8);
+    let edge_lift = min(edge * (0.10 + metallic * 0.75) * (1.1 - rough * 0.45) * (1.0 - rough * 0.85) * (0.2 + 0.8 * grazing), 0.8);
     let edge_tint = mix(u_frame.sky_horizon.rgb * 0.8 + u_frame.sun_color.rgb * 0.25, vec3<f32>(1.0), 0.3);
     final_col += edge_tint * edge_lift * (0.25 + 0.8 * wet) * 0.3;
 

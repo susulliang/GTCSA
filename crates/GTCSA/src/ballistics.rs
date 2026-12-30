@@ -119,15 +119,6 @@ pub struct ActiveBullet {
     pub tracer_scale: f32,
 }
 
-/// One growing/fading additive fireball layer set. Three billboards per puff
-/// keep several simultaneous impacts cheap.
-pub struct FirePuff {
-    pub pos: Vec3,
-    pub ttl: f32,
-    pub total: f32,
-    pub size: f32,
-}
-
 /// A single gunship projectile spec, kept independent of the weapon enum so the
 /// ballistics path can be tested without HUD or player state.
 #[derive(Clone, Copy, Debug)]
@@ -169,15 +160,12 @@ pub struct BallisticsSystem {
     pub particles: Vec<ImpactParticle>,
     pub decals: Vec<BulletHoleDecal>,
     pub muzzle_lights: Vec<(Vec3, f32)>, // (pos, ttl)
-    /// v0.2.14 gunship blast visuals: growing fireballs and their local lights.
-    pub fire_puffs: Vec<FirePuff>,
+    /// Short-lived warm impact lights illuminate the volumetric blast plume.
     pub blast_lights: Vec<(Vec3, f32, f32)>, // (pos, ttl, radius)
     decal_seq: u32,
 }
 
-/// Several simultaneous gunship impacts stay affordable: 12 fireballs is 36
-/// additive quads and 8 local lights.
-const MAX_FIRE_PUFFS: usize = 12;
+/// Several simultaneous gunship impacts stay affordable.
 const MAX_BLAST_LIGHTS: usize = 8;
 
 impl BallisticsSystem {
@@ -187,7 +175,6 @@ impl BallisticsSystem {
             particles: Vec::new(),
             decals: Vec::new(),
             muzzle_lights: Vec::new(),
-            fire_puffs: Vec::new(),
             blast_lights: Vec::new(),
             decal_seq: 0,
         }
@@ -415,10 +402,6 @@ impl BallisticsSystem {
             ml.1 -= dt;
         }
         self.muzzle_lights.retain(|m| m.1 > 0.0);
-        for puff in &mut self.fire_puffs {
-            puff.ttl -= dt;
-        }
-        self.fire_puffs.retain(|puff| puff.ttl > 0.0);
         for light in &mut self.blast_lights {
             light.1 -= dt;
         }
@@ -492,10 +475,9 @@ impl BallisticsSystem {
 
             // Swept physics raycast against static world, destructibles, and bot hitboxes
             if let Some(hit) = cast_ray(physics, b.prev_pos, dir, seg_len, true) {
-                // v0.2.14 gunship rounds: 20 mm and up stop on the first
-                // surface and detonate. The direct batch carve, the radial
-                // structural damage, the vehicle blast and the fireball all use
-                // the existing systems; only the trigger is new.
+                // Gunship rounds stop on the first surface and detonate. The
+                // structural blast, vehicle impulse, and volumetric plume all
+                // share the impact position and weapon radius.
                 if b.blast_radius > 0.0 {
                     let blast_radius = b.blast_radius;
                     let blast_damage = b.blast_damage;
@@ -558,15 +540,19 @@ impl BallisticsSystem {
                             killfeed.push((format!("GUNSHIP {}", bot.name), 4.0));
                         }
                     }
-                    // One plume at a time keeps the froxel volume affordable:
-                    // nearby rapid impacts let the existing plume keep growing
-                    // instead of resetting it every 220 ms.
+                    // One active cloud keeps the voxel volume bounded. Nearby
+                    // rapid impacts do not reset its evolving billows.
                     if smoke_secs > 0.0
                         && volumetrics
                             .active_center
                             .is_none_or(|center| center.distance(hit.pos) > 12.0)
                     {
-                        volumetrics.deploy_smoke(hit.pos + Vec3::Y * 0.5, smoke_secs, occluders);
+                        volumetrics.deploy_blast_cloud(
+                            hit.pos + Vec3::Y * 0.5,
+                            blast_radius,
+                            smoke_secs,
+                            occluders,
+                        );
                     }
                     volumetrics.carve_segment(
                         hit.pos - Vec3::Y * 0.5,
@@ -574,21 +560,16 @@ impl BallisticsSystem {
                         blast_radius * 0.45,
                     );
                     audio.play_3d(SoundId::Explosion, hit.pos, 2.0);
-                    self.spawn_sparks(hit.pos, Vec3::new(2.8, 1.35, 0.4), 36);
-                    if self.fire_puffs.len() >= MAX_FIRE_PUFFS {
-                        self.fire_puffs.remove(0);
-                    }
-                    self.fire_puffs.push(FirePuff {
-                        pos: hit.pos + hit.normal * 0.35,
-                        ttl: 0.9,
-                        total: 0.9,
-                        size: blast_radius * 0.85,
-                    });
+                    self.spawn_sparks(
+                        hit.pos,
+                        Vec3::new(3.2, 1.55, 0.48),
+                        (36.0 + blast_radius * 5.0) as usize,
+                    );
                     if self.blast_lights.len() >= MAX_BLAST_LIGHTS {
                         self.blast_lights.remove(0);
                     }
                     self.blast_lights
-                        .push((hit.pos + Vec3::Y * 0.5, 0.65, blast_radius * 3.0));
+                        .push((hit.pos + Vec3::Y * 0.5, 0.9, blast_radius * 3.0));
                     self.bullets.swap_remove(i);
                     continue;
                 }
@@ -1015,7 +996,7 @@ impl BallisticsSystem {
         for (pos, ttl, radius) in &self.blast_lights {
             out.push(LocalLightGpu {
                 pos_radius: [pos.x, pos.y, pos.z, *radius],
-                color_int: [1.0, 0.42, 0.12, 22.0 * (ttl / 0.65).clamp(0.0, 1.0)],
+                color_int: [1.0, 0.48, 0.17, 30.0 * (ttl / 0.9).clamp(0.0, 1.0)],
             });
         }
     }
@@ -1052,28 +1033,6 @@ impl BallisticsSystem {
                 snow_weight: -2.0,
                 cast_shadow: false,
             });
-        }
-        // Layered additive fireballs: three growing, fading billboards per
-        // impact, so 12 simultaneous blasts cost 36 quads and no extra pass.
-        for puff in &self.fire_puffs {
-            let life = (puff.ttl / puff.total.max(0.001)).clamp(0.0, 1.0);
-            let grow = 1.0 + (1.0 - life) * 0.85;
-            for (layer, scale) in [0.55f32, 0.85, 1.15].into_iter().enumerate() {
-                let size = puff.size * scale * grow;
-                let to_cam = (cam_pos - puff.pos).normalize_or_zero();
-                let tint =
-                    Vec3::new(3.4, 1.35, 0.38) * (life * (1.0 - layer as f32 * 0.16)).max(0.0);
-                out.push(DrawCmd {
-                    mesh_id: assets.spark_quad_mesh,
-                    material_id: assets.mat_spark_dot,
-                    model: Mat4::from_translation(puff.pos + Vec3::Y * size * 0.22)
-                        * Mat4::from_quat(face_normal_quat(to_cam))
-                        * Mat4::from_scale(Vec3::splat(size)),
-                    tint,
-                    snow_weight: -2.0,
-                    cast_shadow: false,
-                });
-            }
         }
         for p in &self.particles {
             let to_cam = (cam_pos - p.pos).normalize_or_zero();

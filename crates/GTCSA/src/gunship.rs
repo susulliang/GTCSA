@@ -16,10 +16,9 @@ use glam::{Mat4, Vec3};
 
 /// Horizontal offset from the player to the point the drone hangs over.
 pub const DRONE_AHEAD_M: f32 = 45.0;
-/// Drone altitude above the ground below that point. The brief allows 50-100 m;
-/// 72 m keeps the street readable through the reticle without losing the
-/// down-and-forward gunship framing.
-pub const DRONE_ALTITUDE_M: f32 = 72.0;
+/// Drone altitude above the ground below that point. A lower street-level
+/// orbit keeps the reticle on facade details and makes blast scale readable.
+pub const DRONE_ALTITUDE_M: f32 = 32.0;
 /// First-person-entry blend duration.
 pub const DRONE_ENTER_SECS: f32 = 0.55;
 /// Exit blend duration.
@@ -30,8 +29,8 @@ pub const DRONE_ENTRY_PITCH: f32 = -1.05;
 /// or straight down.
 pub const DRONE_MIN_PITCH: f32 = -1.35;
 pub const DRONE_MAX_PITCH: f32 = -0.22;
-/// Mouse sensitivity, matching the unscoped gameplay look.
-pub const DRONE_LOOK_SENSITIVITY: f32 = 0.0024;
+/// Slower yaw response gives the drone a deliberate, gradual sweep.
+pub const DRONE_LOOK_SENSITIVITY: f32 = 0.0012;
 /// Aim movement smaller than this (radians) does not reset the settle gate.
 pub const DRONE_SETTLE_DEADBAND: f32 = 0.0012;
 
@@ -110,22 +109,20 @@ impl GunshipWeapon {
     pub const fn carve_radius(self) -> f32 {
         match self {
             Self::Rifle762 => 0.065,
-            Self::Cannon20 => 0.50,
-            Self::Bofors40 => 0.95,
-            Self::Howitzer105 => 2.00,
+            Self::Cannon20 => 1.00,
+            Self::Bofors40 => 1.80,
+            Self::Howitzer105 => 3.25,
         }
     }
 
-    /// Structural damage per direct round. The registered CBD profiles open at
-    /// 22 (shop steel), 48-60 (stone cladding/podium) and 210 (walled-city
-    /// stone), so 20 mm clears the first two bands, 40 mm clears the third and
-    /// only 105 mm clears the wall.
+    /// Structural damage per direct round. Heavy rounds now breach larger
+    /// facade areas instead of leaving a pinhole at the impact point.
     pub const fn struct_damage(self) -> f32 {
         match self {
-            Self::Rifle762 => 12.5,
-            Self::Cannon20 => 70.0,
-            Self::Bofors40 => 140.0,
-            Self::Howitzer105 => 620.0,
+            Self::Rifle762 => 18.0,
+            Self::Cannon20 => 160.0,
+            Self::Bofors40 => 190.0,
+            Self::Howitzer105 => 1400.0,
         }
     }
 
@@ -154,21 +151,19 @@ impl GunshipWeapon {
     pub const fn blast(self) -> Option<(f32, f32)> {
         match self {
             Self::Rifle762 => None,
-            Self::Cannon20 => Some((1.6, 45.0)),
-            Self::Bofors40 => Some((3.0, 110.0)),
-            Self::Howitzer105 => Some((5.5, 380.0)),
+            Self::Cannon20 => Some((3.0, 95.0)),
+            Self::Bofors40 => Some((5.5, 240.0)),
+            Self::Howitzer105 => Some((9.0, 760.0)),
         }
     }
 
-    /// Structural part of the radial blast. Kept separate from the actor
-    /// damage so a 40 mm clears 60-strength stone with its direct round but the
-    /// splash alone cannot cross the 210 walled-city wall threshold.
+    /// Structural part of the radial blast, distinct from actor damage.
     pub const fn blast_struct_damage(self) -> f32 {
         match self {
             Self::Rifle762 => 0.0,
-            Self::Cannon20 => 45.0,
-            Self::Bofors40 => 35.0,
-            Self::Howitzer105 => 380.0,
+            Self::Cannon20 => 90.0,
+            Self::Bofors40 => 180.0,
+            Self::Howitzer105 => 900.0,
         }
     }
 
@@ -178,7 +173,7 @@ impl GunshipWeapon {
             Self::Rifle762 => 0.0,
             Self::Cannon20 => 4.5,
             Self::Bofors40 => 6.0,
-            Self::Howitzer105 => 9.0,
+            Self::Howitzer105 => 12.0,
         }
     }
 
@@ -715,6 +710,18 @@ mod tests {
             assert!(weapon.smoke_secs() > 0.0);
             assert!(weapon.tracer_scale() > 1.0);
         }
+    }
+
+    #[test]
+    fn heavy_calibres_have_facade_scale_blasts() {
+        assert!(GunshipWeapon::Cannon20.carve_radius() >= 1.0);
+        assert!(GunshipWeapon::Bofors40.blast().unwrap().0 >= 5.0);
+        assert!(GunshipWeapon::Bofors40.struct_damage() < 210.0);
+        assert!(GunshipWeapon::Howitzer105.blast().unwrap().0 >= 8.0);
+        assert!(GunshipWeapon::Howitzer105.struct_damage() >= 1_000.0);
+        assert!(GunshipWeapon::Howitzer105.blast_struct_damage() >= 800.0);
+        assert!(DRONE_ALTITUDE_M < 40.0);
+        assert!(DRONE_LOOK_SENSITIVITY <= 0.0012);
     }
 
     #[test]

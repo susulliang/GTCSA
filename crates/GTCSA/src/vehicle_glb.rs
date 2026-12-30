@@ -566,6 +566,8 @@ pub struct VehiclePose {
     pub beacon: [f32; 2],
     /// Head/tail lamp intensity (1 when the lights are on).
     pub lamps: f32,
+    /// True after the hull has detonated; chars the body and sags the wheels.
+    pub exploded: bool,
 }
 
 impl Default for VehiclePose {
@@ -576,6 +578,7 @@ impl Default for VehiclePose {
             lod: 0,
             beacon: [0.0, 0.0],
             lamps: 1.0,
+            exploded: false,
         }
     }
 }
@@ -736,7 +739,11 @@ impl VehicleRenderSet {
                 model *= Mat4::from_translation(Vec3::Y * travel);
             }
             match part.phase {
-                PartPhase::Body => {}
+                PartPhase::Body => {
+                    if pose.exploded {
+                        model = Mat4::from_translation(Vec3::new(0.0, -0.09, 0.0)) * model;
+                    }
+                }
                 PartPhase::Steer => model *= Mat4::from_rotation_y(pose.steer),
                 PartPhase::Spin => {
                     if part.wheel.is_none_or(|wheel| wheel.steers()) {
@@ -745,8 +752,17 @@ impl VehicleRenderSet {
                     // The model flip inverts the spin axis, so roll forward for
                     // a positive angle.
                     model *= Mat4::from_rotation_x(-pose.spin);
+                    if pose.exploded {
+                        // Blown-out tyres sag and cant outward slightly.
+                        model *= Mat4::from_rotation_z(0.18);
+                    }
                 }
             }
+            let tint = if pose.exploded {
+                part.tint * Vec3::new(0.16, 0.14, 0.13)
+            } else {
+                part.tint
+            };
             out.push(DrawCmd {
                 mesh_id: part.mesh_id,
                 material_id: *self
@@ -754,7 +770,7 @@ impl VehicleRenderSet {
                     .get(part.material_id)
                     .unwrap_or(&self.material_ids[0]),
                 model,
-                tint: part.tint,
+                tint,
                 snow_weight: 0.0,
                 cast_shadow: true,
             });
@@ -764,6 +780,9 @@ impl VehicleRenderSet {
     /// Light bar, head and tail lamps as HDR local lights, placed from the
     /// authored emissive slots in vehicle model space.
     pub fn append_lights(&self, base: Mat4, pose: &VehiclePose, out: &mut Vec<LocalLightGpu>) {
+        if pose.exploded {
+            return;
+        }
         let base = base * Mat4::from_rotation_y(MODEL_FORWARD_FIX);
         for slot in &self.graph.lights {
             let intensity = match slot.kind {

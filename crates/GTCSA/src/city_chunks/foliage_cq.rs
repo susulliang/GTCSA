@@ -136,11 +136,9 @@ impl Species {
 
     fn leaf_tint(self) -> Vec3 {
         match self {
-            Species::Plane => Vec3::new(1.00, 1.10, 0.88),
-            Species::Camphor => Vec3::new(0.84, 1.00, 0.78),
-            // The street row reads a little warmer, like the reference's late
-            // summer ginkgo edge.
-            Species::Ginkgo => Vec3::new(1.12, 1.06, 0.78),
+            Species::Plane => Vec3::new(0.72, 1.15, 0.46),
+            Species::Camphor => Vec3::new(0.64, 1.05, 0.42),
+            Species::Ginkgo => Vec3::new(0.86, 1.12, 0.46),
         }
     }
 }
@@ -658,7 +656,7 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
         colour: [1.0, 1.0, 1.0],
         rough: 0.72,
         metallic: 0.0,
-        tint: Vec3::new(0.94, 1.10, 0.88),
+        tint: Vec3::new(0.88, 1.25, 0.60),
         alpha_blend: false,
         cast_shadow: true,
         double_sided: true,
@@ -672,13 +670,13 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
 }
 
 fn leaf_prop(crown: Crown, species: Species) -> PropMesh {
-    let d1 = crown.crown_half.x * 4.0;
-    let d2 = crown.crown_half.x * 9.0;
+    let d1 = crown.crown_half.x * 8.0;
+    let d2 = crown.crown_half.x * 18.0;
     PropMesh {
         mesh: crown.near,
         texture: Some("cq_leaf_atlas"),
         colour: [1.0, 1.0, 1.0],
-        rough: 0.68,
+        rough: 0.90,
         metallic: 0.0,
         tint: species.leaf_tint(),
         alpha_blend: false,
@@ -690,7 +688,7 @@ fn leaf_prop(crown: Crown, species: Species) -> PropMesh {
             far: crown.far,
             d1,
             d2,
-            max_dist: (crown.crown_half.x * 24.0).max(48.0),
+            max_dist: (crown.crown_half.x * 75.0).max(180.0),
             hysteresis: TIER_HYSTERESIS,
         }),
     }
@@ -889,11 +887,11 @@ static GINKGO: SpeciesShape = SpeciesShape {
         spread: 0.0,
         variants: &[VARIANT_SPRAY, VARIANT_SPRIG],
     },
-    inner_cards: 26,
-    mid_fill: 24,
-    far_cards: 30,
-    far_len: 1.15,
-    far_width: 0.92,
+    inner_cards: 38,
+    mid_fill: 36,
+    far_cards: 42,
+    far_len: 1.35,
+    far_width: 1.05,
 };
 
 // ---------------------------------------------------------------------------

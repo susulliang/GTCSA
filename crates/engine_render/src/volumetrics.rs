@@ -1,9 +1,16 @@
 use crate::context::RenderContext;
 use engine_core::Aabb;
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 
 pub const SMOKE_DIMS: [u32; 3] = [32, 16, 32];
-pub const SMOKE_WORLD_SIZE: Vec3 = Vec3::new(16.0, 8.0, 16.0);
+pub const SMOKE_WORLD_SIZE: Vec3 = Vec3::new(24.0, 14.0, 24.0);
+
+#[derive(Clone, Copy, Debug)]
+struct BlastCloud {
+    radius: f32,
+    age: f32,
+    duration: f32,
+}
 
 /// Froxel-integrated volumetric lighting + flood-filled 3D voxel smoke with bullet/explosion carving.
 pub struct VolumetricSystem {
@@ -14,6 +21,7 @@ pub struct VolumetricSystem {
     pub active_center: Option<Vec3>,
     pub active_timer: f32,
     pub bounds_min: Vec3,
+    blast_cloud: Option<BlastCloud>,
     pub pipeline: wgpu::RenderPipeline,
     pub bind_group_layout: wgpu::BindGroupLayout,
     pub bind_group: Option<wgpu::BindGroup>,
@@ -168,6 +176,7 @@ impl VolumetricSystem {
             active_center: None,
             active_timer: 0.0,
             bounds_min: Vec3::ZERO,
+            blast_cloud: None,
             pipeline,
             bind_group_layout,
             bind_group: None,
@@ -261,14 +270,46 @@ impl VolumetricSystem {
     pub fn deploy_smoke(&mut self, center: Vec3, duration: f32, occluders: &[Aabb]) {
         self.active_center = Some(center);
         self.active_timer = duration;
-        self.bounds_min =
-            center - Vec3::new(SMOKE_WORLD_SIZE.x * 0.5, 1.0, SMOKE_WORLD_SIZE.z * 0.5);
+        self.bounds_min = center - SMOKE_WORLD_SIZE * 0.5;
+        self.blast_cloud = None;
         self.smoke_voxels.fill(0.0);
         self.refresh_solid_mask(occluders);
-        let seed_idx = self.voxel_index(SMOKE_DIMS[0] / 2, 2, SMOKE_DIMS[2] / 2);
+        let seed_idx = self.voxel_index(
+            SMOKE_DIMS[0] / 2,
+            SMOKE_DIMS[1] / 2,
+            SMOKE_DIMS[2] / 2,
+        );
         if !self.solid_mask[seed_idx] {
             self.smoke_voxels[seed_idx] = 1.0;
         }
+    }
+
+    /// Starts a shaped, rising impact plume in the same 3D field used by smoke
+    /// grenades. The brief hot flash is supplied by the impact light; this field
+    /// carries the expanding, turbulent smoke instead of a billboard sphere.
+    pub fn deploy_blast_cloud(
+        &mut self,
+        center: Vec3,
+        blast_radius: f32,
+        duration: f32,
+        occluders: &[Aabb],
+    ) {
+        let duration = duration.clamp(2.0, 16.0);
+        self.active_center = Some(center);
+        self.active_timer = duration;
+        self.bounds_min = center
+            - Vec3::new(
+                SMOKE_WORLD_SIZE.x * 0.5,
+                3.0,
+                SMOKE_WORLD_SIZE.z * 0.5,
+            );
+        self.smoke_voxels.fill(0.0);
+        self.blast_cloud = Some(BlastCloud {
+            radius: blast_radius.clamp(1.0, 9.0),
+            age: 0.0,
+            duration,
+        });
+        self.refresh_solid_mask(occluders);
     }
 
     pub fn refresh_solid_mask(&mut self, occluders: &[Aabb]) {
@@ -336,7 +377,16 @@ impl VolumetricSystem {
         self.active_timer -= dt;
         if self.active_timer <= 0.0 {
             self.active_center = None;
+            self.blast_cloud = None;
             self.smoke_voxels.fill(0.0);
+            return;
+        }
+
+        if let Some(mut cloud) = self.blast_cloud {
+            cloud.age += dt;
+            self.blast_cloud = Some(cloud);
+            self.fill_blast_cloud(center, cloud);
+            self.upload_smoke(queue);
             return;
         }
 
@@ -388,6 +438,31 @@ impl VolumetricSystem {
         }
         self.smoke_voxels = next;
 
+        self.upload_smoke(queue);
+    }
+
+    fn fill_blast_cloud(&mut self, center: Vec3, cloud: BlastCloud) {
+        let [dx, dy, dz] = SMOKE_DIMS;
+        let cell = SMOKE_WORLD_SIZE / Vec3::new(dx as f32, dy as f32, dz as f32);
+        let fade = (self.active_timer / (cloud.duration * 0.35)).clamp(0.0, 1.0);
+        for z in 0..dz {
+            for y in 0..dy {
+                for x in 0..dx {
+                    let idx = self.voxel_index(x, y, z);
+                    if self.solid_mask[idx] {
+                        self.smoke_voxels[idx] = 0.0;
+                        continue;
+                    }
+                    let wp =
+                        self.bounds_min + (Vec3::new(x as f32, y as f32, z as f32) + 0.5) * cell;
+                    self.smoke_voxels[idx] =
+                        blast_cloud_density(wp - center, cloud.age, cloud.radius) * fade;
+                }
+            }
+        }
+    }
+
+    fn upload_smoke(&self, queue: &wgpu::Queue) {
         // Pack f32 -> f16 bits (u16) for R16Float upload
         let f16_bytes: Vec<u16> = self
             .smoke_voxels
@@ -418,6 +493,36 @@ impl VolumetricSystem {
     fn voxel_index(&self, x: u32, y: u32, z: u32) -> usize {
         ((z * SMOKE_DIMS[1] + y) * SMOKE_DIMS[0] + x) as usize
     }
+}
+
+fn blast_cloud_density(relative: Vec3, age: f32, blast_radius: f32) -> f32 {
+    let rise = (age * 0.42).min(4.2);
+    let local = relative - Vec3::Y * (rise + blast_radius * 0.12);
+    let spread = (blast_radius * 0.42 + age * 0.38).clamp(0.9, 8.5);
+    let height = (blast_radius * 0.28 + age * 0.23).clamp(0.8, 5.4);
+
+    let normalized = Vec3::new(local.x / spread, local.y / height, local.z / spread);
+    let turbulence = (local.x * 0.73 + local.y * 0.51 + local.z * 0.37 + age * 1.8).sin();
+    let radial = normalized.length() + turbulence * 0.16;
+    let billow = 0.78 + 0.22 * (1.0 - turbulence.abs());
+    let cap = 1.0 - smoothstep(0.58, 1.24, radial);
+
+    // A narrow rising stem connects the low fireball to its wider smoke cap.
+    let stem_radius = spread * 0.38;
+    let stem_r = Vec2::new(local.x, local.z).length() / stem_radius.max(0.5);
+    let stem_low = -blast_radius * 0.25;
+    let stem_high = rise + height * 0.45;
+    let stem_y = if relative.y < stem_low || relative.y > stem_high {
+        0.0
+    } else {
+        1.0 - smoothstep(0.72, 1.18, stem_r)
+    };
+    (cap * billow.max(0.0) * 0.82 + stem_y * 0.36).clamp(0.0, 1.0)
+}
+
+fn smoothstep(edge0: f32, edge1: f32, value: f32) -> f32 {
+    let t = ((value - edge0) / (edge1 - edge0)).clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
 }
 
 fn create_vol_target(device: &wgpu::Device, w: u32, h: u32) -> (wgpu::Texture, wgpu::TextureView) {
@@ -451,5 +556,30 @@ fn f32_to_f16_bits(val: f32) -> u16 {
         sign | 0x7C00
     } else {
         sign | ((exp as u16) << 10) | (mant as u16)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn blast_cloud_expands_and_lifts_over_time() {
+        let early_edge = blast_cloud_density(Vec3::new(6.0, 0.0, 0.0), 0.0, 9.0);
+        let late_edge = blast_cloud_density(Vec3::new(6.0, 4.4, 0.0), 8.0, 9.0);
+        let lifted_cap = blast_cloud_density(Vec3::new(0.0, 3.0, 0.0), 8.0, 9.0);
+
+        assert!(early_edge < 0.05, "early edge density={early_edge}");
+        assert!(late_edge > 0.2, "late edge density={late_edge}");
+        assert!(lifted_cap > 0.5, "lifted plume density={lifted_cap}");
+    }
+
+    #[test]
+    fn blast_cloud_is_soft_and_bounded() {
+        let center = blast_cloud_density(Vec3::ZERO, 1.0, 5.0);
+        let outside = blast_cloud_density(Vec3::splat(40.0), 1.0, 5.0);
+        assert!(center > 0.5 && center <= 1.0);
+        assert_eq!(outside, 0.0);
+        assert_eq!(SMOKE_DIMS, [32, 16, 32]);
     }
 }

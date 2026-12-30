@@ -844,6 +844,77 @@ impl DestructionSystem {
         );
     }
 
+    /// Spawns a burst of physical vehicle wreckage debris (charred panels,
+    /// hood/door plates, wheel/chassis shards) on vehicle explosion.
+    pub fn spawn_vehicle_debris(
+        &mut self,
+        world: &mut HybridPhysicsWorld,
+        center: Vec3,
+        radius: f32,
+    ) {
+        let count = 14usize;
+        let base_speed = (radius * 1.35).clamp(7.0, 16.0);
+        for i in 0..count {
+            self.rng_state ^= self.rng_state << 13;
+            self.rng_state ^= self.rng_state >> 7;
+            self.rng_state ^= self.rng_state << 17;
+            let r1 = (self.rng_state & 0xFFFF) as f32 / 65535.0;
+            let r2 = ((self.rng_state >> 16) & 0xFFFF) as f32 / 65535.0;
+            let angle = (i as f32 / count as f32) * std::f32::consts::TAU + r1 * 0.45;
+            let speed = base_speed * (0.55 + r2 * 0.75);
+            let up = 5.5 + r1 * 7.5;
+            let vel = Vec3::new(angle.cos() * speed, up, angle.sin() * speed);
+            let offset = Vec3::new(angle.cos() * 0.65, 0.35 + r2 * 0.5, angle.sin() * 0.65);
+
+            let (half, tint) = match i % 4 {
+                // Charred body/door panel
+                0 => (
+                    Vec3::new(0.28, 0.04, 0.34),
+                    Vec3::new(0.14, 0.14, 0.15),
+                ),
+                // Police white/silver panel fragment
+                1 => (
+                    Vec3::new(0.22, 0.04, 0.24),
+                    Vec3::new(0.45, 0.46, 0.48),
+                ),
+                // Wheel/tyre rubber chunk
+                2 => (
+                    Vec3::new(0.18, 0.18, 0.11),
+                    Vec3::new(0.09, 0.09, 0.10),
+                ),
+                // Scorched orange-brown chassis shard
+                _ => (
+                    Vec3::new(0.15, 0.06, 0.18),
+                    Vec3::new(0.24, 0.15, 0.11),
+                ),
+            };
+
+            let (body, _) = world.add_dynamic_box(
+                center + offset,
+                half,
+                vel,
+                0.45,
+                ColliderTag {
+                    kind: ColliderKind::DynamicDebris,
+                    id: 0,
+                    material: MaterialKind::Metal,
+                },
+            );
+            self.push_debris(
+                world,
+                DebrisChunk {
+                    body,
+                    half,
+                    material: MaterialKind::Metal,
+                    material_id: 0,
+                    shard_variant: (self.rng_state as usize) % 18,
+                    tint,
+                    ttl: 12.0,
+                },
+            );
+        }
+    }
+
     fn push_debris(&mut self, world: &mut HybridPhysicsWorld, chunk: DebrisChunk) {
         let cap = self.debris_cap.clamp(1, MAX_DEBRIS_CHUNKS);
         while self.debris.len() >= cap {

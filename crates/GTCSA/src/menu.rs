@@ -61,15 +61,17 @@ pub enum SplashItem {
     Character,
     Multiplayer,
     Settings,
+    ExitGame,
 }
 
 impl SplashItem {
-    pub const ALL: [SplashItem; 5] = [
+    pub const ALL: [SplashItem; 6] = [
         Self::SinglePlayer,
         Self::Map,
         Self::Character,
         Self::Multiplayer,
         Self::Settings,
+        Self::ExitGame,
     ];
 
     pub fn label(self) -> &'static str {
@@ -79,6 +81,7 @@ impl SplashItem {
             Self::Character => "CHARACTER",
             Self::Multiplayer => "MULTIPLAYER",
             Self::Settings => "SETTINGS",
+            Self::ExitGame => "EXIT GAME",
         }
     }
 
@@ -89,6 +92,7 @@ impl SplashItem {
             Self::Character => "CHOOSE YOUR PLAYER MODEL - LEFT/RIGHT TO CHANGE",
             Self::Multiplayer => "JOIN A 4-DIGIT SFU LOBBY",
             Self::Settings => "WEATHER, SNOW AND POST-PROCESSING",
+            Self::ExitGame => "CLOSE GTCSA",
         }
     }
 }
@@ -472,6 +476,7 @@ impl SplashMenu {
                 self.settings_index = 0;
                 MenuAction::OpenSettings
             }
+            SplashItem::ExitGame => MenuAction::Quit,
         }
     }
 
@@ -540,15 +545,24 @@ impl SplashMenu {
 pub enum PauseItem {
     Quality,
     Resume,
+    MainMenu,
+    ExitGame,
 }
 
 impl PauseItem {
-    pub const ALL: [PauseItem; 2] = [Self::Quality, Self::Resume];
+    pub const ALL: [PauseItem; 4] = [
+        Self::Quality,
+        Self::Resume,
+        Self::MainMenu,
+        Self::ExitGame,
+    ];
 
     pub fn label(self) -> &'static str {
         match self {
             Self::Quality => "QUALITY PRESET",
             Self::Resume => "RESUME",
+            Self::MainMenu => "RETURN TO MAIN MENU",
+            Self::ExitGame => "EXIT GAME",
         }
     }
 }
@@ -558,6 +572,8 @@ impl PauseItem {
 pub enum PauseAction {
     None,
     Resume,
+    MainMenu,
+    Quit,
 }
 
 /// Deterministic state machine for the Esc pause overlay. `Left`/`Right` on the
@@ -610,10 +626,11 @@ impl PauseMenu {
                 PauseAction::None
             }
             MenuNav::Confirm => {
-                if self.selected_item() == PauseItem::Resume {
-                    PauseAction::Resume
-                } else {
-                    PauseAction::None
+                match self.selected_item() {
+                    PauseItem::Quality => PauseAction::None,
+                    PauseItem::Resume => PauseAction::Resume,
+                    PauseItem::MainMenu => PauseAction::MainMenu,
+                    PauseItem::ExitGame => PauseAction::Quit,
                 }
             }
             MenuNav::Back => PauseAction::Resume,
@@ -633,7 +650,7 @@ mod tests {
 
         assert_eq!(menu.selected_item(), SplashItem::SinglePlayer);
         menu.handle(MenuNav::Up, &mut settings);
-        assert_eq!(menu.selected_item(), SplashItem::Settings);
+        assert_eq!(menu.selected_item(), SplashItem::ExitGame);
         menu.handle(MenuNav::Down, &mut settings);
         assert_eq!(menu.selected_item(), SplashItem::SinglePlayer);
         menu.handle(MenuNav::Down, &mut settings);
@@ -642,6 +659,20 @@ mod tests {
         assert_eq!(menu.selected_item(), SplashItem::Character);
         menu.handle(MenuNav::Down, &mut settings);
         assert_eq!(menu.selected_item(), SplashItem::Multiplayer);
+        menu.handle(MenuNav::Down, &mut settings);
+        assert_eq!(menu.selected_item(), SplashItem::Settings);
+        menu.handle(MenuNav::Down, &mut settings);
+        assert_eq!(menu.selected_item(), SplashItem::ExitGame);
+    }
+
+    #[test]
+    fn splash_exit_game_has_a_direct_shortcut() {
+        let mut menu = SplashMenu::new();
+        let mut settings = SettingsValues::default();
+        assert_eq!(
+            menu.handle(MenuNav::Digit(6), &mut settings),
+            MenuAction::Quit
+        );
     }
 
     #[test]
@@ -1013,5 +1044,26 @@ mod tests {
         assert_eq!(settings.quality, QualityPreset::Performance);
         settings.quality = settings.quality.next();
         assert_eq!(settings.quality, QualityPreset::Standard);
+    }
+
+    #[test]
+    fn pause_menu_exposes_resume_main_menu_and_exit_actions() {
+        let mut pause = PauseMenu::new();
+        let mut settings = SettingsValues::default();
+
+        pause.handle(MenuNav::Down, &mut settings);
+        assert_eq!(
+            pause.handle(MenuNav::Confirm, &mut settings),
+            PauseAction::Resume
+        );
+        pause.handle(MenuNav::Down, &mut settings);
+        assert_eq!(pause.selected_item(), PauseItem::MainMenu);
+        assert_eq!(
+            pause.handle(MenuNav::Confirm, &mut settings),
+            PauseAction::MainMenu
+        );
+        pause.handle(MenuNav::Down, &mut settings);
+        assert_eq!(pause.selected_item(), PauseItem::ExitGame);
+        assert_eq!(pause.handle(MenuNav::Confirm, &mut settings), PauseAction::Quit);
     }
 }

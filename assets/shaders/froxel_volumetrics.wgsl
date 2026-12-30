@@ -151,7 +151,11 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
             }
 
             let step_ext = exp(-density * step_len);
-            let smoke_albedo = mix(vec3<f32>(0.75, 0.80, 0.88), vec3<f32>(0.68, 0.72, 0.76), clamp(smoke_d, 0.0, 1.0));
+            let smoke_albedo = mix(
+                vec3<f32>(0.75, 0.80, 0.88),
+                vec3<f32>(0.58, 0.53, 0.48),
+                clamp(smoke_d, 0.0, 1.0)
+            );
             scatter += transmittance * light_in * smoke_albedo * (1.0 - step_ext);
             transmittance *= step_ext;
             if (transmittance < 0.02) {

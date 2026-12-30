@@ -315,6 +315,10 @@ struct GameApp {
     /// Esc pause overlay (quality preset can be changed live).
     pause_open: bool,
     pause_menu: PauseMenu,
+    /// Starting after returning from a live session rebuilds that mode world.
+    fresh_start_after_menu: bool,
+    /// Consumed at the redraw boundary so the event loop shuts down normally.
+    exit_requested: bool,
     /// Initial quality preset (default Standard; `--quality` overrides).
     quality_preset: QualityPreset,
     raid: Option<RaidState>,
@@ -1312,6 +1316,8 @@ impl GameApp {
             },
             pause_open: false,
             pause_menu: PauseMenu::new(),
+            fresh_start_after_menu: false,
+            exit_requested: false,
             quality_preset,
             raid: None,
             raid_seed: 0x9E37_79B9_7F4A_7C15,
@@ -1567,10 +1573,11 @@ impl GameApp {
         self.lobby_open = false;
         self.match_state.buy_menu_open = false;
         self.raid = None;
-        if self.mode() != mode {
+        if self.fresh_start_after_menu || self.mode() != mode {
             self.mode_state = ModeState::new(mode, &[0]);
             self.setup_mode_world();
         }
+        self.fresh_start_after_menu = false;
         self.toggle_cursor_lock(true);
     }
 
@@ -1612,6 +1619,8 @@ impl GameApp {
             KeyCode::Digit2 => MenuNav::Digit(2),
             KeyCode::Digit3 => MenuNav::Digit(3),
             KeyCode::Digit4 => MenuNav::Digit(4),
+            KeyCode::Digit5 => MenuNav::Digit(5),
+            KeyCode::Digit6 => MenuNav::Digit(6),
             _ => return,
         };
         let previous_character = self.menu.selected_character();
@@ -1624,7 +1633,10 @@ impl GameApp {
             MenuAction::StartSinglePlayer(mode) => self.start_single_player(mode),
             MenuAction::OpenMultiplayer => self.open_multiplayer_lobby(),
             MenuAction::OpenSettings => self.sync_settings_from_scene(),
-            MenuAction::Quit => event_loop.exit(),
+            MenuAction::Quit => {
+                self.flush_gta_profile();
+                event_loop.exit();
+            }
             MenuAction::None | MenuAction::CloseSettings => {}
         }
         if self.menu.is_open() && self.menu.screen() == SplashScreen::Settings {
@@ -3617,16 +3629,37 @@ impl GameApp {
                     self.player.controller.pos = placement.position;
                 }
                 VehicleEvent::Exploded {
+                    id,
                     kind,
                     position,
                     radius,
                     damage,
-                    ..
                 } => {
                     self.audio.play_3d(SoundId::Explosion, position, 2.0);
                     self.ballistics
-                        .spawn_sparks(position, Vec3::new(1.6, 0.8, 0.2), 26);
-                    self.perf.add(Counter::ParticlesCreated, 26);
+                        .spawn_sparks(position + Vec3::Y * 0.4, Vec3::new(3.0, 1.45, 0.42), 36);
+                    self.perf.add(Counter::ParticlesCreated, 36);
+                    if self.ballistics.blast_lights.len() < 8 {
+                        self.ballistics
+                            .blast_lights
+                            .push((position + Vec3::Y * 0.9, 0.45, radius.max(8.0)));
+                    }
+                    // Physical destruction: jolt the vehicle hull, scatter rigid-body
+                    // wreckage debris, and seed a rising volumetric blast cloud.
+                    if let Some(actor) = self.vehicles.actor(id) {
+                        self.physics
+                            .apply_body_impulse(actor.body, Vec3::new(1800.0, 9200.0, -1400.0));
+                    }
+                    self.destruction
+                        .spawn_vehicle_debris(&mut self.physics, position, radius);
+                    if let Some(renderer) = self.renderer.as_mut() {
+                        renderer.volumetrics.deploy_blast_cloud(
+                            position + Vec3::Y * 0.6,
+                            radius.max(5.5),
+                            8.0,
+                            &[],
+                        );
+                    }
                     if let Some(cam) = self.chase_camera.as_mut() {
                         cam.add_shake(0.85);
                     }
@@ -6054,9 +6087,38 @@ impl GameApp {
                 if self.settings.quality != before {
                     self.apply_quality_from_settings();
                 }
-                if action == PauseAction::Resume {
-                    self.pause_open = false;
-                    self.toggle_cursor_lock(true);
+                match action {
+                    PauseAction::Resume => {
+                        self.pause_open = false;
+                        self.toggle_cursor_lock(true);
+                    }
+                    PauseAction::MainMenu => {
+                        self.flush_gta_profile();
+                        if let Some(mut net) = self.net.take() {
+                            net.disconnect();
+                        }
+                        self.net_mode = None;
+                        self.net_mode_state = None;
+                        let remote_ids: Vec<u32> = self.remotes.keys().copied().collect();
+                        for id in remote_ids {
+                            remove_remote_player(&mut self.physics, &mut self.remotes, id);
+                        }
+                        self.pause_open = false;
+                        self.minimap_full = false;
+                        self.lobby_open = false;
+                        self.inventory.close();
+                        self.gta_journal_open = false;
+                        self.match_state.buy_menu_open = false;
+                        self.gunship.disengage();
+                        self.fresh_start_after_menu = true;
+                        self.menu.open_at(SplashScreen::Main);
+                        self.toggle_cursor_lock(false);
+                    }
+                    PauseAction::Quit => {
+                        self.flush_gta_profile();
+                        self.exit_requested = true;
+                    }
+                    PauseAction::None => {}
                 }
             }
             return;
@@ -7858,22 +7920,26 @@ impl GameApp {
             if kin.pos.distance(cam_pos) > 180.0 {
                 continue;
             }
-            let yaw = kin.rot.to_euler(glam::EulerRot::YXZ).0;
             // `kin.pos` is the collider centre while the GLB origin is the tyre
             // contact patch, so drop the model by the collider's model-space
             // height instead of adding the ride height twice.
             let base = Mat4::from_translation(kin.pos - kin.up() * set.collision_center().y)
-                * Mat4::from_rotation_y(yaw);
+                * Mat4::from_quat(kin.rot);
             let pose = crate::vehicle_glb::VehiclePose {
                 steer: actor.wheels.steer,
                 spin: actor.wheels.spin_angle[crate::vehicle_glb::WheelCorner::FrontLeft.index()],
                 lod: u8::from(kin.pos.distance(cam_pos) > 80.0),
-                beacon: if actor.siren_on {
+                beacon: if actor.siren_on && !actor.exploded {
                     crate::vehicles::VehicleActor::siren_beacon(self.vehicles.siren_clock)
                 } else {
                     [0.0, 0.0]
                 },
-                lamps: if actor.lights_on { 1.0 } else { 0.0 },
+                lamps: if actor.lights_on && !actor.exploded {
+                    1.0
+                } else {
+                    0.0
+                },
+                exploded: actor.exploded,
             };
             set.append_draws_with_suspension(base, &pose, &actor.wheels.travel, &mut world_draws);
             if vehicle_lights.len() < vehicle_light_budget {
@@ -7909,6 +7975,7 @@ impl GameApp {
                     lod: u8::from(distance > 80.0),
                     beacon: [0.0, 0.0],
                     lamps: 1.0,
+                    exploded: false,
                 };
                 set.append_draws(base, &pose, &mut world_draws);
             }
@@ -7940,6 +8007,7 @@ impl GameApp {
                         lod: 1,
                         beacon: actor.rules.beacon(),
                         lamps: if actor.rules.headlights { 1.0 } else { 0.0 },
+                        exploded: false,
                     };
                     set.append_lights(base, &pose, &mut police_lights);
                 }
@@ -7959,6 +8027,7 @@ impl GameApp {
                 ),
                 beacon: actor.rules.beacon(),
                 lamps: if actor.rules.headlights { 1.0 } else { 0.0 },
+                exploded: false,
             };
             set.append_draws(base, &pose, &mut world_draws);
             set.append_lights(base, &pose, &mut police_lights);
@@ -9285,6 +9354,21 @@ impl ApplicationHandler for GameApp {
             &mut self.destruction,
             &mut self.match_state,
         );
+        if crate::city_chunks::geography_cq::active() {
+            renderer.set_atmosphere(engine_render::AtmosphereSettings {
+                band_edges_m: [24.0, 95.0, 215.0],
+                max_mix: 0.78,
+            });
+            let cq_faces = [
+                Vec3::new(0.46, 0.49, 0.54),
+                Vec3::new(0.44, 0.47, 0.52),
+                Vec3::new(0.68, 0.72, 0.77),
+                Vec3::new(0.24, 0.25, 0.26),
+                Vec3::new(0.48, 0.51, 0.55),
+                Vec3::new(0.45, 0.48, 0.53),
+            ];
+            renderer.set_street_env_card(Some(StreetEnvCard::new(cq_faces, 0.90)));
+        }
         // Map load picks its own hour (pre-sunset 17:48); the debug override wins after it.
         if let Some(tod) = self.tod_override {
             renderer.weather.time_of_day = tod;
@@ -9827,6 +9911,10 @@ impl ApplicationHandler for GameApp {
                 let editor_active = self.editor_is_active();
                 if !editor_active {
                     self.handle_hotkeys();
+                }
+                if self.exit_requested {
+                    event_loop.exit();
+                    return;
                 }
                 let (steps, _) = self.timestep.begin_frame();
                 let dt = self.timestep.fixed_dt;

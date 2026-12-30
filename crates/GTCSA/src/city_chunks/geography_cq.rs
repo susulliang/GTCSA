@@ -4334,9 +4334,9 @@ pub fn paving_parts(ground: f32) -> Vec<PropMesh> {
     }
     let mut out = Vec::new();
     for (mut mesh, tint) in [
-        (light, Vec3::new(0.76, 0.76, 0.74)),
-        (course, Vec3::new(0.58, 0.58, 0.56)),
-        (border, Vec3::new(0.44, 0.44, 0.43)),
+        (light, Vec3::new(0.60, 0.61, 0.60)),
+        (course, Vec3::new(0.45, 0.46, 0.46)),
+        (border, Vec3::new(0.34, 0.35, 0.35)),
     ] {
         repair_winding(&mut mesh);
         // The plain speckled granite, not the paving family: `cq_plaza_granite`
@@ -4344,7 +4344,7 @@ pub fn paving_parts(ground: f32) -> Vec<PropMesh> {
         // second, finer joint pattern across these slabs.
         reproject_uvs(&mut mesh, 1.6);
         out.push(
-            PropMesh::textured(mesh, "cq_monument_granite", 0.62, 0.0, tint, false).no_shadow(),
+            PropMesh::textured(mesh, "cq_monument_granite", 0.54, 0.0, tint, false).no_shadow(),
         );
     }
     out
@@ -4507,6 +4507,15 @@ pub fn street_parts(ground: f32) -> Vec<PropMesh> {
             ground,
         );
     }
+    // Granite plaza bollards & low stone-and-iron benches ringing the outer
+    // pedestrian promenade, grounding the square like the 解放碑 reference.
+    for k in 0..16 {
+        let a = TAU * k as f32 / 16.0 + TAU / 32.0;
+        let bx = MONUMENT_X + a.cos() * (LAMP_RING_R_M + 4.2);
+        let bz = MONUMENT_Z + a.sin() * (LAMP_RING_R_M + 4.2);
+        oct_frustum(&mut stone, bx, bz, 0.14, 0.13, ground, ground + 0.72);
+        oct_frustum(&mut iron, bx, bz, 0.145, 0.10, ground + 0.72, ground + 0.80);
+    }
     let mut out = Vec::new();
     for (mut mesh, tile, rough, metallic, tint, family) in [
         (
@@ -4514,23 +4523,23 @@ pub fn street_parts(ground: f32) -> Vec<PropMesh> {
             0.8f32,
             0.40f32,
             0.82f32,
-            Vec3::new(0.30, 0.31, 0.32),
+            Vec3::new(0.24, 0.25, 0.27),
             "cq_painted_metal",
         ),
         (
             bells,
             0.5,
-            0.26,
-            0.0,
-            Vec3::new(1.95, 1.58, 1.10),
+            0.34,
+            0.15,
+            Vec3::new(0.16, 0.16, 0.18),
             "cq_lamp_enamel",
         ),
         (
             stone,
             1.2,
-            0.80,
+            0.72,
             0.0,
-            Vec3::new(0.52, 0.51, 0.49),
+            Vec3::new(0.46, 0.46, 0.45),
             "cq_plaza_granite",
         ),
     ] {
@@ -4586,15 +4595,15 @@ fn plaza_props(ground: f32) -> Vec<PropMesh> {
     let mut paving = paving_parts(deck);
 
     // Terracotta ring around the monument, outside the planted band. It sits
-    // 8 mm proud of the paving slabs so the inlay stays visible instead of
-    // disappearing under the new stone field.
+    // 36 mm proud of the paving slabs so there is zero depth-buffer Z-fighting
+    // from overview or aerial angles.
     prop_annulus(
         &mut ring,
         MONUMENT_X,
         MONUMENT_Z,
         17.2,
         23.6,
-        deck + PAVING_LIFT_M + 0.008,
+        deck + PAVING_LIFT_M + 0.036,
         72,
         true,
     );
@@ -4751,29 +4760,27 @@ fn plaza_props(ground: f32) -> Vec<PropMesh> {
         PropMesh::textured(
             perimeter,
             "cq_plaza_granite",
-            0.78,
+            0.66,
             0.0,
-            Vec3::new(0.58, 0.57, 0.54),
+            Vec3::new(0.46, 0.46, 0.45),
             false,
         )
         .no_shadow(),
-        // The ring and the planted band are uplit in the night reference, so
-        // both carry a light emissive tint (> 1.4) instead of pure albedo.
         PropMesh::textured(
             ring,
             "cq_plaza_terracotta",
-            0.82,
+            0.68,
             0.0,
-            Vec3::new(1.32, 0.94, 0.82),
+            Vec3::new(0.64, 0.54, 0.49),
             false,
         )
         .no_shadow(),
         PropMesh::textured(
             planter_stone,
             "cq_plaza_granite",
-            0.78,
+            0.72,
             0.0,
-            Vec3::new(0.56, 0.55, 0.53),
+            Vec3::new(0.48, 0.48, 0.47),
             false,
         ),
         PropMesh::textured(
@@ -4781,7 +4788,7 @@ fn plaza_props(ground: f32) -> Vec<PropMesh> {
             "cq_plaza_hedge",
             0.86,
             0.0,
-            Vec3::new(1.18, 1.38, 1.12),
+            Vec3::new(0.74, 0.92, 0.62),
             false,
         )
         .no_shadow(),

@@ -675,7 +675,7 @@ pub fn build_splash_menu(
         .push_rect(0.0, h - footer_h, w, footer_h, [0.03, 0.05, 0.08, 0.92]);
     let footer = match menu.screen() {
         SplashScreen::Main => {
-            "UP/DOWN SELECT   LEFT/RIGHT MAP / CHARACTER   ENTER CONFIRM   ESC QUIT"
+            "UP/DOWN SELECT   LEFT/RIGHT MAP / CHARACTER   ENTER CONFIRM   [6] EXIT GAME"
         }
         SplashScreen::ModeSelect => "UP/DOWN SELECT MODE   ENTER START   ESC BACK",
         SplashScreen::Settings => "UP/DOWN SELECT   LEFT/RIGHT ADJUST   [R] RESET   ENTER/ESC BACK",
@@ -719,7 +719,7 @@ pub fn build_pause_menu(
         .push_rect(0.0, 0.0, ui.layout.px(6.0), h, [0.10, 0.90, 0.70, 0.90]);
 
     let panel_w = 620.0_f32.min(dw - 80.0).max(380.0);
-    let panel_h = 360.0_f32.min(dh - 60.0);
+    let panel_h = 450.0_f32.min(dh - 40.0);
     let panel = ui.layout.rect(
         UiAnchor::Center,
         -panel_w * 0.5,
@@ -755,9 +755,9 @@ pub fn build_pause_menu(
     );
 
     let row_w = panel_w - 68.0;
-    let row_h = 56.0;
+    let row_h = 48.0;
     for (idx, item) in PauseItem::ALL.iter().enumerate() {
-        let y = 124.0 + idx as f32 * (row_h + 12.0);
+        let y = 116.0 + idx as f32 * (row_h + 8.0);
         let row = ui.layout.rect(
             UiAnchor::TopLeft,
             panel.x / ui.layout.unit + 34.0,
@@ -815,7 +815,7 @@ pub fn build_pause_menu(
         34.0,
         panel_h - 36.0,
         1.6,
-        "UP/DOWN SELECT   LEFT/RIGHT CHANGE QUALITY   ENTER/ESC RESUME",
+        "UP/DOWN SELECT   LEFT/RIGHT QUALITY   ENTER CONFIRM   ESC RESUME",
         [0.55, 0.66, 0.78, 1.0],
     );
 }
@@ -999,9 +999,9 @@ pub fn build_inventory(hud: &mut Hud2d, layout: &UiLayout, inventory: &Inventory
 fn draw_splash_main(ui: &mut Ui<'_>, menu: &SplashMenu, x: f32) {
     let (dw, dh) = ui.design();
     let row_w = 560.0_f32.min(dw - 32.0 - x * 2.0).max(340.0);
-    let row_h = 58.0;
-    let gap = 16.0;
-    let list_y = (dh * 0.34).max(196.0);
+    let row_h = 50.0;
+    let gap = 10.0;
+    let list_y = (dh * 0.30).max(160.0);
 
     for (idx, item) in SplashItem::ALL.iter().enumerate() {
         let y = list_y + idx as f32 * (row_h + gap);
@@ -1104,7 +1104,7 @@ fn draw_splash_main(ui: &mut Ui<'_>, menu: &SplashMenu, x: f32) {
             panel_x,
             list_y,
             300.0,
-            3.0 * (row_h + gap) - gap,
+            SplashItem::ALL.len() as f32 * (row_h + gap) - gap,
         );
         ui.fill(panel, [0.03, 0.05, 0.08, 0.80]);
         ui.text_in(panel, 20.0, 18.0, 2.0, "SESSION", NEON_MAGENTA);

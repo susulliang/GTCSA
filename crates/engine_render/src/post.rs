@@ -36,13 +36,13 @@ pub struct GradeLook {
 impl GradeLook {
     pub const DAY: Self = Self {
         saturation: GRADE_SATURATION,
-        contrast: 1.05,
-        split: 0.25,
-        toe: 0.006,
-        shadow_tint: Vec3::new(0.97, 0.99, 1.03),
-        highlight_tint: Vec3::new(1.03, 1.01, 0.98),
-        bloom_gain: 1.0,
-        sun_gain: 1.0,
+        contrast: 1.04,
+        split: 0.28,
+        toe: 0.008,
+        shadow_tint: Vec3::new(0.95, 0.98, 1.03),
+        highlight_tint: Vec3::new(1.02, 1.00, 0.96),
+        bloom_gain: 1.05,
+        sun_gain: 0.85,
     };
 
     pub const SUNSET: Self = Self {

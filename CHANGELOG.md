@@ -2,6 +2,61 @@
 
 All notable changes to GTCSA. Dates are the integration dates recorded in the repository.
 
+## v0.2.15 — heavier gunship strikes and cleaner exits
+
+The workspace crate versions are **0.2.15**. This is an unreleased working
+entry; no tag is created by this change.
+
+### Gunship handling and firepower
+
+- Drone altitude is reduced from 72 m to 32 m, bringing facade and street
+  details into clearer view. Mouse yaw response is halved for a slower sweep.
+- 20 mm, 40 mm and 105 mm rounds have larger carve radii, structural damage
+  and blast radii. The 40 mm remains below the hardened old-city wall threshold;
+  the 105 mm remains the calibre that breaches it.
+
+### Volumetric blast clouds
+
+- Removed the expanding additive billboard fireballs. Impacts now seed a
+  turbulent, rising cloud shape in the existing 3D smoke field, with wider
+  bounds for heavy rounds, warm impact lighting and sparks.
+- Smoke scattering shifts toward warm neutral charcoal only where volumetric
+  smoke is present; ordinary atmospheric fog keeps its existing color.
+
+### Menus and shutdown
+
+- The Esc pause menu now offers Resume, Return to Main Menu and Exit Game in
+  addition to the live quality control. Returning saves GTA state, disconnects
+  multiplayer and opens the main menu; choosing a mode starts a fresh session.
+- The splash menu adds an explicit Exit Game row and `[6]` shortcut. Both exit
+  paths use the window event loop and flush the GTA profile first.
+
+### Chongqing rendering, lighting, POM, and vehicle destruction
+
+- Upgraded Chongqing daylight, hemisphere sky/ground ambient fill, silver-grey
+  misty atmospheric perspective (`AtmosphereSettings` + `StreetEnvCard`), and
+  cinematic tone-grade palette to match the hazy 解放碑 reference look.
+- Added 6-step Parallax Occlusion Mapping (POM) with tangent-space
+  self-shadowing to opaque stone, brick, paver, and facade surfaces in
+  `pbr.wgsl`.
+- Upgraded post-process anti-aliasing in `post_grade.wgsl` from 5-tap FXAA to
+  FXAA 3.11 Quality (9-tap neighborhood, subpixel AA, 4-step edge search).
+- Fixed alpha-cutout mipmap color bleed in `material.rs`, grazing Fresnel
+  washout on matte foliage, terracotta ring z-fighting, daytime lamp-shade
+  emissive glow, tree LOD culling distance, and added granite/iron plaza
+  bollards around 解放碑.
+- Wired parked and active vehicles (`VehicleEvent::Exploded`) to physical
+  destruction: blast impulse on the rigid-body hull, 3D quaternion rendering,
+  charred/sagged wreckage pose, 14 rigid-body debris chunks, volumetric blast
+  cloud, and warm impact lighting.
+
+### Verification
+
+- Focused gunship, menu and volumetric plume tests pass.
+- Release build and Metal screenshot smoke tests pass on Apple M1 Pro.
+- `cargo fmt --all -- --check` was unavailable because `rustfmt` is not installed
+  for the active toolchain.
+
 ## v0.2.14 — GTA mode gets a gunship drone over 解放碑
 
 The crate versions are **0.2.14**; the release tag is `v0.2.14`. One workstream:

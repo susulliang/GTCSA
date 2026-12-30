@@ -1580,26 +1580,49 @@ pub(crate) fn downsample_wrapped(
                 idx(sx + 1, sy + 1),
             ];
             let out = ((y * dw + x) * 4) as usize;
+            let a_sum: u32 = p.iter().map(|&pi| src[pi + 3] as u32).sum();
+            let has_alpha_cutout = a_sum > 0 && a_sum < 1020;
             match gamma {
                 Some(g) => {
-                    for c in 0..3 {
-                        let mut acc = 0.0f32;
-                        for &pi in &p {
-                            acc += g.to_linear[src[pi + c] as usize];
+                    if has_alpha_cutout {
+                        let w_sum = a_sum as f32;
+                        for c in 0..3 {
+                            let mut acc = 0.0f32;
+                            for &pi in &p {
+                                let w = src[pi + 3] as f32;
+                                acc += g.to_linear[src[pi + c] as usize] * w;
+                            }
+                            dst[out + c] = g.encode(acc / w_sum);
                         }
-                        dst[out + c] = g.encode(acc * 0.25);
+                    } else {
+                        for c in 0..3 {
+                            let mut acc = 0.0f32;
+                            for &pi in &p {
+                                acc += g.to_linear[src[pi + c] as usize];
+                            }
+                            dst[out + c] = g.encode(acc * 0.25);
+                        }
                     }
                 }
                 None => {
-                    for c in 0..3 {
-                        let acc: u32 = p.iter().map(|&pi| src[pi + c] as u32).sum();
-                        dst[out + c] = (acc / 4) as u8;
+                    if has_alpha_cutout {
+                        for c in 0..3 {
+                            let acc: u32 = p
+                                .iter()
+                                .map(|&pi| src[pi + c] as u32 * src[pi + 3] as u32)
+                                .sum();
+                            dst[out + c] = (acc / a_sum) as u8;
+                        }
+                    } else {
+                        for c in 0..3 {
+                            let acc: u32 = p.iter().map(|&pi| src[pi + c] as u32).sum();
+                            dst[out + c] = (acc / 4) as u8;
+                        }
                     }
                 }
             }
             // Alpha stays linear (cutout masks / heights).
-            let acc: u32 = p.iter().map(|&pi| src[pi + 3] as u32).sum();
-            dst[out + 3] = (acc / 4) as u8;
+            dst[out + 3] = (a_sum / 4) as u8;
         }
     }
 }

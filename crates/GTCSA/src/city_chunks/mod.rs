@@ -1677,10 +1677,9 @@ impl HkCityMap {
             material_id: self.ground_material,
             model: Mat4::IDENTITY,
             tint: if geography_cq::active() {
-                // The real granite albedo is darker than the old solid fallback,
-                // so the paving needs a brighter tint to land at the HK exposure
-                // (mean luminance ~0.22) instead of a charcoal plaza.
-                Vec3::new(1.32, 1.29, 1.24)
+                // Weathered slate-grey urban ground outside the plaza instead
+                // of bright pale sand.
+                Vec3::new(0.42, 0.43, 0.44)
             } else {
                 Vec3::ONE
             },
@@ -1696,7 +1695,7 @@ impl HkCityMap {
                 // The slice's reused tile family reads darker than asphalt at
                 // the dusk exposure; a mild lift keeps the carriageway legible.
                 tint: if geography_cq::active() {
-                    Vec3::new(1.22, 1.22, 1.25)
+                    Vec3::new(0.68, 0.69, 0.70)
                 } else {
                     Vec3::ONE
                 },

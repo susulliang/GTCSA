@@ -99,15 +99,15 @@ pub struct FogLook {
 }
 
 impl FogLook {
-    /// Daytime: thin, almost neutral air with a weak forward lobe.
+    /// Daytime: Chongqing hazy silver-grey air with a soft forward lobe.
     pub const DAY: Self = Self {
-        density: 0.0014,
+        density: 0.0019,
         height_falloff: 0.055,
         phase_g: 0.55,
-        sun_gain: 0.6,
-        haze: Vec3::new(0.66, 0.72, 0.82),
-        shadow_haze: Vec3::new(0.44, 0.51, 0.64),
-        depth_bias: 0.35,
+        sun_gain: 0.65,
+        haze: Vec3::new(0.72, 0.75, 0.79),
+        shadow_haze: Vec3::new(0.52, 0.56, 0.63),
+        depth_bias: 0.32,
     };
 
     /// Sunset: thicker medium, a strong forward lobe and warm in-scatter so the
@@ -510,15 +510,15 @@ impl WeatherSystem {
         let day_t = elev.clamp(0.0, 1.0);
         let sunset_t = (1.0 - (elev - 0.15).abs() * 3.5).clamp(0.0, 1.0);
 
-        let sun_color = Vec3::new(1.0, 0.94, 0.88).lerp(Vec3::new(1.0, 0.48, 0.22), sunset_t);
+        let sun_color = Vec3::new(1.0, 0.95, 0.89).lerp(Vec3::new(1.0, 0.48, 0.22), sunset_t);
         let sun_int = if elev > -0.05 {
-            1.0 + day_t * 3.5
+            1.0 + day_t * 2.15
         } else {
             0.35
         };
-        let zenith = Vec3::new(0.04, 0.07, 0.16).lerp(Vec3::new(0.18, 0.38, 0.72), day_t);
+        let zenith = Vec3::new(0.04, 0.07, 0.16).lerp(Vec3::new(0.32, 0.42, 0.56), day_t);
         let horizon = Vec3::new(0.10, 0.14, 0.24)
-            .lerp(Vec3::new(0.64, 0.74, 0.86), day_t)
+            .lerp(Vec3::new(0.68, 0.72, 0.76), day_t)
             .lerp(Vec3::new(0.85, 0.45, 0.28), sunset_t * 0.65);
 
         (dir, sun_color, sun_int, zenith, horizon)

@@ -44,36 +44,106 @@ fn fs_grade(in: VsOut) -> @location(0) vec4<f32> {
     let texel = 1.0 / dims;
     var rgb = fetch(in.uv);
 
-    // --- FXAA (luma edge resolve, 5 taps) -----------------------------------
+    // --- FXAA 3.11 Quality (9-tap neighborhood + subpixel AA + 4-step edge search) ---
     if (u_frame.flash_params.w > 0.5) {
+        let rgb_n  = fetch(in.uv + vec2<f32>( 0.0, -1.0) * texel);
+        let rgb_s  = fetch(in.uv + vec2<f32>( 0.0,  1.0) * texel);
+        let rgb_w  = fetch(in.uv + vec2<f32>(-1.0,  0.0) * texel);
+        let rgb_e  = fetch(in.uv + vec2<f32>( 1.0,  0.0) * texel);
         let rgb_nw = fetch(in.uv + vec2<f32>(-1.0, -1.0) * texel);
         let rgb_ne = fetch(in.uv + vec2<f32>( 1.0, -1.0) * texel);
         let rgb_sw = fetch(in.uv + vec2<f32>(-1.0,  1.0) * texel);
         let rgb_se = fetch(in.uv + vec2<f32>( 1.0,  1.0) * texel);
 
+        let l_m  = luma(rgb);
+        let l_n  = luma(rgb_n);
+        let l_s  = luma(rgb_s);
+        let l_w  = luma(rgb_w);
+        let l_e  = luma(rgb_e);
         let l_nw = luma(rgb_nw);
         let l_ne = luma(rgb_ne);
         let l_sw = luma(rgb_sw);
         let l_se = luma(rgb_se);
-        let l_m = luma(rgb);
 
-        let l_min = min(l_m, min(min(l_nw, l_ne), min(l_sw, l_se)));
-        let l_max = max(l_m, max(max(l_nw, l_ne), max(l_sw, l_se)));
+        let l_min = min(l_m, min(min(l_n, l_s), min(l_w, l_e)));
+        let l_max = max(l_m, max(max(l_n, l_s), max(l_w, l_e)));
         let contrast = l_max - l_min;
 
-        if (contrast > max(0.04, l_max * 0.125)) {
-            var dir = vec2<f32>(
-                -((l_nw + l_ne) - (l_sw + l_se)),
-                ((l_nw + l_sw) - (l_ne + l_se))
-            );
-            let dir_reduce = max((l_nw + l_ne + l_sw + l_se) * 0.03125, 0.0078125);
-            let rcp_min = 1.0 / (min(abs(dir.x), abs(dir.y)) + dir_reduce);
-            dir = clamp(dir * rcp_min, vec2<f32>(-8.0), vec2<f32>(8.0)) * texel;
+        if (contrast >= max(0.0312, l_max * 0.125)) {
+            let l_ns = l_n + l_s;
+            let l_we = l_w + l_e;
+            let subpix_l = (2.0 * (l_ns + l_we) + (l_nw + l_ne + l_sw + l_se)) * (1.0 / 12.0);
+            let subpix_r = clamp(abs(subpix_l - l_m) / max(contrast, 1e-4), 0.0, 1.0);
+            let subpix_f = (-2.0 * subpix_r + 3.0) * subpix_r * subpix_r;
+            let subpix_blend = subpix_f * subpix_f * 0.75;
 
-            let a = 0.5 * (fetch(in.uv + dir * (1.0 / 3.0 - 0.5)) + fetch(in.uv + dir * (2.0 / 3.0 - 0.5)));
-            let b = a * 0.5 + 0.25 * (fetch(in.uv + dir * -0.5) + fetch(in.uv + dir * 0.5));
-            let lb = luma(b);
-            rgb = select(b, a, lb < l_min || lb > l_max);
+            let edge_h = abs(-2.0 * l_w + l_nw + l_sw)
+                       + abs(-2.0 * l_m + l_n + l_s) * 2.0
+                       + abs(-2.0 * l_e + l_ne + l_se);
+            let edge_v = abs(-2.0 * l_n + l_nw + l_ne)
+                       + abs(-2.0 * l_m + l_w + l_e) * 2.0
+                       + abs(-2.0 * l_s + l_sw + l_se);
+            let is_horz = edge_h >= edge_v;
+
+            let step_len = select(texel.x, texel.y, is_horz);
+            let l_1 = select(l_w, l_n, is_horz);
+            let l_2 = select(l_e, l_s, is_horz);
+            let g_1 = abs(l_1 - l_m);
+            let g_2 = abs(l_2 - l_m);
+            let is_1 = g_1 >= g_2;
+            let grad_scaled = 0.25 * max(g_1, g_2);
+
+            let dir_sign = select(1.0, -1.0, is_1);
+            let l_local_avg = 0.5 * (select(l_2, l_1, is_1) + l_m);
+
+            var uv_b = in.uv;
+            if (is_horz) {
+                uv_b.y += dir_sign * step_len * 0.5;
+            } else {
+                uv_b.x += dir_sign * step_len * 0.5;
+            }
+
+            let off = select(vec2<f32>(0.0, texel.y), vec2<f32>(texel.x, 0.0), is_horz);
+            var uv1 = uv_b - off;
+            var uv2 = uv_b + off;
+            var l_end1 = luma(fetch(uv1)) - l_local_avg;
+            var l_end2 = luma(fetch(uv2)) - l_local_avg;
+            var done1 = abs(l_end1) >= grad_scaled;
+            var done2 = abs(l_end2) >= grad_scaled;
+
+            let steps = array<f32, 4>(1.5, 2.0, 2.5, 4.0);
+            for (var i = 0; i < 4; i++) {
+                if (done1 && done2) { break; }
+                if (!done1) {
+                    uv1 -= off * steps[i];
+                    l_end1 = luma(fetch(uv1)) - l_local_avg;
+                    done1 = abs(l_end1) >= grad_scaled;
+                }
+                if (!done2) {
+                    uv2 += off * steps[i];
+                    l_end2 = luma(fetch(uv2)) - l_local_avg;
+                    done2 = abs(l_end2) >= grad_scaled;
+                }
+            }
+
+            let dist1 = select(uv_b.y - uv1.y, uv_b.x - uv1.x, is_horz);
+            let dist2 = select(uv2.y - uv_b.y, uv2.x - uv_b.x, is_horz);
+            let is_d1 = dist1 < dist2;
+            let dist_min = min(dist1, dist2);
+            let span = max(dist1 + dist2, 1e-4);
+            let pixel_off = -dist_min / span + 0.5;
+            let l_m_lt_avg = (l_m - l_local_avg) < 0.0;
+            let correct_var = ((select(l_end2, l_end1, is_d1) < 0.0) != l_m_lt_avg);
+            let edge_blend = select(0.0, pixel_off, correct_var);
+            let final_blend = max(edge_blend, subpix_blend);
+
+            var final_uv = in.uv;
+            if (is_horz) {
+                final_uv.y += dir_sign * final_blend * step_len;
+            } else {
+                final_uv.x += dir_sign * final_blend * step_len;
+            }
+            rgb = fetch(final_uv);
         }
     }
 
