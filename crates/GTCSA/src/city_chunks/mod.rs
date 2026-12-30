@@ -2438,11 +2438,41 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
                                 cq_roads::RoadMaterial::Curb => materials.curb,
                                 cq_roads::RoadMaterial::Structure => materials.curb,
                             };
-                            tris += draw.mesh.indices.len() / 3;
+                            let blocks_store_opening = |a: Vec3, b: Vec3, c: Vec3| -> bool {
+                                let my = (a.y + b.y + c.y) / 3.0;
+                                if !(74.0..=82.5).contains(&my) {
+                                    return false;
+                                }
+                                let r_cut = geography_cq::APPLE_WELL_R_M + 0.6;
+                                let r2 = r_cut * r_cut;
+                                let tri_pts = [a, b, c, (a + b + c) / 3.0];
+                                tri_pts.iter().any(|p| {
+                                    let dx = p.x - geography_cq::APPLE_X;
+                                    let dz = p.z - geography_cq::APPLE_Z;
+                                    let in_apple = dx * dx + dz * dz < r2;
+                                    let in_mall = p.x >= geography_cq::PIT_X0 - 0.5
+                                        && p.x <= geography_cq::PIT_X1 + 0.5
+                                        && p.z >= geography_cq::PIT_Z0 - 0.5
+                                        && p.z <= geography_cq::PIT_Z1 + 0.5;
+                                    in_apple || in_mall
+                                })
+                            };
+                            let mut carved_mesh = draw.mesh.clone();
+                            let mut kept = Vec::with_capacity(carved_mesh.indices.len());
+                            for t in carved_mesh.indices.chunks_exact(3) {
+                                let a = Vec3::from(carved_mesh.verts[t[0] as usize].pos);
+                                let b = Vec3::from(carved_mesh.verts[t[1] as usize].pos);
+                                let c = Vec3::from(carved_mesh.verts[t[2] as usize].pos);
+                                if !blocks_store_opening(a, b, c) {
+                                    kept.extend_from_slice(t);
+                                }
+                            }
+                            carved_mesh.indices = kept;
+                            tris += carved_mesh.indices.len() / 3;
                             let mesh_id = renderer.add_mesh(GpuMesh::from_cpu(
                                 &renderer.ctx.device,
                                 draw.label,
-                                draw.mesh,
+                                &carved_mesh,
                             ));
                             draws.push((mesh_id, material_id));
                         }
@@ -2482,7 +2512,33 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
                                 network.exclusions.len()
                             );
                         }
-                        road_support = Some(network.support.clone());
+                        // Carve the same openings out of `road_support` so the
+                        // player can walk straight down both the Apple Store
+                        // spiral staircase and the GuoTai Mall entrance stairs.
+                        let mut support = network.support.clone();
+                        let r_cut = geography_cq::APPLE_WELL_R_M + 0.6;
+                        let r2 = r_cut * r_cut;
+                        support.triangles.retain(|t| {
+                            let a = Vec3::from(support.vertices[t[0] as usize]);
+                            let b = Vec3::from(support.vertices[t[1] as usize]);
+                            let c = Vec3::from(support.vertices[t[2] as usize]);
+                            let my = (a.y + b.y + c.y) / 3.0;
+                            if !(74.0..=82.5).contains(&my) {
+                                return true;
+                            }
+                            let pts = [a, b, c, (a + b + c) / 3.0];
+                            !pts.iter().any(|p| {
+                                let dx = p.x - geography_cq::APPLE_X;
+                                let dz = p.z - geography_cq::APPLE_Z;
+                                let in_apple = dx * dx + dz * dz < r2;
+                                let in_mall = p.x >= geography_cq::PIT_X0 - 0.5
+                                    && p.x <= geography_cq::PIT_X1 + 0.5
+                                    && p.z >= geography_cq::PIT_Z0 - 0.5
+                                    && p.z <= geography_cq::PIT_Z1 + 0.5;
+                                in_apple || in_mall
+                            })
+                        });
+                        road_support = Some(support);
 
                         // Lane paint and signal plans from the same stations.
                         let details = cq_road_details::compile_cq_road_details(

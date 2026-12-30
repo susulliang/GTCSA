@@ -2198,10 +2198,10 @@ pub fn terrain_mesh() -> CpuMesh {
             let x1 = x0 + TERRAIN_GRID_M;
             let z0 = iz as f32 * TERRAIN_GRID_M;
             let z1 = z0 + TERRAIN_GRID_M;
-            let in_pit = x0 >= PIT_X0 - 0.5
-                && x1 <= PIT_X1 + 0.5
-                && z0 >= PIT_Z0 - 0.5
-                && z1 <= PIT_Z1 + 0.5;
+            let in_pit = x1 > PIT_X0 + 0.25
+                && x0 < PIT_X1 - 0.25
+                && z1 > PIT_Z0 + 0.25
+                && z0 < PIT_Z1 - 0.25;
             let near_apple_well = {
                 let cx = APPLE_X.clamp(x0, x1) - APPLE_X;
                 let cz = APPLE_Z.clamp(z0, z1) - APPLE_Z;
@@ -4791,13 +4791,14 @@ fn sunken_court(deck: f32) -> Vec<PropMesh> {
             );
         }
     }
-    // Dark-bronze vertical mullions framing the glowing mosaic glass.
+    // Dark-bronze vertical mullions framing the glowing mosaic glass back wall
+    // (kept off the open front stair threshold so walking down is unobstructed).
     for k in 0..=4 {
         let mx = PIT_X0 + 0.45 + k as f32 * ((PIT_X1 - PIT_X0 - 0.90) / 4.0);
         axis_box(
             &mut bronze,
-            Vec3::new(mx - 0.08, pit_floor, PIT_Z1 - 0.28),
-            Vec3::new(mx + 0.08, roof_y, PIT_Z1 - 0.02),
+            Vec3::new(mx - 0.08, pit_floor, PIT_Z0 + 0.42),
+            Vec3::new(mx + 0.08, roof_y, PIT_Z0 + 0.68),
         );
     }
 
@@ -5118,6 +5119,12 @@ pub fn paving_parts(ground: f32) -> Vec<PropMesh> {
             if (PIT_X0 - pit_clear..=PIT_X1 + pit_clear).contains(&c.x)
                 && (PIT_Z0 - pit_clear..=PIT_Z1 + pit_clear).contains(&c.y)
             {
+                continue;
+            }
+            // Skip granite paver slabs over the open circular Apple Store
+            // stairwell well so the spiral glass staircase opens straight down
+            // to the underground flagship store.
+            if c.distance(Vec2::new(APPLE_X, APPLE_Z)) < APPLE_WELL_R_M + 1.4 {
                 continue;
             }
             // The monument's granite base covers its own footprint; no point
