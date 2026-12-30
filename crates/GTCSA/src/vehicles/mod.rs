@@ -2254,6 +2254,35 @@ mod tests {
     }
 
     #[test]
+    fn shooting_patrol_car_raycast_damages_hull_and_spawns_debris() {
+        let (mut world, mut manager, id) = setup(VehicleKind::PatrolCar);
+        world.step();
+        let kin = world
+            .body_kinematics(manager.actor(id).expect("actor").body)
+            .expect("kinematics");
+        let hit = engine_physics::cast_ray(
+            &world,
+            kin.pos + Vec3::new(0.0, 0.0, -8.0),
+            Vec3::Z,
+            16.0,
+            true,
+        )
+        .expect("bullet ray hits patrol car collider");
+        assert_eq!(hit.tag.kind, ColliderKind::Vehicle);
+        assert_eq!(hit.tag.id, id);
+
+        let mut destruction = engine_physics::DestructionSystem::new();
+        let actor = manager.actor_mut(hit.tag.id).expect("actor by tag");
+        let max_hp = actor.max_hp();
+        actor.apply_damage(34.0);
+        assert!(actor.hp < max_hp);
+        let body = actor.body;
+        world.apply_body_impulse(body, Vec3::new(0.0, 180.0, 476.0));
+        destruction.spawn_vehicle_hit_debris(&mut world, hit.pos, hit.normal, 34.0);
+        assert!(!destruction.debris.is_empty());
+    }
+
+    #[test]
     fn solid_impacts_add_dents_and_strip_hp() {
         let (world, mut manager, id) = setup(VehicleKind::PatrolCar);
         let actor = manager.actor_mut(id).expect("actor");

@@ -148,7 +148,7 @@ impl Default for PaintDesignValues {
             arrow_length_m: 3.0,
             arrow_width_m: 1.0,
             arrow_setback_m: 6.0,
-            deck_lift_m: 0.032,
+            deck_lift_m: 0.018,
             max_station_step_m: 2.0,
             roughness: 0.62,
             yellow_rgb: [0.72, 0.55, 0.10],
@@ -1420,6 +1420,18 @@ fn dash_intervals(s0: f32, s1: f32, design: &PaintDesignValues) -> Vec<(f32, f32
     out
 }
 
+fn paint_crown_rise(section: &Section, lateral: f32) -> f32 {
+    let width = match section.width_m {
+        Some(w) if w.is_finite() && w > 0.0 => w,
+        _ => 7.0,
+    };
+    let half = width * 0.5;
+    let gutter = (0.45f32).min((half * 0.35).max(0.1));
+    let lane_edge = (half - gutter).max(0.1);
+    let t = (lateral / lane_edge).abs().min(1.0);
+    0.05 * (1.0 - t * t)
+}
+
 #[allow(clippy::too_many_arguments)]
 fn make_stroke(
     section: &Section,
@@ -1434,12 +1446,13 @@ fn make_stroke(
 ) -> Option<PaintStroke> {
     let stations = station_path(section, s0, s1, design.max_station_step_m);
     let mut points = Vec::with_capacity(stations.len());
+    let crown = paint_crown_rise(section, lateral);
     for station in stations {
         let sample = section.sample(station).ok()?;
         let side = normalize_xz(sample.side);
         let pos = [
             sample.xyz[0] + sample.side[0] * lateral,
-            sample.xyz[1] + design.deck_lift_m,
+            sample.xyz[1] + crown + design.deck_lift_m,
             sample.xyz[2] + sample.side[2] * lateral,
         ];
         points.push(PaintPoint {
@@ -1494,10 +1507,11 @@ fn push_stop_bar(
     let mut points = Vec::with_capacity(steps + 1);
     for index in 0..=steps {
         let u = lateral.0 + (lateral.1 - lateral.0) * index as f32 / steps as f32;
+        let crown = paint_crown_rise(section, u);
         points.push(PaintPoint {
             pos: [
                 sample.xyz[0] + sample.side[0] * u,
-                sample.xyz[1] + design.deck_lift_m,
+                sample.xyz[1] + crown + design.deck_lift_m,
                 sample.xyz[2] + sample.side[2] * u,
             ],
             across,
@@ -1653,10 +1667,11 @@ fn push_zebra(
                 match section.sample(station) {
                     Ok(sample) => {
                         let side = normalize_xz(sample.side);
+                        let crown = paint_crown_rise(section, u);
                         points.push(PaintPoint {
                             pos: [
                                 sample.xyz[0] + sample.side[0] * u,
-                                sample.xyz[1] + design.deck_lift_m + CROSSING_LIFT_M,
+                                sample.xyz[1] + crown + design.deck_lift_m + CROSSING_LIFT_M,
                                 sample.xyz[2] + sample.side[2] * u,
                             ],
                             across: side,
@@ -1841,9 +1856,10 @@ fn push_arrow(
             match section.sample(station) {
                 Ok(sample) => {
                     let u = lateral + across;
+                    let crown = paint_crown_rise(section, u);
                     out[index] = [
                         sample.xyz[0] + sample.side[0] * u,
-                        sample.xyz[1] + design.deck_lift_m,
+                        sample.xyz[1] + crown + design.deck_lift_m,
                         sample.xyz[2] + sample.side[2] * u,
                     ];
                     centroid[0] += out[index][0];
@@ -3403,7 +3419,7 @@ mod tests {
                     stroke.section_id,
                     point.pos
                 );
-                let deck = sample.xyz[1];
+                let deck = sample.xyz[1] + paint_crown_rise(section, lateral);
                 assert!(
                     (point.pos[1] - (deck + design.deck_lift_m)).abs() < 0.03,
                     "{} {point:?} does not sit on its own deck ({deck})",

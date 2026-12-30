@@ -7939,6 +7939,7 @@ impl GameApp {
                 } else {
                     0.0
                 },
+                damage: (1.0 - actor.hp / actor.max_hp().max(1.0)).clamp(0.0, 1.0),
                 exploded: actor.exploded,
             };
             set.append_draws_with_suspension(base, &pose, &actor.wheels.travel, &mut world_draws);
@@ -7975,6 +7976,7 @@ impl GameApp {
                     lod: u8::from(distance > 80.0),
                     beacon: [0.0, 0.0],
                     lamps: 1.0,
+                    damage: 0.0,
                     exploded: false,
                 };
                 set.append_draws(base, &pose, &mut world_draws);
@@ -8007,6 +8009,7 @@ impl GameApp {
                         lod: 1,
                         beacon: actor.rules.beacon(),
                         lamps: if actor.rules.headlights { 1.0 } else { 0.0 },
+                        damage: 0.0,
                         exploded: false,
                     };
                     set.append_lights(base, &pose, &mut police_lights);
@@ -8027,6 +8030,7 @@ impl GameApp {
                 ),
                 beacon: actor.rules.beacon(),
                 lamps: if actor.rules.headlights { 1.0 } else { 0.0 },
+                damage: 0.0,
                 exploded: false,
             };
             set.append_draws(base, &pose, &mut world_draws);

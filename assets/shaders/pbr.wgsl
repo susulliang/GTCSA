@@ -415,9 +415,13 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     // low amplitude instead of a hard normal-mapped bevel.
     n = normalize(mix(n, n_n, cream * 0.35));
     var albedo = alb_s.rgb * in.tint_snow.rgb;
-    var ao = arm.r;
+    // Greyscale `rough.jpg` packs (R == G == B) are roughness-only, not ARM;
+    // treat their B channel as non-metallic so asphalt and stone never read as
+    // rusted metal.
+    let is_greyscale_rough = abs(arm.r - arm.b) < 0.04 && abs(arm.g - arm.b) < 0.04 && arm.b > 0.35;
+    var ao = select(arm.r, 1.0, is_greyscale_rough);
     var rough = clamp(arm.g, 0.06, 0.98);
-    var metallic = clamp(arm.b, 0.0, 1.0);
+    var metallic = select(clamp(arm.b, 0.0, 1.0), 0.0, is_greyscale_rough);
     albedo *= mix(1.0, 0.52, clamp(interior_depth, 0.0, 1.0));
 
     // Outdoor sky-visibility / roof occlusion for dynamic snow accumulation
@@ -468,7 +472,7 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
         ao *= 1.0 - 0.22 * grime;
     }
 
-    if (cream < 0.5 && metallic > 0.25) {
+    if (cream < 0.5 && metallic > 0.25 && vertical > 0.45) {
         let dn = vnoise2(vec2<f32>(wp.x * 2.1 + wp.z * 2.1, wp.y * 0.32) + vec2<f32>(0.0, wet * 0.4));
         let drip = smoothstep(0.58, 0.88, dn) * smoothstep(0.15, 0.55, metallic);
         albedo = mix(albedo, vec3<f32>(0.24, 0.10, 0.045), drip * 0.72);

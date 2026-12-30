@@ -566,6 +566,8 @@ pub struct VehiclePose {
     pub beacon: [f32; 2],
     /// Head/tail lamp intensity (1 when the lights are on).
     pub lamps: f32,
+    /// Normalized hull damage in `0.0..=1.0` (0 = pristine, 1 = destroyed).
+    pub damage: f32,
     /// True after the hull has detonated; chars the body and sags the wheels.
     pub exploded: bool,
 }
@@ -578,6 +580,7 @@ impl Default for VehiclePose {
             lod: 0,
             beacon: [0.0, 0.0],
             lamps: 1.0,
+            damage: 0.0,
             exploded: false,
         }
     }
@@ -728,6 +731,7 @@ impl VehicleRenderSet {
         out: &mut Vec<DrawCmd>,
     ) {
         let lod = pose.lod.min(1);
+        let dmg = pose.damage.clamp(0.0, 1.0);
         let base = base * Mat4::from_rotation_y(MODEL_FORWARD_FIX);
         for part in self.parts.iter().filter(|part| part.lod == lod) {
             let mut model = base * part.rest;
@@ -741,7 +745,13 @@ impl VehicleRenderSet {
             match part.phase {
                 PartPhase::Body => {
                     if pose.exploded {
-                        model = Mat4::from_translation(Vec3::new(0.0, -0.09, 0.0)) * model;
+                        model = Mat4::from_translation(Vec3::new(0.0, -0.09, 0.0))
+                            * model
+                            * Mat4::from_rotation_z(0.04);
+                    } else if dmg > 0.05 {
+                        model = Mat4::from_translation(Vec3::new(0.0, -0.045 * dmg, 0.0))
+                            * model
+                            * Mat4::from_rotation_z(0.025 * dmg);
                     }
                 }
                 PartPhase::Steer => model *= Mat4::from_rotation_y(pose.steer),
@@ -754,12 +764,16 @@ impl VehicleRenderSet {
                     model *= Mat4::from_rotation_x(-pose.spin);
                     if pose.exploded {
                         // Blown-out tyres sag and cant outward slightly.
-                        model *= Mat4::from_rotation_z(0.18);
+                        model *= Mat4::from_rotation_z(0.22);
+                    } else if dmg > 0.15 {
+                        model *= Mat4::from_rotation_z(0.14 * dmg);
                     }
                 }
             }
             let tint = if pose.exploded {
                 part.tint * Vec3::new(0.16, 0.14, 0.13)
+            } else if dmg > 0.02 {
+                part.tint * Vec3::ONE.lerp(Vec3::new(0.28, 0.25, 0.24), dmg * 0.85)
             } else {
                 part.tint
             };

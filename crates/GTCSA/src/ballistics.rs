@@ -685,14 +685,23 @@ impl BallisticsSystem {
                     }
                     ColliderKind::Vehicle => {
                         // v0.2.3 drivable fleet: small arms chew the hull, break
-                        // away glass/trim/metal fragments, and leave bullet holes.
+                        // away glass/trim/metal fragments, rock the body, and
+                        // leave bullet holes.
+                        let mut hit_body = None;
                         let started_fire = if let Some(vehicles) = vehicles.as_deref_mut()
                             && let Some(actor) = vehicles.actor_mut(hit.tag.id)
                         {
+                            hit_body = Some(actor.body);
                             actor.apply_damage(b.damage)
                         } else {
                             false
                         };
+                        if let Some(body) = hit_body {
+                            physics.apply_body_impulse(
+                                body,
+                                dir * (b.damage * 14.0) + Vec3::Y * 180.0,
+                            );
+                        }
                         destruction.spawn_vehicle_hit_debris(
                             physics,
                             hit.pos,
