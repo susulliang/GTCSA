@@ -2189,6 +2189,27 @@ pub fn terrain_mesh() -> CpuMesh {
     let mut indices: Vec<u32> = Vec::with_capacity((TERRAIN_NX - 1) * (TERRAIN_NZ - 1) * 6);
     for iz in 0..TERRAIN_NZ - 1 {
         for ix in 0..TERRAIN_NX - 1 {
+            // Skip terrain quads that lie inside the sunken court AND overlap
+            // the Apple Store open circular stairwell well (`APPLE_WELL_R_M`).
+            // `sunken_court` paves everything from `r = APPLE_WELL_R_M` out to
+            // `[PIT_X0..PIT_X1] x [PIT_Z0..PIT_Z1]`, so skipping these quads
+            // leaves zero gaps outside the well while opening the underground
+            // store and spiral staircase cleanly.
+            let x0 = ix as f32 * TERRAIN_GRID_M;
+            let x1 = x0 + TERRAIN_GRID_M;
+            let z0 = iz as f32 * TERRAIN_GRID_M;
+            let z1 = z0 + TERRAIN_GRID_M;
+            let in_pit = x0 >= PIT_X0 - 0.5
+                && x1 <= PIT_X1 + 0.5
+                && z0 >= PIT_Z0 - 0.5
+                && z1 <= PIT_Z1 + 0.5;
+            if in_pit {
+                let cx = APPLE_X.clamp(x0, x1) - APPLE_X;
+                let cz = APPLE_Z.clamp(z0, z1) - APPLE_Z;
+                if cx * cx + cz * cz < (APPLE_WELL_R_M + 1.5) * (APPLE_WELL_R_M + 1.5) {
+                    continue;
+                }
+            }
             let a = (iz * TERRAIN_NX + ix) as u32;
             let b = a + 1;
             let c = a + TERRAIN_NX as u32;
@@ -3874,8 +3895,10 @@ pub const APPLE_RADIUS_M: f32 = 7.4;
 pub const APPLE_GLASS_HEIGHT_M: f32 = 14.6;
 /// Raised circular platform radius (broad steps beyond it).
 pub const APPLE_PLATFORM_R_M: f32 = 10.8;
-/// Plinth above the sunken court floor.
-pub const APPLE_PLATFORM_RISE_M: f32 = 0.22;
+/// Open circular floor well radius leading down the glass spiral stairs.
+pub const APPLE_WELL_R_M: f32 = 4.65;
+/// Plinth above the sunken court floor (6 crisp concentric 0.15 m granite steps).
+pub const APPLE_PLATFORM_RISE_M: f32 = 0.90;
 
 /// Sunken 国泰 court: 30 x 30 m, 6 m below the plaza deck, with the store in it.
 pub const PIT_X0: f32 = 302.0;
@@ -3952,17 +3975,23 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
     let pit_floor = ground - PIT_DEPTH_M;
     let floor = pit_floor + APPLE_PLATFORM_RISE_M;
     let top = floor + APPLE_GLASS_HEIGHT_M;
-    let well_r: f32 = 4.65;
-    let under_y: f32 = floor - 5.40;
-    let ceil_y: f32 = floor - 0.55;
+    let well_r: f32 = APPLE_WELL_R_M;
+    let under_y: f32 = pit_floor - 5.20;
+    let ceil_y: f32 = pit_floor - 0.38;
+    let entrance_a: f32 = std::f32::consts::FRAC_PI_2;
+    let door_h: f32 = floor + 3.80;
 
-    for i in 0..8 {
-        let step_h = APPLE_PLATFORM_RISE_M / 4.0 + 0.04;
-        let outer = 13.2 - 0.30 * i as f32;
-        let inner = (outer - 0.34).max(APPLE_PLATFORM_R_M);
-        let st = pit_floor + step_h * (i + 1) as f32 * 0.45;
-        let st_top = st.min(floor);
-        prop_annulus(&mut stone, APPLE_X, APPLE_Z, inner, outer, st_top, 56, true);
+    // Six crisp concentric granite steps (0.15 m riser x 0.42 m tread) climbing
+    // from the sunken court floor up to the raised circular landing deck.
+    let step_count = 6usize;
+    let step_rise = APPLE_PLATFORM_RISE_M / step_count as f32;
+    let step_w = 0.42f32;
+    for i in 0..step_count {
+        let outer = APPLE_PLATFORM_R_M + step_w * (step_count - i) as f32;
+        let inner = (outer - step_w - 0.04).max(APPLE_PLATFORM_R_M - 0.04);
+        let st_top = pit_floor + step_rise * (i + 1) as f32;
+        let st_bot = pit_floor + step_rise * i as f32;
+        prop_annulus(&mut stone, APPLE_X, APPLE_Z, inner, outer, st_top, 64, true);
         prop_wall_arc(
             &mut stone,
             APPLE_X,
@@ -3970,9 +3999,9 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
             outer,
             0.0,
             TAU,
-            (st_top - 0.14).max(pit_floor),
+            st_bot,
             st_top,
-            56,
+            64,
             false,
         );
     }
@@ -4006,53 +4035,81 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
         let a = TAU * k as f32 / 24.0;
         let lx = APPLE_X + a.cos() * (well_r + 0.24);
         let lz = APPLE_Z + a.sin() * (well_r + 0.24);
-        prop_disc(&mut logo, lx, lz, 0.10, floor + 0.015, 8, true);
+        prop_disc(&mut logo, lx, lz, 0.11, floor + 0.02, 8, true);
     }
-    // Safety stainless-steel balustrade around the floor well (leaving entry gap).
+    // Safety stainless-steel balustrade around the floor well, with a wide
+    // open walk-in gap aligned straight with the +Z front entrance doorway.
     let rail_r = well_r + 0.14;
-    for k in 0..20 {
-        let a0 = TAU * k as f32 / 24.0 + 0.35;
-        let a1 = TAU * (k + 1) as f32 / 24.0 + 0.35;
-        let p0 = Vec3::new(APPLE_X + a0.cos() * rail_r, floor + 0.96, APPLE_Z + a0.sin() * rail_r);
-        let p1 = Vec3::new(APPLE_X + a1.cos() * rail_r, floor + 0.96, APPLE_Z + a1.sin() * rail_r);
-        prop_bar(&mut metal, p0, p1, 0.025, Vec3::Y);
-        if k % 3 == 0 {
-            prop_bar(&mut metal, p0 - Vec3::Y * 0.96, p0, 0.022, Vec3::Z);
+    let rail_gap = 0.44f32;
+    let mut prev_rail_post: Option<(f32, Vec3)> = None;
+    for k in 0..24 {
+        let a0 = TAU * k as f32 / 24.0;
+        let a1 = TAU * (k + 1) as f32 / 24.0;
+        let am = (a0 + a1) * 0.5;
+        let d = (am - entrance_a).sin().atan2((am - entrance_a).cos()).abs();
+        if d < rail_gap {
+            prev_rail_post = None;
+            continue;
         }
+        let p0 = Vec3::new(APPLE_X + a0.cos() * rail_r, floor + 0.98, APPLE_Z + a0.sin() * rail_r);
+        let p1 = Vec3::new(APPLE_X + a1.cos() * rail_r, floor + 0.98, APPLE_Z + a1.sin() * rail_r);
+        prop_bar(&mut metal, p0, p1, 0.028, Vec3::Y);
+        if prev_rail_post.is_none() || k % 2 == 0 {
+            prop_bar(&mut metal, p0 - Vec3::Y * 0.98, p0, 0.024, Vec3::Z);
+        }
+        prev_rail_post = Some((a1, p1));
     }
 
-    // Glazing cylinder: 24 seamless vertical curved panels (exact APPLE_RADIUS_M
-    // diameter and APPLE_GLASS_HEIGHT_M height).
-    prop_wall_arc(
-        &mut glass,
-        APPLE_X,
-        APPLE_Z,
-        APPLE_RADIUS_M,
-        0.0,
-        TAU,
-        floor,
-        top,
-        24,
-        false,
-    );
-    for k in 0..24 {
-        let a = TAU * k as f32 / 24.0;
+    // Glazing cylinder: 24 vertical curved panels (exact APPLE_RADIUS_M
+    // diameter and APPLE_GLASS_HEIGHT_M height). The 2 front panels facing +Z
+    // (k = 5, 6: 75°..105°) open from floor..door_h for a grand 3.86 m wide
+    // entrance doorway, with curved glass continuing seamlessly above door_h.
+    let panels = 24usize;
+    let door_k0 = 5usize;
+    let door_k1 = 6usize;
+    for k in 0..panels {
+        let a0 = TAU * k as f32 / panels as f32;
+        let a1 = TAU * (k + 1) as f32 / panels as f32;
+        let is_door = k == door_k0 || k == door_k1;
+        let bot = if is_door { door_h } else { floor };
+        prop_wall_arc(
+            &mut glass,
+            APPLE_X,
+            APPLE_Z,
+            APPLE_RADIUS_M,
+            a0,
+            a1,
+            bot,
+            top,
+            1,
+            false,
+        );
+    }
+    for k in 0..panels {
+        let a = TAU * k as f32 / panels as f32;
+        // Skip the centre mullion right inside the open doorway (k == 6) so
+        // the walk-in opening is completely clear up to door_h.
+        let m_bot = if k == door_k1 { door_h } else { floor - 0.02 };
         yaw_box(
             &mut metal,
             APPLE_X + a.cos() * APPLE_RADIUS_M,
             APPLE_Z + a.sin() * APPLE_RADIUS_M,
-            floor - 0.02,
+            m_bot,
             top + 0.02,
             0.055,
             0.075,
             a,
         );
     }
-    // Spider fittings at every panel joint (6 rows x 24 columns).
+    // Spider fittings at every panel joint (6 rows x 24 columns), skipping the
+    // doorway centre joint at row 1.
     for row in 1..6 {
         let y = floor + APPLE_GLASS_HEIGHT_M * row as f32 / 6.0;
-        for k in 0..24 {
-            let a = TAU * k as f32 / 24.0;
+        for k in 0..panels {
+            if k == door_k1 && y < door_h {
+                continue;
+            }
+            let a = TAU * k as f32 / panels as f32;
             yaw_box(
                 &mut metal,
                 APPLE_X + a.cos() * APPLE_RADIUS_M,
@@ -4064,6 +4121,55 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
                 a,
             );
         }
+    }
+    // Sleek frameless glass entrance transom header, vertical stainless jambs,
+    // projecting minimalist glass canopy, and recessed open sliding door leaves.
+    let jamb_l = TAU * door_k0 as f32 / panels as f32;
+    let jamb_r = TAU * (door_k1 + 1) as f32 / panels as f32;
+    let p_jl = Vec3::new(APPLE_X + jamb_l.cos() * APPLE_RADIUS_M, door_h, APPLE_Z + jamb_l.sin() * APPLE_RADIUS_M);
+    let p_jr = Vec3::new(APPLE_X + jamb_r.cos() * APPLE_RADIUS_M, door_h, APPLE_Z + jamb_r.sin() * APPLE_RADIUS_M);
+    prop_bar(&mut metal, p_jl, p_jr, 0.065, Vec3::Y);
+    for a in [jamb_l, jamb_r] {
+        yaw_box(
+            &mut metal,
+            APPLE_X + a.cos() * APPLE_RADIUS_M,
+            APPLE_Z + a.sin() * APPLE_RADIUS_M,
+            floor,
+            door_h,
+            0.12,
+            0.18,
+            a,
+        );
+    }
+    // Projecting frameless glass canopy above the entrance (+Z overhang).
+    let canopy_z0 = APPLE_Z + APPLE_RADIUS_M - 0.50;
+    let canopy_z1 = APPLE_Z + APPLE_RADIUS_M + 1.15;
+    axis_box(
+        &mut stair_glass,
+        Vec3::new(APPLE_X - 2.15, door_h - 0.05, canopy_z0),
+        Vec3::new(APPLE_X + 2.15, door_h + 0.04, canopy_z1),
+    );
+    axis_box(
+        &mut metal,
+        Vec3::new(APPLE_X - 2.18, door_h - 0.06, canopy_z1 - 0.06),
+        Vec3::new(APPLE_X + 2.18, door_h + 0.05, canopy_z1 + 0.04),
+    );
+    // Flanking glass sliding door leaves parked open on the left & right jambs.
+    for side in [-1.0f32, 1.0] {
+        let leaf_x0 = APPLE_X + side * 1.42;
+        let leaf_x1 = APPLE_X + side * 1.92;
+        let (lx0, lx1) = (leaf_x0.min(leaf_x1), leaf_x0.max(leaf_x1));
+        axis_box(
+            &mut stair_glass,
+            Vec3::new(lx0, floor + 0.02, APPLE_Z + APPLE_RADIUS_M - 0.42),
+            Vec3::new(lx1, door_h - 0.08, APPLE_Z + APPLE_RADIUS_M - 0.36),
+        );
+        // Vertical brushed stainless pull handle.
+        axis_box(
+            &mut metal,
+            Vec3::new(APPLE_X + side * 1.46 - 0.02, floor + 0.90, APPLE_Z + APPLE_RADIUS_M - 0.45),
+            Vec3::new(APPLE_X + side * 1.46 + 0.02, floor + 1.65, APPLE_Z + APPLE_RADIUS_M - 0.33),
+        );
     }
     // Metal top ring, eight radial glass/steel roof spokes, and central hub.
     prop_wall_arc(
@@ -4151,12 +4257,15 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
         prop_annulus(&mut metal, APPLE_X, APPLE_Z, core_r - 0.05, core_r + 0.06, cy, 24, true);
     }
     const TREADS: usize = 28;
-    let sweep = TAU * 0.88;
+    let sweep = TAU * 0.90;
+    // End the top tread directly in front of the +Z doorway entrance so a
+    // player walking inside steps smoothly onto the glass spiral stairs.
+    let a_start = entrance_a - 0.10 - sweep;
     let mut prev_rail: Option<Vec3> = None;
     for i in 0..TREADS {
         let t = i as f32 / (TREADS - 1) as f32;
-        let a = 0.25 + t * sweep;
-        let y = under_y + 0.18 + t * (floor - under_y - 0.22);
+        let a = a_start + t * sweep;
+        let y = under_y + 0.18 + t * (floor - under_y - 0.20);
         let r_mid = (tread_r0 + tread_r1) * 0.5;
         let tx = APPLE_X + a.cos() * r_mid;
         let tz = APPLE_Z + a.sin() * r_mid;
@@ -4207,6 +4316,21 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
         }
         prev_rail = Some(rail_pt);
     }
+    // Flat frosted-glass top landing bridging the well rim flush onto the top tread.
+    let a_top = entrance_a - 0.10;
+    let land_r0 = tread_r1 - 0.18;
+    let land_r1 = well_r + 0.02;
+    let landing_r = (land_r0 + land_r1) * 0.5;
+    yaw_box(
+        &mut stair_glass,
+        APPLE_X + a_top.cos() * landing_r,
+        APPLE_Z + a_top.sin() * landing_r,
+        floor - 0.06,
+        floor + 0.005,
+        1.10,
+        land_r1 - land_r0,
+        a_top,
+    );
 
     // -----------------------------------------------------------------------
     // Full Underground Flagship Store (Photo 2!): 28 x 22 m bright retail hall
@@ -4250,8 +4374,9 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
     axis_box(&mut logo, Vec3::new(ux0 + 3.0, under_y + 1.85, uz0 + 0.08), Vec3::new(ux1 - 3.0, under_y + 2.95, uz0 + 0.16));
     axis_box(&mut logo, Vec3::new(ux0 + 0.08, under_y + 1.85, uz0 + 3.0), Vec3::new(ux0 + 0.16, under_y + 2.95, uz1 - 3.0));
     axis_box(&mut logo, Vec3::new(ux1 - 0.16, under_y + 1.85, uz0 + 3.0), Vec3::new(ux1 - 0.08, under_y + 2.95, uz1 - 3.0));
-    // Four brushed-silver cylindrical structural columns flanking the sales floor.
-    for &(cx, cz) in &[(-8.5f32, -5.8f32), (8.5, -5.8), (-8.5, 5.8), (8.5, 5.8)] {
+    // Four brushed-silver cylindrical structural columns flanking the sales floor
+    // (positioned cleanly outside the oak display table grid so nothing clips).
+    for &(cx, cz) in &[(-10.8f32, -4.8f32), (10.8, -4.8), (-10.8, 4.8), (10.8, 4.8)] {
         oct_frustum(&mut metal, APPLE_X + cx, APPLE_Z + cz, 0.42, 0.42, under_y, ceil_y);
     }
     // Two rows of light warm-oak display tables with miniature glowing devices.
@@ -4338,7 +4463,14 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
             Vec3::new(0.46, 0.48, 0.50),
             false,
         ),
-        PropMesh::textured(glass, "cq_apple_glass", 0.08, 0.15, Vec3::splat(1.25), true),
+        PropMesh::textured(
+            glass,
+            "cq_apple_glass",
+            0.06,
+            0.10,
+            Vec3::new(0.76, 0.90, 0.92),
+            true,
+        ),
         PropMesh::textured(
             stair_glass,
             "cq_apple_glass",
@@ -4371,16 +4503,16 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
             Vec3::new(0.92, 0.94, 0.96),
             false,
         ),
-        // Bright seamless white underground ceiling.
+        // Soft light-grey ceiling so the 9 linear LED strips pop crisply.
         PropMesh::textured(
             ceiling,
             "cq_lamp_enamel",
             0.38,
             0.0,
-            Vec3::new(2.05, 2.08, 2.12),
+            Vec3::new(0.98, 1.00, 1.03),
             false,
         ),
-        PropMesh::textured(logo, "cq_lamp_enamel", 0.35, 0.0, Vec3::splat(1.75), false),
+        PropMesh::textured(logo, "cq_lamp_enamel", 0.35, 0.0, Vec3::splat(2.10), false),
     ]
 }
 
@@ -4405,16 +4537,42 @@ fn sunken_court(deck: f32) -> Vec<PropMesh> {
         indices: Vec::new(),
     };
 
-    prop_quad(
-        &mut paving,
-        [
-            Vec3::new(PIT_X0, pit_floor, PIT_Z0),
-            Vec3::new(PIT_X1, pit_floor, PIT_Z0),
-            Vec3::new(PIT_X1, pit_floor, PIT_Z1),
-            Vec3::new(PIT_X0, pit_floor, PIT_Z1),
-        ],
-        Vec3::Y,
-    );
+    // Emit the sunken court floor as a 64-segment ray-cast ring from the
+    // Apple Store open circular stairwell well (`APPLE_WELL_R_M`) out to the
+    // exact `[PIT_X0..PIT_X1] x [PIT_Z0..PIT_Z1]` court boundary, so the floor
+    // well is 100% open down to the glass spiral staircase & underground store.
+    let ray_to_pit = |dx: f32, dz: f32| -> (f32, f32) {
+        let tx = if dx > 1e-5 {
+            (PIT_X1 - APPLE_X) / dx
+        } else if dx < -1e-5 {
+            (PIT_X0 - APPLE_X) / dx
+        } else {
+            f32::INFINITY
+        };
+        let tz = if dz > 1e-5 {
+            (PIT_Z1 - APPLE_Z) / dz
+        } else if dz < -1e-5 {
+            (PIT_Z0 - APPLE_Z) / dz
+        } else {
+            f32::INFINITY
+        };
+        let t = tx.min(tz);
+        (APPLE_X + dx * t, APPLE_Z + dz * t)
+    };
+    const COURT_SEGS: usize = 64;
+    for k in 0..COURT_SEGS {
+        let a0 = std::f32::consts::TAU * k as f32 / COURT_SEGS as f32;
+        let a1 = std::f32::consts::TAU * (k + 1) as f32 / COURT_SEGS as f32;
+        let (dx0, dz0) = (a0.cos(), a0.sin());
+        let (dx1, dz1) = (a1.cos(), a1.sin());
+        let (ox0, oz0) = ray_to_pit(dx0, dz0);
+        let (ox1, oz1) = ray_to_pit(dx1, dz1);
+        let i0 = Vec3::new(APPLE_X + dx0 * APPLE_WELL_R_M, pit_floor, APPLE_Z + dz0 * APPLE_WELL_R_M);
+        let i1 = Vec3::new(APPLE_X + dx1 * APPLE_WELL_R_M, pit_floor, APPLE_Z + dz1 * APPLE_WELL_R_M);
+        let o1 = Vec3::new(ox1, pit_floor, oz1);
+        let o0 = Vec3::new(ox0, pit_floor, oz0);
+        prop_quad(&mut paving, [i0, i1, o1, o0], Vec3::Y);
+    }
 
     // Retaining walls, normals facing into the court.
     prop_quad(
