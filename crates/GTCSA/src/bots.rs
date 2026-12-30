@@ -351,6 +351,17 @@ pub struct Bot {
     pub head_col: ColliderHandle,
     pub vel: Vec3,
     vertical_velocity: f32,
+    pub knockdown_timer: f32,
+    pub knockdown_vel: Vec3,
+    pub knockdown_rot: Vec3,
+    pub knockdown_spin: Vec3,
+    pub knockdown_grounded: bool,
+    pub standup_timer: f32,
+    /// GTA-style walking/running bump stagger/rebalance state.
+    pub bump_timer: f32,
+    pub bump_dir: Vec3,
+    pub bump_strength: f32,
+    pub bump_cooldown: f32,
     pub aim_blend: f32,
     pub recoil_kick: f32,
     pub rig: Option<RiggedCharacter>,
@@ -464,6 +475,16 @@ impl Bot {
             head_col,
             vel: Vec3::ZERO,
             vertical_velocity: 0.0,
+            knockdown_timer: 0.0,
+            knockdown_vel: Vec3::ZERO,
+            knockdown_rot: Vec3::ZERO,
+            knockdown_spin: Vec3::ZERO,
+            knockdown_grounded: false,
+            standup_timer: 0.0,
+            bump_timer: 0.0,
+            bump_dir: Vec3::ZERO,
+            bump_strength: 0.0,
+            bump_cooldown: 0.0,
             aim_blend: 0.0,
             recoil_kick: 0.0,
             rig: None,
@@ -513,6 +534,16 @@ impl Bot {
     pub fn respawn(&mut self, world: &mut HybridPhysicsWorld, spawn_pos: Vec3) {
         self.pos = spawn_pos;
         self.vertical_velocity = 0.0;
+        self.knockdown_timer = 0.0;
+        self.knockdown_vel = Vec3::ZERO;
+        self.knockdown_rot = Vec3::ZERO;
+        self.knockdown_spin = Vec3::ZERO;
+        self.knockdown_grounded = false;
+        self.standup_timer = 0.0;
+        self.bump_timer = 0.0;
+        self.bump_dir = Vec3::ZERO;
+        self.bump_strength = 0.0;
+        self.bump_cooldown = 0.0;
         self.hp = 100.0;
         self.max_hp = 100.0;
         self.armor = 80.0;
@@ -685,6 +716,63 @@ impl Bot {
     /// Updates perception, squad tactics and combat. Returns the optional fired
     /// shot (origin, dir); flashes and callouts are exposed through
     /// [`Self::take_flash`] / [`Self::take_report`].
+    /// Launches the NPC into a GTA-style tumbling knockdown from a vehicle hit.
+    /// After `knockdown_timer` finishes on the ground, the NPC smoothly stands
+    /// back up and resumes normal AI.
+    pub fn apply_vehicle_knockdown(&mut self, push_dir: Vec3, speed_mps: f32, _mass_kg: f32) {
+        if !self.alive {
+            return;
+        }
+        let dir = Vec3::new(push_dir.x, 0.0, push_dir.z).normalize_or_zero();
+        let dir = if dir.length_squared() > 0.25 {
+            dir
+        } else {
+            Vec3::new(self.yaw.sin(), 0.0, self.yaw.cos())
+        };
+        let spd = speed_mps.clamp(2.0, 35.0);
+        let horiz = (spd * 1.15 + 3.8).min(26.0);
+        let lift = (4.2 + spd * 0.45).clamp(4.5, 11.5);
+        self.knockdown_vel = dir * horiz + Vec3::Y * lift;
+        let sign = if self.id % 2 == 0 { 1.0 } else { -1.0 };
+        let spin_scale = (0.75 + spd * 0.09).clamp(0.75, 2.8);
+        self.knockdown_spin = Vec3::new(
+            6.2 * spin_scale * sign,
+            2.4 * spin_scale * (-sign),
+            3.8 * spin_scale * sign,
+        );
+        self.knockdown_timer = (2.0 + spd * 0.14).clamp(2.0, 4.0);
+        self.knockdown_grounded = false;
+        self.standup_timer = 0.0;
+        self.bump_timer = 0.0;
+        self.bump_dir = Vec3::ZERO;
+        self.bump_strength = 0.0;
+        self.bump_cooldown = 0.0;
+        self.aim_blend = 0.0;
+        self.flinch_timer = 0.35;
+        self.vel = Vec3::ZERO;
+        // Light/medium hits toss the NPC around non-lethally so they get back up;
+        // extreme high-speed slams can kill.
+        let dmg = ((spd - 6.0).max(0.0) * 3.8).clamp(8.0, 95.0);
+        self.hp -= dmg;
+        if self.hp <= 0.0 {
+            self.alive = false;
+        }
+    }
+
+    /// Triggers a brief GTA-style shoulder bump stagger when walked/run into.
+    pub fn apply_walk_bump(&mut self, push_dir: Vec3, strength: f32) {
+        if !self.alive || self.knockdown_timer > 0.0 || self.standup_timer > 0.0 {
+            return;
+        }
+        let d = Vec3::new(push_dir.x, 0.0, push_dir.z).normalize_or_zero();
+        self.bump_dir = if d.length_squared() > 0.1 { d } else { Vec3::X };
+        self.bump_strength = strength.clamp(0.35, 1.0);
+        self.bump_timer = 0.48;
+        self.bump_cooldown = 0.55;
+        self.flinch_timer = self.flinch_timer.max(0.22);
+        self.pos += self.bump_dir * (0.14 * self.bump_strength);
+    }
+
     pub fn update(
         &mut self,
         world: &mut HybridPhysicsWorld,
@@ -697,7 +785,85 @@ impl Bot {
         if !self.alive {
             return None;
         }
+        // GTA-style ragdoll tumble while airborne/knocked down, then smooth stand-up.
+        if self.knockdown_timer > 0.0 || self.standup_timer > 0.0 {
+            self.flinch_timer = (self.flinch_timer - dt).max(0.0);
+        self.bump_timer = (self.bump_timer - dt).max(0.0);
+        self.bump_cooldown = (self.bump_cooldown - dt).max(0.0);
+            self.aim_blend = 0.0;
+            if self.knockdown_timer > 0.0 {
+                self.knockdown_timer = (self.knockdown_timer - dt).max(0.0);
+                // Gravity + horizontal displacement with wall bounce.
+                self.knockdown_vel.y = (self.knockdown_vel.y - 19.0 * dt).max(-38.0);
+                let horiz = Vec3::new(self.knockdown_vel.x, 0.0, self.knockdown_vel.z);
+                let h_len = horiz.length();
+                if h_len > 0.05 {
+                    let h_dir = horiz / h_len;
+                    if let Some(wall) =
+                        cast_ray_world(world, self.pos + Vec3::Y * 0.9, h_dir, h_len * dt + 0.45)
+                        && wall.normal.y.abs() < 0.55
+                    {
+                        let reflected = horiz - 2.0 * horiz.dot(wall.normal) * wall.normal;
+                        self.knockdown_vel.x = reflected.x * 0.45;
+                        self.knockdown_vel.z = reflected.z * 0.45;
+                        self.knockdown_spin *= 0.7;
+                    }
+                }
+                self.pos += self.knockdown_vel * dt;
+                // Ground probe: bounce once softly, then slide to a rest.
+                let probe_origin = self.pos + Vec3::Y * 1.4;
+                if let Some(ground) = cast_ray_world(world, probe_origin, -Vec3::Y, 3.0)
+                    && ground.normal.y > 0.4
+                    && self.pos.y <= ground.pos.y + 0.04
+                    && self.knockdown_vel.y <= 0.0
+                {
+                    self.pos.y = ground.pos.y;
+                    if self.knockdown_vel.y < -3.2 {
+                        self.knockdown_vel.y = -self.knockdown_vel.y * 0.28;
+                        self.knockdown_spin *= 0.65;
+                    } else {
+                        self.knockdown_vel.y = 0.0;
+                        self.knockdown_grounded = true;
+                        let drag = (1.0 - dt * 6.5).max(0.0);
+                        self.knockdown_vel.x *= drag;
+                        self.knockdown_vel.z *= drag;
+                        self.knockdown_spin *= (1.0 - dt * 5.0).max(0.0);
+                    }
+                } else {
+                    self.knockdown_grounded = false;
+                }
+                self.knockdown_rot += self.knockdown_spin * dt;
+                // Settle onto a flat lying pose when grounded and nearly stopped.
+                if self.knockdown_grounded && self.knockdown_spin.length() < 0.9 {
+                    let target_pitch = std::f32::consts::FRAC_PI_2 * if self.knockdown_rot.x >= 0.0 {
+                        1.0
+                    } else {
+                        -1.0
+                    };
+                    self.knockdown_rot.x += (target_pitch - self.knockdown_rot.x) * (dt * 7.0).min(1.0);
+                    self.knockdown_rot.z *= (1.0 - dt * 6.0).max(0.0);
+                }
+                if self.knockdown_timer <= 0.0 {
+                    self.standup_timer = 0.55;
+                    self.knockdown_vel = Vec3::ZERO;
+                    self.knockdown_spin = Vec3::ZERO;
+                }
+            } else {
+                // Smoothly un-tilt back upright over 0.55 s.
+                self.standup_timer = (self.standup_timer - dt).max(0.0);
+                let rate = (dt * 8.5).min(1.0);
+                self.knockdown_rot *= 1.0 - rate;
+                if self.standup_timer <= 0.0 {
+                    self.knockdown_rot = Vec3::ZERO;
+                }
+            }
+            self.vel = Vec3::ZERO;
+            self.sync_colliders(world);
+            return None;
+        }
         self.flinch_timer = (self.flinch_timer - dt).max(0.0);
+        self.bump_timer = (self.bump_timer - dt).max(0.0);
+        self.bump_cooldown = (self.bump_cooldown - dt).max(0.0);
         self.fire_cooldown = (self.fire_cooldown - dt).max(0.0);
         self.flash_cooldown = (self.flash_cooldown - dt).max(0.0);
         self.frag_cooldown = (self.frag_cooldown - dt).max(0.0);
@@ -1176,6 +1342,18 @@ impl Bot {
         let holding_pistol = self.weapon == WeaponKind::Deagle && self.weapon_visible();
         let Some(rig) = &mut self.rig else { return };
         let body_yaw = self.yaw + std::f32::consts::PI;
+        let talking_idle = self.patrol_speed_scale <= 0.01 && self.neutral_until_attacked;
+        let idle_phase = time * 1.35 + self.id as f32 * 1.9;
+        let idle_pitch = if talking_idle {
+            idle_phase.sin() * 0.055 + (idle_phase * 2.1).cos() * 0.025
+        } else {
+            0.0
+        };
+        let idle_yaw = if talking_idle {
+            (idle_phase * 0.65).sin() * 0.14
+        } else {
+            0.0
+        };
         let anim = CharacterAnimState {
             dt,
             time,
@@ -1190,9 +1368,9 @@ impl Bot {
             aim_pitch: if self.flinch_timer > 0.0 {
                 -0.20 * (self.flinch_timer / 0.18)
             } else {
-                0.0
+                idle_pitch
             },
-            aim_yaw_delta: 0.0,
+            aim_yaw_delta: idle_yaw,
             recoil_kick: self.recoil_kick,
             unarmed: self.hide_weapon_until_attacked && self.neutral_until_attacked,
             holding_knife: false,
@@ -1211,9 +1389,29 @@ impl Bot {
         let scale = self.body_scale.max(0.1);
         if let Some(rig) = &self.rig {
             let body_yaw = self.yaw + std::f32::consts::PI;
-            let char_world = Mat4::from_translation(self.pos)
-                * Mat4::from_rotation_y(body_yaw)
-                * Mat4::from_scale(Vec3::splat(scale));
+            let ragdoll_active = self.knockdown_timer > 0.0 || self.standup_timer > 0.0;
+            let char_world = if ragdoll_active {
+                let tilt = self.knockdown_rot.x.sin().abs().max(self.knockdown_rot.z.sin().abs());
+                Mat4::from_translation(self.pos + Vec3::Y * (0.36 * tilt))
+                    * Mat4::from_rotation_y(body_yaw + self.knockdown_rot.y)
+                    * Mat4::from_rotation_x(self.knockdown_rot.x)
+                    * Mat4::from_rotation_z(self.knockdown_rot.z)
+                    * Mat4::from_scale(Vec3::splat(scale))
+            } else if self.bump_timer > 0.0 {
+                // Damped GTA-style stumble lean away from shoulder bump, then rebalance.
+                let t = (1.0 - self.bump_timer / 0.48).clamp(0.0, 1.0);
+                let wave = (t * std::f32::consts::PI).sin() * (1.0 - t * 0.4) * self.bump_strength;
+                let lean = 0.24 * wave;
+                Mat4::from_translation(self.pos)
+                    * Mat4::from_rotation_y(body_yaw)
+                    * Mat4::from_rotation_x(lean * 0.7)
+                    * Mat4::from_rotation_z(lean * 0.9 * if self.bump_dir.x >= 0.0 { -1.0 } else { 1.0 })
+                    * Mat4::from_scale(Vec3::splat(scale))
+            } else {
+                Mat4::from_translation(self.pos)
+                    * Mat4::from_rotation_y(body_yaw)
+                    * Mat4::from_scale(Vec3::splat(scale))
+            };
             out.push(DrawCmd {
                 mesh_id: rig.mesh_id,
                 material_id: rig.material_id,

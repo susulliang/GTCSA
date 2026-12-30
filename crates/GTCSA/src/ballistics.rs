@@ -995,6 +995,15 @@ impl BallisticsSystem {
         self.decals.retain(|d| d.ttl > 0.0);
     }
 
+    /// Removes bullet hole decals whose backing surface was breached, shattered,
+    /// or toppled away so decals never stay floating in midair.
+    pub fn prune_floating_decals(&mut self, physics: &HybridPhysicsWorld) {
+        self.decals.retain(|d| {
+            let probe_origin = d.pos + d.normal * 0.08;
+            engine_physics::cast_ray_skip_vehicles(physics, probe_origin, -d.normal, 0.22).is_some()
+        });
+    }
+
     pub fn spawn_sparks(&mut self, pos: Vec3, color: Vec3, count: usize) {
         push_sparks(&mut self.particles, pos, color, count);
     }

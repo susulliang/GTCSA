@@ -267,6 +267,10 @@ pub struct LocalPlayer {
     pub tinnitus_timer: f32,
     pub last_hit_part: Option<BodyPart>,
     pub med_timer: f32,
+    /// GTA-style shoulder-bump stagger/rebalance state when colliding with an NPC.
+    pub bump_timer: f32,
+    pub bump_dir: Vec3,
+    pub bump_strength: f32,
     hit_seq: u32,
 }
 
@@ -321,6 +325,9 @@ impl LocalPlayer {
             tinnitus_timer: 0.0,
             last_hit_part: None,
             med_timer: 0.0,
+            bump_timer: 0.0,
+            bump_dir: Vec3::ZERO,
+            bump_strength: 0.0,
             hit_seq: 0,
         }
     }

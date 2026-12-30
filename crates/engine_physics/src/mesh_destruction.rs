@@ -93,6 +93,25 @@ impl DemolitionProfile {
     }
 }
 
+/// Lazy structural topple state for free-standing props, lamps, trees, and
+/// monuments. Standing and settled batches incur zero per-frame work.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum CollapseState {
+    /// Upright and intact; only evaluated after taking impact damage.
+    Standing,
+    /// Tipping over around the base hinge axis under gravity.
+    Falling {
+        pivot: Vec3,
+        axis: Vec3,
+        angle: f32,
+        ang_vel: f32,
+        target_angle: f32,
+        last_applied_angle: f32,
+    },
+    /// Landed on the ground and permanently asleep (zero per-frame work).
+    Settled,
+}
+
 /// Live-destructible world geometry batch supporting procedural radial shattering,
 /// conforming adaptive subdivision, surface craters/dents, and thin/thick wall breaches.
 pub struct DestructibleBatch {
@@ -116,6 +135,8 @@ pub struct DestructibleBatch {
     /// (`map_id`-generated city batches), so the destruction draw pass must not
     /// submit it a second time. Carving still rewrites the shared `mesh_id`.
     pub drawn_by_map: bool,
+    pub collapse: CollapseState,
+    pub support_dirty: bool,
     hit_seq: usize,
     damage_spots: Vec<(Vec3, f32)>,
 }
@@ -219,11 +240,228 @@ impl DestructibleBatch {
             has_hole: false,
             use_compound_collider: use_compound,
             drawn_by_map: false,
+            collapse: CollapseState::Standing,
+            support_dirty: false,
             hit_seq: 0,
             damage_spots: Vec::new(),
         };
         batch.rebuild_collider(world);
         batch
+    }
+
+    /// Lazily checks whether damage in the lower support zone is severe enough
+    /// to topple this batch. Returns `true` if the batch just transitioned from
+    /// `Standing` to `Falling`.
+    pub fn evaluate_support(&mut self) -> bool {
+        self.support_dirty = false;
+        if !matches!(self.collapse, CollapseState::Standing) || self.damage_spots.is_empty() {
+            return false;
+        }
+        let size = self.bmax - self.bmin;
+        let height = size.y.max(0.0);
+        let base_width = size.x.max(size.z).max(0.1);
+        // Flat ground/paving slabs never topple.
+        if height < 0.85 {
+            return false;
+        }
+        // Big buildings, malls, department stores, and skyscrapers NEVER topple
+        // from a few bullets or rockets; they only suffer local spalling/breaches.
+        if base_width > 8.5 || height > 22.0 {
+            return false;
+        }
+        let base_top_y = self.bmin.y + (height * 0.38).clamp(0.45, 3.5);
+        let center_xz = Vec3::new(
+            (self.bmin.x + self.bmax.x) * 0.5,
+            self.bmin.y,
+            (self.bmin.z + self.bmax.z) * 0.5,
+        );
+        let mut base_damage = 0.0f32;
+        let mut weighted_offset = Vec3::ZERO;
+        for &(pos, dmg) in &self.damage_spots {
+            if pos.y <= base_top_y {
+                base_damage += dmg;
+                let off = Vec3::new(pos.x - center_xz.x, 0.0, pos.z - center_xz.z);
+                weighted_offset += off * dmg;
+            }
+        }
+        // Threshold scales with footprint and material resistance.
+        let mat_scale = match self.material {
+            MaterialKind::Glass | MaterialKind::LedScreen => 0.45,
+            MaterialKind::Wood => 0.85,
+            MaterialKind::Metal => 1.0,
+            _ => 1.35,
+        };
+        let threshold = if base_width <= 2.2 {
+            // Street lamps, bollards, narrow tree trunks: 2-3 rifle shots drop them.
+            26.0 * mat_scale
+        } else if height >= 10.0 {
+            // Tall towers / monuments (like Liberation Monument): require heavy
+            // sustained demolition (~2-3 direct rockets at the base).
+            2800.0 * mat_scale
+        } else if base_width <= 5.5 {
+            // Medium planters, signs, narrow pillars.
+            180.0 * mat_scale
+        } else {
+            // Wide heavy foundations (5.5..=8.5 m).
+            3800.0 * mat_scale
+        };
+        if base_damage < threshold {
+            return false;
+        }
+        // Tip toward the heavily damaged side (or +X if damage is dead-center).
+        let fall_dir = if weighted_offset.length_squared() > 1e-4 {
+            weighted_offset.normalize()
+        } else {
+            Vec3::X
+        };
+        let axis = Vec3::Y.cross(fall_dir).normalize_or_zero();
+        if axis.length_squared() < 0.25 {
+            return false;
+        }
+        self.collapse = CollapseState::Falling {
+            pivot: center_xz,
+            axis,
+            angle: 0.0,
+            ang_vel: 0.42,
+            target_angle: std::f32::consts::FRAC_PI_2 * 0.96,
+            last_applied_angle: 0.0,
+        };
+        true
+    }
+
+    /// For shared multi-prop batches (multiple trees or lamps merged into one
+    /// mesh), finds a locally damaged trunk/pole so that single prop AND its
+    /// companion canopy/shade batches can topple together with no floating top.
+    /// Returns `(pivot, axis, radius, height_cap, is_tree)`.
+    pub fn take_local_collapse_trigger(&mut self) -> Option<(Vec3, Vec3, f32, f32, bool)> {
+        if !matches!(self.collapse, CollapseState::Standing) || self.damage_spots.is_empty() {
+            return None;
+        }
+        // Only trees (`Organic`/`Wood`) and lamp poles (`Metal`) use shared
+        // slender-prop cluster collapse. Wide walls/facades are ignored.
+        let is_tree = self.material == MaterialKind::Wood
+            || self.profile.props.style == engine_core::SurfaceDamageStyle::Organic;
+        let is_pole = self.material == MaterialKind::Metal;
+        if !is_tree && !is_pole {
+            return None;
+        }
+        let batch_height = self.bmax.y - self.bmin.y;
+        if batch_height < 1.5 || batch_height > 20.0 {
+            return None;
+        }
+        let threshold = if is_tree { 24.0 } else { 22.0 };
+        let radius: f32 = if is_tree { 4.2 } else { 2.0 };
+        let height_cap = if is_tree { 16.0 } else { 9.5 };
+        // Sum nearby damage spots in a tight local column (0.85 m XZ, +-0.7 m Y)
+        // so 2-3 rifle shots that land slightly apart still bring a lamp/tree down.
+        let mut trigger_idx = None;
+        for (i, &(pos_i, _)) in self.damage_spots.iter().enumerate() {
+            let mut local_dmg = 0.0f32;
+            for &(pos_j, dmg_j) in &self.damage_spots {
+                let dx = pos_j.x - pos_i.x;
+                let dz = pos_j.z - pos_i.z;
+                if dx * dx + dz * dz <= 0.85 * 0.85 && (pos_j.y - pos_i.y).abs() <= 0.75 {
+                    local_dmg += dmg_j;
+                }
+            }
+            if local_dmg >= threshold {
+                trigger_idx = Some(i);
+                break;
+            }
+        }
+        let idx = trigger_idx?;
+        let (hit_pos, _) = self.damage_spots[idx];
+        // Clear all spots inside this snapped column so it cannot re-trigger.
+        self.damage_spots.retain(|&(p, _)| {
+            let dx = p.x - hit_pos.x;
+            let dz = p.z - hit_pos.z;
+            dx * dx + dz * dz > 0.85 * 0.85 || (p.y - hit_pos.y).abs() > 0.75
+        });
+        // Verify local geometry around `hit_pos` is a slender vertical prop
+        // rather than a wide wall/facade stretching far outside the radius.
+        let mut local_count = 0usize;
+        let mut max_y = hit_pos.y;
+        let mut min_y = hit_pos.y;
+        let r_check_sq = (radius * 1.1).powi(2);
+        let mut xs_min = f32::INFINITY;
+        let mut xs_max = f32::NEG_INFINITY;
+        for v in &self.verts {
+            let p = Vec3::from(v.pos);
+            let dx = p.x - hit_pos.x;
+            let dz = p.z - hit_pos.z;
+            if dx * dx + dz * dz <= r_check_sq && (p.y - hit_pos.y).abs() <= height_cap {
+                local_count += 1;
+                max_y = max_y.max(p.y);
+                min_y = min_y.min(p.y);
+                xs_min = xs_min.min(p.x);
+                xs_max = xs_max.max(p.x);
+            }
+        }
+        if local_count < 4 || max_y - hit_pos.y < 0.8 {
+            return None;
+        }
+        // Reject broad metal facade panels (poles are narrow).
+        if is_pole && (xs_max - xs_min) > 3.2 {
+            return None;
+        }
+        let pivot = Vec3::new(hit_pos.x, min_y.max(hit_pos.y - 1.5), hit_pos.z);
+        let fall_dir = Vec3::new(
+            if (idx % 2) == 0 { 1.0 } else { -0.7 },
+            0.0,
+            if (idx % 3) == 0 { 0.8 } else { -0.6 },
+        )
+        .normalize_or_zero();
+        let axis = Vec3::Y.cross(fall_dir).normalize_or_zero();
+        Some((pivot, axis, radius, height_cap, is_tree))
+    }
+
+    /// Steps an active `Falling` prop around its base hinge. Returns
+    /// `Some((landing_pos, impact_speed, height))` once it hits the ground and
+    /// transitions to `Settled`, so the caller can spawn fall-damage debris.
+    pub fn step_collapse(&mut self, dt: f32) -> Option<(Vec3, f32, f32)> {
+        let CollapseState::Falling {
+            pivot,
+            axis,
+            ref mut angle,
+            ref mut ang_vel,
+            target_angle,
+            ref mut last_applied_angle,
+        } = self.collapse
+        else {
+            return None;
+        };
+        let height = (self.bmax.y - self.bmin.y).max(0.8);
+        // Pendulum gravity acceleration around the base hinge.
+        let ang_acc = (9.81 / (height * 0.55).max(0.75)) * angle.sin().max(0.22);
+        *ang_vel = (*ang_vel + ang_acc * dt).min(6.5);
+        *angle = (*angle + *ang_vel * dt).min(target_angle);
+        let delta = *angle - *last_applied_angle;
+        if delta.abs() > 1e-5 {
+            let rot = glam::Quat::from_axis_angle(axis, delta);
+            let mut new_min = Vec3::splat(f32::INFINITY);
+            let mut new_max = Vec3::splat(f32::NEG_INFINITY);
+            for v in &mut self.verts {
+                let p = pivot + rot * (Vec3::from(v.pos) - pivot);
+                let n = (rot * Vec3::from(v.normal)).normalize_or_zero();
+                v.pos = p.to_array();
+                v.normal = n.to_array();
+                new_min = new_min.min(p);
+                new_max = new_max.max(p);
+            }
+            self.bmin = new_min;
+            self.bmax = new_max;
+            *last_applied_angle = *angle;
+            self.dirty_mesh = true;
+            // Collider is rebuilt ONCE on landing to avoid per-frame trimesh stalls.
+        }
+        if *angle >= target_angle - 1e-4 {
+            let impact_speed = *ang_vel * height * 0.7;
+            let fall_dir = axis.cross(Vec3::Y).normalize_or_zero();
+            let landing_pos = pivot + fall_dir * (height * 0.65) + Vec3::Y * 0.35;
+            self.collapse = CollapseState::Settled;
+            return Some((landing_pos, impact_speed, height));
+        }
+        None
     }
 
     pub fn rebuild_collider(&mut self, world: &mut HybridPhysicsWorld) {

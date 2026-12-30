@@ -92,6 +92,48 @@ pub fn cast_ray_world(
     })
 }
 
+/// Casts a ray against world & destructible geometry while skipping vehicles,
+/// debris, and character hitboxes. Used by vehicle bumper impact probes so the
+/// ray can start safely inside the car hull without self-colliding.
+pub fn cast_ray_skip_vehicles(
+    world: &HybridPhysicsWorld,
+    origin: Vec3,
+    dir: Vec3,
+    max_dist: f32,
+) -> Option<RayHit> {
+    let d = dir.normalize_or_zero();
+    if d.length_squared() < 0.5 {
+        return None;
+    }
+    let ray = Ray::new(to_rapier(origin), to_rapier(d));
+    let pred = |_: ColliderHandle, c: &Collider| -> bool {
+        let kind = ColliderTag::unpack(c.user_data).kind;
+        !matches!(
+            kind,
+            crate::world::ColliderKind::Vehicle
+                | crate::world::ColliderKind::DynamicDebris
+                | crate::world::ColliderKind::BotBody
+                | crate::world::ColliderKind::BotHead
+        )
+    };
+    let filter = QueryFilter::default().predicate(&pred);
+    let qp = world.inner.broad_phase.as_query_pipeline(
+        world.inner.narrow_phase.query_dispatcher(),
+        &world.inner.bodies,
+        &world.inner.colliders,
+        filter,
+    );
+    let (handle, hit) = qp.cast_ray_and_get_normal(&ray, max_dist, true)?;
+    let col = world.inner.colliders.get(handle)?;
+    Some(RayHit {
+        pos: origin + d * hit.time_of_impact,
+        normal: Vec3::new(hit.normal.x, hit.normal.y, hit.normal.z),
+        distance: hit.time_of_impact,
+        collider: handle,
+        tag: ColliderTag::unpack(col.user_data),
+    })
+}
+
 /// Downward suspension probe for a raycast vehicle wheel.
 ///
 /// The ray starts at the wheel hub/mount and ignores every collider attached to

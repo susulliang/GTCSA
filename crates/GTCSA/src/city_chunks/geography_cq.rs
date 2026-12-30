@@ -2651,6 +2651,75 @@ fn oct_lid(out: &mut CpuMesh, cx: f32, cz: f32, apothem: f32, y: f32) {
     }
 }
 
+/// Inward-facing octagonal wall lining so breaches and bottom edges show solid
+/// interior masonry thickness instead of invisible back-culled space.
+fn oct_ring_inward(out: &mut CpuMesh, cx: f32, cz: f32, apothem: f32, y0: f32, y1: f32) {
+    use std::f32::consts::{FRAC_PI_4, PI};
+    let radius = apothem / (PI / 8.0).cos();
+    for k in 0..8 {
+        let a0 = PI / 8.0 + k as f32 * FRAC_PI_4;
+        let a1 = a0 + FRAC_PI_4;
+        let mid = (a0 + a1) * 0.5;
+        let at = |a: f32, y: f32| Vec3::new(cx + a.cos() * radius, y, cz + a.sin() * radius);
+        monument_quad(
+            out,
+            [at(a1, y0), at(a0, y0), at(a0, y1), at(a1, y1)],
+            Vec3::new(-mid.cos(), 0.0, -mid.sin()),
+        );
+    }
+}
+
+/// Downward-facing octagonal soffit / floor cap closing the underside of a ring.
+fn oct_lid_down(out: &mut CpuMesh, cx: f32, cz: f32, apothem: f32, y: f32) {
+    use std::f32::consts::{FRAC_PI_4, PI};
+    let radius = apothem / (PI / 8.0).cos();
+    let normal = Vec3::NEG_Y;
+    let centre = out.verts.len() as u32;
+    out.verts
+        .push(monument_vertex(Vec3::new(cx, y, cz), normal));
+    let first = out.verts.len() as u32;
+    for k in 0..8 {
+        let a = PI / 8.0 + k as f32 * FRAC_PI_4;
+        out.verts.push(monument_vertex(
+            Vec3::new(cx + a.cos() * radius, y, cz + a.sin() * radius),
+            normal,
+        ));
+    }
+    for k in 0..8u32 {
+        out.indices
+            .extend_from_slice(&[centre, first + (k + 1) % 8, first + k]);
+    }
+}
+
+/// Horizontal octagonal rim capping the wall thickness between `inner_a` and `outer_a`.
+fn oct_annulus(
+    out: &mut CpuMesh,
+    cx: f32,
+    cz: f32,
+    inner_a: f32,
+    outer_a: f32,
+    y: f32,
+    up: bool,
+) {
+    use std::f32::consts::{FRAC_PI_4, PI};
+    let ri = inner_a / (PI / 8.0).cos();
+    let ro = outer_a / (PI / 8.0).cos();
+    let normal = if up { Vec3::Y } else { Vec3::NEG_Y };
+    for k in 0..8 {
+        let a0 = PI / 8.0 + k as f32 * FRAC_PI_4;
+        let a1 = a0 + FRAC_PI_4;
+        let p0 = Vec3::new(cx + a0.cos() * ri, y, cz + a0.sin() * ri);
+        let p1 = Vec3::new(cx + a1.cos() * ri, y, cz + a1.sin() * ri);
+        let p2 = Vec3::new(cx + a1.cos() * ro, y, cz + a1.sin() * ro);
+        let p3 = Vec3::new(cx + a0.cos() * ro, y, cz + a0.sin() * ro);
+        if up {
+            monument_quad(out, [p0, p1, p2, p3], normal);
+        } else {
+            monument_quad(out, [p3, p2, p1, p0], normal);
+        }
+    }
+}
+
 /// Axis-aligned box without its floor face (steps, cheeks, rails).
 fn axis_box(out: &mut CpuMesh, min: Vec3, max: Vec3) {
     let (x0, y0, z0) = (min.x, min.y, min.z);
@@ -3075,6 +3144,10 @@ pub fn monument_meshes() -> Vec<PropMesh> {
         oct_frustum(&mut granite, cx, cz, a, b, my + y0, my + y1);
     }
     oct_lid(&mut granite, cx, cz, 2.74, my + SHAFT_Y0);
+    // Solid base closure & thick inner granite wall so blasts never reveal an empty shell.
+    oct_lid_down(&mut granite, cx, cz, 3.90, my);
+    oct_ring_inward(&mut granite, cx, cz, 2.15, my, my + SHAFT_Y0);
+    oct_lid_down(&mut granite, cx, cz, 2.74, my + SHAFT_Y0 - 0.35);
     // South stair: seven risers from the plaza to the plinth, with cheeks.
     for i in 0..7 {
         let top = 1.20 - 0.15 * (i + 1) as f32;
@@ -3122,6 +3195,35 @@ pub fn monument_meshes() -> Vec<PropMesh> {
         my + SHAFT_Y0,
         my + SHAFT_Y1,
     );
+    // Inside-out masonry construction: 0.42 m thick double-walled limestone shaft,
+    // inward wall lining, bottom/top wall rims, solid internal floor slabs, and a
+    // central reinforced stairwell core so any breach reveals real architecture.
+    let inner_shaft_a = (SHAFT_APOTHEM - 0.42).max(0.8);
+    oct_ring_inward(
+        &mut stone,
+        cx,
+        cz,
+        inner_shaft_a,
+        my + SHAFT_Y0,
+        my + SHAFT_Y1,
+    );
+    oct_annulus(&mut stone, cx, cz, inner_shaft_a, SHAFT_APOTHEM, my + SHAFT_Y0, false);
+    oct_annulus(&mut stone, cx, cz, inner_shaft_a, SHAFT_APOTHEM, my + SHAFT_Y1, true);
+    oct_lid_down(&mut stone, cx, cz, SHAFT_APOTHEM, my + SHAFT_Y0);
+    oct_lid(&mut stone, cx, cz, SHAFT_APOTHEM, my + SHAFT_Y1);
+    // Central inner concrete/limestone stairwell core rising full shaft height.
+    const CORE_A: f32 = 0.56;
+    oct_ring(&mut rib_shadow, cx, cz, CORE_A, my + SHAFT_Y0, my + SHAFT_Y1);
+    oct_lid_down(&mut rib_shadow, cx, cz, CORE_A, my + SHAFT_Y0);
+    oct_lid(&mut rib_shadow, cx, cz, CORE_A, my + SHAFT_Y1);
+    // Four internal reinforced floor slabs dividing the monument interior.
+    for slab_y in [6.5f32, 10.5, 14.5, 18.0] {
+        let y0 = my + slab_y;
+        let y1 = y0 + 0.28;
+        oct_annulus(&mut rib_shadow, cx, cz, CORE_A, inner_shaft_a + 0.04, y0, false);
+        oct_annulus(&mut rib_shadow, cx, cz, CORE_A, inner_shaft_a + 0.04, y1, true);
+        oct_ring(&mut rib_shadow, cx, cz, inner_shaft_a + 0.02, y0, y1);
+    }
     // Eight shallow pilasters on the octagon corners, proud of the panels so the
     // ribbing reads as pilaster / recess / pilaster from the plaza.
     let corner_radius = SHAFT_APOTHEM / (PI / 8.0).cos() - 0.05;
@@ -3149,7 +3251,7 @@ pub fn monument_meshes() -> Vec<PropMesh> {
         my + SHAFT_CORNICE_Y1,
     );
 
-    // Clock stage: the dark enamel band, four faces at the cardinal elevations.
+    // Clock stage: solid dark enamel masonry band with thick inner wall & caps.
     oct_ring(
         &mut band,
         cx,
@@ -3157,6 +3259,35 @@ pub fn monument_meshes() -> Vec<PropMesh> {
         CLOCK_BAND_APOTHEM,
         my + SHAFT_CORNICE_Y1,
         my + CLOCK_BAND_Y1,
+    );
+    let clock_inner_a = (CLOCK_BAND_APOTHEM - 0.38).max(0.9);
+    oct_ring_inward(
+        &mut band,
+        cx,
+        cz,
+        clock_inner_a,
+        my + SHAFT_CORNICE_Y1,
+        my + CLOCK_BAND_Y1,
+    );
+    oct_lid_down(&mut band, cx, cz, CLOCK_BAND_APOTHEM, my + SHAFT_CORNICE_Y1);
+    oct_lid(&mut band, cx, cz, CLOCK_BAND_APOTHEM, my + CLOCK_BAND_Y1);
+    oct_annulus(
+        &mut band,
+        cx,
+        cz,
+        clock_inner_a,
+        CLOCK_BAND_APOTHEM,
+        my + SHAFT_CORNICE_Y1,
+        false,
+    );
+    oct_annulus(
+        &mut band,
+        cx,
+        cz,
+        clock_inner_a,
+        CLOCK_BAND_APOTHEM,
+        my + CLOCK_BAND_Y1,
+        true,
     );
     for k in 0..4 {
         clock_face(
@@ -3193,6 +3324,10 @@ pub fn monument_meshes() -> Vec<PropMesh> {
         my + 21.36,
     );
     oct_lid(&mut stone, cx, cz, CLOCK_BAND_APOTHEM - 0.02, my + 21.36);
+    oct_lid_down(&mut stone, cx, cz, CLOCK_BAND_APOTHEM + 0.10, my + 21.10);
+    // Solid underside and inner lining for the copper dome.
+    oct_lid_down(&mut dome, cx, cz, 2.02, my + 21.36);
+    oct_ring_inward(&mut dome, cx, cz, 1.66, my + 21.36, my + 22.88);
 
     // Grey-green copper dome: a squat bell whose height is about 1.15x its
     // radius, which is what the photo's silhouette measures. The old dome was

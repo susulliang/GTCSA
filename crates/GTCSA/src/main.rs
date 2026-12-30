@@ -433,6 +433,8 @@ struct GameApp {
     chase_camera: Option<ChaseCamera>,
     /// Held vehicle input for the next fixed tick.
     vehicle_input: VehicleInput,
+    /// Cooldown preventing bumper destruction from firing 60x/sec while grinding.
+    car_impact_cooldown: f32,
     /// Minimap renderer (built once) and its immutable city document.
     minimap_renderer: engine_render::MinimapRenderer,
     minimap_data: engine_render::MinimapData,
@@ -1378,6 +1380,7 @@ impl GameApp {
             street_props: Vec::new(),
             chase_camera: None,
             vehicle_input: VehicleInput::NEUTRAL,
+            car_impact_cooldown: 0.0,
             minimap_renderer: engine_render::MinimapRenderer::new(Default::default()),
             minimap_data: engine_render::MinimapData::default(),
             minimap_overview: engine_render::MinimapData::default(),
@@ -1437,8 +1440,16 @@ impl GameApp {
     }
 
     fn toggle_cursor_lock(&mut self, lock: bool) {
+        let want_lock = lock
+            && self.window_focused
+            && !self.pause_open
+            && !self.exit_requested
+            && !self.menu.is_open();
+        if self.input.cursor_locked == want_lock {
+            return;
+        }
         if let Some(win) = &self.window {
-            if lock {
+            if want_lock {
                 let _ = win
                     .set_cursor_grab(CursorGrabMode::Locked)
                     .or_else(|_| win.set_cursor_grab(CursorGrabMode::Confined));
@@ -1447,7 +1458,7 @@ impl GameApp {
                 let _ = win.set_cursor_grab(CursorGrabMode::None);
                 win.set_cursor_visible(true);
             }
-            self.input.cursor_locked = lock;
+            self.input.cursor_locked = want_lock;
         }
     }
 
@@ -1728,6 +1739,11 @@ impl GameApp {
         }
         crate::modes::respawn_gta(&mut self.player, spawn);
         self.audio.radio_start();
+        // Start GTA mode at golden-hour sunset by default.
+        self.settings.time_of_day = 17.8;
+        if let Some(r) = &mut self.renderer {
+            r.weather.time_of_day = 17.8;
+        }
         self.player.money = self.mode_state.gta().map_or(0, |gta| gta.cash);
         self.player.slots = [
             Some(WeaponInstance::new(WeaponKind::Ak47)),
@@ -1775,6 +1791,7 @@ impl GameApp {
             self.match_state.status_banner =
                 String::from("GTA: CQ FREE ROAM - RONAN CIVILIAN - RADIO [P] [F9/F10]");
             self.spawn_cq_ronan_civilian();
+            self.spawn_cq_ambient_npcs();
             self.spawn_gunship_police_targets();
             println!(
                 "[gta] CQ sandbox active; HK-only contacts, robbery props and faction patrols skipped"
@@ -1905,6 +1922,145 @@ impl GameApp {
         }
         println!(
             "[gta] neutral civilian RONAN strolling around Jiefangbei; pistol draws when provoked"
+        );
+    }
+
+    /// Spawns 3-5 varied, animated ambient NPCs around the Jiefangbei CBD
+    /// plaza using our 17-bone roster (`silver_fox`, `cyber_runner`,
+    /// `auntie_mei`, `kieran_vance`, `zero_nine`, `big_fai`): a talking pair,
+    /// strolling pedestrians, and an observer facing the monument.
+    fn spawn_cq_ambient_npcs(&mut self) {
+        use rand::seq::SliceRandom;
+        let mut roster = [
+            (
+                "SILVER FOX",
+                "assets/characters/silver_fox/silver_fox.glb",
+                BotProfile::SilverFox,
+            ),
+            (
+                "CYBER RUNNER",
+                "assets/characters/cyber_runner/cyber_runner.glb",
+                BotProfile::CyberRunner,
+            ),
+            (
+                "AUNTIE MEI",
+                "assets/characters/auntie_mei/auntie_mei.glb",
+                BotProfile::CyberRunner,
+            ),
+            (
+                "KIERAN VANCE",
+                "assets/characters/kieran_vance/kieran_vance.glb",
+                BotProfile::CyberRunner,
+            ),
+            (
+                "ZERO NINE",
+                "assets/characters/zero_nine/zero_nine.glb",
+                BotProfile::CyberRunner,
+            ),
+            (
+                "BIG FAI",
+                "assets/characters/big_fai/big_fai.glb",
+                BotProfile::CyberRunner,
+            ),
+        ];
+        let mut rng = rand::rng();
+        roster.shuffle(&mut rng);
+        let count = rng.random_range(3..=5);
+        let ring = crate::city_chunks::geography_cq::ronan_monument_walk_route();
+        let center_y = ring[0].y;
+        let plaza_center = Vec3::new(
+            ring.iter().map(|p| p.x).sum::<f32>() / ring.len() as f32,
+            center_y,
+            ring.iter().map(|p| p.z).sum::<f32>() / ring.len() as f32,
+        );
+
+        // Two NPCs stand face-to-face talking near the east plaza quadrant.
+        let talk_a = ring[2];
+        let talk_dir = (plaza_center - talk_a).normalize_or_zero();
+        let talk_side = Vec3::new(-talk_dir.z, 0.0, talk_dir.x);
+        let talk_b = Vec3::new(
+            talk_a.x + talk_side.x * 1.45,
+            talk_a.y,
+            talk_a.z + talk_side.z * 1.45,
+        );
+
+        let mut spawned = 0usize;
+        for (slot, &(name, glb_path, profile)) in roster.iter().take(count).enumerate() {
+            let (spawn, route, speed_scale, yaw) = match slot {
+                0 => {
+                    // Talking NPC A facing B.
+                    let d = talk_b - talk_a;
+                    (talk_a, vec![talk_a], 0.0, d.x.atan2(d.z))
+                }
+                1 => {
+                    // Talking NPC B facing A.
+                    let d = talk_a - talk_b;
+                    (talk_b, vec![talk_b], 0.0, d.x.atan2(d.z))
+                }
+                2 => {
+                    // Strolling pedestrian walking counter-clockwise on offset loop.
+                    let mut loop_pts: Vec<Vec3> = ring.iter().rev().copied().collect();
+                    loop_pts.rotate_left(4);
+                    (loop_pts[0], loop_pts, 0.38, 0.0)
+                }
+                3 => {
+                    // Faster cyber runner strolling clockwise across the plaza.
+                    let mut loop_pts: Vec<Vec3> = ring.to_vec();
+                    loop_pts.rotate_left(7);
+                    (loop_pts[0], loop_pts, 0.50, 0.0)
+                }
+                _ => {
+                    // Standing observer looking toward the Liberation Monument.
+                    let pos = ring[9];
+                    let d = plaza_center - pos;
+                    (pos, vec![pos], 0.0, d.x.atan2(d.z))
+                }
+            };
+
+            let index = if let Some(idx) = self.bots.iter().position(|b| b.name == name) {
+                self.bots[idx].respawn(&mut self.physics, spawn);
+                idx
+            } else {
+                let idx = self.bots.len();
+                self.bots.push(Bot::spawn_with_profile(
+                    &mut self.physics,
+                    idx as u32,
+                    String::from(name),
+                    Team::T,
+                    spawn,
+                    1,
+                    profile,
+                ));
+                idx
+            };
+
+            let bot = &mut self.bots[index];
+            bot.profile = profile;
+            bot.weapon = WeaponKind::Deagle;
+            bot.hp = 100.0;
+            bot.max_hp = 100.0;
+            bot.armor = 0.0;
+            bot.has_helmet = false;
+            bot.neutral_until_attacked = true;
+            bot.hide_weapon_until_attacked = true;
+            bot.yaw = yaw;
+            bot.patrol_route = route;
+            bot.patrol_speed_scale = speed_scale;
+            bot.waypoint_idx = 1 % bot.patrol_route.len().max(1);
+            bot.tint = Vec3::ONE;
+            bot.sync_colliders(&mut self.physics);
+
+            if bot.rig.is_none()
+                && let Some(renderer) = self.renderer.as_mut()
+                && let Some(rig) = RiggedCharacter::load(renderer, std::path::Path::new(glb_path))
+            {
+                bot.set_rig(rig);
+                bot.sync_colliders(&mut self.physics);
+            }
+            spawned += 1;
+        }
+        println!(
+            "[gta] spawned {spawned} random Jiefangbei CBD NPCs (talking pair + strolling pedestrians)"
         );
     }
 
@@ -3597,6 +3753,220 @@ impl GameApp {
             kind.label()
         );
         Some(id)
+    }
+
+    /// Checks walking/running shoulder bumps between the player and nearby NPCs
+    /// so both parties stumble slightly and rebalance like in GTA.
+    fn step_player_npc_bumps(&mut self, dt: f32) {
+        self.player.bump_timer = (self.player.bump_timer - dt).max(0.0);
+        if self.vehicles.driven.is_some() || self.player.hp <= 0.0 {
+            return;
+        }
+        let p_pos = self.player.controller.pos;
+        let p_vel = Vec3::new(self.player.controller.vel.x, 0.0, self.player.controller.vel.z);
+        let speed = p_vel.length();
+        for bot in &mut self.bots {
+            if !bot.alive
+                || bot.knockdown_timer > 0.0
+                || bot.standup_timer > 0.0
+                || bot.bump_cooldown > 0.0
+            {
+                continue;
+            }
+            let delta = bot.pos - p_pos;
+            if delta.y.abs() > 1.6 {
+                continue;
+            }
+            let horiz = Vec3::new(delta.x, 0.0, delta.z);
+            let dist = horiz.length();
+            if dist < 0.72 && (speed > 0.65 || bot.vel.length() > 0.5) {
+                let away_to_bot = if dist > 1e-3 {
+                    horiz / dist
+                } else {
+                    Vec3::new(self.player.body_yaw.sin(), 0.0, self.player.body_yaw.cos())
+                };
+                let strength = (speed / 5.5).clamp(0.45, 1.0);
+                bot.apply_walk_bump(away_to_bot, strength);
+                // Rebalance player too: gentle push back + stumble tilt.
+                self.player.bump_dir = -away_to_bot;
+                self.player.bump_strength = (strength * 0.85).clamp(0.35, 0.9);
+                self.player.bump_timer = 0.42;
+                self.player.controller.pos -= away_to_bot * (0.10 * strength);
+                self.player.screen_shake = (self.player.screen_shake + 0.08 * strength).min(0.6);
+                self.audio.play_3d(SoundId::SurfaceImpact, bot.pos, -8.0);
+                break;
+            }
+        }
+    }
+
+    /// Probes driven-vehicle bumper contact against destructible buildings/structures
+    /// and overlapping NPCs right after `physics.step()` resolves collisions.
+    fn step_vehicle_impacts(&mut self, dt: f32) {
+        self.car_impact_cooldown = (self.car_impact_cooldown - dt).max(0.0);
+        let Some(id) = self.vehicles.driven else {
+            return;
+        };
+        let Some((rig, mass_kg, kin, speed, travel_dir, right_dir)) = self
+            .vehicles
+            .actor(id)
+            .and_then(|actor| {
+                let kin = actor.body_kinematics(&self.physics)?;
+                let horiz_vel = Vec3::new(kin.linvel.x, 0.0, kin.linvel.z);
+                let speed = horiz_vel.length().max(actor.last_speed.abs());
+                let travel_dir = if horiz_vel.length_squared() > 0.25 {
+                    horiz_vel.normalize()
+                } else {
+                    let sign = if actor.last_speed >= 0.0 { 1.0 } else { -1.0 };
+                    let f = kin.forward() * sign;
+                    Vec3::new(f.x, 0.0, f.z).normalize_or_zero()
+                };
+                let right_dir = Vec3::new(kin.right().x, 0.0, kin.right().z).normalize_or_zero();
+                Some((actor.rig, actor.spec.mass_kg, kin, speed, travel_dir, right_dir))
+            })
+        else {
+            return;
+        };
+
+        // 1. GTA-style NPC ragdoll knockback (checked every tick while moving).
+        if speed >= 1.8 {
+            let hw = rig.collision_half.x + 0.55;
+            let hl = rig.collision_half.z + 0.65;
+            let inv_rot = kin.rot.inverse();
+            let mut hit_any_npc = false;
+            for bot in &mut self.bots {
+                if !bot.alive {
+                    continue;
+                }
+                if bot.knockdown_timer > 1.2 && !bot.knockdown_grounded {
+                    continue;
+                }
+                let delta = bot.pos - kin.pos;
+                if delta.y.abs() > 2.2 {
+                    continue;
+                }
+                let local = inv_rot * delta;
+                if local.x.abs() <= hw && local.z.abs() <= hl {
+                    let outward = Vec3::new(delta.x, 0.0, delta.z).normalize_or_zero();
+                    let push_dir = (travel_dir * 0.72 + outward * 0.55).normalize_or_zero();
+                    bot.apply_vehicle_knockdown(push_dir, speed, mass_kg);
+                    self.vehicles.hit_npc(id, speed, 80.0, push_dir);
+                    self.audio.play_3d(SoundId::SurfaceImpact, bot.pos, -1.0);
+                    hit_any_npc = true;
+                }
+            }
+            if hit_any_npc
+                && let Some(cam) = self.chase_camera.as_mut()
+            {
+                cam.add_shake((speed * 0.025).clamp(0.12, 0.45));
+            }
+        }
+
+        // 2. Building / structure / facade destruction right on bumper contact.
+        // Uses 3 rays starting from inside the hull via `cast_ray_skip_vehicles`
+        // so flush wall contact never starts inside a collider and misses.
+        if speed < 2.2 || self.car_impact_cooldown > 0.0 || travel_dir.length_squared() < 0.25 {
+            return;
+        }
+        let max_dist = rig.collision_half.z + 0.85;
+        let speed_scale = (speed / 10.0).clamp(0.45, 2.8);
+        let carve_radius = 1.15 * speed_scale;
+        let struct_damage = 140.0 * speed_scale;
+        let pen_energy = 160.0 * speed_scale;
+        let mut broke_something = false;
+        let mut impact_pos = kin.pos + travel_dir * rig.collision_half.z;
+        for lat in [-0.68f32, 0.0, 0.68] {
+            let origin = kin.pos + Vec3::Y * 0.15 + right_dir * lat;
+            let Some(hit) =
+                engine_physics::cast_ray_skip_vehicles(&self.physics, origin, travel_dir, max_dist)
+            else {
+                continue;
+            };
+            if hit.normal.y.abs() > 0.82 {
+                continue;
+            }
+            match hit.tag.kind {
+                engine_physics::world::ColliderKind::DestructibleWorldBatch => {
+                    if let Some(res) = self.destruction.damage_mesh_batch(
+                        &mut self.physics,
+                        hit.tag.id,
+                        hit.pos,
+                        hit.normal,
+                        carve_radius,
+                        struct_damage,
+                        pen_energy,
+                        travel_dir,
+                    ) {
+                        impact_pos = hit.pos;
+                        broke_something = true;
+                        let sound = match res.material {
+                            engine_core::MaterialKind::Glass
+                            | engine_core::MaterialKind::LedScreen => SoundId::GlassBreak,
+                            engine_core::MaterialKind::Metal => SoundId::SurfaceImpact,
+                            _ => SoundId::WoodBreak,
+                        };
+                        self.audio.play_3d(sound, hit.pos, -1.0);
+                        break;
+                    }
+                }
+                engine_physics::world::ColliderKind::DestructibleCell
+                | engine_physics::world::ColliderKind::DestructibleProp => {
+                    if let Some((pos, broke_mat)) = self.destruction.damage_collider(
+                        &mut self.physics,
+                        hit.tag,
+                        struct_damage,
+                        travel_dir,
+                    ) {
+                        impact_pos = pos;
+                        broke_something = true;
+                        let sound = if broke_mat == engine_core::MaterialKind::Glass {
+                            SoundId::GlassBreak
+                        } else {
+                            SoundId::WoodBreak
+                        };
+                        self.audio.play_3d(sound, pos, -1.0);
+                        break;
+                    }
+                }
+                engine_physics::world::ColliderKind::VoxelWall => {
+                    self.destruction.damage_voxel_wall(
+                        &mut self.physics,
+                        hit.tag.id,
+                        hit.pos,
+                        hit.normal,
+                        carve_radius,
+                        struct_damage,
+                        false,
+                        travel_dir,
+                    );
+                    impact_pos = hit.pos;
+                    broke_something = true;
+                    break;
+                }
+                engine_physics::world::ColliderKind::FracturePiece => {
+                    self.destruction.damage_fracture_piece(
+                        &mut self.physics,
+                        hit.tag.id,
+                        hit.pos,
+                        hit.normal,
+                        struct_damage,
+                        travel_dir,
+                    );
+                    impact_pos = hit.pos;
+                    broke_something = true;
+                    break;
+                }
+                _ => {}
+            }
+        }
+        if broke_something {
+            self.car_impact_cooldown = 0.22;
+            self.ballistics
+                .spawn_sparks(impact_pos, Vec3::new(1.1, 0.9, 0.6), 10);
+            self.perf.add(Counter::ParticlesCreated, 10);
+            if let Some(cam) = self.chase_camera.as_mut() {
+                cam.add_shake((0.18 * speed_scale).clamp(0.15, 0.55));
+            }
+        }
     }
 
     /// Drains the drivable-fleet event queue into audio, camera shake, damage
@@ -6211,6 +6581,7 @@ impl GameApp {
                     PauseAction::Quit => {
                         self.flush_gta_profile();
                         self.exit_requested = true;
+                        self.toggle_cursor_lock(false);
                     }
                     PauseAction::None => {}
                 }
@@ -6856,6 +7227,8 @@ impl GameApp {
 
         // v0.2.3 vehicle events + ambient traffic run before the renderer
         // borrow so they can touch the whole `GameApp` (audio, killfeed, bots).
+        self.step_vehicle_impacts(dt);
+        self.step_player_npc_bumps(dt);
         self.process_vehicle_events();
         self.step_ambient_traffic(dt);
 
@@ -7637,6 +8010,8 @@ impl GameApp {
 
         if self.destruction.structure_changed {
             self.destruction.structure_changed = false;
+            // Remove bullet hole decals whose wall/prop/monument just broke or toppled away.
+            self.ballistics.prune_floating_decals(&self.physics);
             occluders = map.static_aabbs.clone();
             self.destruction.append_active_aabbs(&mut occluders);
             renderer.volumetrics.refresh_solid_mask(&occluders);
@@ -8376,8 +8751,22 @@ impl GameApp {
                 };
                 rig.update_and_skin(renderer, &anim);
 
-                let char_world = Mat4::from_translation(self.player.controller.pos)
-                    * Mat4::from_rotation_y(self.player.body_yaw);
+                let char_world = if self.player.bump_timer > 0.0 {
+                    let t = (1.0 - self.player.bump_timer / 0.42).clamp(0.0, 1.0);
+                    let wave = (t * std::f32::consts::PI).sin()
+                        * (1.0 - t * 0.4)
+                        * self.player.bump_strength;
+                    let lean = 0.22 * wave;
+                    Mat4::from_translation(self.player.controller.pos)
+                        * Mat4::from_rotation_y(self.player.body_yaw)
+                        * Mat4::from_rotation_x(lean * 0.7)
+                        * Mat4::from_rotation_z(
+                            lean * 0.9 * if self.player.bump_dir.x >= 0.0 { -1.0 } else { 1.0 },
+                        )
+                } else {
+                    Mat4::from_translation(self.player.controller.pos)
+                        * Mat4::from_rotation_y(self.player.body_yaw)
+                };
                 player_shadow = Some(rig.shadow_proxies(char_world, self.player.controller.pos.y));
                 world_draws.push(DrawCmd {
                     mesh_id: rig.mesh_id,
@@ -9748,7 +10137,11 @@ impl ApplicationHandler for GameApp {
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
         match event {
-            WindowEvent::CloseRequested => event_loop.exit(),
+            WindowEvent::CloseRequested => {
+                self.exit_requested = true;
+                self.toggle_cursor_lock(false);
+                event_loop.exit();
+            }
             WindowEvent::Resized(sz) => {
                 if let Some(r) = &mut self.renderer {
                     r.resize(sz.width, sz.height);
@@ -10048,8 +10441,14 @@ impl ApplicationHandler for GameApp {
                     self.handle_hotkeys();
                 }
                 if self.exit_requested {
+                    self.toggle_cursor_lock(false);
                     event_loop.exit();
                     return;
+                }
+                // Yield briefly while unfocused (unless capturing a headless/scripted
+                // screenshot) so pause/alt-tab never starves macOS WindowServer.
+                if !self.window_focused && self.screenshot_path.is_none() {
+                    std::thread::sleep(std::time::Duration::from_millis(24));
                 }
                 let (steps, _) = self.timestep.begin_frame();
                 let dt = self.timestep.fixed_dt;
@@ -10064,6 +10463,7 @@ impl ApplicationHandler for GameApp {
                 }
                 self.input.end_frame();
                 if self.draw_frame(frame_dt) {
+                    self.toggle_cursor_lock(false);
                     self.perf.end_frame();
                     event_loop.exit();
                     return;

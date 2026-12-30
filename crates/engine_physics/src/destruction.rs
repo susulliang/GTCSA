@@ -50,6 +50,22 @@ pub struct DebrisChunk {
 }
 
 /// Manages fine-grained voxel walls, sliced-model fracture props, and falling ceramic/rubble shards.
+/// A local cluster of vertices spanning a snapped trunk/pole AND its companion
+/// canopy/lamp-shade batches so they topple together with no floating tops.
+struct FallingCluster {
+    pivot: Vec3,
+    axis: Vec3,
+    angle: f32,
+    ang_vel: f32,
+    target_angle: f32,
+    last_applied_angle: f32,
+    height: f32,
+    primary_mat: MaterialKind,
+    primary_mat_id: usize,
+    primary_tint: Vec3,
+    parts: Vec<(u32, Vec<u32>)>,
+}
+
 pub struct DestructionSystem {
     pub walls: Vec<DestructibleWall>,
     pub props: Vec<DestructibleProp>,
@@ -61,6 +77,12 @@ pub struct DestructionSystem {
     pub debris_cap: usize,
     pub gi_dirty_points: Vec<Vec3>,
     pub structure_changed: bool,
+    /// Lazy queue of standing batch IDs whose base support needs checking after damage.
+    support_check_queue: Vec<u32>,
+    /// Active toppling batch IDs; settled props are removed for zero per-frame cost.
+    falling_batches: Vec<u32>,
+    /// Active local toppling clusters (snapped tree+canopy or lamp pole+globes).
+    falling_clusters: Vec<FallingCluster>,
     rng_state: u64,
 }
 
@@ -76,6 +98,9 @@ impl DestructionSystem {
             debris_cap: DEFAULT_DEBRIS_CHUNKS,
             gi_dirty_points: Vec::new(),
             structure_changed: false,
+            support_check_queue: Vec::new(),
+            falling_batches: Vec::new(),
+            falling_clusters: Vec::new(),
             rng_state: 0x9E37_79B9_7F4A_7C15,
         }
     }
@@ -397,6 +422,15 @@ impl DestructionSystem {
             )
         };
         if let Some(batch) = self.mesh_batches.get_mut(idx) {
+            // Queue lazy base-support check (deduplicated) for standing props.
+            if matches!(
+                batch.collapse,
+                crate::mesh_destruction::CollapseState::Standing
+            ) && !batch.support_dirty
+            {
+                batch.support_dirty = true;
+                self.support_check_queue.push(batch_id);
+            }
             // Rebuild collider immediately on a through-breach or glass shatter so bullets pass through right away;
             // defer surface-only crater collider rebuilds to step_debris's per-frame budget.
             if batch.dirty_collider
@@ -1094,6 +1128,318 @@ impl DestructionSystem {
                 i += 1;
             }
         }
+        // Lazily evaluate at most 4 damaged standing props per tick.
+        let mut checks = 0usize;
+        while checks < 4
+            && let Some(batch_id) = self.support_check_queue.pop()
+        {
+            checks += 1;
+            let whole_fell = self
+                .mesh_batches
+                .get_mut(batch_id as usize)
+                .is_some_and(|b| b.evaluate_support());
+            if whole_fell {
+                // If this is a tall multi-material tower (e.g. Liberation Monument:
+                // outer stone + inner core + floors + clock band + dials + dome + spike),
+                // link every sibling batch sharing the same narrow tower footprint so
+                // the entire structure topples together as one solid unit.
+                let info = self.mesh_batches.get(batch_id as usize).and_then(|b| {
+                    let h = b.bmax.y - b.bmin.y;
+                    let w = (b.bmax.x - b.bmin.x).max(b.bmax.z - b.bmin.z);
+                    if h >= 10.0 && w <= 8.5 {
+                        if let crate::mesh_destruction::CollapseState::Falling {
+                            pivot,
+                            axis,
+                            ..
+                        } = b.collapse
+                        {
+                            return Some((pivot, axis, b.material, b.material_id, b.tint));
+                        }
+                    }
+                    None
+                });
+                if let Some((pivot, axis, primary_mat, primary_mat_id, primary_tint)) = info {
+                    let mut parts: Vec<(u32, Vec<u32>)> = Vec::new();
+                    let mut top_y = pivot.y;
+                    for b in &mut self.mesh_batches {
+                        let bw = (b.bmax.x - b.bmin.x).max(b.bmax.z - b.bmin.z);
+                        if bw > 8.5 {
+                            continue;
+                        }
+                        let bc = Vec3::new(
+                            (b.bmin.x + b.bmax.x) * 0.5,
+                            b.bmin.y,
+                            (b.bmin.z + b.bmax.z) * 0.5,
+                        );
+                        let dx = bc.x - pivot.x;
+                        let dz = bc.z - pivot.z;
+                        if dx * dx + dz * dz <= 3.6 * 3.6
+                            && b.bmax.y >= pivot.y + 0.5
+                            && b.bmin.y <= pivot.y + 30.0
+                        {
+                            let idxs: Vec<u32> = b
+                                .verts
+                                .iter()
+                                .enumerate()
+                                .filter_map(|(vi, v)| {
+                                    if v.pos[1] >= pivot.y - 0.1 {
+                                        top_y = top_y.max(v.pos[1]);
+                                        Some(vi as u32)
+                                    } else {
+                                        None
+                                    }
+                                })
+                                .collect();
+                            if !idxs.is_empty() {
+                                parts.push((b.id, idxs));
+                                b.collapse = crate::mesh_destruction::CollapseState::Settled;
+                            }
+                        }
+                    }
+                    if !parts.is_empty() {
+                        self.falling_clusters.push(FallingCluster {
+                            pivot,
+                            axis,
+                            angle: 0.0,
+                            ang_vel: 0.38,
+                            target_angle: std::f32::consts::FRAC_PI_2 * 0.96,
+                            last_applied_angle: 0.0,
+                            height: (top_y - pivot.y).max(1.0),
+                            primary_mat,
+                            primary_mat_id,
+                            primary_tint,
+                            parts,
+                        });
+                        self.structure_changed = true;
+                        continue;
+                    }
+                }
+                self.falling_batches.push(batch_id);
+                self.structure_changed = true;
+                continue;
+            }
+            // Shared multi-prop batch (trees or lamps merged together): collect
+            // the snapped prop AND its companion canopy/lamp-shade batches so
+            // nothing is left floating in midair.
+            let trigger = self
+                .mesh_batches
+                .get_mut(batch_id as usize)
+                .and_then(|b| b.take_local_collapse_trigger());
+            if let Some((pivot, axis, radius, height_cap, is_tree)) = trigger {
+                let r_sq = radius * radius;
+                let mut parts: Vec<(u32, Vec<u32>)> = Vec::new();
+                let mut top_y = pivot.y;
+                let (primary_mat, primary_mat_id, primary_tint) = self
+                    .mesh_batches
+                    .get(batch_id as usize)
+                    .map(|b| (b.material, b.material_id, b.tint))
+                    .unwrap_or((MaterialKind::Wood, 0, Vec3::ONE));
+                for b in &self.mesh_batches {
+                    let companion_ok = if is_tree {
+                        (b.material == MaterialKind::Wood
+                            || b.profile.props.style == engine_core::SurfaceDamageStyle::Organic)
+                            && (b.bmax.y - b.bmin.y) <= 18.0
+                    } else {
+                        matches!(b.material, MaterialKind::Metal | MaterialKind::Glass)
+                            && (b.bmax.y - b.bmin.y) <= 10.5
+                    };
+                    if !companion_ok {
+                        continue;
+                    }
+                    // Quick XZ AABB reject.
+                    if pivot.x + radius < b.bmin.x
+                        || pivot.x - radius > b.bmax.x
+                        || pivot.z + radius < b.bmin.z
+                        || pivot.z - radius > b.bmax.z
+                    {
+                        continue;
+                    }
+                    // Collect WHOLE triangles by centroid so leaf cards and lamp
+                    // shades never tear in half with stretched vertices. Deduplicate
+                    // with a bitmap so no shared vertex is ever rotated twice.
+                    let mut chosen = vec![false; b.verts.len()];
+                    for tri in b.indices.chunks_exact(3) {
+                        let (i0, i1, i2) = (tri[0] as usize, tri[1] as usize, tri[2] as usize);
+                        let (Some(v0), Some(v1), Some(v2)) =
+                            (b.verts.get(i0), b.verts.get(i1), b.verts.get(i2))
+                        else {
+                            continue;
+                        };
+                        let c = (Vec3::from(v0.pos) + Vec3::from(v1.pos) + Vec3::from(v2.pos))
+                            * (1.0 / 3.0);
+                        let dx = c.x - pivot.x;
+                        let dz = c.z - pivot.z;
+                        if dx * dx + dz * dz <= r_sq
+                            && c.y >= pivot.y - 0.15
+                            && c.y <= pivot.y + height_cap
+                        {
+                            chosen[i0] = true;
+                            chosen[i1] = true;
+                            chosen[i2] = true;
+                            top_y = top_y.max(v0.pos[1]).max(v1.pos[1]).max(v2.pos[1]);
+                        }
+                    }
+                    let idxs: Vec<u32> = chosen
+                        .iter()
+                        .enumerate()
+                        .filter_map(|(vi, &yes)| yes.then_some(vi as u32))
+                        .collect();
+                    if !idxs.is_empty() {
+                        parts.push((b.id, idxs));
+                    }
+                }
+                if !parts.is_empty() && top_y - pivot.y >= 0.8 {
+                    self.falling_clusters.push(FallingCluster {
+                        pivot,
+                        axis,
+                        angle: 0.0,
+                        ang_vel: 0.55,
+                        target_angle: std::f32::consts::FRAC_PI_2 * 0.96,
+                        last_applied_angle: 0.0,
+                        height: (top_y - pivot.y).max(1.0),
+                        primary_mat,
+                        primary_mat_id,
+                        primary_tint,
+                        parts,
+                    });
+                    self.structure_changed = true;
+                }
+            }
+        }
+        // Step only actively toppling props; settled props are dropped immediately
+        // and incur zero future CPU work.
+        let mut landed: Vec<(Vec3, f32, MaterialKind, usize, Vec3)> = Vec::new();
+        let mut fi = 0usize;
+        while fi < self.falling_batches.len() {
+            let batch_id = self.falling_batches[fi];
+            if let Some(batch) = self.mesh_batches.get_mut(batch_id as usize) {
+                if let Some((landing_pos, impact_speed, height)) = batch.step_collapse(dt) {
+                    batch.rebuild_collider(world);
+                    landed.push((
+                        landing_pos,
+                        (impact_speed * (height / 5.0).clamp(0.6, 2.5)).clamp(2.0, 14.0),
+                        batch.material,
+                        batch.material_id,
+                        batch.tint,
+                    ));
+                    self.structure_changed = true;
+                    self.gi_dirty_points.push(landing_pos);
+                    self.falling_batches.swap_remove(fi);
+                    continue;
+                }
+            } else {
+                self.falling_batches.swap_remove(fi);
+                continue;
+            }
+            fi += 1;
+        }
+        // Step active multi-batch prop clusters (tree trunk+canopy, lamp pole+globes).
+        let mut ci = 0usize;
+        while ci < self.falling_clusters.len() {
+            let cluster = &mut self.falling_clusters[ci];
+            let ang_acc = (9.81 / (cluster.height * 0.55).max(0.75)) * cluster.angle.sin().max(0.24);
+            cluster.ang_vel = (cluster.ang_vel + ang_acc * dt).min(6.5);
+            cluster.angle = (cluster.angle + cluster.ang_vel * dt).min(cluster.target_angle);
+            let delta = cluster.angle - cluster.last_applied_angle;
+            if delta.abs() > 1e-5 {
+                let rot = glam::Quat::from_axis_angle(cluster.axis, delta);
+                for (bid, vidxs) in &cluster.parts {
+                    if let Some(b) = self.mesh_batches.get_mut(*bid as usize) {
+                        for &vi in vidxs {
+                            if let Some(v) = b.verts.get_mut(vi as usize) {
+                                let p = cluster.pivot + rot * (Vec3::from(v.pos) - cluster.pivot);
+                                let n = (rot * Vec3::from(v.normal)).normalize_or_zero();
+                                v.pos = p.to_array();
+                                v.normal = n.to_array();
+                            }
+                        }
+                        b.dirty_mesh = true;
+                        // Do NOT rebuild static trimesh colliders every frame while falling;
+                        // rebuild once on landing (and skip leaf cards completely).
+                    }
+                }
+                cluster.last_applied_angle = cluster.angle;
+            }
+            if cluster.angle >= cluster.target_angle - 1e-4 {
+                let fall_dir = cluster.axis.cross(Vec3::Y).normalize_or_zero();
+                let landing_pos = cluster.pivot + fall_dir * (cluster.height * 0.65) + Vec3::Y * 0.35;
+                let impact_speed = cluster.ang_vel * cluster.height * 0.7;
+                for (bid, _) in &cluster.parts {
+                    if let Some(b) = self.mesh_batches.get_mut(*bid as usize)
+                        && b.profile.props.style != engine_core::SurfaceDamageStyle::Organic
+                    {
+                        b.rebuild_collider(world);
+                    }
+                }
+                landed.push((
+                    landing_pos,
+                    (impact_speed * (cluster.height / 5.0).clamp(0.6, 2.5)).clamp(2.0, 14.0),
+                    cluster.primary_mat,
+                    cluster.primary_mat_id,
+                    cluster.primary_tint,
+                ));
+                self.structure_changed = true;
+                self.gi_dirty_points.push(landing_pos);
+                self.falling_clusters.swap_remove(ci);
+                continue;
+            }
+            ci += 1;
+        }
+        // Fall damage: spawn shattering debris shards when a toppled prop slams the ground.
+        for (landing_pos, strength, mat, mat_id, tint) in landed {
+            let count = (strength as usize).clamp(4, 14);
+            for _ in 0..count {
+                let jitter = Vec3::new(
+                    (self.next_f32() - 0.5) * 1.8,
+                    self.next_f32() * 0.6,
+                    (self.next_f32() - 0.5) * 1.8,
+                );
+                let vel = Vec3::new(
+                    (self.next_f32() - 0.5) * 5.0,
+                    1.8 + self.next_f32() * 3.8,
+                    (self.next_f32() - 0.5) * 5.0,
+                );
+                let scale = 0.08 + self.next_f32() * 0.16;
+                let half = Vec3::new(scale * 1.3, scale * 0.55, scale);
+                let rot = Vec3::new(
+                    self.next_f32() * 1.4,
+                    self.next_f32() * std::f32::consts::TAU,
+                    self.next_f32() * 1.4,
+                );
+                let angvel = Vec3::new(
+                    (self.next_f32() - 0.5) * 9.0,
+                    (self.next_f32() - 0.5) * 9.0,
+                    (self.next_f32() - 0.5) * 9.0,
+                );
+                let (body, _) = world.add_dynamic_box_oriented(
+                    landing_pos + jitter,
+                    half,
+                    vel,
+                    rot,
+                    angvel,
+                    0.32,
+                    ColliderTag {
+                        kind: ColliderKind::DynamicDebris,
+                        id: 0,
+                        material: mat,
+                    },
+                );
+                let variant = (self.next_f32() * 4.0) as usize;
+                let ttl = 9.0 + self.next_f32() * 5.0;
+                self.push_debris(
+                    world,
+                    DebrisChunk {
+                        body,
+                        half,
+                        tint,
+                        material: mat,
+                        material_id: mat_id,
+                        shard_variant: variant,
+                        ttl,
+                    },
+                );
+            }
+        }
         // Flush at most 3 dirty mesh collider rebuilds per physics tick to prevent frame hitches
         let mut rebuilt = 0usize;
         for mb in &mut self.mesh_batches {
@@ -1296,5 +1642,142 @@ mod tests {
             after.is_none(),
             "breached wall cell collider should be removed"
         );
+    }
+
+    #[test]
+    fn lazy_collapse_solver_topples_and_settles_lamp_post() {
+        let mut world = HybridPhysicsWorld::new(1.0 / 128.0);
+        let mut dest = DestructionSystem::new();
+        let v = |x: f32, y: f32, z: f32| BatchVert {
+            pos: [x, y, z],
+            normal: [0.0, 0.0, 1.0],
+            uv: [0.0, 0.0],
+            tangent: [1.0, 0.0, 0.0, 1.0],
+        };
+        // Slender 0.4 x 5.0 m metal lamp post.
+        let verts = vec![
+            v(-0.2, 0.0, 0.0),
+            v(0.2, 0.0, 0.0),
+            v(0.2, 5.0, 0.0),
+            v(-0.2, 5.0, 0.0),
+        ];
+        let indices = vec![0, 1, 2, 0, 2, 3];
+        let batch = crate::mesh_destruction::DestructibleBatch::new(
+            &mut world,
+            0,
+            MaterialKind::Metal,
+            0,
+            0,
+            Vec3::ONE,
+            0.0,
+            verts,
+            indices,
+        );
+        dest.mesh_batches.push(batch);
+        world.step();
+
+        // Shot near the top should NOT topple it.
+        dest.damage_mesh_batch(
+            &mut world,
+            0,
+            Vec3::new(0.0, 4.4, 0.0),
+            Vec3::Z,
+            0.4,
+            120.0,
+            100.0,
+            -Vec3::Z,
+        );
+        dest.step_debris(&mut world, 1.0 / 60.0);
+        assert_eq!(
+            dest.mesh_batches[0].collapse,
+            crate::mesh_destruction::CollapseState::Standing
+        );
+
+        // Heavy damage at the base should queue lazy check -> Falling.
+        dest.damage_mesh_batch(
+            &mut world,
+            0,
+            Vec3::new(0.15, 0.35, 0.0),
+            Vec3::Z,
+            0.6,
+            160.0,
+            140.0,
+            -Vec3::Z,
+        );
+        dest.step_debris(&mut world, 1.0 / 60.0);
+        assert!(matches!(
+            dest.mesh_batches[0].collapse,
+            crate::mesh_destruction::CollapseState::Falling { .. }
+        ));
+        assert_eq!(dest.falling_batches.len(), 1);
+
+        // Advance until it hits the ground -> Settled, removed from active list,
+        // and spawned fall-damage debris shards.
+        for _ in 0..180 {
+            dest.step_debris(&mut world, 1.0 / 60.0);
+            if dest.mesh_batches[0].collapse == crate::mesh_destruction::CollapseState::Settled {
+                break;
+            }
+        }
+        assert_eq!(
+            dest.mesh_batches[0].collapse,
+            crate::mesh_destruction::CollapseState::Settled
+        );
+        assert!(dest.falling_batches.is_empty());
+        assert!(!dest.debris.is_empty());
+    }
+
+    #[test]
+    fn linked_monument_tower_resists_one_rocket_then_topples_all_layers_together() {
+        let mut world = HybridPhysicsWorld::new(1.0 / 128.0);
+        let mut dest = DestructionSystem::new();
+        let make_box = |id: u32, mat: MaterialKind, min: Vec3, max: Vec3, w: &mut HybridPhysicsWorld| {
+            let v = |x: f32, y: f32, z: f32| BatchVert {
+                pos: [x, y, z],
+                normal: [0.0, 0.0, 1.0],
+                uv: [0.0, 0.0],
+                tangent: [1.0, 0.0, 0.0, 1.0],
+            };
+            let verts = vec![
+                v(min.x, min.y, min.z),
+                v(max.x, min.y, min.z),
+                v(max.x, max.y, max.z),
+                v(min.x, max.y, max.z),
+            ];
+            let indices = vec![0, 1, 2, 0, 2, 3];
+            crate::mesh_destruction::DestructibleBatch::new(
+                w, id, mat, 0, 0, Vec3::ONE, 0.0, verts, indices,
+            )
+        };
+        // Outer shaft (id 0), inner core (id 1), dome high above (id 2).
+        dest.mesh_batches.push(make_box(0, MaterialKind::Stone, Vec3::new(-1.8, 3.0, -1.8), Vec3::new(1.8, 21.0, 1.8), &mut world));
+        dest.mesh_batches.push(make_box(1, MaterialKind::Concrete, Vec3::new(-0.6, 3.0, -0.6), Vec3::new(0.6, 21.0, 0.6), &mut world));
+        dest.mesh_batches.push(make_box(2, MaterialKind::Metal, Vec3::new(-2.0, 21.3, -2.0), Vec3::new(2.0, 24.0, 2.0), &mut world));
+        world.step();
+
+        // One RPG hit (1400 damage) must NOT topple the monument.
+        dest.damage_mesh_batch(&mut world, 0, Vec3::new(0.0, 4.0, 1.8), Vec3::Z, 1.2, 1400.0, 900.0, -Vec3::Z);
+        dest.step_debris(&mut world, 1.0 / 60.0);
+        assert_eq!(dest.mesh_batches[0].collapse, crate::mesh_destruction::CollapseState::Standing);
+        assert!(dest.falling_clusters.is_empty());
+
+        // Sustained RPG hits at the base (~3x) link and topple ALL layers together.
+        for _ in 0..3 {
+            dest.damage_mesh_batch(&mut world, 0, Vec3::new(0.0, 4.0, 1.8), Vec3::Z, 1.2, 1400.0, 900.0, -Vec3::Z);
+        }
+        dest.step_debris(&mut world, 1.0 / 60.0);
+        assert_eq!(dest.falling_clusters.len(), 1);
+        assert_eq!(dest.falling_clusters[0].parts.len(), 3);
+
+        for _ in 0..360 {
+            dest.step_debris(&mut world, 1.0 / 60.0);
+            if dest.falling_clusters.is_empty() {
+                break;
+            }
+        }
+        assert!(dest.falling_clusters.is_empty());
+        // Dome top vertices must have dropped far down from y = 24.0!
+        let dome_max_y = dest.mesh_batches[2].verts.iter().map(|v| v.pos[1]).fold(f32::NEG_INFINITY, f32::max);
+        assert!(dome_max_y < 10.0, "dome stayed floating at y={dome_max_y}");
     }
 }
