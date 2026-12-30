@@ -136,9 +136,10 @@ impl Species {
 
     fn leaf_tint(self) -> Vec3 {
         match self {
-            Species::Plane => Vec3::new(0.72, 1.15, 0.46),
-            Species::Camphor => Vec3::new(0.64, 1.05, 0.42),
-            Species::Ginkgo => Vec3::new(0.86, 1.12, 0.46),
+            // Deep humid Chongqing olive-green canopy palette (matches Last Remains).
+            Species::Plane => Vec3::new(0.36, 0.48, 0.27),
+            Species::Camphor => Vec3::new(0.30, 0.44, 0.24),
+            Species::Ginkgo => Vec3::new(0.46, 0.54, 0.28),
         }
     }
 }
@@ -767,8 +768,8 @@ struct SpeciesShape {
 
 static PLANE: SpeciesShape = SpeciesShape {
     trunk_split: 3.5,
-    trunk_r0: 0.34,
-    trunk_r1: 0.24,
+    trunk_r0: 0.40,
+    trunk_r1: 0.28,
     leader_top: 7.0,
     leader_r1: 0.07,
     limbs: 4,
@@ -810,8 +811,8 @@ static PLANE: SpeciesShape = SpeciesShape {
 
 static CAMPHOR: SpeciesShape = SpeciesShape {
     trunk_split: 2.6,
-    trunk_r0: 0.27,
-    trunk_r1: 0.19,
+    trunk_r0: 0.33,
+    trunk_r1: 0.23,
     leader_top: 5.2,
     leader_r1: 0.06,
     limbs: 5,
@@ -853,8 +854,8 @@ static CAMPHOR: SpeciesShape = SpeciesShape {
 
 static GINKGO: SpeciesShape = SpeciesShape {
     trunk_split: 2.3,
-    trunk_r0: 0.20,
-    trunk_r1: 0.15,
+    trunk_r0: 0.25,
+    trunk_r1: 0.18,
     leader_top: 4.2,
     leader_r1: 0.05,
     limbs: 3,

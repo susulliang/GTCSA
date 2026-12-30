@@ -456,32 +456,37 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     }
 
     // ---- World-space procedural weathering (texture-free) --------------------
-    // Grime settles on sheltered concrete, rust drips down metal panels and rain
-    // streaks run down vertical faces during the monsoon. Everything is keyed to
-    // world position, so batched, rotated or non-uniformly scaled boxes (buildings,
-    // rails, cars) all get a consistent scale without extra UV channels. Cream
-    // precast stays clean: the reference is a fresh butter surface, not a
-    // streaked one, and the blotches would break the soft edge shading.
+    // Keep weathering grounded and physical: exempt emissive LED screens and
+    // smooth architectural glass so white billboards never get blotchy dark
+    // stains; gate rust drips to rough industrial iron so gold/bronze luxury
+    // mullions stay crisp.
     let t_now = u_frame.cam_pos.w;
     let wp = in.world_pos;
     let wet = clamp(u_frame.weather.w, 0.0, 1.0);
     let vertical = 1.0 - smoothstep(0.25, 0.75, abs(n.y));
+    let is_emissive_panel = max(in.tint_snow.r, max(in.tint_snow.g, in.tint_snow.b)) > 1.15
+        || (has_mask && emission_mask > 0.15);
+    let is_arch_glass = rough < 0.30 && metallic < 0.25;
 
-    if (cream < 0.5 && metallic < 0.35) {
-        let g1 = vnoise2(wp.xz * 0.7 + vec2<f32>(wp.y * 0.35));
-        let g2 = vnoise2(vec2<f32>(wp.x + wp.z, wp.y) * 2.3 + vec2<f32>(7.0, 3.0));
-        let grime = smoothstep(0.46, 0.86, g1 * 0.65 + g2 * 0.35);
-        albedo *= 1.0 - 0.34 * grime * (0.35 + 0.65 * vertical);
-        rough = mix(rough, min(rough + 0.22, 0.98), grime * 0.6);
-        ao *= 1.0 - 0.22 * grime;
+    // Ground-splash contact darkening near the sidewalk/plaza base (0..1.6 m)
+    // plus subtle fine masonry micro-grain instead of large blotchy noise.
+    if (cream < 0.5 && metallic < 0.35 && !is_emissive_panel && !is_arch_glass) {
+        let h_above = max(wp.y - u_frame.player_foot_l.w, 0.0);
+        let splash = exp(-h_above * 1.15) * (0.45 + 0.55 * vnoise2(wp.xz * 3.6 + vec2<f32>(1.7, 4.3)));
+        let fine = vnoise2(vec2<f32>(wp.x + wp.z, wp.y) * 8.5 + vec2<f32>(7.0, 3.0));
+        let grime_amt = (0.20 * splash * vertical) + (0.07 * (fine - 0.5) * select(0.5, 1.0, rough > 0.58));
+        albedo *= clamp(1.0 - grime_amt, 0.72, 1.05);
+        rough = mix(rough, min(rough + 0.14, 0.98), splash * vertical * 0.45);
+        ao *= 1.0 - 0.18 * splash * vertical;
     }
 
-    if (cream < 0.5 && metallic > 0.25 && vertical > 0.45) {
+    // Rust drips strictly on rough industrial iron (never on anodized gold/bronze).
+    if (cream < 0.5 && metallic > 0.45 && rough > 0.56 && vertical > 0.55 && !is_emissive_panel) {
         let dn = vnoise2(vec2<f32>(wp.x * 2.1 + wp.z * 2.1, wp.y * 0.32) + vec2<f32>(0.0, wet * 0.4));
-        let drip = smoothstep(0.58, 0.88, dn) * smoothstep(0.15, 0.55, metallic);
-        albedo = mix(albedo, vec3<f32>(0.24, 0.10, 0.045), drip * 0.72);
-        rough = mix(rough, 0.86, drip * 0.75);
-        metallic *= 1.0 - 0.85 * drip;
+        let drip = smoothstep(0.66, 0.92, dn) * smoothstep(0.45, 0.75, metallic);
+        albedo = mix(albedo, vec3<f32>(0.24, 0.10, 0.045), drip * 0.58);
+        rough = mix(rough, 0.86, drip * 0.65);
+        metallic *= 1.0 - 0.75 * drip;
     }
 
     if (cream < 0.5 && wet > 0.02 && vertical > 0.25) {
@@ -523,6 +528,14 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
         let rdy = -sin(rp.y * 4.9) * 0.6 + 0.4 * ripple_b;
         n = normalize(n + vec3<f32>(rdx, 0.0, rdy) * (0.05 * wet_up));
     }
+
+    // Geometric normal-variance specular AA (Toksvig-style) to prevent shimmering
+    // on thin metallic pinstripes, window mullions, and bevelled wet granite.
+    let dndx = dpdx(n);
+    let dndy = dpdy(n);
+    let n_var = 0.5 * (dot(dndx, dndx) + dot(dndy, dndy));
+    let kernel_rough2 = min(2.0 * n_var, 0.18);
+    rough = clamp(sqrt(rough * rough + kernel_rough2), 0.06, 0.98);
 
     let f0 = mix(vec3<f32>(0.04), albedo, metallic);
     var lo = vec3<f32>(0.0);
@@ -657,6 +670,10 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     let mist_near_col = u_frame.fog_shadow.rgb * 0.84 + u_frame.sky_horizon.rgb * 0.10;
     let mist_far_col = mix(u_frame.fog_color.rgb * 0.88, u_frame.sky_horizon.rgb * 0.96, 0.55);
     let fog_col = mix(mist_near_col, mist_far_col, mist_far_t);
+    // Subtle aerial chroma desaturation so distant facades harmonize into the
+    // warm sunset haze and godrays without harsh raw primary color pops.
+    let fc_luma = dot(final_col, vec3<f32>(0.299, 0.587, 0.114));
+    final_col = mix(final_col, vec3<f32>(fc_luma), fog_t * 0.34);
     final_col = mix(final_col, fog_col, fog_t);
 
     // Screen-space curvature lift: normal derivatives are converted into world-space

@@ -78,7 +78,7 @@ fn fs_composite(in: VsOut) -> @location(0) vec4<f32> {
     let d = textureLoad(t_depth, px, 0);
     if (d < 0.99985) {
         let ao_contact = textureSampleLevel(t_ao, s_linear, suv, 0.0).rg;
-        hdr *= mix(1.0, ao_contact.r, 0.72) * mix(1.0, ao_contact.g, 0.55);
+        hdr *= mix(1.0, ao_contact.r, 0.84) * mix(1.0, ao_contact.g, 0.62);
     }
 
     let bloom = textureSampleLevel(t_bloom, s_linear, suv, 0.0).rgb;

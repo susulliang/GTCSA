@@ -4469,9 +4469,9 @@ pub fn paving_parts(ground: f32) -> Vec<PropMesh> {
     }
     let mut out = Vec::new();
     for (mut mesh, tint) in [
-        (light, Vec3::new(0.60, 0.61, 0.60)),
-        (course, Vec3::new(0.45, 0.46, 0.46)),
-        (border, Vec3::new(0.34, 0.35, 0.35)),
+        (light, Vec3::new(0.38, 0.39, 0.40)),
+        (course, Vec3::new(0.27, 0.28, 0.29)),
+        (border, Vec3::new(0.20, 0.21, 0.22)),
     ] {
         repair_winding(&mut mesh);
         // The plain speckled granite, not the paving family: `cq_plaza_granite`
@@ -4548,12 +4548,13 @@ fn push_lamp(
     base: f32,
 ) {
     use std::f32::consts::{FRAC_PI_4, TAU};
-    // Granite plinth: two shallow steps so the post reads as street furniture
-    // anchored in the paving rather than a pole sunk into it.
-    oct_ring(stone, x, z, 0.38, base, base + 0.16);
-    oct_ring(stone, x, z, 0.31, base + 0.16, base + 0.42);
+    // 2-tier circular granite bench-pedestal matching the Jiefangbei reference.
+    oct_ring(stone, x, z, 0.94, base, base + 0.36);
+    oct_lid(stone, x, z, 0.94, base + 0.36);
+    oct_ring(stone, x, z, 0.54, base + 0.36, base + 0.68);
+    oct_lid(stone, x, z, 0.54, base + 0.68);
     // Cast-iron pedestal, collar and slim octagonal post.
-    oct_frustum(iron, x, z, 0.22, 0.15, base + 0.42, base + 1.02);
+    oct_frustum(iron, x, z, 0.26, 0.17, base + 0.68, base + 1.18);
     oct_ring(iron, x, z, 0.155, base + 1.02, base + 1.10);
     oct_ring(iron, x, z, 0.095, base + 1.10, base + 3.42);
     oct_ring(iron, x, z, 0.135, base + 3.42, base + 3.52);
@@ -4642,14 +4643,71 @@ pub fn street_parts(ground: f32) -> Vec<PropMesh> {
             ground,
         );
     }
-    // Granite plaza bollards & low stone-and-iron benches ringing the outer
-    // pedestrian promenade, grounding the square like the 解放碑 reference.
+    // Granite plaza bollards ringing the outer pedestrian promenade.
     for k in 0..16 {
         let a = TAU * k as f32 / 16.0 + TAU / 32.0;
         let bx = MONUMENT_X + a.cos() * (LAMP_RING_R_M + 4.2);
         let bz = MONUMENT_Z + a.sin() * (LAMP_RING_R_M + 4.2);
         oct_frustum(&mut stone, bx, bz, 0.14, 0.13, ground, ground + 0.72);
         oct_frustum(&mut iron, bx, bz, 0.145, 0.10, ground + 0.72, ground + 0.80);
+    }
+    // Monument perimeter chain-linked bollard ring (r = 10.6 m, 24 posts + iron chains).
+    const CHAIN_POSTS: usize = 24;
+    const CHAIN_R: f32 = 10.6;
+    for k in 0..CHAIN_POSTS {
+        let a0 = TAU * k as f32 / CHAIN_POSTS as f32;
+        let a1 = TAU * ((k + 1) % CHAIN_POSTS) as f32 / CHAIN_POSTS as f32;
+        let p0 = Vec3::new(MONUMENT_X + a0.cos() * CHAIN_R, ground, MONUMENT_Z + a0.sin() * CHAIN_R);
+        let p1 = Vec3::new(MONUMENT_X + a1.cos() * CHAIN_R, ground, MONUMENT_Z + a1.sin() * CHAIN_R);
+        oct_frustum(&mut stone, p0.x, p0.z, 0.10, 0.09, ground, ground + 0.58);
+        oct_frustum(&mut iron, p0.x, p0.z, 0.11, 0.06, ground + 0.58, ground + 0.66);
+        // Leave south-facing entrance gap clear.
+        if (a0 - std::f32::consts::FRAC_PI_2).abs() > 0.24 {
+            let mid = (p0 + p1) * 0.5;
+            let rad = Vec3::new(mid.x - MONUMENT_X, 0.0, mid.z - MONUMENT_Z).normalize_or_zero();
+            prop_bar(&mut iron, p0 + Vec3::Y * 0.52, mid + Vec3::Y * 0.41, 0.022, rad);
+            prop_bar(&mut iron, mid + Vec3::Y * 0.41, p1 + Vec3::Y * 0.52, 0.022, rad);
+        }
+    }
+    // Dual-compartment hooded municipal trash bins (`果皮箱`) around the promenade.
+    for &(ox, oz) in &[(-15.0f32, 16.0f32), (16.5, 14.5), (-18.0, -15.0), (19.0, -12.0)] {
+        let tx = MONUMENT_X + ox;
+        let tz = MONUMENT_Z + oz;
+        axis_box(&mut stone, Vec3::new(tx - 0.54, ground, tz - 0.25), Vec3::new(tx + 0.54, ground + 0.10, tz + 0.25));
+        axis_box(&mut iron, Vec3::new(tx - 0.49, ground + 0.10, tz - 0.21), Vec3::new(tx - 0.03, ground + 0.88, tz + 0.21));
+        axis_box(&mut iron, Vec3::new(tx + 0.03, ground + 0.10, tz - 0.21), Vec3::new(tx + 0.49, ground + 0.88, tz + 0.21));
+        axis_box(&mut iron, Vec3::new(tx - 0.52, ground + 0.96, tz - 0.24), Vec3::new(tx + 0.52, ground + 1.06, tz + 0.24));
+    }
+    // Twin brushed-steel electrical transformer cabinets (`配电箱`) on concrete pads.
+    for &(ox, oz) in &[(13.5f32, 22.0f32), (-23.0, 9.0)] {
+        let ex = MONUMENT_X + ox;
+        let ez = MONUMENT_Z + oz;
+        axis_box(&mut stone, Vec3::new(ex - 0.85, ground, ez - 0.42), Vec3::new(ex + 0.85, ground + 0.16, ez + 0.42));
+        axis_box(&mut iron, Vec3::new(ex - 0.78, ground + 0.16, ez - 0.36), Vec3::new(ex - 0.02, ground + 1.48, ez + 0.36));
+        axis_box(&mut iron, Vec3::new(ex + 0.02, ground + 0.16, ez - 0.36), Vec3::new(ex + 0.78, ground + 1.48, ez + 0.36));
+    }
+    // Two Chongqing vendor canopy pushcarts (4-post frame, counter chest, spoked wheels).
+    for &(cx, cz) in &[(-14.5f32, 11.5f32), (24.0, 8.5)] {
+        let vx = MONUMENT_X + cx;
+        let vz = MONUMENT_Z + cz;
+        axis_box(&mut iron, Vec3::new(vx - 0.92, ground + 0.28, vz - 0.48), Vec3::new(vx + 0.92, ground + 1.02, vz + 0.48));
+        axis_box(&mut iron, Vec3::new(vx - 1.06, ground + 1.00, vz - 0.56), Vec3::new(vx + 1.06, ground + 1.08, vz + 0.56));
+        for &(px, pz) in &[(-0.92f32, -0.46f32), (0.92, -0.46), (-0.92, 0.46), (0.92, 0.46)] {
+            axis_box(&mut iron, Vec3::new(vx + px - 0.03, ground + 1.08, vz + pz - 0.03), Vec3::new(vx + px + 0.03, ground + 2.18, vz + pz + 0.03));
+        }
+        axis_box(&mut iron, Vec3::new(vx - 1.08, ground + 2.18, vz - 0.58), Vec3::new(vx + 1.08, ground + 2.34, vz + 0.58));
+        // Side wheels resting on ground.
+        for side in [-0.54f32, 0.54] {
+            oct_frustum(&mut iron, vx - 0.55, vz + side, 0.28, 0.28, ground, ground + 0.06);
+        }
+    }
+    // Stainless U-bollards flanking the pedestrian plaza entries.
+    for &(ux, uz) in &[(-6.0f32, 29.0f32), (6.0, 29.0), (-29.0, -5.0), (-29.0, 5.0), (29.0, -5.0), (29.0, 5.0)] {
+        let bx = MONUMENT_X + ux;
+        let bz = MONUMENT_Z + uz;
+        prop_bar(&mut iron, Vec3::new(bx - 0.36, ground, bz), Vec3::new(bx - 0.36, ground + 0.80, bz), 0.035, Vec3::Z);
+        prop_bar(&mut iron, Vec3::new(bx + 0.36, ground, bz), Vec3::new(bx + 0.36, ground + 0.80, bz), 0.035, Vec3::Z);
+        prop_bar(&mut iron, Vec3::new(bx - 0.36, ground + 0.80, bz), Vec3::new(bx + 0.36, ground + 0.80, bz), 0.035, Vec3::Z);
     }
     let mut out = Vec::new();
     for (mut mesh, tile, rough, metallic, tint, family) in [
@@ -4666,7 +4724,7 @@ pub fn street_parts(ground: f32) -> Vec<PropMesh> {
             0.5,
             0.34,
             0.15,
-            Vec3::new(0.16, 0.16, 0.18),
+            Vec3::new(3.8, 3.3, 2.5),
             "cq_lamp_enamel",
         ),
         (
