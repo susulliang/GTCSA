@@ -1005,6 +1005,8 @@ fn shape_terrain(y: f32, x: f32, z: f32) -> f32 {
         };
         out += (deck - out) * t;
     }
+    // GuoTai Mall underground stairwell opening sits east of the above-ground
+    // Apple Store platform (`PIT_*`), NOT under the glass cylinder itself.
     let pit_d = rect_distance(x, z, PIT_X0, PIT_X1, PIT_Z0, PIT_Z1);
     if pit_d < PIT_RIM_BLEND_M {
         let floor = deck - PIT_DEPTH_M;
@@ -2189,12 +2191,9 @@ pub fn terrain_mesh() -> CpuMesh {
     let mut indices: Vec<u32> = Vec::with_capacity((TERRAIN_NX - 1) * (TERRAIN_NZ - 1) * 6);
     for iz in 0..TERRAIN_NZ - 1 {
         for ix in 0..TERRAIN_NX - 1 {
-            // Skip terrain quads that lie inside the sunken court AND overlap
-            // the Apple Store open circular stairwell well (`APPLE_WELL_R_M`).
-            // `sunken_court` paves everything from `r = APPLE_WELL_R_M` out to
-            // `[PIT_X0..PIT_X1] x [PIT_Z0..PIT_Z1]`, so skipping these quads
-            // leaves zero gaps outside the well while opening the underground
-            // store and spiral staircase cleanly.
+            // Skip terrain quads overlapping either:
+            // 1) the above-ground Apple Store open circular stairwell well (`APPLE_WELL_R_M`), or
+            // 2) the GuoTai Mall subway-style stairwell opening (`[PIT_X0..PIT_X1] x [PIT_Z0..PIT_Z1]`).
             let x0 = ix as f32 * TERRAIN_GRID_M;
             let x1 = x0 + TERRAIN_GRID_M;
             let z0 = iz as f32 * TERRAIN_GRID_M;
@@ -2203,12 +2202,13 @@ pub fn terrain_mesh() -> CpuMesh {
                 && x1 <= PIT_X1 + 0.5
                 && z0 >= PIT_Z0 - 0.5
                 && z1 <= PIT_Z1 + 0.5;
-            if in_pit {
+            let near_apple_well = {
                 let cx = APPLE_X.clamp(x0, x1) - APPLE_X;
                 let cz = APPLE_Z.clamp(z0, z1) - APPLE_Z;
-                if cx * cx + cz * cz < (APPLE_WELL_R_M + 1.5) * (APPLE_WELL_R_M + 1.5) {
-                    continue;
-                }
+                cx * cx + cz * cz < (APPLE_WELL_R_M + 1.5) * (APPLE_WELL_R_M + 1.5)
+            };
+            if in_pit || near_apple_well {
+                continue;
             }
             let a = (iz * TERRAIN_NX + ix) as u32;
             let b = a + 1;
@@ -2350,10 +2350,12 @@ pub fn ground_mesh() -> CpuMesh {
         MONUMENT_Z - PLAZA_SIZE_Z_M * 0.5,
         MONUMENT_Z + PLAZA_SIZE_Z_M * 0.5,
     );
+    // Three plain strips around the GuoTai Mall opening (`PIT_*`), plus a
+    // ray-cast ring for the west strip so the above-ground Apple Store open
+    // circular stairwell well (`APPLE_WELL_R_M`) stays 100% open!
     for (x0, x1, z0, z1) in [
         (px0, px1, pz0, PIT_Z0),
         (px0, px1, PIT_Z1, pz1),
-        (px0, PIT_X0, PIT_Z0, PIT_Z1),
         (PIT_X1, px1, PIT_Z0, PIT_Z1),
     ] {
         push_quad(
@@ -2366,6 +2368,36 @@ pub fn ground_mesh() -> CpuMesh {
                 [x0, deck_y, z1],
             ],
         );
+    }
+    let ray_to_west = |dx: f32, dz: f32| -> (f32, f32) {
+        let tx = if dx > 1e-5 {
+            (PIT_X0 - APPLE_X) / dx
+        } else if dx < -1e-5 {
+            (px0 - APPLE_X) / dx
+        } else {
+            f32::INFINITY
+        };
+        let tz = if dz > 1e-5 {
+            (PIT_Z1 - APPLE_Z) / dz
+        } else if dz < -1e-5 {
+            (PIT_Z0 - APPLE_Z) / dz
+        } else {
+            f32::INFINITY
+        };
+        let t = tx.min(tz);
+        (APPLE_X + dx * t, APPLE_Z + dz * t)
+    };
+    const DECK_WELL_SEGS: usize = 48;
+    for k in 0..DECK_WELL_SEGS {
+        let a0 = std::f32::consts::TAU * k as f32 / DECK_WELL_SEGS as f32;
+        let a1 = std::f32::consts::TAU * (k + 1) as f32 / DECK_WELL_SEGS as f32;
+        let (dx0, dz0) = (a0.cos(), a0.sin());
+        let (dx1, dz1) = (a1.cos(), a1.sin());
+        let (ox0, oz0) = ray_to_west(dx0, dz0);
+        let (ox1, oz1) = ray_to_west(dx1, dz1);
+        let i0 = [APPLE_X + dx0 * APPLE_WELL_R_M, deck_y, APPLE_Z + dz0 * APPLE_WELL_R_M];
+        let i1 = [APPLE_X + dx1 * APPLE_WELL_R_M, deck_y, APPLE_Z + dz1 * APPLE_WELL_R_M];
+        push_quad(&mut *verts, &mut *indices, [i0, [ox0, deck_y, oz0], [ox1, deck_y, oz1], i1]);
     }
     // Catch plate under the whole slice so a fall never leaves the world.
     push_quad(
@@ -3882,34 +3914,32 @@ fn plaza_deck() -> f32 {
 // Apple Store: glass cylinder at 国泰广场
 // ---------------------------------------------------------------------------
 
-/// Store centre, verified against the 国泰广场 (OSM 809713447) south-east
-/// corner and the 邹容路 108 号 address. It sits inside the plaza's north-west
-/// quadrant, ~20 m from the 国泰广场 facade, and 54 m from the spawn.
-pub const APPLE_X: f32 = 314.0;
+/// Store centre on the open plaza deck, positioned clear of Times Square so
+/// the GuoTai Mall subway-style entrance sits directly on its east flank.
+pub const APPLE_X: f32 = 320.0;
 /// Store centre Z.
-pub const APPLE_Z: f32 = 664.0;
+pub const APPLE_Z: f32 = 668.0;
 /// Glass radius: 14.8 m diameter (the reference reads ~15 m).
 pub const APPLE_RADIUS_M: f32 = 7.4;
-/// Glass height: two 7.3 m storeys, ~15 m of glazing. The store floor sits in
-/// the -6 m sunken court, so ~9 m of the cylinder stands above the plaza deck.
+/// Glass height: full 14.6 m cylinder rising ABOVE the open plaza deck.
 pub const APPLE_GLASS_HEIGHT_M: f32 = 14.6;
-/// Raised circular platform radius (broad steps beyond it).
+/// Raised circular platform radius (broad concentric steps beyond it).
 pub const APPLE_PLATFORM_R_M: f32 = 10.8;
 /// Open circular floor well radius leading down the glass spiral stairs.
 pub const APPLE_WELL_R_M: f32 = 4.65;
-/// Plinth above the sunken court floor (6 crisp concentric 0.15 m granite steps).
+/// Plinth above the open plaza deck (6 crisp concentric 0.15 m granite steps).
 pub const APPLE_PLATFORM_RISE_M: f32 = 0.90;
 
-/// Sunken 国泰 court: 30 x 30 m, 6 m below the plaza deck, with the store in it.
-pub const PIT_X0: f32 = 302.0;
-pub const PIT_X1: f32 = 332.0;
-pub const PIT_Z0: f32 = 650.0;
-pub const PIT_Z1: f32 = 680.0;
-/// Court depth below the paved deck.
+/// GuoTai Mall (国泰广场) subway-style entrance opening east of the Apple Store.
+pub const PIT_X0: f32 = 335.0;
+pub const PIT_X1: f32 = 347.0;
+pub const PIT_Z0: f32 = 661.0;
+pub const PIT_Z1: f32 = 673.0;
+/// Underground mall concourse & stairwell depth below the plaza deck.
 pub const PIT_DEPTH_M: f32 = 6.0;
-/// Stair opening in the court's east railing.
-pub const PIT_STAIR_Z0: f32 = 661.0;
-pub const PIT_STAIR_Z1: f32 = 667.0;
+/// Stair opening Z span on the GuoTai Mall pavilion.
+pub const PIT_STAIR_Z0: f32 = 663.0;
+pub const PIT_STAIR_Z1: f32 = 671.0;
 
 /// Apple silhouette, normalised to roughly [-1, 1]; the notch is the dip at
 /// the top centre. Triangulated as a fan from the centroid.
@@ -3971,26 +4001,29 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
         indices: Vec::new(),
     };
 
-    // Concentric circular stepped dark-granite amphitheater platform (Photo 1).
-    let pit_floor = ground - PIT_DEPTH_M;
-    let floor = pit_floor + APPLE_PLATFORM_RISE_M;
+    // Concentric circular stepped dark-granite amphitheater platform standing
+    // ABOVE the open plaza deck (Photo 1!). The full 14.6 m glass cylinder rises
+    // cleanly above ground, while the spiral glass staircase descends down into
+    // the underground flagship store beneath the plaza deck.
+    let plaza_y = ground;
+    let floor = plaza_y + APPLE_PLATFORM_RISE_M;
     let top = floor + APPLE_GLASS_HEIGHT_M;
     let well_r: f32 = APPLE_WELL_R_M;
-    let under_y: f32 = pit_floor - 5.20;
-    let ceil_y: f32 = pit_floor - 0.38;
+    let under_y: f32 = plaza_y - PIT_DEPTH_M;
+    let ceil_y: f32 = plaza_y - 0.38;
     let entrance_a: f32 = std::f32::consts::FRAC_PI_2;
     let door_h: f32 = floor + 3.80;
 
     // Six crisp concentric granite steps (0.15 m riser x 0.42 m tread) climbing
-    // from the sunken court floor up to the raised circular landing deck.
+    // from the open plaza deck up to the raised circular landing deck.
     let step_count = 6usize;
     let step_rise = APPLE_PLATFORM_RISE_M / step_count as f32;
     let step_w = 0.42f32;
     for i in 0..step_count {
         let outer = APPLE_PLATFORM_R_M + step_w * (step_count - i) as f32;
         let inner = (outer - step_w - 0.04).max(APPLE_PLATFORM_R_M - 0.04);
-        let st_top = pit_floor + step_rise * (i + 1) as f32;
-        let st_bot = pit_floor + step_rise * i as f32;
+        let st_top = plaza_y + step_rise * (i + 1) as f32;
+        let st_bot = plaza_y + step_rise * i as f32;
         prop_annulus(&mut stone, APPLE_X, APPLE_Z, inner, outer, st_top, 64, true);
         prop_wall_arc(
             &mut stone,
@@ -4351,11 +4384,22 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
         ],
         Vec3::Y,
     );
-    // Four perimeter walls (inward facing).
+    // Four perimeter walls (inward facing). East wall (`ux1`) leaves a wide
+    // underground mall portal (`z = PIT_STAIR_Z0..PIT_STAIR_Z1`, height 3.8 m)
+    // connecting straight into the GuoTai Mall concourse!
     monument_quad(&mut under_wall, [Vec3::new(ux0, under_y, uz0), Vec3::new(ux0, ceil_y, uz0), Vec3::new(ux1, ceil_y, uz0), Vec3::new(ux1, under_y, uz0)], Vec3::Z);
     monument_quad(&mut under_wall, [Vec3::new(ux1, under_y, uz1), Vec3::new(ux1, ceil_y, uz1), Vec3::new(ux0, ceil_y, uz1), Vec3::new(ux0, under_y, uz1)], Vec3::NEG_Z);
     monument_quad(&mut under_wall, [Vec3::new(ux0, under_y, uz1), Vec3::new(ux0, ceil_y, uz1), Vec3::new(ux0, ceil_y, uz0), Vec3::new(ux0, under_y, uz0)], Vec3::X);
-    monument_quad(&mut under_wall, [Vec3::new(ux1, under_y, uz0), Vec3::new(ux1, ceil_y, uz0), Vec3::new(ux1, ceil_y, uz1), Vec3::new(ux1, under_y, uz1)], Vec3::NEG_X);
+    let portal_z0 = PIT_STAIR_Z0;
+    let portal_z1 = PIT_STAIR_Z1;
+    let portal_top = under_y + 3.80;
+    monument_quad(&mut under_wall, [Vec3::new(ux1, under_y, uz0), Vec3::new(ux1, ceil_y, uz0), Vec3::new(ux1, ceil_y, portal_z0), Vec3::new(ux1, under_y, portal_z0)], Vec3::NEG_X);
+    monument_quad(&mut under_wall, [Vec3::new(ux1, under_y, portal_z1), Vec3::new(ux1, ceil_y, portal_z1), Vec3::new(ux1, ceil_y, uz1), Vec3::new(ux1, under_y, uz1)], Vec3::NEG_X);
+    monument_quad(&mut under_wall, [Vec3::new(ux1, portal_top, portal_z0), Vec3::new(ux1, ceil_y, portal_z0), Vec3::new(ux1, ceil_y, portal_z1), Vec3::new(ux1, portal_top, portal_z1)], Vec3::NEG_X);
+    // Stainless portal frame around the underground GuoTai Mall connection.
+    axis_box(&mut metal, Vec3::new(ux1 - 0.14, under_y, portal_z0 - 0.12), Vec3::new(ux1 + 0.14, portal_top + 0.12, portal_z0 + 0.08));
+    axis_box(&mut metal, Vec3::new(ux1 - 0.14, under_y, portal_z1 - 0.08), Vec3::new(ux1 + 0.14, portal_top + 0.12, portal_z1 + 0.12));
+    axis_box(&mut metal, Vec3::new(ux1 - 0.14, portal_top - 0.06, portal_z0 - 0.12), Vec3::new(ux1 + 0.14, portal_top + 0.14, portal_z1 + 0.12));
     // Stepped bright white ceiling oculus around the spiral stairwell.
     prop_annulus(&mut ceiling, APPLE_X, APPLE_Z, well_r, 15.0, ceil_y, 48, false);
     prop_annulus(&mut metal, APPLE_X, APPLE_Z, well_r + 0.08, well_r + 0.65, ceil_y - 0.08, 40, false);
@@ -4370,10 +4414,10 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
             axis_box(&mut logo, Vec3::new(ux0 + 0.6, ceil_y - 0.06, lz - 0.08), Vec3::new(ux1 - 0.6, ceil_y - 0.01, lz + 0.08));
         }
     }
-    // Backlit horizontal gallery lightboxes along north, west, and east walls.
+    // Backlit horizontal gallery lightboxes along north and west walls (east wall
+    // stays open for the wide underground GuoTai Mall concourse portal!).
     axis_box(&mut logo, Vec3::new(ux0 + 3.0, under_y + 1.85, uz0 + 0.08), Vec3::new(ux1 - 3.0, under_y + 2.95, uz0 + 0.16));
     axis_box(&mut logo, Vec3::new(ux0 + 0.08, under_y + 1.85, uz0 + 3.0), Vec3::new(ux0 + 0.16, under_y + 2.95, uz1 - 3.0));
-    axis_box(&mut logo, Vec3::new(ux1 - 0.16, under_y + 1.85, uz0 + 3.0), Vec3::new(ux1 - 0.08, under_y + 2.95, uz1 - 3.0));
     // Four brushed-silver cylindrical structural columns flanking the sales floor
     // (positioned cleanly outside the oak display table grid so nothing clips).
     for &(cx, cz) in &[(-10.8f32, -4.8f32), (10.8, -4.8), (-10.8, 4.8), (10.8, 4.8)] {
@@ -4540,41 +4584,19 @@ fn sunken_court(deck: f32) -> Vec<PropMesh> {
     // Emit the sunken court floor as a 64-segment ray-cast ring from the
     // Apple Store open circular stairwell well (`APPLE_WELL_R_M`) out to the
     // exact `[PIT_X0..PIT_X1] x [PIT_Z0..PIT_Z1]` court boundary, so the floor
-    // well is 100% open down to the glass spiral staircase & underground store.
-    let ray_to_pit = |dx: f32, dz: f32| -> (f32, f32) {
-        let tx = if dx > 1e-5 {
-            (PIT_X1 - APPLE_X) / dx
-        } else if dx < -1e-5 {
-            (PIT_X0 - APPLE_X) / dx
-        } else {
-            f32::INFINITY
-        };
-        let tz = if dz > 1e-5 {
-            (PIT_Z1 - APPLE_Z) / dz
-        } else if dz < -1e-5 {
-            (PIT_Z0 - APPLE_Z) / dz
-        } else {
-            f32::INFINITY
-        };
-        let t = tx.min(tz);
-        (APPLE_X + dx * t, APPLE_Z + dz * t)
-    };
-    const COURT_SEGS: usize = 64;
-    for k in 0..COURT_SEGS {
-        let a0 = std::f32::consts::TAU * k as f32 / COURT_SEGS as f32;
-        let a1 = std::f32::consts::TAU * (k + 1) as f32 / COURT_SEGS as f32;
-        let (dx0, dz0) = (a0.cos(), a0.sin());
-        let (dx1, dz1) = (a1.cos(), a1.sin());
-        let (ox0, oz0) = ray_to_pit(dx0, dz0);
-        let (ox1, oz1) = ray_to_pit(dx1, dz1);
-        let i0 = Vec3::new(APPLE_X + dx0 * APPLE_WELL_R_M, pit_floor, APPLE_Z + dz0 * APPLE_WELL_R_M);
-        let i1 = Vec3::new(APPLE_X + dx1 * APPLE_WELL_R_M, pit_floor, APPLE_Z + dz1 * APPLE_WELL_R_M);
-        let o1 = Vec3::new(ox1, pit_floor, oz1);
-        let o0 = Vec3::new(ox0, pit_floor, oz0);
-        prop_quad(&mut paving, [i0, i1, o1, o0], Vec3::Y);
-    }
-
-    // Retaining walls, normals facing into the court.
+    // Emit the GuoTai Mall stairwell pit floor + three solid retaining walls.
+    // The west wall leaves a wide underground portal (`z = PIT_STAIR_Z0..PIT_STAIR_Z1`)
+    // connecting straight into the east wall of the underground Apple Store!
+    prop_quad(
+        &mut paving,
+        [
+            Vec3::new(PIT_X0, pit_floor, PIT_Z0),
+            Vec3::new(PIT_X1, pit_floor, PIT_Z0),
+            Vec3::new(PIT_X1, pit_floor, PIT_Z1),
+            Vec3::new(PIT_X0, pit_floor, PIT_Z1),
+        ],
+        Vec3::Y,
+    );
     prop_quad(
         &mut walls,
         [
@@ -4598,16 +4620,6 @@ fn sunken_court(deck: f32) -> Vec<PropMesh> {
     prop_quad(
         &mut walls,
         [
-            Vec3::new(PIT_X0, pit_floor, PIT_Z1),
-            Vec3::new(PIT_X0, pit_floor, PIT_Z0),
-            Vec3::new(PIT_X0, deck, PIT_Z0),
-            Vec3::new(PIT_X0, deck, PIT_Z1),
-        ],
-        Vec3::X,
-    );
-    prop_quad(
-        &mut walls,
-        [
             Vec3::new(PIT_X1, pit_floor, PIT_Z0),
             Vec3::new(PIT_X1, pit_floor, PIT_Z1),
             Vec3::new(PIT_X1, deck, PIT_Z1),
@@ -4615,18 +4627,27 @@ fn sunken_court(deck: f32) -> Vec<PropMesh> {
         ],
         Vec3::NEG_X,
     );
-
-    // Fifteen inset steps down the east side (0.40 m rise, 0.45 m going).
-    for i in 0..15 {
-        let x1 = PIT_X1 - 0.45 * i as f32;
-        let x0 = PIT_X1 - 0.45 * (i + 1) as f32;
-        let top = deck - 0.40 * i as f32;
-        axis_box(
-            &mut walls,
-            Vec3::new(x0, pit_floor, PIT_STAIR_Z0),
-            Vec3::new(x1, top, PIT_STAIR_Z1),
-        );
-    }
+    // West retaining wall framing the underground portal into Apple Store.
+    prop_quad(
+        &mut walls,
+        [
+            Vec3::new(PIT_X0, pit_floor, PIT_Z1),
+            Vec3::new(PIT_X0, pit_floor, PIT_STAIR_Z1),
+            Vec3::new(PIT_X0, deck, PIT_STAIR_Z1),
+            Vec3::new(PIT_X0, deck, PIT_Z1),
+        ],
+        Vec3::X,
+    );
+    prop_quad(
+        &mut walls,
+        [
+            Vec3::new(PIT_X0, pit_floor, PIT_STAIR_Z0),
+            Vec3::new(PIT_X0, pit_floor, PIT_Z0),
+            Vec3::new(PIT_X0, deck, PIT_Z0),
+            Vec3::new(PIT_X0, deck, PIT_STAIR_Z0),
+        ],
+        Vec3::X,
+    );
 
     // Balustrade: glass infill, steel handrail and posts, broken at the stair.
     let handrail = |glass: &mut CpuMesh, metal: &mut CpuMesh, a: Vec3, b: Vec3| {
@@ -4661,18 +4682,206 @@ fn sunken_court(deck: f32) -> Vec<PropMesh> {
             );
         }
     };
+    // Underground GuoTai Mall (国泰广场) subway-style entrance pavilion standing
+    // right beside the above-ground Apple Store on its east flank (Photo 1 & 2).
+    let mut bronze = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut amber_glass = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut red_glass = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut sign_glow = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+
+    // Subway-style granite stair descending from the +Z front entrance down
+    // northward into the underground concourse (y: deck -> pit_floor).
+    let steps = 16usize;
+    let dz = (PIT_Z1 - PIT_Z0 - 2.6) / steps as f32;
+    let dy = PIT_DEPTH_M / steps as f32;
+    for i in 0..steps {
+        let z_front = PIT_Z1 - dz * i as f32;
+        let z_back = z_front - dz;
+        let top = deck - dy * i as f32;
+        axis_box(
+            &mut paving,
+            Vec3::new(PIT_X0 + 0.4, pit_floor, z_back),
+            Vec3::new(PIT_X1 - 0.4, top, z_front),
+        );
+    }
+
+    // Dark bronze flat-roofed pavilion shell (Photo 2!) framing the glowing
+    // amber/red backlit mosaic glass facade facing +Z toward the plaza.
+    let roof_y = deck + 3.65;
+    let fascia_top = deck + 4.35;
+    axis_box(
+        &mut bronze,
+        Vec3::new(PIT_X0 - 0.70, roof_y, PIT_Z0 - 0.60),
+        Vec3::new(PIT_X1 + 0.90, fascia_top, PIT_Z1 + 1.15),
+    );
+    // Warm recessed downlight strip under the canopy soffit edge.
+    for k in 0..7 {
+        let lx = PIT_X0 + 0.8 + k as f32 * 1.75;
+        axis_box(
+            &mut sign_glow,
+            Vec3::new(lx - 0.14, roof_y - 0.04, PIT_Z1 + 0.32),
+            Vec3::new(lx + 0.14, roof_y + 0.01, PIT_Z1 + 0.54),
+        );
+    }
+    // Low west cheek wall near the Apple Store steps so the descending subway
+    // stairs & glowing amber mosaic wall read clearly from the Apple Store side.
+    axis_box(
+        &mut bronze,
+        Vec3::new(PIT_X0 - 0.45, deck, PIT_Z0 - 0.40),
+        Vec3::new(PIT_X0 + 0.30, roof_y, PIT_Z0 + 3.2),
+    );
+    axis_box(
+        &mut bronze,
+        Vec3::new(PIT_X1 - 0.35, deck, PIT_Z0 - 0.40),
+        Vec3::new(PIT_X1 + 0.50, roof_y, PIT_Z1 + 0.40),
+    );
+    axis_box(
+        &mut bronze,
+        Vec3::new(PIT_X0 - 0.50, deck, PIT_Z0 - 0.50),
+        Vec3::new(PIT_X1 + 0.50, roof_y, PIT_Z0 + 0.45),
+    );
+
+    // Iconic glowing AMBER-YELLOW & CRIMSON-RED stained-glass mosaic facade
+    // visible down the subway entrance stairs + right-hand crimson entry wing.
+    let mosaic_cols = 10usize;
+    let mosaic_rows = 6usize;
+    let mx0 = PIT_X0 + 0.45;
+    let mx1 = PIT_X1 - 0.45;
+    let mw = (mx1 - mx0) / mosaic_cols as f32;
+    let mh = (roof_y - (pit_floor + 0.25)) / mosaic_rows as f32;
+    for r in 0..mosaic_rows {
+        for c in 0..mosaic_cols {
+            let x0 = mx0 + c as f32 * mw + 0.04;
+            let x1 = x0 + mw - 0.08;
+            let y0 = pit_floor + 0.25 + r as f32 * mh + 0.04;
+            let y1 = y0 + mh - 0.08;
+            let is_red = (c >= 6 && (r + c) % 3 == 0) || (c == 7 && r % 2 == 1) || (c == 8 && r == 4);
+            let target = if is_red { &mut red_glass } else { &mut amber_glass };
+            axis_box(
+                target,
+                Vec3::new(x0, y0, PIT_Z0 + 0.48),
+                Vec3::new(x1, y1, PIT_Z0 + 0.60),
+            );
+        }
+    }
+    for r in 0..5 {
+        for c in 0..3 {
+            let x0 = PIT_X1 - 3.6 + c as f32 * 1.05;
+            let x1 = x0 + 0.96;
+            let y0 = deck + 0.08 + r as f32 * 0.68;
+            let y1 = y0 + 0.60;
+            let is_red = (r + c) % 2 == 0;
+            let target = if is_red { &mut red_glass } else { &mut amber_glass };
+            axis_box(
+                target,
+                Vec3::new(x0, y0, PIT_Z1 - 0.16),
+                Vec3::new(x1, y1, PIT_Z1 - 0.04),
+            );
+        }
+    }
+    // Dark-bronze vertical mullions framing the glowing mosaic glass.
+    for k in 0..=4 {
+        let mx = PIT_X0 + 0.45 + k as f32 * ((PIT_X1 - PIT_X0 - 0.90) / 4.0);
+        axis_box(
+            &mut bronze,
+            Vec3::new(mx - 0.08, pit_floor, PIT_Z1 - 0.28),
+            Vec3::new(mx + 0.08, roof_y, PIT_Z1 - 0.02),
+        );
+    }
+
+    // Illuminated `✿` 6-petal flower emblem + sleek neon-tube strokes for
+    // `国 泰 广 场` mounted cleanly above the dark-bronze pavilion fascia.
+    let sign_y = fascia_top + 0.72;
+    let flower_x = PIT_X0 + 2.0;
+    let flower_z = PIT_Z1 + 0.88;
+    let stroke = |m: &mut CpuMesh, x0: f32, y0: f32, x1: f32, y1: f32| {
+        prop_bar(
+            m,
+            Vec3::new(x0, y0, flower_z),
+            Vec3::new(x1, y1, flower_z),
+            0.042,
+            Vec3::Z,
+        );
+    };
+    for k in 0..6 {
+        let a = std::f32::consts::TAU * k as f32 / 6.0;
+        let a2 = std::f32::consts::TAU * (k + 1) as f32 / 6.0;
+        stroke(
+            &mut sign_glow,
+            flower_x + a.cos() * 0.44,
+            sign_y + a.sin() * 0.44,
+            flower_x + a2.cos() * 0.44,
+            sign_y + a2.sin() * 0.44,
+        );
+    }
+    // `国` (box + 玉)
+    let gx = PIT_X0 + 4.1;
+    stroke(&mut sign_glow, gx - 0.46, sign_y - 0.46, gx + 0.46, sign_y - 0.46);
+    stroke(&mut sign_glow, gx - 0.46, sign_y + 0.46, gx + 0.46, sign_y + 0.46);
+    stroke(&mut sign_glow, gx - 0.46, sign_y - 0.46, gx - 0.46, sign_y + 0.46);
+    stroke(&mut sign_glow, gx + 0.46, sign_y - 0.46, gx + 0.46, sign_y + 0.46);
+    stroke(&mut sign_glow, gx - 0.24, sign_y + 0.20, gx + 0.24, sign_y + 0.20);
+    stroke(&mut sign_glow, gx - 0.20, sign_y, gx + 0.20, sign_y);
+    stroke(&mut sign_glow, gx - 0.28, sign_y - 0.22, gx + 0.28, sign_y - 0.22);
+    stroke(&mut sign_glow, gx, sign_y - 0.22, gx, sign_y + 0.20);
+    // `泰`
+    let tx = PIT_X0 + 6.0;
+    stroke(&mut sign_glow, tx - 0.36, sign_y + 0.38, tx + 0.36, sign_y + 0.38);
+    stroke(&mut sign_glow, tx - 0.32, sign_y + 0.20, tx + 0.32, sign_y + 0.20);
+    stroke(&mut sign_glow, tx - 0.48, sign_y + 0.02, tx + 0.48, sign_y + 0.02);
+    stroke(&mut sign_glow, tx, sign_y + 0.48, tx - 0.44, sign_y - 0.14);
+    stroke(&mut sign_glow, tx, sign_y + 0.48, tx + 0.44, sign_y - 0.14);
+    stroke(&mut sign_glow, tx, sign_y - 0.02, tx, sign_y - 0.48);
+    stroke(&mut sign_glow, tx - 0.36, sign_y - 0.24, tx - 0.08, sign_y - 0.42);
+    stroke(&mut sign_glow, tx + 0.36, sign_y - 0.24, tx + 0.08, sign_y - 0.42);
+    // `广`
+    let ax = PIT_X0 + 7.9;
+    stroke(&mut sign_glow, ax, sign_y + 0.48, ax, sign_y + 0.34);
+    stroke(&mut sign_glow, ax - 0.42, sign_y + 0.32, ax + 0.48, sign_y + 0.32);
+    stroke(&mut sign_glow, ax - 0.38, sign_y + 0.32, ax - 0.44, sign_y - 0.46);
+    // `场`
+    let cx = PIT_X0 + 9.8;
+    stroke(&mut sign_glow, cx - 0.48, sign_y + 0.10, cx - 0.12, sign_y + 0.10);
+    stroke(&mut sign_glow, cx - 0.30, sign_y + 0.44, cx - 0.30, sign_y - 0.30);
+    stroke(&mut sign_glow, cx - 0.48, sign_y - 0.34, cx - 0.08, sign_y - 0.16);
+    stroke(&mut sign_glow, cx + 0.02, sign_y + 0.36, cx + 0.44, sign_y + 0.36);
+    stroke(&mut sign_glow, cx + 0.44, sign_y + 0.36, cx + 0.02, sign_y + 0.06);
+    stroke(&mut sign_glow, cx - 0.02, sign_y + 0.06, cx + 0.48, sign_y + 0.06);
+    stroke(&mut sign_glow, cx + 0.48, sign_y + 0.06, cx + 0.34, sign_y - 0.46);
+    stroke(&mut sign_glow, cx + 0.18, sign_y + 0.06, cx - 0.04, sign_y - 0.42);
+
+    // Underground concourse floor extending west straight into Apple Store's
+    // east-wall underground portal (`APPLE_X + 13.8`).
+    let conn_x0 = APPLE_X + 13.8;
+    prop_quad(
+        &mut paving,
+        [
+            Vec3::new(conn_x0, pit_floor, PIT_Z0),
+            Vec3::new(PIT_X1, pit_floor, PIT_Z0),
+            Vec3::new(PIT_X1, pit_floor, PIT_Z1),
+            Vec3::new(conn_x0, pit_floor, PIT_Z1),
+        ],
+        Vec3::Y,
+    );
+
     let inset = 0.12;
     handrail(
         &mut rail_glass,
         &mut rail_metal,
         Vec3::new(PIT_X0, deck + 0.06, PIT_Z0 + inset),
         Vec3::new(PIT_X1, deck + 0.06, PIT_Z0 + inset),
-    );
-    handrail(
-        &mut rail_glass,
-        &mut rail_metal,
-        Vec3::new(PIT_X0, deck + 0.06, PIT_Z1 - inset),
-        Vec3::new(PIT_X1, deck + 0.06, PIT_Z1 - inset),
     );
     handrail(
         &mut rail_glass,
@@ -4684,20 +4893,27 @@ fn sunken_court(deck: f32) -> Vec<PropMesh> {
         &mut rail_glass,
         &mut rail_metal,
         Vec3::new(PIT_X1 - inset, deck + 0.06, PIT_Z0),
-        Vec3::new(PIT_X1 - inset, deck + 0.06, PIT_STAIR_Z0),
-    );
-    handrail(
-        &mut rail_glass,
-        &mut rail_metal,
-        Vec3::new(PIT_X1 - inset, deck + 0.06, PIT_STAIR_Z1),
         Vec3::new(PIT_X1 - inset, deck + 0.06, PIT_Z1),
     );
 
-    for part in [&mut paving, &mut walls, &mut rail_glass, &mut rail_metal] {
+    for part in [
+        &mut paving,
+        &mut walls,
+        &mut bronze,
+        &mut amber_glass,
+        &mut red_glass,
+        &mut sign_glow,
+        &mut rail_glass,
+        &mut rail_metal,
+    ] {
         repair_winding(part);
     }
     reproject_uvs(&mut paving, 3.2);
     reproject_uvs(&mut walls, 2.0);
+    reproject_uvs(&mut bronze, 2.0);
+    reproject_uvs(&mut amber_glass, 1.5);
+    reproject_uvs(&mut red_glass, 1.5);
+    reproject_uvs(&mut sign_glow, 1.5);
     reproject_uvs(&mut rail_glass, 2.0);
     reproject_uvs(&mut rail_metal, 1.0);
 
@@ -4707,7 +4923,7 @@ fn sunken_court(deck: f32) -> Vec<PropMesh> {
             "cq_plaza_granite",
             0.66,
             0.0,
-            Vec3::new(0.86, 0.85, 0.82),
+            Vec3::new(0.66, 0.65, 0.62),
             false,
         ),
         PropMesh::textured(
@@ -4715,7 +4931,39 @@ fn sunken_court(deck: f32) -> Vec<PropMesh> {
             "cq_plaza_granite",
             0.74,
             0.0,
-            Vec3::new(0.72, 0.71, 0.68),
+            Vec3::new(0.60, 0.59, 0.56),
+            false,
+        ),
+        PropMesh::textured(
+            bronze,
+            "cq_apple_metal",
+            0.40,
+            0.68,
+            Vec3::new(0.24, 0.16, 0.12),
+            false,
+        ),
+        PropMesh::textured(
+            amber_glass,
+            "cq_lamp_enamel",
+            0.22,
+            0.0,
+            Vec3::new(1.95, 1.48, 0.34),
+            false,
+        ),
+        PropMesh::textured(
+            red_glass,
+            "cq_lamp_enamel",
+            0.22,
+            0.0,
+            Vec3::new(1.85, 0.34, 0.22),
+            false,
+        ),
+        PropMesh::textured(
+            sign_glow,
+            "cq_lamp_enamel",
+            0.24,
+            0.0,
+            Vec3::new(2.05, 1.55, 1.02),
             false,
         ),
         PropMesh::textured(
@@ -5067,12 +5315,18 @@ pub fn street_parts(ground: f32) -> Vec<PropMesh> {
     };
     for k in 0..LAMP_COUNT {
         let a = TAU * k as f32 / LAMP_COUNT as f32 + TAU / 16.0;
+        let lx = MONUMENT_X + a.cos() * LAMP_RING_R_M;
+        let lz = MONUMENT_Z + a.sin() * LAMP_RING_R_M;
+        // Skip the lamp that would stand inside the GuoTai Mall entrance pavilion.
+        if lx >= PIT_X0 - 1.5 && lx <= PIT_X1 + 1.5 && lz >= PIT_Z0 - 1.5 && lz <= PIT_Z1 + 2.5 {
+            continue;
+        }
         push_lamp(
             &mut stone,
             &mut iron,
             &mut bells,
-            MONUMENT_X + a.cos() * LAMP_RING_R_M,
-            MONUMENT_Z + a.sin() * LAMP_RING_R_M,
+            lx,
+            lz,
             ground,
         );
     }

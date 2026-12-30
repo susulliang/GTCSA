@@ -8846,16 +8846,14 @@ impl GameApp {
         }
 
         let mut lights: Vec<LocalLightGpu> = map.map_lamps.clone();
-        // Apple Store Jiefangbei indoor LED lighting: bright 5600K underground
-        // retail ceiling pools + warm-white circular rim uplights around the well.
+        // Apple Store Jiefangbei indoor LED lighting + GuoTai Mall entrance glow.
         if crate::city_chunks::geography_cq::active() {
             let ax = crate::city_chunks::geography_cq::APPLE_X;
             let az = crate::city_chunks::geography_cq::APPLE_Z;
             let deck = crate::city_chunks::geography_cq::chunk_ground_y(ax, az)
                 .unwrap_or(crate::city_chunks::geography_cq::PLAZA_DECK_Y);
-            let floor = deck - crate::city_chunks::geography_cq::PIT_DEPTH_M
-                + crate::city_chunks::geography_cq::APPLE_PLATFORM_RISE_M;
-            let under_ceil = floor - 1.05;
+            let floor = deck + crate::city_chunks::geography_cq::APPLE_PLATFORM_RISE_M;
+            let under_ceil = deck - 0.90;
             for &(ox, oz) in &[
                 (-8.5f32, -5.0f32),
                 (0.0, -5.0),
@@ -8876,6 +8874,15 @@ impl GameApp {
                     color_int: [1.0, 0.95, 0.88, 2.1],
                 });
             }
+            // GuoTai Mall warm amber-gold entrance glow (Photo 2).
+            lights.push(LocalLightGpu {
+                pos_radius: [341.0, deck + 2.6, 672.5, 18.0],
+                color_int: [1.0, 0.72, 0.24, 3.2],
+            });
+            lights.push(LocalLightGpu {
+                pos_radius: [341.0, deck - 3.0, 667.0, 14.0],
+                color_int: [1.0, 0.62, 0.20, 2.4],
+            });
         }
         lights.extend(raid_lights);
         lights.extend(police_lights);
