@@ -684,13 +684,21 @@ impl BallisticsSystem {
                         continue;
                     }
                     ColliderKind::Vehicle => {
-                        // v0.2.3 drivable fleet: small arms chew the hull and
-                        // leave bullet holes without piercing the chassis.
-                        if let Some(vehicles) = vehicles.as_deref_mut()
+                        // v0.2.3 drivable fleet: small arms chew the hull, break
+                        // away glass/trim/metal fragments, and leave bullet holes.
+                        let started_fire = if let Some(vehicles) = vehicles.as_deref_mut()
                             && let Some(actor) = vehicles.actor_mut(hit.tag.id)
                         {
-                            actor.apply_damage(b.damage);
-                        }
+                            actor.apply_damage(b.damage)
+                        } else {
+                            false
+                        };
+                        destruction.spawn_vehicle_hit_debris(
+                            physics,
+                            hit.pos,
+                            hit.normal,
+                            if started_fire { b.damage.max(60.0) } else { b.damage },
+                        );
                         push_sparks(&mut self.particles, hit.pos, Vec3::new(1.25, 0.72, 0.22), 7);
                         play_impact_audio(audio, ImpactAudioEvent::VehicleHull, hit.pos, -6.0);
                         let h_sz = (b.carve_radius * 0.28).clamp(0.05, 0.10);

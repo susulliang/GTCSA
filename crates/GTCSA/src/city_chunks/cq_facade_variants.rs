@@ -92,7 +92,7 @@ pub const VARIANT_MANIFEST: &str =
 /// The shipped podium band already stands 0.20 m proud of the shaft, so a
 /// thinner skin would be buried in the ground floor.  0.26 m clears it and stays
 /// well inside the "does not change the silhouette" budget at HLOD distance.
-pub const SKIN_PROUD_M: f32 = 0.26;
+pub const SKIN_PROUD_M: f32 = 0.32;
 
 /// Deepest projection any variant geometry makes past the footprint, metres.
 ///
@@ -2707,7 +2707,7 @@ fn push_band(
         (base, height),
         y,
         y + rhythm.band_m,
-        SKIN_PROUD_M + 0.04,
+        SKIN_PROUD_M + 0.09,
         false,
         tile,
     );
@@ -2733,7 +2733,7 @@ fn push_cap(
         (base, height),
         top - rhythm.cap_m,
         top,
-        SKIN_PROUD_M + 0.10,
+        SKIN_PROUD_M + 0.12,
         true,
         tile,
     );
@@ -2750,7 +2750,7 @@ fn push_cap(
                 (base, height),
                 y,
                 y + 0.5,
-                SKIN_PROUD_M + 0.12 + 0.06 * step as f32,
+                SKIN_PROUD_M + 0.15 + 0.06 * step as f32,
                 false,
                 tile,
             );
@@ -2777,7 +2777,7 @@ fn push_parapet(
         (base, height),
         top - rhythm.parapet_m,
         top,
-        SKIN_PROUD_M + 0.03,
+        SKIN_PROUD_M + 0.08,
         false,
         tile,
     );
@@ -2853,7 +2853,7 @@ fn push_plinth(
         (base, height),
         base - 0.04,
         base + rhythm.plinth_m,
-        SKIN_PROUD_M + 0.06,
+        SKIN_PROUD_M + 0.11,
         true,
         tile,
     );
@@ -2878,7 +2878,7 @@ fn push_reveal(
         (base, height),
         top - rhythm.cap_m - rhythm.reveal_m,
         top - rhythm.cap_m,
-        SKIN_PROUD_M + 0.02,
+        SKIN_PROUD_M + 0.07,
         false,
         tile,
     );

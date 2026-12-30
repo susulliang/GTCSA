@@ -415,33 +415,77 @@ impl DestructionSystem {
                 res.material,
                 MaterialKind::Glass | MaterialKind::Metal | MaterialKind::LedScreen
             );
-            let vel_boost = if res.breached { 1.35 } else { 0.85 } * power_scale.clamp(0.6, 1.6);
+            let vel_boost = if res.breached { 1.45 } else { 0.90 } * power_scale.clamp(0.6, 1.8);
             let max_shards = match res.material {
-                MaterialKind::Metal if !res.breached => 2,
-                MaterialKind::Glass | MaterialKind::LedScreen => 8,
-                _ => 6,
+                MaterialKind::Metal if !res.breached => 3,
+                MaterialKind::Metal => 6,
+                MaterialKind::Glass | MaterialKind::LedScreen => 12,
+                _ => if res.breached { 10 } else { 6 },
             };
-            for &(shard_pos, shard_ext) in res.debris_shards.iter().take(max_shards) {
+            for (idx, &(shard_pos, shard_ext)) in
+                res.debris_shards.iter().take(max_shards).enumerate()
+            {
+                let r_size = self.next_f32();
+                let r_aspect = self.next_f32();
                 let half = if is_thin_or_plate {
-                    Vec3::new(
-                        shard_ext,
-                        (shard_ext * 0.22).max(0.015),
-                        shard_ext * (0.65 + self.next_f32() * 0.5),
-                    )
+                    match idx % 3 {
+                        // Wide flat panel / pane shard
+                        0 => Vec3::new(
+                            shard_ext * (1.1 + r_size * 0.7),
+                            (shard_ext * 0.16).max(0.015),
+                            shard_ext * (0.85 + r_aspect * 0.6),
+                        ),
+                        // Long narrow mullion / frame strip
+                        1 => Vec3::new(
+                            shard_ext * (1.5 + r_size * 0.8),
+                            (shard_ext * 0.24).max(0.02),
+                            (shard_ext * 0.28).max(0.025),
+                        ),
+                        // Small splinter / chip
+                        _ => Vec3::new(
+                            shard_ext * (0.40 + r_size * 0.35),
+                            (shard_ext * 0.14).max(0.012),
+                            shard_ext * (0.35 + r_aspect * 0.35),
+                        ),
+                    }
                 } else {
-                    Vec3::splat(shard_ext)
-                        * Vec3::new(
-                            0.8 + self.next_f32() * 0.4,
-                            0.55 + self.next_f32() * 0.4,
-                            0.8 + self.next_f32() * 0.4,
-                        )
+                    match idx % 4 {
+                        // Heavy masonry / concrete chunk
+                        0 => Vec3::splat(shard_ext)
+                            * Vec3::new(
+                                1.15 + r_size * 0.75,
+                                0.70 + r_aspect * 0.55,
+                                1.05 + self.next_f32() * 0.65,
+                            ),
+                        // Long rebar / beam / stone lintel
+                        1 => Vec3::splat(shard_ext)
+                            * Vec3::new(
+                                1.75 + r_size * 0.85,
+                                0.26 + r_aspect * 0.14,
+                                0.30 + self.next_f32() * 0.16,
+                            ),
+                        // Flat spall / cladding slab
+                        2 => Vec3::splat(shard_ext)
+                            * Vec3::new(
+                                1.25 + r_size * 0.55,
+                                0.18 + r_aspect * 0.10,
+                                1.05 + self.next_f32() * 0.50,
+                            ),
+                        // Fine gravel / brick chip
+                        _ => Vec3::splat(shard_ext)
+                            * Vec3::new(
+                                0.38 + r_size * 0.30,
+                                0.30 + r_aspect * 0.25,
+                                0.38 + self.next_f32() * 0.30,
+                            ),
+                    }
                 };
                 let spread = Vec3::new(
-                    (self.next_f32() - 0.5) * 4.8,
-                    0.9 + self.next_f32() * 2.4,
-                    (self.next_f32() - 0.5) * 4.8,
+                    (self.next_f32() - 0.5) * 5.6,
+                    1.0 + self.next_f32() * 3.0,
+                    (self.next_f32() - 0.5) * 5.6,
                 );
-                let vel = (hit_normal * (2.5 + self.next_f32() * 2.0) + impulse_dir * 2.5 + spread)
+                let vel = (hit_normal * (2.6 + self.next_f32() * 2.6) + impulse_dir * 2.6 + spread)
                     * vel_boost;
                 let rot = Vec3::new(
                     self.next_f32() * 6.28,
@@ -449,14 +493,14 @@ impl DestructionSystem {
                     self.next_f32() * 6.28,
                 );
                 let angvel = Vec3::new(
-                    (self.next_f32() - 0.5) * 16.0,
-                    (self.next_f32() - 0.5) * 16.0,
-                    (self.next_f32() - 0.5) * 16.0,
+                    (self.next_f32() - 0.5) * 20.0,
+                    (self.next_f32() - 0.5) * 20.0,
+                    (self.next_f32() - 0.5) * 20.0,
                 );
                 let (body, _) = world.add_dynamic_box_oriented(
                     shard_pos + hit_normal * 0.08,
                     half,
-                    vel.clamp_length_max(12.0),
+                    vel.clamp_length_max(14.0),
                     rot,
                     angvel,
                     0.32,
@@ -467,6 +511,7 @@ impl DestructionSystem {
                     },
                 );
                 let shard_variant = self.pick_shard_variant(res.material, is_thin_or_plate);
+                let ttl = 6.0 + self.next_f32() * 5.0;
                 self.push_debris(
                     world,
                     DebrisChunk {
@@ -476,7 +521,7 @@ impl DestructionSystem {
                         material_id: res.mat_id,
                         shard_variant,
                         tint: res.tint,
-                        ttl: 6.5,
+                        ttl,
                     },
                 );
             }
@@ -771,15 +816,36 @@ impl DestructionSystem {
         dir: Vec3,
         count: usize,
     ) {
-        let chunk_half = (half * 0.42).max(Vec3::splat(0.08));
         for i in 0..count {
-            let angle = i as f32 * std::f32::consts::TAU / count as f32;
-            let offset = Vec3::new(angle.cos(), 0.4 + (i % 2) as f32 * 0.5, angle.sin()) * 0.25;
-            let vel = (dir * 5.0 + offset * 8.0 + Vec3::Y * 3.2).clamp_length_max(12.0);
-            let (body, _) = world.add_dynamic_box(
+            let angle = i as f32 * std::f32::consts::TAU / count as f32 + self.next_f32() * 0.5;
+            let offset = Vec3::new(angle.cos(), 0.3 + self.next_f32() * 0.6, angle.sin()) * 0.28;
+            let vel = (dir * (4.2 + self.next_f32() * 2.5)
+                + offset * 9.0
+                + Vec3::Y * (2.6 + self.next_f32() * 2.4))
+                .clamp_length_max(13.5);
+            let scale = match i % 4 {
+                0 => Vec3::new(0.55, 0.38, 0.48),
+                1 => Vec3::new(0.68, 0.14, 0.22),
+                2 => Vec3::new(0.45, 0.12, 0.42),
+                _ => Vec3::new(0.22, 0.18, 0.24),
+            };
+            let chunk_half = (half * scale).max(Vec3::splat(0.05));
+            let rot = Vec3::new(
+                self.next_f32() * 6.28,
+                self.next_f32() * 6.28,
+                self.next_f32() * 6.28,
+            );
+            let angvel = Vec3::new(
+                (self.next_f32() - 0.5) * 18.0,
+                (self.next_f32() - 0.5) * 18.0,
+                (self.next_f32() - 0.5) * 18.0,
+            );
+            let (body, _) = world.add_dynamic_box_oriented(
                 center + offset,
                 chunk_half,
                 vel,
+                rot,
+                angvel,
                 0.35,
                 ColliderTag {
                     kind: ColliderKind::DynamicDebris,
@@ -787,6 +853,8 @@ impl DestructionSystem {
                     material,
                 },
             );
+            let shard_variant = (self.next_f32() * 18.0) as usize % 18;
+            let ttl = 6.5 + self.next_f32() * 3.5;
             self.push_debris(
                 world,
                 DebrisChunk {
@@ -794,9 +862,9 @@ impl DestructionSystem {
                     half: chunk_half,
                     material,
                     material_id: 0,
-                    shard_variant: 4 + (i % 4),
+                    shard_variant,
                     tint,
-                    ttl: 7.0,
+                    ttl,
                 },
             );
         }
@@ -866,38 +934,52 @@ impl DestructionSystem {
             let vel = Vec3::new(angle.cos() * speed, up, angle.sin() * speed);
             let offset = Vec3::new(angle.cos() * 0.65, 0.35 + r2 * 0.5, angle.sin() * 0.65);
 
-            let (half, tint) = match i % 4 {
-                // Charred body/door panel
+            let (half, tint, mat) = match i % 5 {
+                // Large charred hood/door panel
                 0 => (
-                    Vec3::new(0.28, 0.04, 0.34),
+                    Vec3::new(0.32 + r1 * 0.16, 0.035, 0.36 + r2 * 0.14),
                     Vec3::new(0.14, 0.14, 0.15),
+                    MaterialKind::Metal,
                 ),
-                // Police white/silver panel fragment
+                // Police white/silver body plate
                 1 => (
-                    Vec3::new(0.22, 0.04, 0.24),
-                    Vec3::new(0.45, 0.46, 0.48),
+                    Vec3::new(0.20 + r2 * 0.10, 0.035, 0.22 + r1 * 0.10),
+                    Vec3::new(0.55, 0.56, 0.58),
+                    MaterialKind::Metal,
                 ),
                 // Wheel/tyre rubber chunk
                 2 => (
                     Vec3::new(0.18, 0.18, 0.11),
                     Vec3::new(0.09, 0.09, 0.10),
+                    MaterialKind::Metal,
                 ),
-                // Scorched orange-brown chassis shard
-                _ => (
-                    Vec3::new(0.15, 0.06, 0.18),
+                // Long bumper / trim bar
+                3 => (
+                    Vec3::new(0.34, 0.05, 0.07),
                     Vec3::new(0.24, 0.15, 0.11),
+                    MaterialKind::Metal,
+                ),
+                // Small shattered cabin glass / lightbar shard
+                _ => (
+                    Vec3::new(0.09 + r1 * 0.06, 0.015, 0.09 + r2 * 0.06),
+                    Vec3::new(0.75, 0.85, 0.92),
+                    MaterialKind::Glass,
                 ),
             };
 
-            let (body, _) = world.add_dynamic_box(
+            let rot = Vec3::new(r1 * 6.28, r2 * 6.28, (r1 + r2) * 3.14);
+            let angvel = Vec3::new((r1 - 0.5) * 18.0, (r2 - 0.5) * 18.0, (r1 - 0.5) * 18.0);
+            let (body, _) = world.add_dynamic_box_oriented(
                 center + offset,
                 half,
                 vel,
+                rot,
+                angvel,
                 0.45,
                 ColliderTag {
                     kind: ColliderKind::DynamicDebris,
                     id: 0,
-                    material: MaterialKind::Metal,
+                    material: mat,
                 },
             );
             self.push_debris(
@@ -905,11 +987,76 @@ impl DestructionSystem {
                 DebrisChunk {
                     body,
                     half,
-                    material: MaterialKind::Metal,
+                    material: mat,
                     material_id: 0,
                     shard_variant: (self.rng_state as usize) % 18,
                     tint,
-                    ttl: 12.0,
+                    ttl: 10.0 + r1 * 4.0,
+                },
+            );
+        }
+    }
+
+    /// Spawns physical car material fragments (glass shards, painted trim,
+    /// bumper/metal flakes) when bullets strike a vehicle hull.
+    pub fn spawn_vehicle_hit_debris(
+        &mut self,
+        world: &mut HybridPhysicsWorld,
+        hit_pos: Vec3,
+        hit_normal: Vec3,
+        damage: f32,
+    ) {
+        let count = if damage >= 45.0 { 5 } else { 3 };
+        for i in 0..count {
+            let r1 = self.next_f32();
+            let r2 = self.next_f32();
+            let spread = Vec3::new((r1 - 0.5) * 3.6, 0.8 + r2 * 2.2, (self.next_f32() - 0.5) * 3.6);
+            let vel = (hit_normal * (2.2 + r1 * 2.4) + spread).clamp_length_max(9.0);
+            let (half, tint, material) = match i % 3 {
+                // Cabin glass / headlamp shard
+                0 => (
+                    Vec3::new(0.05 + r1 * 0.05, 0.012, 0.05 + r2 * 0.05),
+                    Vec3::new(0.74, 0.84, 0.92),
+                    MaterialKind::Glass,
+                ),
+                // Painted body/door trim strip
+                1 => (
+                    Vec3::new(0.11 + r1 * 0.08, 0.018, 0.05 + r2 * 0.04),
+                    Vec3::new(0.68, 0.70, 0.74),
+                    MaterialKind::Metal,
+                ),
+                // Dark bumper / chassis flake
+                _ => (
+                    Vec3::new(0.07 + r2 * 0.06, 0.022, 0.06 + r1 * 0.05),
+                    Vec3::new(0.14, 0.14, 0.16),
+                    MaterialKind::Metal,
+                ),
+            };
+            let rot = Vec3::new(r1 * 6.28, r2 * 6.28, (r1 + r2) * 3.14);
+            let angvel = Vec3::new((r1 - 0.5) * 20.0, (r2 - 0.5) * 20.0, (r1 - 0.5) * 20.0);
+            let (body, _) = world.add_dynamic_box_oriented(
+                hit_pos + hit_normal * 0.08,
+                half,
+                vel,
+                rot,
+                angvel,
+                0.35,
+                ColliderTag {
+                    kind: ColliderKind::DynamicDebris,
+                    id: 0,
+                    material,
+                },
+            );
+            self.push_debris(
+                world,
+                DebrisChunk {
+                    body,
+                    half,
+                    material,
+                    material_id: 0,
+                    shard_variant: (self.rng_state as usize) % 18,
+                    tint,
+                    ttl: 6.5 + r2 * 3.0,
                 },
             );
         }

@@ -1727,6 +1727,58 @@ fn draw_centered_map(ui: &mut Ui<'_>, minimap: &mut MinimapHud<'_>, bounds: Mini
 
     let ink = [0.16, 0.12, 0.08, 1.0];
     let muted_ink = [0.34, 0.28, 0.19, 1.0];
+
+    // Always draw a crisp, high-contrast current player position marker on the
+    // M map so it remains clearly visible even when the map vertex budget is dense.
+    let map_proj = minimap
+        .renderer
+        .last_projection()
+        .unwrap_or_else(|| engine_render::MinimapProjection::fit(panel, bounds));
+    let (player_px, _) = map_proj.clamp_to_panel(minimap.pose.position, ui.layout.px(12.0));
+    let px_x = player_px.x.clamp(content.x + ui.layout.px(10.0), content.right() - ui.layout.px(10.0));
+    let px_y = player_px.y.clamp(content.y + ui.layout.px(50.0), content.bottom() - ui.layout.px(10.0));
+    let outer = ui.layout.px(14.0);
+    let inner = ui.layout.px(9.0);
+    ui.fill(
+        UiRect {
+            x: px_x - outer * 0.5,
+            y: px_y - outer * 0.5,
+            w: outer,
+            h: outer,
+        },
+        [0.10, 0.08, 0.06, 0.96],
+    );
+    ui.fill(
+        UiRect {
+            x: px_x - inner * 0.5,
+            y: px_y - inner * 0.5,
+            w: inner,
+            h: inner,
+        },
+        [0.95, 0.20, 0.14, 1.0],
+    );
+    // Directional facing tick along player yaw.
+    let fwd_x = minimap.pose.yaw.sin();
+    let fwd_y = minimap.pose.yaw.cos();
+    let tip_x = px_x + fwd_x * ui.layout.px(11.0);
+    let tip_y = px_y + fwd_y * ui.layout.px(11.0);
+    let tip_sz = ui.layout.px(5.0);
+    ui.fill(
+        UiRect {
+            x: tip_x - tip_sz * 0.5,
+            y: tip_y - tip_sz * 0.5,
+            w: tip_sz,
+            h: tip_sz,
+        },
+        [0.98, 0.85, 0.20, 1.0],
+    );
+    ui.text_at(
+        px_x + ui.layout.px(10.0),
+        px_y - ui.layout.px(7.0),
+        1.15,
+        "YOU",
+        [0.72, 0.12, 0.06, 1.0],
+    );
     let inset = ui.layout.px(14.0);
     let header = UiRect {
         x: content.x + inset,

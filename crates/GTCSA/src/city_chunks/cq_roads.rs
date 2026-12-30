@@ -958,12 +958,33 @@ impl MeshBuilder {
         let reference = hint.unwrap_or(Vec3::Y);
         let flip = facing.dot(reference) < 0.0;
         let base = self.mesh.verts.len() as u32;
+        // Compute street-aligned tangent from UV edge so POM and normal maps
+        // follow the road direction instead of world +X.
+        let mut tangent_dir = Vec3::X;
+        let dp1 = points[1].position() - points[0].position();
+        let du1 = points[1].uv[0] - points[0].uv[0];
+        let dv1 = points[1].uv[1] - points[0].uv[1];
+        if points.len() >= 3 {
+            let dp2 = points[2].position() - points[0].position();
+            let du2 = points[2].uv[0] - points[0].uv[0];
+            let dv2 = points[2].uv[1] - points[0].uv[1];
+            let det = du1 * dv2 - du2 * dv1;
+            if det.abs() > 1e-6 {
+                let t = (dp1 * dv2 - dp2 * dv1) / det;
+                if t.length_squared() > 1e-6 {
+                    tangent_dir = t.normalize();
+                }
+            } else if dp1.length_squared() > 1e-6 {
+                tangent_dir = dp1.normalize();
+            }
+        }
+        let tangent = [tangent_dir.x, tangent_dir.y, tangent_dir.z, 1.0];
         for vertex in &points {
             self.mesh.verts.push(Vertex {
                 pos: vertex.pos,
                 normal: vertex.normal,
                 uv: vertex.uv,
-                tangent: [1.0, 0.0, 0.0, 1.0],
+                tangent,
             });
         }
         for index in 1..points.len() - 1 {

@@ -148,7 +148,7 @@ impl Default for PaintDesignValues {
             arrow_length_m: 3.0,
             arrow_width_m: 1.0,
             arrow_setback_m: 6.0,
-            deck_lift_m: 0.012,
+            deck_lift_m: 0.032,
             max_station_step_m: 2.0,
             roughness: 0.62,
             yellow_rgb: [0.72, 0.55, 0.10],
@@ -2042,11 +2042,15 @@ fn build_batches(
                     triangle.swap(1, 2);
                 }
                 let base = verts.len() as u32;
+                let fwd = glam::Vec3::from(patch.heading).normalize_or_zero();
+                let right = glam::Vec3::new(-fwd.z, 0.0, fwd.x);
+                let uv_scale = 1.0 / design.wear_uv_metres().max(0.5);
                 for pos in triangle {
+                    let p = glam::Vec3::from(pos);
                     verts.push(Vertex {
                         pos,
                         normal: [0.0, 1.0, 0.0],
-                        uv: [0.0, 0.0],
+                        uv: [p.dot(right) * uv_scale, p.dot(fwd) * uv_scale],
                         tangent: [patch.heading[0], patch.heading[1], patch.heading[2], 1.0],
                     });
                 }

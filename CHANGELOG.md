@@ -2,6 +2,34 @@
 
 All notable changes to GTCSA. Dates are the integration dates recorded in the repository.
 
+## v0.2.16 — M-map player marker, road/facade polish, and varied debris
+
+The workspace crate versions are **0.2.16**.
+
+### Map, roads, and facades
+
+- **M map player position**: `draw_centered_map` now projects and draws a
+  high-contrast current-position marker, directional heading tick, and `YOU`
+  label on top of the city map so the player's location stays visible even on
+  dense city overviews.
+- **Roadworks alignment**: Raised `PaintDesignValues::deck_lift_m` from `0.012`
+  to `0.032` to eliminate Z-fighting on yellow/white road strips, gave road
+  arrow/marking patches street-aligned UVs, and computed street-aligned tangents
+  in `cq_roads.rs` so POM and normal maps follow the road direction.
+- **Facade layer separation**: Increased `SKIN_PROUD_M` (`0.26` → `0.32`) and
+  collar offsets in `cq_facade_variants.rs` so plinths, bands, parapets, and
+  reveals no longer Z-fight with building skins when walking past.
+
+### Vehicle breakaway & destruction debris
+
+- **Car hit breakaway**: Bullet hits on `ColliderKind::Vehicle` now call
+  `DestructionSystem::spawn_vehicle_hit_debris` to knock off physical cabin
+  glass shards, painted trim strips, and bumper/metal flakes on impact.
+- **Varied debris shapes & sizes**: Tuned `damage_mesh_batch`,
+  `spawn_fracture_chunks`, and `spawn_vehicle_debris` in `destruction.rs` to
+  emit a wider mix of heavy masonry blocks, long beams/mullions, flat cladding
+  slabs, and fine spall chips with tumbling angular velocity.
+
 ## v0.2.15 — heavier gunship strikes and cleaner exits
 
 The workspace crate versions are **0.2.15**. This is an unreleased working
