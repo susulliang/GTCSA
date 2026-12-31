@@ -5534,7 +5534,7 @@ pub fn paving_parts(ground: f32) -> Vec<PropMesh> {
         // mips instead of shimmering as coarse salt-and-pepper speckle.
         reproject_uvs(&mut mesh, 0.85);
         out.push(
-            PropMesh::textured(mesh, "cq_monument_granite", 0.88, 0.0, tint, false).no_shadow(),
+            PropMesh::textured(mesh, "cq_monument_granite", 0.96, 0.0, tint, false).no_shadow(),
         );
     }
     out

@@ -1,9 +1,9 @@
-name: v0.2.19 plan gates
+name: v0.2.20 plan gates
 
 # Section 7 of roadmaps/v0.2.6-implementation-plan.md as CI jobs, one job per
 # gate family, so a red job names the failing gate instead of "verify failed".
 # release.yml keeps the tag-only release; this workflow runs the current gates
-# on main and every v0.2.19 branch and pull request.
+# on main and every v0.2.20 branch and pull request.
 #
 # Every job runs its commands directly instead of through tools/gate_full.sh so
 # a failure is attributed to one step; tools/gate_full.sh remains the local
@@ -14,9 +14,9 @@ on:
     branches:
       - main
       - "v026/**"
-      - "v0219/**"
+      - "v0220/**"
       - "trae/v026-*"
-      - "trae/v0219-*"
+      - "trae/v0220-*"
   pull_request:
   workflow_dispatch:
 
@@ -24,7 +24,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: v0219-gates-${{ github.ref }}
+  group: v0220-gates-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -99,7 +99,7 @@ jobs:
       - name: Cache Cargo dependencies
         uses: Swatinem/rust-cache@v2
         with:
-          key: v0219-gates
+          key: v0220-gates
 
       - name: Check formatting
         run: cargo fmt --all -- --check
@@ -162,7 +162,7 @@ jobs:
       - name: Cache Cargo dependencies
         uses: Swatinem/rust-cache@v2
         with:
-          key: v0219-package
+          key: v0220-package
 
       # --require-gpu turns the "no adapter" skip into a failure: on this runner
       # lavapipe is installed, so a skip means the packaging path really broke.

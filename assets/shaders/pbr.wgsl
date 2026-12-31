@@ -613,14 +613,15 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     // respect for shelter (cover), which preserves dry wheel bands and dry thresholds.
     // Without the mask the previous up-facing weight is used unchanged.
     let cover = select(under_roof, max(cover_mask, under_roof), has_mask);
-    // Subtle humid stone/paver dampness patches on upward-facing matte surfaces
-    // so plazas and steps catch soft overcast sky sheen without full rain.
+    // Subtle dry-weather tonal variation on upward-facing matte stone (plazas,
+    // steps, pavers). Keep roughness completely matte when dry so the plaza
+    // reads as rough carved stone rather than glossy; real rain handles wetness
+    // in the `wet_up` block below.
     if (cream < 0.5 && metallic < 0.25 && geo_up > 0.75) {
         let damp_n = vnoise2(wp.xz * 0.13 + vec2<f32>(3.1, 7.4)) * 0.65
             + vnoise2(wp.xz * 0.42) * 0.35;
         let damp = smoothstep(0.48, 0.82, damp_n) * (1.0 - cover) * smoothstep(0.75, 0.95, geo_up);
-        albedo *= 1.0 - 0.11 * damp;
-        rough = mix(rough, min(rough, 0.28), damp * 0.55);
+        albedo *= 1.0 - 0.06 * damp;
     }
     var pool_w = smoothstep(0.3, 0.92, n.y);
     if (has_mask) {
@@ -628,14 +629,22 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     }
     let wet_up = wet * pool_w;
     if (wet_up > 0.02) {
-        albedo *= 1.0 - 0.24 * wet_up;
-        rough = mix(rough, 0.07, wet_up * 0.8);
+        albedo *= 1.0 - 0.16 * wet_up;
+        // Keep wet stone/plazas reading as damp rough stone rather than mirror glass
+        // (only masked road puddles with `has_mask` drop to glossy water).
+        let target_wet_rough = select(0.56, 0.12, has_mask);
+        rough = mix(rough, target_wet_rough, wet_up * 0.75);
         let rp = wp.xz * 2.4 + vec2<f32>(t_now * 0.55, -t_now * 0.37);
         let ripple_a = cos(rp.x * 5.7);
         let ripple_b = cos((rp.x + rp.y) * 9.3 + t_now * 2.6);
         let rdx = ripple_a * 0.7 + 0.4 * ripple_b;
         let rdy = -sin(rp.y * 4.9) * 0.6 + 0.4 * ripple_b;
-        n = normalize(n + vec3<f32>(rdx, 0.0, rdy) * (0.05 * wet_up));
+        n = normalize(n + vec3<f32>(rdx, 0.0, rdy) * (0.04 * wet_up));
+    }
+    // Keep upward-facing unmasked dielectric stone/pavers genuinely matte & stoney
+    // even when a legacy `rough.jpg` packs low values.
+    if (cream < 0.5 && metallic < 0.25 && geo_up > 0.75 && !has_mask && wet < 0.15) {
+        rough = max(rough, 0.88);
     }
 
     // Geometric normal-variance specular AA (Toksvig-style) to prevent shimmering
@@ -757,14 +766,17 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     // v0.2.20 (W1) Schlick Fresnel + architectural skyline reflections on smooth
     // glazing/metal only; matte stone keeps a soft sky sheen (rough surfaces must
     // not mirror high-contrast skyline silhouettes at grazing angles).
-    let f_env = fresnel_schlick(max(dot(n, v), 0.0), f0) * (1.0 - rough * 0.88);
+    let f_env = fresnel_schlick(max(dot(n, v), 0.0), f0) * pow(clamp(1.0 - rough, 0.0, 1.0), 1.6);
     let kd_env = (1.0 - f_env) * (1.0 - metallic);
     let refl_dir = reflect(-v, n);
     let gloss = 1.0 - smoothstep(0.08, 0.26, rough);
+    // Analytic skyline reflections belong on vertical glass/metal facades,
+    // never mirrored across flat horizontal stone plazas.
+    let skyline_mask = gloss * (1.0 - smoothstep(0.45, 0.75, geo_up));
     let sky_grad = mix(u_frame.sky_horizon.rgb, u_frame.sky_zenith.rgb, clamp(refl_dir.y * 0.5 + 0.5, 0.0, 1.0));
     let city_env = eval_skyline_reflection(refl_dir);
-    let ground_soften = 1.0 - geo_up * 0.45;
-    var spec_env = mix(sky_grad * 0.52, city_env, gloss * 0.90) * (1.0 - rough * 0.35) * (1.0 - cover * 0.75) * ground_soften;
+    let ground_soften = 1.0 - geo_up * select(0.55, 0.88, rough > 0.50);
+    var spec_env = mix(sky_grad * 0.52, city_env, skyline_mask * 0.90) * (1.0 - rough * 0.55) * (1.0 - cover * 0.75) * ground_soften;
     if (is_arch_glass) {
         spec_env = spec_env * 1.28;
     }
