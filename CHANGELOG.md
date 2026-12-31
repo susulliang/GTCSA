@@ -2,6 +2,28 @@
 
 All notable changes to GTCSA. Dates are the integration dates recorded in the repository.
 
+## v0.2.19 — Jiefangbei GI coverage, PBR grounding, and threshold readability
+
+The workspace crate versions are **0.2.19**.
+
+### Rendering & materials
+
+- Re-anchor the dynamic L1 SH GI probe grid via `ProbeVolume` (`DynamicGiSystem::set_volume`)
+  so Chongqing CBD (Guotai Mall, Apple Store, Liberation Monument plaza, and SE Corner Mall)
+  receives live local probes instead of clamping to the origin-centered `(-45, 1, -45)` edge.
+- Blend GI probes smoothly to `env_hemi` outside the active volume and lower the in-volume
+  floor (`0.85 → 0.35`) so covered entrances and stairwells keep readable indirect contrast.
+- Decouple vertical wall weathering from `player_foot_l.w` so stains no longer move when the
+  player climbs stairs; gate `t_roof_height` sampling to the baked `[-64, 64]^2` map bounds.
+
+### Chongqing CBD hero frontages
+
+- Guotai Mall: brushed-metal drip cap & soffit return lip so the bronze canopy catches sky
+  highlights, brushed-bronze stair nosing strips on all 16 descending treads, and a bottom
+  landing threshold strip guiding straight into the underground Apple Store portal.
+- SE Corner Mall: unlit top/bottom billboard cabinet headers, Rolex raised granite threshold
+  sill, recessed double-door frame & warm display lintels, and matching ABC Bank bay framing.
+
 ## v0.2.18 — release gate fixes and plan tooling refresh
 
 The workspace crate versions are **0.2.18**.

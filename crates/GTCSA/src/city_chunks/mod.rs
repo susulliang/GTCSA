@@ -29,6 +29,7 @@ pub mod foliage_cq;
 pub mod frontage;
 pub mod geography;
 pub mod geography_cq;
+pub mod hero_building;
 #[cfg(test)]
 pub mod kit_w3;
 pub mod massing_proto;
@@ -2408,6 +2409,12 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
         }
         renderer.weather.snow_intensity = 0.0;
         renderer.set_atmosphere(geography_cq::scene_atmosphere());
+        // Anchor the dynamic L1 SH GI probe volume around Jiefangbei CBD so
+        // Guotai, Apple Store, Monument plaza, and SE Mall get live local probes
+        // instead of clamping to the origin-centered (-45, 1, -45) grid edge.
+        renderer
+            .gi
+            .set_volume(Vec3::new(292.0, 74.0, 650.0), 7.5);
     }
 
     // v0.2.4 corridor ribbons: asphalt, paving, curb and bridge, each with its

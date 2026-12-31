@@ -200,7 +200,7 @@ fn sample_csm(world_pos: vec3<f32>, view_z: f32, n_dot_l: f32) -> f32 {
 fn eval_probe(idx: u32, n: vec3<f32>) -> vec3<f32> {
     let p = u_probes[idx];
     let irr = p.c0.xyz + p.cx.xyz * n.x + p.cy.xyz * n.y + p.cz.xyz * n.z;
-    return max(irr, vec3<f32>(0.02));
+    return clamp(irr, vec3<f32>(0.02), vec3<f32>(1.35));
 }
 
 fn sample_gi_probes(world_pos: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
@@ -443,10 +443,14 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     var metallic = select(clamp(arm.b, 0.0, 1.0), 0.0, is_greyscale_rough);
     albedo *= mix(1.0, 0.52, clamp(interior_depth, 0.0, 1.0));
 
-    // Outdoor sky-visibility / roof occlusion for dynamic snow accumulation
+    // Outdoor sky-visibility / roof occlusion for dynamic snow accumulation.
+    // The baked roof-height map covers [-64, 64]^2 around the origin; outside
+    // that footprint treat the surface as unoccluded rather than clamping to an
+    // edge texel (which falsely shadowed Chongqing CBD plazas).
     let map_uv = (in.world_pos.xz + vec2<f32>(64.0, 64.0)) / 128.0;
-    let roof_y = textureSampleLevel(t_roof_height, s_linear, map_uv, 0.0).r;
-    let under_roof = step(in.world_pos.y + 0.35, roof_y);
+    let in_roof_map = all(map_uv >= vec2<f32>(0.0)) && all(map_uv <= vec2<f32>(1.0));
+    let roof_y = textureSampleLevel(t_roof_height, s_linear, clamp(map_uv, vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).r;
+    let under_roof = select(0.0, step(in.world_pos.y + 0.35, roof_y), in_roof_map);
     let snow_up = smoothstep(0.45, 0.85, n.y) * (1.0 - under_roof);
     let snow_w = select(max(in.tint_snow.w, 0.0), 0.0, cream > 0.5);
     let snow_amt = snow_up * snow_w * clamp(0.35 + u_frame.sky_zenith.w * 0.65, 0.0, 1.0);
@@ -483,16 +487,11 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
         || (has_mask && emission_mask > 0.15);
     let is_arch_glass = rough < 0.30 && metallic < 0.25;
 
-    // Ground-splash contact darkening near the sidewalk/plaza base (0..1.6 m)
-    // plus subtle fine masonry micro-grain instead of large blotchy noise.
+    // Disable legacy player-height splash grime; use subtle world-anchored grain.
     if (cream < 0.5 && metallic < 0.35 && !is_emissive_panel && !is_arch_glass) {
-        let h_above = max(wp.y - u_frame.player_foot_l.w, 0.0);
-        let splash = exp(-h_above * 1.15) * (0.45 + 0.55 * vnoise2(wp.xz * 3.6 + vec2<f32>(1.7, 4.3)));
         let fine = vnoise2(vec2<f32>(wp.x + wp.z, wp.y) * 8.5 + vec2<f32>(7.0, 3.0));
-        let grime_amt = (0.20 * splash * vertical) + (0.07 * (fine - 0.5) * select(0.5, 1.0, rough > 0.58));
-        albedo *= clamp(1.0 - grime_amt, 0.72, 1.05);
-        rough = mix(rough, min(rough + 0.14, 0.98), splash * vertical * 0.45);
-        ao *= 1.0 - 0.18 * splash * vertical;
+        let grime_amt = 0.06 * (fine - 0.5) * select(0.5, 1.0, rough > 0.58);
+        albedo *= clamp(1.0 - grime_amt, 0.88, 1.04);
     }
 
     // Rust drips strictly on rough industrial iron (never on anodized gold/bronze).
@@ -580,7 +579,7 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
         let ndf = distribution_ggx(max(dot(n, h), 0.0), rough);
         let g = geometry_smith(max(dot(n, v), 0.0), max(n_dot_l, 0.02), rough);
         let f = fresnel_schlick(max(dot(h, v), 0.0), f0);
-        let spec = (ndf * g * f) / (4.0 * max(dot(n, v), 0.0) * max(n_dot_l, 0.02) + 0.001);
+        let spec = min((ndf * g * f) / (4.0 * max(dot(n, v), 0.0) * max(n_dot_l, 0.02) + 0.001), vec3<f32>(8.0));
         let kd = (vec3<f32>(1.0) - f) * (1.0 - metallic);
         let rad = u_frame.sun_color.rgb * u_frame.sun_dir.w * shadow;
         lo += (kd * albedo / PI * wrap_l + spec * n_dot_l * spec_soft) * rad;
@@ -603,7 +602,7 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
                 let ndf = distribution_ggx(max(dot(n, h), 0.0), rough);
                 let g = geometry_smith(max(dot(n, v), 0.0), max(nl_raw, 0.02), rough);
                 let f = fresnel_schlick(max(dot(h, v), 0.0), f0);
-                var spec = (ndf * g * f) / (4.0 * max(dot(n, v), 0.0) * max(nl_raw, 0.02) + 0.001);
+                var spec = min((ndf * g * f) / (4.0 * max(dot(n, v), 0.0) * max(nl_raw, 0.02) + 0.001), vec3<f32>(8.0));
                 if (is_wet_puddle) {
                     spec *= 2.4;
                 }
@@ -647,7 +646,19 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     let sky_fill = mix(u_frame.sky_horizon.rgb * 0.40, u_frame.sky_zenith.rgb * 0.52, hemi);
     let ground_bounce = u_frame.sky_horizon.rgb * 0.22;
     let env_hemi = mix(ground_bounce, sky_fill, hemi);
-    let gi_irr = max(sample_gi_probes(in.world_pos, n), env_hemi * 0.85);
+    // Blend smoothly from valid in-volume GI probes to `env_hemi` outside the
+    // volume, and allow shaded probes under roofs/stairs to dip below full sky
+    // fill so covered entrances show readable indirect contrast.
+    let p_dims = vec3<f32>(u_frame.probe_grid_dims.xyz);
+    let p_cell = u_frame.probe_grid_min.w;
+    let p_rel = (in.world_pos - u_frame.probe_grid_min.xyz) / p_cell;
+    let p_margin = min(
+        min(min(p_rel.x, p_dims.x - 1.0 - p_rel.x), min(p_rel.y, p_dims.y - 1.0 - p_rel.y)),
+        min(p_rel.z, p_dims.z - 1.0 - p_rel.z)
+    );
+    let gi_valid = clamp(p_margin / 1.0, 0.0, 1.0);
+    let gi_raw = clamp(sample_gi_probes(in.world_pos, n), env_hemi * 0.35, vec3<f32>(1.35));
+    let gi_irr = mix(env_hemi * 0.85, gi_raw, gi_valid);
     let f_env = fresnel_schlick(max(dot(n, v), 0.0), f0) * (1.0 - rough * 0.90);
     let kd_env = (1.0 - f_env) * (1.0 - metallic);
     let refl_dir = reflect(-v, n);
@@ -677,7 +688,7 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     let letter = select(1.0, emission_mask, has_mask);
     let emissive = max(in.tint_snow.rgb - vec3<f32>(1.4), vec3<f32>(0.0)) * alb_s.rgb * letter;
 
-    var final_col = lo + ambient + emissive;
+    var final_col = clamp(lo + ambient + emissive, vec3<f32>(0.0), vec3<f32>(12.0));
     let fog_t = mist_weight(in.view_z);
     // Aerial perspective colour comes from the time-of-day fog look instead of a
     // fixed blue: cool shadow-side in-scatter near the camera, warm sunlit haze at

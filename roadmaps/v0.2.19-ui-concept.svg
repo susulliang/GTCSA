@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 824" width="1440" height="824" role="img" aria-labelledby="title desc">
+  <title id="title">GTCSA: Chongqing interface studies for v0.2.19</title>
+  <desc id="desc">Three schematic interface studies: main menu with a city sightline, exploration HUD with a quiet center, and paper city map with stable navigation symbols. These are design proposals, not game captures.</desc>
+  <defs>
+    <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#30403f" stroke-width=".6"/></pattern>
+    <g id="city">
+      <path fill="#657470" d="M0 0h400v211H0z"/>
+      <path fill="#536560" d="M0 21h34v94h6V4h49v109h17V36h27v75h63V11h31v100h19V29h41v85h23V5h34v109h17V21h40v130H0z"/>
+      <path fill="#354846" d="M0 13l63 8v105l36-12V47l50-8v86h92V42l46 12v77l25 5V14l88-14v159H0z"/>
+      <path fill="#9a9990" d="M0 143l166-25h100l134 28v65H0z"/>
+      <path fill="#b8ad95" d="M196 119V57l5-5 5 5v62z"/><path fill="#424541" d="M193 119h16v4h-16zm3-63 5-8 5 8z"/>
+      <path d="m0 192 169-68m231 77-143-74M85 211l99-85m140 85-84-83" stroke="#737970" fill="none"/>
+    </g>
+    <g id="roads" fill="none" stroke-linecap="round">
+      <path d="M-18 57 59 82 114 74 150 99 204 98 247 109 281 155 353 181M48-15 78 52 91 90 98 131 140 175 157 214M215-18l-17 46 25 44-19 26 3 38 48 69" stroke="currentColor" stroke-width="4"/>
+      <path d="m-8 121 62-13 44 23 53-14 56 19 68-16 64-5M80 52l61-16 57-8m-84 46 16-24 60 16 33 6m-83 103 51-22 39 22M267-3l11 56 51 33" stroke="currentColor" stroke-width="1.8"/>
+      <path d="m114 74 37 43 53-19" stroke="currentColor" stroke-width="1.7" stroke-dasharray="4 5"/>
+    </g>
+    <clipPath id="screen"><rect width="400" height="211" rx="3"/></clipPath>
+    <clipPath id="radar"><rect width="63" height="57" rx="2"/></clipPath>
+  </defs>
+  <style>
+    text{font-family:Arial,Helvetica,sans-serif;fill:#f4f0e7}
+    .meta{font-size:12px;letter-spacing:2px;fill:#9fb1aa}.title{font-size:29px;font-weight:600}.body{font-size:15px;fill:#c4cec7}
+    .s{font-size:9px}.xs{font-size:7.5px}.jade{fill:#7edbc0}.dark{fill:#192724}.ink{fill:#263431}
+  </style>
+  <rect width="1440" height="824" fill="#101817"/>
+  <rect width="1440" height="824" fill="url(#grid)" opacity=".32"/>
+  <text x="60" y="65" class="meta">GTCSA   /   INTERFACE DESIGN</text>
+  <text x="1380" y="65" class="meta" text-anchor="end">CHONGQING   /   0.2.19</text>
+  <path d="M60 83h1320" stroke="#43534e"/>
+  <text x="60" y="152" font-size="55">Leave the city in view.</text>
+  <text x="62" y="190" class="body">Three screen studies. One active accent, a clear route, and a quiet center. World and streets below are schematic.</text>
+  <g transform="translate(60 252)">
+    <text class="meta" y="0">01   /   CHOOSE</text><text class="title" y="42">Main menu</text>
+    <g transform="translate(0 68)" clip-path="url(#screen)">
+      <use href="#city"/><rect x="0" width="193" height="211" fill="#101817" opacity=".97"/>
+      <text x="14" y="23" font-size="14" font-weight="bold">GTCSA</text><text x="14" y="38" class="xs jade">CHONGQING  /  JIEFANGBEI</text>
+      <rect x="11" y="52" width="168" height="18" fill="#2a3d37"/><rect x="11" y="52" width="2" height="18" fill="#7edbc0"/>
+      <g class="s"><text x="20" y="65">Play solo</text><text x="20" y="85">City</text><text x="169" y="85" text-anchor="end" class="jade">Chongqing</text><text x="20" y="103">Character</text><text x="169" y="103" text-anchor="end" class="jade">Ronan</text><text x="20" y="122">Multiplayer</text><text x="20" y="141">Settings</text><text x="20" y="161">Exit game</text></g>
+      <path d="M14 180h158" stroke="#40524b"/><text x="15" y="195" class="xs">Enter  Select</text>
+    </g>
+    <text y="315" class="body">One column for decisions. The landmark</text><text y="337" class="body">remains visible beside the selected city.</text>
+  </g>
+  <g transform="translate(520 252)">
+    <text class="meta">02   /   EXPLORE</text><text class="title" y="42">Free roam</text>
+    <g transform="translate(0 68)" clip-path="url(#screen)">
+      <use href="#city"/>
+      <g transform="translate(7 7)">
+        <g clip-path="url(#radar)"><rect width="63" height="57" fill="#172522"/><g transform="translate(-13 -10) scale(.35)" color="#677872"><use href="#roads"/></g></g>
+        <path d="m32 21-4 10 4-2 4 2z" fill="#f4f0e7" stroke="#192724"/><path d="m49 15 3 3-3 3-3-3z" fill="#efb65c"/>
+        <rect y="59" width="79" height="22" fill="#172522"/><text x="4" y="68" class="xs jade">JIEFANGBEI</text><text x="4" y="77" class="xs">Minquan Rd</text>
+      </g>
+      <rect x="7" y="187" width="65" height="17" fill="#172522"/><text x="11" y="198" class="xs">HP 100</text><path d="M44 195h22" stroke="#7edbc0" stroke-width="2.5"/>
+    </g>
+    <text y="315" class="body">Location and vitals anchor the edges.</text><text y="337" class="body">No idle event timer or radio instructions.</text>
+  </g>
+  <g transform="translate(980 252)">
+    <text class="meta">03   /   ORIENT</text><text class="title" y="42">City map</text>
+    <g transform="translate(0 68)" clip-path="url(#screen)">
+      <rect width="400" height="211" fill="#e7e2d5"/>
+      <path d="M337-4q-43 36-22 70t-12 69q-15 34 7 80h41q-21-47-4-74t10-64q-15-38 25-81z" fill="#9ebcb6"/>
+      <g color="#6c7469" transform="translate(34 12)"><use href="#roads"/></g>
+      <rect width="400" height="27" fill="#172522"/><text x="10" y="17" class="s">Chongqing    /    City map</text><text x="388" y="17" text-anchor="end" class="xs jade">NORTH UP</text>
+      <text x="120" y="152" class="s ink">Jiefangbei</text><path d="m183 97-5 14 5-3 6 3z" fill="#152a25" stroke="#fff" stroke-width="2"/>
+      <path d="m239 91 6 6-6 6-6-6z" fill="#e5a44e" stroke="#3e3624" stroke-width="1.5"/>
+      <rect y="184" width="400" height="27" fill="#172522"/><text x="10" y="201" class="xs">You   /   Objective</text><text x="389" y="201" text-anchor="end" class="xs">M or Esc   Close</text>
+    </g>
+    <text y="315" class="body">Paper distinguishes planning from play.</text><text y="337" class="body">Shapes carry meaning in both map views.</text>
+  </g>
+  <path d="M60 637h1320" stroke="#43534e"/>
+  <text x="60" y="673" class="meta">COLOR ROLES   /   DISPLAY sRGB</text>
+  <g transform="translate(60 700)" class="body">
+    <rect width="30" height="30" fill="#182321" stroke="#43534e"/><text x="42" y="21">Surface</text>
+    <rect x="210" width="30" height="30" fill="#f4f0e7"/><text x="252" y="21">Text</text>
+    <rect x="420" width="30" height="30" fill="#7edbc0"/><text x="462" y="21">Focus</text>
+    <rect x="630" width="30" height="30" fill="#efb65c"/><text x="672" y="21">Objective</text>
+    <rect x="850" width="30" height="30" fill="#ff8178"/><text x="892" y="21">Danger</text>
+    <rect x="1070" width="30" height="30" fill="#e7e2d5"/><text x="1112" y="21">Map paper</text>
+  </g>
+  <text x="60" y="790" class="meta">DESIGN STUDY   /   NOT AN ENGINE CAPTURE OR A SURVEYED MAP</text>
+</svg>

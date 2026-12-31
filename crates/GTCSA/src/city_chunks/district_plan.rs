@@ -6812,7 +6812,7 @@ fn build_fixture(world: &CompiledWorld) -> String {
         "ledger": ledger,
         "density": density,
         "districts": {
-            "source": "assets/maps/hk_downtown/plan_v0217/districts/*/district.json",
+            "source": "assets/maps/hk_downtown/plan_v026/districts/*/district.json",
             "accepted": world.districts.accepted,
             "chunk_counts": world.districts.chunk_counts,
             "disposition_counts": world.districts.disposition_counts,
@@ -6824,7 +6824,7 @@ fn build_fixture(world: &CompiledWorld) -> String {
         },
         "reserved_structures": reserved_structures,
         "sampled_stations": {
-            "source": "assets/maps/hk_downtown/plan_v0217/spines.json",
+            "source": "assets/maps/hk_downtown/plan_v026/spines.json",
             "step_m": q(world.districts.stations.step_m),
             "columns": SAMPLED_STATION_COLUMNS,
             "edge_count": sampled_edge_count,

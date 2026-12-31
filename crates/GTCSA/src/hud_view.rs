@@ -24,10 +24,11 @@ use engine_render::{
 use glam::{Mat4, Vec2, Vec3, Vec4};
 use std::collections::HashMap;
 
-const NEON_TEAL: [f32; 4] = [0.25, 1.0, 0.65, 1.0];
-const NEON_AMBER: [f32; 4] = [1.0, 0.78, 0.28, 1.0];
-const NEON_MAGENTA: [f32; 4] = [0.95, 0.25, 0.62, 1.0];
-const MUTED_TEXT: [f32; 4] = [0.62, 0.72, 0.82, 1.0];
+use crate::ui::{bindings as ui_bindings, theme as ui_theme};
+const NEON_TEAL: [f32; 4] = ui_theme::FOCUS_JADE;
+const NEON_AMBER: [f32; 4] = ui_theme::OBJECTIVE_AMBER;
+const NEON_MAGENTA: [f32; 4] = ui_theme::CRITICAL_CORAL;
+const MUTED_TEXT: [f32; 4] = ui_theme::TEXT_SECONDARY;
 
 /// Menu / lobby row describing the selected outfit, headwear and back gear.
 ///
@@ -599,15 +600,13 @@ pub fn build_splash_menu(
     let (dw, _dh) = ui.design();
 
     ui.hud
-        .push_rect(0.0, 0.0, w, h, [0.012, 0.018, 0.030, 0.94]);
-    ui.hud
-        .push_rect(0.0, 0.0, ui.layout.px(6.0), h, [0.10, 0.90, 0.70, 0.90]);
+        .push_rect(0.0, 0.0, w, h, ui_theme::with_alpha(ui_theme::INK, 0.82));
     ui.hud.push_rect(
         0.0,
-        h - ui.layout.px(4.0),
-        w,
-        ui.layout.px(4.0),
-        NEON_MAGENTA,
+        0.0,
+        ui.layout.px(3.0),
+        h,
+        ui_theme::with_alpha(ui_theme::FOCUS_JADE, 0.85),
     );
 
     let x = (dw * 0.10).clamp(56.0, 180.0) - 16.0;
@@ -615,25 +614,25 @@ pub fn build_splash_menu(
         UiAnchor::TopLeft,
         x,
         48.0,
-        8.0,
+        7.5,
         "GTCSA",
-        [0.95, 0.98, 1.0, 1.0],
+        ui_theme::TEXT_PRIMARY,
     );
     ui.text(
         UiAnchor::TopLeft,
-        x + 6.0,
-        116.0,
-        2.2,
-        "CYBERPUNK HONG KONG TACTICAL SHOOTER",
-        NEON_TEAL,
+        x + 4.0,
+        118.0,
+        2.3,
+        ui_bindings::city_subtitle(menu.selected_map().label()),
+        ui_theme::FOCUS_JADE,
     );
     ui.text(
         UiAnchor::TopLeft,
-        x + 6.0,
-        144.0,
-        1.6,
-        "CS3 ENGINE - RUST + WGPU - 128 HZ FIXED STEP",
-        MUTED_TEXT,
+        x + 4.0,
+        148.0,
+        1.5,
+        "Urban Tactical Sandbox",
+        ui_theme::TEXT_SECONDARY,
     );
 
     match menu.screen() {
@@ -650,54 +649,60 @@ pub fn build_splash_menu(
             x,
             -62.0,
             560.0_f32.min(dw - 32.0 - x * 2.0),
-            22.0,
+            24.0,
         );
-        ui.fill(row, [0.03, 0.05, 0.08, 0.88]);
+        ui.fill(row, ui_theme::with_alpha(ui_theme::PANEL, 0.92));
         ui.fill(
             UiRect {
                 w: ui.layout.px(3.0),
                 ..row
             },
-            NEON_MAGENTA,
+            ui_theme::FOCUS_JADE,
         );
         ui.text_in(
             row,
             12.0,
-            4.0,
+            5.0,
             1.3,
             &outfit_line(appearance),
-            [0.82, 0.90, 1.0, 1.0],
+            ui_theme::TEXT_PRIMARY,
         );
     }
 
     let footer_h = ui.layout.px(42.0);
-    ui.hud
-        .push_rect(0.0, h - footer_h, w, footer_h, [0.03, 0.05, 0.08, 0.92]);
-    let footer = match menu.screen() {
-        SplashScreen::Main => {
-            "UP/DOWN SELECT   LEFT/RIGHT MAP / CHARACTER   ENTER CONFIRM   [6] EXIT GAME"
-        }
-        SplashScreen::ModeSelect => "UP/DOWN SELECT MODE   ENTER START   ESC BACK",
-        SplashScreen::Settings => "UP/DOWN SELECT   LEFT/RIGHT ADJUST   [R] RESET   ENTER/ESC BACK",
-    };
+    ui.hud.push_rect(
+        0.0,
+        h - footer_h,
+        w,
+        footer_h,
+        ui_theme::with_alpha(ui_theme::INK, 0.92),
+    );
+    ui.hud.push_rect(
+        0.0,
+        h - footer_h,
+        w,
+        ui.layout.px(1.0),
+        ui_theme::KEYLINE,
+    );
+    let footer = ui_bindings::splash_footer(menu.screen());
     ui.text(
         UiAnchor::BottomLeft,
         x,
         -11.0,
-        1.6,
+        1.5,
         footer,
-        [0.55, 0.66, 0.78, 1.0],
+        ui_theme::TEXT_SECONDARY,
     );
     // The footer tracks the workspace version, so a release bump can never
     // leave the splash advertising a stale build.
-    let ver = concat!("GTCSA ", env!("CARGO_PKG_VERSION"), " - CS3");
+    let ver = concat!("GTCSA ", env!("CARGO_PKG_VERSION"));
     ui.text_right(
         UiAnchor::BottomRight,
         -x,
-        -9.0,
+        -11.0,
         1.4,
         ver,
-        [0.45, 0.55, 0.66, 1.0],
+        ui_theme::with_alpha(ui_theme::TEXT_SECONDARY, 0.78),
     );
 }
 
@@ -714,50 +719,43 @@ pub fn build_pause_menu(
     let (w, h) = ui.layout.physical;
     let (dw, dh) = ui.design();
     ui.hud
-        .push_rect(0.0, 0.0, w, h, [0.008, 0.012, 0.020, 0.72]);
-    ui.hud
-        .push_rect(0.0, 0.0, ui.layout.px(6.0), h, [0.10, 0.90, 0.70, 0.90]);
+        .push_rect(0.0, 0.0, w, h, ui_theme::with_alpha(ui_theme::INK, 0.72));
 
     let panel_w = 620.0_f32.min(dw - 80.0).max(380.0);
-    let panel_h = 450.0_f32.min(dh - 40.0);
-    let panel = ui.layout.rect(
-        UiAnchor::Center,
-        -panel_w * 0.5,
-        -panel_h * 0.5,
-        panel_w,
-        panel_h,
-    );
-    ui.fill(panel, [0.025, 0.040, 0.065, 0.96]);
+    let panel_h = 440.0_f32.min(dh - 40.0);
+    // UiAnchor::Center already subtracts half the rectangle size.
+    let panel = ui.layout.rect(UiAnchor::Center, 0.0, 0.0, panel_w, panel_h);
+    ui.fill(panel, ui_theme::with_alpha(ui_theme::PANEL, 0.97));
     ui.fill(
         UiRect {
-            h: ui.layout.px(3.0),
+            h: ui.layout.px(2.0),
             ..panel
         },
-        NEON_TEAL,
+        ui_theme::FOCUS_JADE,
     );
     ui.fill(
         UiRect {
-            y: panel.bottom() - ui.layout.px(3.0),
-            h: ui.layout.px(3.0),
+            y: panel.bottom() - ui.layout.px(1.0),
+            h: ui.layout.px(1.0),
             ..panel
         },
-        NEON_MAGENTA,
+        ui_theme::KEYLINE,
     );
 
-    ui.text_in(panel, 34.0, 30.0, 4.2, "PAUSED", [0.95, 0.98, 1.0, 1.0]);
+    ui.text_in(panel, 34.0, 30.0, 4.0, "Paused", ui_theme::TEXT_PRIMARY);
     ui.text_in(
         panel,
         36.0,
-        86.0,
+        82.0,
         1.6,
-        "CHANGES APPLY TO THE LIVE RENDERER",
-        MUTED_TEXT,
+        "Changes apply live",
+        ui_theme::TEXT_SECONDARY,
     );
 
     let row_w = panel_w - 68.0;
-    let row_h = 48.0;
+    let row_h = 46.0;
     for (idx, item) in PauseItem::ALL.iter().enumerate() {
-        let y = 116.0 + idx as f32 * (row_h + 8.0);
+        let y = 114.0 + idx as f32 * (row_h + 8.0);
         let row = ui.layout.rect(
             UiAnchor::TopLeft,
             panel.x / ui.layout.unit + 34.0,
@@ -769,35 +767,39 @@ pub fn build_pause_menu(
         ui.fill(
             row,
             if selected {
-                [0.06, 0.20, 0.17, 0.96]
+                ui_theme::PANEL_ELEVATED
             } else {
-                [0.035, 0.055, 0.085, 0.86]
+                ui_theme::with_alpha(ui_theme::INK, 0.60)
             },
         );
         if selected {
             ui.fill(
                 UiRect {
-                    w: ui.layout.px(6.0),
+                    w: ui.layout.px(3.0),
                     ..row
                 },
-                NEON_TEAL,
+                ui_theme::FOCUS_JADE,
             );
         }
         let label_col = if selected {
-            [0.85, 1.0, 0.92, 1.0]
+            ui_theme::TEXT_PRIMARY
         } else {
-            [0.80, 0.86, 0.94, 1.0]
+            ui_theme::TEXT_SECONDARY
         };
-        ui.text_in(row, 24.0, 16.0, 2.2, item.label(), label_col);
+        ui.text_in(row, 22.0, 14.0, 2.2, item.label(), label_col);
         if *item == PauseItem::Quality {
             let value = settings.quality.label();
             ui.text_right_in(
                 row,
-                24.0,
-                16.0,
+                22.0,
+                14.0,
                 2.2,
                 value,
-                if selected { NEON_AMBER } else { MUTED_TEXT },
+                if selected {
+                    ui_theme::OBJECTIVE_AMBER
+                } else {
+                    ui_theme::TEXT_SECONDARY
+                },
             );
         }
     }
@@ -808,15 +810,15 @@ pub fn build_pause_menu(
         panel_h - 66.0,
         1.5,
         settings.quality.summary(),
-        [0.62, 0.76, 0.88, 1.0],
+        ui_theme::TEXT_SECONDARY,
     );
     ui.text_in(
         panel,
         34.0,
         panel_h - 36.0,
-        1.6,
-        "UP/DOWN SELECT   LEFT/RIGHT QUALITY   ENTER CONFIRM   ESC RESUME",
-        [0.55, 0.66, 0.78, 1.0],
+        1.5,
+        ui_bindings::pause_footer(),
+        ui_theme::with_alpha(ui_theme::TEXT_SECONDARY, 0.85),
     );
 }
 
@@ -1010,35 +1012,35 @@ fn draw_splash_main(ui: &mut Ui<'_>, menu: &SplashMenu, x: f32) {
         ui.fill(
             row,
             if selected {
-                [0.06, 0.20, 0.17, 0.96]
+                ui_theme::PANEL_ELEVATED
             } else {
-                [0.035, 0.055, 0.085, 0.86]
+                ui_theme::with_alpha(ui_theme::PANEL, 0.82)
             },
         );
         ui.fill(
             UiRect {
-                h: ui.layout.px(2.0),
+                h: ui.layout.px(1.0),
                 ..row
             },
             if selected {
-                NEON_TEAL
+                ui_theme::FOCUS_JADE
             } else {
-                [0.10, 0.16, 0.22, 0.9]
+                ui_theme::KEYLINE
             },
         );
         if selected {
             ui.fill(
                 UiRect {
-                    w: ui.layout.px(6.0),
+                    w: ui.layout.px(3.0),
                     ..row
                 },
-                NEON_TEAL,
+                ui_theme::FOCUS_JADE,
             );
         }
         let label_col = if selected {
-            [0.85, 1.0, 0.92, 1.0]
+            ui_theme::TEXT_PRIMARY
         } else {
-            [0.80, 0.86, 0.94, 1.0]
+            ui_theme::TEXT_SECONDARY
         };
         ui.text_in(row, 26.0, 16.0, 3.0, item.label(), label_col);
         match item {
@@ -1178,35 +1180,35 @@ fn draw_mode_select_page(ui: &mut Ui<'_>, menu: &SplashMenu, x: f32) {
         ui.fill(
             row,
             if selected {
-                [0.06, 0.20, 0.17, 0.96]
+                ui_theme::PANEL_ELEVATED
             } else {
-                [0.035, 0.055, 0.085, 0.86]
+                ui_theme::with_alpha(ui_theme::PANEL, 0.82)
             },
         );
         ui.fill(
             UiRect {
-                h: ui.layout.px(2.0),
+                h: ui.layout.px(1.0),
                 ..row
             },
             if selected {
-                NEON_TEAL
+                ui_theme::FOCUS_JADE
             } else {
-                [0.10, 0.16, 0.22, 0.9]
+                ui_theme::KEYLINE
             },
         );
         if selected {
             ui.fill(
                 UiRect {
-                    w: ui.layout.px(6.0),
+                    w: ui.layout.px(3.0),
                     ..row
                 },
-                NEON_TEAL,
+                ui_theme::FOCUS_JADE,
             );
         }
         let label_col = if selected {
-            [0.85, 1.0, 0.92, 1.0]
+            ui_theme::TEXT_PRIMARY
         } else {
-            [0.80, 0.86, 0.94, 1.0]
+            ui_theme::TEXT_SECONDARY
         };
         ui.text_in(row, 26.0, 14.0, 2.6, mode.display_name(), label_col);
         ui.text_in(
@@ -1316,35 +1318,35 @@ fn draw_settings_page(ui: &mut Ui<'_>, menu: &SplashMenu, settings: &SettingsVal
         ui.fill(
             row,
             if selected {
-                [0.06, 0.20, 0.17, 0.96]
+                ui_theme::PANEL_ELEVATED
             } else {
-                [0.035, 0.055, 0.085, 0.86]
+                ui_theme::with_alpha(ui_theme::PANEL, 0.82)
             },
         );
         ui.fill(
             UiRect {
-                h: ui.layout.px(2.0),
+                h: ui.layout.px(1.0),
                 ..row
             },
             if selected {
-                NEON_TEAL
+                ui_theme::FOCUS_JADE
             } else {
-                [0.10, 0.16, 0.22, 0.9]
+                ui_theme::KEYLINE
             },
         );
         if selected {
             ui.fill(
                 UiRect {
-                    w: ui.layout.px(6.0),
+                    w: ui.layout.px(3.0),
                     ..row
                 },
-                NEON_TEAL,
+                ui_theme::FOCUS_JADE,
             );
         }
         let label_col = if selected {
-            [0.85, 1.0, 0.92, 1.0]
+            ui_theme::TEXT_PRIMARY
         } else {
-            [0.80, 0.86, 0.94, 1.0]
+            ui_theme::TEXT_SECONDARY
         };
         ui.text_in(row, 26.0, 15.0, 2.2, item.label(), label_col);
 
@@ -4152,14 +4154,21 @@ fn push_lobby_overlay(ui: &mut Ui<'_>, lobby: &LobbyHudState<'_>) {
     let bw = 520.0_f32.min(dw - 32.0);
     let bh = 380.0_f32.min(dh - 32.0);
     let panel = ui.layout.rect(UiAnchor::Center, 0.0, 0.0, bw, bh);
-    ui.fill(panel, [0.04, 0.06, 0.10, 0.94]);
+    ui.fill(panel, ui_theme::with_alpha(ui_theme::PANEL, 0.96));
+    ui.fill(
+        UiRect {
+            h: ui.layout.px(2.0),
+            ..panel
+        },
+        ui_theme::FOCUS_JADE,
+    );
     ui.text_in(
         panel,
         24.0,
         20.0,
-        2.3,
-        "GTCSA MULTIPLAYER LOBBY [M TO CLOSE]",
-        [1.0, 0.85, 0.3, 1.0],
+        2.2,
+        &ui_bindings::lobby_header(),
+        ui_theme::TEXT_PRIMARY,
     );
 
     // Username field

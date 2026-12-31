@@ -32,6 +32,7 @@ mod police_response;
 mod remote_players;
 mod runtime_paths;
 mod state;
+mod ui;
 #[cfg(test)]
 mod v023_integration_tests;
 mod v027_overlay;
@@ -9260,9 +9261,23 @@ impl GameApp {
                     gunship: self.gunship.engaged(),
                 },
             );
-            // v0.2.14 gunship overlay: weapon rack, cooldown, reticle, settle
-            // bar and the world-projected impact marker.
-            crate::gunship::draw_hud(&mut renderer.hud, &layout, &self.gunship, proj * cam_view);
+            // v0.2.14 gunship overlay: only drawn when Play owns the frame
+            // (never leaks over lobby, full map, pause, splash, or inventory).
+            let owner = ui::presentation::HudOwner::resolve(
+                self.pause_open,
+                self.menu.is_open(),
+                self.inventory.is_open(),
+                self.lobby_open,
+                self.minimap_full,
+            );
+            if owner.allows_world_overlays() {
+                crate::gunship::draw_hud(
+                    &mut renderer.hud,
+                    &layout,
+                    &self.gunship,
+                    proj * cam_view,
+                );
+            }
 
             // v0.2.13 W7: debug building-number layer. It rides the same HUD
             // batch and text path as the markers above; the list is built on

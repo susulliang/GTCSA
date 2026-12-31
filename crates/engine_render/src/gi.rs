@@ -23,8 +23,54 @@ pub struct LocalLightGpu {
     pub color_int: [f32; 4],
 }
 
+/// World-space bounds of the dynamic L1 SH irradiance probe grid.
+///
+/// The original origin-centered map keeps `PROBE_GRID_MIN` + `PROBE_CELL_SIZE`;
+/// large offset maps like Chongqing CBD call [`DynamicGiSystem::set_volume`] so
+/// the hero plaza, arcades, and underground levels sit inside live probes.
+#[derive(Clone, Copy, Debug)]
+pub struct ProbeVolume {
+    pub origin: Vec3,
+    pub cell_size: f32,
+}
+
+impl Default for ProbeVolume {
+    fn default() -> Self {
+        Self {
+            origin: PROBE_GRID_MIN,
+            cell_size: PROBE_CELL_SIZE,
+        }
+    }
+}
+
+impl ProbeVolume {
+    pub fn max_bound(self) -> Vec3 {
+        self.origin
+            + Vec3::new(
+                (PROBE_DIMS[0] - 1) as f32,
+                (PROBE_DIMS[1] - 1) as f32,
+                (PROBE_DIMS[2] - 1) as f32,
+            ) * self.cell_size
+    }
+
+    pub fn contains(self, p: Vec3) -> bool {
+        let max = self.max_bound();
+        p.x >= self.origin.x
+            && p.x <= max.x
+            && p.y >= self.origin.y
+            && p.y <= max.y
+            && p.z >= self.origin.z
+            && p.z <= max.z
+    }
+
+    pub fn world_pos(self, x: u32, y: u32, z: u32) -> Vec3 {
+        self.origin + Vec3::new(x as f32, y as f32, z as f32) * self.cell_size
+    }
+}
+
 /// CPU-amortized + GPU-evaluated 3D dynamic irradiance probe grid (L1 Spherical Harmonics).
 pub struct DynamicGiSystem {
+    pub volume: ProbeVolume,
     pub probes: Vec<ProbeSh>,
     pub dirty: Vec<bool>,
     pub probe_buf: wgpu::Buffer,
@@ -49,6 +95,7 @@ impl DynamicGiSystem {
             mapped_at_creation: false,
         });
         Self {
+            volume: ProbeVolume::default(),
             probes,
             dirty,
             probe_buf,
@@ -57,12 +104,24 @@ impl DynamicGiSystem {
         }
     }
 
+    /// Re-anchors the probe volume around the active map's hero route and marks
+    /// every probe dirty so the new region refreshes cleanly.
+    pub fn set_volume(&mut self, origin: Vec3, cell_size: f32) {
+        let cell_size = cell_size.max(1.0);
+        if self.volume.origin == origin && (self.volume.cell_size - cell_size).abs() < 1e-4 {
+            return;
+        }
+        self.volume = ProbeVolume { origin, cell_size };
+        self.dirty.fill(true);
+        self.cursor = 0;
+    }
+
     pub fn invalidate_sphere(&mut self, center: Vec3, radius: f32) {
-        let r2 = (radius + PROBE_CELL_SIZE).powi(2);
+        let r2 = (radius + self.volume.cell_size).powi(2);
         for z in 0..PROBE_DIMS[2] {
             for y in 0..PROBE_DIMS[1] {
                 for x in 0..PROBE_DIMS[0] {
-                    let p = probe_world_pos(x, y, z);
+                    let p = self.volume.world_pos(x, y, z);
                     if p.distance_squared(center) <= r2 {
                         let idx = probe_index(x, y, z);
                         self.dirty[idx] = true;
@@ -144,7 +203,7 @@ impl DynamicGiSystem {
         lights: &[LocalLightGpu],
     ) {
         let (x, y, z) = index_to_xyz(idx);
-        let p = probe_world_pos(x, y, z);
+        let p = self.volume.world_pos(x, y, z);
 
         // 6-axis visibility test against static/destructible AABB occluders
         let dirs = [
@@ -218,10 +277,10 @@ impl DynamicGiSystem {
         }
 
         self.probes[idx] = ProbeSh {
-            c0: c0.extend(1.0).to_array(),
-            cx: cx.extend(0.0).to_array(),
-            cy: cy.extend(0.0).to_array(),
-            cz: cz.extend(0.0).to_array(),
+            c0: c0.clamp(Vec3::ZERO, Vec3::splat(1.25)).extend(1.0).to_array(),
+            cx: cx.clamp(Vec3::splat(-0.85), Vec3::splat(0.85)).extend(0.0).to_array(),
+            cy: cy.clamp(Vec3::splat(-0.85), Vec3::splat(0.85)).extend(0.0).to_array(),
+            cz: cz.clamp(Vec3::splat(-0.85), Vec3::splat(0.85)).extend(0.0).to_array(),
         };
     }
 }
@@ -236,10 +295,6 @@ fn index_to_xyz(idx: usize) -> (u32, u32, u32) {
     let y = (idx / PROBE_DIMS[0]) % PROBE_DIMS[1];
     let z = idx / (PROBE_DIMS[0] * PROBE_DIMS[1]);
     (x, y, z)
-}
-
-fn probe_world_pos(x: u32, y: u32, z: u32) -> Vec3 {
-    PROBE_GRID_MIN + Vec3::new(x as f32, y as f32, z as f32) * PROBE_CELL_SIZE
 }
 
 fn is_ray_occluded(origin: Vec3, dir: Vec3, max_dist: f32, occluders: &[Aabb]) -> bool {
@@ -258,4 +313,25 @@ fn is_ray_occluded(origin: Vec3, dir: Vec3, max_dist: f32, occluders: &[Aabb]) -
         }
     }
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn default_volume_covers_origin_and_cq_volume_covers_jiefangbei() {
+        let def = ProbeVolume::default();
+        assert!(def.contains(Vec3::new(0.0, 5.0, 0.0)));
+        assert!(!def.contains(Vec3::new(352.8, 81.0, 696.7)));
+
+        let cq = ProbeVolume {
+            origin: Vec3::new(292.0, 74.0, 650.0),
+            cell_size: 7.5,
+        };
+        assert!(cq.contains(Vec3::new(352.8, 81.0, 696.7))); // Monument
+        assert!(cq.contains(Vec3::new(320.0, 81.9, 668.0))); // Apple Store
+        assert!(cq.contains(Vec3::new(341.0, 81.0, 667.0))); // GuoTai Mall
+        assert!(cq.contains(Vec3::new(368.0, 84.0, 758.0))); // SE Mall
+    }
 }

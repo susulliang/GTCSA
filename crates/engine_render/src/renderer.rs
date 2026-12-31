@@ -9,7 +9,7 @@ use crate::flat::{
     FlatFrame, FlatOverlays, FlatRenderer, FlatScene, FlatStats, supports_target_format,
 };
 use crate::fx::FrameFx;
-use crate::gi::{DynamicGiSystem, LocalLightGpu, PROBE_CELL_SIZE, PROBE_DIMS, PROBE_GRID_MIN};
+use crate::gi::{DynamicGiSystem, LocalLightGpu, PROBE_DIMS};
 use crate::hud::Hud2d;
 use crate::lighting::{AtmosphereSettings, DebugView, StreetEnvCard};
 use crate::lod::{LOD1_DIVISIONS, LOD2_DIVISIONS, LodGroup, LodRegistry, simplify_cpu_mesh};
@@ -1706,10 +1706,10 @@ impl Renderer {
             cascade_splits: csm_splits,
             cascade_mats: csm_mats.map(|m| m.to_cols_array_2d()),
             probe_grid_min: [
-                PROBE_GRID_MIN.x,
-                PROBE_GRID_MIN.y,
-                PROBE_GRID_MIN.z,
-                PROBE_CELL_SIZE,
+                self.gi.volume.origin.x,
+                self.gi.volume.origin.y,
+                self.gi.volume.origin.z,
+                self.gi.volume.cell_size,
             ],
             probe_grid_dims: [
                 PROBE_DIMS[0],
