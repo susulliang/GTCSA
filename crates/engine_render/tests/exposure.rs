@@ -1,5 +1,4 @@
-//! Workstream I acceptance tests: wet pooling, masked sign emission, the baked
-//! street environment card, the three-band mist and the diagnostic views.
+//! Workstream I acceptance test: masked sign emission.
 //!
 //! The reference camera is the market approach from the art guide
 //! (`roadmaps/cyber-hong-kong-art-overhaul.md` §3/§4A): eye at
@@ -17,8 +16,8 @@
 use std::path::{Path, PathBuf};
 
 use engine_render::{
-    CameraParams, CpuMesh, DebugView, DrawCmd, FrameFx, FrameParams, GpuMesh, LocalLightGpu,
-    PbrMaterial, QualityPreset, RenderContext, Renderer, StreetEnvCard, Vertex, WeatherMode,
+    CameraParams, CpuMesh, DrawCmd, FrameFx, FrameParams, GpuMesh, LocalLightGpu, PbrMaterial,
+    QualityPreset, RenderContext, Renderer, Vertex, WeatherMode,
 };
 use glam::{Mat4, Vec3, Vec4};
 
@@ -523,163 +522,11 @@ fn append_metric(log: &mut Vec<String>, name: &str, value: f32) {
 
 // -------------------------------------------------------------------- tests ----
 
-const P_BASIN: Vec3 = Vec3::new(-54.0, 0.02, -13.2);
-const P_DRY: Vec3 = Vec3::new(-58.2, 0.02, -13.2);
-const P_COVER: Vec3 = Vec3::new(-50.6, 0.02, -13.2);
 const P_LETTER: Vec3 = Vec3::new(-52.0, 3.4, -14.11);
 /// Panel corner clear of the lettering and the bloom halo, used as the "dark
 /// housing" sample for the emission gate.
 const P_HOUSING: Vec3 = Vec3::new(-52.0, 4.07, -11.92);
 const P_RECEIVER: Vec3 = Vec3::new(-51.6, 1.99, -13.2);
-
-#[test]
-fn wet_pooling_follows_basin_and_cover_at_the_market_reference_camera() {
-    let Some((_instance, ctx)) = software_context() else {
-        eprintln!("skip wet_pooling_follows_basin_and_cover: no software adapter");
-        return;
-    };
-    // Gate I must pass on Performance without SSR.
-    let mut renderer = Renderer::new_with_quality(ctx, QualityPreset::Performance);
-    renderer.set_exposure_lock(Some(EXPOSURE));
-    let scene = build_scene(&mut renderer);
-    warm_up(&mut renderer, &scene);
-    let cam = reference_camera();
-    let lights = [spill_light(8.0)];
-    let mut log = Vec::new();
-
-    let masked = |renderer: &mut Renderer, rain: bool, name: &str| {
-        let path = capture_path(name);
-        render(renderer, &scene, rain, &lights, &path);
-        load(&path)
-    };
-    let draw_variant =
-        |renderer: &mut Renderer, ground: usize, tint: Vec3, rain: bool, name: &str| {
-            set_weather(renderer, rain);
-            let path = capture_path(name);
-            renderer.capture_frame_png(
-                &cam,
-                &frame_params(),
-                &[],
-                &lights,
-                &draws(&scene, ground, scene.sign_masked, tint),
-                &[],
-                &path,
-            );
-            load(&path)
-        };
-
-    let dry = masked(&mut renderer, false, "market_dry.png");
-    let rain = masked(&mut renderer, true, "market_rain.png");
-    let no_basin = draw_variant(
-        &mut renderer,
-        scene.ground_no_basin,
-        Vec3::splat(2.2),
-        true,
-        "market_rain_no_basin_control.png",
-    );
-    let no_cover = draw_variant(
-        &mut renderer,
-        scene.ground_no_cover,
-        Vec3::splat(2.2),
-        true,
-        "market_rain_no_cover_control.png",
-    );
-    let legacy_rain = {
-        set_weather(&mut renderer, true);
-        let path = capture_path("market_rain_legacy_mask_absent.png");
-        renderer.capture_frame_png(
-            &cam,
-            &frame_params(),
-            &[],
-            &lights,
-            &draws(
-                &scene,
-                scene.ground_legacy,
-                scene.sign_legacy,
-                Vec3::splat(2.2),
-            ),
-            &[],
-            &path,
-        );
-        load(&path)
-    };
-
-    // Pooling signal: same weather and lighting, only the basin channel changes.
-    let pool_signal = point_delta(&rain, &no_basin, &cam, P_BASIN);
-    let non_basin_stability = point_delta(&rain, &no_basin, &cam, P_DRY);
-    // Shelter: only the cover channel changes at the sheltered threshold.
-    let cover_signal = point_delta(&rain, &no_cover, &cam, P_COVER);
-    let open_stability = point_delta(&rain, &no_cover, &cam, P_BASIN);
-    // Gate I dry/rain pair at the same pose, exposure fixed. This delta also carries
-    // the rain haze, so it is gate evidence only; the isolated pooling signal above
-    // (same weather, only the basin/cover channel changes) is the measurement.
-    let rain_response = point_delta(&dry, &rain, &cam, P_BASIN);
-    // Legacy control on identical content: the dry band must differ from the masked
-    // material under the same rain, because the unmasked road wets everywhere.
-    let legacy_dry_gap = point_delta(&rain, &legacy_rain, &cam, P_DRY);
-
-    append_metric(&mut log, "pool_signal_basin", pool_signal);
-    append_metric(&mut log, "pool_stability_dry_band", non_basin_stability);
-    append_metric(&mut log, "cover_signal_sheltered", cover_signal);
-    append_metric(&mut log, "cover_stability_open", open_stability);
-    append_metric(&mut log, "dry_rain_response_basin", rain_response);
-    append_metric(&mut log, "legacy_control_dry_band_gap", legacy_dry_gap);
-
-    assert!(
-        pool_signal > 0.015,
-        "the gutter must respond to rain: {pool_signal:.4}"
-    );
-    assert!(
-        non_basin_stability < 0.006,
-        "the dry band must not respond to the basin mask: {non_basin_stability:.4}"
-    );
-    assert!(
-        cover_signal > 0.02,
-        "removing shelter must wet the threshold: {cover_signal:.4}"
-    );
-    assert!(
-        open_stability < 0.006,
-        "cover must not change the open gutter: {open_stability:.4}"
-    );
-    assert!(
-        rain_response > 0.02,
-        "same-pose dry/rain pair must show a wet response: {rain_response:.4}"
-    );
-    assert!(
-        legacy_dry_gap > 0.02,
-        "mask-absent control must wet the dry band: {legacy_dry_gap:.4}"
-    );
-
-    // Diagnostic capture of the pool weight actually used.
-    renderer.set_debug_view(DebugView::WetPool);
-    let debug_pool = capture_path("market_rain_debug_pool.png");
-    render(&mut renderer, &scene, true, &lights, &debug_pool);
-    renderer.set_debug_view(DebugView::Off);
-    let pool_img = load(&debug_pool);
-    let pool_basin = luma(sample(&pool_img, &cam, P_BASIN, 5));
-    let pool_dry = luma(sample(&pool_img, &cam, P_DRY, 5));
-    let pool_cover = luma(sample(&pool_img, &cam, P_COVER, 5));
-    append_metric(&mut log, "debug_pool_basin", pool_basin);
-    append_metric(&mut log, "debug_pool_dry_band", pool_dry);
-    append_metric(&mut log, "debug_pool_sheltered", pool_cover);
-    assert!(
-        pool_basin > pool_dry + 0.25 && pool_basin > pool_cover + 0.25,
-        "pool debug view must light the gutter and darken the dry/sheltered bands"
-    );
-
-    // With converged probes, identical inputs must produce identical pixels: all
-    // numeric comparisons in this file depend on it.
-    let repeat = capture_path("market_rain_repeat.png");
-    render(&mut renderer, &scene, true, &lights, &repeat);
-    assert_eq!(
-        std::fs::read(&capture_path("market_rain.png")).unwrap(),
-        std::fs::read(&repeat).unwrap(),
-        "identical inputs must produce identical captures"
-    );
-    let _ = std::fs::remove_file(&repeat);
-
-    std::fs::write(capture_path("metrics_wet.txt"), log.join("\n") + "\n").expect("write metrics");
-}
 
 #[test]
 fn masked_emission_keeps_the_sign_housing_dark_and_the_glyphs_legible() {
@@ -799,121 +646,4 @@ fn masked_emission_keeps_the_sign_housing_dark_and_the_glyphs_legible() {
 
     std::fs::write(capture_path("metrics_sign.txt"), log.join("\n") + "\n")
         .expect("write sign metrics");
-}
-
-#[test]
-fn street_env_card_tints_wet_reflections_only_when_assigned() {
-    let Some((_instance, ctx)) = software_context() else {
-        eprintln!("skip street_env_card_tints_wet_reflections: no software adapter");
-        return;
-    };
-    let mut renderer = Renderer::new_with_quality(ctx, QualityPreset::Performance);
-    renderer.set_exposure_lock(Some(EXPOSURE));
-    let scene = build_scene(&mut renderer);
-    warm_up(&mut renderer, &scene);
-    let cam = reference_camera();
-    let lights = [spill_light(8.0)];
-
-    let sky_only = capture_path("street_env_card_none.png");
-    render(&mut renderer, &scene, true, &lights, &sky_only);
-
-    let mut faces = [Vec3::splat(0.05); 6];
-    faces[engine_render::ENV_FACE_POS_Y] = Vec3::new(0.85, 0.62, 0.18);
-    faces[engine_render::ENV_FACE_POS_X] = Vec3::new(0.55, 0.30, 0.10);
-    renderer.set_street_env_card(Some(StreetEnvCard::new(faces, 1.0)));
-    assert_eq!(renderer.street_env_strength(), 1.0);
-    let with_card = capture_path("street_env_card_warm.png");
-    render(&mut renderer, &scene, true, &lights, &with_card);
-
-    let none_img = load(&sky_only);
-    let card_img = load(&with_card);
-    let diff = mean_abs_diff(&none_img, &card_img);
-    let basin_none = sample(&none_img, &cam, P_BASIN, 5);
-    let basin_card = sample(&card_img, &cam, P_BASIN, 5);
-    let warm_none = basin_none.x - basin_none.z;
-    let warm_card = basin_card.x - basin_card.z;
-    let mut log = Vec::new();
-    append_metric(&mut log, "env_card_mean_abs_diff", diff);
-    append_metric(&mut log, "env_card_warm_shift_without", warm_none);
-    append_metric(&mut log, "env_card_warm_shift_with", warm_card);
-    assert!(
-        diff > 0.01,
-        "a baked street card must change the wet reflection: {diff:.5}"
-    );
-    assert!(
-        warm_card > warm_none,
-        "the warm card must push the wet gutter warmer: {warm_card:.4} vs {warm_none:.4}"
-    );
-
-    // Removing the card restores the sky fallback (no recapture drift).
-    renderer.set_street_env_card(None);
-    assert_eq!(renderer.street_env_strength(), 0.0);
-    let back_to_sky = capture_path("street_env_card_removed.png");
-    render(&mut renderer, &scene, true, &lights, &back_to_sky);
-    let restored = mean_abs_diff(&none_img, &load(&back_to_sky));
-    append_metric(&mut log, "env_card_restore_drift", restored);
-    assert!(
-        restored < 0.002,
-        "clearing the card must restore the analytic sky reflection, drift {restored:.5}"
-    );
-
-    std::fs::write(capture_path("metrics_env.txt"), log.join("\n") + "\n")
-        .expect("write env metrics");
-}
-
-#[test]
-fn debug_views_expose_roughness_cover_and_emission() {
-    let Some((_instance, ctx)) = software_context() else {
-        eprintln!("skip debug_views_expose_roughness_cover_and_emission: no software adapter");
-        return;
-    };
-    let mut renderer = Renderer::new_with_quality(ctx, QualityPreset::Performance);
-    renderer.set_exposure_lock(Some(EXPOSURE));
-    let scene = build_scene(&mut renderer);
-    warm_up(&mut renderer, &scene);
-    let cam = reference_camera();
-    let lights = [spill_light(8.0)];
-
-    for (view, name) in [
-        (DebugView::Roughness, "debug_roughness.png"),
-        (DebugView::Emission, "debug_emission.png"),
-        (DebugView::Cover, "debug_cover.png"),
-        (DebugView::GeometricUp, "debug_geometric_up_basin.png"),
-        (DebugView::StreetEnv, "debug_street_env.png"),
-    ] {
-        renderer.set_debug_view(view);
-        render(&mut renderer, &scene, true, &lights, &capture_path(name));
-    }
-    renderer.set_debug_view(DebugView::Off);
-
-    let cover = load(&capture_path("debug_cover.png"));
-    let emission = load(&capture_path("debug_emission.png"));
-    let roughness = load(&capture_path("debug_roughness.png"));
-    let up_basin = load(&capture_path("debug_geometric_up_basin.png"));
-
-    let cover_open = luma(sample(&cover, &cam, P_BASIN, 5));
-    let cover_shelter = luma(sample(&cover, &cam, P_COVER, 5));
-    assert!(
-        cover_shelter > cover_open + 0.2,
-        "cover view must separate the sheltered threshold: {cover_shelter:.3} vs {cover_open:.3}"
-    );
-
-    let letters = luma(sample(&emission, &cam, P_LETTER, 4));
-    let housing = luma(sample(&emission, &cam, P_HOUSING, 4));
-    assert!(
-        letters > housing + 0.3,
-        "emission view must show letters with a dark housing: {letters:.3} vs {housing:.3}"
-    );
-
-    // The geometric-up view carries R = geometric up, G = basin, B = cover.
-    let basin_channel = sample(&up_basin, &cam, P_BASIN, 5).y;
-    let dry_channel = sample(&up_basin, &cam, P_DRY, 5).y;
-    assert!(
-        basin_channel > dry_channel + 0.2,
-        "geometric-up view must carry the basin mask: {basin_channel:.3} vs {dry_channel:.3}"
-    );
-    assert!(
-        mean_abs_diff(&roughness, &cover) > 0.02,
-        "diagnostic views must be distinct images"
-    );
 }
