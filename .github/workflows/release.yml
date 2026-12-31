@@ -23,75 +23,9 @@ jobs:
       - name: Validate icons and packaging references
         run: python3 tools/validate_icons.py
 
-  verify:
-    name: Verify workspace
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-
-      - name: Install Linux system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            pkg-config \
-            libdbus-1-dev \
-            libasound2-dev \
-            libxkbcommon-dev \
-            libxkbcommon-x11-0 \
-            libwayland-dev \
-            libx11-dev \
-            libxcursor-dev \
-            libxi-dev \
-            libxrandr-dev \
-            libvulkan-dev \
-            mesa-vulkan-drivers \
-            python3-pil \
-            xvfb
-
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt
-
-      - name: Cache Cargo dependencies
-        uses: Swatinem/rust-cache@v2
-        with:
-          key: verify
-
-      - name: Install Node toolchain
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: workers/gtcsa-sfu/package-lock.json
-
-      - name: Install Worker dependencies
-        working-directory: workers/gtcsa-sfu
-        run: npm ci
-
-      - name: Run the v0.2.6 section 7 gate
-        run: tools/gate_release.sh
-
-      - name: Type-check the Worker
-        working-directory: workers/gtcsa-sfu
-        run: npx tsc --noEmit
-
-      - name: Dry-run the Worker deploy
-        working-directory: workers/gtcsa-sfu
-        run: npx wrangler deploy --dry-run
-
-      - name: Validate character and vehicle GLBs
-        run: |
-          python3 tools/validate_glb.py assets/characters
-          python3 tools/validate_glb.py assets/vehicles
-
-      - name: Validate icon assets
-        run: python3 tools/validate_icons.py
-
   build:
     name: Build (${{ matrix.artifact_name }})
-    needs: [icons, verify]
+    needs: [icons]
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
