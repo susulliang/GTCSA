@@ -1249,7 +1249,11 @@ impl VehicleManager {
                     && speed_after < speed_before * 0.5
                     && let Some(kin) = world.body_kinematics(body)
                 {
-                    let travel_sign = if signed_speed_before >= 0.0 { 1.0 } else { -1.0 };
+                    let travel_sign = if signed_speed_before >= 0.0 {
+                        1.0
+                    } else {
+                        -1.0
+                    };
                     let impact_dir = kin.forward() * travel_sign;
                     let impact = SolidImpact {
                         point: kin.pos + impact_dir * rig.collision_half.z,

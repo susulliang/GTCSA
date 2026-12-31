@@ -2,7 +2,7 @@
 
 - Branch: `v026/w3-d2-central`, cut from `5d4e42f47e202809594ef758c18589cfd44e5682`
 - Authoritative layout: `roadmaps/v0.2.6-city-framework-b.svg` (Option B only; Option A is not built)
-- Write set: `assets/maps/hk_downtown/plan_v026/districts/central/**` and `captures/v026/central/**`
+- Write set: `assets/maps/hk_downtown/plan_v0217/districts/central/**` and `captures/v026/central/**`
 - Images are read-only and are not copied, traced or redistributed. `target_look/city_plan.png` is mood only.
 
 ## Kickoff — 2026-12-17

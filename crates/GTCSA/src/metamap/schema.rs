@@ -1042,14 +1042,14 @@ impl CityMetaMap {
 }
 
 // ---------------------------------------------------------------------------
-// v0.2.6 W0 frozen city graph (`plan_v026/spines.json`)
+// v0.2.6 W0 frozen city graph (`plan_v0217/spines.json`)
 // ---------------------------------------------------------------------------
 
 /// Committed W0 spine document the pilot block reads (never writes).
-pub const PLAN_SPINES_PATH: &str = "assets/maps/hk_downtown/plan_v026/spines.json";
+pub const PLAN_SPINES_PATH: &str = "assets/maps/hk_downtown/plan_v0217/spines.json";
 
 const PLAN_SPINES_TEXT: &str =
-    include_str!("../../../../assets/maps/hk_downtown/plan_v026/spines.json");
+    include_str!("../../../../assets/maps/hk_downtown/plan_v0217/spines.json");
 
 /// One authored edge of the frozen W0 graph, in world metres.
 #[derive(Clone, Debug, Deserialize)]
@@ -1186,7 +1186,7 @@ pub fn plan_spines() -> &'static PlanSpineDocument {
     static SPINES: OnceLock<PlanSpineDocument> = OnceLock::new();
     SPINES.get_or_init(|| {
         serde_json::from_str(PLAN_SPINES_TEXT)
-            .expect("assets/maps/hk_downtown/plan_v026/spines.json must stay schema-valid")
+            .expect("assets/maps/hk_downtown/plan_v0217/spines.json must stay schema-valid")
     })
 }
 

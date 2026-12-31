@@ -47,35 +47,35 @@
    "sha256": "08879ac46592706a616a9d12fd3225c62afc64e99824030ddabbbe403dcf4341"
   },
   {
-   "path": "assets/maps/hk_downtown/plan_v026/spines.json",
+   "path": "assets/maps/hk_downtown/plan_v0217/spines.json",
    "sha256": "acaf1c90a18690c368721fc20abe10dd90dd472719d91701a8e3e8f6ad3f2390"
   },
   {
-   "path": "assets/maps/hk_downtown/plan_v026/ports.json",
+   "path": "assets/maps/hk_downtown/plan_v0217/ports.json",
    "sha256": "4756a7d17375dd8f6918e55de73040dc350655d8c5b0c17e51db6ea8fad11306"
   },
   {
-   "path": "assets/maps/hk_downtown/plan_v026/schema.json",
+   "path": "assets/maps/hk_downtown/plan_v0217/schema.json",
    "sha256": "eb905151a877b5bb36a509fc98dfd229ba18c69d4c8bbeaf85203869a1a0b805"
   },
   {
-   "path": "assets/maps/hk_downtown/plan_v026/districts/sheung_wan/district.json",
+   "path": "assets/maps/hk_downtown/plan_v0217/districts/sheung_wan/district.json",
    "sha256": "fc9f0c39adb756397b5c8d98910a47921e641e0bee89e68dd72fc98b18060b59"
   },
   {
-   "path": "assets/maps/hk_downtown/plan_v026/districts/central/district.json",
+   "path": "assets/maps/hk_downtown/plan_v0217/districts/central/district.json",
    "sha256": "9394656ed3aa28b31fd2315480b568a03e3959a44a72a123f697348a4e2d82a1"
   },
   {
-   "path": "assets/maps/hk_downtown/plan_v026/districts/admiralty/district.json",
+   "path": "assets/maps/hk_downtown/plan_v0217/districts/admiralty/district.json",
    "sha256": "d1a45dfe25d92afb66f0bd0102df0589246c4256ff8cdf164f47e4970e6cb9e5"
   },
   {
-   "path": "assets/maps/hk_downtown/plan_v026/districts/wan_chai/district.json",
+   "path": "assets/maps/hk_downtown/plan_v0217/districts/wan_chai/district.json",
    "sha256": "a30bd26f518723f96caae6c165da459b786af2749c0c6bc0d0db232db4ee9e5f"
   },
   {
-   "path": "assets/maps/hk_downtown/plan_v026/districts/mid_levels/district.json",
+   "path": "assets/maps/hk_downtown/plan_v0217/districts/mid_levels/district.json",
    "sha256": "494198e516a81242966e90331a92b2c97f78c854e14208350e32cffcbd373002"
   }
  ],

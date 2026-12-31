@@ -2,7 +2,7 @@ Frozen slice fixture input for the v0.2.7 W1 overlay.
 
 slice id : hk026:slice:wan_chai:r5_service_east
 source   : /trae/shared/agv2_0f4760919255a2af6279dc49e44b618a84245beb/v027-w0-surfaces/w027-w0-surfaces.tar.gz
-member   : assets/maps/hk_downtown/plan_v026/surfaces/surfaces.json
+member   : assets/maps/hk_downtown/plan_v0217/surfaces/surfaces.json
 bytes    : copied unmodified (extracted with tar, no edits)
 sha256   : a7b5e6ecb18946f2190124982a9ab434709dd7ea91937778832189810642c35c
 chunks   : hk026:chunk:4,1 and hk026:chunk:5,1

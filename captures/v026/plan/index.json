@@ -1,5 +1,5 @@
 {
-  "generated_by": "tools/export_plan_v026_svg.py",
+  "generated_by": "tools/export_plan_v0217_svg.py",
   "groups": {
     "city-plan.svg": [
       "grid",
@@ -33,31 +33,31 @@
   "outputs": [
     {
       "path": "before-after.svg",
-      "sha256": "fd0757fbf429f49d7fb91c7a54066e489c1f16c3e2370ac4d3f04b03a84fc323"
+      "sha256": "232701beba4b6cb49a952ebe72396e860d8cb32596f05c95c2b02f3ae6af4949"
     },
     {
       "path": "city-plan.svg",
-      "sha256": "37cfdc025c0d872a968417633463d3a63a679974e7f16fd70043e98df71bfc8a"
+      "sha256": "9dbecb5fde94814647f6b83faf16d1b7dba63bdd1f122ddfdbd4d45bbf03327f"
     },
     {
       "path": "districts/admiralty.svg",
-      "sha256": "5a3562daa737fe94b784dd0bcd1fa7c20fe4fd113cd5908b9e0b0762e09f3ba0"
+      "sha256": "0975b2a7692d3f88f2b7438c227030b61d3e48bb3534975098208dc724eea36a"
     },
     {
       "path": "districts/central.svg",
-      "sha256": "c629e7a3daf37834dc2f148b7cfaa55eecf592598160914fc082da4692399cd3"
+      "sha256": "69cde44495c0f32a083e676a7b281e450e6d1f88f3b0cae032cb6e01cbfa1d7d"
     },
     {
       "path": "districts/mid_levels.svg",
-      "sha256": "b8dc47f92baac8e8529883d527495ef8efd97a35ef0fed9377d56cffded28cbc"
+      "sha256": "09178a99f46e889c9025f5b0f28934cedf697cbfc35455f152eb06912c244c31"
     },
     {
       "path": "districts/sheung_wan.svg",
-      "sha256": "9a92be385c54194f68d1682c3d695eeb7ec38e20e9568b69019a4b92c92eb020"
+      "sha256": "9db6082ffb3b71ce981929f9fd8a9c533fbe22a5f086e7835cccaebff7eacca6"
     },
     {
       "path": "districts/wan_chai.svg",
-      "sha256": "6c241115ff91de7e5893bb5462f6f65a793e0a564ee7e3fb39552aa5543957df"
+      "sha256": "74774bbbcfe79d4b87e6312f9050d05bb5314749c39865d9dd3f162f46aaa208"
     },
     {
       "path": "profiles/r4-west-ascent.svg",
@@ -69,14 +69,14 @@
     },
     {
       "path": "sections/x1.svg",
-      "sha256": "8b530a7fb0d2bf56d0de080fe15fa3ce62ddc5c3422e771596f95652a25492da"
+      "sha256": "94ffd09aa206a61a1decf902602a9bd59ca0a06c09d5b36d3faf03105a65ca7d"
     }
   ],
-  "schema": "assets/maps/hk_downtown/plan_v026/schema.json",
+  "schema": "assets/maps/hk_downtown/plan_v0217/schema.json",
   "sources": {
     "assets/maps/hk_downtown/building_lots.json": "307c9ba6cee19c1813b14c0bc43c84ab33ee69916f7410801f471e803edd05bd",
     "assets/maps/hk_downtown/metamap.json": "b61154a517bbdcf827f0e0f187bc2b6bf5fc1d59d06eb298a589e2e28bde88fc",
-    "assets/maps/hk_downtown/plan_v026/ports.json": "4756a7d17375dd8f6918e55de73040dc350655d8c5b0c17e51db6ea8fad11306",
-    "assets/maps/hk_downtown/plan_v026/spines.json": "30039b08bf988de95a534d7ca79b18b8be9df4a0f9dfaa26e5cca756b83e9dd1"
+    "assets/maps/hk_downtown/plan_v0217/ports.json": "b15528d7890fd677dbd9f4a65cab6c82718b212cd8026ce049b0e15d1c217ea0",
+    "assets/maps/hk_downtown/plan_v0217/spines.json": "2edff9f4555a32fefa598c9b0cce403546e0c1b262fdb53673d2855f9d00400a"
   }
 }

@@ -788,8 +788,8 @@ impl Bot {
         // GTA-style ragdoll tumble while airborne/knocked down, then smooth stand-up.
         if self.knockdown_timer > 0.0 || self.standup_timer > 0.0 {
             self.flinch_timer = (self.flinch_timer - dt).max(0.0);
-        self.bump_timer = (self.bump_timer - dt).max(0.0);
-        self.bump_cooldown = (self.bump_cooldown - dt).max(0.0);
+            self.bump_timer = (self.bump_timer - dt).max(0.0);
+            self.bump_cooldown = (self.bump_cooldown - dt).max(0.0);
             self.aim_blend = 0.0;
             if self.knockdown_timer > 0.0 {
                 self.knockdown_timer = (self.knockdown_timer - dt).max(0.0);
@@ -835,12 +835,14 @@ impl Bot {
                 self.knockdown_rot += self.knockdown_spin * dt;
                 // Settle onto a flat lying pose when grounded and nearly stopped.
                 if self.knockdown_grounded && self.knockdown_spin.length() < 0.9 {
-                    let target_pitch = std::f32::consts::FRAC_PI_2 * if self.knockdown_rot.x >= 0.0 {
-                        1.0
-                    } else {
-                        -1.0
-                    };
-                    self.knockdown_rot.x += (target_pitch - self.knockdown_rot.x) * (dt * 7.0).min(1.0);
+                    let target_pitch = std::f32::consts::FRAC_PI_2
+                        * if self.knockdown_rot.x >= 0.0 {
+                            1.0
+                        } else {
+                            -1.0
+                        };
+                    self.knockdown_rot.x +=
+                        (target_pitch - self.knockdown_rot.x) * (dt * 7.0).min(1.0);
                     self.knockdown_rot.z *= (1.0 - dt * 6.0).max(0.0);
                 }
                 if self.knockdown_timer <= 0.0 {
@@ -1391,7 +1393,12 @@ impl Bot {
             let body_yaw = self.yaw + std::f32::consts::PI;
             let ragdoll_active = self.knockdown_timer > 0.0 || self.standup_timer > 0.0;
             let char_world = if ragdoll_active {
-                let tilt = self.knockdown_rot.x.sin().abs().max(self.knockdown_rot.z.sin().abs());
+                let tilt = self
+                    .knockdown_rot
+                    .x
+                    .sin()
+                    .abs()
+                    .max(self.knockdown_rot.z.sin().abs());
                 Mat4::from_translation(self.pos + Vec3::Y * (0.36 * tilt))
                     * Mat4::from_rotation_y(body_yaw + self.knockdown_rot.y)
                     * Mat4::from_rotation_x(self.knockdown_rot.x)
@@ -1405,7 +1412,9 @@ impl Bot {
                 Mat4::from_translation(self.pos)
                     * Mat4::from_rotation_y(body_yaw)
                     * Mat4::from_rotation_x(lean * 0.7)
-                    * Mat4::from_rotation_z(lean * 0.9 * if self.bump_dir.x >= 0.0 { -1.0 } else { 1.0 })
+                    * Mat4::from_rotation_z(
+                        lean * 0.9 * if self.bump_dir.x >= 0.0 { -1.0 } else { 1.0 },
+                    )
                     * Mat4::from_scale(Vec3::splat(scale))
             } else {
                 Mat4::from_translation(self.pos)

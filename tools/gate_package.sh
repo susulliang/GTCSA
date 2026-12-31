@@ -269,7 +269,7 @@ if [[ $FRESH_CHECKOUT -eq 1 ]]; then
     # build: if anything in the build or the packaged run needed those images,
     # the run below fails.
     plan_report="$(mktemp)"
-    if ! "$PYTHON" "$FRESH_DIR/tools/validate_plan_v026.py" >"$plan_report" 2>&1; then
+    if ! "$PYTHON" "$FRESH_DIR/tools/validate_plan_v0217.py" >"$plan_report" 2>&1; then
         echo "gate_package: FAIL - the W0 plan validator rejects the fresh export" >&2
         tail -n 20 "$plan_report" | sed 's/^/         /' >&2
         rm -f "$plan_report"

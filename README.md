@@ -264,7 +264,7 @@ validator and exporter, `cargo fmt`) plus the selection in
 `tools/gate_quick_tests.txt` (236 tests on this tree), fails when a filter or an
 ignored count drifts, and never removes a test from `cargo test --workspace`
 ([selection record](docs/gate-test-selection.md)). CI runs the same gates in the
-`v0.2.6 plan gates` workflow and in the `verify` job before the four-platform
+`v0.2.17 plan gates` workflow and in the `verify` job before the four-platform
 packaging.
 
 From v0.2.7 the gate tiers are policy: **every wave and every intermediate

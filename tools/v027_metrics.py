@@ -195,8 +195,8 @@ class World:
         self.metamap = load_json(MAP_DIR / "metamap.json")
         self.lots_doc = load_json(MAP_DIR / "building_lots.json")
         self.fixture = load_json(MAP_DIR / "v024_world_fixture.json")
-        self.spines = load_json(MAP_DIR / "plan_v026/spines.json")
-        self.ports = load_json(MAP_DIR / "plan_v026/ports.json")
+        self.spines = load_json(MAP_DIR / "plan_v0217/spines.json")
+        self.ports = load_json(MAP_DIR / "plan_v0217/ports.json")
 
         self.nodes = {n["id"]: n for n in self.metamap["nodes"]}
         self.lane_meta = {}
@@ -2037,8 +2037,8 @@ def build_metrics(world: World) -> dict:
         ("metamap", MAP_DIR / "metamap.json"),
         ("building_lots", MAP_DIR / "building_lots.json"),
         ("world_fixture", MAP_DIR / "v024_world_fixture.json"),
-        ("plan_spines", MAP_DIR / "plan_v026/spines.json"),
-        ("plan_ports", MAP_DIR / "plan_v026/ports.json"),
+        ("plan_spines", MAP_DIR / "plan_v0217/spines.json"),
+        ("plan_ports", MAP_DIR / "plan_v0217/ports.json"),
     ]:
         inputs[name] = {"path": str(path.relative_to(ROOT)), "sha256": sha256_file(path)}
 

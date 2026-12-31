@@ -9,10 +9,10 @@
 //!
 //! Inputs, both published already:
 //!
-//! * `plan_v026/surfaces/surfaces.json` — the surface ledger.  A carriageway row
+//! * `plan_v0217/surfaces/surfaces.json` — the surface ledger.  A carriageway row
 //!   is an *owned* carriageway polygon; its `source_polygon.ref` names the edge
 //!   or junction it was swept from.
-//! * `plan_v026/spines.json` — the frozen survey: edge controls, stations,
+//! * `plan_v0217/spines.json` — the frozen survey: edge controls, stations,
 //!   declared width, mode, level, junction supports and permitted movements.
 //!
 //! Nothing here edits the plan documents, the slice fixture, `slice_build.rs`
@@ -53,9 +53,9 @@ use super::{
 /// The two published documents, compiled in so a released binary does not
 /// depend on the working directory (same pattern as the metamap spine import).
 const CITY_SURFACES_JSON: &str =
-    include_str!("../../../../assets/maps/hk_downtown/plan_v026/surfaces/surfaces.json");
+    include_str!("../../../../assets/maps/hk_downtown/plan_v0217/surfaces/surfaces.json");
 const CITY_SPINES_JSON: &str =
-    include_str!("../../../../assets/maps/hk_downtown/plan_v026/spines.json");
+    include_str!("../../../../assets/maps/hk_downtown/plan_v0217/spines.json");
 
 /// Directed lane width assumed by the brief (metres).
 pub const CITY_LANE_WIDTH_M: f32 = 3.5;

@@ -87,7 +87,7 @@ The quick gate is a **selection**, not a reduction:
   and 1 ignored tests still exist in the tree and still run in the release gate.
 - `tools/gate_quick.sh` also runs the cheap commands of the plan's section 7 gate
   (`build_hk_metamap.py --check`, `build_hk_chunks.py --check`,
-  `validate_plan_v026.py`, `export_plan_v026_svg.py --check`,
+  `validate_plan_v0217.py`, `export_plan_v0217_svg.py --check`,
   `cargo fmt --all -- --check`) and the plan's `metamap::` and `lane_graph::`
   bin filters as manifest rows.
 - `tools/gate_full.sh` (section 7 + double regeneration + packaged run) stays the release
@@ -341,18 +341,18 @@ Two constraints hold across all tiers, unchanged:
 |---|---|---|
 | 1 | `cargo fmt --all -- --check` | every run |
 | 2 | `cargo check -p <crate> --all-targets` (default `GTCSA`, `--crate` for a single-lane engine crate) | every run |
-| 3 | `python3 tools/validate_plan_v026.py` | only when plan data or a plan checker changed vs `--base` |
-| 4 | `python3 tools/export_plan_v026_svg.py --check` | same trigger |
+| 3 | `python3 tools/validate_plan_v0217.py` | only when plan data or a plan checker changed vs `--base` |
+| 4 | `python3 tools/export_plan_v0217_svg.py --check` | same trigger |
 | 5 | the 12 pinned world invariants below | every run, after the scoped compile |
 
 Plan data changed means the diff against `--base` (default `origin/main`, i.e. the newest
 integrated commit) plus the untracked files touches a path with one of these prefixes:
 
 ```text
-assets/maps/hk_downtown/plan_v026/
-tools/plan_v026
-tools/validate_plan_v026.py
-tools/export_plan_v026
+assets/maps/hk_downtown/plan_v0217/
+tools/plan_v0217
+tools/validate_plan_v0217.py
+tools/export_plan_v0217
 ```
 
 The two checker files are in the trigger set on purpose: the wave that edits a checker is the

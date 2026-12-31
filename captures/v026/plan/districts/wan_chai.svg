@@ -22,7 +22,7 @@ text{font-family:Helvetica,Arial,sans-serif;fill:#20302c}
 </style>
 <rect width="100%" height="100%" fill="#f7f3e7"/>
 <text x="54.00" y="30.00" class="title">Wan Chai / d4 / 20 chunks</text>
-<text x="54.00" y="47.00" class="sub">Envelope [[[384, -256], [896, 384]]] | datum 0.1 m | IDs resolve to plan_v026</text>
+<text x="54.00" y="47.00" class="sub">Envelope [[[384, -256], [896, 384]]] | datum 0.1 m | IDs resolve to plan_v0217</text>
 <g id="districts" data-layer="districts" data-toggle="district" class="layer">
 <title>districts layer</title>
 <rect id="hk026:district:wan_chai:env0" data-id="hk026:district:wan_chai" x="262.61" y="65.76" width="454.78" height="568.47" fill="#8a6a70" fill-opacity=".24" stroke="#8a6a70" stroke-width="1.4"><title>Wan Chai | envelope 1 of 1</title></rect>

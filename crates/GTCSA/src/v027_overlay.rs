@@ -1690,7 +1690,7 @@ pub fn default_slice_contract(args: &OverlayArgs) -> Result<PathBuf, String> {
         return Ok(path.clone());
     }
     let bundled = crate::runtime_paths::asset_path(
-        "assets/maps/hk_downtown/plan_v026/surfaces/surfaces.json",
+        "assets/maps/hk_downtown/plan_v0217/surfaces/surfaces.json",
     );
     if bundled.exists() {
         return Ok(bundled);

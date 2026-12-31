@@ -15,8 +15,8 @@
 #
 #   python3 tools/build_hk_metamap.py --check
 #   python3 tools/build_hk_chunks.py --check
-#   python3 tools/validate_plan_v026.py               (W0 plan validator)
-#   python3 tools/export_plan_v026_svg.py --check     (W0 graph-to-SVG exporter)
+#   python3 tools/validate_plan_v0217.py               (W0 plan validator)
+#   python3 tools/export_plan_v0217_svg.py --check     (W0 graph-to-SVG exporter)
 #   python3 -m unittest discover -s tools/tests
 #   cargo fmt --all -- --check
 #   cargo test -p GTCSA --bin GTCSA city_chunks::
@@ -122,9 +122,9 @@ add_gate metamap-check "plan metamap document --check" \
 add_gate chunks-check "plan building_lots document --check" \
     "$PYTHON tools/build_hk_chunks.py --check"
 add_gate plan-validator "W0 plan validator" \
-    "$PYTHON tools/validate_plan_v026.py"
+    "$PYTHON tools/validate_plan_v0217.py"
 add_gate plan-exporter "W0 graph-to-SVG exporter --check" \
-    "$PYTHON tools/export_plan_v026_svg.py --check"
+    "$PYTHON tools/export_plan_v0217_svg.py --check"
 add_gate python-tests "tools/tests unit suite" \
     "$PYTHON -m unittest discover -s tools/tests"
 add_gate rust-fmt "rustfmt check" \

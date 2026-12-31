@@ -158,7 +158,7 @@ controls; "blocker" is what the current world does not contain.
 | D4 | curved approach `(474,99)` → `(562,69)` → cross under `(593,251)` → above-grade walk between two blocks | `(3,0)`, `(4,0)`, `(4,1)` | 0 → +14 → 0 m | no guideway above the darker road; no above-grade pedestrian link; no valley void |
 | D5 | uphill entrance `(32,224)` → P3 `(-39,326)` → terrace walk `(85,389)` → R4 lower `(-216,438)` → landmark | `(0,1)`, `(-1,2)`, `(0,3)`, `(-2,3)` | 0 → +6 → +? m (proposed) | P3 absent, landing 100 m from any lane, 4 lane-free chunks, flat plate |
 
-Also absent relative to the plan's schema: `plan_v026/{schema,ports,spines}.json`, the shared
+Also absent relative to the plan's schema: `plan_v0217/{schema,ports,spines}.json`, the shared
 graph/validator/exporter, district folders, `lane_graph.rs`, and any walk-graph module. The
 runtime knows two published routes only (`v025/route/seam_market_walk`, `v025/route/des_voeux_taxi`),
 both in Sheung Wan, and no surface-qualified walkable edge for stairs or spans.
@@ -196,13 +196,13 @@ both in Sheung Wan, and no surface-qualified walkable edge for stairs or spans.
 | `target_look/targetlook1–4.tiff` | present, byte-exact, all four mapping to D1/D3/D4/D5 | none |
 | D2 reference | root `target.tiff` present and matches the D2 brief, but is **not** in `target_look/` and has no entry in `target_look/README.md` | coordinator: add a manifest row (bytes/pixels/hash) or move it into `target_look/` under the protocol name |
 | reference provenance/licence | `target_look/README.md` has no source/licence line, unlike `assets/ASSETS_LICENSES.md`; images are marked not-for-redistribution | coordinator / Technical Artist |
-| W0 shared plan | `assets/maps/hk_downtown/plan_v026/` absent; no `schema.json`, `ports.json`, `spines.json`, validator or graph-to-SVG exporter | W0 plan lead |
+| W0 shared plan | `assets/maps/hk_downtown/plan_v0217/` absent; no `schema.json`, `ports.json`, `spines.json`, validator or graph-to-SVG exporter | W0 plan lead |
 | signed port manifest | absent, including X1/U1 elevations and tangents | W0 + D3 |
 | GPU capture path | unavailable in this sandbox | Build/Release or Rendering owner |
 
 ## 8. First D1–D5 prerequisites (in order)
 
-1. **W0 publishes `plan_v026` schema + ports + spines and the validator/exporter.** Without the
+1. **W0 publishes `plan_v0217` schema + ports + spines and the validator/exporter.** Without the
    shared graph there is nothing to overlay a district footprint on (kick-start step 2).
 2. **Resolve reference authority:** coordinator decision on `city_plan.png`, a manifest row for
    root `target.tiff`, and a provenance line for the reference set. Until then reference sign-off
@@ -213,7 +213,7 @@ both in Sheung Wan, and no surface-qualified walkable edge for stairs or spans.
    seam.
 4. **W1 states how the four lane-free chunks get streets** (`x [-128,128) × z [256,512)`) and where
    P3 lands, before D5 walks a greybox route.
-5. **Provide the graph fixture and district folders** (`plan_v026/districts/<id>/`), the only path
+5. **Provide the graph fixture and district folders** (`plan_v0217/districts/<id>/`), the only path
    D agents may write; none exist yet.
 6. **Agree the pose-evidence pipeline** (fixed pos/yaw/pitch/tod, `--screenshot`), including who
    runs it on a GPU host, so the per-district two-view and reverse-view proof is obtainable.

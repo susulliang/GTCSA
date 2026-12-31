@@ -219,7 +219,7 @@ run_determinism() {
         # W0's graph-to-SVG exporter is not in the tree yet; compare plan SVGs
         # byte-for-byte when it is, so the gate starts covering it automatically.
         local svg
-        for svg in "$ROOT_DIR"/assets/maps/hk_downtown/plan_v026/*.svg "$ROOT_DIR"/assets/maps/hk_downtown/*.svg; do
+        for svg in "$ROOT_DIR"/assets/maps/hk_downtown/plan_v0217/*.svg "$ROOT_DIR"/assets/maps/hk_downtown/*.svg; do
             [[ -e "$svg" ]] || continue
             rel=${svg#"$ROOT_DIR"/}
             if [[ ! -e "$tmp/w1/$rel" || ! -e "$tmp/w2/$rel" ]]; then

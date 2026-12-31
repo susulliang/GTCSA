@@ -1735,8 +1735,14 @@ fn draw_centered_map(ui: &mut Ui<'_>, minimap: &mut MinimapHud<'_>, bounds: Mini
         .last_projection()
         .unwrap_or_else(|| engine_render::MinimapProjection::fit(panel, bounds));
     let (player_px, _) = map_proj.clamp_to_panel(minimap.pose.position, ui.layout.px(12.0));
-    let px_x = player_px.x.clamp(content.x + ui.layout.px(10.0), content.right() - ui.layout.px(10.0));
-    let px_y = player_px.y.clamp(content.y + ui.layout.px(50.0), content.bottom() - ui.layout.px(10.0));
+    let px_x = player_px.x.clamp(
+        content.x + ui.layout.px(10.0),
+        content.right() - ui.layout.px(10.0),
+    );
+    let px_y = player_px.y.clamp(
+        content.y + ui.layout.px(50.0),
+        content.bottom() - ui.layout.px(10.0),
+    );
     let outer = ui.layout.px(14.0);
     let inner = ui.layout.px(9.0);
     ui.fill(

@@ -1,0 +1,2503 @@
+{
+ "authored_utc": "2026-12-17",
+ "base_commit": "f3c4ca411d1c57b20c4eefe9045d1708f21e6ea3",
+ "blockers": [
+  {
+   "detail": "The frozen W0 sidewalk/public open space crosses three parcel polygons in plan: ml_terrace_block_west 792 m2, ml_terrace_block_east 960 m2, ml_terrace_step_west 20 m2. Either the parcel is a lot with an inset building or the walk must be clipped; otherwise the building footprint erases an owned sidewalk.",
+   "kind": "walk_parcel_overlap",
+   "owner": "A1"
+  },
+  {
+   "detail": "Six of the twelve public doors open onto a named public open space at 6.0 m, not onto a sidewalk or threshold: ml_service_megablock, ml_terrace_perforated_west, ml_terrace_step_west, ml_crown_east, ml_service_base_mid, ml_terrace_arm. If the generator requires a curb socket, B1 must add a sidewalk along those park/reserve edges; the district data names the walk either way.",
+   "kind": "sidewalk_socket",
+   "owner": "B1"
+  },
+  {
+   "detail": "The frozen surfaces contract has 166 D5 surfaces, all at terrace 6.0 m and zero at ground 0.1 m. The lower level (three service lanes, three ramps, twelve docks) is district-proposed only; W0 must adopt the 18 ground surfaces or the generator will drop the lower level.",
+   "kind": "surface_contract",
+   "owner": "W0/A1"
+  },
+  {
+   "detail": "The 0.1 m service lanes share XZ with 6.0 m carriageway/sidewalk surfaces (5.9 m separation >= 2.5 m minimum). The XZ-only occupancy check must not suppress either level.",
+   "kind": "stacked_levels",
+   "owner": "W0/A1"
+  },
+  {
+   "detail": "Twelve frozen W0 doors sit 1.4-25.8 m from their parcel wall (they were placed on the sidewalk edge). The district now publishes the wall socket and the approach length; W0 should either move the door to the wall or record the approach as a plot threshold.",
+   "kind": "door_contract",
+   "owner": "W0/A1"
+  },
+  {
+   "detail": "Two parcels stay set back more than the 12 m served radius: ml_two_level_west 22.26 m and ml_service_base_mid 14.0 m. They are the remaining 36 m and 48 m blank runs.",
+   "kind": "enclosure",
+   "owner": "B"
+  },
+  {
+   "detail": "The W1 walk metric still reports 95 wrong-level samples because it joins terrace stations to the nearest ground lane. D5 has no released 6.0 m lane; C1 must either release R4/R5 at terrace level or the metric needs a level-aware join. District data cannot change this count.",
+   "kind": "walk_metric",
+   "owner": "C1"
+  },
+  {
+   "detail": "No two D5 parcels share a boundary (nearest gap > 6 m), so no party wall exists. A continuous shophouse wall needs B1 to re-cut the blocks; district data alone cannot create one.",
+   "kind": "party_walls",
+   "owner": "B"
+  }
+ ],
+ "branch": "v027/w2-d5-mid-levels",
+ "chunks": [
+  {
+   "blank_m": 36.0,
+   "build_to_m": 22.26,
+   "build_to_status": "set_back",
+   "buildable": true,
+   "chunk": "hk026:chunk:-3,2",
+   "compliant": true,
+   "contract_surfaces_at_support": 20,
+   "coord": [
+    -3,
+    2
+   ],
+   "disposition": "reworked",
+   "district_ground_surfaces": 3,
+   "door_sockets": 2,
+   "eligible_frontage_m": 36.0,
+   "far_side_doors": 0,
+   "frontage_edge_owner": "hk026:owner:parcel:ml_two_level_west",
+   "frontage_edges": 1,
+   "frontage_surface_id": "hk026:surface:mid_levels:-3_2:threshold:1",
+   "frontage_surface_kind": "threshold",
+   "landing_required": false,
+   "open_space_frontage_m": 0.0,
+   "parcel": "hk026:parcel:ml_two_level_west",
+   "party_walls": 0,
+   "reaches_sidewalk": true,
+   "recipe": "stepped_terrace",
+   "same_level_doors": 2,
+   "served": false,
+   "served_m": 0.0,
+   "status": "compliant",
+   "status_detail": "frontage on a same-level owned walk; terrace door bound to that walk; service door bound to the district 0.1 m dock",
+   "support_level": "terrace",
+   "support_y_m": 6.0,
+   "walk_overlaps_parcel_m2": 0,
+   "wrong_level_doors": 0
+  },
+  {
+   "blank_m": 0.0,
+   "build_to_m": 0.0,
+   "build_to_status": "on_build_to",
+   "buildable": true,
+   "chunk": "hk026:chunk:-2,2",
+   "compliant": true,
+   "contract_surfaces_at_support": 17,
+   "coord": [
+    -2,
+    2
+   ],
+   "disposition": "reworked",
+   "district_ground_surfaces": 1,
+   "door_sockets": 2,
+   "eligible_frontage_m": 36.0,
+   "far_side_doors": 0,
+   "frontage_edge_owner": "hk026:open:mid_levels:terrace_park",
+   "frontage_edges": 1,
+   "frontage_surface_id": "hk026:surface:mid_levels:-1_2:public_open_space:1",
+   "frontage_surface_kind": "public_open_space",
+   "landing_required": false,
+   "open_space_frontage_m": 0.0,
+   "parcel": "hk026:parcel:ml_service_megablock",
+   "party_walls": 0,
+   "reaches_sidewalk": false,
+   "recipe": "perforated_megablock",
+   "same_level_doors": 2,
+   "served": true,
+   "served_m": 28.0,
+   "status": "compliant",
+   "status_detail": "frontage on a same-level owned walk; terrace door bound to that walk; service door bound to the district 0.1 m dock",
+   "support_level": "terrace",
+   "support_y_m": 6.0,
+   "walk_overlaps_parcel_m2": 0,
+   "wrong_level_doors": 0
+  },
+  {
+   "build_to_m": null,
+   "buildable": false,
+   "chunk": "hk026:chunk:-1,2",
+   "compliant": true,
+   "contract_surfaces_at_support": 3,
+   "coord": [
+    -1,
+    2
+   ],
+   "disposition": "public_open_space",
+   "district_ground_surfaces": 0,
+   "door_sockets": 0,
+   "eligible_frontage_m": 0.0,
+   "fallback_cells": 0,
+   "frontage_edges": 0,
+   "open_space_area_m2": 6656,
+   "open_space_frontage_m": 0.0,
+   "parcel": null,
+   "party_walls": 0,
+   "recipe": "terrace_park",
+   "same_level_doors": 0,
+   "status": "open_space_control",
+   "support_level": "terrace",
+   "support_y_m": 6.0,
+   "wrong_level_doors": 0
+  },
+  {
+   "build_to_m": null,
+   "buildable": false,
+   "chunk": "hk026:chunk:0,2",
+   "compliant": true,
+   "contract_surfaces_at_support": 3,
+   "coord": [
+    0,
+    2
+   ],
+   "disposition": "public_open_space",
+   "district_ground_surfaces": 0,
+   "door_sockets": 0,
+   "eligible_frontage_m": 0.0,
+   "fallback_cells": 0,
+   "frontage_edges": 0,
+   "open_space_area_m2": 6656,
+   "open_space_frontage_m": 0.0,
+   "parcel": null,
+   "party_walls": 0,
+   "recipe": "terrace_park",
+   "same_level_doors": 0,
+   "status": "open_space_control",
+   "support_level": "terrace",
+   "support_y_m": 6.0,
+   "wrong_level_doors": 0
+  },
+  {
+   "blank_m": 0.0,
+   "build_to_m": 8.9,
+   "build_to_status": "set_back",
+   "buildable": true,
+   "chunk": "hk026:chunk:1,2",
+   "compliant": true,
+   "contract_surfaces_at_support": 17,
+   "coord": [
+    1,
+    2
+   ],
+   "disposition": "reworked",
+   "district_ground_surfaces": 1,
+   "door_sockets": 2,
+   "eligible_frontage_m": 80.0,
+   "far_side_doors": 0,
+   "frontage_edge_owner": "hk026:owner:w0:mid_levels:1_2:street",
+   "frontage_edges": 1,
+   "frontage_surface_id": "hk026:surface:mid_levels:1_2:seam:1",
+   "frontage_surface_kind": "sidewalk",
+   "landing_required": true,
+   "open_space_frontage_m": 0.0,
+   "parcel": "hk026:parcel:ml_two_level_podium",
+   "party_walls": 0,
+   "reaches_sidewalk": true,
+   "recipe": "recessed_service_base",
+   "same_level_doors": 2,
+   "served": true,
+   "served_m": 28.0,
+   "status": "compliant",
+   "status_detail": "frontage on a same-level owned walk; terrace door bound to that walk; service door bound to the district 0.1 m dock",
+   "support_level": "terrace",
+   "support_y_m": 6.0,
+   "walk_overlaps_parcel_m2": 0,
+   "wrong_level_doors": 0
+  },
+  {
+   "blank_m": 0.0,
+   "build_to_m": 8.32,
+   "build_to_status": "set_back",
+   "buildable": true,
+   "chunk": "hk026:chunk:2,2",
+   "compliant": true,
+   "contract_surfaces_at_support": 28,
+   "coord": [
+    2,
+    2
+   ],
+   "disposition": "reworked",
+   "district_ground_surfaces": 2,
+   "door_sockets": 2,
+   "eligible_frontage_m": 76.0,
+   "far_side_doors": 0,
+   "frontage_edge_owner": "hk026:owner:parcel:ml_crown_podium",
+   "frontage_edges": 1,
+   "frontage_surface_id": "hk026:surface:mid_levels:2_2:threshold:1",
+   "frontage_surface_kind": "threshold",
+   "landing_required": true,
+   "open_space_frontage_m": 0.0,
+   "parcel": "hk026:parcel:ml_crown_podium",
+   "party_walls": 0,
+   "reaches_sidewalk": true,
+   "recipe": "crescent_podium",
+   "same_level_doors": 2,
+   "served": true,
+   "served_m": 28.0,
+   "status": "compliant",
+   "status_detail": "frontage on a same-level owned walk; terrace door bound to that walk; service door bound to the district 0.1 m dock",
+   "support_level": "terrace",
+   "support_y_m": 6.0,
+   "walk_overlaps_parcel_m2": 0,
+   "wrong_level_doors": 0
+  },
+  {
+   "blank_m": 0.0,
+   "build_to_m": 2.0,
+   "build_to_status": "on_build_to",
+   "buildable": true,
+   "chunk": "hk026:chunk:-3,3",
+   "compliant": true,
+   "contract_surfaces_at_support": 11,
+   "coord": [
+    -3,
+    3
+   ],
+   "disposition": "reworked",
+   "district_ground_surfaces": 3,
+   "door_sockets": 2,
+   "eligible_frontage_m": 64.0,
+   "far_side_doors": 0,
+   "frontage_edge_owner": "hk026:owner:w0:mid_levels:-3_3:pocket_open_space",
+   "frontage_edges": 1,
+   "frontage_surface_id": "hk026:surface:mid_levels:-3_3:public_open_space:2",
+   "frontage_surface_kind": "public_open_space",
+   "landing_required": false,
+   "open_space_frontage_m": 0.0,
+   "parcel": "hk026:parcel:ml_terrace_perforated_west",
+   "party_walls": 0,
+   "reaches_sidewalk": false,
+   "recipe": "perforated_megablock",
+   "same_level_doors": 2,
+   "served": true,
+   "served_m": 28.0,
+   "status": "compliant",
+   "status_detail": "frontage on a same-level owned walk; terrace door bound to that walk; service door bound to the district 0.1 m dock",
+   "support_level": "terrace",
+   "support_y_m": 6.0,
+   "walk_overlaps_parcel_m2": 0,
+   "wrong_level_doors": 0
+  },
+  {
+   "blank_m": 0.0,
+   "build_to_m": 0.0,
+   "build_to_status": "on_build_to",
+   "buildable": true,
+   "chunk": "hk026:chunk:-2,3",
+   "compliant": true,
+   "contract_surfaces_at_support": 12,
+   "coord": [
+    -2,
+    3
+   ],
+   "disposition": "reworked",
+   "district_ground_surfaces": 1,
+   "door_sockets": 2,
+   "eligible_frontage_m": 48.0,
+   "far_side_doors": 0,
+   "frontage_edge_owner": "hk026:owner:w0:mid_levels:-2_3:pocket_open_space",
+   "frontage_edges": 1,
+   "frontage_surface_id": "hk026:surface:mid_levels:-2_3:public_open_space:1",
+   "frontage_surface_kind": "public_open_space",
+   "landing_required": false,
+   "open_space_frontage_m": 0.0,
+   "parcel": "hk026:parcel:ml_terrace_step_west",
+   "party_walls": 0,
+   "reaches_sidewalk": false,
+   "recipe": "stepped_terrace",
+   "same_level_doors": 2,
+   "served": true,
+   "served_m": 28.0,
+   "status": "compliant",
+   "status_detail": "frontage on a same-level owned walk; terrace door bound to that walk; service door bound to the district 0.1 m dock",
+   "support_level": "terrace",
+   "support_y_m": 6.0,
+   "walk_overlaps_parcel_m2": 20,
+   "wrong_level_doors": 0
+  },
+  {
+   "build_to_m": null,
+   "buildable": false,
+   "chunk": "hk026:chunk:-1,3",
+   "compliant": true,
+   "contract_surfaces_at_support": 1,
+   "coord": [
+    -1,
+    3
+   ],
+   "disposition": "public_open_space",
+   "district_ground_surfaces": 0,
+   "door_sockets": 0,
+   "eligible_frontage_m": 0.0,
+   "fallback_cells": 0,
+   "frontage_edges": 0,
+   "open_space_area_m2": 0,
+   "open_space_frontage_m": 0.0,
+   "parcel": null,
+   "party_walls": 0,
+   "recipe": "terrace_park",
+   "same_level_doors": 0,
+   "status": "open_space_control",
+   "support_level": "terrace",
+   "support_y_m": 6.0,
+   "wrong_level_doors": 0
+  },
+  {
+   "build_to_m": null,
+   "buildable": false,
+   "chunk": "hk026:chunk:0,3",
+   "compliant": true,
+   "contract_surfaces_at_support": 1,
+   "coord": [
+    0,
+    3
+   ],
+   "disposition": "public_open_space",
+   "district_ground_surfaces": 0,
+   "door_sockets": 0,
+   "eligible_frontage_m": 0.0,
+   "fallback_cells": 0,
+   "frontage_edges": 0,
+   "open_space_area_m2": 0,
+   "open_space_frontage_m": 0.0,
+   "parcel": null,
+   "party_walls": 0,
+   "recipe": "terrace_park",
+   "same_level_doors": 0,
+   "status": "open_space_control",
+   "support_level": "terrace",
+   "support_y_m": 6.0,
+   "wrong_level_doors": 0
+  },
+  {
+   "blank_m": 0.0,
+   "build_to_m": 0.0,
+   "build_to_status": "on_build_to",
+   "buildable": true,
+   "chunk": "hk026:chunk:1,3",
+   "compliant": true,
+   "contract_surfaces_at_support": 9,
+   "coord": [
+    1,
+    3
+   ],
+   "disposition": "reworked",
+   "district_ground_surfaces": 2,
+   "door_sockets": 2,
+   "eligible_frontage_m": 68.0,
+   "far_side_doors": 0,
+   "frontage_edge_owner": "hk026:owner:w0:mid_levels:1_3:street",
+   "frontage_edges": 1,
+   "frontage_surface_id": "hk026:surface:mid_levels:1_3:sidewalk:1",
+   "frontage_surface_kind": "sidewalk",
+   "landing_required": false,
+   "open_space_frontage_m": 0.0,
+   "parcel": "hk026:parcel:ml_terrace_block_west",
+   "party_walls": 0,
+   "reaches_sidewalk": true,
+   "recipe": "stepped_terrace",
+   "same_level_doors": 2,
+   "served": true,
+   "served_m": 28.0,
+   "status": "compliant",
+   "status_detail": "frontage on a same-level owned walk; terrace door bound to that walk; service door bound to the district 0.1 m dock",
+   "support_level": "terrace",
+   "support_y_m": 6.0,
+   "walk_overlaps_parcel_m2": 792,
+   "wrong_level_doors": 0
+  },
+  {
+   "blank_m": 0.0,
+   "build_to_m": 0.0,
+   "build_to_status": "on_build_to",
+   "buildable": true,
+   "chunk": "hk026:chunk:2,3",
+   "compliant": true,
+   "contract_surfaces_at_support": 21,
+   "coord": [
+    2,
+    3
+   ],
+   "disposition": "reworked",
+   "district_ground_surfaces": 1,
+   "door_sockets": 2,
+   "eligible_frontage_m": 72.0,
+   "far_side_doors": 0,
+   "frontage_edge_owner": "hk026:owner:w0:mid_levels:2_3:street",
+   "frontage_edges": 1,
+   "frontage_surface_id": "hk026:surface:mid_levels:2_3:sidewalk:1",
+   "frontage_surface_kind": "sidewalk",
+   "landing_required": false,
+   "open_space_frontage_m": 0.0,
+   "parcel": "hk026:parcel:ml_terrace_block_east",
+   "party_walls": 0,
+   "reaches_sidewalk": true,
+   "recipe": "stepped_terrace",
+   "same_level_doors": 2,
+   "served": true,
+   "served_m": 28.0,
+   "status": "compliant",
+   "status_detail": "frontage on a same-level owned walk; terrace door bound to that walk; service door bound to the district 0.1 m dock",
+   "support_level": "terrace",
+   "support_y_m": 6.0,
+   "walk_overlaps_parcel_m2": 960,
+   "wrong_level_doors": 0
+  },
+  {
+   "blank_m": 0.0,
+   "build_to_m": 0.0,
+   "build_to_status": "on_build_to",
+   "buildable": true,
+   "chunk": "hk026:chunk:3,3",
+   "compliant": true,
+   "contract_surfaces_at_support": 20,
+   "coord": [
+    3,
+    3
+   ],
+   "disposition": "reworked",
+   "district_ground_surfaces": 1,
+   "door_sockets": 2,
+   "eligible_frontage_m": 76.0,
+   "far_side_doors": 0,
+   "frontage_edge_owner": "hk026:owner:w0:mid_levels:3_3:pocket_open_space",
+   "frontage_edges": 1,
+   "frontage_surface_id": "hk026:surface:mid_levels:3_3:public_open_space:1",
+   "frontage_surface_kind": "public_open_space",
+   "landing_required": false,
+   "open_space_frontage_m": 0.0,
+   "parcel": "hk026:parcel:ml_crown_east",
+   "party_walls": 0,
+   "reaches_sidewalk": false,
+   "recipe": "crescent_podium",
+   "same_level_doors": 2,
+   "served": true,
+   "served_m": 28.0,
+   "status": "compliant",
+   "status_detail": "frontage on a same-level owned walk; terrace door bound to that walk; service door bound to the district 0.1 m dock",
+   "support_level": "terrace",
+   "support_y_m": 6.0,
+   "walk_overlaps_parcel_m2": 0,
+   "wrong_level_doors": 0
+  },
+  {
+   "blank_m": 48.0,
+   "build_to_m": 14.0,
+   "build_to_status": "set_back",
+   "buildable": true,
+   "chunk": "hk026:chunk:4,3",
+   "compliant": true,
+   "contract_surfaces_at_support": 10,
+   "coord": [
+    4,
+    3
+   ],
+   "disposition": "reworked",
+   "district_ground_surfaces": 1,
+   "door_sockets": 2,
+   "eligible_frontage_m": 48.0,
+   "far_side_doors": 0,
+   "frontage_edge_owner": "hk026:owner:w0:mid_levels:3_3:pocket_open_space",
+   "frontage_edges": 1,
+   "frontage_surface_id": "hk026:surface:mid_levels:3_3:public_open_space:1",
+   "frontage_surface_kind": "public_open_space",
+   "landing_required": false,
+   "open_space_frontage_m": 0.0,
+   "parcel": "hk026:parcel:ml_service_base_mid",
+   "party_walls": 0,
+   "reaches_sidewalk": false,
+   "recipe": "recessed_service_base",
+   "same_level_doors": 2,
+   "served": false,
+   "served_m": 0.0,
+   "status": "compliant",
+   "status_detail": "frontage on a same-level owned walk; terrace door bound to that walk; service door bound to the district 0.1 m dock",
+   "support_level": "terrace",
+   "support_y_m": 6.0,
+   "walk_overlaps_parcel_m2": 0,
+   "wrong_level_doors": 0
+  },
+  {
+   "blank_m": 0.0,
+   "build_to_m": 4.37,
+   "build_to_status": "on_build_to",
+   "buildable": true,
+   "chunk": "hk026:chunk:5,3",
+   "compliant": true,
+   "contract_surfaces_at_support": 23,
+   "coord": [
+    5,
+    3
+   ],
+   "disposition": "reworked",
+   "district_ground_surfaces": 1,
+   "door_sockets": 2,
+   "eligible_frontage_m": 36.0,
+   "far_side_doors": 0,
+   "frontage_edge_owner": "hk026:owner:w0:mid_levels:5_3:street",
+   "frontage_edges": 1,
+   "frontage_surface_id": "hk026:surface:mid_levels:5_3:sidewalk:2",
+   "frontage_surface_kind": "sidewalk",
+   "landing_required": false,
+   "open_space_frontage_m": 0.0,
+   "parcel": "hk026:parcel:ml_service_base_east",
+   "party_walls": 0,
+   "reaches_sidewalk": true,
+   "recipe": "recessed_service_base",
+   "same_level_doors": 2,
+   "served": true,
+   "served_m": 28.0,
+   "status": "compliant",
+   "status_detail": "frontage on a same-level owned walk; terrace door bound to that walk; service door bound to the district 0.1 m dock",
+   "support_level": "terrace",
+   "support_y_m": 6.0,
+   "walk_overlaps_parcel_m2": 0,
+   "wrong_level_doors": 0
+  },
+  {
+   "blank_m": 0.0,
+   "build_to_m": 10.0,
+   "build_to_status": "set_back",
+   "buildable": true,
+   "chunk": "hk026:chunk:6,3",
+   "compliant": true,
+   "contract_surfaces_at_support": 14,
+   "coord": [
+    6,
+    3
+   ],
+   "disposition": "reworked",
+   "district_ground_surfaces": 2,
+   "door_sockets": 2,
+   "eligible_frontage_m": 60.0,
+   "far_side_doors": 0,
+   "frontage_edge_owner": "hk026:owner:w0:mid_levels:6_3:pocket_open_space",
+   "frontage_edges": 1,
+   "frontage_surface_id": "hk026:surface:mid_levels:6_3:public_open_space:1",
+   "frontage_surface_kind": "public_open_space",
+   "landing_required": false,
+   "open_space_frontage_m": 0.0,
+   "parcel": "hk026:parcel:ml_terrace_arm",
+   "party_walls": 0,
+   "reaches_sidewalk": false,
+   "recipe": "stepped_terrace",
+   "same_level_doors": 2,
+   "served": true,
+   "served_m": 28.0,
+   "status": "compliant",
+   "status_detail": "frontage on a same-level owned walk; terrace door bound to that walk; service door bound to the district 0.1 m dock",
+   "support_level": "terrace",
+   "support_y_m": 6.0,
+   "walk_overlaps_parcel_m2": 0,
+   "wrong_level_doors": 0
+  }
+ ],
+ "district": "mid_levels",
+ "district_id": "hk026:district:mid_levels",
+ "doc": "mid_levels_compliance",
+ "leg_b": {
+  "length_m": 128.0,
+  "openings": 0,
+  "port_possible": false,
+  "ports": 0,
+  "proven_unchanged": true,
+  "reserved": true,
+  "status": "proposed",
+  "step_m": 5.9,
+  "structure_id": "hk026:proposed_structure:d5_leg_b_retaining_wall"
+ },
+ "level_surfaces": [
+  {
+   "area_m2": 3960.0,
+   "chunk": "hk026:chunk:-3,2",
+   "contract": "district_proposed",
+   "holes_xz": [],
+   "id": "hk026:proposed_surface:ml_service_lane_a_flat",
+   "kind": "service_lane",
+   "level": "ground",
+   "level_y_m": 0.1,
+   "material_family": "service_concrete_rough",
+   "note": "ml_service_lane_a flat at 0.1 m; district-owned lower level.",
+   "owner": "hk026:owner:d5:mid_levels:-3,2:service_lane",
+   "polygon_xz": [
+    [
+     -360.0,
+     294.0
+    ],
+    [
+     300.0,
+     294.0
+    ],
+    [
+     300.0,
+     288.0
+    ],
+    [
+     -360.0,
+     288.0
+    ]
+   ],
+   "support_surface": "hk026:supported:service_slab_0p1",
+   "top_y_m": 0.1
+  },
+  {
+   "area_m2": 432.0,
+   "chunk": "hk026:chunk:2,2",
+   "contract": "district_proposed",
+   "grade_pct": 8.19,
+   "holes_xz": [],
+   "id": "hk026:proposed_surface:ml_service_lane_a_ramp",
+   "kind": "service_ramp",
+   "level": "ground",
+   "level_y_m": 0.1,
+   "material_family": "service_concrete_rough",
+   "note": "ml_service_lane_a ramp 8.19% at 0.1 -> 6.0 m.",
+   "owner": "hk026:owner:d5:mid_levels:2,2:service_ramp",
+   "polygon_xz": [
+    [
+     300.0,
+     294.0
+    ],
+    [
+     372.0,
+     294.0
+    ],
+    [
+     372.0,
+     288.0
+    ],
+    [
+     300.0,
+     288.0
+    ]
+   ],
+   "support_surface": "hk026:supported:service_slab_0p1",
+   "top_y_m": 6.0
+  },
+  {
+   "area_m2": 984.0,
+   "chunk": "hk026:chunk:-3,3",
+   "contract": "district_proposed",
+   "holes_xz": [],
+   "id": "hk026:proposed_surface:ml_service_lane_b_west_flat",
+   "kind": "service_lane",
+   "level": "ground",
+   "level_y_m": 0.1,
+   "material_family": "service_concrete_rough",
+   "note": "ml_service_lane_b_west flat at 0.1 m; district-owned lower level.",
+   "owner": "hk026:owner:d5:mid_levels:-3,3:service_lane",
+   "polygon_xz": [
+    [
+     -300.0,
+     506.0
+    ],
+    [
+     -136.0,
+     506.0
+    ],
+    [
+     -136.0,
+     500.0
+    ],
+    [
+     -300.0,
+     500.0
+    ]
+   ],
+   "support_surface": "hk026:supported:service_slab_0p1",
+   "top_y_m": 0.1
+  },
+  {
+   "area_m2": 432.0,
+   "chunk": "hk026:chunk:-3,3",
+   "contract": "district_proposed",
+   "grade_pct": 8.19,
+   "holes_xz": [],
+   "id": "hk026:proposed_surface:ml_service_lane_b_west_ramp",
+   "kind": "service_ramp",
+   "level": "ground",
+   "level_y_m": 0.1,
+   "material_family": "service_concrete_rough",
+   "note": "ml_service_lane_b_west ramp 8.19% at 0.1 -> 6.0 m.",
+   "owner": "hk026:owner:d5:mid_levels:-3,3:service_ramp",
+   "polygon_xz": [
+    [
+     -300.0,
+     500.0
+    ],
+    [
+     -372.0,
+     500.0
+    ],
+    [
+     -372.0,
+     506.0
+    ],
+    [
+     -300.0,
+     506.0
+    ]
+   ],
+   "support_surface": "hk026:supported:service_slab_0p1",
+   "top_y_m": 6.0
+  },
+  {
+   "area_m2": 4032.0,
+   "chunk": "hk026:chunk:1,3",
+   "contract": "district_proposed",
+   "holes_xz": [],
+   "id": "hk026:proposed_surface:ml_service_lane_b_east_flat",
+   "kind": "service_lane",
+   "level": "ground",
+   "level_y_m": 0.1,
+   "material_family": "service_concrete_rough",
+   "note": "ml_service_lane_b_east flat at 0.1 m; district-owned lower level.",
+   "owner": "hk026:owner:d5:mid_levels:1,3:service_lane",
+   "polygon_xz": [
+    [
+     136.0,
+     506.0
+    ],
+    [
+     808.0,
+     506.0
+    ],
+    [
+     808.0,
+     500.0
+    ],
+    [
+     136.0,
+     500.0
+    ]
+   ],
+   "support_surface": "hk026:supported:service_slab_0p1",
+   "top_y_m": 0.1
+  },
+  {
+   "area_m2": 432.0,
+   "chunk": "hk026:chunk:6,3",
+   "contract": "district_proposed",
+   "grade_pct": 8.19,
+   "holes_xz": [],
+   "id": "hk026:proposed_surface:ml_service_lane_b_east_ramp",
+   "kind": "service_ramp",
+   "level": "ground",
+   "level_y_m": 0.1,
+   "material_family": "service_concrete_rough",
+   "note": "ml_service_lane_b_east ramp 8.19% at 0.1 -> 6.0 m.",
+   "owner": "hk026:owner:d5:mid_levels:6,3:service_ramp",
+   "polygon_xz": [
+    [
+     808.0,
+     506.0
+    ],
+    [
+     880.0,
+     506.0
+    ],
+    [
+     880.0,
+     500.0
+    ],
+    [
+     808.0,
+     500.0
+    ]
+   ],
+   "support_surface": "hk026:supported:service_slab_0p1",
+   "top_y_m": 6.0
+  },
+  {
+   "area_m2": 72.0,
+   "chunk": "hk026:chunk:-3,2",
+   "contract": "district_proposed",
+   "holes_xz": [],
+   "id": "hk026:proposed_surface:ml_service_dock_ml_two_level_west_leg2",
+   "kind": "service_dock",
+   "level": "ground",
+   "level_y_m": 0.1,
+   "material_family": "service_concrete_rough",
+   "note": "ml_two_level_west dock leg 2 at 0.1 m.",
+   "owner": "hk026:owner:d5:mid_levels:-3,2:service_dock",
+   "polygon_xz": [
+    [
+     -366.0,
+     294.0
+    ],
+    [
+     -354.0,
+     294.0
+    ],
+    [
+     -354.0,
+     288.0
+    ],
+    [
+     -366.0,
+     288.0
+    ]
+   ],
+   "support_surface": "hk026:supported:service_slab_0p1",
+   "top_y_m": 0.1
+  },
+  {
+   "area_m2": 246.0,
+   "chunk": "hk026:chunk:-3,2",
+   "contract": "district_proposed",
+   "holes_xz": [],
+   "id": "hk026:proposed_surface:ml_service_dock_ml_two_level_west",
+   "kind": "service_dock",
+   "level": "ground",
+   "level_y_m": 0.1,
+   "material_family": "service_concrete_rough",
+   "note": "ml_two_level_west dock at 0.1 m joining hk026:proposed_surface:ml_service_lane_a.",
+   "owner": "hk026:owner:d5:mid_levels:-3,2:service_dock",
+   "polygon_xz": [
+    [
+     -363.0,
+     332.0
+    ],
+    [
+     -363.0,
+     291.0
+    ],
+    [
+     -369.0,
+     291.0
+    ],
+    [
+     -369.0,
+     332.0
+    ]
+   ],
+   "support_surface": "hk026:supported:service_slab_0p1",
+   "top_y_m": 0.1
+  },
+  {
+   "area_m2": 54.0,
+   "chunk": "hk026:chunk:-2,2",
+   "contract": "district_proposed",
+   "holes_xz": [],
+   "id": "hk026:proposed_surface:ml_service_dock_ml_service_megablock",
+   "kind": "service_dock",
+   "level": "ground",
+   "level_y_m": 0.1,
+   "material_family": "service_concrete_rough",
+   "note": "ml_service_megablock dock at 0.1 m joining hk026:proposed_surface:ml_service_lane_a.",
+   "owner": "hk026:owner:d5:mid_levels:-2,2:service_dock",
+   "polygon_xz": [
+    [
+     -143.0,
+     300.0
+    ],
+    [
+     -143.0,
+     291.0
+    ],
+    [
+     -149.0,
+     291.0
+    ],
+    [
+     -149.0,
+     300.0
+    ]
+   ],
+   "support_surface": "hk026:supported:service_slab_0p1",
+   "top_y_m": 0.1
+  },
+  {
+   "area_m2": 30.0,
+   "chunk": "hk026:chunk:1,2",
+   "contract": "district_proposed",
+   "holes_xz": [],
+   "id": "hk026:proposed_surface:ml_service_dock_ml_two_level_podium",
+   "kind": "service_dock",
+   "level": "ground",
+   "level_y_m": 0.1,
+   "material_family": "service_concrete_rough",
+   "note": "ml_two_level_podium dock at 0.1 m joining hk026:proposed_surface:ml_service_lane_a.",
+   "owner": "hk026:owner:d5:mid_levels:1,2:service_dock",
+   "polygon_xz": [
+    [
+     187.0,
+     296.0
+    ],
+    [
+     187.0,
+     291.0
+    ],
+    [
+     181.0,
+     291.0
+    ],
+    [
+     181.0,
+     296.0
+    ]
+   ],
+   "support_surface": "hk026:supported:service_slab_0p1",
+   "top_y_m": 0.1
+  },
+  {
+   "area_m2": 54.0,
+   "chunk": "hk026:chunk:2,2",
+   "contract": "district_proposed",
+   "holes_xz": [],
+   "id": "hk026:proposed_surface:ml_service_dock_ml_crown_podium",
+   "kind": "service_dock",
+   "level": "ground",
+   "level_y_m": 0.1,
+   "material_family": "service_concrete_rough",
+   "note": "ml_crown_podium dock at 0.1 m joining hk026:proposed_surface:ml_service_lane_a.",
+   "owner": "hk026:owner:d5:mid_levels:2,2:service_dock",
+   "polygon_xz": [
+    [
+     293.0,
+     300.0
+    ],
+    [
+     293.0,
+     291.0
+    ],
+    [
+     287.0,
+     291.0
+    ],
+    [
+     287.0,
+     300.0
+    ]
+   ],
+   "support_surface": "hk026:supported:service_slab_0p1",
+   "top_y_m": 0.1
+  },
+  {
+   "area_m2": 162.0,
+   "chunk": "hk026:chunk:-3,3",
+   "contract": "district_proposed",
+   "holes_xz": [],
+   "id": "hk026:proposed_surface:ml_service_dock_ml_terrace_perforated_west",
+   "kind": "service_dock",
+   "level": "ground",
+   "level_y_m": 0.1,
+   "material_family": "service_concrete_rough",
+   "note": "ml_terrace_perforated_west dock at 0.1 m joining hk026:proposed_surface:ml_service_lane_b_west.",
+   "owner": "hk026:owner:d5:mid_levels:-3,3:service_dock",
+   "polygon_xz": [
+    [
+     -301.0,
+     476.0
+    ],
+    [
+     -301.0,
+     503.0
+    ],
+    [
+     -295.0,
+     503.0
+    ],
+    [
+     -295.0,
+     476.0
+    ]
+   ],
+   "support_surface": "hk026:supported:service_slab_0p1",
+   "top_y_m": 0.1
+  },
+  {
+   "area_m2": 162.0,
+   "chunk": "hk026:chunk:-2,3",
+   "contract": "district_proposed",
+   "holes_xz": [],
+   "id": "hk026:proposed_surface:ml_service_dock_ml_terrace_step_west",
+   "kind": "service_dock",
+   "level": "ground",
+   "level_y_m": 0.1,
+   "material_family": "service_concrete_rough",
+   "note": "ml_terrace_step_west dock at 0.1 m joining hk026:proposed_surface:ml_service_lane_b_west.",
+   "owner": "hk026:owner:d5:mid_levels:-2,3:service_dock",
+   "polygon_xz": [
+    [
+     -159.0,
+     476.0
+    ],
+    [
+     -159.0,
+     503.0
+    ],
+    [
+     -153.0,
+     503.0
+    ],
+    [
+     -153.0,
+     476.0
+    ]
+   ],
+   "support_surface": "hk026:supported:service_slab_0p1",
+   "top_y_m": 0.1
+  },
+  {
+   "area_m2": 186.0,
+   "chunk": "hk026:chunk:1,3",
+   "contract": "district_proposed",
+   "holes_xz": [],
+   "id": "hk026:proposed_surface:ml_service_dock_ml_terrace_block_west",
+   "kind": "service_dock",
+   "level": "ground",
+   "level_y_m": 0.1,
+   "material_family": "service_concrete_rough",
+   "note": "ml_terrace_block_west dock at 0.1 m joining hk026:proposed_surface:ml_service_lane_b_east.",
+   "owner": "hk026:owner:d5:mid_levels:1,3:service_dock",
+   "polygon_xz": [
+    [
+     185.0,
+     472.0
+    ],
+    [
+     185.0,
+     503.0
+    ],
+    [
+     191.0,
+     503.0
+    ],
+    [
+     191.0,
+     472.0
+    ]
+   ],
+   "support_surface": "hk026:supported:service_slab_0p1",
+   "top_y_m": 0.1
+  },
+  {
+   "area_m2": 186.0,
+   "chunk": "hk026:chunk:2,3",
+   "contract": "district_proposed",
+   "holes_xz": [],
+   "id": "hk026:proposed_surface:ml_service_dock_ml_terrace_block_east",
+   "kind": "service_dock",
+   "level": "ground",
+   "level_y_m": 0.1,
+   "material_family": "service_concrete_rough",
+   "note": "ml_terrace_block_east dock at 0.1 m joining hk026:proposed_surface:ml_service_lane_b_east.",
+   "owner": "hk026:owner:d5:mid_levels:2,3:service_dock",
+   "polygon_xz": [
+    [
+     309.0,
+     472.0
+    ],
+    [
+     309.0,
+     503.0
+    ],
+    [
+     315.0,
+     503.0
+    ],
+    [
+     315.0,
+     472.0
+    ]
+   ],
+   "support_surface": "hk026:supported:service_slab_0p1",
+   "top_y_m": 0.1
+  },
+  {
+   "area_m2": 162.0,
+   "chunk": "hk026:chunk:3,3",
+   "contract": "district_proposed",
+   "holes_xz": [],
+   "id": "hk026:proposed_surface:ml_service_dock_ml_crown_east",
+   "kind": "service_dock",
+   "level": "ground",
+   "level_y_m": 0.1,
+   "material_family": "service_concrete_rough",
+   "note": "ml_crown_east dock at 0.1 m joining hk026:proposed_surface:ml_service_lane_b_east.",
+   "owner": "hk026:owner:d5:mid_levels:3,3:service_dock",
+   "polygon_xz": [
+    [
+     445.0,
+     476.0
+    ],
+    [
+     445.0,
+     503.0
+    ],
+    [
+     451.0,
+     503.0
+    ],
+    [
+     451.0,
+     476.0
+    ]
+   ],
+   "support_surface": "hk026:supported:service_slab_0p1",
+   "top_y_m": 0.1
+  },
+  {
+   "area_m2": 378.0,
+   "chunk": "hk026:chunk:4,3",
+   "contract": "district_proposed",
+   "holes_xz": [],
+   "id": "hk026:proposed_surface:ml_service_dock_ml_service_base_mid",
+   "kind": "service_dock",
+   "level": "ground",
+   "level_y_m": 0.1,
+   "material_family": "service_concrete_rough",
+   "note": "ml_service_base_mid dock at 0.1 m joining hk026:proposed_surface:ml_service_lane_b_east.",
+   "owner": "hk026:owner:d5:mid_levels:4,3:service_dock",
+   "polygon_xz": [
+    [
+     557.0,
+     440.0
+    ],
+    [
+     557.0,
+     503.0
+    ],
+    [
+     563.0,
+     503.0
+    ],
+    [
+     563.0,
+     440.0
+    ]
+   ],
+   "support_surface": "hk026:supported:service_slab_0p1",
+   "top_y_m": 0.1
+  },
+  {
+   "area_m2": 42.0,
+   "chunk": "hk026:chunk:5,3",
+   "contract": "district_proposed",
+   "holes_xz": [],
+   "id": "hk026:proposed_surface:ml_service_dock_ml_service_base_east",
+   "kind": "service_dock",
+   "level": "ground",
+   "level_y_m": 0.1,
+   "material_family": "service_concrete_rough",
+   "note": "ml_service_base_east dock at 0.1 m joining hk026:proposed_surface:ml_service_lane_b_east.",
+   "owner": "hk026:owner:d5:mid_levels:5,3:service_dock",
+   "polygon_xz": [
+    [
+     677.0,
+     496.0
+    ],
+    [
+     677.0,
+     503.0
+    ],
+    [
+     683.0,
+     503.0
+    ],
+    [
+     683.0,
+     496.0
+    ]
+   ],
+   "support_surface": "hk026:supported:service_slab_0p1",
+   "top_y_m": 0.1
+  },
+  {
+   "area_m2": 546.0,
+   "chunk": "hk026:chunk:6,3",
+   "contract": "district_proposed",
+   "holes_xz": [],
+   "id": "hk026:proposed_surface:ml_service_dock_ml_terrace_arm",
+   "kind": "service_dock",
+   "level": "ground",
+   "level_y_m": 0.1,
+   "material_family": "service_concrete_rough",
+   "note": "ml_terrace_arm dock at 0.1 m joining hk026:proposed_surface:ml_service_lane_b_east.",
+   "owner": "hk026:owner:d5:mid_levels:6,3:service_dock",
+   "polygon_xz": [
+    [
+     801.0,
+     412.0
+    ],
+    [
+     801.0,
+     503.0
+    ],
+    [
+     807.0,
+     503.0
+    ],
+    [
+     807.0,
+     412.0
+    ]
+   ],
+   "support_surface": "hk026:supported:service_slab_0p1",
+   "top_y_m": 0.1
+  }
+ ],
+ "metrics": {
+  "blank_runs": {
+   "after_detail": [
+    {
+     "blank_m": 36.0,
+     "build_to_m": 22.26,
+     "parcel": "hk026:parcel:ml_two_level_west"
+    },
+    {
+     "blank_m": 48.0,
+     "build_to_m": 14.0,
+     "parcel": "hk026:parcel:ml_service_base_mid"
+    }
+   ],
+   "after_longest_m": 48.0,
+   "after_over_25m_parcels": 2,
+   "before_longest_m": 128.0
+  },
+  "fallback": {
+   "after_ground_cells": 0,
+   "after_pct": 0.0,
+   "before_ground_cells": 12309,
+   "before_pct": 100.0,
+   "ground_cells_sampled": 12309,
+   "note": "The frozen W0 contract owns D5 at terrace level only (166 surfaces, all 6.0 m). Before: every 0.1 m service cell was fallback. After: the district publishes the ground network.",
+   "terrace_approach_cells": 2948,
+   "terrace_fallback_cells": 0
+  },
+  "level_changes": {
+   "route_climbs_off_stair_or_ramp": 0,
+   "route_level_changes": 2,
+   "stair_ramp_links": 4
+  },
+  "served_frontage": {
+   "after_basis": "frontage_compliance parcel frontage (616.0 m / 700.0 m)",
+   "after_pct": 88.0,
+   "before_basis": "v024_world_fixture.json chunk frontage (covered 1546 m / buildable 7544 m)",
+   "before_pct": 20.49,
+   "doors_reaching_open_space": 6,
+   "doors_reaching_sidewalk": 6,
+   "rectangle_A": {
+    "chunks_blank_over_25m": 1,
+    "eligible_frontage_m": 228.0,
+    "longest_blank_m": 36.0,
+    "served_frontage_m": 192.0,
+    "served_pct": 84.21
+   },
+   "rectangle_B": {
+    "chunks_blank_over_25m": 1,
+    "eligible_frontage_m": 472.0,
+    "longest_blank_m": 48.0,
+    "served_frontage_m": 424.0,
+    "served_pct": 89.83
+   }
+  },
+  "silhouettes": {
+   "after": 8,
+   "before": 4,
+   "district_parcel_silhouettes": [
+    "perforated_megablock",
+    "recessed_service_base",
+    "round_crown_podium",
+    "stepped_terrace_setback"
+   ]
+  },
+  "wrong_level": {
+   "door_samples_after": 0,
+   "door_samples_before": 24,
+   "route_length_after_m": 740.48,
+   "route_length_before_m": 904.17,
+   "route_samples_after": 0,
+   "route_samples_before": 219,
+   "walk_metric_note": "Unchanged by district data: the tool joins each station to the nearest lane at any level, and D5 has no released 6.0 m lane (C1: all 32 lanes are ground; R4/R5 design-only).",
+   "walk_metric_samples_after": 95,
+   "walk_metric_samples_before": 95,
+   "walk_metric_source": "captures/v027/walks/walk_metrics.json (tools/v027_metrics.py --walks)"
+  }
+ },
+ "parcels": [
+  {
+   "chunk": "hk026:chunk:-3,2",
+   "frontage": {
+    "approach": {
+     "climb_m": 0.0,
+     "landing_required": false,
+     "length_m": 22.26,
+     "level": "terrace",
+     "outward": true,
+     "outward_dot": 0.443,
+     "stacked_below_surface_ids": [],
+     "surface_id": null,
+     "surface_kind": "residual_terrain",
+     "walk_overlaps_parcel_m2": 0,
+     "walk_surface_id": "hk026:surface:mid_levels:-3_2:threshold:1",
+     "y_m": 6.0
+    },
+    "blank_m": 36.0,
+    "build_to_m": 22.26,
+    "build_to_status": "set_back",
+    "chunk": "hk026:chunk:-3,2",
+    "facing": "south",
+    "from": [
+     -384,
+     332
+    ],
+    "id": "hk026:d5_frontage:ml_two_level_west",
+    "length_m": 36.0,
+    "parcel_id": "hk026:parcel:ml_two_level_west",
+    "served": false,
+    "served_m": 0.0,
+    "served_rule": "frontage served when the door walks <= 12 m to a same-level owned walk; served run 28 m per door",
+    "support": {
+     "contract": "w0_frozen",
+     "level": "terrace",
+     "owner_id": "hk026:owner:parcel:ml_two_level_west",
+     "reaches_sidewalk": true,
+     "surface_id": "hk026:surface:mid_levels:-3_2:threshold:1",
+     "surface_kind": "threshold",
+     "y_m": 6.0
+    },
+    "to": [
+     -348,
+     332
+    ]
+   },
+   "nearest_gap_m": 30.0,
+   "parcel": "hk026:parcel:ml_two_level_west",
+   "party_walls": [],
+   "public_door": {
+    "approach_m": 22.26,
+    "approach_stacked_below_surface_ids": [],
+    "climb_m": 0.0,
+    "contract": "w0_frozen",
+    "edge_clearance_m": 1.5,
+    "id": "hk026:d5_door:ml_two_level_west:terrace",
+    "kind": "public",
+    "landing_required": false,
+    "level": "terrace",
+    "on_frontage_edge": "hk026:d5_frontage:ml_two_level_west",
+    "same_level": true,
+    "threshold_surface_id": "hk026:surface:mid_levels:-3_2:threshold:1",
+    "w0_door_id": "hk026:door:mid_levels:-3_2:ml_two_level_west",
+    "w0_door_offset_m": 23.73,
+    "walk_kind": "threshold",
+    "walk_level": "terrace",
+    "walk_surface_id": "hk026:surface:mid_levels:-3_2:threshold:1",
+    "walk_y_m": 6.0,
+    "xyz": [
+     -349.5,
+     6.0,
+     332.0
+    ],
+    "y_m": 6.0
+   },
+   "service_door": {
+    "approach_m": 0.0,
+    "climb_m": 0.0,
+    "connects_to_lane": "hk026:proposed_surface:ml_service_lane_a",
+    "contract": "district_proposed",
+    "id": "hk026:d5_door:ml_two_level_west:service",
+    "kind": "service",
+    "level": "ground",
+    "on_frontage_edge": null,
+    "same_level": true,
+    "walk_kind": "service_dock",
+    "walk_level": "ground",
+    "walk_surface_id": "hk026:proposed_surface:ml_service_dock_ml_two_level_west",
+    "walk_y_m": 0.1,
+    "xyz": [
+     -366.0,
+     0.1,
+     332.0
+    ],
+    "y_m": 0.1
+   }
+  },
+  {
+   "chunk": "hk026:chunk:-2,2",
+   "frontage": {
+    "approach": {
+     "climb_m": 0.0,
+     "landing_required": false,
+     "length_m": 0.0,
+     "level": "terrace",
+     "outward": false,
+     "outward_dot": 0.0,
+     "stacked_below_surface_ids": [],
+     "surface_id": null,
+     "surface_kind": "residual_terrain",
+     "walk_overlaps_parcel_m2": 0,
+     "walk_surface_id": "hk026:surface:mid_levels:-1_2:public_open_space:1",
+     "y_m": 6.0
+    },
+    "blank_m": 0.0,
+    "build_to_m": 0.0,
+    "build_to_status": "on_build_to",
+    "chunk": "hk026:chunk:-2,2",
+    "facing": "north",
+    "from": [
+     -128,
+     380
+    ],
+    "id": "hk026:d5_frontage:ml_service_megablock",
+    "length_m": 36.0,
+    "parcel_id": "hk026:parcel:ml_service_megablock",
+    "served": true,
+    "served_m": 28.0,
+    "served_rule": "frontage served when the door walks <= 12 m to a same-level owned walk; served run 28 m per door",
+    "support": {
+     "contract": "w0_frozen",
+     "level": "terrace",
+     "owner_id": "hk026:open:mid_levels:terrace_park",
+     "reaches_sidewalk": false,
+     "surface_id": "hk026:surface:mid_levels:-1_2:public_open_space:1",
+     "surface_kind": "public_open_space",
+     "y_m": 6.0
+    },
+    "to": [
+     -164,
+     380
+    ]
+   },
+   "nearest_gap_m": 20.0,
+   "parcel": "hk026:parcel:ml_service_megablock",
+   "party_walls": [],
+   "public_door": {
+    "approach_m": 0.0,
+    "approach_stacked_below_surface_ids": [],
+    "climb_m": 0.0,
+    "contract": "w0_frozen",
+    "edge_clearance_m": 1.5,
+    "id": "hk026:d5_door:ml_service_megablock:terrace",
+    "kind": "public",
+    "landing_required": false,
+    "level": "terrace",
+    "on_frontage_edge": "hk026:d5_frontage:ml_service_megablock",
+    "same_level": true,
+    "threshold_surface_id": null,
+    "w0_door_id": "hk026:door:mid_levels:-2_2:ml_service_megablock",
+    "w0_door_offset_m": 68.84,
+    "walk_kind": "public_open_space",
+    "walk_level": "terrace",
+    "walk_surface_id": "hk026:surface:mid_levels:-1_2:public_open_space:1",
+    "walk_y_m": 6.0,
+    "xyz": [
+     -129.5,
+     6.0,
+     380.0
+    ],
+    "y_m": 6.0
+   },
+   "service_door": {
+    "approach_m": 0.0,
+    "climb_m": 0.0,
+    "connects_to_lane": "hk026:proposed_surface:ml_service_lane_a",
+    "contract": "district_proposed",
+    "id": "hk026:d5_door:ml_service_megablock:service",
+    "kind": "service",
+    "level": "ground",
+    "on_frontage_edge": null,
+    "same_level": true,
+    "walk_kind": "service_dock",
+    "walk_level": "ground",
+    "walk_surface_id": "hk026:proposed_surface:ml_service_dock_ml_service_megablock",
+    "walk_y_m": 0.1,
+    "xyz": [
+     -146.0,
+     0.1,
+     300.0
+    ],
+    "y_m": 0.1
+   }
+  },
+  {
+   "chunk": "hk026:chunk:1,2",
+   "frontage": {
+    "approach": {
+     "climb_m": 0.0,
+     "landing_required": true,
+     "length_m": 8.9,
+     "level": "terrace",
+     "outward": true,
+     "outward_dot": 1.0,
+     "stacked_below_surface_ids": [
+      "hk026:proposed_surface:ml_service_dock_ml_two_level_podium",
+      "hk026:proposed_surface:ml_service_lane_a_flat"
+     ],
+     "surface_id": null,
+     "surface_kind": "residual_terrain",
+     "walk_overlaps_parcel_m2": 0,
+     "walk_surface_id": "hk026:surface:mid_levels:1_2:seam:1",
+     "y_m": 6.0
+    },
+    "blank_m": 0.0,
+    "build_to_m": 8.9,
+    "build_to_status": "set_back",
+    "chunk": "hk026:chunk:1,2",
+    "facing": "south",
+    "from": [
+     144,
+     296
+    ],
+    "id": "hk026:d5_frontage:ml_two_level_podium",
+    "length_m": 80.0,
+    "parcel_id": "hk026:parcel:ml_two_level_podium",
+    "served": true,
+    "served_m": 28.0,
+    "served_rule": "frontage served when the door walks <= 12 m to a same-level owned walk; served run 28 m per door",
+    "support": {
+     "contract": "w0_frozen",
+     "level": "terrace",
+     "owner_id": "hk026:owner:w0:mid_levels:1_2:street",
+     "reaches_sidewalk": true,
+     "surface_id": "hk026:surface:mid_levels:1_2:seam:1",
+     "surface_kind": "sidewalk",
+     "y_m": 6.0
+    },
+    "to": [
+     224,
+     296
+    ]
+   },
+   "nearest_gap_m": 36.0,
+   "parcel": "hk026:parcel:ml_two_level_podium",
+   "party_walls": [],
+   "public_door": {
+    "approach_m": 8.9,
+    "approach_stacked_below_surface_ids": [
+     "hk026:proposed_surface:ml_service_dock_ml_two_level_podium",
+     "hk026:proposed_surface:ml_service_lane_a_flat"
+    ],
+    "climb_m": 0.0,
+    "contract": "w0_frozen",
+    "edge_clearance_m": 38.1,
+    "id": "hk026:d5_door:ml_two_level_podium:terrace",
+    "kind": "public",
+    "landing_required": true,
+    "level": "terrace",
+    "on_frontage_edge": "hk026:d5_frontage:ml_two_level_podium",
+    "same_level": true,
+    "threshold_surface_id": null,
+    "w0_door_id": "hk026:door:mid_levels:1_2:ml_two_level_podium",
+    "w0_door_offset_m": 9.2,
+    "walk_kind": "sidewalk",
+    "walk_level": "terrace",
+    "walk_surface_id": "hk026:surface:mid_levels:1_2:seam:1",
+    "walk_y_m": 6.0,
+    "xyz": [
+     182.1,
+     6.0,
+     296.0
+    ],
+    "y_m": 6.0
+   },
+   "service_door": {
+    "approach_m": 0.0,
+    "climb_m": 0.0,
+    "connects_to_lane": "hk026:proposed_surface:ml_service_lane_a",
+    "contract": "district_proposed",
+    "id": "hk026:d5_door:ml_two_level_podium:service",
+    "kind": "service",
+    "level": "ground",
+    "on_frontage_edge": null,
+    "same_level": true,
+    "walk_kind": "service_dock",
+    "walk_level": "ground",
+    "walk_surface_id": "hk026:proposed_surface:ml_service_dock_ml_two_level_podium",
+    "walk_y_m": 0.1,
+    "xyz": [
+     184.0,
+     0.1,
+     296.0
+    ],
+    "y_m": 0.1
+   }
+  },
+  {
+   "chunk": "hk026:chunk:2,2",
+   "frontage": {
+    "approach": {
+     "climb_m": 0.0,
+     "landing_required": true,
+     "length_m": 8.32,
+     "level": "terrace",
+     "outward": true,
+     "outward_dot": 1.0,
+     "stacked_below_surface_ids": [
+      "hk026:proposed_surface:ml_service_lane_a_ramp"
+     ],
+     "surface_id": null,
+     "surface_kind": "residual_terrain",
+     "walk_overlaps_parcel_m2": 0,
+     "walk_surface_id": "hk026:surface:mid_levels:2_2:threshold:1",
+     "y_m": 6.0
+    },
+    "blank_m": 0.0,
+    "build_to_m": 8.32,
+    "build_to_status": "set_back",
+    "chunk": "hk026:chunk:2,2",
+    "facing": "south",
+    "from": [
+     272,
+     300
+    ],
+    "id": "hk026:d5_frontage:ml_crown_podium",
+    "length_m": 76.0,
+    "parcel_id": "hk026:parcel:ml_crown_podium",
+    "served": true,
+    "served_m": 28.0,
+    "served_rule": "frontage served when the door walks <= 12 m to a same-level owned walk; served run 28 m per door",
+    "support": {
+     "contract": "w0_frozen",
+     "level": "terrace",
+     "owner_id": "hk026:owner:parcel:ml_crown_podium",
+     "reaches_sidewalk": true,
+     "surface_id": "hk026:surface:mid_levels:2_2:threshold:1",
+     "surface_kind": "threshold",
+     "y_m": 6.0
+    },
+    "to": [
+     348,
+     300
+    ]
+   },
+   "nearest_gap_m": 20.0,
+   "parcel": "hk026:parcel:ml_crown_podium",
+   "party_walls": [],
+   "public_door": {
+    "approach_m": 8.32,
+    "approach_stacked_below_surface_ids": [
+     "hk026:proposed_surface:ml_service_lane_a_ramp"
+    ],
+    "climb_m": 0.0,
+    "contract": "w0_frozen",
+    "edge_clearance_m": 18.9,
+    "id": "hk026:d5_door:ml_crown_podium:terrace",
+    "kind": "public",
+    "landing_required": true,
+    "level": "terrace",
+    "on_frontage_edge": "hk026:d5_frontage:ml_crown_podium",
+    "same_level": true,
+    "threshold_surface_id": "hk026:surface:mid_levels:2_2:threshold:1",
+    "w0_door_id": "hk026:door:mid_levels:2_2:ml_crown_podium",
+    "w0_door_offset_m": 8.79,
+    "walk_kind": "threshold",
+    "walk_level": "terrace",
+    "walk_surface_id": "hk026:surface:mid_levels:2_2:threshold:1",
+    "walk_y_m": 6.0,
+    "xyz": [
+     329.104,
+     6.0,
+     300.0
+    ],
+    "y_m": 6.0
+   },
+   "service_door": {
+    "approach_m": 0.0,
+    "climb_m": 0.0,
+    "connects_to_lane": "hk026:proposed_surface:ml_service_lane_a",
+    "contract": "district_proposed",
+    "id": "hk026:d5_door:ml_crown_podium:service",
+    "kind": "service",
+    "level": "ground",
+    "on_frontage_edge": null,
+    "same_level": true,
+    "walk_kind": "service_dock",
+    "walk_level": "ground",
+    "walk_surface_id": "hk026:proposed_surface:ml_service_dock_ml_crown_podium",
+    "walk_y_m": 0.1,
+    "xyz": [
+     290.0,
+     0.1,
+     300.0
+    ],
+    "y_m": 0.1
+   }
+  },
+  {
+   "chunk": "hk026:chunk:-3,3",
+   "frontage": {
+    "approach": {
+     "climb_m": 0.0,
+     "landing_required": false,
+     "length_m": 2.0,
+     "level": "terrace",
+     "outward": true,
+     "outward_dot": 1.0,
+     "stacked_below_surface_ids": [],
+     "surface_id": null,
+     "surface_kind": "residual_terrain",
+     "walk_overlaps_parcel_m2": 0,
+     "walk_surface_id": "hk026:surface:mid_levels:-3_3:public_open_space:2",
+     "y_m": 6.0
+    },
+    "blank_m": 0.0,
+    "build_to_m": 2.0,
+    "build_to_status": "on_build_to",
+    "chunk": "hk026:chunk:-3,3",
+    "facing": "south",
+    "from": [
+     -330,
+     404
+    ],
+    "id": "hk026:d5_frontage:ml_terrace_perforated_west",
+    "length_m": 64.0,
+    "parcel_id": "hk026:parcel:ml_terrace_perforated_west",
+    "served": true,
+    "served_m": 28.0,
+    "served_rule": "frontage served when the door walks <= 12 m to a same-level owned walk; served run 28 m per door",
+    "support": {
+     "contract": "w0_frozen",
+     "level": "terrace",
+     "owner_id": "hk026:owner:w0:mid_levels:-3_3:pocket_open_space",
+     "reaches_sidewalk": false,
+     "surface_id": "hk026:surface:mid_levels:-3_3:public_open_space:2",
+     "surface_kind": "public_open_space",
+     "y_m": 6.0
+    },
+    "to": [
+     -266,
+     404
+    ]
+   },
+   "nearest_gap_m": 30.0,
+   "parcel": "hk026:parcel:ml_terrace_perforated_west",
+   "party_walls": [],
+   "public_door": {
+    "approach_m": 2.0,
+    "approach_stacked_below_surface_ids": [],
+    "climb_m": 0.0,
+    "contract": "w0_frozen",
+    "edge_clearance_m": 6.0,
+    "id": "hk026:d5_door:ml_terrace_perforated_west:terrace",
+    "kind": "public",
+    "landing_required": false,
+    "level": "terrace",
+    "on_frontage_edge": "hk026:d5_frontage:ml_terrace_perforated_west",
+    "same_level": true,
+    "threshold_surface_id": null,
+    "w0_door_id": "hk026:door:mid_levels:-3_3:ml_terrace_perforated_west",
+    "w0_door_offset_m": 22.72,
+    "walk_kind": "public_open_space",
+    "walk_level": "terrace",
+    "walk_surface_id": "hk026:surface:mid_levels:-3_3:public_open_space:2",
+    "walk_y_m": 6.0,
+    "xyz": [
+     -272.0,
+     6.0,
+     404.0
+    ],
+    "y_m": 6.0
+   },
+   "service_door": {
+    "approach_m": 0.0,
+    "climb_m": 0.0,
+    "connects_to_lane": "hk026:proposed_surface:ml_service_lane_b_west",
+    "contract": "district_proposed",
+    "id": "hk026:d5_door:ml_terrace_perforated_west:service",
+    "kind": "service",
+    "level": "ground",
+    "on_frontage_edge": null,
+    "same_level": true,
+    "walk_kind": "service_dock",
+    "walk_level": "ground",
+    "walk_surface_id": "hk026:proposed_surface:ml_service_dock_ml_terrace_perforated_west",
+    "walk_y_m": 0.1,
+    "xyz": [
+     -298.0,
+     0.1,
+     476.0
+    ],
+    "y_m": 0.1
+   }
+  },
+  {
+   "chunk": "hk026:chunk:-2,3",
+   "frontage": {
+    "approach": {
+     "climb_m": 0.0,
+     "landing_required": false,
+     "length_m": 0.0,
+     "level": "terrace",
+     "outward": false,
+     "outward_dot": 0.0,
+     "stacked_below_surface_ids": [],
+     "surface_id": null,
+     "surface_kind": "residual_terrain",
+     "walk_overlaps_parcel_m2": 20,
+     "walk_surface_id": "hk026:surface:mid_levels:-2_3:public_open_space:1",
+     "y_m": 6.0
+    },
+    "blank_m": 0.0,
+    "build_to_m": 0.0,
+    "build_to_status": "on_build_to",
+    "chunk": "hk026:chunk:-2,3",
+    "facing": "south",
+    "from": [
+     -180,
+     400
+    ],
+    "id": "hk026:d5_frontage:ml_terrace_step_west",
+    "length_m": 48.0,
+    "parcel_id": "hk026:parcel:ml_terrace_step_west",
+    "served": true,
+    "served_m": 28.0,
+    "served_rule": "frontage served when the door walks <= 12 m to a same-level owned walk; served run 28 m per door",
+    "support": {
+     "contract": "w0_frozen",
+     "level": "terrace",
+     "owner_id": "hk026:owner:w0:mid_levels:-2_3:pocket_open_space",
+     "reaches_sidewalk": false,
+     "surface_id": "hk026:surface:mid_levels:-2_3:public_open_space:1",
+     "surface_kind": "public_open_space",
+     "y_m": 6.0
+    },
+    "to": [
+     -132,
+     400
+    ]
+   },
+   "nearest_gap_m": 20.0,
+   "parcel": "hk026:parcel:ml_terrace_step_west",
+   "party_walls": [],
+   "public_door": {
+    "approach_m": 0.0,
+    "approach_stacked_below_surface_ids": [],
+    "climb_m": 0.0,
+    "contract": "w0_frozen",
+    "edge_clearance_m": 12.0,
+    "id": "hk026:d5_door:ml_terrace_step_west:terrace",
+    "kind": "public",
+    "landing_required": false,
+    "level": "terrace",
+    "on_frontage_edge": "hk026:d5_frontage:ml_terrace_step_west",
+    "same_level": true,
+    "threshold_surface_id": null,
+    "w0_door_id": "hk026:door:mid_levels:-2_3:ml_terrace_step_west",
+    "w0_door_offset_m": 74.71,
+    "walk_kind": "public_open_space",
+    "walk_level": "terrace",
+    "walk_surface_id": "hk026:surface:mid_levels:-2_3:public_open_space:1",
+    "walk_y_m": 6.0,
+    "xyz": [
+     -144.0,
+     6.0,
+     400.0
+    ],
+    "y_m": 6.0
+   },
+   "service_door": {
+    "approach_m": 0.0,
+    "climb_m": 0.0,
+    "connects_to_lane": "hk026:proposed_surface:ml_service_lane_b_west",
+    "contract": "district_proposed",
+    "id": "hk026:d5_door:ml_terrace_step_west:service",
+    "kind": "service",
+    "level": "ground",
+    "on_frontage_edge": null,
+    "same_level": true,
+    "walk_kind": "service_dock",
+    "walk_level": "ground",
+    "walk_surface_id": "hk026:proposed_surface:ml_service_dock_ml_terrace_step_west",
+    "walk_y_m": 0.1,
+    "xyz": [
+     -156.0,
+     0.1,
+     476.0
+    ],
+    "y_m": 0.1
+   }
+  },
+  {
+   "chunk": "hk026:chunk:1,3",
+   "frontage": {
+    "approach": {
+     "climb_m": 0.0,
+     "landing_required": false,
+     "length_m": 0.0,
+     "level": "terrace",
+     "outward": false,
+     "outward_dot": 0.0,
+     "stacked_below_surface_ids": [],
+     "surface_id": null,
+     "surface_kind": "residual_terrain",
+     "walk_overlaps_parcel_m2": 792,
+     "walk_surface_id": "hk026:surface:mid_levels:1_3:sidewalk:1",
+     "y_m": 6.0
+    },
+    "blank_m": 0.0,
+    "build_to_m": 0.0,
+    "build_to_status": "on_build_to",
+    "chunk": "hk026:chunk:1,3",
+    "facing": "east",
+    "from": [
+     232,
+     404
+    ],
+    "id": "hk026:d5_frontage:ml_terrace_block_west",
+    "length_m": 68.0,
+    "parcel_id": "hk026:parcel:ml_terrace_block_west",
+    "served": true,
+    "served_m": 28.0,
+    "served_rule": "frontage served when the door walks <= 12 m to a same-level owned walk; served run 28 m per door",
+    "support": {
+     "contract": "w0_frozen",
+     "level": "terrace",
+     "owner_id": "hk026:owner:w0:mid_levels:1_3:street",
+     "reaches_sidewalk": true,
+     "surface_id": "hk026:surface:mid_levels:1_3:sidewalk:1",
+     "surface_kind": "sidewalk",
+     "y_m": 6.0
+    },
+    "to": [
+     232,
+     472
+    ]
+   },
+   "nearest_gap_m": 36.0,
+   "parcel": "hk026:parcel:ml_terrace_block_west",
+   "party_walls": [],
+   "public_door": {
+    "approach_m": 0.0,
+    "approach_stacked_below_surface_ids": [],
+    "climb_m": 0.0,
+    "contract": "w0_frozen",
+    "edge_clearance_m": 9.0,
+    "id": "hk026:d5_door:ml_terrace_block_west:terrace",
+    "kind": "public",
+    "landing_required": false,
+    "level": "terrace",
+    "on_frontage_edge": "hk026:d5_frontage:ml_terrace_block_west",
+    "same_level": true,
+    "threshold_surface_id": null,
+    "w0_door_id": "hk026:door:mid_levels:1_3:ml_terrace_block_west",
+    "w0_door_offset_m": 44.05,
+    "walk_kind": "sidewalk",
+    "walk_level": "terrace",
+    "walk_surface_id": "hk026:surface:mid_levels:1_3:sidewalk:1",
+    "walk_y_m": 6.0,
+    "xyz": [
+     232.0,
+     6.0,
+     413.0
+    ],
+    "y_m": 6.0
+   },
+   "service_door": {
+    "approach_m": 0.0,
+    "climb_m": 0.0,
+    "connects_to_lane": "hk026:proposed_surface:ml_service_lane_b_east",
+    "contract": "district_proposed",
+    "id": "hk026:d5_door:ml_terrace_block_west:service",
+    "kind": "service",
+    "level": "ground",
+    "on_frontage_edge": null,
+    "same_level": true,
+    "walk_kind": "service_dock",
+    "walk_level": "ground",
+    "walk_surface_id": "hk026:proposed_surface:ml_service_dock_ml_terrace_block_west",
+    "walk_y_m": 0.1,
+    "xyz": [
+     188.0,
+     0.1,
+     472.0
+    ],
+    "y_m": 0.1
+   }
+  },
+  {
+   "chunk": "hk026:chunk:2,3",
+   "frontage": {
+    "approach": {
+     "climb_m": 0.0,
+     "landing_required": false,
+     "length_m": 0.0,
+     "level": "terrace",
+     "outward": false,
+     "outward_dot": 0.0,
+     "stacked_below_surface_ids": [],
+     "surface_id": null,
+     "surface_kind": "residual_terrain",
+     "walk_overlaps_parcel_m2": 960,
+     "walk_surface_id": "hk026:surface:mid_levels:2_3:sidewalk:1",
+     "y_m": 6.0
+    },
+    "blank_m": 0.0,
+    "build_to_m": 0.0,
+    "build_to_status": "on_build_to",
+    "chunk": "hk026:chunk:2,3",
+    "facing": "east",
+    "from": [
+     352,
+     400
+    ],
+    "id": "hk026:d5_frontage:ml_terrace_block_east",
+    "length_m": 72.0,
+    "parcel_id": "hk026:parcel:ml_terrace_block_east",
+    "served": true,
+    "served_m": 28.0,
+    "served_rule": "frontage served when the door walks <= 12 m to a same-level owned walk; served run 28 m per door",
+    "support": {
+     "contract": "w0_frozen",
+     "level": "terrace",
+     "owner_id": "hk026:owner:w0:mid_levels:2_3:street",
+     "reaches_sidewalk": true,
+     "surface_id": "hk026:surface:mid_levels:2_3:sidewalk:1",
+     "surface_kind": "sidewalk",
+     "y_m": 6.0
+    },
+    "to": [
+     352,
+     472
+    ]
+   },
+   "nearest_gap_m": 20.0,
+   "parcel": "hk026:parcel:ml_terrace_block_east",
+   "party_walls": [],
+   "public_door": {
+    "approach_m": 0.0,
+    "approach_stacked_below_surface_ids": [],
+    "climb_m": 0.0,
+    "contract": "w0_frozen",
+    "edge_clearance_m": 1.5,
+    "id": "hk026:d5_door:ml_terrace_block_east:terrace",
+    "kind": "public",
+    "landing_required": false,
+    "level": "terrace",
+    "on_frontage_edge": "hk026:d5_frontage:ml_terrace_block_east",
+    "same_level": true,
+    "threshold_surface_id": null,
+    "w0_door_id": "hk026:door:mid_levels:2_3:ml_terrace_block_east",
+    "w0_door_offset_m": 42.22,
+    "walk_kind": "sidewalk",
+    "walk_level": "terrace",
+    "walk_surface_id": "hk026:surface:mid_levels:2_3:sidewalk:1",
+    "walk_y_m": 6.0,
+    "xyz": [
+     352.0,
+     6.0,
+     401.5
+    ],
+    "y_m": 6.0
+   },
+   "service_door": {
+    "approach_m": 0.0,
+    "climb_m": 0.0,
+    "connects_to_lane": "hk026:proposed_surface:ml_service_lane_b_east",
+    "contract": "district_proposed",
+    "id": "hk026:d5_door:ml_terrace_block_east:service",
+    "kind": "service",
+    "level": "ground",
+    "on_frontage_edge": null,
+    "same_level": true,
+    "walk_kind": "service_dock",
+    "walk_level": "ground",
+    "walk_surface_id": "hk026:proposed_surface:ml_service_dock_ml_terrace_block_east",
+    "walk_y_m": 0.1,
+    "xyz": [
+     312.0,
+     0.1,
+     472.0
+    ],
+    "y_m": 0.1
+   }
+  },
+  {
+   "chunk": "hk026:chunk:3,3",
+   "frontage": {
+    "approach": {
+     "climb_m": 0.0,
+     "landing_required": false,
+     "length_m": 0.0,
+     "level": "terrace",
+     "outward": false,
+     "outward_dot": 0.0,
+     "stacked_below_surface_ids": [],
+     "surface_id": null,
+     "surface_kind": "residual_terrain",
+     "walk_overlaps_parcel_m2": 0,
+     "walk_surface_id": "hk026:surface:mid_levels:3_3:public_open_space:1",
+     "y_m": 6.0
+    },
+    "blank_m": 0.0,
+    "build_to_m": 0.0,
+    "build_to_status": "on_build_to",
+    "chunk": "hk026:chunk:3,3",
+    "facing": "east",
+    "from": [
+     496,
+     400
+    ],
+    "id": "hk026:d5_frontage:ml_crown_east",
+    "length_m": 76.0,
+    "parcel_id": "hk026:parcel:ml_crown_east",
+    "served": true,
+    "served_m": 28.0,
+    "served_rule": "frontage served when the door walks <= 12 m to a same-level owned walk; served run 28 m per door",
+    "support": {
+     "contract": "w0_frozen",
+     "level": "terrace",
+     "owner_id": "hk026:owner:w0:mid_levels:3_3:pocket_open_space",
+     "reaches_sidewalk": false,
+     "surface_id": "hk026:surface:mid_levels:3_3:public_open_space:1",
+     "surface_kind": "public_open_space",
+     "y_m": 6.0
+    },
+    "to": [
+     496,
+     476
+    ]
+   },
+   "nearest_gap_m": 24.0,
+   "parcel": "hk026:parcel:ml_crown_east",
+   "party_walls": [],
+   "public_door": {
+    "approach_m": 0.0,
+    "approach_stacked_below_surface_ids": [],
+    "climb_m": 0.0,
+    "contract": "w0_frozen",
+    "edge_clearance_m": 1.5,
+    "id": "hk026:d5_door:ml_crown_east:terrace",
+    "kind": "public",
+    "landing_required": false,
+    "level": "terrace",
+    "on_frontage_edge": "hk026:d5_frontage:ml_crown_east",
+    "same_level": true,
+    "threshold_surface_id": null,
+    "w0_door_id": "hk026:door:mid_levels:3_3:ml_crown_east",
+    "w0_door_offset_m": 49.86,
+    "walk_kind": "public_open_space",
+    "walk_level": "terrace",
+    "walk_surface_id": "hk026:surface:mid_levels:3_3:public_open_space:1",
+    "walk_y_m": 6.0,
+    "xyz": [
+     496.0,
+     6.0,
+     401.5
+    ],
+    "y_m": 6.0
+   },
+   "service_door": {
+    "approach_m": 0.0,
+    "climb_m": 0.0,
+    "connects_to_lane": "hk026:proposed_surface:ml_service_lane_b_east",
+    "contract": "district_proposed",
+    "id": "hk026:d5_door:ml_crown_east:service",
+    "kind": "service",
+    "level": "ground",
+    "on_frontage_edge": null,
+    "same_level": true,
+    "walk_kind": "service_dock",
+    "walk_level": "ground",
+    "walk_surface_id": "hk026:proposed_surface:ml_service_dock_ml_crown_east",
+    "walk_y_m": 0.1,
+    "xyz": [
+     448.0,
+     0.1,
+     476.0
+    ],
+    "y_m": 0.1
+   }
+  },
+  {
+   "chunk": "hk026:chunk:4,3",
+   "frontage": {
+    "approach": {
+     "climb_m": 0.0,
+     "landing_required": false,
+     "length_m": 14.0,
+     "level": "terrace",
+     "outward": true,
+     "outward_dot": 1.0,
+     "stacked_below_surface_ids": [],
+     "surface_id": null,
+     "surface_kind": "residual_terrain",
+     "walk_overlaps_parcel_m2": 0,
+     "walk_surface_id": "hk026:surface:mid_levels:3_3:public_open_space:1",
+     "y_m": 6.0
+    },
+    "blank_m": 48.0,
+    "build_to_m": 14.0,
+    "build_to_status": "set_back",
+    "chunk": "hk026:chunk:4,3",
+    "facing": "west",
+    "from": [
+     520,
+     440
+    ],
+    "id": "hk026:d5_frontage:ml_service_base_mid",
+    "length_m": 48.0,
+    "parcel_id": "hk026:parcel:ml_service_base_mid",
+    "served": false,
+    "served_m": 0.0,
+    "served_rule": "frontage served when the door walks <= 12 m to a same-level owned walk; served run 28 m per door",
+    "support": {
+     "contract": "w0_frozen",
+     "level": "terrace",
+     "owner_id": "hk026:owner:w0:mid_levels:3_3:pocket_open_space",
+     "reaches_sidewalk": false,
+     "surface_id": "hk026:surface:mid_levels:3_3:public_open_space:1",
+     "surface_kind": "public_open_space",
+     "y_m": 6.0
+    },
+    "to": [
+     520,
+     392
+    ]
+   },
+   "nearest_gap_m": 24.0,
+   "parcel": "hk026:parcel:ml_service_base_mid",
+   "party_walls": [],
+   "public_door": {
+    "approach_m": 14.0,
+    "approach_stacked_below_surface_ids": [],
+    "climb_m": 0.0,
+    "contract": "w0_frozen",
+    "edge_clearance_m": 10.0,
+    "id": "hk026:d5_door:ml_service_base_mid:terrace",
+    "kind": "public",
+    "landing_required": false,
+    "level": "terrace",
+    "on_frontage_edge": "hk026:d5_frontage:ml_service_base_mid",
+    "same_level": true,
+    "threshold_surface_id": null,
+    "w0_door_id": "hk026:door:mid_levels:4_3:ml_service_base_mid",
+    "w0_door_offset_m": 113.78,
+    "walk_kind": "public_open_space",
+    "walk_level": "terrace",
+    "walk_surface_id": "hk026:surface:mid_levels:3_3:public_open_space:1",
+    "walk_y_m": 6.0,
+    "xyz": [
+     520.0,
+     6.0,
+     402.0
+    ],
+    "y_m": 6.0
+   },
+   "service_door": {
+    "approach_m": 0.0,
+    "climb_m": 0.0,
+    "connects_to_lane": "hk026:proposed_surface:ml_service_lane_b_east",
+    "contract": "district_proposed",
+    "id": "hk026:d5_door:ml_service_base_mid:service",
+    "kind": "service",
+    "level": "ground",
+    "on_frontage_edge": null,
+    "same_level": true,
+    "walk_kind": "service_dock",
+    "walk_level": "ground",
+    "walk_surface_id": "hk026:proposed_surface:ml_service_dock_ml_service_base_mid",
+    "walk_y_m": 0.1,
+    "xyz": [
+     560.0,
+     0.1,
+     440.0
+    ],
+    "y_m": 0.1
+   }
+  },
+  {
+   "chunk": "hk026:chunk:5,3",
+   "frontage": {
+    "approach": {
+     "climb_m": 0.0,
+     "landing_required": false,
+     "length_m": 4.37,
+     "level": "terrace",
+     "outward": false,
+     "outward_dot": 0.207,
+     "stacked_below_surface_ids": [],
+     "surface_id": null,
+     "surface_kind": "residual_terrain",
+     "walk_overlaps_parcel_m2": 0,
+     "walk_surface_id": "hk026:surface:mid_levels:5_3:sidewalk:2",
+     "y_m": 6.0
+    },
+    "blank_m": 0.0,
+    "build_to_m": 4.37,
+    "build_to_status": "on_build_to",
+    "chunk": "hk026:chunk:5,3",
+    "facing": "west",
+    "from": [
+     648,
+     496
+    ],
+    "id": "hk026:d5_frontage:ml_service_base_east",
+    "length_m": 36.0,
+    "parcel_id": "hk026:parcel:ml_service_base_east",
+    "served": true,
+    "served_m": 28.0,
+    "served_rule": "frontage served when the door walks <= 12 m to a same-level owned walk; served run 28 m per door",
+    "support": {
+     "contract": "w0_frozen",
+     "level": "terrace",
+     "owner_id": "hk026:owner:w0:mid_levels:5_3:street",
+     "reaches_sidewalk": true,
+     "surface_id": "hk026:surface:mid_levels:5_3:sidewalk:2",
+     "surface_kind": "sidewalk",
+     "y_m": 6.0
+    },
+    "to": [
+     648,
+     460
+    ]
+   },
+   "nearest_gap_m": 52.0,
+   "parcel": "hk026:parcel:ml_service_base_east",
+   "party_walls": [],
+   "public_door": {
+    "approach_m": 4.37,
+    "approach_stacked_below_surface_ids": [],
+    "climb_m": 0.0,
+    "contract": "w0_frozen",
+    "edge_clearance_m": 1.5,
+    "id": "hk026:d5_door:ml_service_base_east:terrace",
+    "kind": "public",
+    "landing_required": false,
+    "level": "terrace",
+    "on_frontage_edge": "hk026:d5_frontage:ml_service_base_east",
+    "same_level": true,
+    "threshold_surface_id": null,
+    "w0_door_id": "hk026:door:mid_levels:5_3:ml_service_base_east",
+    "w0_door_offset_m": 30.76,
+    "walk_kind": "sidewalk",
+    "walk_level": "terrace",
+    "walk_surface_id": "hk026:surface:mid_levels:5_3:sidewalk:2",
+    "walk_y_m": 6.0,
+    "xyz": [
+     648.0,
+     6.0,
+     461.5
+    ],
+    "y_m": 6.0
+   },
+   "service_door": {
+    "approach_m": 0.0,
+    "climb_m": 0.0,
+    "connects_to_lane": "hk026:proposed_surface:ml_service_lane_b_east",
+    "contract": "district_proposed",
+    "id": "hk026:d5_door:ml_service_base_east:service",
+    "kind": "service",
+    "level": "ground",
+    "on_frontage_edge": null,
+    "same_level": true,
+    "walk_kind": "service_dock",
+    "walk_level": "ground",
+    "walk_surface_id": "hk026:proposed_surface:ml_service_dock_ml_service_base_east",
+    "walk_y_m": 0.1,
+    "xyz": [
+     680.0,
+     0.1,
+     496.0
+    ],
+    "y_m": 0.1
+   }
+  },
+  {
+   "chunk": "hk026:chunk:6,3",
+   "frontage": {
+    "approach": {
+     "climb_m": 0.0,
+     "landing_required": false,
+     "length_m": 10.0,
+     "level": "terrace",
+     "outward": false,
+     "outward_dot": 0.0,
+     "stacked_below_surface_ids": [],
+     "surface_id": null,
+     "surface_kind": "residual_terrain",
+     "walk_overlaps_parcel_m2": 0,
+     "walk_surface_id": "hk026:surface:mid_levels:6_3:public_open_space:1",
+     "y_m": 6.0
+    },
+    "blank_m": 0.0,
+    "build_to_m": 10.0,
+    "build_to_status": "set_back",
+    "chunk": "hk026:chunk:6,3",
+    "facing": "east",
+    "from": [
+     880,
+     412
+    ],
+    "id": "hk026:d5_frontage:ml_terrace_arm",
+    "length_m": 60.0,
+    "parcel_id": "hk026:parcel:ml_terrace_arm",
+    "served": true,
+    "served_m": 28.0,
+    "served_rule": "frontage served when the door walks <= 12 m to a same-level owned walk; served run 28 m per door",
+    "support": {
+     "contract": "w0_frozen",
+     "level": "terrace",
+     "owner_id": "hk026:owner:w0:mid_levels:6_3:pocket_open_space",
+     "reaches_sidewalk": false,
+     "surface_id": "hk026:surface:mid_levels:6_3:public_open_space:1",
+     "surface_kind": "public_open_space",
+     "y_m": 6.0
+    },
+    "to": [
+     880,
+     472
+    ]
+   },
+   "nearest_gap_m": 80.0,
+   "parcel": "hk026:parcel:ml_terrace_arm",
+   "party_walls": [],
+   "public_door": {
+    "approach_m": 10.0,
+    "approach_stacked_below_surface_ids": [],
+    "climb_m": 0.0,
+    "contract": "w0_frozen",
+    "edge_clearance_m": 1.5,
+    "id": "hk026:d5_door:ml_terrace_arm:terrace",
+    "kind": "public",
+    "landing_required": false,
+    "level": "terrace",
+    "on_frontage_edge": "hk026:d5_frontage:ml_terrace_arm",
+    "same_level": true,
+    "threshold_surface_id": null,
+    "w0_door_id": "hk026:door:mid_levels:6_3:ml_terrace_arm",
+    "w0_door_offset_m": 77.47,
+    "walk_kind": "public_open_space",
+    "walk_level": "terrace",
+    "walk_surface_id": "hk026:surface:mid_levels:6_3:public_open_space:1",
+    "walk_y_m": 6.0,
+    "xyz": [
+     880.0,
+     6.0,
+     413.5
+    ],
+    "y_m": 6.0
+   },
+   "service_door": {
+    "approach_m": 0.0,
+    "climb_m": 0.0,
+    "connects_to_lane": "hk026:proposed_surface:ml_service_lane_b_east",
+    "contract": "district_proposed",
+    "id": "hk026:d5_door:ml_terrace_arm:service",
+    "kind": "service",
+    "level": "ground",
+    "on_frontage_edge": null,
+    "same_level": true,
+    "walk_kind": "service_dock",
+    "walk_level": "ground",
+    "walk_surface_id": "hk026:proposed_surface:ml_service_dock_ml_terrace_arm",
+    "walk_y_m": 0.1,
+    "xyz": [
+     804.0,
+     0.1,
+     412.0
+    ],
+    "y_m": 0.1
+   }
+  }
+ ],
+ "revision": "v0.2.7-w2",
+ "source_surfaces": "assets/maps/hk_downtown/plan_v0217/surfaces/surfaces.json (contract revision 3)"
+}

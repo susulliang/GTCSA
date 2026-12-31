@@ -17,8 +17,8 @@
 #   * tree A and tree B each regenerate metamap.json then building_lots.json;
 #   * A and B must match byte for byte (determinism);
 #   * A must also match the committed documents (the checkout is current);
-#   * in both trees tools/validate_plan_v026.py and
-#     tools/export_plan_v026_svg.py --check must pass, and every regenerated
+#   * in both trees tools/validate_plan_v0217.py and
+#     tools/export_plan_v0217_svg.py --check must pass, and every regenerated
 #     SVG must be byte-identical between A, B and the committed vectors.
 #
 # Every step is checked on its own. Before v026/w2-gates the validator ran
@@ -41,7 +41,7 @@
 #   tools/gate_regen.sh --keep      # keep the trees for inspection
 #   tools/gate_regen.sh --self-test # prove an invalid plan fails the gate
 #   tools/gate_regen.sh --plan-fixture DIR
-#                                   # run the gate against another plan_v026
+#                                   # run the gate against another plan_v0217
 #                                   # directory (regression checks)
 #
 # Exit status: 0 all comparisons passed (or, for --self-test, the invalid
@@ -82,9 +82,9 @@ if ! command -v "$PYTHON" >/dev/null 2>&1; then
 fi
 
 MAP_DIR="$ROOT_DIR/assets/maps/hk_downtown"
-PLAN_SRC="$MAP_DIR/plan_v026"
-SVG_EXPORTER_REL="tools/export_plan_v026_svg.py"
-VALIDATOR_REL="tools/validate_plan_v026.py"
+PLAN_SRC="$MAP_DIR/plan_v0217"
+SVG_EXPORTER_REL="tools/export_plan_v0217_svg.py"
+VALIDATOR_REL="tools/validate_plan_v0217.py"
 for required in \
     "$ROOT_DIR/tools/build_hk_metamap.py" \
     "$ROOT_DIR/tools/build_hk_chunks.py" \
@@ -145,12 +145,12 @@ stage_tree() {
         "$tree/crates/GTCSA/src/city_chunks/" || return 1
     # The regeneration path validates editor_overrides.json against the
     # committed pair, so the tree starts from exactly those documents. The same
-    # copy carries plan_v026/ and any committed SVG into the tree.
+    # copy carries plan_v0217/ and any committed SVG into the tree.
     cp -a "$MAP_DIR/." "$tree/assets/maps/hk_downtown/" || return 1
     # --plan-fixture / --self-test swap the plan documents the W0 tools read.
-    if [[ "$PLAN_SRC" != "$MAP_DIR/plan_v026" ]]; then
-        rm -rf "$tree/assets/maps/hk_downtown/plan_v026" || return 1
-        cp -a "$PLAN_SRC" "$tree/assets/maps/hk_downtown/plan_v026" || return 1
+    if [[ "$PLAN_SRC" != "$MAP_DIR/plan_v0217" ]]; then
+        rm -rf "$tree/assets/maps/hk_downtown/plan_v0217" || return 1
+        cp -a "$PLAN_SRC" "$tree/assets/maps/hk_downtown/plan_v0217" || return 1
     fi
     # The W0 validator records the digest of every reviewed reference image
     # (INV-022) and rejects any document that treats one as a plan input, so the
@@ -206,12 +206,12 @@ regenerate() {
     if [[ -f "$tree/$SVG_EXPORTER_REL" ]]; then
         # The validator is its own step: its exit status propagates, so an
         # invalid plan can never be masked by the exporter that runs after it.
-        run_tree_step "$tree" "validate_plan_v026.py" "$PYTHON" "$VALIDATOR_REL" || return 1
-        run_tree_step "$tree" "export_plan_v026_svg.py --check" \
+        run_tree_step "$tree" "validate_plan_v0217.py" "$PYTHON" "$VALIDATOR_REL" || return 1
+        run_tree_step "$tree" "export_plan_v0217_svg.py --check" \
             "$PYTHON" "$SVG_EXPORTER_REL" --check || return 1
         # A second, independent write lets the two trees be compared by bytes
         # without trusting the committed copy.
-        run_tree_step "$tree" "export_plan_v026_svg.py --out-dir .gate-vectors" \
+        run_tree_step "$tree" "export_plan_v0217_svg.py --out-dir .gate-vectors" \
             "$PYTHON" "$SVG_EXPORTER_REL" --out-dir .gate-vectors || return 1
         touch "$tree/.gate-plan-verified" || return 1
     fi
@@ -235,7 +235,7 @@ run_flow() {
     local tree
 
     echo "gate_regen: GTCSA v0.2.6 double offline regeneration"
-    if [[ "$PLAN_SRC" != "$MAP_DIR/plan_v026" ]]; then
+    if [[ "$PLAN_SRC" != "$MAP_DIR/plan_v0217" ]]; then
         echo "gate_regen: plan documents from $PLAN_SRC"
     fi
     echo
@@ -286,7 +286,7 @@ run_flow() {
     # run, so a rejected plan cannot be reported as verified vectors.
     if [[ -f "$ROOT_DIR/$SVG_EXPORTER_REL" ]]; then
         if [[ -f "$WORK/a/.gate-plan-verified" && -f "$WORK/b/.gate-plan-verified" ]]; then
-            echo "  SVG exporter: PASS - validate_plan_v026.py and $SVG_EXPORTER_REL --check passed in both trees"
+            echo "  SVG exporter: PASS - validate_plan_v0217.py and $SVG_EXPORTER_REL --check passed in both trees"
         else
             echo "  SVG exporter: FAIL - the plan tools did not verify in both trees"
             failures=$((failures + 1))
@@ -350,7 +350,7 @@ if [[ $SELF_TEST -eq 1 ]]; then
         echo "gate_regen: --self-test builds its own fixture; drop --plan-fixture" >&2
         exit 2
     fi
-    BROKEN_PLAN="$WORK/plan_v026_invalid"
+    BROKEN_PLAN="$WORK/plan_v0217_invalid"
     if ! make_invalid_plan "$BROKEN_PLAN"; then
         echo "gate_regen: FAIL - could not build the invalid plan fixture" >&2
         exit 2

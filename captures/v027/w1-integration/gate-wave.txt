@@ -11,14 +11,14 @@ gate_wave: minimal between waves; tools/gate_release.sh is the pre-release gate
 
 == plan documents
    plan data changed since 5ab8030 (6 path(s)):
-     assets/maps/hk_downtown/plan_v026/schema.json
-     assets/maps/hk_downtown/plan_v026/surfaces/exceptions.json
-     assets/maps/hk_downtown/plan_v026/surfaces/index.json
-     assets/maps/hk_downtown/plan_v026/surfaces/material_families.json
-     assets/maps/hk_downtown/plan_v026/surfaces/surfaces.json
-     tools/validate_plan_v026.py
-   PASS   57227 ms  python3 tools/validate_plan_v026.py
-   PASS    8230 ms  python3 tools/export_plan_v026_svg.py --check
+     assets/maps/hk_downtown/plan_v0217/schema.json
+     assets/maps/hk_downtown/plan_v0217/surfaces/exceptions.json
+     assets/maps/hk_downtown/plan_v0217/surfaces/index.json
+     assets/maps/hk_downtown/plan_v0217/surfaces/material_families.json
+     assets/maps/hk_downtown/plan_v0217/surfaces/surfaces.json
+     tools/validate_plan_v0217.py
+   PASS   57227 ms  python3 tools/validate_plan_v0217.py
+   PASS    8230 ms  python3 tools/export_plan_v0217_svg.py --check
 
 == pinned world invariants (12 rows)
    PASS   38454 ms  cargo test -p GTCSA --bin GTCSA --no-run
@@ -38,8 +38,8 @@ gate_wave: minimal between waves; tools/gate_release.sh is the pre-release gate
 gate_wave: ledger
   PASS   1813 ms  cargo fmt --all -- --check
   PASS  52888 ms  cargo check -p GTCSA --all-targets
-  PASS  57227 ms  python3 tools/validate_plan_v026.py
-  PASS   8230 ms  python3 tools/export_plan_v026_svg.py --check
+  PASS  57227 ms  python3 tools/validate_plan_v0217.py
+  PASS   8230 ms  python3 tools/export_plan_v0217_svg.py --check
   PASS  38454 ms  cargo test -p GTCSA --bin GTCSA --no-run
   INFO     12      pinned tests executed of 12 selected
 

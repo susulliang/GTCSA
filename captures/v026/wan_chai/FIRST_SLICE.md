@@ -7,7 +7,7 @@ Branch `v026/w3-d4-wan-chai`, cut from `5d4e42f47e202809594ef758c18589cfd44e5682
 
 This slice is the four chunks that carry the authored parcels plus the protected
 valley; the remaining 16 chunks are detailed afterwards in
-`../../assets/maps/hk_downtown/plan_v026/districts/wan_chai/district.json`.
+`../../assets/maps/hk_downtown/plan_v0217/districts/wan_chai/district.json`.
 
 ## Slice footprint
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Validate one city plan through the shared profile registry.
 
-``--city hk``      runs the read-only HK gates: ``validate_plan_v026.py`` plus
+``--city hk``      runs the read-only HK gates: ``validate_plan_v0217.py`` plus
                    the ``--check`` path of both HK generators.  Nothing is
                    written and no HK document changes.
 ``--city chongqing`` validates the authored plan (schema/districts/land use/
@@ -39,7 +39,7 @@ TOOLS = ROOT / "tools"
 def _run_hk() -> list[dict]:
     rows = []
     for script, extra in (
-        ("validate_plan_v026.py", ()),
+        ("validate_plan_v0217.py", ()),
         ("build_hk_metamap.py", ("--check",)),
         ("build_hk_chunks.py", ("--check",)),
     ):

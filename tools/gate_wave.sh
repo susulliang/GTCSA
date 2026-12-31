@@ -16,15 +16,15 @@
 #
 #   cargo fmt --all -- --check
 #   cargo check -p <crate> --all-targets          (default crate: GTCSA)
-#   python3 tools/validate_plan_v026.py           only when plan data changed
-#   python3 tools/export_plan_v026_svg.py --check only when plan data changed
+#   python3 tools/validate_plan_v0217.py           only when plan data changed
+#   python3 tools/export_plan_v0217_svg.py --check only when plan data changed
 #   a pinned list of world invariants (below), each one filtered run against the
 #   GTCSA test binary built once for the gate
 #
 # Plan data changed means a `git diff` against --base (default origin/main) plus
-# the untracked files touches `assets/maps/hk_downtown/plan_v026/**`,
-# `tools/plan_v026*`, or the checker itself (`tools/validate_plan_v026.py`,
-# `tools/export_plan_v026*.py`). The two checker files are included on purpose:
+# the untracked files touches `assets/maps/hk_downtown/plan_v0217/**`,
+# `tools/plan_v0217*`, or the checker itself (`tools/validate_plan_v0217.py`,
+# `tools/export_plan_v0217*.py`). The two checker files are included on purpose:
 # the wave that edits a checker is the wave that has to run it. Every other wave
 # skips those two steps and says so in the report.
 #
@@ -113,10 +113,10 @@ WAVE_TESTS=(
 # Paths whose change makes the plan validator and exporter mandatory. Prefixes,
 # so a directory and the scripts inside it match as well as the documents.
 PLAN_PREFIXES=(
-    "assets/maps/hk_downtown/plan_v026/"
-    "tools/plan_v026"
-    "tools/validate_plan_v026.py"
-    "tools/export_plan_v026"
+    "assets/maps/hk_downtown/plan_v0217/"
+    "tools/plan_v0217"
+    "tools/validate_plan_v0217.py"
+    "tools/export_plan_v0217"
 )
 
 if [[ $LIST_ONLY -eq 1 ]]; then
@@ -125,8 +125,8 @@ if [[ $LIST_ONLY -eq 1 ]]; then
     echo "  step  command"
     printf '  %-4s %s\n' 1 "cargo fmt --all -- --check"
     printf '  %-4s %s\n' 2 "cargo check -p $CRATE --all-targets"
-    printf '  %-4s %s\n' 3 "python3 tools/validate_plan_v026.py            (plan data changed vs $BASE_REF)"
-    printf '  %-4s %s\n' 4 "python3 tools/export_plan_v026_svg.py --check  (plan data changed vs $BASE_REF)"
+    printf '  %-4s %s\n' 3 "python3 tools/validate_plan_v0217.py            (plan data changed vs $BASE_REF)"
+    printf '  %-4s %s\n' 4 "python3 tools/export_plan_v0217_svg.py --check  (plan data changed vs $BASE_REF)"
     printf '  %-4s %s\n' 5 "the pinned world invariants below"
     echo
     echo "  plan-change triggers (prefix match on the diff against $BASE_REF):"
@@ -262,9 +262,9 @@ else
     if [[ ${#PLAN_CHANGES[@]} -gt 10 ]]; then
         echo "     ... $(( ${#PLAN_CHANGES[@]} - 10 )) more"
     fi
-    run_step "python3 tools/validate_plan_v026.py" "$PYTHON" tools/validate_plan_v026.py
-    run_step "python3 tools/export_plan_v026_svg.py --check" \
-        "$PYTHON" tools/export_plan_v026_svg.py --check
+    run_step "python3 tools/validate_plan_v0217.py" "$PYTHON" tools/validate_plan_v0217.py
+    run_step "python3 tools/export_plan_v0217_svg.py --check" \
+        "$PYTHON" tools/export_plan_v0217_svg.py --check
 fi
 echo
 

@@ -1,0 +1,3675 @@
+{
+ "doc": "d4_wan_chai_compliance",
+ "schema": "v027.d4_compliance.v1",
+ "district": "wan_chai",
+ "district_id": "hk026:district:wan_chai",
+ "owner": "d4",
+ "wave": "v0.2.7 Wave 2",
+ "lane": "P9",
+ "authored_utc": "2026-12-17",
+ "author": "Level Designer (D4 district lane)",
+ "branch": "v027/w2-d4-wan-chai",
+ "base_branch": "v027/w1-integration-2",
+ "base_commit": "f3c4ca4",
+ "environment": {
+  "gpu": "no /dev/dri, no vulkaninfo; structural CPU evidence only, engine captures skipped",
+  "scope": "district data only; no new streets, no port activation, R5 stays staged, no minimap change",
+  "gate": "plan validator + exporter --check + verify.py; no gate_release, no tag"
+ },
+ "frame": {
+  "units": "m",
+  "up_axis": "Y",
+  "chunk_size_m": 128.0,
+  "slice_datum_y_m": 0.1
+ },
+ "sources": [
+  {
+   "role": "spines",
+   "path": "assets/maps/hk_downtown/plan_v0217/spines.json",
+   "sha256": "30039b08bf988de95a534d7ca79b18b8be9df4a0f9dfaa26e5cca756b83e9dd1",
+   "revision_note": "W0 re-pinned the descriptors to the regenerated fixture on 2026-12-18; the whole-file digest moved from acaf1c90 to 30039b08 and the delta is metadata only (as_built fixture sha/bytes/digest plus the derived capture index). No spine, port, station or level value moved, so every per-record digest and the R5 staged assertions below are unchanged."
+  },
+  {
+   "role": "surface_contract",
+   "path": "assets/maps/hk_downtown/plan_v0217/surfaces/surfaces.json",
+   "sha256": "c41c934368fbac41a81ea03e73bb83b84fd4254dfeef90d272d055a1a32f18b2"
+  },
+  {
+   "role": "frozen_slice_surfaces",
+   "path": "captures/v027/w1-overlay/inputs/surfaces.json",
+   "sha256": "a7b5e6ecb18946f2190124982a9ab434709dd7ea91937778832189810642c35c"
+  },
+  {
+   "role": "frozen_slice_build",
+   "path": "captures/v027/slice/slice_build.json",
+   "sha256": "5fc615ae34adfa5d0be773ce777a190b64774f7a5bb0f24b210e0a8811d6f565"
+  },
+  {
+   "role": "district_document",
+   "path": "assets/maps/hk_downtown/plan_v0217/districts/wan_chai/district.json",
+   "sha256": "see captures/v027/w2-d4-wan-chai/SHA256SUMS (written after this file)"
+  }
+ ],
+ "rules": {
+  "frontage": "plot edge with the shortest build-to line to a street edge owned by the same contract block; shared edges between two fragments of one parcel are chunk splits, never frontage",
+  "build_to": "perpendicular distance from the frontage midpoint to the street centreline; the audit's 12 m frontage census is the compliance threshold",
+  "frontage_on_owned_surface": "the frontage edge abuts an owned ground-level sidewalk or carriageway (gap <= 0.06 m) for at least 50% of its length",
+  "support": "footpath at the contract datum 0.1 m when the frontage is on an owned surface, otherwise ground with no street relation",
+  "recipe": "district parcel recipe (frontage kit family), unchanged by this wave",
+  "door_socket": "every door resolves threshold -> same-level sidewalk, or a direct sidewalk approach; level and level_y_m must agree",
+  "party_wall": "shared edge with a DIFFERENT parcel, gap <= 0.6 m and overlap >= 0.5 m; intra-parcel chunk splits are excluded",
+  "fallback": "fragment whose frontage serves 0 m of owned frontage, so generation falls back to residual terrain",
+  "blank_run": "contiguous unserved interval of the frontage edge, measured at 0.5 m sampling",
+  "cost": "W3 kit census per recipe, read per chunk",
+  "valley": "the long valley stays open and unbridged at 10,608 m2"
+ },
+ "contract": {
+  "surface_contract_revision": 3,
+  "blocks": 20,
+  "buildable_blocks": 7,
+  "plot_limits": 10,
+  "surfaces": 1084,
+  "doors": 10,
+  "thresholds": 10,
+  "slice_status": "folded_into_chunk_contract"
+ },
+ "frozen_slice": {
+  "id": "hk026:slice:wan_chai:r5_service_east",
+  "block_id": "hk026:block:wan_chai:r5_service_east",
+  "chunks": [
+   "hk026:chunk:4,1",
+   "hk026:chunk:5,1"
+  ],
+  "collector_edge": "hk026:edge:R5",
+  "service_edge": "hk026:edge:wan_chai:service_lane_east",
+  "link_edge": "hk026:edge:wan_chai:valley_link",
+  "fixture_rule": "megablock_east and workshop_east keep the frozen plot, ids and doors; this wave records them and never renames them",
+  "parcels": [
+   {
+    "parcel_id": "hk026:parcel:wan_chai:megablock_east",
+    "owner_id": "hk026:owner:d4:wan_chai_megablock_east",
+    "chunks": [
+     "hk026:chunk:4,1",
+     "hk026:chunk:5,1"
+    ],
+    "plot_limit": [
+     [
+      600.0,
+      128.0
+     ],
+     [
+      664.0,
+      128.0
+     ],
+     [
+      664.0,
+      140.0
+     ],
+     [
+      600.0,
+      140.0
+     ]
+    ],
+    "area_m2": 768.0,
+    "frontage_edge": 2,
+    "street_edge": "hk026:edge:R5",
+    "build_to_m": 7.07,
+    "frontage_surface": "hk026:surface:wan_chai:sidewalk_north",
+    "support": {
+     "kind": "footpath",
+     "y_m": 0.1
+    },
+    "doors": [
+     "hk026:door:wan_chai:megablock_east:north_ground",
+     "hk026:door:wan_chai:megablock_east:south_upper"
+    ]
+   },
+   {
+    "parcel_id": "hk026:parcel:wan_chai:workshop_east",
+    "owner_id": "hk026:owner:d4:wan_chai_workshop_east",
+    "chunks": [
+     "hk026:chunk:4,1"
+    ],
+    "plot_limit": [
+     [
+      600.0,
+      164.0
+     ],
+     [
+      640.0,
+      164.0
+     ],
+     [
+      640.0,
+      196.0
+     ],
+     [
+      600.0,
+      196.0
+     ]
+    ],
+    "area_m2": 1280.0,
+    "frontage_edge": 0,
+    "street_edge": "hk026:edge:wan_chai:service_lane_east",
+    "build_to_m": 3.0,
+    "frontage_surface": "hk026:surface:wan_chai:sidewalk_workshop_front",
+    "support": {
+     "kind": "footpath",
+     "y_m": 0.1
+    },
+    "doors": [
+     "hk026:door:wan_chai:workshop_east:ground",
+     "hk026:door:wan_chai:workshop_east:upper"
+    ]
+   }
+  ],
+  "doors": [
+   {
+    "id": "hk026:door:wan_chai:megablock_east:north_ground",
+    "pos": [
+     630.0,
+     0.1,
+     140.0
+    ],
+    "level": "ground",
+    "chunk": "hk026:chunk:4,1"
+   },
+   {
+    "id": "hk026:door:wan_chai:megablock_east:south_upper",
+    "pos": [
+     648.0,
+     7.0,
+     160.0
+    ],
+    "level": "terrace",
+    "chunk": "hk026:chunk:5,1",
+    "cross_chunk": true
+   },
+   {
+    "id": "hk026:door:wan_chai:workshop_east:ground",
+    "pos": [
+     620.0,
+     0.1,
+     166.0
+    ],
+    "level": "ground",
+    "chunk": "hk026:chunk:4,1"
+   },
+   {
+    "id": "hk026:door:wan_chai:workshop_east:upper",
+    "pos": [
+     620.0,
+     7.0,
+     164.0
+    ],
+    "level": "terrace",
+    "chunk": "hk026:chunk:4,1"
+   }
+  ],
+  "caveats": [
+   "south_upper sits 20.0 m outside the frozen plot limit; it is the landing of the +7 m link and is kept as a fixture, not moved",
+   "the workshop_east plot limit includes the 2 m front sidewalk (80 m2 explicit overlay) in the frozen contract; kept as a fixture",
+   "the slice's R5 runs east-west at z 145-152, while the folded spine R5 curves through (639,141); the two R5 geometries are not the same corridor"
+  ]
+ },
+ "r5_corridor": {
+  "edge": "hk026:edge:R5",
+  "mode": "road",
+  "width_m": 9.0,
+  "level_declared": "terrace",
+  "datum_y_m": 0.1,
+  "status": "staged",
+  "bound": false,
+  "ports_activated": 0,
+  "minimap_changed": false,
+  "slice_chunks": [
+   "hk026:chunk:4,1",
+   "hk026:chunk:5,1"
+  ],
+  "slice_surfaces": [
+   "hk026:surface:wan_chai:sidewalk_north",
+   "hk026:surface:wan_chai:sidewalk_south",
+   "hk026:surface:wan_chai:carriageway_r5_west",
+   "hk026:surface:wan_chai:carriageway_r5_east",
+   "hk026:surface:wan_chai:sidewalk_workshop_front"
+  ],
+  "contract_plot_over_slice_corridor": [
+   {
+    "chunk": "hk026:chunk:4,1",
+    "contract_plot_limit": [
+     [
+      600,
+      128
+     ],
+     [
+      640,
+      128
+     ],
+     [
+      640,
+      160
+     ],
+     [
+      600,
+      160
+     ]
+    ],
+    "slice_surface_overlap_m2": 720,
+    "kinds": {
+     "sidewalk": 360,
+     "carriageway": 360
+    },
+    "surfaces": [
+     "hk026:surface:wan_chai:sidewalk_north",
+     "hk026:surface:wan_chai:carriageway_r5_west",
+     "hk026:surface:wan_chai:sidewalk_south",
+     "hk026:surface:wan_chai:service_lane_east"
+    ]
+   },
+   {
+    "chunk": "hk026:chunk:5,1",
+    "contract_plot_limit": [
+     [
+      640,
+      128
+     ],
+     [
+      676,
+      128
+     ],
+     [
+      676,
+      160
+     ],
+     [
+      640,
+      160
+     ]
+    ],
+    "slice_surface_overlap_m2": 382,
+    "kinds": {
+     "sidewalk": 144,
+     "carriageway": 238
+    },
+    "surfaces": [
+     "hk026:surface:wan_chai:sidewalk_north",
+     "hk026:surface:wan_chai:carriageway_r5_west",
+     "hk026:surface:wan_chai:junction_apron_r5_service",
+     "hk026:surface:wan_chai:carriageway_r5_east",
+     "hk026:surface:wan_chai:sidewalk_east_vertical"
+    ]
+   }
+  ],
+  "fixture_plot_over_folded_contract": [
+   {
+    "parcel": "hk026:parcel:wan_chai:megablock_east",
+    "chunk": "hk026:chunk:4,1",
+    "folded_contract_overlap_m2": 23,
+    "kinds": {
+     "sidewalk": 12,
+     "carriageway": 11
+    },
+    "surfaces": [
+     "hk026:surface:wan_chai:4_1:sidewalk:6",
+     "hk026:surface:wan_chai:4_1:carriageway:2"
+    ]
+   },
+   {
+    "parcel": "hk026:parcel:wan_chai:megablock_east",
+    "chunk": "hk026:chunk:5,1",
+    "folded_contract_overlap_m2": 229,
+    "kinds": {
+     "sidewalk": 58,
+     "carriageway": 171
+    },
+    "surfaces": [
+     "hk026:surface:wan_chai:5_1:sidewalk:3",
+     "hk026:surface:wan_chai:5_1:carriageway:3",
+     "hk026:surface:wan_chai:5_1:sidewalk:2"
+    ]
+   }
+  ],
+  "note": "The slice demonstrates the R5 corridor with two sidewalks and a 9 m carriageway in chunks 4,1/5,1; the all-chunk contract folds the slice but re-clips the megablock across that corridor. This wave records the delta and keeps R5 staged."
+ },
+ "chunks": [
+  {
+   "chunk": "hk026:chunk:3,-2",
+   "coord": [
+    3,
+    -2
+   ],
+   "rect_xz": [
+    384,
+    -256,
+    512,
+    -128
+   ],
+   "disposition": "excluded",
+   "block_id": "hk026:block:wan_chai:3_-2",
+   "contract_fragments": [],
+   "frontage_m": 0,
+   "served_m": 0,
+   "blank_m": 0,
+   "doors_contract": 0,
+   "doors_fixture": 0,
+   "masses": 0,
+   "recipe_counts": {},
+   "silhouettes": [],
+   "level_changes": 0,
+   "cost": {
+    "high_tris": 0,
+    "hlod_tris": 0,
+    "high_batches": 0,
+    "signs": 0
+   },
+   "status": "excluded",
+   "issues": [],
+   "fragment_statuses": {}
+  },
+  {
+   "chunk": "hk026:chunk:4,-2",
+   "coord": [
+    4,
+    -2
+   ],
+   "rect_xz": [
+    512,
+    -256,
+    640,
+    -128
+   ],
+   "disposition": "excluded",
+   "block_id": "hk026:block:wan_chai:4_-2",
+   "contract_fragments": [],
+   "frontage_m": 0,
+   "served_m": 0,
+   "blank_m": 0,
+   "doors_contract": 0,
+   "doors_fixture": 0,
+   "masses": 0,
+   "recipe_counts": {},
+   "silhouettes": [],
+   "level_changes": 0,
+   "cost": {
+    "high_tris": 0,
+    "hlod_tris": 0,
+    "high_batches": 0,
+    "signs": 0
+   },
+   "status": "excluded",
+   "issues": [],
+   "fragment_statuses": {}
+  },
+  {
+   "chunk": "hk026:chunk:5,-2",
+   "coord": [
+    5,
+    -2
+   ],
+   "rect_xz": [
+    640,
+    -256,
+    768,
+    -128
+   ],
+   "disposition": "excluded",
+   "block_id": "hk026:block:wan_chai:5_-2",
+   "contract_fragments": [],
+   "frontage_m": 0,
+   "served_m": 0,
+   "blank_m": 0,
+   "doors_contract": 0,
+   "doors_fixture": 0,
+   "masses": 0,
+   "recipe_counts": {},
+   "silhouettes": [],
+   "level_changes": 0,
+   "cost": {
+    "high_tris": 0,
+    "hlod_tris": 0,
+    "high_batches": 0,
+    "signs": 0
+   },
+   "status": "excluded",
+   "issues": [],
+   "fragment_statuses": {}
+  },
+  {
+   "chunk": "hk026:chunk:6,-2",
+   "coord": [
+    6,
+    -2
+   ],
+   "rect_xz": [
+    768,
+    -256,
+    896,
+    -128
+   ],
+   "disposition": "excluded",
+   "block_id": "hk026:block:wan_chai:6_-2",
+   "contract_fragments": [],
+   "frontage_m": 0,
+   "served_m": 0,
+   "blank_m": 0,
+   "doors_contract": 0,
+   "doors_fixture": 0,
+   "masses": 0,
+   "recipe_counts": {},
+   "silhouettes": [],
+   "level_changes": 0,
+   "cost": {
+    "high_tris": 0,
+    "hlod_tris": 0,
+    "high_batches": 0,
+    "signs": 0
+   },
+   "status": "excluded",
+   "issues": [],
+   "fragment_statuses": {}
+  },
+  {
+   "chunk": "hk026:chunk:3,-1",
+   "coord": [
+    3,
+    -1
+   ],
+   "rect_xz": [
+    384,
+    -128,
+    512,
+    0
+   ],
+   "disposition": "excluded",
+   "block_id": "hk026:block:wan_chai:3_-1",
+   "contract_fragments": [],
+   "frontage_m": 0,
+   "served_m": 0,
+   "blank_m": 0,
+   "doors_contract": 0,
+   "doors_fixture": 0,
+   "masses": 0,
+   "recipe_counts": {},
+   "silhouettes": [],
+   "level_changes": 0,
+   "cost": {
+    "high_tris": 0,
+    "hlod_tris": 0,
+    "high_batches": 0,
+    "signs": 0
+   },
+   "status": "excluded",
+   "issues": [],
+   "fragment_statuses": {}
+  },
+  {
+   "chunk": "hk026:chunk:4,-1",
+   "coord": [
+    4,
+    -1
+   ],
+   "rect_xz": [
+    512,
+    -128,
+    640,
+    0
+   ],
+   "disposition": "excluded",
+   "block_id": "hk026:block:wan_chai:4_-1",
+   "contract_fragments": [],
+   "frontage_m": 0,
+   "served_m": 0,
+   "blank_m": 0,
+   "doors_contract": 0,
+   "doors_fixture": 0,
+   "masses": 0,
+   "recipe_counts": {},
+   "silhouettes": [],
+   "level_changes": 0,
+   "cost": {
+    "high_tris": 0,
+    "hlod_tris": 0,
+    "high_batches": 0,
+    "signs": 0
+   },
+   "status": "excluded",
+   "issues": [],
+   "fragment_statuses": {}
+  },
+  {
+   "chunk": "hk026:chunk:5,-1",
+   "coord": [
+    5,
+    -1
+   ],
+   "rect_xz": [
+    640,
+    -128,
+    768,
+    0
+   ],
+   "disposition": "reworked",
+   "block_id": "hk026:block:wan_chai:5_-1",
+   "contract_fragments": [],
+   "frontage_m": 0,
+   "served_m": 0,
+   "blank_m": 0,
+   "doors_contract": 0,
+   "doors_fixture": 0,
+   "masses": 3,
+   "recipe_counts": {
+    "perforated_megablock": 1,
+    "stepped_terrace": 1,
+    "recessed_service_base": 1
+   },
+   "silhouettes": [
+    "perforated_megablock",
+    "recessed_service_base",
+    "stepped_terrace"
+   ],
+   "level_changes": 0,
+   "cost": {
+    "high_tris": 2484,
+    "hlod_tris": 108,
+    "high_batches": 9,
+    "signs": 9
+   },
+   "status": "no_contract_plot",
+   "issues": [],
+   "fragment_statuses": {}
+  },
+  {
+   "chunk": "hk026:chunk:6,-1",
+   "coord": [
+    6,
+    -1
+   ],
+   "rect_xz": [
+    768,
+    -128,
+    896,
+    0
+   ],
+   "disposition": "reworked",
+   "block_id": "hk026:block:wan_chai:6_-1",
+   "contract_fragments": [],
+   "frontage_m": 0,
+   "served_m": 0,
+   "blank_m": 0,
+   "doors_contract": 0,
+   "doors_fixture": 0,
+   "masses": 3,
+   "recipe_counts": {
+    "stepped_terrace": 2,
+    "recessed_service_base": 1
+   },
+   "silhouettes": [
+    "recessed_service_base",
+    "stepped_terrace"
+   ],
+   "level_changes": 0,
+   "cost": {
+    "high_tris": 2424,
+    "hlod_tris": 120,
+    "high_batches": 9,
+    "signs": 12
+   },
+   "status": "no_contract_plot",
+   "issues": [],
+   "fragment_statuses": {}
+  },
+  {
+   "chunk": "hk026:chunk:3,0",
+   "coord": [
+    3,
+    0
+   ],
+   "rect_xz": [
+    384,
+    0,
+    512,
+    128
+   ],
+   "disposition": "reworked",
+   "block_id": "hk026:block:wan_chai:3_0",
+   "contract_fragments": [
+    "3,0/megablock_west"
+   ],
+   "frontage_m": 70.0,
+   "served_m": 0,
+   "blank_m": 70.0,
+   "doors_contract": 1,
+   "doors_fixture": 0,
+   "masses": 3,
+   "recipe_counts": {
+    "perforated_megablock": 1,
+    "stepped_terrace": 1,
+    "recessed_service_base": 1
+   },
+   "silhouettes": [
+    "perforated_megablock",
+    "recessed_service_base",
+    "stepped_terrace"
+   ],
+   "level_changes": 0,
+   "cost": {
+    "high_tris": 2484,
+    "hlod_tris": 108,
+    "high_batches": 9,
+    "signs": 9
+   },
+   "status": "blocked_frontage",
+   "issues": [
+    "build-to 49.65 m exceeds the 12 m frontage census",
+    "frontage edge does not abut an owned sidewalk/carriageway (served 0.0 of 70.0 m)"
+   ],
+   "fragment_statuses": {
+    "3,0/megablock_west": "blocked_frontage"
+   }
+  },
+  {
+   "chunk": "hk026:chunk:4,0",
+   "coord": [
+    4,
+    0
+   ],
+   "rect_xz": [
+    512,
+    0,
+    640,
+    128
+   ],
+   "disposition": "reworked",
+   "block_id": "hk026:block:wan_chai:4_0",
+   "contract_fragments": [
+    "4,0/megablock_east"
+   ],
+   "frontage_m": 40.0,
+   "served_m": 0,
+   "blank_m": 40.0,
+   "doors_contract": 1,
+   "doors_fixture": 0,
+   "masses": 3,
+   "recipe_counts": {
+    "perforated_megablock": 1,
+    "stepped_terrace": 1,
+    "recessed_service_base": 1
+   },
+   "silhouettes": [
+    "perforated_megablock",
+    "recessed_service_base",
+    "stepped_terrace"
+   ],
+   "level_changes": 1,
+   "cost": {
+    "high_tris": 2484,
+    "hlod_tris": 108,
+    "high_batches": 9,
+    "signs": 9
+   },
+   "status": "blocked_frontage",
+   "issues": [
+    "build-to 97.45 m exceeds the 12 m frontage census",
+    "frontage edge does not abut an owned sidewalk/carriageway (served 0.0 of 40.0 m)"
+   ],
+   "fragment_statuses": {
+    "4,0/megablock_east": "blocked_frontage"
+   }
+  },
+  {
+   "chunk": "hk026:chunk:5,0",
+   "coord": [
+    5,
+    0
+   ],
+   "rect_xz": [
+    640,
+    0,
+    768,
+    128
+   ],
+   "disposition": "reworked",
+   "block_id": "hk026:block:wan_chai:5_0",
+   "contract_fragments": [
+    "5,0/megablock_east"
+   ],
+   "frontage_m": 48.0,
+   "served_m": 17.5,
+   "blank_m": 30.5,
+   "doors_contract": 1,
+   "doors_fixture": 0,
+   "masses": 2,
+   "recipe_counts": {
+    "perforated_megablock": 1,
+    "crescent_podium": 1
+   },
+   "silhouettes": [
+    "crescent_podium",
+    "perforated_megablock"
+   ],
+   "level_changes": 0,
+   "cost": {
+    "high_tris": 1848,
+    "hlod_tris": 60,
+    "high_batches": 9,
+    "signs": 7
+   },
+   "status": "conflict_plot_over_street",
+   "issues": [
+    "frontage edge does not abut an owned sidewalk/carriageway (served 17.5 of 48.0 m)",
+    "plot overlaps 299 m2 of owned street surface (carriageway,sidewalk)"
+   ],
+   "fragment_statuses": {
+    "5,0/megablock_east": "conflict_plot_over_street"
+   }
+  },
+  {
+   "chunk": "hk026:chunk:6,0",
+   "coord": [
+    6,
+    0
+   ],
+   "rect_xz": [
+    768,
+    0,
+    896,
+    128
+   ],
+   "disposition": "reworked",
+   "block_id": "hk026:block:wan_chai:6_0",
+   "contract_fragments": [],
+   "frontage_m": 0,
+   "served_m": 0,
+   "blank_m": 0,
+   "doors_contract": 0,
+   "doors_fixture": 0,
+   "masses": 2,
+   "recipe_counts": {
+    "crescent_podium": 1,
+    "recessed_service_base": 1
+   },
+   "silhouettes": [
+    "crescent_podium",
+    "recessed_service_base"
+   ],
+   "level_changes": 0,
+   "cost": {
+    "high_tris": 1404,
+    "hlod_tris": 48,
+    "high_batches": 8,
+    "signs": 7
+   },
+   "status": "no_contract_plot",
+   "issues": [],
+   "fragment_statuses": {}
+  },
+  {
+   "chunk": "hk026:chunk:3,1",
+   "coord": [
+    3,
+    1
+   ],
+   "rect_xz": [
+    384,
+    128,
+    512,
+    256
+   ],
+   "disposition": "reworked",
+   "block_id": "hk026:block:wan_chai:3_1",
+   "contract_fragments": [
+    "3,1/workshop_west"
+   ],
+   "frontage_m": 12.0,
+   "served_m": 0,
+   "blank_m": 12.0,
+   "doors_contract": 1,
+   "doors_fixture": 0,
+   "masses": 2,
+   "recipe_counts": {
+    "stepped_terrace": 1,
+    "recessed_service_base": 1
+   },
+   "silhouettes": [
+    "recessed_service_base",
+    "stepped_terrace"
+   ],
+   "level_changes": 0,
+   "cost": {
+    "high_tris": 1488,
+    "hlod_tris": 72,
+    "high_batches": 9,
+    "signs": 7
+   },
+   "status": "blocked_frontage",
+   "issues": [
+    "build-to 16.88 m exceeds the 12 m frontage census",
+    "frontage edge does not abut an owned sidewalk/carriageway (served 0.0 of 12.0 m)"
+   ],
+   "fragment_statuses": {
+    "3,1/workshop_west": "blocked_frontage"
+   }
+  },
+  {
+   "chunk": "hk026:chunk:4,1",
+   "coord": [
+    4,
+    1
+   ],
+   "rect_xz": [
+    512,
+    128,
+    640,
+    256
+   ],
+   "disposition": "reworked",
+   "block_id": "hk026:block:wan_chai:4_1",
+   "contract_fragments": [
+    "4,1/workshop_west",
+    "4,1/megablock_east",
+    "4,1/workshop_east"
+   ],
+   "frontage_m": 128.0,
+   "served_m": 80.0,
+   "blank_m": 48.0,
+   "doors_contract": 3,
+   "doors_fixture": 3,
+   "masses": 3,
+   "recipe_counts": {
+    "recessed_service_base": 2,
+    "stepped_terrace": 1
+   },
+   "silhouettes": [
+    "recessed_service_base",
+    "stepped_terrace"
+   ],
+   "level_changes": 1,
+   "cost": {
+    "high_tris": 2040,
+    "hlod_tris": 96,
+    "high_batches": 9,
+    "signs": 9
+   },
+   "status": "partial",
+   "issues": [
+    "build-to 36.71 m exceeds the 12 m frontage census",
+    "frontage edge does not abut an owned sidewalk/carriageway (served 0.0 of 48.0 m)",
+    "plot overlaps 80 m2 of owned street surface (sidewalk)"
+   ],
+   "fragment_statuses": {
+    "4,1/workshop_west": "blocked_frontage",
+    "4,1/megablock_east": "compliant",
+    "4,1/workshop_east": "compliant_fixture_overlay"
+   }
+  },
+  {
+   "chunk": "hk026:chunk:5,1",
+   "coord": [
+    5,
+    1
+   ],
+   "rect_xz": [
+    640,
+    128,
+    768,
+    256
+   ],
+   "disposition": "reworked",
+   "block_id": "hk026:block:wan_chai:5_1",
+   "contract_fragments": [
+    "5,1/megablock_r3r5",
+    "5,1/megablock_east"
+   ],
+   "frontage_m": 48.0,
+   "served_m": 24.0,
+   "blank_m": 24.0,
+   "doors_contract": 2,
+   "doors_fixture": 1,
+   "masses": 2,
+   "recipe_counts": {
+    "stepped_terrace": 1,
+    "crescent_podium": 1
+   },
+   "silhouettes": [
+    "crescent_podium",
+    "stepped_terrace"
+   ],
+   "level_changes": 0,
+   "cost": {
+    "high_tris": 1788,
+    "hlod_tris": 72,
+    "high_batches": 8,
+    "signs": 10
+   },
+   "status": "partial",
+   "issues": [
+    "build-to 33.35 m exceeds the 12 m frontage census",
+    "frontage edge does not abut an owned sidewalk/carriageway (served 0.0 of 24.0 m)"
+   ],
+   "fragment_statuses": {
+    "5,1/megablock_r3r5": "blocked_frontage",
+    "5,1/megablock_east": "compliant"
+   }
+  },
+  {
+   "chunk": "hk026:chunk:6,1",
+   "coord": [
+    6,
+    1
+   ],
+   "rect_xz": [
+    768,
+    128,
+    896,
+    256
+   ],
+   "disposition": "reworked",
+   "block_id": "hk026:block:wan_chai:6_1",
+   "contract_fragments": [
+    "6,1/megablock_r3r5"
+   ],
+   "frontage_m": 52.0,
+   "served_m": 0,
+   "blank_m": 52.0,
+   "doors_contract": 1,
+   "doors_fixture": 0,
+   "masses": 2,
+   "recipe_counts": {
+    "perforated_megablock": 1,
+    "crescent_podium": 1
+   },
+   "silhouettes": [
+    "crescent_podium",
+    "perforated_megablock"
+   ],
+   "level_changes": 0,
+   "cost": {
+    "high_tris": 1848,
+    "hlod_tris": 60,
+    "high_batches": 9,
+    "signs": 7
+   },
+   "status": "blocked_frontage",
+   "issues": [
+    "build-to 21.86 m exceeds the 12 m frontage census",
+    "frontage edge does not abut an owned sidewalk/carriageway (served 0.0 of 52.0 m)"
+   ],
+   "fragment_statuses": {
+    "6,1/megablock_r3r5": "blocked_frontage"
+   }
+  },
+  {
+   "chunk": "hk026:chunk:3,2",
+   "coord": [
+    3,
+    2
+   ],
+   "rect_xz": [
+    384,
+    256,
+    512,
+    384
+   ],
+   "disposition": "reworked",
+   "block_id": "hk026:block:wan_chai:3_2",
+   "contract_fragments": [],
+   "frontage_m": 0,
+   "served_m": 0,
+   "blank_m": 0,
+   "doors_contract": 0,
+   "doors_fixture": 0,
+   "masses": 2,
+   "recipe_counts": {
+    "stepped_terrace": 1,
+    "recessed_service_base": 1
+   },
+   "silhouettes": [
+    "recessed_service_base",
+    "stepped_terrace"
+   ],
+   "level_changes": 0,
+   "cost": {
+    "high_tris": 1488,
+    "hlod_tris": 72,
+    "high_batches": 9,
+    "signs": 7
+   },
+   "status": "no_contract_plot",
+   "issues": [],
+   "fragment_statuses": {}
+  },
+  {
+   "chunk": "hk026:chunk:4,2",
+   "coord": [
+    4,
+    2
+   ],
+   "rect_xz": [
+    512,
+    256,
+    640,
+    384
+   ],
+   "disposition": "reworked",
+   "block_id": "hk026:block:wan_chai:4_2",
+   "contract_fragments": [],
+   "frontage_m": 0,
+   "served_m": 0,
+   "blank_m": 0,
+   "doors_contract": 0,
+   "doors_fixture": 0,
+   "masses": 2,
+   "recipe_counts": {
+    "crescent_podium": 1,
+    "stepped_terrace": 1
+   },
+   "silhouettes": [
+    "crescent_podium",
+    "stepped_terrace"
+   ],
+   "level_changes": 0,
+   "cost": {
+    "high_tris": 1788,
+    "hlod_tris": 72,
+    "high_batches": 8,
+    "signs": 10
+   },
+   "status": "no_contract_plot",
+   "issues": [],
+   "fragment_statuses": {}
+  },
+  {
+   "chunk": "hk026:chunk:5,2",
+   "coord": [
+    5,
+    2
+   ],
+   "rect_xz": [
+    640,
+    256,
+    768,
+    384
+   ],
+   "disposition": "reworked",
+   "block_id": "hk026:block:wan_chai:5_2",
+   "contract_fragments": [],
+   "frontage_m": 0,
+   "served_m": 0,
+   "blank_m": 0,
+   "doors_contract": 0,
+   "doors_fixture": 0,
+   "masses": 2,
+   "recipe_counts": {
+    "perforated_megablock": 1,
+    "recessed_service_base": 1
+   },
+   "silhouettes": [
+    "perforated_megablock",
+    "recessed_service_base"
+   ],
+   "level_changes": 0,
+   "cost": {
+    "high_tris": 1548,
+    "hlod_tris": 60,
+    "high_batches": 6,
+    "signs": 4
+   },
+   "status": "no_contract_plot",
+   "issues": [],
+   "fragment_statuses": {}
+  },
+  {
+   "chunk": "hk026:chunk:6,2",
+   "coord": [
+    6,
+    2
+   ],
+   "rect_xz": [
+    768,
+    256,
+    896,
+    384
+   ],
+   "disposition": "reworked",
+   "block_id": "hk026:block:wan_chai:6_2",
+   "contract_fragments": [],
+   "frontage_m": 0,
+   "served_m": 0,
+   "blank_m": 0,
+   "doors_contract": 0,
+   "doors_fixture": 0,
+   "masses": 2,
+   "recipe_counts": {
+    "crescent_podium": 1,
+    "recessed_service_base": 1
+   },
+   "silhouettes": [
+    "crescent_podium",
+    "recessed_service_base"
+   ],
+   "level_changes": 0,
+   "cost": {
+    "high_tris": 1404,
+    "hlod_tris": 48,
+    "high_batches": 8,
+    "signs": 7
+   },
+   "status": "no_contract_plot",
+   "issues": [],
+   "fragment_statuses": {}
+  }
+ ],
+ "parcel_fragments": [
+  {
+   "id": "3,0/megablock_west",
+   "chunk": "hk026:chunk:3,0",
+   "block": "hk026:block:wan_chai:3_0",
+   "parcel": "hk026:parcel:wan_chai:megablock_west",
+   "source": "contract",
+   "fixture": false,
+   "owner_id": "",
+   "plot_limit": [
+    [
+     416.0,
+     100.0
+    ],
+    [
+     486.0,
+     100.0
+    ],
+    [
+     486.0,
+     36.0
+    ],
+    [
+     416.0,
+     36.0
+    ]
+   ],
+   "area_m2": 4480.0,
+   "frontage": {
+    "edge": 2,
+    "a": [
+     486.0,
+     36.0
+    ],
+    "b": [
+     416.0,
+     36.0
+    ],
+    "length_m": 70.0,
+    "street_edge": "hk026:edge:R2",
+    "build_to_m": 49.65,
+    "outward": [
+     0.0,
+     -1.0
+    ],
+    "surface": null,
+    "surface_kind": null,
+    "level": null,
+    "level_y_m": null,
+    "served_m": 0,
+    "blank_runs_m": [
+     70.0
+    ]
+   },
+   "support": {
+    "kind": "ground",
+    "y_m": 0.0
+   },
+   "recipe": "perforated_megablock",
+   "nearest_owned_surface": {
+    "distance_m": 19.94,
+    "surface": "hk026:surface:wan_chai:3_0:sidewalk:1",
+    "kind": "sidewalk"
+   },
+   "doors": [
+    {
+     "id": "hk026:door:wan_chai:3_0:megablock_west",
+     "source": "contract",
+     "pos": [
+      481.39,
+      0.1,
+      12.96
+     ],
+     "level": "ground",
+     "chunk": "hk026:chunk:3,0",
+     "in_plot": false,
+     "nearest_plot_edge_m": 23.04,
+     "threshold": "hk026:surface:wan_chai:3_0:threshold:1",
+     "joins_sidewalk": "hk026:surface:wan_chai:3_0:sidewalk:1",
+     "chain": [
+      "hk026:surface:wan_chai:3_0:threshold:1",
+      "hk026:surface:wan_chai:3_0:sidewalk:1"
+     ],
+     "same_level": true,
+     "cross_chunk": false,
+     "approach": "hk026:surface:wan_chai:3_0:threshold:1"
+    }
+   ],
+   "contract_doors": [],
+   "party_walls": [],
+   "plot_street_overlap": {
+    "area_m2": 0.0,
+    "kinds": {}
+   },
+   "edges": [
+    {
+     "edge": 0,
+     "a": [
+      416.0,
+      100.0
+     ],
+     "b": [
+      486.0,
+      100.0
+     ],
+     "length_m": 70.0,
+     "role": "candidate",
+     "street_edge": "hk026:edge:walk_admiralty_wc_queensway",
+     "build_to_m": 58.18,
+     "street_y_m": 0.1,
+     "abuts": [],
+     "outward": [
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "edge": 1,
+     "a": [
+      486.0,
+      100.0
+     ],
+     "b": [
+      486.0,
+      36.0
+     ],
+     "length_m": 64.0,
+     "role": "candidate",
+     "street_edge": "hk026:edge:R2",
+     "build_to_m": 60.75,
+     "street_y_m": 0.1,
+     "abuts": [],
+     "outward": [
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "edge": 2,
+     "a": [
+      486.0,
+      36.0
+     ],
+     "b": [
+      416.0,
+      36.0
+     ],
+     "length_m": 70.0,
+     "role": "frontage",
+     "street_edge": "hk026:edge:R2",
+     "build_to_m": 49.65,
+     "street_y_m": 0.1,
+     "abuts": [],
+     "outward": [
+      0.0,
+      -1.0
+     ]
+    },
+    {
+     "edge": 3,
+     "a": [
+      416.0,
+      36.0
+     ],
+     "b": [
+      416.0,
+      100.0
+     ],
+     "length_m": 64.0,
+     "role": "candidate",
+     "street_edge": "hk026:edge:walk_admiralty_wc_queensway",
+     "build_to_m": 62.1,
+     "street_y_m": 0.1,
+     "abuts": [],
+     "outward": [
+      -1.0,
+      0.0
+     ]
+    }
+   ],
+   "status": "blocked_frontage",
+   "issues": [
+    "frontage edge does not abut an owned sidewalk/carriageway (served 0.0 of 70.0 m)",
+    "build-to 49.65 m exceeds the 12 m frontage census"
+   ],
+   "checks": {
+    "frontage_on_owned_surface": false,
+    "build_to_within_12m": false,
+    "support_same_level": false,
+    "doors_same_level_sidewalk": true,
+    "plot_clear_of_owned_street": true
+   }
+  },
+  {
+   "id": "4,0/megablock_east",
+   "chunk": "hk026:chunk:4,0",
+   "block": "hk026:block:wan_chai:4_0",
+   "parcel": "hk026:parcel:wan_chai:megablock_east",
+   "source": "contract",
+   "fixture": false,
+   "owner_id": "",
+   "plot_limit": [
+    [
+     600.0,
+     80.0
+    ],
+    [
+     600.0,
+     128.0
+    ],
+    [
+     640.0,
+     128.0
+    ],
+    [
+     640.0,
+     80.0
+    ]
+   ],
+   "area_m2": 1920.0,
+   "frontage": {
+    "edge": 3,
+    "a": [
+     640.0,
+     80.0
+    ],
+    "b": [
+     600.0,
+     80.0
+    ],
+    "length_m": 40.0,
+    "street_edge": "hk026:edge:R2",
+    "build_to_m": 97.45,
+    "outward": [
+     0.0,
+     -1.0
+    ],
+    "surface": null,
+    "surface_kind": null,
+    "level": null,
+    "level_y_m": null,
+    "served_m": 0,
+    "blank_runs_m": [
+     40.0
+    ]
+   },
+   "support": {
+    "kind": "ground",
+    "y_m": 0.0
+   },
+   "recipe": "perforated_megablock",
+   "nearest_owned_surface": {
+    "distance_m": 72.72,
+    "surface": "hk026:surface:wan_chai:4_0:sidewalk:1",
+    "kind": "sidewalk"
+   },
+   "doors": [
+    {
+     "id": "hk026:door:wan_chai:4_0:megablock_east",
+     "source": "contract",
+     "pos": [
+      559.19,
+      0.1,
+      22.22
+     ],
+     "level": "ground",
+     "chunk": "hk026:chunk:4,0",
+     "in_plot": false,
+     "nearest_plot_edge_m": 70.74,
+     "threshold": "hk026:surface:wan_chai:4_0:threshold:1",
+     "joins_sidewalk": "hk026:surface:wan_chai:4_0:sidewalk:1",
+     "chain": [
+      "hk026:surface:wan_chai:4_0:threshold:1",
+      "hk026:surface:wan_chai:4_0:sidewalk:1"
+     ],
+     "same_level": true,
+     "cross_chunk": false,
+     "approach": "hk026:surface:wan_chai:4_0:threshold:1"
+    }
+   ],
+   "contract_doors": [],
+   "party_walls": [],
+   "plot_street_overlap": {
+    "area_m2": 0.0,
+    "kinds": {}
+   },
+   "edges": [
+    {
+     "edge": 0,
+     "a": [
+      600.0,
+      80.0
+     ],
+     "b": [
+      600.0,
+      128.0
+     ],
+     "length_m": 48.0,
+     "role": "candidate",
+     "street_edge": "hk026:edge:R2",
+     "build_to_m": 104.77,
+     "street_y_m": 0.1,
+     "abuts": [],
+     "outward": [
+      -1.0,
+      0.0
+     ]
+    },
+    {
+     "edge": 1,
+     "a": [
+      600.0,
+      128.0
+     ],
+     "b": [
+      640.0,
+      128.0
+     ],
+     "length_m": 40.0,
+     "role": "internal_chunk_boundary",
+     "street_edge": null,
+     "build_to_m": null,
+     "street_y_m": null,
+     "abuts": [],
+     "outward": [
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "edge": 2,
+     "a": [
+      640.0,
+      128.0
+     ],
+     "b": [
+      640.0,
+      80.0
+     ],
+     "length_m": 48.0,
+     "role": "internal_chunk_boundary",
+     "street_edge": null,
+     "build_to_m": null,
+     "street_y_m": null,
+     "abuts": [],
+     "outward": [
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "edge": 3,
+     "a": [
+      640.0,
+      80.0
+     ],
+     "b": [
+      600.0,
+      80.0
+     ],
+     "length_m": 40.0,
+     "role": "frontage",
+     "street_edge": "hk026:edge:R2",
+     "build_to_m": 97.45,
+     "street_y_m": 0.1,
+     "abuts": [],
+     "outward": [
+      0.0,
+      -1.0
+     ]
+    }
+   ],
+   "status": "blocked_frontage",
+   "issues": [
+    "frontage edge does not abut an owned sidewalk/carriageway (served 0.0 of 40.0 m)",
+    "build-to 97.45 m exceeds the 12 m frontage census"
+   ],
+   "checks": {
+    "frontage_on_owned_surface": false,
+    "build_to_within_12m": false,
+    "support_same_level": false,
+    "doors_same_level_sidewalk": true,
+    "plot_clear_of_owned_street": true
+   }
+  },
+  {
+   "id": "5,0/megablock_east",
+   "chunk": "hk026:chunk:5,0",
+   "block": "hk026:block:wan_chai:5_0",
+   "parcel": "hk026:parcel:wan_chai:megablock_east",
+   "source": "contract",
+   "fixture": false,
+   "owner_id": "",
+   "plot_limit": [
+    [
+     676.0,
+     80.0
+    ],
+    [
+     640.0,
+     80.0
+    ],
+    [
+     640.0,
+     128.0
+    ],
+    [
+     676.0,
+     128.0
+    ]
+   ],
+   "area_m2": 1728.0,
+   "frontage": {
+    "edge": 3,
+    "a": [
+     676.0,
+     128.0
+    ],
+    "b": [
+     676.0,
+     80.0
+    ],
+    "length_m": 48.0,
+    "street_edge": "hk026:edge:R5",
+    "build_to_m": 10.02,
+    "outward": [
+     1.0,
+     0.0
+    ],
+    "surface": "hk026:surface:wan_chai:5_0:carriageway:1",
+    "surface_kind": "carriageway",
+    "level": "ground",
+    "level_y_m": 0.1,
+    "served_m": 17.5,
+    "blank_runs_m": [
+     3.0,
+     0.5,
+     27.0
+    ]
+   },
+   "support": {
+    "kind": "footpath",
+    "y_m": 0.1
+   },
+   "recipe": "perforated_megablock",
+   "nearest_owned_surface": {
+    "distance_m": 0.0,
+    "surface": "hk026:surface:wan_chai:5_0:carriageway:1",
+    "kind": "carriageway"
+   },
+   "doors": [
+    {
+     "id": "hk026:door:wan_chai:5_0:megablock_east",
+     "source": "contract",
+     "pos": [
+      664.02,
+      0.1,
+      112.94
+     ],
+     "level": "ground",
+     "chunk": "hk026:chunk:5,0",
+     "in_plot": true,
+     "nearest_plot_edge_m": 11.98,
+     "threshold": "hk026:surface:wan_chai:5_0:threshold:1",
+     "joins_sidewalk": "hk026:surface:wan_chai:5_0:sidewalk:1",
+     "chain": [
+      "hk026:surface:wan_chai:5_0:threshold:1",
+      "hk026:surface:wan_chai:5_0:sidewalk:1"
+     ],
+     "same_level": true,
+     "cross_chunk": false,
+     "approach": "hk026:surface:wan_chai:5_0:threshold:1"
+    }
+   ],
+   "contract_doors": [],
+   "party_walls": [],
+   "plot_street_overlap": {
+    "area_m2": 299.0,
+    "kinds": {
+     "sidewalk": 104,
+     "carriageway": 195
+    }
+   },
+   "edges": [
+    {
+     "edge": 0,
+     "a": [
+      676.0,
+      80.0
+     ],
+     "b": [
+      640.0,
+      80.0
+     ],
+     "length_m": 36.0,
+     "role": "candidate",
+     "street_edge": "hk026:edge:R5",
+     "build_to_m": 30.0,
+     "street_y_m": 0.1,
+     "abuts": [],
+     "outward": [
+      0.0,
+      -1.0
+     ]
+    },
+    {
+     "edge": 1,
+     "a": [
+      640.0,
+      80.0
+     ],
+     "b": [
+      640.0,
+      128.0
+     ],
+     "length_m": 48.0,
+     "role": "internal_chunk_boundary",
+     "street_edge": null,
+     "build_to_m": null,
+     "street_y_m": null,
+     "abuts": [],
+     "outward": [
+      -1.0,
+      0.0
+     ]
+    },
+    {
+     "edge": 2,
+     "a": [
+      640.0,
+      128.0
+     ],
+     "b": [
+      676.0,
+      128.0
+     ],
+     "length_m": 36.0,
+     "role": "internal_chunk_boundary",
+     "street_edge": null,
+     "build_to_m": null,
+     "street_y_m": null,
+     "abuts": [],
+     "outward": [
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "edge": 3,
+     "a": [
+      676.0,
+      128.0
+     ],
+     "b": [
+      676.0,
+      80.0
+     ],
+     "length_m": 48.0,
+     "role": "frontage",
+     "street_edge": "hk026:edge:R5",
+     "build_to_m": 10.02,
+     "street_y_m": 0.1,
+     "abuts": [],
+     "outward": [
+      1.0,
+      0.0
+     ]
+    }
+   ],
+   "status": "conflict_plot_over_street",
+   "issues": [
+    "frontage edge does not abut an owned sidewalk/carriageway (served 17.5 of 48.0 m)",
+    "plot overlaps 299 m2 of owned street surface (carriageway,sidewalk)"
+   ],
+   "checks": {
+    "frontage_on_owned_surface": false,
+    "build_to_within_12m": true,
+    "support_same_level": true,
+    "doors_same_level_sidewalk": true,
+    "plot_clear_of_owned_street": false
+   }
+  },
+  {
+   "id": "3,1/workshop_west",
+   "chunk": "hk026:chunk:3,1",
+   "block": "hk026:block:wan_chai:3_1",
+   "parcel": "hk026:parcel:wan_chai:workshop_west",
+   "source": "contract",
+   "fixture": false,
+   "owner_id": "",
+   "plot_limit": [
+    [
+     500.0,
+     146.0
+    ],
+    [
+     500.0,
+     170.0
+    ],
+    [
+     512.0,
+     170.0
+    ],
+    [
+     512.0,
+     146.0
+    ]
+   ],
+   "area_m2": 288.0,
+   "frontage": {
+    "edge": 1,
+    "a": [
+     500.0,
+     170.0
+    ],
+    "b": [
+     512.0,
+     170.0
+    ],
+    "length_m": 12.0,
+    "street_edge": "hk026:edge:R3",
+    "build_to_m": 16.88,
+    "outward": [
+     0.0,
+     1.0
+    ],
+    "surface": null,
+    "surface_kind": null,
+    "level": null,
+    "level_y_m": null,
+    "served_m": 0,
+    "blank_runs_m": [
+     12.0
+    ]
+   },
+   "support": {
+    "kind": "ground",
+    "y_m": 0.0
+   },
+   "recipe": "recessed_service_base",
+   "nearest_owned_surface": {
+    "distance_m": 2.12,
+    "surface": "hk026:surface:wan_chai:3_1:sidewalk:7",
+    "kind": "sidewalk"
+   },
+   "doors": [
+    {
+     "id": "hk026:door:wan_chai:3_1:workshop_west",
+     "source": "contract",
+     "pos": [
+      497.35,
+      0.1,
+      167.82
+     ],
+     "level": "ground",
+     "chunk": "hk026:chunk:3,1",
+     "in_plot": false,
+     "nearest_plot_edge_m": 2.65,
+     "threshold": "hk026:surface:wan_chai:3_1:threshold:1",
+     "joins_sidewalk": "hk026:surface:wan_chai:3_1:sidewalk:7",
+     "chain": [
+      "hk026:surface:wan_chai:3_1:threshold:1",
+      "hk026:surface:wan_chai:3_1:sidewalk:7"
+     ],
+     "same_level": true,
+     "cross_chunk": false,
+     "approach": "hk026:surface:wan_chai:3_1:threshold:1"
+    }
+   ],
+   "contract_doors": [],
+   "party_walls": [],
+   "plot_street_overlap": {
+    "area_m2": 0.0,
+    "kinds": {}
+   },
+   "edges": [
+    {
+     "edge": 0,
+     "a": [
+      500.0,
+      146.0
+     ],
+     "b": [
+      500.0,
+      170.0
+     ],
+     "length_m": 24.0,
+     "role": "candidate",
+     "street_edge": "hk026:edge:R3",
+     "build_to_m": 21.92,
+     "street_y_m": 0.1,
+     "abuts": [],
+     "outward": [
+      -1.0,
+      0.0
+     ]
+    },
+    {
+     "edge": 1,
+     "a": [
+      500.0,
+      170.0
+     ],
+     "b": [
+      512.0,
+      170.0
+     ],
+     "length_m": 12.0,
+     "role": "frontage",
+     "street_edge": "hk026:edge:R3",
+     "build_to_m": 16.88,
+     "street_y_m": 0.1,
+     "abuts": [],
+     "outward": [
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "edge": 2,
+     "a": [
+      512.0,
+      170.0
+     ],
+     "b": [
+      512.0,
+      146.0
+     ],
+     "length_m": 24.0,
+     "role": "internal_chunk_boundary",
+     "street_edge": null,
+     "build_to_m": null,
+     "street_y_m": null,
+     "abuts": [],
+     "outward": [
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "edge": 3,
+     "a": [
+      512.0,
+      146.0
+     ],
+     "b": [
+      500.0,
+      146.0
+     ],
+     "length_m": 12.0,
+     "role": "candidate",
+     "street_edge": "hk026:edge:R3",
+     "build_to_m": 35.0,
+     "street_y_m": 0.1,
+     "abuts": [],
+     "outward": [
+      0.0,
+      -1.0
+     ]
+    }
+   ],
+   "status": "blocked_frontage",
+   "issues": [
+    "frontage edge does not abut an owned sidewalk/carriageway (served 0.0 of 12.0 m)",
+    "build-to 16.88 m exceeds the 12 m frontage census"
+   ],
+   "checks": {
+    "frontage_on_owned_surface": false,
+    "build_to_within_12m": false,
+    "support_same_level": false,
+    "doors_same_level_sidewalk": true,
+    "plot_clear_of_owned_street": true
+   }
+  },
+  {
+   "id": "4,1/workshop_west",
+   "chunk": "hk026:chunk:4,1",
+   "block": "hk026:block:wan_chai:4_1",
+   "parcel": "hk026:parcel:wan_chai:workshop_west",
+   "source": "contract",
+   "fixture": false,
+   "owner_id": "",
+   "plot_limit": [
+    [
+     560.0,
+     170.0
+    ],
+    [
+     560.0,
+     146.0
+    ],
+    [
+     512.0,
+     146.0
+    ],
+    [
+     512.0,
+     170.0
+    ]
+   ],
+   "area_m2": 1152.0,
+   "frontage": {
+    "edge": 3,
+    "a": [
+     512.0,
+     170.0
+    ],
+    "b": [
+     560.0,
+     170.0
+    ],
+    "length_m": 48.0,
+    "street_edge": "hk026:edge:R3",
+    "build_to_m": 36.71,
+    "outward": [
+     0.0,
+     1.0
+    ],
+    "surface": null,
+    "surface_kind": null,
+    "level": null,
+    "level_y_m": null,
+    "served_m": 0,
+    "blank_runs_m": [
+     48.0
+    ]
+   },
+   "support": {
+    "kind": "ground",
+    "y_m": 0.0
+   },
+   "recipe": "recessed_service_base",
+   "nearest_owned_surface": {
+    "distance_m": 14.7,
+    "surface": "hk026:surface:wan_chai:4_1:sidewalk:3",
+    "kind": "sidewalk"
+   },
+   "doors": [
+    {
+     "id": "hk026:door:wan_chai:4_1:workshop_west",
+     "source": "contract",
+     "pos": [
+      514.24,
+      0.1,
+      182.7
+     ],
+     "level": "ground",
+     "chunk": "hk026:chunk:4,1",
+     "in_plot": false,
+     "nearest_plot_edge_m": 12.7,
+     "threshold": "hk026:surface:wan_chai:4_1:threshold:2",
+     "joins_sidewalk": "hk026:surface:wan_chai:4_1:sidewalk:3",
+     "chain": [
+      "hk026:surface:wan_chai:4_1:threshold:2",
+      "hk026:surface:wan_chai:4_1:sidewalk:3"
+     ],
+     "same_level": true,
+     "cross_chunk": false,
+     "approach": "hk026:surface:wan_chai:4_1:threshold:2"
+    }
+   ],
+   "contract_doors": [],
+   "party_walls": [],
+   "plot_street_overlap": {
+    "area_m2": 0.0,
+    "kinds": {}
+   },
+   "edges": [
+    {
+     "edge": 0,
+     "a": [
+      560.0,
+      170.0
+     ],
+     "b": [
+      560.0,
+      146.0
+     ],
+     "length_m": 24.0,
+     "role": "candidate",
+     "street_edge": "hk026:edge:R3",
+     "build_to_m": 61.58,
+     "street_y_m": 0.1,
+     "abuts": [],
+     "outward": [
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "edge": 1,
+     "a": [
+      560.0,
+      146.0
+     ],
+     "b": [
+      512.0,
+      146.0
+     ],
+     "length_m": 48.0,
+     "role": "candidate",
+     "street_edge": "hk026:edge:R3",
+     "build_to_m": 54.72,
+     "street_y_m": 0.1,
+     "abuts": [],
+     "outward": [
+      0.0,
+      -1.0
+     ]
+    },
+    {
+     "edge": 2,
+     "a": [
+      512.0,
+      146.0
+     ],
+     "b": [
+      512.0,
+      170.0
+     ],
+     "length_m": 24.0,
+     "role": "internal_chunk_boundary",
+     "street_edge": null,
+     "build_to_m": null,
+     "street_y_m": null,
+     "abuts": [],
+     "outward": [
+      -1.0,
+      0.0
+     ]
+    },
+    {
+     "edge": 3,
+     "a": [
+      512.0,
+      170.0
+     ],
+     "b": [
+      560.0,
+      170.0
+     ],
+     "length_m": 48.0,
+     "role": "frontage",
+     "street_edge": "hk026:edge:R3",
+     "build_to_m": 36.71,
+     "street_y_m": 0.1,
+     "abuts": [],
+     "outward": [
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "status": "blocked_frontage",
+   "issues": [
+    "frontage edge does not abut an owned sidewalk/carriageway (served 0.0 of 48.0 m)",
+    "build-to 36.71 m exceeds the 12 m frontage census"
+   ],
+   "checks": {
+    "frontage_on_owned_surface": false,
+    "build_to_within_12m": false,
+    "support_same_level": false,
+    "doors_same_level_sidewalk": true,
+    "plot_clear_of_owned_street": true
+   }
+  },
+  {
+   "id": "5,1/megablock_r3r5",
+   "chunk": "hk026:chunk:5,1",
+   "block": "hk026:block:wan_chai:5_1",
+   "parcel": "hk026:parcel:wan_chai:megablock_r3r5",
+   "source": "contract",
+   "fixture": false,
+   "owner_id": "",
+   "plot_limit": [
+    [
+     744.0,
+     130.0
+    ],
+    [
+     744.0,
+     174.0
+    ],
+    [
+     768.0,
+     174.0
+    ],
+    [
+     768.0,
+     130.0
+    ]
+   ],
+   "area_m2": 1056.0,
+   "frontage": {
+    "edge": 1,
+    "a": [
+     744.0,
+     174.0
+    ],
+    "b": [
+     768.0,
+     174.0
+    ],
+    "length_m": 24.0,
+    "street_edge": "hk026:edge:R3",
+    "build_to_m": 33.35,
+    "outward": [
+     0.0,
+     1.0
+    ],
+    "surface": null,
+    "surface_kind": null,
+    "level": null,
+    "level_y_m": null,
+    "served_m": 0,
+    "blank_runs_m": [
+     24.0
+    ]
+   },
+   "support": {
+    "kind": "ground",
+    "y_m": 0.0
+   },
+   "recipe": "perforated_megablock",
+   "nearest_owned_surface": {
+    "distance_m": 19.93,
+    "surface": "hk026:surface:wan_chai:5_1:sidewalk:2",
+    "kind": "sidewalk"
+   },
+   "doors": [
+    {
+     "id": "hk026:door:wan_chai:5_1:megablock_r3r5",
+     "source": "contract",
+     "pos": [
+      767.45,
+      0.1,
+      191.93
+     ],
+     "level": "ground",
+     "chunk": "hk026:chunk:5,1",
+     "in_plot": false,
+     "nearest_plot_edge_m": 17.93,
+     "threshold": "hk026:surface:wan_chai:5_1:threshold:2",
+     "joins_sidewalk": "hk026:surface:wan_chai:5_1:sidewalk:2",
+     "chain": [
+      "hk026:surface:wan_chai:5_1:threshold:2",
+      "hk026:surface:wan_chai:5_1:sidewalk:2"
+     ],
+     "same_level": true,
+     "cross_chunk": false,
+     "approach": "hk026:surface:wan_chai:5_1:threshold:2"
+    }
+   ],
+   "contract_doors": [],
+   "party_walls": [],
+   "plot_street_overlap": {
+    "area_m2": 0.0,
+    "kinds": {}
+   },
+   "edges": [
+    {
+     "edge": 0,
+     "a": [
+      744.0,
+      130.0
+     ],
+     "b": [
+      744.0,
+      174.0
+     ],
+     "length_m": 44.0,
+     "role": "candidate",
+     "street_edge": "hk026:edge:R3",
+     "build_to_m": 57.95,
+     "street_y_m": 0.1,
+     "abuts": [],
+     "outward": [
+      -1.0,
+      0.0
+     ]
+    },
+    {
+     "edge": 1,
+     "a": [
+      744.0,
+      174.0
+     ],
+     "b": [
+      768.0,
+      174.0
+     ],
+     "length_m": 24.0,
+     "role": "frontage",
+     "street_edge": "hk026:edge:R3",
+     "build_to_m": 33.35,
+     "street_y_m": 0.1,
+     "abuts": [],
+     "outward": [
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "edge": 2,
+     "a": [
+      768.0,
+      174.0
+     ],
+     "b": [
+      768.0,
+      130.0
+     ],
+     "length_m": 44.0,
+     "role": "internal_chunk_boundary",
+     "street_edge": null,
+     "build_to_m": null,
+     "street_y_m": null,
+     "abuts": [],
+     "outward": [
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "edge": 3,
+     "a": [
+      768.0,
+      130.0
+     ],
+     "b": [
+      744.0,
+      130.0
+     ],
+     "length_m": 24.0,
+     "role": "candidate",
+     "street_edge": "hk026:edge:R5",
+     "build_to_m": 71.47,
+     "street_y_m": 0.1,
+     "abuts": [],
+     "outward": [
+      0.0,
+      -1.0
+     ]
+    }
+   ],
+   "status": "blocked_frontage",
+   "issues": [
+    "frontage edge does not abut an owned sidewalk/carriageway (served 0.0 of 24.0 m)",
+    "build-to 33.35 m exceeds the 12 m frontage census"
+   ],
+   "checks": {
+    "frontage_on_owned_surface": false,
+    "build_to_within_12m": false,
+    "support_same_level": false,
+    "doors_same_level_sidewalk": true,
+    "plot_clear_of_owned_street": true
+   }
+  },
+  {
+   "id": "6,1/megablock_r3r5",
+   "chunk": "hk026:chunk:6,1",
+   "block": "hk026:block:wan_chai:6_1",
+   "parcel": "hk026:parcel:wan_chai:megablock_r3r5",
+   "source": "contract",
+   "fixture": false,
+   "owner_id": "",
+   "plot_limit": [
+    [
+     820.0,
+     174.0
+    ],
+    [
+     820.0,
+     130.0
+    ],
+    [
+     768.0,
+     130.0
+    ],
+    [
+     768.0,
+     174.0
+    ]
+   ],
+   "area_m2": 2288.0,
+   "frontage": {
+    "edge": 3,
+    "a": [
+     768.0,
+     174.0
+    ],
+    "b": [
+     820.0,
+     174.0
+    ],
+    "length_m": 52.0,
+    "street_edge": "hk026:edge:R3",
+    "build_to_m": 21.86,
+    "outward": [
+     0.0,
+     1.0
+    ],
+    "surface": null,
+    "surface_kind": null,
+    "level": null,
+    "level_y_m": null,
+    "served_m": 0,
+    "blank_runs_m": [
+     52.0
+    ]
+   },
+   "support": {
+    "kind": "ground",
+    "y_m": 0.0
+   },
+   "recipe": "perforated_megablock",
+   "nearest_owned_surface": {
+    "distance_m": 1.03,
+    "surface": "hk026:surface:wan_chai:6_1:sidewalk:4",
+    "kind": "sidewalk"
+   },
+   "doors": [
+    {
+     "id": "hk026:door:wan_chai:6_1:megablock_r3r5",
+     "source": "contract",
+     "pos": [
+      803.08,
+      0.1,
+      180.62
+     ],
+     "level": "ground",
+     "chunk": "hk026:chunk:6,1",
+     "in_plot": false,
+     "nearest_plot_edge_m": 6.62,
+     "threshold": "hk026:surface:wan_chai:6_1:threshold:1",
+     "joins_sidewalk": "hk026:surface:wan_chai:6_1:sidewalk:4",
+     "chain": [
+      "hk026:surface:wan_chai:6_1:threshold:1",
+      "hk026:surface:wan_chai:6_1:sidewalk:4"
+     ],
+     "same_level": true,
+     "cross_chunk": false,
+     "approach": "hk026:surface:wan_chai:6_1:threshold:1"
+    }
+   ],
+   "contract_doors": [],
+   "party_walls": [],
+   "plot_street_overlap": {
+    "area_m2": 0.0,
+    "kinds": {}
+   },
+   "edges": [
+    {
+     "edge": 0,
+     "a": [
+      820.0,
+      174.0
+     ],
+     "b": [
+      820.0,
+      130.0
+     ],
+     "length_m": 44.0,
+     "role": "candidate",
+     "street_edge": "hk026:edge:R3",
+     "build_to_m": 30.01,
+     "street_y_m": 0.1,
+     "abuts": [],
+     "outward": [
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "edge": 1,
+     "a": [
+      820.0,
+      130.0
+     ],
+     "b": [
+      768.0,
+      130.0
+     ],
+     "length_m": 52.0,
+     "role": "candidate",
+     "street_edge": "hk026:edge:R3",
+     "build_to_m": 62.83,
+     "street_y_m": 0.1,
+     "abuts": [],
+     "outward": [
+      0.0,
+      -1.0
+     ]
+    },
+    {
+     "edge": 2,
+     "a": [
+      768.0,
+      130.0
+     ],
+     "b": [
+      768.0,
+      174.0
+     ],
+     "length_m": 44.0,
+     "role": "internal_chunk_boundary",
+     "street_edge": null,
+     "build_to_m": null,
+     "street_y_m": null,
+     "abuts": [],
+     "outward": [
+      -1.0,
+      0.0
+     ]
+    },
+    {
+     "edge": 3,
+     "a": [
+      768.0,
+      174.0
+     ],
+     "b": [
+      820.0,
+      174.0
+     ],
+     "length_m": 52.0,
+     "role": "frontage",
+     "street_edge": "hk026:edge:R3",
+     "build_to_m": 21.86,
+     "street_y_m": 0.1,
+     "abuts": [],
+     "outward": [
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "status": "blocked_frontage",
+   "issues": [
+    "frontage edge does not abut an owned sidewalk/carriageway (served 0.0 of 52.0 m)",
+    "build-to 21.86 m exceeds the 12 m frontage census"
+   ],
+   "checks": {
+    "frontage_on_owned_surface": false,
+    "build_to_within_12m": false,
+    "support_same_level": false,
+    "doors_same_level_sidewalk": true,
+    "plot_clear_of_owned_street": true
+   }
+  },
+  {
+   "id": "4,1/megablock_east",
+   "chunk": "hk026:chunk:4,1",
+   "block": "hk026:block:wan_chai:r5_service_east",
+   "parcel": "hk026:parcel:wan_chai:megablock_east",
+   "source": "frozen_slice",
+   "fixture": true,
+   "owner_id": "hk026:owner:d4:wan_chai_megablock_east",
+   "plot_limit": [
+    [
+     600.0,
+     128.0
+    ],
+    [
+     664.0,
+     128.0
+    ],
+    [
+     664.0,
+     140.0
+    ],
+    [
+     600.0,
+     140.0
+    ]
+   ],
+   "area_m2": 768.0,
+   "frontage": {
+    "edge": 2,
+    "a": [
+     664.0,
+     140.0
+    ],
+    "b": [
+     600.0,
+     140.0
+    ],
+    "length_m": 64.0,
+    "street_edge": "hk026:edge:R5",
+    "build_to_m": 7.07,
+    "outward": [
+     0.0,
+     1.0
+    ],
+    "surface": "hk026:surface:wan_chai:sidewalk_north",
+    "surface_kind": "sidewalk",
+    "level": "ground",
+    "level_y_m": 0.1,
+    "served_m": 64.0,
+    "blank_runs_m": []
+   },
+   "support": {
+    "kind": "footpath",
+    "y_m": 0.1
+   },
+   "recipe": "perforated_megablock",
+   "nearest_owned_surface": {
+    "distance_m": 0.0,
+    "surface": "hk026:surface:wan_chai:sidewalk_north",
+    "kind": "sidewalk"
+   },
+   "doors": [
+    {
+     "id": "hk026:door:wan_chai:megablock_east:north_ground",
+     "source": "frozen_slice",
+     "pos": [
+      630.0,
+      0.1,
+      140.0
+     ],
+     "level": "ground",
+     "chunk": "hk026:chunk:4,1",
+     "in_plot": true,
+     "nearest_plot_edge_m": 0.0,
+     "threshold": "hk026:surface:wan_chai:megablock_north_threshold",
+     "joins_sidewalk": "hk026:surface:wan_chai:sidewalk_north",
+     "chain": [
+      "hk026:surface:wan_chai:megablock_north_threshold",
+      "hk026:surface:wan_chai:sidewalk_north"
+     ],
+     "same_level": true,
+     "cross_chunk": false,
+     "approach": "hk026:surface:wan_chai:megablock_north_threshold"
+    }
+   ],
+   "contract_doors": [
+    {
+     "id": "hk026:door:wan_chai:4_1:megablock_east",
+     "source": "contract",
+     "pos": [
+      630.93,
+      0.1,
+      144.89
+     ],
+     "level": "ground",
+     "chunk": "hk026:chunk:4,1",
+     "in_plot": false,
+     "nearest_plot_edge_m": 4.89,
+     "threshold": "hk026:surface:wan_chai:4_1:threshold:1",
+     "joins_sidewalk": "hk026:surface:wan_chai:4_1:sidewalk:5",
+     "chain": [
+      "hk026:surface:wan_chai:4_1:threshold:1",
+      "hk026:surface:wan_chai:4_1:sidewalk:5"
+     ],
+     "same_level": true,
+     "cross_chunk": false,
+     "approach": "hk026:surface:wan_chai:4_1:threshold:1"
+    }
+   ],
+   "party_walls": [],
+   "plot_street_overlap": {
+    "area_m2": 0.0,
+    "kinds": {}
+   },
+   "edges": [
+    {
+     "edge": 0,
+     "a": [
+      600.0,
+      128.0
+     ],
+     "b": [
+      664.0,
+      128.0
+     ],
+     "length_m": 64.0,
+     "role": "internal_chunk_boundary",
+     "street_edge": null,
+     "build_to_m": null,
+     "street_y_m": null,
+     "abuts": [],
+     "outward": [
+      0.0,
+      -1.0
+     ]
+    },
+    {
+     "edge": 1,
+     "a": [
+      664.0,
+      128.0
+     ],
+     "b": [
+      664.0,
+      140.0
+     ],
+     "length_m": 12.0,
+     "role": "candidate",
+     "street_edge": "hk026:edge:R5",
+     "build_to_m": 8.16,
+     "street_y_m": 0.1,
+     "abuts": [
+      [
+       "hk026:surface:wan_chai:sidewalk_north",
+       "sidewalk"
+      ]
+     ],
+     "outward": [
+      1.0,
+      -0.0
+     ]
+    },
+    {
+     "edge": 2,
+     "a": [
+      664.0,
+      140.0
+     ],
+     "b": [
+      600.0,
+      140.0
+     ],
+     "length_m": 64.0,
+     "role": "frontage",
+     "street_edge": "hk026:edge:R5",
+     "build_to_m": 7.07,
+     "street_y_m": 0.1,
+     "abuts": [
+      [
+       "hk026:surface:wan_chai:sidewalk_north",
+       "sidewalk"
+      ]
+     ],
+     "outward": [
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "edge": 3,
+     "a": [
+      600.0,
+      140.0
+     ],
+     "b": [
+      600.0,
+      128.0
+     ],
+     "length_m": 12.0,
+     "role": "candidate",
+     "street_edge": "hk026:edge:R5",
+     "build_to_m": 39.62,
+     "street_y_m": 0.1,
+     "abuts": [
+      [
+       "hk026:surface:wan_chai:sidewalk_north",
+       "sidewalk"
+      ]
+     ],
+     "outward": [
+      -1.0,
+      -0.0
+     ]
+    }
+   ],
+   "status": "compliant",
+   "issues": [],
+   "checks": {
+    "frontage_on_owned_surface": true,
+    "build_to_within_12m": true,
+    "support_same_level": true,
+    "doors_same_level_sidewalk": true,
+    "plot_clear_of_owned_street": true
+   }
+  },
+  {
+   "id": "5,1/megablock_east",
+   "chunk": "hk026:chunk:5,1",
+   "block": "hk026:block:wan_chai:r5_service_east",
+   "parcel": "hk026:parcel:wan_chai:megablock_east",
+   "source": "frozen_slice",
+   "fixture": true,
+   "owner_id": "hk026:owner:d4:wan_chai_megablock_east",
+   "plot_limit": [
+    [
+     600.0,
+     128.0
+    ],
+    [
+     664.0,
+     128.0
+    ],
+    [
+     664.0,
+     140.0
+    ],
+    [
+     600.0,
+     140.0
+    ]
+   ],
+   "area_m2": 768.0,
+   "frontage": {
+    "edge": 2,
+    "a": [
+     664.0,
+     140.0
+    ],
+    "b": [
+     600.0,
+     140.0
+    ],
+    "length_m": 64.0,
+    "street_edge": "hk026:edge:R5",
+    "build_to_m": 7.07,
+    "outward": [
+     0.0,
+     1.0
+    ],
+    "surface": "hk026:surface:wan_chai:sidewalk_north",
+    "surface_kind": "sidewalk",
+    "level": "ground",
+    "level_y_m": 0.1,
+    "served_m": 64.0,
+    "blank_runs_m": []
+   },
+   "support": {
+    "kind": "footpath",
+    "y_m": 0.1
+   },
+   "recipe": "perforated_megablock",
+   "nearest_owned_surface": {
+    "distance_m": 0.0,
+    "surface": "hk026:surface:wan_chai:sidewalk_north",
+    "kind": "sidewalk"
+   },
+   "doors": [
+    {
+     "id": "hk026:door:wan_chai:megablock_east:south_upper",
+     "source": "frozen_slice",
+     "pos": [
+      648.0,
+      7.0,
+      160.0
+     ],
+     "level": "terrace",
+     "chunk": "hk026:chunk:5,1",
+     "in_plot": false,
+     "nearest_plot_edge_m": 20.0,
+     "threshold": "hk026:surface:wan_chai:upper_threshold_east",
+     "joins_sidewalk": "hk026:surface:wan_chai:upper_sidewalk_west",
+     "chain": [
+      "hk026:surface:wan_chai:upper_threshold_east",
+      "hk026:surface:wan_chai:upper_sidewalk_west"
+     ],
+     "same_level": true,
+     "cross_chunk": true,
+     "approach": "hk026:surface:wan_chai:upper_threshold_east"
+    }
+   ],
+   "contract_doors": [
+    {
+     "id": "hk026:door:wan_chai:5_1:megablock_east",
+     "source": "contract",
+     "pos": [
+      655.88,
+      0.1,
+      140.85
+     ],
+     "level": "ground",
+     "chunk": "hk026:chunk:5,1",
+     "in_plot": false,
+     "nearest_plot_edge_m": 0.85,
+     "threshold": "hk026:surface:wan_chai:5_1:threshold:1",
+     "joins_sidewalk": "hk026:surface:wan_chai:5_1:sidewalk:2",
+     "chain": [
+      "hk026:surface:wan_chai:5_1:threshold:1",
+      "hk026:surface:wan_chai:5_1:sidewalk:2"
+     ],
+     "same_level": true,
+     "cross_chunk": false,
+     "approach": "hk026:surface:wan_chai:5_1:threshold:1"
+    }
+   ],
+   "party_walls": [],
+   "plot_street_overlap": {
+    "area_m2": 0.0,
+    "kinds": {}
+   },
+   "edges": [
+    {
+     "edge": 0,
+     "a": [
+      600.0,
+      128.0
+     ],
+     "b": [
+      664.0,
+      128.0
+     ],
+     "length_m": 64.0,
+     "role": "internal_chunk_boundary",
+     "street_edge": null,
+     "build_to_m": null,
+     "street_y_m": null,
+     "abuts": [],
+     "outward": [
+      0.0,
+      -1.0
+     ]
+    },
+    {
+     "edge": 1,
+     "a": [
+      664.0,
+      128.0
+     ],
+     "b": [
+      664.0,
+      140.0
+     ],
+     "length_m": 12.0,
+     "role": "candidate",
+     "street_edge": "hk026:edge:R5",
+     "build_to_m": 8.16,
+     "street_y_m": 0.1,
+     "abuts": [
+      [
+       "hk026:surface:wan_chai:sidewalk_north",
+       "sidewalk"
+      ]
+     ],
+     "outward": [
+      1.0,
+      -0.0
+     ]
+    },
+    {
+     "edge": 2,
+     "a": [
+      664.0,
+      140.0
+     ],
+     "b": [
+      600.0,
+      140.0
+     ],
+     "length_m": 64.0,
+     "role": "frontage",
+     "street_edge": "hk026:edge:R5",
+     "build_to_m": 7.07,
+     "street_y_m": 0.1,
+     "abuts": [
+      [
+       "hk026:surface:wan_chai:sidewalk_north",
+       "sidewalk"
+      ]
+     ],
+     "outward": [
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "edge": 3,
+     "a": [
+      600.0,
+      140.0
+     ],
+     "b": [
+      600.0,
+      128.0
+     ],
+     "length_m": 12.0,
+     "role": "candidate",
+     "street_edge": "hk026:edge:R5",
+     "build_to_m": 39.62,
+     "street_y_m": 0.1,
+     "abuts": [
+      [
+       "hk026:surface:wan_chai:sidewalk_north",
+       "sidewalk"
+      ]
+     ],
+     "outward": [
+      -1.0,
+      -0.0
+     ]
+    }
+   ],
+   "status": "compliant",
+   "issues": [],
+   "checks": {
+    "frontage_on_owned_surface": true,
+    "build_to_within_12m": true,
+    "support_same_level": true,
+    "doors_same_level_sidewalk": true,
+    "plot_clear_of_owned_street": true
+   }
+  },
+  {
+   "id": "4,1/workshop_east",
+   "chunk": "hk026:chunk:4,1",
+   "block": "hk026:block:wan_chai:r5_service_east",
+   "parcel": "hk026:parcel:wan_chai:workshop_east",
+   "source": "frozen_slice",
+   "fixture": true,
+   "owner_id": "hk026:owner:d4:wan_chai_workshop_east",
+   "plot_limit": [
+    [
+     600.0,
+     164.0
+    ],
+    [
+     640.0,
+     164.0
+    ],
+    [
+     640.0,
+     196.0
+    ],
+    [
+     600.0,
+     196.0
+    ]
+   ],
+   "area_m2": 1280.0,
+   "frontage": {
+    "edge": 0,
+    "a": [
+     600.0,
+     164.0
+    ],
+    "b": [
+     640.0,
+     164.0
+    ],
+    "length_m": 40.0,
+    "street_edge": "hk026:edge:wan_chai:service_lane_east",
+    "build_to_m": 3.0,
+    "outward": [
+     0.0,
+     -1.0
+    ],
+    "surface": "hk026:surface:wan_chai:sidewalk_workshop_front",
+    "surface_kind": "sidewalk",
+    "level": "ground",
+    "level_y_m": 0.1,
+    "served_m": 40.0,
+    "blank_runs_m": []
+   },
+   "support": {
+    "kind": "footpath",
+    "y_m": 0.1
+   },
+   "recipe": "recessed_service_base",
+   "nearest_owned_surface": {
+    "distance_m": 0.0,
+    "surface": "hk026:surface:wan_chai:junction_apron_r5_service",
+    "kind": "carriageway"
+   },
+   "doors": [
+    {
+     "id": "hk026:door:wan_chai:workshop_east:ground",
+     "source": "frozen_slice",
+     "pos": [
+      620.0,
+      0.1,
+      166.0
+     ],
+     "level": "ground",
+     "chunk": "hk026:chunk:4,1",
+     "in_plot": true,
+     "nearest_plot_edge_m": 2.0,
+     "threshold": "hk026:surface:wan_chai:workshop_ground_threshold",
+     "joins_sidewalk": "hk026:surface:wan_chai:sidewalk_workshop_front",
+     "chain": [
+      "hk026:surface:wan_chai:workshop_ground_threshold",
+      "hk026:surface:wan_chai:sidewalk_workshop_front"
+     ],
+     "same_level": true,
+     "cross_chunk": false,
+     "approach": "hk026:surface:wan_chai:workshop_ground_threshold"
+    },
+    {
+     "id": "hk026:door:wan_chai:workshop_east:upper",
+     "source": "frozen_slice",
+     "pos": [
+      620.0,
+      7.0,
+      164.0
+     ],
+     "level": "terrace",
+     "chunk": "hk026:chunk:4,1",
+     "in_plot": true,
+     "nearest_plot_edge_m": 0.0,
+     "threshold": null,
+     "joins_sidewalk": "hk026:surface:wan_chai:upper_sidewalk_west",
+     "chain": [
+      "hk026:surface:wan_chai:upper_sidewalk_west"
+     ],
+     "same_level": true,
+     "cross_chunk": false,
+     "approach": "hk026:surface:wan_chai:upper_sidewalk_west"
+    }
+   ],
+   "contract_doors": [
+    {
+     "id": "hk026:door:wan_chai:4_1:workshop_east",
+     "source": "contract",
+     "pos": [
+      636.26,
+      0.1,
+      200.67
+     ],
+     "level": "ground",
+     "chunk": "hk026:chunk:4,1",
+     "in_plot": false,
+     "nearest_plot_edge_m": 4.67,
+     "threshold": "hk026:surface:wan_chai:4_1:threshold:3",
+     "joins_sidewalk": "hk026:surface:wan_chai:4_1:sidewalk:4",
+     "chain": [
+      "hk026:surface:wan_chai:4_1:threshold:3",
+      "hk026:surface:wan_chai:4_1:sidewalk:4"
+     ],
+     "same_level": true,
+     "cross_chunk": false,
+     "approach": "hk026:surface:wan_chai:4_1:threshold:3"
+    }
+   ],
+   "party_walls": [],
+   "plot_street_overlap": {
+    "area_m2": 80.0,
+    "kinds": {
+     "sidewalk": 80
+    }
+   },
+   "edges": [
+    {
+     "edge": 0,
+     "a": [
+      600.0,
+      164.0
+     ],
+     "b": [
+      640.0,
+      164.0
+     ],
+     "length_m": 40.0,
+     "role": "frontage",
+     "street_edge": "hk026:edge:wan_chai:service_lane_east",
+     "build_to_m": 3.0,
+     "street_y_m": 0.1,
+     "abuts": [
+      [
+       "hk026:surface:wan_chai:sidewalk_workshop_front",
+       "sidewalk"
+      ]
+     ],
+     "outward": [
+      0.0,
+      -1.0
+     ]
+    },
+    {
+     "edge": 1,
+     "a": [
+      640.0,
+      164.0
+     ],
+     "b": [
+      640.0,
+      196.0
+     ],
+     "length_m": 32.0,
+     "role": "candidate",
+     "street_edge": "hk026:edge:R5",
+     "build_to_m": 20.8,
+     "street_y_m": 0.1,
+     "abuts": [
+      [
+       "hk026:surface:wan_chai:junction_apron_r5_service",
+       "carriageway"
+      ],
+      [
+       "hk026:surface:wan_chai:service_lane_east",
+       "carriageway"
+      ],
+      [
+       "hk026:surface:wan_chai:sidewalk_workshop_front",
+       "sidewalk"
+      ]
+     ],
+     "outward": [
+      1.0,
+      -0.0
+     ]
+    },
+    {
+     "edge": 2,
+     "a": [
+      640.0,
+      196.0
+     ],
+     "b": [
+      600.0,
+      196.0
+     ],
+     "length_m": 40.0,
+     "role": "candidate",
+     "street_edge": "hk026:edge:R5",
+     "build_to_m": 46.32,
+     "street_y_m": 0.1,
+     "abuts": [],
+     "outward": [
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "edge": 3,
+     "a": [
+      600.0,
+      196.0
+     ],
+     "b": [
+      600.0,
+      164.0
+     ],
+     "length_m": 32.0,
+     "role": "candidate",
+     "street_edge": "hk026:edge:R5",
+     "build_to_m": 54.08,
+     "street_y_m": 0.1,
+     "abuts": [
+      [
+       "hk026:surface:wan_chai:service_lane_east",
+       "carriageway"
+      ],
+      [
+       "hk026:surface:wan_chai:sidewalk_workshop_front",
+       "sidewalk"
+      ]
+     ],
+     "outward": [
+      -1.0,
+      -0.0
+     ]
+    }
+   ],
+   "status": "compliant_fixture_overlay",
+   "issues": [
+    "plot overlaps 80 m2 of owned street surface (sidewalk)"
+   ],
+   "checks": {
+    "frontage_on_owned_surface": true,
+    "build_to_within_12m": true,
+    "support_same_level": true,
+    "doors_same_level_sidewalk": true,
+    "plot_clear_of_owned_street": false
+   }
+  }
+ ],
+ "door_census": {
+  "contract_doors": 10,
+  "frozen_doors": 4,
+  "total": 14,
+  "same_level_threshold_to_sidewalk": 14,
+  "in_plot": 4,
+  "contract_in_plot": 1,
+  "frozen_in_plot": 3,
+  "outside_plot": [
+   {
+    "id": "hk026:door:wan_chai:3_0:megablock_west",
+    "distance_m": 23.04
+   },
+   {
+    "id": "hk026:door:wan_chai:4_0:megablock_east",
+    "distance_m": 70.74
+   },
+   {
+    "id": "hk026:door:wan_chai:3_1:workshop_west",
+    "distance_m": 2.65
+   },
+   {
+    "id": "hk026:door:wan_chai:4_1:workshop_west",
+    "distance_m": 12.7
+   },
+   {
+    "id": "hk026:door:wan_chai:5_1:megablock_r3r5",
+    "distance_m": 17.93
+   },
+   {
+    "id": "hk026:door:wan_chai:6_1:megablock_r3r5",
+    "distance_m": 6.62
+   },
+   {
+    "id": "hk026:door:wan_chai:4_1:megablock_east",
+    "distance_m": 4.89
+   },
+   {
+    "id": "hk026:door:wan_chai:megablock_east:south_upper",
+    "distance_m": 20.0
+   },
+   {
+    "id": "hk026:door:wan_chai:5_1:megablock_east",
+    "distance_m": 0.85
+   },
+   {
+    "id": "hk026:door:wan_chai:4_1:workshop_east",
+    "distance_m": 4.67
+   }
+  ]
+ },
+ "party_walls": {
+  "between_distinct_parcels": 0,
+  "intra_parcel_splits": [
+   {
+    "parcel": "hk026:parcel:wan_chai:workshop_west",
+    "chunks": [
+     "hk026:chunk:3,1",
+     "hk026:chunk:4,1"
+    ],
+    "edge_x_m": 512.0,
+    "length_m": 24.0
+   },
+   {
+    "parcel": "hk026:parcel:wan_chai:megablock_east",
+    "chunks": [
+     "hk026:chunk:4,0",
+     "hk026:chunk:5,0"
+    ],
+    "edge_x_m": 640.0,
+    "length_m": 48.0
+   },
+   {
+    "parcel": "hk026:parcel:wan_chai:megablock_east",
+    "chunks": [
+     "hk026:chunk:4,1",
+     "hk026:chunk:5,1"
+    ],
+    "edge_x_m": 640.0,
+    "length_m": 12.0
+   },
+   {
+    "parcel": "hk026:parcel:wan_chai:megablock_r3r5",
+    "chunks": [
+     "hk026:chunk:5,1",
+     "hk026:chunk:6,1"
+    ],
+    "edge_x_m": 768.0,
+    "length_m": 44.0
+   }
+  ],
+  "note": "No two distinct D4 parcels share a party wall: the two slice parcels face each other across the 6 m service lane. All shared edges are intra-parcel chunk splits and must not suppress frontage detail."
+ },
+ "metrics": {
+  "before_w3": {
+   "longest_blank_eligible_frontage_m": 128.0,
+   "pct_frontage_served_by_doors_or_active_uses": 26.65,
+   "playable_level_changes": 0,
+   "distinct_silhouettes": 5,
+   "public_dead_ends": 1,
+   "doors": 46
+  },
+  "after_w3_claimed": {
+   "longest_blank_eligible_frontage_m": 40.0,
+   "pct_frontage_served_by_doors_or_active_uses": 56.0,
+   "playable_level_changes": 1,
+   "distinct_silhouettes": 8,
+   "public_dead_ends": 0,
+   "doors": 46
+  },
+  "measured_v027": {
+   "parcel_fragments": 10,
+   "buildable_frontage_m": 398.0,
+   "served_frontage_m": 121.5,
+   "served_pct": 30.53,
+   "blank_frontage_m": 276.5,
+   "longest_blank_run_m": 70.0,
+   "longest_blank_fragment": "3,0/megablock_west",
+   "fallback_fragments": 6,
+   "fallback_ids": [
+    "3,0/megablock_west",
+    "4,0/megablock_east",
+    "3,1/workshop_west",
+    "4,1/workshop_west",
+    "5,1/megablock_r3r5",
+    "6,1/megablock_r3r5"
+   ],
+   "status_counts": {
+    "blocked_frontage": 6,
+    "conflict_plot_over_street": 1,
+    "compliant": 2,
+    "compliant_fixture_overlay": 1
+   },
+   "contract_doors": 10,
+   "frozen_doors": 4,
+   "doors_same_level_chain": 14,
+   "playable_level_changes": 1,
+   "distinct_silhouettes": 8,
+   "plot_street_overlap_m2": 379.0,
+   "valley_area_m2": 10608.0
+  },
+  "data_readiness": {
+   "chunks_with_contract_declaration": "20/20 (13 with fragments, 7 marked no_contract_plot)",
+   "parcels_with_fragment_records": "5/5",
+   "link_door_refs_canonical": "2/2",
+   "door_sockets_recorded": "14/14",
+   "frontage_on_ground_declared": "5/5",
+   "r5_corridor_recorded": "1/1 staged, 0 ports activated"
+  }
+ },
+ "cost": {
+  "model": "W3 kit census per recipe (high/hlod triangles, one sign batch per recipe) applied to chunk_detail.recipe_counts; batches are the union of the recipe material sets capped at the 12 atlas tiles.",
+  "per_chunk": [
+   {
+    "chunk": "hk026:chunk:3,-2",
+    "masses": 0,
+    "high_tris": 0,
+    "hlod_tris": 0,
+    "high_batches": 0,
+    "signs": 0
+   },
+   {
+    "chunk": "hk026:chunk:4,-2",
+    "masses": 0,
+    "high_tris": 0,
+    "hlod_tris": 0,
+    "high_batches": 0,
+    "signs": 0
+   },
+   {
+    "chunk": "hk026:chunk:5,-2",
+    "masses": 0,
+    "high_tris": 0,
+    "hlod_tris": 0,
+    "high_batches": 0,
+    "signs": 0
+   },
+   {
+    "chunk": "hk026:chunk:6,-2",
+    "masses": 0,
+    "high_tris": 0,
+    "hlod_tris": 0,
+    "high_batches": 0,
+    "signs": 0
+   },
+   {
+    "chunk": "hk026:chunk:3,-1",
+    "masses": 0,
+    "high_tris": 0,
+    "hlod_tris": 0,
+    "high_batches": 0,
+    "signs": 0
+   },
+   {
+    "chunk": "hk026:chunk:4,-1",
+    "masses": 0,
+    "high_tris": 0,
+    "hlod_tris": 0,
+    "high_batches": 0,
+    "signs": 0
+   },
+   {
+    "chunk": "hk026:chunk:5,-1",
+    "masses": 3,
+    "high_tris": 2484,
+    "hlod_tris": 108,
+    "high_batches": 9,
+    "signs": 9
+   },
+   {
+    "chunk": "hk026:chunk:6,-1",
+    "masses": 3,
+    "high_tris": 2424,
+    "hlod_tris": 120,
+    "high_batches": 9,
+    "signs": 12
+   },
+   {
+    "chunk": "hk026:chunk:3,0",
+    "masses": 3,
+    "high_tris": 2484,
+    "hlod_tris": 108,
+    "high_batches": 9,
+    "signs": 9
+   },
+   {
+    "chunk": "hk026:chunk:4,0",
+    "masses": 3,
+    "high_tris": 2484,
+    "hlod_tris": 108,
+    "high_batches": 9,
+    "signs": 9
+   },
+   {
+    "chunk": "hk026:chunk:5,0",
+    "masses": 2,
+    "high_tris": 1848,
+    "hlod_tris": 60,
+    "high_batches": 9,
+    "signs": 7
+   },
+   {
+    "chunk": "hk026:chunk:6,0",
+    "masses": 2,
+    "high_tris": 1404,
+    "hlod_tris": 48,
+    "high_batches": 8,
+    "signs": 7
+   },
+   {
+    "chunk": "hk026:chunk:3,1",
+    "masses": 2,
+    "high_tris": 1488,
+    "hlod_tris": 72,
+    "high_batches": 9,
+    "signs": 7
+   },
+   {
+    "chunk": "hk026:chunk:4,1",
+    "masses": 3,
+    "high_tris": 2040,
+    "hlod_tris": 96,
+    "high_batches": 9,
+    "signs": 9
+   },
+   {
+    "chunk": "hk026:chunk:5,1",
+    "masses": 2,
+    "high_tris": 1788,
+    "hlod_tris": 72,
+    "high_batches": 8,
+    "signs": 10
+   },
+   {
+    "chunk": "hk026:chunk:6,1",
+    "masses": 2,
+    "high_tris": 1848,
+    "hlod_tris": 60,
+    "high_batches": 9,
+    "signs": 7
+   },
+   {
+    "chunk": "hk026:chunk:3,2",
+    "masses": 2,
+    "high_tris": 1488,
+    "hlod_tris": 72,
+    "high_batches": 9,
+    "signs": 7
+   },
+   {
+    "chunk": "hk026:chunk:4,2",
+    "masses": 2,
+    "high_tris": 1788,
+    "hlod_tris": 72,
+    "high_batches": 8,
+    "signs": 10
+   },
+   {
+    "chunk": "hk026:chunk:5,2",
+    "masses": 2,
+    "high_tris": 1548,
+    "hlod_tris": 60,
+    "high_batches": 6,
+    "signs": 4
+   },
+   {
+    "chunk": "hk026:chunk:6,2",
+    "masses": 2,
+    "high_tris": 1404,
+    "hlod_tris": 48,
+    "high_batches": 8,
+    "signs": 7
+   }
+  ],
+  "totals": {
+   "masses": 33,
+   "high_tris": 26520,
+   "hlod_tris": 1104,
+   "signs": 114,
+   "max_high_batches": 9
+  },
+  "hot_chunk": {
+   "chunk": "hk026:chunk:5,-1",
+   "high_tris": 2484,
+   "hlod_tris": 108
+  },
+  "envelope": {
+   "max_high_tris": 2484,
+   "hot_chunk": "hk026:chunk:5,-1",
+   "max_hlod_tris": 120,
+   "max_high_batches": 9,
+   "max_signs": 12,
+   "hlod_per_parcel_budget": 1500,
+   "high_batch_budget": 64
+  }
+ },
+ "valley": {
+  "id": "hk026:open:wan_chai:long_valley",
+  "area_m2": 10608.0,
+  "bridged": false,
+  "level_changes_over_it": 0,
+  "note": "The +7 m link runs door-to-door along the valley edge and never spans it; no parcel fills it."
+ },
+ "gate": {
+  "plan_validator": {
+   "command": "python3 tools/validate_plan_v0217.py",
+   "result": "OK",
+   "stats": {
+    "districts": 5,
+    "chunks": 60,
+    "surfaces": 1084,
+    "fallback_cells": 0,
+    "district_files": 42,
+    "surface_contract_files": 4
+   }
+  },
+  "exporter": {
+   "command": "python3 tools/export_plan_v0217_svg.py --check",
+   "result": "plan vectors OK (11 files, byte-identical)"
+  },
+  "verify": {
+   "command": "python3 assets/maps/hk_downtown/plan_v0217/districts/wan_chai/verify.py",
+   "checks": 206,
+   "failed": 0
+  },
+  "gate_release": "skipped",
+  "tag": "none"
+ },
+ "blockers": [
+  {
+   "id": "B1",
+   "blocker": "the folded contract drops the slice's R5 frontage surfaces",
+   "evidence": "the all-chunk contract emits residual_terrain under both fixture plots; sidewalk_north and sidewalk_workshop_front exist only in captures/v027/w1-overlay/inputs/surfaces.json",
+   "impact": "a generator reading only the folded contract cannot serve the two fixture parcels",
+   "owner": "Game Planner (surface contract)",
+   "handover": "consume the frozen slice surfaces for these two parcels, as the R1 frontage record already does"
+  },
+  {
+   "id": "B2",
+   "blocker": "contract plot clips overlap the slice's R5 corridor",
+   "evidence": "the 4,1 megablock clip overlaps 720 m2 of slice R5 walking/driving surfaces (sidewalk_north 160, sidewalk_south 200, carriageway_r5_west 280, service lane 80); the 5,1 clip overlaps 382 m2",
+   "impact": "plot limits, not district data, put the megablock over the demonstrated corridor",
+   "owner": "Game Planner (surface contract)",
+   "handover": "re-cut both clips; this wave declares the frozen plot as the fixture plot limit"
+  },
+  {
+   "id": "B3",
+   "blocker": "the fixture plot overlaps the folded R5 band",
+   "evidence": "23 m2 in 4,1 and 229 m2 in 5,1 against the folded contract's R5 carriageway/sidewalk",
+   "impact": "the slice's east-west R5 (z 145-152) and the spine R5 through (639,141) are different geometries",
+   "owner": "Game Planner + Level Designer",
+   "handover": "pick one R5 alignment before city-wide generation; the slice plot stays frozen meanwhile"
+  },
+  {
+   "id": "B4",
+   "blocker": "the 5,0 plot sits under an owned street",
+   "evidence": "299 m2 of owned R5 carriageway/sidewalk under the 640-676 x 80-128 clip",
+   "impact": "chunk 5,0 cannot be generated from its own plot",
+   "owner": "Game Planner (surface contract)",
+   "handover": "re-cut the 5,0 clip along R5"
+  },
+  {
+   "id": "B5",
+   "blocker": "six fragments have no owned frontage",
+   "evidence": "build-to 49.65 m (3,0), 97.45 m (4,0), 16.88 m (3,1), 36.71 m (4,1 workshop_west), 33.35 m (5,1 megablock_r3r5), 21.86 m (6,1 megablock_r3r5)",
+   "impact": "no street frame, so generation falls back to residual terrain",
+   "owner": "Game Planner (surface contract)",
+   "handover": "extend the owned sidewalk/carriageway to these plots or re-cut them; district data marks them blocked"
+  },
+  {
+   "id": "B6",
+   "blocker": "seven reworked chunks have no contract plot limit",
+   "evidence": "chunks 5,-1 6,-1 6,0 3,2 4,2 5,2 6,2 carry 16 W3 masses and 16 doors but zero plot_limits",
+   "impact": "the generator can only stream the W3 massing there",
+   "owner": "Game Planner (surface contract)",
+   "handover": "publish plot limits for these chunks"
+  },
+  {
+   "id": "B7",
+   "blocker": "contract doors are authored against the district parcel, not the chunk clip",
+   "evidence": "9 of 10 contract doors sit 0.85-70.74 m outside their fragment; only the 5,0 door stays inside (11.98 m from its edge)",
+   "impact": "door sockets cannot be placed from contract doors alone for 9 fragments",
+   "owner": "Game Planner (surface contract)",
+   "handover": "use the frozen fixture doors where they exist and re-derive the rest after the plot re-cut"
+  },
+  {
+   "id": "B8",
+   "blocker": "there is no party wall between distinct parcels",
+   "evidence": "all six shared edges are intra-parcel chunk splits at x=512, x=640 and x=768",
+   "impact": "a generator treating every shared edge as a party wall would strip detail from three parcels",
+   "owner": "Level Designer (recorded)",
+   "handover": "read party_walls; intra_parcel_splits lists the exclusions"
+  },
+  {
+   "id": "B9",
+   "blocker": "frontage_on design intent is not a ground frontage",
+   "evidence": "megablock_west declares U1 (level upper, y 14.1) and megablock_r3r5 declares R5 at 71.47 m",
+   "impact": "building from frontage_on would deck a ground floor against a flyover",
+   "owner": "Level Designer (recorded)",
+   "handover": "read frontage_on_ground; frontage_on stays as design intent only"
+  },
+  {
+   "id": "B10",
+   "blocker": "R5 stays staged and unactivated",
+   "evidence": "ports.json keeps R5 pending and unbound; no port, street or minimap change in this wave",
+   "impact": "the generator must not emit R5 corridor geometry from district data yet",
+   "owner": "Level Designer + Game Planner",
+   "handover": "wait for the port activation wave"
+  }
+ ]
+}

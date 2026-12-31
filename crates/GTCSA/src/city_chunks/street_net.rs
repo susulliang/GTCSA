@@ -1344,7 +1344,7 @@ pub fn build_lane_meshes(lanes: &[LanePath<'_>]) -> StreetMeshes {
 // (directed lanes, carriageway envelope, sidewalk bands, curb faces, the
 // junction mouth, minimap polyline and QA geometry) is read from that one run.
 // The slice fixture below is the compiled mirror of Wave 0's surface contract
-// (`plan_v026/surfaces/surfaces.json`, branch `v027/w0-surfaces`, sha
+// (`plan_v0217/surfaces/surfaces.json`, branch `v027/w0-surfaces`, sha
 // `3c8f4e7`); W0's JSON stays canonical, and the table exists so this lane can
 // compile, test and export the section without editing plan data.
 //

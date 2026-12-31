@@ -169,7 +169,7 @@ PASS  no parcel, socket, band, open space or street intersects the hero envelope
 PASS  hero control evidence exists :: /workspace/GTCSA-e3751kdl/captures/v027/central/hero_control_intersection.json
 PASS  hero evidence reports zero positive-area intersections
 PASS  hero evidence lists the four control chunks
-PASS  W0 v0.2.7 surface contract with hero_controls exists :: /workspace/GTCSA-e3751kdl/assets/maps/hk_downtown/plan_v026/surfaces/surfaces.json
+PASS  W0 v0.2.7 surface contract with hero_controls exists :: /workspace/GTCSA-e3751kdl/assets/maps/hk_downtown/plan_v0217/surfaces/surfaces.json
 PASS  W0 hero controls cover the same four chunks
 PASS  W0 hero controls stay geometry_unchanged with no emitted surfaces
 PASS  district control rows mirror W0 surfaces_emitted=false

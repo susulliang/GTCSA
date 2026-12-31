@@ -9,8 +9,8 @@
 #
 #   * python3 tools/build_hk_metamap.py --check
 #   * python3 tools/build_hk_chunks.py --check
-#   * python3 tools/validate_plan_v026.py            (W0 plan validator)
-#   * python3 tools/export_plan_v026_svg.py --check  (W0 graph-to-SVG exporter)
+#   * python3 tools/validate_plan_v0217.py            (W0 plan validator)
+#   * python3 tools/export_plan_v0217_svg.py --check  (W0 graph-to-SVG exporter)
 #   * cargo fmt --all -- --check
 #   * the three plan bin filters -- city_chunks::, metamap:: and lane_graph:: --
 #     run below as manifest rows, which is the same test binary and filter the
@@ -166,8 +166,8 @@ if [[ $LIST_ONLY -eq 1 ]]; then
         "(${ignored_total} pinned ignored; full suite: $FULL_SUITE_PASSING passing of" \
         "$FULL_SUITE_DISCOVERED discovered, $FULL_SUITE_IGNORED ignored)"
     echo "gate_quick: section 7 static checks run before the selection:" \
-        "metamap --check, chunks --check, validate_plan_v026.py," \
-        "export_plan_v026_svg.py --check, cargo fmt --all -- --check"
+        "metamap --check, chunks --check, validate_plan_v0217.py," \
+        "export_plan_v0217_svg.py --check, cargo fmt --all -- --check"
     exit 0
 fi
 
@@ -196,8 +196,8 @@ run_static() {
 
 run_static "python3 tools/build_hk_metamap.py --check" "$PYTHON" tools/build_hk_metamap.py --check
 run_static "python3 tools/build_hk_chunks.py --check" "$PYTHON" tools/build_hk_chunks.py --check
-run_static "python3 tools/validate_plan_v026.py" "$PYTHON" tools/validate_plan_v026.py
-run_static "python3 tools/export_plan_v026_svg.py --check" "$PYTHON" tools/export_plan_v026_svg.py --check
+run_static "python3 tools/validate_plan_v0217.py" "$PYTHON" tools/validate_plan_v0217.py
+run_static "python3 tools/export_plan_v0217_svg.py --check" "$PYTHON" tools/export_plan_v0217_svg.py --check
 run_static "cargo fmt --all -- --check" "$CARGO" fmt --all -- --check
 
 if [[ $static_failures -gt 0 ]]; then

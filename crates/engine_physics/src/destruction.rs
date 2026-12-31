@@ -458,7 +458,13 @@ impl DestructionSystem {
                 MaterialKind::Metal if !res.breached => 3,
                 MaterialKind::Metal => 6,
                 MaterialKind::Glass | MaterialKind::LedScreen => 12,
-                _ => if res.breached { 10 } else { 6 },
+                _ => {
+                    if res.breached {
+                        10
+                    } else {
+                        6
+                    }
+                }
             };
             for (idx, &(shard_pos, shard_ext)) in
                 res.debris_shards.iter().take(max_shards).enumerate()
@@ -489,33 +495,41 @@ impl DestructionSystem {
                 } else {
                     match idx % 4 {
                         // Heavy masonry / concrete chunk
-                        0 => Vec3::splat(shard_ext)
-                            * Vec3::new(
-                                1.15 + r_size * 0.75,
-                                0.70 + r_aspect * 0.55,
-                                1.05 + self.next_f32() * 0.65,
-                            ),
+                        0 => {
+                            Vec3::splat(shard_ext)
+                                * Vec3::new(
+                                    1.15 + r_size * 0.75,
+                                    0.70 + r_aspect * 0.55,
+                                    1.05 + self.next_f32() * 0.65,
+                                )
+                        }
                         // Long rebar / beam / stone lintel
-                        1 => Vec3::splat(shard_ext)
-                            * Vec3::new(
-                                1.75 + r_size * 0.85,
-                                0.26 + r_aspect * 0.14,
-                                0.30 + self.next_f32() * 0.16,
-                            ),
+                        1 => {
+                            Vec3::splat(shard_ext)
+                                * Vec3::new(
+                                    1.75 + r_size * 0.85,
+                                    0.26 + r_aspect * 0.14,
+                                    0.30 + self.next_f32() * 0.16,
+                                )
+                        }
                         // Flat spall / cladding slab
-                        2 => Vec3::splat(shard_ext)
-                            * Vec3::new(
-                                1.25 + r_size * 0.55,
-                                0.18 + r_aspect * 0.10,
-                                1.05 + self.next_f32() * 0.50,
-                            ),
+                        2 => {
+                            Vec3::splat(shard_ext)
+                                * Vec3::new(
+                                    1.25 + r_size * 0.55,
+                                    0.18 + r_aspect * 0.10,
+                                    1.05 + self.next_f32() * 0.50,
+                                )
+                        }
                         // Fine gravel / brick chip
-                        _ => Vec3::splat(shard_ext)
-                            * Vec3::new(
-                                0.38 + r_size * 0.30,
-                                0.30 + r_aspect * 0.25,
-                                0.38 + self.next_f32() * 0.30,
-                            ),
+                        _ => {
+                            Vec3::splat(shard_ext)
+                                * Vec3::new(
+                                    0.38 + r_size * 0.30,
+                                    0.30 + r_aspect * 0.25,
+                                    0.38 + self.next_f32() * 0.30,
+                                )
+                        }
                     }
                 };
                 let spread = Vec3::new(
@@ -1048,7 +1062,11 @@ impl DestructionSystem {
         for i in 0..count {
             let r1 = self.next_f32();
             let r2 = self.next_f32();
-            let spread = Vec3::new((r1 - 0.5) * 3.6, 0.8 + r2 * 2.2, (self.next_f32() - 0.5) * 3.6);
+            let spread = Vec3::new(
+                (r1 - 0.5) * 3.6,
+                0.8 + r2 * 2.2,
+                (self.next_f32() - 0.5) * 3.6,
+            );
             let vel = (hit_normal * (2.2 + r1 * 2.4) + spread).clamp_length_max(9.0);
             let (half, tint, material) = match i % 3 {
                 // Cabin glass / headlamp shard
@@ -1152,9 +1170,7 @@ impl DestructionSystem {
                     let w = (b.bmax.x - b.bmin.x).max(b.bmax.z - b.bmin.z);
                     if h >= 10.0 && w <= 8.5 {
                         if let crate::mesh_destruction::CollapseState::Falling {
-                            pivot,
-                            axis,
-                            ..
+                            pivot, axis, ..
                         } = b.collapse
                         {
                             return Some((pivot, axis, b.material, b.material_id, b.tint));
@@ -1365,7 +1381,8 @@ impl DestructionSystem {
         let mut ci = 0usize;
         while ci < self.falling_clusters.len() {
             let cluster = &mut self.falling_clusters[ci];
-            let ang_acc = (9.81 / (cluster.height * 0.55).max(0.75)) * cluster.angle.sin().max(0.24);
+            let ang_acc =
+                (9.81 / (cluster.height * 0.55).max(0.75)) * cluster.angle.sin().max(0.24);
             cluster.ang_vel = (cluster.ang_vel + ang_acc * dt).min(6.5);
             cluster.angle = (cluster.angle + cluster.ang_vel * dt).min(cluster.target_angle);
             let delta = cluster.angle - cluster.last_applied_angle;
@@ -1390,7 +1407,8 @@ impl DestructionSystem {
             }
             if cluster.angle >= cluster.target_angle - 1e-4 {
                 let fall_dir = cluster.axis.cross(Vec3::Y).normalize_or_zero();
-                let landing_pos = cluster.pivot + fall_dir * (cluster.height * 0.65) + Vec3::Y * 0.35;
+                let landing_pos =
+                    cluster.pivot + fall_dir * (cluster.height * 0.65) + Vec3::Y * 0.35;
                 let impact_speed = cluster.ang_vel * cluster.height * 0.7;
                 for (bid, _) in &cluster.parts {
                     if let Some(b) = self.mesh_batches.get_mut(*bid as usize)
@@ -1775,39 +1793,87 @@ mod tests {
     fn linked_monument_tower_resists_one_rocket_then_topples_all_layers_together() {
         let mut world = HybridPhysicsWorld::new(1.0 / 128.0);
         let mut dest = DestructionSystem::new();
-        let make_box = |id: u32, mat: MaterialKind, min: Vec3, max: Vec3, w: &mut HybridPhysicsWorld| {
-            let v = |x: f32, y: f32, z: f32| BatchVert {
-                pos: [x, y, z],
-                normal: [0.0, 0.0, 1.0],
-                uv: [0.0, 0.0],
-                tangent: [1.0, 0.0, 0.0, 1.0],
+        let make_box =
+            |id: u32, mat: MaterialKind, min: Vec3, max: Vec3, w: &mut HybridPhysicsWorld| {
+                let v = |x: f32, y: f32, z: f32| BatchVert {
+                    pos: [x, y, z],
+                    normal: [0.0, 0.0, 1.0],
+                    uv: [0.0, 0.0],
+                    tangent: [1.0, 0.0, 0.0, 1.0],
+                };
+                let verts = vec![
+                    v(min.x, min.y, min.z),
+                    v(max.x, min.y, min.z),
+                    v(max.x, max.y, max.z),
+                    v(min.x, max.y, max.z),
+                ];
+                let indices = vec![0, 1, 2, 0, 2, 3];
+                crate::mesh_destruction::DestructibleBatch::new(
+                    w,
+                    id,
+                    mat,
+                    0,
+                    0,
+                    Vec3::ONE,
+                    0.0,
+                    verts,
+                    indices,
+                )
             };
-            let verts = vec![
-                v(min.x, min.y, min.z),
-                v(max.x, min.y, min.z),
-                v(max.x, max.y, max.z),
-                v(min.x, max.y, max.z),
-            ];
-            let indices = vec![0, 1, 2, 0, 2, 3];
-            crate::mesh_destruction::DestructibleBatch::new(
-                w, id, mat, 0, 0, Vec3::ONE, 0.0, verts, indices,
-            )
-        };
         // Outer shaft (id 0), inner core (id 1), dome high above (id 2).
-        dest.mesh_batches.push(make_box(0, MaterialKind::Stone, Vec3::new(-1.8, 3.0, -1.8), Vec3::new(1.8, 21.0, 1.8), &mut world));
-        dest.mesh_batches.push(make_box(1, MaterialKind::Concrete, Vec3::new(-0.6, 3.0, -0.6), Vec3::new(0.6, 21.0, 0.6), &mut world));
-        dest.mesh_batches.push(make_box(2, MaterialKind::Metal, Vec3::new(-2.0, 21.3, -2.0), Vec3::new(2.0, 24.0, 2.0), &mut world));
+        dest.mesh_batches.push(make_box(
+            0,
+            MaterialKind::Stone,
+            Vec3::new(-1.8, 3.0, -1.8),
+            Vec3::new(1.8, 21.0, 1.8),
+            &mut world,
+        ));
+        dest.mesh_batches.push(make_box(
+            1,
+            MaterialKind::Concrete,
+            Vec3::new(-0.6, 3.0, -0.6),
+            Vec3::new(0.6, 21.0, 0.6),
+            &mut world,
+        ));
+        dest.mesh_batches.push(make_box(
+            2,
+            MaterialKind::Metal,
+            Vec3::new(-2.0, 21.3, -2.0),
+            Vec3::new(2.0, 24.0, 2.0),
+            &mut world,
+        ));
         world.step();
 
         // One RPG hit (1400 damage) must NOT topple the monument.
-        dest.damage_mesh_batch(&mut world, 0, Vec3::new(0.0, 4.0, 1.8), Vec3::Z, 1.2, 1400.0, 900.0, -Vec3::Z);
+        dest.damage_mesh_batch(
+            &mut world,
+            0,
+            Vec3::new(0.0, 4.0, 1.8),
+            Vec3::Z,
+            1.2,
+            1400.0,
+            900.0,
+            -Vec3::Z,
+        );
         dest.step_debris(&mut world, 1.0 / 60.0);
-        assert_eq!(dest.mesh_batches[0].collapse, crate::mesh_destruction::CollapseState::Standing);
+        assert_eq!(
+            dest.mesh_batches[0].collapse,
+            crate::mesh_destruction::CollapseState::Standing
+        );
         assert!(dest.falling_clusters.is_empty());
 
         // Sustained RPG hits at the base (~3x) link and topple ALL layers together.
         for _ in 0..3 {
-            dest.damage_mesh_batch(&mut world, 0, Vec3::new(0.0, 4.0, 1.8), Vec3::Z, 1.2, 1400.0, 900.0, -Vec3::Z);
+            dest.damage_mesh_batch(
+                &mut world,
+                0,
+                Vec3::new(0.0, 4.0, 1.8),
+                Vec3::Z,
+                1.2,
+                1400.0,
+                900.0,
+                -Vec3::Z,
+            );
         }
         dest.step_debris(&mut world, 1.0 / 60.0);
         assert_eq!(dest.falling_clusters.len(), 1);
@@ -1821,7 +1887,11 @@ mod tests {
         }
         assert!(dest.falling_clusters.is_empty());
         // Dome top vertices must have dropped far down from y = 24.0!
-        let dome_max_y = dest.mesh_batches[2].verts.iter().map(|v| v.pos[1]).fold(f32::NEG_INFINITY, f32::max);
+        let dome_max_y = dest.mesh_batches[2]
+            .verts
+            .iter()
+            .map(|v| v.pos[1])
+            .fold(f32::NEG_INFINITY, f32::max);
         assert!(dome_max_y < 10.0, "dome stayed floating at y={dome_max_y}");
     }
 }

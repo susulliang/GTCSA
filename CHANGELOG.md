@@ -2,6 +2,18 @@
 
 All notable changes to GTCSA. Dates are the integration dates recorded in the repository.
 
+## v0.2.18 — release gate fixes and plan tooling refresh
+
+The workspace crate versions are **0.2.18**.
+
+### CI and plan tooling
+
+- Refresh the active W0 plan tooling and data paths to v0.2.17 identifiers while
+  keeping historical source-plan references intact.
+- Allow an absent reference only when its contract marks it blocked third-party,
+  non-authoritative, and mood-only; present files remain digest-checked.
+- Apply workspace Rust formatting fixes.
+
 ## v0.2.16 — M-map player marker, road/facade polish, and varied debris
 
 The workspace crate versions are **0.2.16**.
@@ -720,18 +732,18 @@ exceptions are published in
 
 ### City rebuild
 
-- **Contract freeze (W0).** `plan_v026/{schema,ports,spines}.json` are frozen with **20 signed
+- **Contract freeze (W0).** `plan_v0217/{schema,ports,spines}.json` are frozen with **20 signed
   bound ports**, two staged seams (R5 `admiralty-wan-chai:upper`, U1
   `wan-chai-mid-levels:road-east`), 253 stable ids, 60 chunk sockets and 30 edges/surfaces.
-  `tools/validate_plan_v026.py` enforces INV-025 (W0 write set) and INV-030/031/032 (port
-  signatures, both-side crossings, staged seams), and `tools/export_plan_v026_svg.py` is
+  `tools/validate_plan_v0217.py` enforces INV-025 (W0 write set) and INV-030/031/032 (port
+  signatures, both-side crossings, staged seams), and `tools/export_plan_v0217_svg.py` is
   byte-reproducible from the documents.
 - **Compiler (W1).** The five accepted district submissions compile into one world: 60 chunk
   dispositions (5 retained, 44 reworked, 4 public open space, 7 excluded), a single sampled
   station table and one fixture, with `district_plan::tests::` proving all 60 dispositions,
   the reserved D5 leg-B wall, the signed-port station table and the v0.2.5 world budgets.
 - **Districts D1–D5.** Sheung Wan, Central, Admiralty, Wan Chai and Mid-Levels each land their
-  own `plan_v026/districts/<id>/` set (41 files) with signed neighbour ports, pose manifest,
+  own `plan_v0217/districts/<id>/` set (41 files) with signed neighbour ports, pose manifest,
   cost table and local verifier: 270 / 139 / 205 / 156 / 793 checks.
 
 ### Traffic and navigation (W2)

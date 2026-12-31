@@ -712,7 +712,11 @@ impl BallisticsSystem {
                             physics,
                             hit.pos,
                             hit.normal,
-                            if started_fire { b.damage.max(60.0) } else { b.damage },
+                            if started_fire {
+                                b.damage.max(60.0)
+                            } else {
+                                b.damage
+                            },
                         );
                         push_sparks(&mut self.particles, hit.pos, Vec3::new(1.25, 0.72, 0.22), 7);
                         play_impact_audio(audio, ImpactAudioEvent::VehicleHull, hit.pos, -6.0);

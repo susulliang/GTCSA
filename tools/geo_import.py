@@ -22,7 +22,7 @@ turns them into the game's local metre frame (+x east, +z south) exactly once,
 so the loader is the only place that knows the projection.
 
 The validator is deliberately CPU-only and dependency-free, like
-``tools/validate_plan_v026.py``: it recomputes ring closure, envelope and grid
+``tools/validate_plan_v0217.py``: it recomputes ring closure, envelope and grid
 shape instead of trusting the documents.
 
 Usage

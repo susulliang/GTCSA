@@ -1445,7 +1445,7 @@ fn seed_of(id: &str) -> u64 {
 /// authority for "which blocks this step converts"; the file is read, never
 /// regenerated or edited.
 pub const BUILDABLE_BLOCKS_DOCUMENT: &str =
-    include_str!("../../../../assets/maps/hk_downtown/plan_v026/surfaces/index.json");
+    include_str!("../../../../assets/maps/hk_downtown/plan_v0217/surfaces/index.json");
 /// Maximum high-detail submissions a chunk may spend (plan §6 budget; the
 /// existing street draws are four of the 64).
 pub const CITY_HIGH_SUBMISSION_BUDGET: usize = 64;
@@ -1479,7 +1479,7 @@ pub fn buildable_block_chunks() -> &'static [(i16, i16)] {
     static CHUNKS: OnceLock<Vec<(i16, i16)>> = OnceLock::new();
     CHUNKS.get_or_init(|| {
         let document: serde_json::Value = serde_json::from_str(BUILDABLE_BLOCKS_DOCUMENT)
-            .expect("plan_v026/surfaces/index.json must stay schema-valid");
+            .expect("plan_v0217/surfaces/index.json must stay schema-valid");
         let mut out: Vec<(i16, i16)> = Vec::new();
         for block in document["blocks"].as_array().into_iter().flatten() {
             if block["buildable"] != serde_json::Value::Bool(true)
@@ -1555,7 +1555,7 @@ fn block_contracts() -> &'static Vec<BlockContract> {
     static CONTRACTS: OnceLock<Vec<BlockContract>> = OnceLock::new();
     CONTRACTS.get_or_init(|| {
         let document: serde_json::Value = serde_json::from_str(BUILDABLE_BLOCKS_DOCUMENT)
-            .expect("plan_v026/surfaces/index.json must stay schema-valid");
+            .expect("plan_v0217/surfaces/index.json must stay schema-valid");
         let mut out: Vec<BlockContract> = Vec::new();
         for block in document["blocks"].as_array().into_iter().flatten() {
             if block["buildable"] != serde_json::Value::Bool(true)

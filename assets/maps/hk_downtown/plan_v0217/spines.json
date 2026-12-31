@@ -1,0 +1,6116 @@
+{
+  "doc": "spines",
+  "schema_version": 1,
+  "generated_by": "v0.2.6 W0 data (Game Planner), main 1537d392 + target_look 4455a2e",
+  "authored_utc": "2026-12-16",
+  "frame": {
+    "units": "m",
+    "up_axis": "Y",
+    "city_bounds_m": {
+      "min": [
+        -384.0,
+        -8.0,
+        -256.0
+      ],
+      "max": [
+        896.0,
+        320.0,
+        512.0
+      ]
+    },
+    "street_datum_y_m": 0.1,
+    "chunk_size_m": 128.0
+  },
+  "districts": [
+    {
+      "id": "hk026:district:sheung_wan",
+      "label": "Sheung Wan",
+      "owner": "d1",
+      "chunks": 8,
+      "envelopes": [
+        [
+          [
+            -384,
+            -256
+          ],
+          [
+            -128,
+            256
+          ]
+        ]
+      ],
+      "datum_y_m": 0.1,
+      "notes": "Lowland district; as-built street datum 0.1 m."
+    },
+    {
+      "id": "hk026:district:central",
+      "label": "Central",
+      "owner": "d2",
+      "chunks": 8,
+      "envelopes": [
+        [
+          [
+            -128,
+            -256
+          ],
+          [
+            128,
+            256
+          ]
+        ]
+      ],
+      "datum_y_m": 0.1,
+      "notes": "Lowland district; as-built street datum 0.1 m."
+    },
+    {
+      "id": "hk026:district:admiralty",
+      "label": "Admiralty",
+      "owner": "d3",
+      "chunks": 8,
+      "envelopes": [
+        [
+          [
+            128,
+            -256
+          ],
+          [
+            384,
+            256
+          ]
+        ]
+      ],
+      "datum_y_m": 0.1,
+      "notes": "Lowland district; as-built street datum 0.1 m."
+    },
+    {
+      "id": "hk026:district:wan_chai",
+      "label": "Wan Chai",
+      "owner": "d4",
+      "chunks": 20,
+      "envelopes": [
+        [
+          [
+            384,
+            -256
+          ],
+          [
+            896,
+            384
+          ]
+        ]
+      ],
+      "datum_y_m": 0.1,
+      "notes": "Lowland district; as-built street datum 0.1 m."
+    },
+    {
+      "id": "hk026:district:mid_levels",
+      "label": "Mid-Levels",
+      "owner": "d5",
+      "chunks": 16,
+      "envelopes": [
+        [
+          [
+            -384,
+            256
+          ],
+          [
+            384,
+            384
+          ]
+        ],
+        [
+          [
+            -384,
+            384
+          ],
+          [
+            896,
+            512
+          ]
+        ]
+      ],
+      "datum_y_m": 0.1,
+      "notes": "Upper terrace datum 6.0 m is a design proposal for Mid-Levels; as-built terrain is 0.1 m."
+    }
+  ],
+  "chunks": [
+    {
+      "id": "hk026:chunk:-3,-2",
+      "coord": [
+        -3,
+        -2
+      ],
+      "district": "sheung_wan",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:-2,-2",
+      "coord": [
+        -2,
+        -2
+      ],
+      "district": "sheung_wan",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:-1,-2",
+      "coord": [
+        -1,
+        -2
+      ],
+      "district": "central",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:0,-2",
+      "coord": [
+        0,
+        -2
+      ],
+      "district": "central",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:1,-2",
+      "coord": [
+        1,
+        -2
+      ],
+      "district": "admiralty",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:2,-2",
+      "coord": [
+        2,
+        -2
+      ],
+      "district": "admiralty",
+      "disposition": "excluded",
+      "reason": "As-built zero eligible land in building_lots.json (waterfront or infrastructure reservation); v0.2.6 adds no parcels here."
+    },
+    {
+      "id": "hk026:chunk:3,-2",
+      "coord": [
+        3,
+        -2
+      ],
+      "district": "wan_chai",
+      "disposition": "excluded",
+      "reason": "As-built zero eligible land in building_lots.json (waterfront or infrastructure reservation); v0.2.6 adds no parcels here."
+    },
+    {
+      "id": "hk026:chunk:4,-2",
+      "coord": [
+        4,
+        -2
+      ],
+      "district": "wan_chai",
+      "disposition": "excluded",
+      "reason": "As-built zero eligible land in building_lots.json (waterfront or infrastructure reservation); v0.2.6 adds no parcels here."
+    },
+    {
+      "id": "hk026:chunk:5,-2",
+      "coord": [
+        5,
+        -2
+      ],
+      "district": "wan_chai",
+      "disposition": "excluded",
+      "reason": "As-built zero eligible land in building_lots.json (waterfront or infrastructure reservation); v0.2.6 adds no parcels here."
+    },
+    {
+      "id": "hk026:chunk:6,-2",
+      "coord": [
+        6,
+        -2
+      ],
+      "district": "wan_chai",
+      "disposition": "excluded",
+      "reason": "As-built zero eligible land in building_lots.json (waterfront or infrastructure reservation); v0.2.6 adds no parcels here."
+    },
+    {
+      "id": "hk026:chunk:-3,-1",
+      "coord": [
+        -3,
+        -1
+      ],
+      "district": "sheung_wan",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:-2,-1",
+      "coord": [
+        -2,
+        -1
+      ],
+      "district": "sheung_wan",
+      "disposition": "retained",
+      "reason": "Signed D5 Des Voeux seam: W3 leaves parcels, covered frontage and street sockets unchanged."
+    },
+    {
+      "id": "hk026:chunk:-1,-1",
+      "coord": [
+        -1,
+        -1
+      ],
+      "district": "central",
+      "disposition": "retained",
+      "reason": "Authored hero chunk: v0.2.2 geometry, anchors and collision stay byte-identical (signed hero seam)."
+    },
+    {
+      "id": "hk026:chunk:0,-1",
+      "coord": [
+        0,
+        -1
+      ],
+      "district": "central",
+      "disposition": "retained",
+      "reason": "Authored hero chunk: v0.2.2 geometry, anchors and collision stay byte-identical (signed hero seam)."
+    },
+    {
+      "id": "hk026:chunk:1,-1",
+      "coord": [
+        1,
+        -1
+      ],
+      "district": "admiralty",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:2,-1",
+      "coord": [
+        2,
+        -1
+      ],
+      "district": "admiralty",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:3,-1",
+      "coord": [
+        3,
+        -1
+      ],
+      "district": "wan_chai",
+      "disposition": "excluded",
+      "reason": "As-built zero eligible land in building_lots.json (waterfront or infrastructure reservation); v0.2.6 adds no parcels here."
+    },
+    {
+      "id": "hk026:chunk:4,-1",
+      "coord": [
+        4,
+        -1
+      ],
+      "district": "wan_chai",
+      "disposition": "excluded",
+      "reason": "As-built zero eligible land in building_lots.json (waterfront or infrastructure reservation); v0.2.6 adds no parcels here."
+    },
+    {
+      "id": "hk026:chunk:5,-1",
+      "coord": [
+        5,
+        -1
+      ],
+      "district": "wan_chai",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:6,-1",
+      "coord": [
+        6,
+        -1
+      ],
+      "district": "wan_chai",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:-3,0",
+      "coord": [
+        -3,
+        0
+      ],
+      "district": "sheung_wan",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:-2,0",
+      "coord": [
+        -2,
+        0
+      ],
+      "district": "sheung_wan",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:-1,0",
+      "coord": [
+        -1,
+        0
+      ],
+      "district": "central",
+      "disposition": "retained",
+      "reason": "Authored hero chunk: v0.2.2 geometry, anchors and collision stay byte-identical (signed hero seam)."
+    },
+    {
+      "id": "hk026:chunk:0,0",
+      "coord": [
+        0,
+        0
+      ],
+      "district": "central",
+      "disposition": "retained",
+      "reason": "Authored hero chunk: v0.2.2 geometry, anchors and collision stay byte-identical (signed hero seam)."
+    },
+    {
+      "id": "hk026:chunk:1,0",
+      "coord": [
+        1,
+        0
+      ],
+      "district": "admiralty",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:2,0",
+      "coord": [
+        2,
+        0
+      ],
+      "district": "admiralty",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:3,0",
+      "coord": [
+        3,
+        0
+      ],
+      "district": "wan_chai",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:4,0",
+      "coord": [
+        4,
+        0
+      ],
+      "district": "wan_chai",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:5,0",
+      "coord": [
+        5,
+        0
+      ],
+      "district": "wan_chai",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:6,0",
+      "coord": [
+        6,
+        0
+      ],
+      "district": "wan_chai",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:-3,1",
+      "coord": [
+        -3,
+        1
+      ],
+      "district": "sheung_wan",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:-2,1",
+      "coord": [
+        -2,
+        1
+      ],
+      "district": "sheung_wan",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:-1,1",
+      "coord": [
+        -1,
+        1
+      ],
+      "district": "central",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:0,1",
+      "coord": [
+        0,
+        1
+      ],
+      "district": "central",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:1,1",
+      "coord": [
+        1,
+        1
+      ],
+      "district": "admiralty",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:2,1",
+      "coord": [
+        2,
+        1
+      ],
+      "district": "admiralty",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:3,1",
+      "coord": [
+        3,
+        1
+      ],
+      "district": "wan_chai",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:4,1",
+      "coord": [
+        4,
+        1
+      ],
+      "district": "wan_chai",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:5,1",
+      "coord": [
+        5,
+        1
+      ],
+      "district": "wan_chai",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:6,1",
+      "coord": [
+        6,
+        1
+      ],
+      "district": "wan_chai",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:-3,2",
+      "coord": [
+        -3,
+        2
+      ],
+      "district": "mid_levels",
+      "disposition": "reworked",
+      "reason": "Mid-Levels block rebuilt against the proposed terrace, R4/R5 approaches and signed border ports."
+    },
+    {
+      "id": "hk026:chunk:-2,2",
+      "coord": [
+        -2,
+        2
+      ],
+      "district": "mid_levels",
+      "disposition": "reworked",
+      "reason": "Mid-Levels block rebuilt against the proposed terrace, R4/R5 approaches and signed border ports."
+    },
+    {
+      "id": "hk026:chunk:-1,2",
+      "coord": [
+        -1,
+        2
+      ],
+      "district": "mid_levels",
+      "disposition": "public_open_space",
+      "reason": "Mid-Levels terrace reserve with zero as-built lanes and 16,384 m2 eligible land; deliberately kept open, no through-street."
+    },
+    {
+      "id": "hk026:chunk:0,2",
+      "coord": [
+        0,
+        2
+      ],
+      "district": "mid_levels",
+      "disposition": "public_open_space",
+      "reason": "Mid-Levels terrace reserve with zero as-built lanes and 16,384 m2 eligible land; deliberately kept open, no through-street."
+    },
+    {
+      "id": "hk026:chunk:1,2",
+      "coord": [
+        1,
+        2
+      ],
+      "district": "mid_levels",
+      "disposition": "reworked",
+      "reason": "Mid-Levels block rebuilt against the proposed terrace, R4/R5 approaches and signed border ports."
+    },
+    {
+      "id": "hk026:chunk:2,2",
+      "coord": [
+        2,
+        2
+      ],
+      "district": "mid_levels",
+      "disposition": "reworked",
+      "reason": "Mid-Levels block rebuilt against the proposed terrace, R4/R5 approaches and signed border ports."
+    },
+    {
+      "id": "hk026:chunk:3,2",
+      "coord": [
+        3,
+        2
+      ],
+      "district": "wan_chai",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:4,2",
+      "coord": [
+        4,
+        2
+      ],
+      "district": "wan_chai",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:5,2",
+      "coord": [
+        5,
+        2
+      ],
+      "district": "wan_chai",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:6,2",
+      "coord": [
+        6,
+        2
+      ],
+      "district": "wan_chai",
+      "disposition": "reworked",
+      "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy."
+    },
+    {
+      "id": "hk026:chunk:-3,3",
+      "coord": [
+        -3,
+        3
+      ],
+      "district": "mid_levels",
+      "disposition": "reworked",
+      "reason": "Mid-Levels block rebuilt against the proposed terrace, R4/R5 approaches and signed border ports."
+    },
+    {
+      "id": "hk026:chunk:-2,3",
+      "coord": [
+        -2,
+        3
+      ],
+      "district": "mid_levels",
+      "disposition": "reworked",
+      "reason": "Mid-Levels block rebuilt against the proposed terrace, R4/R5 approaches and signed border ports."
+    },
+    {
+      "id": "hk026:chunk:-1,3",
+      "coord": [
+        -1,
+        3
+      ],
+      "district": "mid_levels",
+      "disposition": "public_open_space",
+      "reason": "Mid-Levels terrace reserve with zero as-built lanes and 16,384 m2 eligible land; deliberately kept open, no through-street."
+    },
+    {
+      "id": "hk026:chunk:0,3",
+      "coord": [
+        0,
+        3
+      ],
+      "district": "mid_levels",
+      "disposition": "public_open_space",
+      "reason": "Mid-Levels terrace reserve with zero as-built lanes and 16,384 m2 eligible land; deliberately kept open, no through-street."
+    },
+    {
+      "id": "hk026:chunk:1,3",
+      "coord": [
+        1,
+        3
+      ],
+      "district": "mid_levels",
+      "disposition": "reworked",
+      "reason": "Mid-Levels block rebuilt against the proposed terrace, R4/R5 approaches and signed border ports."
+    },
+    {
+      "id": "hk026:chunk:2,3",
+      "coord": [
+        2,
+        3
+      ],
+      "district": "mid_levels",
+      "disposition": "reworked",
+      "reason": "Mid-Levels block rebuilt against the proposed terrace, R4/R5 approaches and signed border ports."
+    },
+    {
+      "id": "hk026:chunk:3,3",
+      "coord": [
+        3,
+        3
+      ],
+      "district": "mid_levels",
+      "disposition": "reworked",
+      "reason": "Mid-Levels block rebuilt against the proposed terrace, R4/R5 approaches and signed border ports."
+    },
+    {
+      "id": "hk026:chunk:4,3",
+      "coord": [
+        4,
+        3
+      ],
+      "district": "mid_levels",
+      "disposition": "reworked",
+      "reason": "Mid-Levels block rebuilt against the proposed terrace, R4/R5 approaches and signed border ports."
+    },
+    {
+      "id": "hk026:chunk:5,3",
+      "coord": [
+        5,
+        3
+      ],
+      "district": "mid_levels",
+      "disposition": "reworked",
+      "reason": "Mid-Levels block rebuilt against the proposed terrace, R4/R5 approaches and signed border ports."
+    },
+    {
+      "id": "hk026:chunk:6,3",
+      "coord": [
+        6,
+        3
+      ],
+      "district": "mid_levels",
+      "disposition": "reworked",
+      "reason": "Mid-Levels block rebuilt against the proposed terrace, R4/R5 approaches and signed border ports."
+    }
+  ],
+  "as_built": {
+    "source_main_commit": "1537d392179b601c00099263b76be1a3ba664903",
+    "target_look_commit": "4455a2efea5aae4e4a34107269707cb6b18f14d3",
+    "imported_utc": "2026-12-16",
+    "sources": [
+      {
+        "path": "assets/maps/hk_downtown/metamap.json",
+        "sha256": "b61154a517bbdcf827f0e0f187bc2b6bf5fc1d59d06eb298a589e2e28bde88fc",
+        "schema_version": 3,
+        "counts": {
+          "chunks": 60,
+          "nodes": 460,
+          "lanes": 783,
+          "intersections": 49,
+          "parked_vehicles": 87,
+          "tram_lanes": 28,
+          "stops": 17
+        }
+      },
+      {
+        "path": "assets/maps/hk_downtown/building_lots.json",
+        "sha256": "307c9ba6cee19c1813b14c0bc43c84ab33ee69916f7410801f471e803edd05bd",
+        "schema_version": 2,
+        "counts": {
+          "chunks": 60,
+          "lots": 453,
+          "facilities": 55,
+          "buildable_m2": 479728.0
+        }
+      },
+      {
+        "path": "assets/maps/hk_downtown/editor_overrides.json",
+        "sha256": "a3cf8bf22d83aa1754f7324478ab9608720bae475c77041ad2918ab611612dce",
+        "schema_version": 1,
+        "counts": {
+          "ops": 1
+        }
+      },
+      {
+        "path": "assets/maps/hk_downtown/v024_world_fixture.json",
+        "sha256": "afff9b0221f0cc32e2784702678ceb70e1eeedc8ba5dec6cfa0a79ba513a9f01",
+        "bytes": 1274842,
+        "schema_version": 1,
+        "counts": {
+          "digest": "260db3be87213efb",
+          "ledger": 404,
+          "lots": 219,
+          "sockets": 10,
+          "anchors": 68,
+          "routes": 2
+        }
+      }
+    ],
+    "layers": {
+      "centerlines": {
+        "source": "metamap.lanes + metamap.nodes",
+        "lanes": 783,
+        "empty_control_points": 680,
+        "note": "Where control_points is empty the lane chord is from_node -> to_node."
+      },
+      "exclusions": {
+        "source": "metamap.chunks + building_lots.buildable_m2",
+        "chunks": [
+          "hk026:chunk:-1,-1",
+          "hk026:chunk:0,-1",
+          "hk026:chunk:-1,0",
+          "hk026:chunk:0,0",
+          "hk026:chunk:2,-2",
+          "hk026:chunk:3,-2",
+          "hk026:chunk:4,-2",
+          "hk026:chunk:5,-2",
+          "hk026:chunk:6,-2",
+          "hk026:chunk:3,-1",
+          "hk026:chunk:4,-1"
+        ]
+      },
+      "eligible_land": {
+        "source": "building_lots.buildable_m2",
+        "m2": 479728.0
+      },
+      "stops": {
+        "source": "metamap.nodes.stop",
+        "count": 17
+      },
+      "parcels": {
+        "source": "building_lots.lots",
+        "count": 453
+      },
+      "mission_service_doors": {
+        "source": "v024_world_fixture.sockets",
+        "count": 10,
+        "classes": {
+          "tram_boarding": 1,
+          "venue_entrance": 1,
+          "civic_entrance": 3,
+          "vehicle_bay": 1,
+          "park_gate": 1,
+          "stair_base": 2,
+          "route_transfer": 1
+        }
+      },
+      "waterfront": {
+        "source": "metamap.chunks buildable_m2 == 0",
+        "edge_z_m": -256.0,
+        "chunks": [
+          "hk026:chunk:-1,-1",
+          "hk026:chunk:0,-1",
+          "hk026:chunk:-1,0",
+          "hk026:chunk:0,0",
+          "hk026:chunk:2,-2",
+          "hk026:chunk:3,-2",
+          "hk026:chunk:4,-2",
+          "hk026:chunk:5,-2",
+          "hk026:chunk:6,-2",
+          "hk026:chunk:3,-1",
+          "hk026:chunk:4,-1"
+        ]
+      },
+      "anchors": {
+        "source": "v024_world_fixture.ledger",
+        "count": 68,
+        "classes": {
+          "anchor": 68,
+          "lot": 241,
+          "parking": 87,
+          "stop": 8
+        }
+      },
+      "editor_overrides": {
+        "source": "editor_overrides.ops",
+        "ops": 1,
+        "base_layout_revision": "layout-eb792024241a38ee"
+      }
+    },
+    "waterfront": {
+      "edge_z_m": -256.0,
+      "note": "North quay row. Chunks with zero eligible land are excluded from parcel rebuild but stay in the graph."
+    },
+    "terrain": {
+      "datum_y_m": 0.1,
+      "node_y_min": 0.0,
+      "node_y_max": 6.5,
+      "six_metre_nodes": [
+        443,
+        445
+      ],
+      "flyover_y_m": 6.5,
+      "note": "The shipped city is flat at 0.0-0.1 m except the 6.5 m Rumsey flyover and two 6.0 m hill-top nodes. Mid-Levels ascent values are proposals."
+    },
+    "known_defects": {
+      "source": "trae/v026-w4-ids @ 722f981 (W4 inventory) plus a recomputation from v024_world_fixture.json",
+      "ledger_rows": 404,
+      "ledger_unique_ids": 403,
+      "duplicate_ids": [
+        {
+          "id": "exfil_mtr_emergency_exit",
+          "rows": 2
+        }
+      ],
+      "dangling_targets": [
+        {
+          "from": "city_sheung_wan_market",
+          "target": "v024/stop/sheung_wan_market_junction",
+          "class": "stop",
+          "resolves_in_fixture_collection": true
+        },
+        {
+          "from": "v023/parked/028",
+          "target": "v024/slot/des_voeux_bay_0",
+          "class": "parking",
+          "resolves_in_fixture_collection": true
+        }
+      ],
+      "mission_wire": {
+        "rust": "nested mission{} with phase",
+        "worker": "flat mission_id and mission_phase",
+        "canonical": "flat mission_id and mission_phase",
+        "status": "open"
+      },
+      "envelopes": {
+        "hero": {
+          "min": [
+            -128.0,
+            0.0,
+            -128.0
+          ],
+          "max": [
+            128.0,
+            20.0,
+            128.0
+          ]
+        },
+        "city": {
+          "min": [
+            -384.0,
+            -8.0,
+            -256.0
+          ],
+          "max": [
+            896.0,
+            320.0,
+            512.0
+          ]
+        },
+        "hero_contained_in_city": true,
+        "rule": "City envelope is authoritative for graph and streaming; hero envelope for authored hero anchors and playable bounds; binding rows declare their envelope."
+      },
+      "binding_status": "blocked_until_prerequisites_repaired",
+      "prerequisite_ids": [
+        "PRE-001",
+        "PRE-002",
+        "PRE-003",
+        "PRE-004"
+      ],
+      "note": "W0 records these defects and defines the binding contract; it does not repair the ledger or author binding rows. Unrepaired defects block the W4 binding table."
+    },
+    "target_look_usage": "mood_reference_only_provenance_blocked"
+  },
+  "nodes": [
+    {
+      "id": "hk026:node:P1@end",
+      "kind": "landing",
+      "pos": [
+        281.0,
+        7.1,
+        136.0
+      ],
+      "level": "arcade",
+      "districts": [
+        "admiralty"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:P1@start",
+      "kind": "landing",
+      "pos": [
+        168.0,
+        7.1,
+        48.0
+      ],
+      "level": "arcade",
+      "districts": [
+        "admiralty"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:P2@end",
+      "kind": "landing",
+      "pos": [
+        -191.0,
+        0.1,
+        -38.0
+      ],
+      "level": "ground",
+      "districts": [
+        "sheung_wan"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:P2@start",
+      "kind": "landing",
+      "pos": [
+        -278.0,
+        0.1,
+        -109.0
+      ],
+      "level": "ground",
+      "districts": [
+        "sheung_wan"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:P3@end",
+      "kind": "landing",
+      "pos": [
+        -39.0,
+        6.0,
+        326.0
+      ],
+      "level": "terrace",
+      "districts": [
+        "central",
+        "mid_levels"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:P3@start",
+      "kind": "landing",
+      "pos": [
+        32.0,
+        0.1,
+        224.0
+      ],
+      "level": "ground",
+      "districts": [
+        "central",
+        "mid_levels"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:R1@end",
+      "kind": "portal",
+      "pos": [
+        869.0,
+        0.1,
+        -169.0
+      ],
+      "level": "ground",
+      "districts": [
+        "sheung_wan",
+        "central",
+        "admiralty",
+        "wan_chai"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:R1@start",
+      "kind": "portal",
+      "pos": [
+        -366.0,
+        0.1,
+        -186.0
+      ],
+      "level": "ground",
+      "districts": [
+        "sheung_wan",
+        "central",
+        "admiralty",
+        "wan_chai"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:R2@end",
+      "kind": "portal",
+      "pos": [
+        865.0,
+        0.1,
+        32.0
+      ],
+      "level": "ground",
+      "districts": [
+        "sheung_wan",
+        "central",
+        "admiralty",
+        "wan_chai"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:R2@start",
+      "kind": "portal",
+      "pos": [
+        -366.0,
+        0.1,
+        36.0
+      ],
+      "level": "ground",
+      "districts": [
+        "sheung_wan",
+        "central",
+        "admiralty",
+        "wan_chai"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:R3@end",
+      "kind": "portal",
+      "pos": [
+        863.0,
+        0.1,
+        159.0
+      ],
+      "level": "ground",
+      "districts": [
+        "sheung_wan",
+        "central",
+        "admiralty",
+        "wan_chai"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:R3@start",
+      "kind": "portal",
+      "pos": [
+        -365.0,
+        0.1,
+        185.0
+      ],
+      "level": "ground",
+      "districts": [
+        "sheung_wan",
+        "central",
+        "admiralty",
+        "wan_chai"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:R4@end",
+      "kind": "portal",
+      "pos": [
+        -216.0,
+        6.0,
+        438.0
+      ],
+      "level": "terrace",
+      "districts": [
+        "sheung_wan",
+        "mid_levels"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:R4@start",
+      "kind": "portal",
+      "pos": [
+        -278.0,
+        0.1,
+        -205.0
+      ],
+      "level": "ground",
+      "districts": [
+        "sheung_wan",
+        "mid_levels"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:R5@end",
+      "kind": "portal",
+      "pos": [
+        629.0,
+        6.0,
+        453.0
+      ],
+      "level": "terrace",
+      "districts": [
+        "wan_chai",
+        "mid_levels"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:R5@start",
+      "kind": "portal",
+      "pos": [
+        698.0,
+        0.1,
+        -132.0
+      ],
+      "level": "ground",
+      "districts": [
+        "wan_chai",
+        "mid_levels"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:T1@end",
+      "kind": "portal",
+      "pos": [
+        865.0,
+        0.2,
+        32.0
+      ],
+      "level": "ground",
+      "districts": [
+        "sheung_wan",
+        "central",
+        "admiralty",
+        "wan_chai"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:T1@start",
+      "kind": "portal",
+      "pos": [
+        -366.0,
+        0.2,
+        36.0
+      ],
+      "level": "ground",
+      "districts": [
+        "sheung_wan",
+        "central",
+        "admiralty",
+        "wan_chai"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:U1@end",
+      "kind": "portal",
+      "pos": [
+        562.0,
+        14.1,
+        69.0
+      ],
+      "level": "upper",
+      "districts": [
+        "admiralty",
+        "wan_chai"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:U1@start",
+      "kind": "portal",
+      "pos": [
+        148.0,
+        14.1,
+        151.0
+      ],
+      "level": "upper",
+      "districts": [
+        "admiralty",
+        "wan_chai"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:adm_ml_ramp@end",
+      "kind": "portal",
+      "pos": [
+        288.0,
+        6.0,
+        280.0
+      ],
+      "level": "terrace",
+      "districts": [
+        "admiralty",
+        "mid_levels"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:adm_ml_ramp@start",
+      "kind": "portal",
+      "pos": [
+        300.0,
+        0.1,
+        220.0
+      ],
+      "level": "ground",
+      "districts": [
+        "admiralty",
+        "mid_levels"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:p1_stair_east@end",
+      "kind": "landing",
+      "pos": [
+        300.0,
+        0.1,
+        158.0
+      ],
+      "level": "ground",
+      "districts": [
+        "admiralty"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:p1_stair_west@start",
+      "kind": "landing",
+      "pos": [
+        154.0,
+        0.1,
+        66.0
+      ],
+      "level": "ground",
+      "districts": [
+        "admiralty"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:u1_ramp_east@end",
+      "kind": "portal",
+      "pos": [
+        716.0,
+        0.1,
+        36.0
+      ],
+      "level": "ground",
+      "districts": [
+        "wan_chai"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:u1_ramp_west@start",
+      "kind": "portal",
+      "pos": [
+        40.0,
+        0.1,
+        200.0
+      ],
+      "level": "ground",
+      "districts": [
+        "admiralty"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:walk_adm_ml_east_ramp@end",
+      "kind": "portal",
+      "pos": [
+        328.0,
+        6.0,
+        290.0
+      ],
+      "level": "terrace",
+      "districts": [
+        "admiralty",
+        "mid_levels"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:walk_adm_ml_east_ramp@start",
+      "kind": "portal",
+      "pos": [
+        336.0,
+        0.1,
+        240.0
+      ],
+      "level": "ground",
+      "districts": [
+        "admiralty",
+        "mid_levels"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:walk_adm_ml_west_ramp@end",
+      "kind": "portal",
+      "pos": [
+        248.0,
+        6.0,
+        288.0
+      ],
+      "level": "terrace",
+      "districts": [
+        "admiralty",
+        "mid_levels"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:walk_adm_ml_west_ramp@start",
+      "kind": "portal",
+      "pos": [
+        256.0,
+        0.1,
+        238.0
+      ],
+      "level": "ground",
+      "districts": [
+        "admiralty",
+        "mid_levels"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:walk_admiralty_wc_north@end",
+      "kind": "landing",
+      "pos": [
+        400.0,
+        0.1,
+        188.0
+      ],
+      "level": "ground",
+      "districts": [
+        "admiralty",
+        "wan_chai"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:walk_admiralty_wc_north@start",
+      "kind": "landing",
+      "pos": [
+        368.0,
+        0.1,
+        180.0
+      ],
+      "level": "ground",
+      "districts": [
+        "admiralty",
+        "wan_chai"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:walk_admiralty_wc_queensway@end",
+      "kind": "landing",
+      "pos": [
+        400.0,
+        0.1,
+        128.0
+      ],
+      "level": "ground",
+      "districts": [
+        "admiralty",
+        "wan_chai"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:walk_admiralty_wc_queensway@start",
+      "kind": "landing",
+      "pos": [
+        368.0,
+        0.1,
+        120.0
+      ],
+      "level": "ground",
+      "districts": [
+        "admiralty",
+        "wan_chai"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:walk_central_admiralty_queensway@end",
+      "kind": "landing",
+      "pos": [
+        144.0,
+        0.1,
+        52.0
+      ],
+      "level": "ground",
+      "districts": [
+        "central",
+        "admiralty"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:walk_central_admiralty_queensway@start",
+      "kind": "landing",
+      "pos": [
+        112.0,
+        0.1,
+        44.0
+      ],
+      "level": "ground",
+      "districts": [
+        "central",
+        "admiralty"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:walk_central_admiralty_waterfront@end",
+      "kind": "landing",
+      "pos": [
+        144.0,
+        0.1,
+        206.0
+      ],
+      "level": "ground",
+      "districts": [
+        "central",
+        "admiralty"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:walk_central_admiralty_waterfront@start",
+      "kind": "landing",
+      "pos": [
+        112.0,
+        0.1,
+        198.0
+      ],
+      "level": "ground",
+      "districts": [
+        "central",
+        "admiralty"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:walk_central_ml_east_ramp@end",
+      "kind": "portal",
+      "pos": [
+        88.0,
+        6.0,
+        292.0
+      ],
+      "level": "terrace",
+      "districts": [
+        "central",
+        "mid_levels"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:walk_central_ml_east_ramp@start",
+      "kind": "portal",
+      "pos": [
+        80.0,
+        0.1,
+        236.0
+      ],
+      "level": "ground",
+      "districts": [
+        "central",
+        "mid_levels"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:walk_sw_central_market@end",
+      "kind": "landing",
+      "pos": [
+        -116.0,
+        0.1,
+        6.0
+      ],
+      "level": "ground",
+      "districts": [
+        "sheung_wan",
+        "central"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:walk_sw_central_market@start",
+      "kind": "landing",
+      "pos": [
+        -140.0,
+        0.1,
+        14.0
+      ],
+      "level": "ground",
+      "districts": [
+        "sheung_wan",
+        "central"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:walk_sw_central_waterfront@end",
+      "kind": "landing",
+      "pos": [
+        -116.0,
+        0.1,
+        -190.0
+      ],
+      "level": "ground",
+      "districts": [
+        "sheung_wan",
+        "central"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:walk_sw_central_waterfront@start",
+      "kind": "landing",
+      "pos": [
+        -140.0,
+        0.1,
+        -198.0
+      ],
+      "level": "ground",
+      "districts": [
+        "sheung_wan",
+        "central"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:walk_sw_ml_gallery_stair@end",
+      "kind": "landing",
+      "pos": [
+        -368.0,
+        6.0,
+        286.0
+      ],
+      "level": "terrace",
+      "districts": [
+        "sheung_wan",
+        "mid_levels"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:walk_sw_ml_gallery_stair@start",
+      "kind": "landing",
+      "pos": [
+        -376.0,
+        0.1,
+        240.0
+      ],
+      "level": "ground",
+      "districts": [
+        "sheung_wan",
+        "mid_levels"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:walk_sw_ml_west_stair@end",
+      "kind": "landing",
+      "pos": [
+        -340.0,
+        6.0,
+        282.0
+      ],
+      "level": "terrace",
+      "districts": [
+        "sheung_wan",
+        "mid_levels"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:walk_sw_ml_west_stair@start",
+      "kind": "landing",
+      "pos": [
+        -348.0,
+        0.1,
+        236.0
+      ],
+      "level": "ground",
+      "districts": [
+        "sheung_wan",
+        "mid_levels"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:walk_wc_ml_east_stair@end",
+      "kind": "landing",
+      "pos": [
+        768.0,
+        6.0,
+        414.0
+      ],
+      "level": "terrace",
+      "districts": [
+        "wan_chai",
+        "mid_levels"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:walk_wc_ml_east_stair@start",
+      "kind": "landing",
+      "pos": [
+        760.0,
+        0.1,
+        364.0
+      ],
+      "level": "ground",
+      "districts": [
+        "wan_chai",
+        "mid_levels"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:walk_wc_ml_west_stair@end",
+      "kind": "landing",
+      "pos": [
+        680.0,
+        6.0,
+        412.0
+      ],
+      "level": "terrace",
+      "districts": [
+        "wan_chai",
+        "mid_levels"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:walk_wc_ml_west_stair@start",
+      "kind": "landing",
+      "pos": [
+        672.0,
+        0.1,
+        362.0
+      ],
+      "level": "ground",
+      "districts": [
+        "wan_chai",
+        "mid_levels"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:wc_ml_ramp@end",
+      "kind": "portal",
+      "pos": [
+        696.0,
+        6.0,
+        404.0
+      ],
+      "level": "terrace",
+      "districts": [
+        "wan_chai",
+        "mid_levels"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:wc_ml_ramp@start",
+      "kind": "portal",
+      "pos": [
+        700.0,
+        0.1,
+        350.0
+      ],
+      "level": "ground",
+      "districts": [
+        "wan_chai",
+        "mid_levels"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:x1_freight@end",
+      "kind": "portal",
+      "pos": [
+        405.0,
+        0.1,
+        131.0
+      ],
+      "level": "ground",
+      "districts": [
+        "admiralty",
+        "wan_chai"
+      ],
+      "owner": "w0"
+    },
+    {
+      "id": "hk026:node:x1_freight@start",
+      "kind": "portal",
+      "pos": [
+        148.0,
+        0.1,
+        151.0
+      ],
+      "level": "ground",
+      "districts": [
+        "admiralty",
+        "wan_chai"
+      ],
+      "owner": "w0"
+    }
+  ],
+  "sockets": [
+    {
+      "id": "hk026:socket:P1@end",
+      "node_id": "hk026:node:P1@end",
+      "edge_id": "hk026:edge:P1",
+      "pos": [
+        281.0,
+        7.1,
+        136.0
+      ],
+      "yaw_deg": 37.6942,
+      "mode": "walk",
+      "level": "arcade"
+    },
+    {
+      "id": "hk026:socket:P1@start",
+      "node_id": "hk026:node:P1@start",
+      "edge_id": "hk026:edge:P1",
+      "pos": [
+        168.0,
+        7.1,
+        48.0
+      ],
+      "yaw_deg": 152.5256,
+      "mode": "walk",
+      "level": "arcade"
+    },
+    {
+      "id": "hk026:socket:P2@end",
+      "node_id": "hk026:node:P2@end",
+      "edge_id": "hk026:edge:P2",
+      "pos": [
+        -191.0,
+        0.1,
+        -38.0
+      ],
+      "yaw_deg": 10.4915,
+      "mode": "walk",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:P2@start",
+      "node_id": "hk026:node:P2@start",
+      "edge_id": "hk026:edge:P2",
+      "pos": [
+        -278.0,
+        0.1,
+        -109.0
+      ],
+      "yaw_deg": -105.9454,
+      "mode": "walk",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:P3@end",
+      "node_id": "hk026:node:P3@end",
+      "edge_id": "hk026:edge:P3",
+      "pos": [
+        -39.0,
+        6.0,
+        326.0
+      ],
+      "yaw_deg": 139.5739,
+      "mode": "stair",
+      "level": "terrace"
+    },
+    {
+      "id": "hk026:socket:P3@start",
+      "node_id": "hk026:node:P3@start",
+      "edge_id": "hk026:edge:P3",
+      "pos": [
+        32.0,
+        0.1,
+        224.0
+      ],
+      "yaw_deg": -72.646,
+      "mode": "stair",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:R1@end",
+      "node_id": "hk026:node:R1@end",
+      "edge_id": "hk026:edge:R1",
+      "pos": [
+        869.0,
+        0.1,
+        -169.0
+      ],
+      "yaw_deg": -42.4664,
+      "mode": "road",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:R1@start",
+      "node_id": "hk026:node:R1@start",
+      "edge_id": "hk026:edge:R1",
+      "pos": [
+        -366.0,
+        0.1,
+        -186.0
+      ],
+      "yaw_deg": 158.416,
+      "mode": "road",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:R2@end",
+      "node_id": "hk026:node:R2@end",
+      "edge_id": "hk026:edge:R2",
+      "pos": [
+        865.0,
+        0.1,
+        32.0
+      ],
+      "yaw_deg": 18.9704,
+      "mode": "road",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:R2@start",
+      "node_id": "hk026:node:R2@start",
+      "edge_id": "hk026:edge:R2",
+      "pos": [
+        -366.0,
+        0.1,
+        36.0
+      ],
+      "yaw_deg": 143.1301,
+      "mode": "road",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:R3@end",
+      "node_id": "hk026:node:R3@end",
+      "edge_id": "hk026:edge:R3",
+      "pos": [
+        863.0,
+        0.1,
+        159.0
+      ],
+      "yaw_deg": -34.2869,
+      "mode": "road",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:R3@start",
+      "node_id": "hk026:node:R3@start",
+      "edge_id": "hk026:edge:R3",
+      "pos": [
+        -365.0,
+        0.1,
+        185.0
+      ],
+      "yaw_deg": 149.5742,
+      "mode": "road",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:R4@end",
+      "node_id": "hk026:node:R4@end",
+      "edge_id": "hk026:edge:R4",
+      "pos": [
+        -216.0,
+        6.0,
+        438.0
+      ],
+      "yaw_deg": 17.2415,
+      "mode": "road",
+      "level": "terrace"
+    },
+    {
+      "id": "hk026:socket:R4@start",
+      "node_id": "hk026:node:R4@start",
+      "edge_id": "hk026:edge:R4",
+      "pos": [
+        -278.0,
+        0.1,
+        -205.0
+      ],
+      "yaw_deg": -146.9293,
+      "mode": "road",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:R5@end",
+      "node_id": "hk026:node:R5@end",
+      "edge_id": "hk026:edge:R5",
+      "pos": [
+        629.0,
+        6.0,
+        453.0
+      ],
+      "yaw_deg": 165.0378,
+      "mode": "road",
+      "level": "terrace"
+    },
+    {
+      "id": "hk026:socket:R5@start",
+      "node_id": "hk026:node:R5@start",
+      "edge_id": "hk026:edge:R5",
+      "pos": [
+        698.0,
+        0.1,
+        -132.0
+      ],
+      "yaw_deg": -174.1933,
+      "mode": "road",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:T1@end",
+      "node_id": "hk026:node:T1@end",
+      "edge_id": "hk026:edge:T1",
+      "pos": [
+        865.0,
+        0.2,
+        32.0
+      ],
+      "yaw_deg": 18.9704,
+      "mode": "tram",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:T1@start",
+      "node_id": "hk026:node:T1@start",
+      "edge_id": "hk026:edge:T1",
+      "pos": [
+        -366.0,
+        0.2,
+        36.0
+      ],
+      "yaw_deg": 143.1301,
+      "mode": "tram",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:U1@end",
+      "node_id": "hk026:node:U1@end",
+      "edge_id": "hk026:edge:U1",
+      "pos": [
+        562.0,
+        14.1,
+        69.0
+      ],
+      "yaw_deg": 13.3245,
+      "mode": "road",
+      "level": "upper"
+    },
+    {
+      "id": "hk026:socket:U1@start",
+      "node_id": "hk026:node:U1@start",
+      "edge_id": "hk026:edge:U1",
+      "pos": [
+        148.0,
+        14.1,
+        151.0
+      ],
+      "yaw_deg": -150.5241,
+      "mode": "road",
+      "level": "upper"
+    },
+    {
+      "id": "hk026:socket:adm_ml_ramp@end",
+      "node_id": "hk026:node:adm_ml_ramp@end",
+      "edge_id": "hk026:edge:adm_ml_ramp",
+      "pos": [
+        288.0,
+        6.0,
+        280.0
+      ],
+      "yaw_deg": 101.3099,
+      "mode": "ramp",
+      "level": "terrace"
+    },
+    {
+      "id": "hk026:socket:adm_ml_ramp@start",
+      "node_id": "hk026:node:adm_ml_ramp@start",
+      "edge_id": "hk026:edge:adm_ml_ramp",
+      "pos": [
+        300.0,
+        0.1,
+        220.0
+      ],
+      "yaw_deg": -78.6901,
+      "mode": "ramp",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:p1_stair_east@end",
+      "node_id": "hk026:node:p1_stair_east@end",
+      "edge_id": "hk026:edge:p1_stair_east",
+      "pos": [
+        300.0,
+        0.1,
+        158.0
+      ],
+      "yaw_deg": 50.7106,
+      "mode": "stair",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:p1_stair_east@start",
+      "node_id": "hk026:node:P1@end",
+      "edge_id": "hk026:edge:p1_stair_east",
+      "pos": [
+        281.0,
+        7.1,
+        136.0
+      ],
+      "yaw_deg": -132.2737,
+      "mode": "stair",
+      "level": "arcade"
+    },
+    {
+      "id": "hk026:socket:p1_stair_west@end",
+      "node_id": "hk026:node:P1@start",
+      "edge_id": "hk026:edge:p1_stair_west",
+      "pos": [
+        168.0,
+        7.1,
+        48.0
+      ],
+      "yaw_deg": -48.8141,
+      "mode": "stair",
+      "level": "arcade"
+    },
+    {
+      "id": "hk026:socket:p1_stair_west@start",
+      "node_id": "hk026:node:p1_stair_west@start",
+      "edge_id": "hk026:edge:p1_stair_west",
+      "pos": [
+        154.0,
+        0.1,
+        66.0
+      ],
+      "yaw_deg": 124.992,
+      "mode": "stair",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:u1_ramp_east@end",
+      "node_id": "hk026:node:u1_ramp_east@end",
+      "edge_id": "hk026:edge:u1_ramp_east",
+      "pos": [
+        716.0,
+        0.1,
+        36.0
+      ],
+      "yaw_deg": -14.0362,
+      "mode": "ramp",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:u1_ramp_east@start",
+      "node_id": "hk026:node:U1@end",
+      "edge_id": "hk026:edge:u1_ramp_east",
+      "pos": [
+        562.0,
+        14.1,
+        69.0
+      ],
+      "yaw_deg": 166.6755,
+      "mode": "ramp",
+      "level": "upper"
+    },
+    {
+      "id": "hk026:socket:u1_ramp_west@end",
+      "node_id": "hk026:node:U1@start",
+      "edge_id": "hk026:edge:u1_ramp_west",
+      "pos": [
+        148.0,
+        14.1,
+        151.0
+      ],
+      "yaw_deg": -33.6901,
+      "mode": "ramp",
+      "level": "upper"
+    },
+    {
+      "id": "hk026:socket:u1_ramp_west@start",
+      "node_id": "hk026:node:u1_ramp_west@start",
+      "edge_id": "hk026:edge:u1_ramp_west",
+      "pos": [
+        40.0,
+        0.1,
+        200.0
+      ],
+      "yaw_deg": 158.1986,
+      "mode": "ramp",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:walk_adm_ml_east_ramp@end",
+      "node_id": "hk026:node:walk_adm_ml_east_ramp@end",
+      "edge_id": "hk026:edge:walk_adm_ml_east_ramp",
+      "pos": [
+        328.0,
+        6.0,
+        290.0
+      ],
+      "yaw_deg": 98.7462,
+      "mode": "ramp",
+      "level": "terrace"
+    },
+    {
+      "id": "hk026:socket:walk_adm_ml_east_ramp@start",
+      "node_id": "hk026:node:walk_adm_ml_east_ramp@start",
+      "edge_id": "hk026:edge:walk_adm_ml_east_ramp",
+      "pos": [
+        336.0,
+        0.1,
+        240.0
+      ],
+      "yaw_deg": -80.5377,
+      "mode": "ramp",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:walk_adm_ml_west_ramp@end",
+      "node_id": "hk026:node:walk_adm_ml_west_ramp@end",
+      "edge_id": "hk026:edge:walk_adm_ml_west_ramp",
+      "pos": [
+        248.0,
+        6.0,
+        288.0
+      ],
+      "yaw_deg": 98.7462,
+      "mode": "ramp",
+      "level": "terrace"
+    },
+    {
+      "id": "hk026:socket:walk_adm_ml_west_ramp@start",
+      "node_id": "hk026:node:walk_adm_ml_west_ramp@start",
+      "edge_id": "hk026:edge:walk_adm_ml_west_ramp",
+      "pos": [
+        256.0,
+        0.1,
+        238.0
+      ],
+      "yaw_deg": -80.5377,
+      "mode": "ramp",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:walk_admiralty_wc_north@end",
+      "node_id": "hk026:node:walk_admiralty_wc_north@end",
+      "edge_id": "hk026:edge:walk_admiralty_wc_north",
+      "pos": [
+        400.0,
+        0.1,
+        188.0
+      ],
+      "yaw_deg": 14.0362,
+      "mode": "walk",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:walk_admiralty_wc_north@start",
+      "node_id": "hk026:node:walk_admiralty_wc_north@start",
+      "edge_id": "hk026:edge:walk_admiralty_wc_north",
+      "pos": [
+        368.0,
+        0.1,
+        180.0
+      ],
+      "yaw_deg": -165.9638,
+      "mode": "walk",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:walk_admiralty_wc_queensway@end",
+      "node_id": "hk026:node:walk_admiralty_wc_queensway@end",
+      "edge_id": "hk026:edge:walk_admiralty_wc_queensway",
+      "pos": [
+        400.0,
+        0.1,
+        128.0
+      ],
+      "yaw_deg": 14.0362,
+      "mode": "walk",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:walk_admiralty_wc_queensway@start",
+      "node_id": "hk026:node:walk_admiralty_wc_queensway@start",
+      "edge_id": "hk026:edge:walk_admiralty_wc_queensway",
+      "pos": [
+        368.0,
+        0.1,
+        120.0
+      ],
+      "yaw_deg": -165.9638,
+      "mode": "walk",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:walk_central_admiralty_queensway@end",
+      "node_id": "hk026:node:walk_central_admiralty_queensway@end",
+      "edge_id": "hk026:edge:walk_central_admiralty_queensway",
+      "pos": [
+        144.0,
+        0.1,
+        52.0
+      ],
+      "yaw_deg": 14.0362,
+      "mode": "walk",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:walk_central_admiralty_queensway@start",
+      "node_id": "hk026:node:walk_central_admiralty_queensway@start",
+      "edge_id": "hk026:edge:walk_central_admiralty_queensway",
+      "pos": [
+        112.0,
+        0.1,
+        44.0
+      ],
+      "yaw_deg": -165.9638,
+      "mode": "walk",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:walk_central_admiralty_waterfront@end",
+      "node_id": "hk026:node:walk_central_admiralty_waterfront@end",
+      "edge_id": "hk026:edge:walk_central_admiralty_waterfront",
+      "pos": [
+        144.0,
+        0.1,
+        206.0
+      ],
+      "yaw_deg": 14.0362,
+      "mode": "walk",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:walk_central_admiralty_waterfront@start",
+      "node_id": "hk026:node:walk_central_admiralty_waterfront@start",
+      "edge_id": "hk026:edge:walk_central_admiralty_waterfront",
+      "pos": [
+        112.0,
+        0.1,
+        198.0
+      ],
+      "yaw_deg": -165.9638,
+      "mode": "walk",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:walk_central_ml_east_ramp@end",
+      "node_id": "hk026:node:walk_central_ml_east_ramp@end",
+      "edge_id": "hk026:edge:walk_central_ml_east_ramp",
+      "pos": [
+        88.0,
+        6.0,
+        292.0
+      ],
+      "yaw_deg": 82.4054,
+      "mode": "ramp",
+      "level": "terrace"
+    },
+    {
+      "id": "hk026:socket:walk_central_ml_east_ramp@start",
+      "node_id": "hk026:node:walk_central_ml_east_ramp@start",
+      "edge_id": "hk026:edge:walk_central_ml_east_ramp",
+      "pos": [
+        80.0,
+        0.1,
+        236.0
+      ],
+      "yaw_deg": -98.7462,
+      "mode": "ramp",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:walk_sw_central_market@end",
+      "node_id": "hk026:node:walk_sw_central_market@end",
+      "edge_id": "hk026:edge:walk_sw_central_market",
+      "pos": [
+        -116.0,
+        0.1,
+        6.0
+      ],
+      "yaw_deg": -18.4349,
+      "mode": "walk",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:walk_sw_central_market@start",
+      "node_id": "hk026:node:walk_sw_central_market@start",
+      "edge_id": "hk026:edge:walk_sw_central_market",
+      "pos": [
+        -140.0,
+        0.1,
+        14.0
+      ],
+      "yaw_deg": 161.5651,
+      "mode": "walk",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:walk_sw_central_waterfront@end",
+      "node_id": "hk026:node:walk_sw_central_waterfront@end",
+      "edge_id": "hk026:edge:walk_sw_central_waterfront",
+      "pos": [
+        -116.0,
+        0.1,
+        -190.0
+      ],
+      "yaw_deg": 18.4349,
+      "mode": "walk",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:walk_sw_central_waterfront@start",
+      "node_id": "hk026:node:walk_sw_central_waterfront@start",
+      "edge_id": "hk026:edge:walk_sw_central_waterfront",
+      "pos": [
+        -140.0,
+        0.1,
+        -198.0
+      ],
+      "yaw_deg": -161.5651,
+      "mode": "walk",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:walk_sw_ml_gallery_stair@end",
+      "node_id": "hk026:node:walk_sw_ml_gallery_stair@end",
+      "edge_id": "hk026:edge:walk_sw_ml_gallery_stair",
+      "pos": [
+        -368.0,
+        6.0,
+        286.0
+      ],
+      "yaw_deg": 80.5377,
+      "mode": "stair",
+      "level": "terrace"
+    },
+    {
+      "id": "hk026:socket:walk_sw_ml_gallery_stair@start",
+      "node_id": "hk026:node:walk_sw_ml_gallery_stair@start",
+      "edge_id": "hk026:edge:walk_sw_ml_gallery_stair",
+      "pos": [
+        -376.0,
+        0.1,
+        240.0
+      ],
+      "yaw_deg": -100.3048,
+      "mode": "stair",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:walk_sw_ml_west_stair@end",
+      "node_id": "hk026:node:walk_sw_ml_west_stair@end",
+      "edge_id": "hk026:edge:walk_sw_ml_west_stair",
+      "pos": [
+        -340.0,
+        6.0,
+        282.0
+      ],
+      "yaw_deg": 80.5377,
+      "mode": "stair",
+      "level": "terrace"
+    },
+    {
+      "id": "hk026:socket:walk_sw_ml_west_stair@start",
+      "node_id": "hk026:node:walk_sw_ml_west_stair@start",
+      "edge_id": "hk026:edge:walk_sw_ml_west_stair",
+      "pos": [
+        -348.0,
+        0.1,
+        236.0
+      ],
+      "yaw_deg": -100.3048,
+      "mode": "stair",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:walk_wc_ml_east_stair@end",
+      "node_id": "hk026:node:walk_wc_ml_east_stair@end",
+      "edge_id": "hk026:edge:walk_wc_ml_east_stair",
+      "pos": [
+        768.0,
+        6.0,
+        414.0
+      ],
+      "yaw_deg": 81.2538,
+      "mode": "stair",
+      "level": "terrace"
+    },
+    {
+      "id": "hk026:socket:walk_wc_ml_east_stair@start",
+      "node_id": "hk026:node:walk_wc_ml_east_stair@start",
+      "edge_id": "hk026:edge:walk_wc_ml_east_stair",
+      "pos": [
+        760.0,
+        0.1,
+        364.0
+      ],
+      "yaw_deg": -99.4623,
+      "mode": "stair",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:walk_wc_ml_west_stair@end",
+      "node_id": "hk026:node:walk_wc_ml_west_stair@end",
+      "edge_id": "hk026:edge:walk_wc_ml_west_stair",
+      "pos": [
+        680.0,
+        6.0,
+        412.0
+      ],
+      "yaw_deg": 81.2538,
+      "mode": "stair",
+      "level": "terrace"
+    },
+    {
+      "id": "hk026:socket:walk_wc_ml_west_stair@start",
+      "node_id": "hk026:node:walk_wc_ml_west_stair@start",
+      "edge_id": "hk026:edge:walk_wc_ml_west_stair",
+      "pos": [
+        672.0,
+        0.1,
+        362.0
+      ],
+      "yaw_deg": -99.4623,
+      "mode": "stair",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:wc_ml_ramp@end",
+      "node_id": "hk026:node:wc_ml_ramp@end",
+      "edge_id": "hk026:edge:wc_ml_ramp",
+      "pos": [
+        696.0,
+        6.0,
+        404.0
+      ],
+      "yaw_deg": 102.5288,
+      "mode": "ramp",
+      "level": "terrace"
+    },
+    {
+      "id": "hk026:socket:wc_ml_ramp@start",
+      "node_id": "hk026:node:wc_ml_ramp@start",
+      "edge_id": "hk026:edge:wc_ml_ramp",
+      "pos": [
+        700.0,
+        0.1,
+        350.0
+      ],
+      "yaw_deg": -102.5288,
+      "mode": "ramp",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:x1_freight@end",
+      "node_id": "hk026:node:x1_freight@end",
+      "edge_id": "hk026:edge:x1_freight",
+      "pos": [
+        405.0,
+        0.1,
+        131.0
+      ],
+      "yaw_deg": -53.8807,
+      "mode": "road",
+      "level": "ground"
+    },
+    {
+      "id": "hk026:socket:x1_freight@start",
+      "node_id": "hk026:node:x1_freight@start",
+      "edge_id": "hk026:edge:x1_freight",
+      "pos": [
+        148.0,
+        0.1,
+        151.0
+      ],
+      "yaw_deg": 105.3763,
+      "mode": "road",
+      "level": "ground"
+    }
+  ],
+  "edges": [
+    {
+      "id": "hk026:edge:P1",
+      "alignment": "P1",
+      "owner": "w0",
+      "districts": [
+        "admiralty"
+      ],
+      "mode": "walk",
+      "usage": "pedestrian",
+      "level": "arcade",
+      "surface": "hk026:surface:P1",
+      "surface_kind": "walk_deck",
+      "controls_x_y_z_m": [
+        [
+          168.0,
+          7.1,
+          48.0
+        ],
+        [
+          193.0,
+          7.1,
+          35.0
+        ],
+        [
+          226.0,
+          7.1,
+          63.0
+        ],
+        [
+          236.0,
+          7.1,
+          96.0
+        ],
+        [
+          259.0,
+          7.1,
+          119.0
+        ],
+        [
+          281.0,
+          7.1,
+          136.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        28.178,
+        71.4562,
+        105.9381,
+        138.465,
+        166.2678
+      ],
+      "grades_pct": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "length_m": 166.2678,
+      "max_abs_grade_pct": 0.0,
+      "width_m": 3.6,
+      "thickness_m": 0.65,
+      "sidewalk_sides": [],
+      "traversal_mask": [
+        "pedestrian"
+      ],
+      "from_node": "hk026:node:P1@start",
+      "to_node": "hk026:node:P1@end",
+      "from_socket": "hk026:socket:P1@start",
+      "to_socket": "hk026:socket:P1@end",
+      "permitted_turns": [],
+      "elevation_basis": "supplied_design_control",
+      "notes": "X1 arcade walk at +7 m; reached only through the two authored stairs."
+    },
+    {
+      "id": "hk026:edge:P2",
+      "alignment": "P2",
+      "owner": "w0",
+      "districts": [
+        "sheung_wan"
+      ],
+      "mode": "walk",
+      "usage": "pedestrian",
+      "level": "ground",
+      "surface": "hk026:surface:P2",
+      "surface_kind": "ribbon",
+      "controls_x_y_z_m": [
+        [
+          -278.0,
+          0.1,
+          -109.0
+        ],
+        [
+          -270.0,
+          0.1,
+          -81.0
+        ],
+        [
+          -238.0,
+          0.1,
+          -66.0
+        ],
+        [
+          -218.0,
+          0.1,
+          -43.0
+        ],
+        [
+          -191.0,
+          0.1,
+          -38.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        29.1204,
+        64.4616,
+        94.9411,
+        122.4002
+      ],
+      "grades_pct": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "length_m": 122.4002,
+      "max_abs_grade_pct": 0.0,
+      "width_m": 3.6,
+      "thickness_m": 0.2,
+      "sidewalk_sides": [],
+      "traversal_mask": [
+        "pedestrian"
+      ],
+      "from_node": "hk026:node:P2@start",
+      "to_node": "hk026:node:P2@end",
+      "from_socket": "hk026:socket:P2@start",
+      "to_socket": "hk026:socket:P2@end",
+      "permitted_turns": [],
+      "elevation_basis": "as_built_sample",
+      "notes": "Sheung Wan market pedestrian circuit; the east end meets R2 at an explicit crossing."
+    },
+    {
+      "id": "hk026:edge:P3",
+      "alignment": "P3",
+      "owner": "w0",
+      "districts": [
+        "central",
+        "mid_levels"
+      ],
+      "mode": "stair",
+      "usage": "pedestrian",
+      "level": "terrace",
+      "surface": "hk026:surface:P3",
+      "surface_kind": "stair",
+      "controls_x_y_z_m": [
+        [
+          32.0,
+          0.1,
+          224.0
+        ],
+        [
+          22.0,
+          1.951,
+          256.0
+        ],
+        [
+          -2.0,
+          2.7029,
+          269.0
+        ],
+        [
+          7.0,
+          3.3392,
+          280.0
+        ],
+        [
+          -22.0,
+          4.149,
+          294.0
+        ],
+        [
+          -12.0,
+          4.6696,
+          303.0
+        ],
+        [
+          -39.0,
+          6.0,
+          326.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        33.5261,
+        60.8208,
+        75.0335,
+        107.236,
+        120.6896,
+        156.1579
+      ],
+      "grades_pct": [
+        5.5211,
+        2.7547,
+        4.477,
+        2.5147,
+        3.8696,
+        3.751
+      ],
+      "length_m": 156.1579,
+      "max_abs_grade_pct": 5.5211,
+      "width_m": 2.4,
+      "thickness_m": 0.2,
+      "sidewalk_sides": [],
+      "traversal_mask": [
+        "pedestrian"
+      ],
+      "from_node": "hk026:node:P3@start",
+      "to_node": "hk026:node:P3@end",
+      "from_socket": "hk026:socket:P3@start",
+      "to_socket": "hk026:socket:P3@end",
+      "permitted_turns": [],
+      "elevation_basis": "design_proposal",
+      "notes": "Central Mid-Levels pedestrian stair shortcut; the only mid-block pedestrian crossing of the terrace edge in Central."
+    },
+    {
+      "id": "hk026:edge:R1",
+      "alignment": "R1",
+      "owner": "w0",
+      "districts": [
+        "sheung_wan",
+        "central",
+        "admiralty",
+        "wan_chai"
+      ],
+      "mode": "road",
+      "usage": "arterial",
+      "level": "ground",
+      "surface": "hk026:surface:R1",
+      "surface_kind": "ribbon",
+      "controls_x_y_z_m": [
+        [
+          -366.0,
+          0.1,
+          -186.0
+        ],
+        [
+          -275.0,
+          0.1,
+          -222.0
+        ],
+        [
+          -221.0,
+          0.1,
+          -145.0
+        ],
+        [
+          -141.0,
+          0.1,
+          -154.0
+        ],
+        [
+          -66.0,
+          0.1,
+          -191.0
+        ],
+        [
+          -14.0,
+          0.1,
+          -176.0
+        ],
+        [
+          83.0,
+          0.1,
+          -110.0
+        ],
+        [
+          146.0,
+          0.1,
+          -126.0
+        ],
+        [
+          231.0,
+          0.1,
+          -213.0
+        ],
+        [
+          322.0,
+          0.1,
+          -191.0
+        ],
+        [
+          427.0,
+          0.1,
+          -106.0
+        ],
+        [
+          496.0,
+          0.1,
+          -137.0
+        ],
+        [
+          606.0,
+          0.1,
+          -194.0
+        ],
+        [
+          698.0,
+          0.1,
+          -132.0
+        ],
+        [
+          810.0,
+          0.1,
+          -115.0
+        ],
+        [
+          869.0,
+          0.1,
+          -169.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        97.8621,
+        191.91,
+        272.4147,
+        356.0448,
+        410.165,
+        527.4894,
+        592.4894,
+        714.12,
+        807.7415,
+        942.8341,
+        1018.478,
+        1142.3691,
+        1253.3105,
+        1366.5933,
+        1446.5746
+      ],
+      "grades_pct": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "length_m": 1446.5746,
+      "max_abs_grade_pct": 0.0,
+      "width_m": 20.0,
+      "thickness_m": 0.4,
+      "sidewalk_sides": [
+        "both"
+      ],
+      "traversal_mask": [
+        "vehicle"
+      ],
+      "from_node": "hk026:node:R1@start",
+      "to_node": "hk026:node:R1@end",
+      "from_socket": "hk026:socket:R1@start",
+      "to_socket": "hk026:socket:R1@end",
+      "permitted_turns": [
+        {
+          "junction_id": "hk026:junction:r1_r5",
+          "to_edge_id": "hk026:edge:R5",
+          "movement": "right"
+        }
+      ],
+      "elevation_basis": "as_built_sample",
+      "notes": "North waterfront arterial; R1 is the continuous cross-city edge and is not a district rebuild."
+    },
+    {
+      "id": "hk026:edge:R2",
+      "alignment": "R2",
+      "owner": "w0",
+      "districts": [
+        "sheung_wan",
+        "central",
+        "admiralty",
+        "wan_chai"
+      ],
+      "mode": "road",
+      "usage": "arterial",
+      "level": "ground",
+      "surface": "hk026:surface:R2",
+      "surface_kind": "ribbon",
+      "controls_x_y_z_m": [
+        [
+          -366.0,
+          0.1,
+          36.0
+        ],
+        [
+          -326.0,
+          0.1,
+          6.0
+        ],
+        [
+          -268.0,
+          0.1,
+          -57.0
+        ],
+        [
+          -232.0,
+          0.1,
+          -54.0
+        ],
+        [
+          -191.0,
+          0.1,
+          -38.0
+        ],
+        [
+          -152.0,
+          0.1,
+          -9.0
+        ],
+        [
+          -128.0,
+          0.1,
+          -12.0
+        ],
+        [
+          -47.0,
+          0.1,
+          -24.0
+        ],
+        [
+          -12.0,
+          0.1,
+          55.0
+        ],
+        [
+          66.0,
+          0.1,
+          30.0
+        ],
+        [
+          130.0,
+          0.1,
+          -5.0
+        ],
+        [
+          168.0,
+          0.1,
+          48.0
+        ],
+        [
+          203.0,
+          0.1,
+          90.0
+        ],
+        [
+          238.0,
+          0.1,
+          17.0
+        ],
+        [
+          300.0,
+          0.1,
+          -4.0
+        ],
+        [
+          383.0,
+          0.1,
+          -2.0
+        ],
+        [
+          436.0,
+          0.1,
+          -29.0
+        ],
+        [
+          532.0,
+          0.1,
+          24.0
+        ],
+        [
+          610.0,
+          0.1,
+          -34.0
+        ],
+        [
+          754.0,
+          0.1,
+          -43.0
+        ],
+        [
+          833.0,
+          0.1,
+          21.0
+        ],
+        [
+          865.0,
+          0.1,
+          32.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        50.0,
+        135.6329,
+        171.7577,
+        215.7691,
+        264.3695,
+        288.5563,
+        370.4403,
+        456.8464,
+        538.7548,
+        611.7,
+        676.9151,
+        731.5868,
+        812.5436,
+        878.0035,
+        961.0276,
+        1020.5087,
+        1130.1672,
+        1227.3681,
+        1371.649,
+        1473.3201,
+        1507.1579
+      ],
+      "grades_pct": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "length_m": 1507.1579,
+      "max_abs_grade_pct": 0.0,
+      "width_m": 20.0,
+      "thickness_m": 0.4,
+      "sidewalk_sides": [
+        "both"
+      ],
+      "traversal_mask": [
+        "vehicle"
+      ],
+      "from_node": "hk026:node:R2@start",
+      "to_node": "hk026:node:R2@end",
+      "from_socket": "hk026:socket:R2@start",
+      "to_socket": "hk026:socket:R2@end",
+      "permitted_turns": [
+        {
+          "junction_id": "hk026:junction:market_loop",
+          "to_edge_id": "hk026:edge:R4",
+          "movement": "left"
+        },
+        {
+          "junction_id": "hk026:junction:market_loop",
+          "to_edge_id": "hk026:edge:R4",
+          "movement": "right"
+        }
+      ],
+      "elevation_basis": "as_built_sample",
+      "notes": "Lowland market/hotel trunk linking all four lowland districts; the only R2 road surface."
+    },
+    {
+      "id": "hk026:edge:R3",
+      "alignment": "R3",
+      "owner": "w0",
+      "districts": [
+        "sheung_wan",
+        "central",
+        "admiralty",
+        "wan_chai"
+      ],
+      "mode": "road",
+      "usage": "arterial",
+      "level": "ground",
+      "surface": "hk026:surface:R3",
+      "surface_kind": "ribbon",
+      "controls_x_y_z_m": [
+        [
+          -365.0,
+          0.1,
+          185.0
+        ],
+        [
+          -302.0,
+          0.1,
+          148.0
+        ],
+        [
+          -251.0,
+          0.1,
+          185.0
+        ],
+        [
+          -175.0,
+          0.1,
+          205.0
+        ],
+        [
+          -94.0,
+          0.1,
+          172.0
+        ],
+        [
+          -45.0,
+          0.1,
+          200.0
+        ],
+        [
+          32.0,
+          0.1,
+          224.0
+        ],
+        [
+          111.0,
+          0.1,
+          239.0
+        ],
+        [
+          148.0,
+          0.1,
+          151.0
+        ],
+        [
+          178.0,
+          0.1,
+          127.0
+        ],
+        [
+          201.0,
+          0.1,
+          171.0
+        ],
+        [
+          244.0,
+          0.1,
+          194.0
+        ],
+        [
+          352.0,
+          0.1,
+          236.0
+        ],
+        [
+          401.0,
+          0.1,
+          209.0
+        ],
+        [
+          485.0,
+          0.1,
+          174.0
+        ],
+        [
+          527.0,
+          0.1,
+          211.0
+        ],
+        [
+          567.0,
+          0.1,
+          259.0
+        ],
+        [
+          593.0,
+          0.1,
+          251.0
+        ],
+        [
+          654.0,
+          0.1,
+          203.0
+        ],
+        [
+          715.0,
+          0.1,
+          222.0
+        ],
+        [
+          819.0,
+          0.1,
+          189.0
+        ],
+        [
+          863.0,
+          0.1,
+          159.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        73.0616,
+        136.0696,
+        214.6571,
+        302.1214,
+        358.5572,
+        439.2107,
+        519.6222,
+        615.0842,
+        653.503,
+        703.1517,
+        751.9165,
+        867.7957,
+        923.7421,
+        1014.7421,
+        1070.7153,
+        1133.1973,
+        1160.4003,
+        1238.0211,
+        1301.9117,
+        1411.0217,
+        1464.2758
+      ],
+      "grades_pct": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "length_m": 1464.2758,
+      "max_abs_grade_pct": 0.0,
+      "width_m": 16.0,
+      "thickness_m": 0.4,
+      "sidewalk_sides": [
+        "both"
+      ],
+      "traversal_mask": [
+        "vehicle"
+      ],
+      "from_node": "hk026:node:R3@start",
+      "to_node": "hk026:node:R3@end",
+      "from_socket": "hk026:socket:R3@start",
+      "to_socket": "hk026:socket:R3@end",
+      "permitted_turns": [
+        {
+          "junction_id": "hk026:junction:r3_r5",
+          "to_edge_id": "hk026:edge:R5",
+          "movement": "left"
+        }
+      ],
+      "elevation_basis": "as_built_sample",
+      "notes": "South lowland arterial; P3 and R5 connect at explicit junctions only."
+    },
+    {
+      "id": "hk026:edge:R4",
+      "alignment": "R4",
+      "owner": "w0",
+      "districts": [
+        "sheung_wan",
+        "mid_levels"
+      ],
+      "mode": "road",
+      "usage": "arterial",
+      "level": "terrace",
+      "surface": "hk026:surface:R4",
+      "surface_kind": "ribbon",
+      "controls_x_y_z_m": [
+        [
+          -278.0,
+          0.1,
+          -205.0
+        ],
+        [
+          -235.0,
+          0.1,
+          -177.0
+        ],
+        [
+          -250.0,
+          0.1,
+          -150.0
+        ],
+        [
+          -310.0,
+          0.1,
+          -106.0
+        ],
+        [
+          -352.0,
+          0.1,
+          -72.0
+        ],
+        [
+          -326.0,
+          0.1,
+          6.0
+        ],
+        [
+          -282.0,
+          0.1,
+          55.0
+        ],
+        [
+          -311.0,
+          0.1,
+          94.0
+        ],
+        [
+          -336.0,
+          0.1,
+          157.0
+        ],
+        [
+          -327.0,
+          0.1,
+          178.0
+        ],
+        [
+          -301.0,
+          0.1,
+          172.0
+        ],
+        [
+          -252.0,
+          0.1,
+          176.0
+        ],
+        [
+          -221.0,
+          1.1727,
+          230.0
+        ],
+        [
+          -263.0,
+          2.8355,
+          261.0
+        ],
+        [
+          -345.0,
+          4.2836,
+          288.0
+        ],
+        [
+          -319.0,
+          5.9464,
+          319.0
+        ],
+        [
+          -187.0,
+          4.5518,
+          293.0
+        ],
+        [
+          -171.0,
+          5.6782,
+          314.0
+        ],
+        [
+          -254.0,
+          6.0,
+          349.0
+        ],
+        [
+          -263.0,
+          6.0,
+          383.0
+        ],
+        [
+          -245.0,
+          6.0,
+          429.0
+        ],
+        [
+          -216.0,
+          6.0,
+          438.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        51.3128,
+        82.1997,
+        156.604,
+        210.641,
+        292.8602,
+        358.7161,
+        407.3165,
+        475.0956,
+        497.9429,
+        524.6262,
+        573.7892,
+        636.0548,
+        688.2563,
+        774.5871,
+        815.0469,
+        949.5832,
+        975.9839,
+        1066.0617,
+        1101.2327,
+        1150.629,
+        1180.9935
+      ],
+      "grades_pct": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.7228,
+        3.1853,
+        1.6774,
+        4.1098,
+        -1.0366,
+        4.2666,
+        0.3572,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "length_m": 1180.9935,
+      "max_abs_grade_pct": 4.2666,
+      "width_m": 9.0,
+      "thickness_m": 0.5,
+      "sidewalk_sides": [
+        "both"
+      ],
+      "traversal_mask": [
+        "vehicle"
+      ],
+      "from_node": "hk026:node:R4@start",
+      "to_node": "hk026:node:R4@end",
+      "from_socket": "hk026:socket:R4@start",
+      "to_socket": "hk026:socket:R4@end",
+      "permitted_turns": [
+        {
+          "junction_id": "hk026:junction:market_loop",
+          "to_edge_id": "hk026:edge:R2",
+          "movement": "left"
+        }
+      ],
+      "elevation_basis": "design_proposal",
+      "notes": "West Mid-Levels ascent. Vertical values are proposed, not surveyed: the shipped terrain is flat 0.0-0.1 m except two 6.0 m hill-top nodes; W1 must rebuild the slope."
+    },
+    {
+      "id": "hk026:edge:R5",
+      "alignment": "R5",
+      "owner": "w0",
+      "districts": [
+        "wan_chai",
+        "mid_levels"
+      ],
+      "mode": "road",
+      "usage": "arterial",
+      "level": "terrace",
+      "surface": "hk026:surface:R5",
+      "surface_kind": "ribbon",
+      "controls_x_y_z_m": [
+        [
+          698.0,
+          0.1,
+          -132.0
+        ],
+        [
+          757.0,
+          0.1,
+          -126.0
+        ],
+        [
+          761.0,
+          0.1,
+          -99.0
+        ],
+        [
+          709.0,
+          0.1,
+          -44.0
+        ],
+        [
+          659.0,
+          0.1,
+          -11.0
+        ],
+        [
+          688.0,
+          0.1,
+          32.0
+        ],
+        [
+          688.0,
+          0.1,
+          108.0
+        ],
+        [
+          639.0,
+          0.1,
+          141.0
+        ],
+        [
+          663.0,
+          0.1,
+          177.0
+        ],
+        [
+          715.0,
+          0.69,
+          222.0
+        ],
+        [
+          776.0,
+          2.5092,
+          259.0
+        ],
+        [
+          748.0,
+          4.525,
+          300.0
+        ],
+        [
+          649.0,
+          6.0,
+          333.0
+        ],
+        [
+          585.0,
+          6.0,
+          331.0
+        ],
+        [
+          602.0,
+          6.0,
+          357.0
+        ],
+        [
+          727.0,
+          6.0,
+          373.0
+        ],
+        [
+          799.0,
+          6.0,
+          391.0
+        ],
+        [
+          745.0,
+          6.0,
+          422.0
+        ],
+        [
+          629.0,
+          6.0,
+          453.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        59.3043,
+        86.599,
+        162.2891,
+        222.1974,
+        274.0626,
+        350.0626,
+        409.1388,
+        452.4055,
+        521.1732,
+        592.5174,
+        642.1662,
+        746.5213,
+        810.5526,
+        841.617,
+        967.6369,
+        1041.8528,
+        1104.1183,
+        1224.1892
+      ],
+      "grades_pct": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.858,
+        2.5499,
+        4.0601,
+        1.4134,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "length_m": 1224.1892,
+      "max_abs_grade_pct": 4.0601,
+      "width_m": 9.0,
+      "thickness_m": 0.5,
+      "sidewalk_sides": [
+        "both"
+      ],
+      "traversal_mask": [
+        "vehicle"
+      ],
+      "from_node": "hk026:node:R5@start",
+      "to_node": "hk026:node:R5@end",
+      "from_socket": "hk026:socket:R5@start",
+      "to_socket": "hk026:socket:R5@end",
+      "permitted_turns": [
+        {
+          "junction_id": "hk026:junction:r1_r5",
+          "to_edge_id": "hk026:edge:R1",
+          "movement": "left"
+        },
+        {
+          "junction_id": "hk026:junction:r3_r5",
+          "to_edge_id": "hk026:edge:R3",
+          "movement": "left"
+        }
+      ],
+      "elevation_basis": "design_proposal",
+      "notes": "East Mid-Levels ascent. Vertical values are proposed; actual as-built nodes on this approach are 0.1 m."
+    },
+    {
+      "id": "hk026:edge:T1",
+      "alignment": "R2",
+      "owner": "w0",
+      "districts": [
+        "sheung_wan",
+        "central",
+        "admiralty",
+        "wan_chai"
+      ],
+      "mode": "tram",
+      "usage": "tram",
+      "level": "ground",
+      "surface": "hk026:surface:T1",
+      "surface_kind": "ribbon",
+      "controls_x_y_z_m": [
+        [
+          -366.0,
+          0.2,
+          36.0
+        ],
+        [
+          -326.0,
+          0.2,
+          6.0
+        ],
+        [
+          -268.0,
+          0.2,
+          -57.0
+        ],
+        [
+          -232.0,
+          0.2,
+          -54.0
+        ],
+        [
+          -191.0,
+          0.2,
+          -38.0
+        ],
+        [
+          -152.0,
+          0.2,
+          -9.0
+        ],
+        [
+          -128.0,
+          0.2,
+          -12.0
+        ],
+        [
+          -47.0,
+          0.2,
+          -24.0
+        ],
+        [
+          -12.0,
+          0.2,
+          55.0
+        ],
+        [
+          66.0,
+          0.2,
+          30.0
+        ],
+        [
+          130.0,
+          0.2,
+          -5.0
+        ],
+        [
+          168.0,
+          0.2,
+          48.0
+        ],
+        [
+          203.0,
+          0.2,
+          90.0
+        ],
+        [
+          238.0,
+          0.2,
+          17.0
+        ],
+        [
+          300.0,
+          0.2,
+          -4.0
+        ],
+        [
+          383.0,
+          0.2,
+          -2.0
+        ],
+        [
+          436.0,
+          0.2,
+          -29.0
+        ],
+        [
+          532.0,
+          0.2,
+          24.0
+        ],
+        [
+          610.0,
+          0.2,
+          -34.0
+        ],
+        [
+          754.0,
+          0.2,
+          -43.0
+        ],
+        [
+          833.0,
+          0.2,
+          21.0
+        ],
+        [
+          865.0,
+          0.2,
+          32.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        50.0,
+        135.6329,
+        171.7577,
+        215.7691,
+        264.3695,
+        288.5563,
+        370.4403,
+        456.8464,
+        538.7548,
+        611.7,
+        676.9151,
+        731.5868,
+        812.5436,
+        878.0035,
+        961.0276,
+        1020.5087,
+        1130.1672,
+        1227.3681,
+        1371.649,
+        1473.3201,
+        1507.1579
+      ],
+      "grades_pct": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "length_m": 1507.1579,
+      "max_abs_grade_pct": 0.0,
+      "width_m": 7.0,
+      "thickness_m": 0.2,
+      "sidewalk_sides": [],
+      "traversal_mask": [
+        "tram"
+      ],
+      "from_node": "hk026:node:T1@start",
+      "to_node": "hk026:node:T1@end",
+      "from_socket": "hk026:socket:T1@start",
+      "to_socket": "hk026:socket:T1@end",
+      "permitted_turns": [],
+      "elevation_basis": "as_built_sample",
+      "notes": "Planned tram wire along the R2 corridor. The shipped Des Voeux tram at z about -15 stays as-built and is not moved."
+    },
+    {
+      "id": "hk026:edge:U1",
+      "alignment": "U1",
+      "owner": "w0",
+      "districts": [
+        "admiralty",
+        "wan_chai"
+      ],
+      "mode": "road",
+      "usage": "arterial",
+      "level": "upper",
+      "surface": "hk026:surface:U1",
+      "surface_kind": "bridge_deck",
+      "controls_x_y_z_m": [
+        [
+          148.0,
+          14.1,
+          151.0
+        ],
+        [
+          171.0,
+          14.1,
+          164.0
+        ],
+        [
+          182.0,
+          14.1,
+          121.0
+        ],
+        [
+          208.0,
+          14.1,
+          108.0
+        ],
+        [
+          223.0,
+          14.1,
+          100.0
+        ],
+        [
+          236.0,
+          14.1,
+          96.0
+        ],
+        [
+          285.0,
+          14.1,
+          80.0
+        ],
+        [
+          304.0,
+          14.1,
+          40.0
+        ],
+        [
+          345.0,
+          14.1,
+          48.0
+        ],
+        [
+          387.0,
+          14.1,
+          114.0
+        ],
+        [
+          438.0,
+          14.1,
+          111.0
+        ],
+        [
+          524.0,
+          14.1,
+          60.0
+        ],
+        [
+          562.0,
+          14.1,
+          69.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        26.4197,
+        70.8044,
+        99.8733,
+        116.8733,
+        130.4747,
+        182.0208,
+        226.304,
+        268.0772,
+        346.3076,
+        397.3958,
+        497.3808,
+        536.432
+      ],
+      "grades_pct": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "length_m": 536.432,
+      "max_abs_grade_pct": 0.0,
+      "width_m": 12.0,
+      "thickness_m": 1.2,
+      "sidewalk_sides": [
+        "both"
+      ],
+      "traversal_mask": [
+        "vehicle"
+      ],
+      "from_node": "hk026:node:U1@start",
+      "to_node": "hk026:node:U1@end",
+      "from_socket": "hk026:socket:U1@start",
+      "to_socket": "hk026:socket:U1@end",
+      "permitted_turns": [],
+      "elevation_basis": "supplied_design_control",
+      "notes": "W0-owned upper through-deck at +14 m over local grade; D3 owns the X1 landings and adjacent parcels. Ramps at both ends only."
+    },
+    {
+      "id": "hk026:edge:adm_ml_ramp",
+      "alignment": null,
+      "owner": "w0",
+      "districts": [
+        "admiralty",
+        "mid_levels"
+      ],
+      "mode": "ramp",
+      "usage": "local",
+      "level": "terrace",
+      "surface": "hk026:surface:adm_ml_ramp",
+      "surface_kind": "ramp",
+      "controls_x_y_z_m": [
+        [
+          300.0,
+          0.1,
+          220.0
+        ],
+        [
+          296.0,
+          2.0,
+          240.0
+        ],
+        [
+          292.0,
+          4.0,
+          260.0
+        ],
+        [
+          288.0,
+          6.0,
+          280.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        20.3961,
+        40.7922,
+        61.1882
+      ],
+      "grades_pct": [
+        9.3155,
+        9.8058,
+        9.8058
+      ],
+      "length_m": 61.1882,
+      "max_abs_grade_pct": 9.8058,
+      "width_m": 9.0,
+      "thickness_m": 0.5,
+      "sidewalk_sides": [
+        "both"
+      ],
+      "traversal_mask": [
+        "vehicle"
+      ],
+      "from_node": "hk026:node:adm_ml_ramp@start",
+      "to_node": "hk026:node:adm_ml_ramp@end",
+      "from_socket": "hk026:socket:adm_ml_ramp@start",
+      "to_socket": "hk026:socket:adm_ml_ramp@end",
+      "permitted_turns": [],
+      "elevation_basis": "design_proposal",
+      "notes": "Local vehicle access from Admiralty to the Mid-Levels terrace; 10% nominal grade."
+    },
+    {
+      "id": "hk026:edge:p1_stair_east",
+      "alignment": null,
+      "owner": "w0",
+      "districts": [
+        "admiralty"
+      ],
+      "mode": "stair",
+      "usage": "pedestrian",
+      "level": "arcade",
+      "surface": "hk026:surface:p1_stair_east",
+      "surface_kind": "stair",
+      "controls_x_y_z_m": [
+        [
+          281.0,
+          7.1,
+          136.0
+        ],
+        [
+          291.0,
+          3.5214,
+          147.0
+        ],
+        [
+          300.0,
+          0.1,
+          158.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        14.8661,
+        29.0787
+      ],
+      "grades_pct": [
+        -24.0722,
+        -24.073
+      ],
+      "length_m": 29.0787,
+      "max_abs_grade_pct": 24.073,
+      "width_m": 2.4,
+      "thickness_m": 0.2,
+      "sidewalk_sides": [],
+      "traversal_mask": [
+        "pedestrian"
+      ],
+      "from_node": "hk026:node:P1@end",
+      "to_node": "hk026:node:p1_stair_east@end",
+      "from_socket": "hk026:socket:p1_stair_east@start",
+      "to_socket": "hk026:socket:p1_stair_east@end",
+      "permitted_turns": [],
+      "elevation_basis": "design_proposal",
+      "notes": "East stair from the P1 arcade to ground; the only east level link at X1."
+    },
+    {
+      "id": "hk026:edge:p1_stair_west",
+      "alignment": null,
+      "owner": "w0",
+      "districts": [
+        "admiralty"
+      ],
+      "mode": "stair",
+      "usage": "pedestrian",
+      "level": "arcade",
+      "surface": "hk026:surface:p1_stair_west",
+      "surface_kind": "stair",
+      "controls_x_y_z_m": [
+        [
+          154.0,
+          0.1,
+          66.0
+        ],
+        [
+          161.0,
+          3.8416,
+          56.0
+        ],
+        [
+          168.0,
+          7.1,
+          48.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        12.2066,
+        22.8367
+      ],
+      "grades_pct": [
+        30.6523,
+        30.6526
+      ],
+      "length_m": 22.8367,
+      "max_abs_grade_pct": 30.6526,
+      "width_m": 2.4,
+      "thickness_m": 0.2,
+      "sidewalk_sides": [],
+      "traversal_mask": [
+        "pedestrian"
+      ],
+      "from_node": "hk026:node:p1_stair_west@start",
+      "to_node": "hk026:node:P1@start",
+      "from_socket": "hk026:socket:p1_stair_west@start",
+      "to_socket": "hk026:socket:p1_stair_west@end",
+      "permitted_turns": [],
+      "elevation_basis": "design_proposal",
+      "notes": "West stair from ground to the P1 arcade; the only west level link at X1."
+    },
+    {
+      "id": "hk026:edge:u1_ramp_east",
+      "alignment": null,
+      "owner": "w0",
+      "districts": [
+        "wan_chai"
+      ],
+      "mode": "ramp",
+      "usage": "arterial",
+      "level": "upper",
+      "surface": "hk026:surface:u1_ramp_east",
+      "surface_kind": "ramp",
+      "controls_x_y_z_m": [
+        [
+          562.0,
+          14.1,
+          69.0
+        ],
+        [
+          600.0,
+          10.6293,
+          60.0
+        ],
+        [
+          650.0,
+          6.0975,
+          50.0
+        ],
+        [
+          700.0,
+          1.5658,
+          40.0
+        ],
+        [
+          716.0,
+          0.1,
+          36.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        39.0512,
+        90.0414,
+        141.0316,
+        157.5241
+      ],
+      "grades_pct": [
+        -8.8876,
+        -8.8876,
+        -8.8874,
+        -8.8877
+      ],
+      "length_m": 157.5241,
+      "max_abs_grade_pct": 8.8877,
+      "width_m": 7.0,
+      "thickness_m": 0.5,
+      "sidewalk_sides": [],
+      "traversal_mask": [
+        "vehicle"
+      ],
+      "from_node": "hk026:node:U1@end",
+      "to_node": "hk026:node:u1_ramp_east@end",
+      "from_socket": "hk026:socket:u1_ramp_east@start",
+      "to_socket": "hk026:socket:u1_ramp_east@end",
+      "permitted_turns": [],
+      "elevation_basis": "design_proposal",
+      "notes": "Authorised east ramp from U1 to ground; 9% nominal grade."
+    },
+    {
+      "id": "hk026:edge:u1_ramp_west",
+      "alignment": null,
+      "owner": "w0",
+      "districts": [
+        "admiralty"
+      ],
+      "mode": "ramp",
+      "usage": "arterial",
+      "level": "upper",
+      "surface": "hk026:surface:u1_ramp_west",
+      "surface_kind": "ramp",
+      "controls_x_y_z_m": [
+        [
+          40.0,
+          0.1,
+          200.0
+        ],
+        [
+          80.0,
+          5.1755,
+          184.0
+        ],
+        [
+          112.0,
+          9.2905,
+          170.0
+        ],
+        [
+          136.0,
+          12.4009,
+          159.0
+        ],
+        [
+          148.0,
+          14.1,
+          151.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        43.0813,
+        78.0098,
+        104.4106,
+        118.8328
+      ],
+      "grades_pct": [
+        11.7812,
+        11.7812,
+        11.7815,
+        11.7811
+      ],
+      "length_m": 118.8328,
+      "max_abs_grade_pct": 11.7815,
+      "width_m": 7.0,
+      "thickness_m": 0.5,
+      "sidewalk_sides": [],
+      "traversal_mask": [
+        "vehicle"
+      ],
+      "from_node": "hk026:node:u1_ramp_west@start",
+      "to_node": "hk026:node:U1@start",
+      "from_socket": "hk026:socket:u1_ramp_west@start",
+      "to_socket": "hk026:socket:u1_ramp_west@end",
+      "permitted_turns": [],
+      "elevation_basis": "design_proposal",
+      "notes": "Authorised west ramp from ground to U1; 12% nominal grade, below the 15% ramp limit."
+    },
+    {
+      "id": "hk026:edge:walk_adm_ml_east_ramp",
+      "alignment": null,
+      "owner": "w0",
+      "districts": [
+        "admiralty",
+        "mid_levels"
+      ],
+      "mode": "ramp",
+      "usage": "pedestrian",
+      "level": "terrace",
+      "surface": "hk026:surface:walk_adm_ml_east_ramp",
+      "surface_kind": "ramp",
+      "controls_x_y_z_m": [
+        [
+          336.0,
+          0.1,
+          240.0
+        ],
+        [
+          332.0,
+          2.9349,
+          264.0
+        ],
+        [
+          328.0,
+          6.0,
+          290.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        24.3311,
+        50.6369
+      ],
+      "grades_pct": [
+        11.6513,
+        11.6518
+      ],
+      "length_m": 50.6369,
+      "max_abs_grade_pct": 11.6518,
+      "width_m": 2.4,
+      "thickness_m": 0.2,
+      "sidewalk_sides": [],
+      "traversal_mask": [
+        "pedestrian"
+      ],
+      "from_node": "hk026:node:walk_adm_ml_east_ramp@start",
+      "to_node": "hk026:node:walk_adm_ml_east_ramp@end",
+      "from_socket": "hk026:socket:walk_adm_ml_east_ramp@start",
+      "to_socket": "hk026:socket:walk_adm_ml_east_ramp@end",
+      "permitted_turns": [],
+      "elevation_basis": "design_proposal",
+      "notes": "Alternate Admiralty-Mid-Levels pedestrian ramp near the district edge."
+    },
+    {
+      "id": "hk026:edge:walk_adm_ml_west_ramp",
+      "alignment": null,
+      "owner": "w0",
+      "districts": [
+        "admiralty",
+        "mid_levels"
+      ],
+      "mode": "ramp",
+      "usage": "pedestrian",
+      "level": "terrace",
+      "surface": "hk026:surface:walk_adm_ml_west_ramp",
+      "surface_kind": "ramp",
+      "controls_x_y_z_m": [
+        [
+          256.0,
+          0.1,
+          238.0
+        ],
+        [
+          252.0,
+          2.9349,
+          262.0
+        ],
+        [
+          248.0,
+          6.0,
+          288.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        24.3311,
+        50.6369
+      ],
+      "grades_pct": [
+        11.6513,
+        11.6518
+      ],
+      "length_m": 50.6369,
+      "max_abs_grade_pct": 11.6518,
+      "width_m": 2.4,
+      "thickness_m": 0.2,
+      "sidewalk_sides": [],
+      "traversal_mask": [
+        "pedestrian"
+      ],
+      "from_node": "hk026:node:walk_adm_ml_west_ramp@start",
+      "to_node": "hk026:node:walk_adm_ml_west_ramp@end",
+      "from_socket": "hk026:socket:walk_adm_ml_west_ramp@start",
+      "to_socket": "hk026:socket:walk_adm_ml_west_ramp@end",
+      "permitted_turns": [],
+      "elevation_basis": "design_proposal",
+      "notes": "Primary Admiralty-Mid-Levels pedestrian ramp west of the vehicle ramp."
+    },
+    {
+      "id": "hk026:edge:walk_admiralty_wc_north",
+      "alignment": null,
+      "owner": "w0",
+      "districts": [
+        "admiralty",
+        "wan_chai"
+      ],
+      "mode": "walk",
+      "usage": "pedestrian",
+      "level": "ground",
+      "surface": "hk026:surface:walk_admiralty_wc_north",
+      "surface_kind": "ribbon",
+      "controls_x_y_z_m": [
+        [
+          368.0,
+          0.1,
+          180.0
+        ],
+        [
+          384.0,
+          0.1,
+          184.0
+        ],
+        [
+          400.0,
+          0.1,
+          188.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        16.4924,
+        32.9848
+      ],
+      "grades_pct": [
+        0.0,
+        0.0
+      ],
+      "length_m": 32.9848,
+      "max_abs_grade_pct": 0.0,
+      "width_m": 3.0,
+      "thickness_m": 0.2,
+      "sidewalk_sides": [],
+      "traversal_mask": [
+        "pedestrian"
+      ],
+      "from_node": "hk026:node:walk_admiralty_wc_north@start",
+      "to_node": "hk026:node:walk_admiralty_wc_north@end",
+      "from_socket": "hk026:socket:walk_admiralty_wc_north@start",
+      "to_socket": "hk026:socket:walk_admiralty_wc_north@end",
+      "permitted_turns": [],
+      "elevation_basis": "as_built_sample",
+      "notes": "Alternate Admiralty-Wan Chai pedestrian crossing north of the primary link."
+    },
+    {
+      "id": "hk026:edge:walk_admiralty_wc_queensway",
+      "alignment": null,
+      "owner": "w0",
+      "districts": [
+        "admiralty",
+        "wan_chai"
+      ],
+      "mode": "walk",
+      "usage": "pedestrian",
+      "level": "ground",
+      "surface": "hk026:surface:walk_admiralty_wc_queensway",
+      "surface_kind": "ribbon",
+      "controls_x_y_z_m": [
+        [
+          368.0,
+          0.1,
+          120.0
+        ],
+        [
+          384.0,
+          0.1,
+          124.0
+        ],
+        [
+          400.0,
+          0.1,
+          128.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        16.4924,
+        32.9848
+      ],
+      "grades_pct": [
+        0.0,
+        0.0
+      ],
+      "length_m": 32.9848,
+      "max_abs_grade_pct": 0.0,
+      "width_m": 4.0,
+      "thickness_m": 0.2,
+      "sidewalk_sides": [],
+      "traversal_mask": [
+        "pedestrian"
+      ],
+      "from_node": "hk026:node:walk_admiralty_wc_queensway@start",
+      "to_node": "hk026:node:walk_admiralty_wc_queensway@end",
+      "from_socket": "hk026:socket:walk_admiralty_wc_queensway@start",
+      "to_socket": "hk026:socket:walk_admiralty_wc_queensway@end",
+      "permitted_turns": [],
+      "elevation_basis": "as_built_sample",
+      "notes": "Primary Admiralty-Wan Chai pedestrian crossing."
+    },
+    {
+      "id": "hk026:edge:walk_central_admiralty_queensway",
+      "alignment": null,
+      "owner": "w0",
+      "districts": [
+        "central",
+        "admiralty"
+      ],
+      "mode": "walk",
+      "usage": "pedestrian",
+      "level": "ground",
+      "surface": "hk026:surface:walk_central_admiralty_queensway",
+      "surface_kind": "ribbon",
+      "controls_x_y_z_m": [
+        [
+          112.0,
+          0.1,
+          44.0
+        ],
+        [
+          128.0,
+          0.1,
+          48.0
+        ],
+        [
+          144.0,
+          0.1,
+          52.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        16.4924,
+        32.9848
+      ],
+      "grades_pct": [
+        0.0,
+        0.0
+      ],
+      "length_m": 32.9848,
+      "max_abs_grade_pct": 0.0,
+      "width_m": 4.0,
+      "thickness_m": 0.2,
+      "sidewalk_sides": [],
+      "traversal_mask": [
+        "pedestrian"
+      ],
+      "from_node": "hk026:node:walk_central_admiralty_queensway@start",
+      "to_node": "hk026:node:walk_central_admiralty_queensway@end",
+      "from_socket": "hk026:socket:walk_central_admiralty_queensway@start",
+      "to_socket": "hk026:socket:walk_central_admiralty_queensway@end",
+      "permitted_turns": [],
+      "elevation_basis": "as_built_sample",
+      "notes": "Primary Central-Admiralty pedestrian crossing at the Queensway frontage."
+    },
+    {
+      "id": "hk026:edge:walk_central_admiralty_waterfront",
+      "alignment": null,
+      "owner": "w0",
+      "districts": [
+        "central",
+        "admiralty"
+      ],
+      "mode": "walk",
+      "usage": "pedestrian",
+      "level": "ground",
+      "surface": "hk026:surface:walk_central_admiralty_waterfront",
+      "surface_kind": "ribbon",
+      "controls_x_y_z_m": [
+        [
+          112.0,
+          0.1,
+          198.0
+        ],
+        [
+          128.0,
+          0.1,
+          202.0
+        ],
+        [
+          144.0,
+          0.1,
+          206.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        16.4924,
+        32.9848
+      ],
+      "grades_pct": [
+        0.0,
+        0.0
+      ],
+      "length_m": 32.9848,
+      "max_abs_grade_pct": 0.0,
+      "width_m": 3.0,
+      "thickness_m": 0.2,
+      "sidewalk_sides": [],
+      "traversal_mask": [
+        "pedestrian"
+      ],
+      "from_node": "hk026:node:walk_central_admiralty_waterfront@start",
+      "to_node": "hk026:node:walk_central_admiralty_waterfront@end",
+      "from_socket": "hk026:socket:walk_central_admiralty_waterfront@start",
+      "to_socket": "hk026:socket:walk_central_admiralty_waterfront@end",
+      "permitted_turns": [],
+      "elevation_basis": "as_built_sample",
+      "notes": "Alternate Central-Admiralty pedestrian crossing south of the primary link."
+    },
+    {
+      "id": "hk026:edge:walk_central_ml_east_ramp",
+      "alignment": null,
+      "owner": "w0",
+      "districts": [
+        "central",
+        "mid_levels"
+      ],
+      "mode": "ramp",
+      "usage": "pedestrian",
+      "level": "terrace",
+      "surface": "hk026:surface:walk_central_ml_east_ramp",
+      "surface_kind": "ramp",
+      "controls_x_y_z_m": [
+        [
+          80.0,
+          0.1,
+          236.0
+        ],
+        [
+          84.0,
+          2.8435,
+          262.0
+        ],
+        [
+          88.0,
+          6.0,
+          292.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        26.3059,
+        56.5714
+      ],
+      "grades_pct": [
+        10.4292,
+        10.4294
+      ],
+      "length_m": 56.5714,
+      "max_abs_grade_pct": 10.4294,
+      "width_m": 2.4,
+      "thickness_m": 0.2,
+      "sidewalk_sides": [],
+      "traversal_mask": [
+        "pedestrian"
+      ],
+      "from_node": "hk026:node:walk_central_ml_east_ramp@start",
+      "to_node": "hk026:node:walk_central_ml_east_ramp@end",
+      "from_socket": "hk026:socket:walk_central_ml_east_ramp@start",
+      "to_socket": "hk026:socket:walk_central_ml_east_ramp@end",
+      "permitted_turns": [],
+      "elevation_basis": "design_proposal",
+      "notes": "Alternate Central-Mid-Levels pedestrian ramp east of P3; 10% nominal grade."
+    },
+    {
+      "id": "hk026:edge:walk_sw_central_market",
+      "alignment": null,
+      "owner": "w0",
+      "districts": [
+        "sheung_wan",
+        "central"
+      ],
+      "mode": "walk",
+      "usage": "pedestrian",
+      "level": "ground",
+      "surface": "hk026:surface:walk_sw_central_market",
+      "surface_kind": "ribbon",
+      "controls_x_y_z_m": [
+        [
+          -140.0,
+          0.1,
+          14.0
+        ],
+        [
+          -128.0,
+          0.1,
+          10.0
+        ],
+        [
+          -116.0,
+          0.1,
+          6.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        12.6491,
+        25.2982
+      ],
+      "grades_pct": [
+        0.0,
+        0.0
+      ],
+      "length_m": 25.2982,
+      "max_abs_grade_pct": 0.0,
+      "width_m": 4.0,
+      "thickness_m": 0.2,
+      "sidewalk_sides": [],
+      "traversal_mask": [
+        "pedestrian"
+      ],
+      "from_node": "hk026:node:walk_sw_central_market@start",
+      "to_node": "hk026:node:walk_sw_central_market@end",
+      "from_socket": "hk026:socket:walk_sw_central_market@start",
+      "to_socket": "hk026:socket:walk_sw_central_market@end",
+      "permitted_turns": [],
+      "elevation_basis": "as_built_sample",
+      "notes": "Primary Sheung Wan-Central market pedestrian crossing on the R2 frontage."
+    },
+    {
+      "id": "hk026:edge:walk_sw_central_waterfront",
+      "alignment": null,
+      "owner": "w0",
+      "districts": [
+        "sheung_wan",
+        "central"
+      ],
+      "mode": "walk",
+      "usage": "pedestrian",
+      "level": "ground",
+      "surface": "hk026:surface:walk_sw_central_waterfront",
+      "surface_kind": "ribbon",
+      "controls_x_y_z_m": [
+        [
+          -140.0,
+          0.1,
+          -198.0
+        ],
+        [
+          -128.0,
+          0.1,
+          -194.0
+        ],
+        [
+          -116.0,
+          0.1,
+          -190.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        12.6491,
+        25.2982
+      ],
+      "grades_pct": [
+        0.0,
+        0.0
+      ],
+      "length_m": 25.2982,
+      "max_abs_grade_pct": 0.0,
+      "width_m": 3.0,
+      "thickness_m": 0.2,
+      "sidewalk_sides": [],
+      "traversal_mask": [
+        "pedestrian"
+      ],
+      "from_node": "hk026:node:walk_sw_central_waterfront@start",
+      "to_node": "hk026:node:walk_sw_central_waterfront@end",
+      "from_socket": "hk026:socket:walk_sw_central_waterfront@start",
+      "to_socket": "hk026:socket:walk_sw_central_waterfront@end",
+      "permitted_turns": [],
+      "elevation_basis": "as_built_sample",
+      "notes": "Alternate waterfront pedestrian crossing away from the market congestion."
+    },
+    {
+      "id": "hk026:edge:walk_sw_ml_gallery_stair",
+      "alignment": null,
+      "owner": "w0",
+      "districts": [
+        "sheung_wan",
+        "mid_levels"
+      ],
+      "mode": "stair",
+      "usage": "pedestrian",
+      "level": "terrace",
+      "surface": "hk026:surface:walk_sw_ml_gallery_stair",
+      "surface_kind": "stair",
+      "controls_x_y_z_m": [
+        [
+          -376.0,
+          0.1,
+          240.0
+        ],
+        [
+          -372.0,
+          2.9255,
+          262.0
+        ],
+        [
+          -368.0,
+          6.0,
+          286.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        22.3607,
+        46.6917
+      ],
+      "grades_pct": [
+        12.636,
+        12.6361
+      ],
+      "length_m": 46.6917,
+      "max_abs_grade_pct": 12.6361,
+      "width_m": 2.4,
+      "thickness_m": 0.2,
+      "sidewalk_sides": [],
+      "traversal_mask": [
+        "pedestrian"
+      ],
+      "from_node": "hk026:node:walk_sw_ml_gallery_stair@start",
+      "to_node": "hk026:node:walk_sw_ml_gallery_stair@end",
+      "from_socket": "hk026:socket:walk_sw_ml_gallery_stair@start",
+      "to_socket": "hk026:socket:walk_sw_ml_gallery_stair@end",
+      "permitted_turns": [],
+      "elevation_basis": "design_proposal",
+      "notes": "Alternate Sheung Wan-Mid-Levels stair on the retaining-wall gallery."
+    },
+    {
+      "id": "hk026:edge:walk_sw_ml_west_stair",
+      "alignment": null,
+      "owner": "w0",
+      "districts": [
+        "sheung_wan",
+        "mid_levels"
+      ],
+      "mode": "stair",
+      "usage": "pedestrian",
+      "level": "terrace",
+      "surface": "hk026:surface:walk_sw_ml_west_stair",
+      "surface_kind": "stair",
+      "controls_x_y_z_m": [
+        [
+          -348.0,
+          0.1,
+          236.0
+        ],
+        [
+          -344.0,
+          2.9255,
+          258.0
+        ],
+        [
+          -340.0,
+          6.0,
+          282.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        22.3607,
+        46.6917
+      ],
+      "grades_pct": [
+        12.636,
+        12.6361
+      ],
+      "length_m": 46.6917,
+      "max_abs_grade_pct": 12.6361,
+      "width_m": 2.4,
+      "thickness_m": 0.2,
+      "sidewalk_sides": [],
+      "traversal_mask": [
+        "pedestrian"
+      ],
+      "from_node": "hk026:node:walk_sw_ml_west_stair@start",
+      "to_node": "hk026:node:walk_sw_ml_west_stair@end",
+      "from_socket": "hk026:socket:walk_sw_ml_west_stair@start",
+      "to_socket": "hk026:socket:walk_sw_ml_west_stair@end",
+      "permitted_turns": [],
+      "elevation_basis": "design_proposal",
+      "notes": "Primary Sheung Wan-Mid-Levels pedestrian stair beside R4."
+    },
+    {
+      "id": "hk026:edge:walk_wc_ml_east_stair",
+      "alignment": null,
+      "owner": "w0",
+      "districts": [
+        "wan_chai",
+        "mid_levels"
+      ],
+      "mode": "stair",
+      "usage": "pedestrian",
+      "level": "terrace",
+      "surface": "hk026:surface:walk_wc_ml_east_stair",
+      "surface_kind": "stair",
+      "controls_x_y_z_m": [
+        [
+          760.0,
+          0.1,
+          364.0
+        ],
+        [
+          764.0,
+          2.9349,
+          388.0
+        ],
+        [
+          768.0,
+          6.0,
+          414.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        24.3311,
+        50.6369
+      ],
+      "grades_pct": [
+        11.6513,
+        11.6518
+      ],
+      "length_m": 50.6369,
+      "max_abs_grade_pct": 11.6518,
+      "width_m": 2.4,
+      "thickness_m": 0.2,
+      "sidewalk_sides": [],
+      "traversal_mask": [
+        "pedestrian"
+      ],
+      "from_node": "hk026:node:walk_wc_ml_east_stair@start",
+      "to_node": "hk026:node:walk_wc_ml_east_stair@end",
+      "from_socket": "hk026:socket:walk_wc_ml_east_stair@start",
+      "to_socket": "hk026:socket:walk_wc_ml_east_stair@end",
+      "permitted_turns": [],
+      "elevation_basis": "design_proposal",
+      "notes": "Alternate Wan Chai-Mid-Levels pedestrian stair further east."
+    },
+    {
+      "id": "hk026:edge:walk_wc_ml_west_stair",
+      "alignment": null,
+      "owner": "w0",
+      "districts": [
+        "wan_chai",
+        "mid_levels"
+      ],
+      "mode": "stair",
+      "usage": "pedestrian",
+      "level": "terrace",
+      "surface": "hk026:surface:walk_wc_ml_west_stair",
+      "surface_kind": "stair",
+      "controls_x_y_z_m": [
+        [
+          672.0,
+          0.1,
+          362.0
+        ],
+        [
+          676.0,
+          2.9349,
+          386.0
+        ],
+        [
+          680.0,
+          6.0,
+          412.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        24.3311,
+        50.6369
+      ],
+      "grades_pct": [
+        11.6513,
+        11.6518
+      ],
+      "length_m": 50.6369,
+      "max_abs_grade_pct": 11.6518,
+      "width_m": 2.4,
+      "thickness_m": 0.2,
+      "sidewalk_sides": [],
+      "traversal_mask": [
+        "pedestrian"
+      ],
+      "from_node": "hk026:node:walk_wc_ml_west_stair@start",
+      "to_node": "hk026:node:walk_wc_ml_west_stair@end",
+      "from_socket": "hk026:socket:walk_wc_ml_west_stair@start",
+      "to_socket": "hk026:socket:walk_wc_ml_west_stair@end",
+      "permitted_turns": [],
+      "elevation_basis": "design_proposal",
+      "notes": "Primary Wan Chai-Mid-Levels pedestrian stair at the L-shaped border."
+    },
+    {
+      "id": "hk026:edge:wc_ml_ramp",
+      "alignment": null,
+      "owner": "w0",
+      "districts": [
+        "wan_chai",
+        "mid_levels"
+      ],
+      "mode": "ramp",
+      "usage": "local",
+      "level": "terrace",
+      "surface": "hk026:surface:wc_ml_ramp",
+      "surface_kind": "ramp",
+      "controls_x_y_z_m": [
+        [
+          700.0,
+          0.1,
+          350.0
+        ],
+        [
+          704.0,
+          2.0,
+          368.0
+        ],
+        [
+          700.0,
+          4.0,
+          386.0
+        ],
+        [
+          696.0,
+          6.0,
+          404.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        18.4391,
+        36.8782,
+        55.3173
+      ],
+      "grades_pct": [
+        10.3042,
+        10.8465,
+        10.8465
+      ],
+      "length_m": 55.3173,
+      "max_abs_grade_pct": 10.8465,
+      "width_m": 9.0,
+      "thickness_m": 0.5,
+      "sidewalk_sides": [
+        "both"
+      ],
+      "traversal_mask": [
+        "vehicle"
+      ],
+      "from_node": "hk026:node:wc_ml_ramp@start",
+      "to_node": "hk026:node:wc_ml_ramp@end",
+      "from_socket": "hk026:socket:wc_ml_ramp@start",
+      "to_socket": "hk026:socket:wc_ml_ramp@end",
+      "permitted_turns": [],
+      "elevation_basis": "design_proposal",
+      "notes": "Local vehicle access from Wan Chai to the Mid-Levels terrace; 10% nominal grade."
+    },
+    {
+      "id": "hk026:edge:x1_freight",
+      "alignment": "X1",
+      "owner": "w0",
+      "districts": [
+        "admiralty",
+        "wan_chai"
+      ],
+      "mode": "road",
+      "usage": "service",
+      "level": "ground",
+      "surface": "hk026:surface:x1_freight",
+      "surface_kind": "ribbon",
+      "controls_x_y_z_m": [
+        [
+          148.0,
+          0.1,
+          151.0
+        ],
+        [
+          159.0,
+          0.1,
+          111.0
+        ],
+        [
+          188.0,
+          0.1,
+          101.0
+        ],
+        [
+          236.0,
+          0.1,
+          96.0
+        ],
+        [
+          263.0,
+          0.1,
+          109.0
+        ],
+        [
+          281.0,
+          0.1,
+          136.0
+        ],
+        [
+          335.0,
+          0.1,
+          168.0
+        ],
+        [
+          378.0,
+          0.1,
+          168.0
+        ],
+        [
+          405.0,
+          0.1,
+          131.0
+        ]
+      ],
+      "stations_m": [
+        0.0,
+        41.4849,
+        72.1607,
+        120.4204,
+        150.387,
+        182.837,
+        245.6064,
+        288.6064,
+        334.4103
+      ],
+      "grades_pct": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "length_m": 334.4103,
+      "max_abs_grade_pct": 0.0,
+      "width_m": 8.0,
+      "thickness_m": 0.4,
+      "sidewalk_sides": [
+        "both"
+      ],
+      "traversal_mask": [
+        "vehicle"
+      ],
+      "from_node": "hk026:node:x1_freight@start",
+      "to_node": "hk026:node:x1_freight@end",
+      "from_socket": "hk026:socket:x1_freight@start",
+      "to_socket": "hk026:socket:x1_freight@end",
+      "permitted_turns": [],
+      "elevation_basis": "as_built_sample",
+      "notes": "X1 lower freight street at grade; it passes below P1 and U1 without a turn."
+    }
+  ],
+  "junctions": [
+    {
+      "id": "hk026:junction:market_loop",
+      "kind": "at_grade",
+      "pos": [
+        -326.0,
+        0.1,
+        6.0
+      ],
+      "level": "ground",
+      "supports": [
+        {
+          "edge_id": "hk026:edge:R2",
+          "station_m": 50.0
+        },
+        {
+          "edge_id": "hk026:edge:R4",
+          "station_m": 292.8602
+        }
+      ],
+      "permitted_movements": [
+        {
+          "from_edge_id": "hk026:edge:R2",
+          "to_edge_id": "hk026:edge:R4",
+          "movement": "left"
+        },
+        {
+          "from_edge_id": "hk026:edge:R2",
+          "to_edge_id": "hk026:edge:R4",
+          "movement": "right"
+        },
+        {
+          "from_edge_id": "hk026:edge:R4",
+          "to_edge_id": "hk026:edge:R2",
+          "movement": "left"
+        }
+      ],
+      "notes": "Sheung Wan market loop; the only R2/R4 vehicle turn."
+    },
+    {
+      "id": "hk026:junction:market_walk",
+      "kind": "pedestrian_crossing",
+      "pos": [
+        -191.0,
+        0.1,
+        -38.0
+      ],
+      "level": "ground",
+      "supports": [
+        {
+          "edge_id": "hk026:edge:R2",
+          "station_m": 215.7691
+        },
+        {
+          "edge_id": "hk026:edge:P2",
+          "station_m": 122.4002
+        }
+      ],
+      "permitted_movements": [],
+      "notes": "P2 meets R2 on foot only; no vehicle turn."
+    },
+    {
+      "id": "hk026:junction:p3_base",
+      "kind": "pedestrian_crossing",
+      "pos": [
+        32.0,
+        0.1,
+        224.0
+      ],
+      "level": "ground",
+      "supports": [
+        {
+          "edge_id": "hk026:edge:R3",
+          "station_m": 439.2107
+        },
+        {
+          "edge_id": "hk026:edge:P3",
+          "station_m": 0.0
+        }
+      ],
+      "permitted_movements": [],
+      "notes": "P3 leaves R3 on foot only; no vehicle turn."
+    },
+    {
+      "id": "hk026:junction:r1_r5",
+      "kind": "at_grade",
+      "pos": [
+        698.0,
+        0.1,
+        -132.0
+      ],
+      "level": "ground",
+      "supports": [
+        {
+          "edge_id": "hk026:edge:R1",
+          "station_m": 1253.3105
+        },
+        {
+          "edge_id": "hk026:edge:R5",
+          "station_m": 0.0
+        }
+      ],
+      "permitted_movements": [
+        {
+          "from_edge_id": "hk026:edge:R1",
+          "to_edge_id": "hk026:edge:R5",
+          "movement": "right"
+        },
+        {
+          "from_edge_id": "hk026:edge:R5",
+          "to_edge_id": "hk026:edge:R1",
+          "movement": "left"
+        }
+      ],
+      "notes": "R5 north portal onto R1; turning is explicit, not inferred from the shared control point."
+    },
+    {
+      "id": "hk026:junction:r3_r5",
+      "kind": "at_grade",
+      "pos": [
+        715.0,
+        0.1,
+        222.0
+      ],
+      "level": "ground",
+      "supports": [
+        {
+          "edge_id": "hk026:edge:R3",
+          "station_m": 1301.9117
+        },
+        {
+          "edge_id": "hk026:edge:R5",
+          "station_m": 521.1732
+        }
+      ],
+      "permitted_movements": [
+        {
+          "from_edge_id": "hk026:edge:R3",
+          "to_edge_id": "hk026:edge:R5",
+          "movement": "left"
+        },
+        {
+          "from_edge_id": "hk026:edge:R5",
+          "to_edge_id": "hk026:edge:R3",
+          "movement": "left"
+        }
+      ],
+      "notes": "R3/R5 crossing at grade; the R5 east approach joins on an explicit junction."
+    }
+  ],
+  "structures": [
+    {
+      "id": "hk026:structure:ml_east_retaining_wall",
+      "kind": "retaining_wall",
+      "level": "terrace",
+      "polyline_xz": [
+        [
+          384.0,
+          384.0
+        ],
+        [
+          896.0,
+          384.0
+        ]
+      ],
+      "base_y_m": 0.1,
+      "top_y_m": 6.0,
+      "thickness_m": 1.2,
+      "openings": [
+        "hk026:edge:wc_ml_ramp",
+        "hk026:edge:R5",
+        "hk026:edge:walk_wc_ml_west_stair",
+        "hk026:edge:walk_wc_ml_east_stair"
+      ],
+      "notes": "East Mid-Levels retaining wall at the L-shaped district border."
+    },
+    {
+      "id": "hk026:structure:ml_terrace_foundation",
+      "kind": "foundation",
+      "level": "terrace",
+      "polygon_xz": [
+        [
+          -384.0,
+          256.0
+        ],
+        [
+          384.0,
+          256.0
+        ],
+        [
+          384.0,
+          384.0
+        ],
+        [
+          896.0,
+          384.0
+        ],
+        [
+          896.0,
+          512.0
+        ],
+        [
+          -384.0,
+          512.0
+        ]
+      ],
+      "top_y_m": 6.0,
+      "bottom_y_m": -8.0,
+      "notes": "Stepped foundation reserve under the proposed Mid-Levels terrace; W1 owns the actual terraces."
+    },
+    {
+      "id": "hk026:structure:ml_west_retaining_wall",
+      "kind": "retaining_wall",
+      "level": "terrace",
+      "polyline_xz": [
+        [
+          -384.0,
+          256.0
+        ],
+        [
+          384.0,
+          256.0
+        ]
+      ],
+      "base_y_m": 0.1,
+      "top_y_m": 6.0,
+      "thickness_m": 1.2,
+      "openings": [
+        "hk026:edge:R4",
+        "hk026:edge:P3",
+        "hk026:edge:walk_sw_ml_west_stair",
+        "hk026:edge:walk_sw_ml_gallery_stair",
+        "hk026:edge:walk_central_ml_east_ramp",
+        "hk026:edge:adm_ml_ramp",
+        "hk026:edge:walk_adm_ml_west_ramp",
+        "hk026:edge:walk_adm_ml_east_ramp"
+      ],
+      "notes": "West Mid-Levels retaining wall; every crossing is an explicit opening, no implied cut."
+    },
+    {
+      "id": "hk026:structure:p1_arcade",
+      "kind": "walk_deck",
+      "level": "arcade",
+      "edge_id": "hk026:edge:P1",
+      "top_y_m": 7.1,
+      "underside_y_m": 6.45,
+      "thickness_m": 0.65,
+      "notes": "X1 arcade walk deck over the freight street."
+    },
+    {
+      "id": "hk026:structure:u1_deck",
+      "kind": "bridge_deck",
+      "level": "upper",
+      "edge_id": "hk026:edge:U1",
+      "top_y_m": 14.1,
+      "underside_y_m": 12.9,
+      "thickness_m": 1.2,
+      "notes": "W0-owned U1 bridge deck; piers and ramps are separate records."
+    },
+    {
+      "id": "hk026:structure:x1_pier_east",
+      "kind": "pier",
+      "level": "ground",
+      "pos": [
+        300.0,
+        0.0,
+        48.0
+      ],
+      "radius_m": 0.9,
+      "base_y_m": -1.0,
+      "top_y_m": 12.9,
+      "supported_edge_id": "hk026:edge:U1",
+      "notes": "East U1 pier; outside the freight, P1, R2 and T1 swept envelopes."
+    },
+    {
+      "id": "hk026:structure:x1_pier_west",
+      "kind": "pier",
+      "level": "ground",
+      "pos": [
+        60.0,
+        0.0,
+        140.0
+      ],
+      "radius_m": 0.9,
+      "base_y_m": -1.0,
+      "top_y_m": 12.9,
+      "supported_edge_id": "hk026:edge:U1",
+      "notes": "West U1 abutment pier; outside the freight, P1, R2 and T1 swept envelopes."
+    },
+    {
+      "id": "hk026:structure:x1_vehicle_clear",
+      "kind": "clear_volume",
+      "level": "ground",
+      "box_m": {
+        "min": [
+          206.0,
+          0.2,
+          78.0
+        ],
+        "max": [
+          268.0,
+          6.3,
+          116.0
+        ]
+      },
+      "for": "vehicle",
+      "notes": "Whole swept vehicle envelope of the X1 freight street under P1."
+    },
+    {
+      "id": "hk026:structure:x1_walk_clear",
+      "kind": "clear_volume",
+      "level": "arcade",
+      "box_m": {
+        "min": [
+          214.0,
+          7.2,
+          74.0
+        ],
+        "max": [
+          258.0,
+          12.8,
+          118.0
+        ]
+      },
+      "for": "pedestrian",
+      "notes": "Whole swept pedestrian envelope of P1 under U1."
+    }
+  ],
+  "crossings": [
+    {
+      "id": "hk026:crossing:X1",
+      "at_xz": [
+        236.0,
+        96.0
+      ],
+      "supports": [
+        {
+          "support_id": "hk026:edge:x1_freight",
+          "level": "ground",
+          "top_y_m": 0.1,
+          "underside_y_m": 0.0
+        },
+        {
+          "support_id": "hk026:edge:P1",
+          "level": "arcade",
+          "top_y_m": 7.1,
+          "underside_y_m": 6.45
+        },
+        {
+          "support_id": "hk026:edge:U1",
+          "level": "upper",
+          "top_y_m": 14.1,
+          "underside_y_m": 12.9
+        }
+      ],
+      "level_links": [
+        "hk026:edge:p1_stair_west",
+        "hk026:edge:p1_stair_east",
+        "hk026:edge:u1_ramp_west",
+        "hk026:edge:u1_ramp_east"
+      ],
+      "no_implicit_turn": true,
+      "clearance_m": [
+        {
+          "under": "hk026:edge:P1",
+          "over": "hk026:edge:x1_freight",
+          "clear_m": 6.35,
+          "requirement": "vehicle"
+        },
+        {
+          "under": "hk026:edge:U1",
+          "over": "hk026:edge:P1",
+          "clear_m": 5.8,
+          "requirement": "pedestrian"
+        }
+      ],
+      "notes": "Three different support IDs. Level changes exist only through the four declared stairs/ramps; a plan stroke touching another is not a turn."
+    }
+  ],
+  "alignments": {
+    "R1": [
+      "hk026:edge:R1"
+    ],
+    "R2": [
+      "hk026:edge:R2",
+      "hk026:edge:T1"
+    ],
+    "R3": [
+      "hk026:edge:R3"
+    ],
+    "R4": [
+      "hk026:edge:R4"
+    ],
+    "R5": [
+      "hk026:edge:R5"
+    ],
+    "U1": [
+      "hk026:edge:U1"
+    ],
+    "P1": [
+      "hk026:edge:P1"
+    ],
+    "P2": [
+      "hk026:edge:P2"
+    ],
+    "P3": [
+      "hk026:edge:P3"
+    ],
+    "X1": [
+      "hk026:edge:x1_freight",
+      "hk026:edge:P1",
+      "hk026:edge:U1"
+    ]
+  },
+  "reference_review": {
+    "state": "mood_reference_only",
+    "provenance": "blocked_third_party",
+    "authoritative_plan": false,
+    "protocol": "roadmaps/v0.2.6-implementation-plan.md#0-execution-rules-and-ownership",
+    "assigned_images": [],
+    "mood_references": [
+      "target_look/city_plan.png",
+      "target.tiff",
+      "target_look/target.tiff"
+    ],
+    "assigned_tiffs": [],
+    "district_assignments": [
+      {
+        "district": "central",
+        "file": "target.tiff",
+        "survey": "roadmaps/v0.2.6-implementation-plan.md:130",
+        "note": "D2's assigned reference remains the repo-root target.tiff; the byte-identical target_look copy is separately recorded as mood-only third-party material."
+      }
+    ],
+    "no_derivation": "No GTCSA vector coordinates, parcel shapes, district boundaries or labels were derived from city_plan.png. The committed file is a third-party Cyberpunk 2077 Night City map, not a GTCSA plan; all graph geometry comes from the supplied v0.2.6 SVG controls R1..R5, U1, P1..P3 and X1.",
+    "evidence": [
+      {
+        "filename": "target_look/city_plan.png",
+        "sha256": "f95c4e7e9c250d3090df66a874acf955461b0f19cf981312a4da9a34b02c9b57",
+        "provenance": "blocked_third_party",
+        "authoritative_plan": false,
+        "visible_fact": "Third-party Cyberpunk 2077 Night City map. Visible labels: ESTERO BAY, NORCAL MILITARY BASE, WATSON DEVELOPMENT, KABUKI, NEW WESTBROOK, DEL CORONADO BAY, CORONADO BAY BRIDGE, LITTLE EUROPE, UPPER MARINA, DOWNTOWN, THE HOT ZONE, UNIVERSITY DISTRICT, LITTLE CHINA, SOUTH NIGHT CITY, THE GLEN, OLD JAPANTOWN, OLD COMBAT ZONE, SAN MORRO BRIDGE, MORRO CANAL, PORT OF NIGHT CITY, RECLAMATION ZONE and HEYWOOD INDUSTRIAL ZONE. Bright yellow arterial loops, a grey local mesh, water, bridges and a dark central 'THE HOT ZONE'.",
+        "inference": "This is not Hong Kong and not a GTCSA plan. It cannot define GTCSA districts, ports, grades or coordinates; at most it is a mood reference for arterial/local contrast and negative space.",
+        "design_or_test": "No design coordinates or boundaries were taken from this image. R2, R4/R5, P3 and the four public_open_space chunks come from the supplied v0.2.6 SVG controls. INV-022 rejects any authoritative-plan claim or assignment of this file as a W0 plan input.",
+        "camera_pose": {
+          "pos": [
+            256.0,
+            360.0,
+            96.0
+          ],
+          "yaw_rad": 0.0,
+          "pitch_rad": -1.5533,
+          "fov_deg": 50.0,
+          "note": "Mood review only; this pose does not claim to match the third-party map."
+        }
+      },
+      {
+        "filename": "target.tiff",
+        "sha256": "6b4477a214466d3e264fa982464fd6be0f2bd2a856dacfb535701a69ab1a3bd6",
+        "provenance": "blocked_third_party",
+        "authoritative_plan": false,
+        "visible_fact": "Third-party Cyberpunk 2077 Night City street frame: opposing red and blue hotel signs (24\u6642\u9593\u55b6\u696d and HO\u30c6\u30eb), curved hotel glazing lit from below, rain-slick asphalt with a steam vent and a distant motel sign above the street canyon.",
+        "inference": "The reference is a mood target for D2's hotel street, not a layout: it shows sign contrast, wet-surface speculars and a distant vertical marker, and supplies no GTCSA coordinates, widths, grades or boundaries.",
+        "design_or_test": "D2 reworks one commercial street and a dim service lane with opposing emissive signs, a distant motel landmark and wet patches on the R2 approach; the mission, arrest and vehicle-entry tests stay unchanged and no texture or geometry is traced from the frame.",
+        "camera_pose": {
+          "pos": [12.0, 1.7, -36.0],
+          "yaw_rad": -1.5708,
+          "pitch_rad": 0.02,
+          "fov_deg": 70.0,
+          "note": "Mood pose on the R2 hotel street looking north; it does not claim to match the third-party frame."
+        }
+      },
+      {
+        "filename": "target_look/target.tiff",
+        "sha256": "6b4477a214466d3e264fa982464fd6be0f2bd2a856dacfb535701a69ab1a3bd6",
+        "provenance": "blocked_third_party",
+        "authoritative_plan": false,
+        "visible_fact": "Third-party Cyberpunk 2077 Night City street frame; its digest matches the separately recorded D2 root-path mood reference.",
+        "inference": "This duplicate is mood-only and supplies no GTCSA coordinates, widths, grades or boundaries.",
+        "design_or_test": "It is not substituted for the root-path D2 reference or used as a plan input; no image content is copied or traced.",
+        "camera_pose": {
+          "pos": [12.0, 1.7, -36.0],
+          "yaw_rad": -1.5708,
+          "pitch_rad": 0.02,
+          "fov_deg": 70.0,
+          "note": "Mood pose on the R2 hotel street; it does not claim to match the third-party frame."
+        }
+      }
+    ],
+    "gaps": [
+      "targetlook1..4.tiff are district look targets; W0 records no observations for them.",
+      "city_plan.png provenance is blocked as third-party; no GTCSA contract may cite it as a plan.",
+      "The root-path target.tiff is the D2 assignment; its byte-identical target_look copy is separately recorded as blocked mood-only material."
+    ]
+  },
+  "option_a_supersession": {
+  "frozen_at": "2026-12-16",
+  "revision": 1,
+  "authority": "roadmaps/v0.2.6-city-framework-b.svg is the sole layout authority; roadmaps/v0.2.6-city-framework.svg is a comparison only.",
+  "coordinate_rule": "Both sheets author path coordinates in world metres. The Option A plan group carries translate(498 316) scale(.9) and Option B translate(444 380); those transforms are page presentation only and are not applied when the two coordinate sets are compared.",
+  "known_conflicts": [
+    "P1",
+    "P2",
+    "P3",
+    "R5",
+    "U1"
+  ],
+  "no_row_rule": "market-ring and the Terrace walk label are new in Option B and have no Option A counterpart, so they are additions rather than supersessions.",
+  "rows": [
+    {
+      "id": "hk026:option_a:R1",
+      "control": "R1",
+      "known_conflict": false,
+      "option_a_source": "roadmaps/v0.2.6-city-framework.svg#R1",
+      "option_a_path": "M-360 -208H-128H128H384H840",
+      "option_a_endpoints_xz": [
+        [
+          -360.0,
+          -208.0
+        ],
+        [
+          840.0,
+          -208.0
+        ]
+      ],
+      "option_b_source": "roadmaps/v0.2.6-city-framework-b.svg#R1",
+      "option_b_path": "M-366 -186C-275 -222 -221 -145 -141 -154S-66 -191 -14 -176S83 -110 146 -126S231 -213 322 -191S427 -106 496 -137S606 -194 698 -132S810 -115 869 -169",
+      "option_b_endpoints_xz": [
+        [
+          -366.0,
+          -186.0
+        ],
+        [
+          869.0,
+          -169.0
+        ]
+      ],
+      "option_b_edge_id": "hk026:edge:R1",
+      "replaced_by": "hk026:edge:R1",
+      "decision": "Superseded by the Option B control and its frozen edge record. W0 uses only the Option B sampled controls; the Option A path below is recorded for comparison and audit, never sampled."
+    },
+    {
+      "id": "hk026:option_a:R2",
+      "control": "R2",
+      "known_conflict": false,
+      "option_a_source": "roadmaps/v0.2.6-city-framework.svg#R2",
+      "option_a_path": "M-360 -15L-256 -15L-190 -23L-128 -12H128H384Q480 -12 520 -38T610 -12L850 -12",
+      "option_a_endpoints_xz": [
+        [
+          -360.0,
+          -15.0
+        ],
+        [
+          850.0,
+          -12.0
+        ]
+      ],
+      "option_b_source": "roadmaps/v0.2.6-city-framework-b.svg#R2",
+      "option_b_path": "M-366 36Q-348 19 -326 6C-268 -57 -232 -54 -191 -38S-152 -9 -128 -12C-47 -24 -12 55 66 30S130 -5 168 48C203 90 238 17 300 -4S383 -2 436 -29S532 24 610 -34S754 -43 833 21L865 32",
+      "option_b_endpoints_xz": [
+        [
+          -366.0,
+          36.0
+        ],
+        [
+          865.0,
+          32.0
+        ]
+      ],
+      "option_b_edge_id": "hk026:edge:R2",
+      "replaced_by": "hk026:edge:R2",
+      "decision": "Superseded by the Option B control and its frozen edge record. W0 uses only the Option B sampled controls; the Option A path below is recorded for comparison and audit, never sampled."
+    },
+    {
+      "id": "hk026:option_a:R3",
+      "control": "R3",
+      "known_conflict": false,
+      "option_a_source": "roadmaps/v0.2.6-city-framework.svg#R3",
+      "option_a_path": "M-350 224H-128H128H384Q550 224 630 224T820 278",
+      "option_a_endpoints_xz": [
+        [
+          -350.0,
+          224.0
+        ],
+        [
+          820.0,
+          278.0
+        ]
+      ],
+      "option_b_source": "roadmaps/v0.2.6-city-framework-b.svg#R3",
+      "option_b_path": "M-365 185Q-302 148 -251 185T-175 205Q-94 172 -45 200T32 224Q111 239 148 151C178 127 201 171 244 194S352 236 401 209S485 174 527 211S567 259 593 251Q654 203 715 222T819 189L863 159",
+      "option_b_endpoints_xz": [
+        [
+          -365.0,
+          185.0
+        ],
+        [
+          863.0,
+          159.0
+        ]
+      ],
+      "option_b_edge_id": "hk026:edge:R3",
+      "replaced_by": "hk026:edge:R3",
+      "decision": "Superseded by the Option B control and its frozen edge record. W0 uses only the Option B sampled controls; the Option A path below is recorded for comparison and audit, never sampled."
+    },
+    {
+      "id": "hk026:option_a:R4",
+      "control": "R4",
+      "known_conflict": false,
+      "option_a_source": "roadmaps/v0.2.6-city-framework.svg#R4",
+      "option_a_path": "M-310 -208V-16Q-310 48 -340 100T-300 224Q-260 280 -200 306T-90 370",
+      "option_a_endpoints_xz": [
+        [
+          -310.0,
+          -208.0
+        ],
+        [
+          -90.0,
+          370.0
+        ]
+      ],
+      "option_b_source": "roadmaps/v0.2.6-city-framework-b.svg#R4",
+      "option_b_path": "M-278 -205Q-235 -177 -250 -150T-310 -106Q-352 -72 -326 6Q-282 55 -311 94T-336 157Q-327 178 -301 172C-252 176 -221 230 -263 261S-345 288 -319 319S-187 293 -171 314S-254 349 -263 383S-245 429 -216 438",
+      "option_b_endpoints_xz": [
+        [
+          -278.0,
+          -205.0
+        ],
+        [
+          -216.0,
+          438.0
+        ]
+      ],
+      "option_b_edge_id": "hk026:edge:R4",
+      "replaced_by": "hk026:edge:R4",
+      "decision": "Superseded by the Option B control and its frozen edge record. W0 uses only the Option B sampled controls; the Option A path below is recorded for comparison and audit, never sampled."
+    },
+    {
+      "id": "hk026:option_a:R5",
+      "control": "R5",
+      "known_conflict": true,
+      "option_a_source": "roadmaps/v0.2.6-city-framework.svg#R5",
+      "option_a_path": "M680 -208L680 -12Q655 78 630 96V224Q610 296 670 340T734 424",
+      "option_a_endpoints_xz": [
+        [
+          680.0,
+          -208.0
+        ],
+        [
+          734.0,
+          424.0
+        ]
+      ],
+      "option_b_source": "roadmaps/v0.2.6-city-framework-b.svg#R5",
+      "option_b_path": "M698 -132Q757 -126 761 -99T709 -44Q659 -11 688 32T688 108Q639 141 663 177T715 222Q776 259 748 300T649 333Q585 331 602 357T727 373Q799 391 745 422T629 453",
+      "option_b_endpoints_xz": [
+        [
+          698.0,
+          -132.0
+        ],
+        [
+          629.0,
+          453.0
+        ]
+      ],
+      "option_b_edge_id": "hk026:edge:R5",
+      "replaced_by": "hk026:edge:R5",
+      "decision": "Superseded by the Option B control and its frozen edge record. W0 uses only the Option B sampled controls; the Option A path below is recorded for comparison and audit, never sampled."
+    },
+    {
+      "id": "hk026:option_a:U1",
+      "control": "U1",
+      "known_conflict": true,
+      "option_a_source": "roadmaps/v0.2.6-city-framework.svg#U1",
+      "option_a_path": "M128 224Q170 200 188 152T236 96Q281 72 320 72L384 80Q434 95 454 130L520 172",
+      "option_a_endpoints_xz": [
+        [
+          128.0,
+          224.0
+        ],
+        [
+          520.0,
+          172.0
+        ]
+      ],
+      "option_b_source": "roadmaps/v0.2.6-city-framework-b.svg#U1",
+      "option_b_path": "M148 151C171 164 182 121 208 108Q223 100 236 96C285 80 304 40 345 48S387 114 438 111S524 60 562 69",
+      "option_b_endpoints_xz": [
+        [
+          148.0,
+          151.0
+        ],
+        [
+          562.0,
+          69.0
+        ]
+      ],
+      "option_b_edge_id": "hk026:edge:U1",
+      "replaced_by": "hk026:edge:U1",
+      "decision": "Superseded by the Option B control and its frozen edge record. W0 uses only the Option B sampled controls; the Option A path below is recorded for comparison and audit, never sampled."
+    },
+    {
+      "id": "hk026:option_a:P1",
+      "control": "P1",
+      "known_conflict": true,
+      "option_a_source": "roadmaps/v0.2.6-city-framework.svg#P1",
+      "option_a_path": "M188 135L216 118L236 96L269 68L305 55",
+      "option_a_endpoints_xz": [
+        [
+          188.0,
+          135.0
+        ],
+        [
+          305.0,
+          55.0
+        ]
+      ],
+      "option_b_source": "roadmaps/v0.2.6-city-framework-b.svg#P1",
+      "option_b_path": "M168 48L193 35L226 63L236 96L259 119L281 136",
+      "option_b_endpoints_xz": [
+        [
+          168.0,
+          48.0
+        ],
+        [
+          281.0,
+          136.0
+        ]
+      ],
+      "option_b_edge_id": "hk026:edge:P1",
+      "replaced_by": "hk026:edge:P1",
+      "decision": "Superseded by the Option B control and its frozen edge record. W0 uses only the Option B sampled controls; the Option A path below is recorded for comparison and audit, never sampled."
+    },
+    {
+      "id": "hk026:option_a:P2",
+      "control": "P2",
+      "known_conflict": true,
+      "option_a_source": "roadmaps/v0.2.6-city-framework.svg#P2",
+      "option_a_path": "M-310 -16L-275 18L-247 37L-215 56L-192 -20",
+      "option_a_endpoints_xz": [
+        [
+          -310.0,
+          -16.0
+        ],
+        [
+          -192.0,
+          -20.0
+        ]
+      ],
+      "option_b_source": "roadmaps/v0.2.6-city-framework-b.svg#P2",
+      "option_b_path": "M-278 -109L-270 -81L-238 -66L-218 -43L-191 -38",
+      "option_b_endpoints_xz": [
+        [
+          -278.0,
+          -109.0
+        ],
+        [
+          -191.0,
+          -38.0
+        ]
+      ],
+      "option_b_edge_id": "hk026:edge:P2",
+      "replaced_by": "hk026:edge:P2",
+      "decision": "Superseded by the Option B control and its frozen edge record. W0 uses only the Option B sampled controls; the Option A path below is recorded for comparison and audit, never sampled."
+    },
+    {
+      "id": "hk026:option_a:P3",
+      "control": "P3",
+      "known_conflict": true,
+      "option_a_source": "roadmaps/v0.2.6-city-framework.svg#P3",
+      "option_a_path": "M32 224L60 278L24 312L60 352",
+      "option_a_endpoints_xz": [
+        [
+          32.0,
+          224.0
+        ],
+        [
+          60.0,
+          352.0
+        ]
+      ],
+      "option_b_source": "roadmaps/v0.2.6-city-framework-b.svg#P3",
+      "option_b_path": "M32 224L22 256L-2 269L7 280L-22 294L-12 303L-39 326",
+      "option_b_endpoints_xz": [
+        [
+          32.0,
+          224.0
+        ],
+        [
+          -39.0,
+          326.0
+        ]
+      ],
+      "option_b_edge_id": "hk026:edge:P3",
+      "replaced_by": "hk026:edge:P3",
+      "decision": "Superseded by the Option B control and its frozen edge record. W0 uses only the Option B sampled controls; the Option A path below is recorded for comparison and audit, never sampled."
+    },
+    {
+      "id": "hk026:option_a:X1",
+      "control": "X1",
+      "known_conflict": false,
+      "option_a_source": "roadmaps/v0.2.6-city-framework.svg#lower-X1 (local road through the section anchor at 236,96)",
+      "option_a_path": "M160 96L236 96L268 146L352 146L384 172",
+      "option_a_endpoints_xz": [
+        [
+          160.0,
+          96.0
+        ],
+        [
+          384.0,
+          172.0
+        ]
+      ],
+      "option_b_source": "roadmaps/v0.2.6-city-framework-b.svg#freight-X1 (and the circled X1 anchor)",
+      "option_b_path": "M148 151Q159 111 188 101T236 96Q263 109 281 136T335 168Q378 168 405 131",
+      "option_b_endpoints_xz": [
+        [
+          148.0,
+          151.0
+        ],
+        [
+          405.0,
+          131.0
+        ]
+      ],
+      "option_b_edge_id": null,
+      "replaced_by": "hk026:crossing:X1",
+      "decision": "Option A supplied the (236,96) anchor and only a section intent. Option B fixes three support IDs; the crossing record hk026:crossing:X1 supersedes the single-level sketch. The anchor is identical; no implicit turn exists between levels."
+    },
+    {
+      "id": "hk026:option_a:ridge-collector",
+      "control": "ridge-collector",
+      "known_conflict": false,
+      "option_a_source": "roadmaps/v0.2.6-city-framework.svg#hillside-local",
+      "option_a_path": "M-335 448Q-300 402 -220 404T-90 370T60 352T210 380T340 402T515 434T734 424L856 454",
+      "option_a_endpoints_xz": [
+        [
+          -335.0,
+          448.0
+        ],
+        [
+          856.0,
+          454.0
+        ]
+      ],
+      "option_b_source": "roadmaps/v0.2.6-city-framework-b.svg#ridge-collector",
+      "option_b_path": "M-216 438Q-300 411 -218 377T-39 326Q42 260 119 301T213 342Q273 365 328 331T427 309Q492 310 536 365T626 405Q654 425 629 453",
+      "option_b_endpoints_xz": [
+        [
+          -216.0,
+          438.0
+        ],
+        [
+          629.0,
+          453.0
+        ]
+      ],
+      "option_b_edge_id": null,
+      "replaced_by": "roadmaps/v0.2.6-city-framework-b.svg#ridge-collector",
+      "decision": "Option A hillside-local is superseded by the Option B ridge-collector control. plan_v0217 has no edge for it yet, so replaced_by names the Option B control, not an edge ID; W1 owns the terrain that could authorise the edge."
+    }
+  ]
+},
+  "retired": []
+}

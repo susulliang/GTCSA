@@ -1,11 +1,11 @@
 D3 admiralty - port signature diff (F2)
 
-Shared file untouched: assets/maps/hk_downtown/plan_v026/ports.json
+Shared file untouched: assets/maps/hk_downtown/plan_v0217/ports.json
 sha256 = 3814d70566f812501a6900a41479fb70fbe8732c9af78828fd578e4b858a1a09
 revision = 2, frozen_at = 2026-12-16, status = signed
 
---- a/assets/maps/hk_downtown/plan_v026/districts/admiralty/district.json
-+++ b/assets/maps/hk_downtown/plan_v026/districts/admiralty/district.json
+--- a/assets/maps/hk_downtown/plan_v0217/districts/admiralty/district.json
++++ b/assets/maps/hk_downtown/plan_v0217/districts/admiralty/district.json
 @@ hk026:port:admiralty-wan-chai:road @@
 -  "status": "proposed",
 -  "signed_by": null,

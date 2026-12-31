@@ -3170,11 +3170,11 @@
       "sha256": "b61154a517bbdcf827f0e0f187bc2b6bf5fc1d59d06eb298a589e2e28bde88fc"
     },
     "plan_ports": {
-      "path": "assets/maps/hk_downtown/plan_v026/ports.json",
+      "path": "assets/maps/hk_downtown/plan_v0217/ports.json",
       "sha256": "4756a7d17375dd8f6918e55de73040dc350655d8c5b0c17e51db6ea8fad11306"
     },
     "plan_spines": {
-      "path": "assets/maps/hk_downtown/plan_v026/spines.json",
+      "path": "assets/maps/hk_downtown/plan_v0217/spines.json",
       "sha256": "acaf1c90a18690c368721fc20abe10dd90dd472719d91701a8e3e8f6ad3f2390"
     },
     "world_fixture": {

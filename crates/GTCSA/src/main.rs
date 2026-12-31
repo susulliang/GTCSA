@@ -3766,7 +3766,11 @@ impl GameApp {
             return;
         }
         let p_pos = self.player.controller.pos;
-        let p_vel = Vec3::new(self.player.controller.vel.x, 0.0, self.player.controller.vel.z);
+        let p_vel = Vec3::new(
+            self.player.controller.vel.x,
+            0.0,
+            self.player.controller.vel.z,
+        );
         let speed = p_vel.length();
         for bot in &mut self.bots {
             if !bot.alive
@@ -3809,10 +3813,8 @@ impl GameApp {
         let Some(id) = self.vehicles.driven else {
             return;
         };
-        let Some((rig, mass_kg, kin, speed, travel_dir, right_dir)) = self
-            .vehicles
-            .actor(id)
-            .and_then(|actor| {
+        let Some((rig, mass_kg, kin, speed, travel_dir, right_dir)) =
+            self.vehicles.actor(id).and_then(|actor| {
                 let kin = actor.body_kinematics(&self.physics)?;
                 let horiz_vel = Vec3::new(kin.linvel.x, 0.0, kin.linvel.z);
                 let speed = horiz_vel.length().max(actor.last_speed.abs());
@@ -3824,7 +3826,14 @@ impl GameApp {
                     Vec3::new(f.x, 0.0, f.z).normalize_or_zero()
                 };
                 let right_dir = Vec3::new(kin.right().x, 0.0, kin.right().z).normalize_or_zero();
-                Some((actor.rig, actor.spec.mass_kg, kin, speed, travel_dir, right_dir))
+                Some((
+                    actor.rig,
+                    actor.spec.mass_kg,
+                    kin,
+                    speed,
+                    travel_dir,
+                    right_dir,
+                ))
             })
         else {
             return;
@@ -3857,9 +3866,7 @@ impl GameApp {
                     hit_any_npc = true;
                 }
             }
-            if hit_any_npc
-                && let Some(cam) = self.chase_camera.as_mut()
-            {
+            if hit_any_npc && let Some(cam) = self.chase_camera.as_mut() {
                 cam.add_shake((speed * 0.025).clamp(0.12, 0.45));
             }
         }
@@ -4009,13 +4016,18 @@ impl GameApp {
                     damage,
                 } => {
                     self.audio.play_3d(SoundId::Explosion, position, 2.0);
-                    self.ballistics
-                        .spawn_sparks(position + Vec3::Y * 0.4, Vec3::new(3.0, 1.45, 0.42), 36);
+                    self.ballistics.spawn_sparks(
+                        position + Vec3::Y * 0.4,
+                        Vec3::new(3.0, 1.45, 0.42),
+                        36,
+                    );
                     self.perf.add(Counter::ParticlesCreated, 36);
                     if self.ballistics.blast_lights.len() < 8 {
-                        self.ballistics
-                            .blast_lights
-                            .push((position + Vec3::Y * 0.9, 0.45, radius.max(8.0)));
+                        self.ballistics.blast_lights.push((
+                            position + Vec3::Y * 0.9,
+                            0.45,
+                            radius.max(8.0),
+                        ));
                     }
                     // Physical destruction: jolt the vehicle hull, scatter rigid-body
                     // wreckage debris, and seed a rising volumetric blast cloud.
@@ -4133,12 +4145,12 @@ impl GameApp {
                                             dir,
                                         )
                                     {
-                                        let sound =
-                                            if broke_mat == engine_core::MaterialKind::Glass {
-                                                SoundId::GlassBreak
-                                            } else {
-                                                SoundId::WoodBreak
-                                            };
+                                        let sound = if broke_mat == engine_core::MaterialKind::Glass
+                                        {
+                                            SoundId::GlassBreak
+                                        } else {
+                                            SoundId::WoodBreak
+                                        };
                                         self.audio.play_3d(sound, pos, -1.0);
                                     }
                                 }
@@ -7615,13 +7627,8 @@ impl GameApp {
                     smoke_secs: 8.0,
                     tracer_scale: 4.5,
                 };
-                self.ballistics.spawn_gunship_round(
-                    muzzle,
-                    tracer_from,
-                    dir,
-                    rocket,
-                    true,
-                );
+                self.ballistics
+                    .spawn_gunship_round(muzzle, tracer_from, dir, rocket, true);
                 self.player.recoil_pitch = (self.player.recoil_pitch + s.recoil_pitch).min(0.32);
                 self.player.viewmodel_kick = 1.0;
                 self.player.screen_shake = (self.player.screen_shake + 0.55).min(1.0);
@@ -7977,7 +7984,8 @@ impl GameApp {
 
         self.occluders_scratch.clear();
         self.occluders_scratch.extend_from_slice(&map.static_aabbs);
-        self.destruction.append_active_aabbs(&mut self.occluders_scratch);
+        self.destruction
+            .append_active_aabbs(&mut self.occluders_scratch);
 
         let bots_alive_before: Vec<bool> = self.bots.iter().map(|b| b.alive).collect();
 
@@ -8018,8 +8026,11 @@ impl GameApp {
             self.ballistics.prune_floating_decals(&self.physics);
             self.occluders_scratch.clear();
             self.occluders_scratch.extend_from_slice(&map.static_aabbs);
-            self.destruction.append_active_aabbs(&mut self.occluders_scratch);
-            renderer.volumetrics.refresh_solid_mask(&self.occluders_scratch);
+            self.destruction
+                .append_active_aabbs(&mut self.occluders_scratch);
+            renderer
+                .volumetrics
+                .refresh_solid_mask(&self.occluders_scratch);
             map_de_snow::sync_dirty_voxel_meshes(renderer, &mut self.destruction);
         } else if self.destruction.mesh_batches.iter().any(|b| b.dirty_mesh) {
             map_de_snow::sync_dirty_voxel_meshes(renderer, &mut self.destruction);
@@ -8048,9 +8059,11 @@ impl GameApp {
                 self.raid_smoke_accum -= sim_dt;
                 if self.raid_smoke_accum <= 0.0 {
                     self.raid_smoke_accum = 1.8;
-                    renderer
-                        .volumetrics
-                        .deploy_smoke(pos + Vec3::Y * 1.4, 12.0, &self.occluders_scratch);
+                    renderer.volumetrics.deploy_smoke(
+                        pos + Vec3::Y * 1.4,
+                        12.0,
+                        &self.occluders_scratch,
+                    );
                     self.audio.play_3d(SoundId::SmokeHiss, pos, -8.0);
                 }
             }
@@ -8766,7 +8779,12 @@ impl GameApp {
                         * Mat4::from_rotation_y(self.player.body_yaw)
                         * Mat4::from_rotation_x(lean * 0.7)
                         * Mat4::from_rotation_z(
-                            lean * 0.9 * if self.player.bump_dir.x >= 0.0 { -1.0 } else { 1.0 },
+                            lean * 0.9
+                                * if self.player.bump_dir.x >= 0.0 {
+                                    -1.0
+                                } else {
+                                    1.0
+                                },
                         )
                 } else {
                     Mat4::from_translation(self.player.controller.pos)
@@ -8892,7 +8910,8 @@ impl GameApp {
 
         self.occluders_scratch.clear();
         self.occluders_scratch.extend_from_slice(&map.static_aabbs);
-        self.destruction.append_active_aabbs(&mut self.occluders_scratch);
+        self.destruction
+            .append_active_aabbs(&mut self.occluders_scratch);
 
         let cam = CameraParams {
             pos: cam_pos,
@@ -9521,7 +9540,14 @@ impl GameApp {
             }
         }
         self.perf.stage_begin(Stage::RenderSubmit);
-        renderer.render_frame(&cam, &frame, &self.occluders_scratch, &lights, &world_draws, &vm_draws);
+        renderer.render_frame(
+            &cam,
+            &frame,
+            &self.occluders_scratch,
+            &lights,
+            &world_draws,
+            &vm_draws,
+        );
         self.perf.stage_end();
         self.last_draw_counts = (renderer.stats.world_draws, renderer.stats.visible_draws);
         self.perf

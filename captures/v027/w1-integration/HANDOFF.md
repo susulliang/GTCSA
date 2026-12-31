@@ -50,8 +50,8 @@ GTCSA_BUILD_SHA=$(git rev-parse HEAD) cargo run -p GTCSA --bin GTCSA -- \
 
 ```
 tools/gate_wave.sh --base 5ab8030
-python3 tools/validate_plan_v026.py
-python3 tools/export_plan_v026_svg.py --check
+python3 tools/validate_plan_v0217.py
+python3 tools/export_plan_v0217_svg.py --check
 ```
 
 Expected: gate `PASS` 12/12; validator `result: OK` (56 / 1,084 / 183 / 0);

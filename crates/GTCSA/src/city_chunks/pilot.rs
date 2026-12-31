@@ -21,7 +21,7 @@
 //! is untouched.
 //!
 //! The levels are transcribed from the frozen W0 graph
-//! (`assets/maps/hk_downtown/plan_v026/spines.json`); the tests re-read that
+//! (`assets/maps/hk_downtown/plan_v0217/spines.json`); the tests re-read that
 //! document and fail if a control point, width, thickness or declared clearance
 //! drifts from the transcription.
 

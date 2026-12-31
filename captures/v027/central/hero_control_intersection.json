@@ -80,7 +80,7 @@
   "hk026:chunk:0,0": "retained_dressing_only"
  },
  "w0_alignment": {
-  "ref": "assets/maps/hk_downtown/plan_v026/surfaces/surfaces.json#hero_controls",
+  "ref": "assets/maps/hk_downtown/plan_v0217/surfaces/surfaces.json#hero_controls",
   "rows": [
    {
     "chunk_id": "hk026:chunk:-1,-1",

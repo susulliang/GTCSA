@@ -22,7 +22,7 @@ text{font-family:Helvetica,Arial,sans-serif;fill:#20302c}
 </style>
 <rect width="100%" height="100%" fill="#f7f3e7"/>
 <text x="64.00" y="34.00" class="title">GTCSA v0.2.6 / W0 city graph and port plan</text>
-<text x="64.00" y="52.00" class="sub">World metres, X east, Z south. Derived from plan_v026; proposed, not an as-built survey. No reference content embedded.</text>
+<text x="64.00" y="52.00" class="sub">World metres, X east, Z south. Derived from plan_v0217; proposed, not an as-built survey. No reference content embedded.</text>
 <g id="grid" data-layer="grid" data-toggle="grid" class="layer">
 <title>grid layer</title>
 <path class="grid" d="M64.00 118.40 L64.00 641.60"/>

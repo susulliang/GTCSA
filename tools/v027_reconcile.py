@@ -3,7 +3,7 @@
 
 The released city carries several descriptions of the same street space:
 
-* the intended Option B edges and ports in ``plan_v026`` (``hk026:edge:*``),
+* the intended Option B edges and ports in ``plan_v0217`` (``hk026:edge:*``),
 * the released ``metamap.json`` lanes (traffic id ``<n>``, minimap id ``road:<n>``),
 * the generated road ribbons (one or more runs per lane, ``road:<n>#r<k>``),
 * the minimap lines (non-junction lanes plus the two compiled routes),
@@ -38,7 +38,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MAP = ROOT / "assets" / "maps" / "hk_downtown"
-PLAN = MAP / "plan_v026"
+PLAN = MAP / "plan_v0217"
 DEFAULT_OUT = ROOT / "captures" / "v027" / "reconcile"
 
 # ---------------------------------------------------------------------------

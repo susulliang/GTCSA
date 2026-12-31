@@ -2395,9 +2395,21 @@ pub fn ground_mesh() -> CpuMesh {
         let (dx1, dz1) = (a1.cos(), a1.sin());
         let (ox0, oz0) = ray_to_west(dx0, dz0);
         let (ox1, oz1) = ray_to_west(dx1, dz1);
-        let i0 = [APPLE_X + dx0 * APPLE_WELL_R_M, deck_y, APPLE_Z + dz0 * APPLE_WELL_R_M];
-        let i1 = [APPLE_X + dx1 * APPLE_WELL_R_M, deck_y, APPLE_Z + dz1 * APPLE_WELL_R_M];
-        push_quad(&mut *verts, &mut *indices, [i0, [ox0, deck_y, oz0], [ox1, deck_y, oz1], i1]);
+        let i0 = [
+            APPLE_X + dx0 * APPLE_WELL_R_M,
+            deck_y,
+            APPLE_Z + dz0 * APPLE_WELL_R_M,
+        ];
+        let i1 = [
+            APPLE_X + dx1 * APPLE_WELL_R_M,
+            deck_y,
+            APPLE_Z + dz1 * APPLE_WELL_R_M,
+        ];
+        push_quad(
+            &mut *verts,
+            &mut *indices,
+            [i0, [ox0, deck_y, oz0], [ox1, deck_y, oz1], i1],
+        );
     }
     // Catch plate under the whole slice so a fall never leaves the world.
     push_quad(
@@ -2745,15 +2757,7 @@ fn oct_lid_down(out: &mut CpuMesh, cx: f32, cz: f32, apothem: f32, y: f32) {
 }
 
 /// Horizontal octagonal rim capping the wall thickness between `inner_a` and `outer_a`.
-fn oct_annulus(
-    out: &mut CpuMesh,
-    cx: f32,
-    cz: f32,
-    inner_a: f32,
-    outer_a: f32,
-    y: f32,
-    up: bool,
-) {
+fn oct_annulus(out: &mut CpuMesh, cx: f32, cz: f32, inner_a: f32, outer_a: f32, y: f32, up: bool) {
     use std::f32::consts::{FRAC_PI_4, PI};
     let ri = inner_a / (PI / 8.0).cos();
     let ro = outer_a / (PI / 8.0).cos();
@@ -3260,21 +3264,60 @@ pub fn monument_meshes() -> Vec<PropMesh> {
         my + SHAFT_Y0,
         my + SHAFT_Y1,
     );
-    oct_annulus(&mut stone, cx, cz, inner_shaft_a, SHAFT_APOTHEM, my + SHAFT_Y0, false);
-    oct_annulus(&mut stone, cx, cz, inner_shaft_a, SHAFT_APOTHEM, my + SHAFT_Y1, true);
+    oct_annulus(
+        &mut stone,
+        cx,
+        cz,
+        inner_shaft_a,
+        SHAFT_APOTHEM,
+        my + SHAFT_Y0,
+        false,
+    );
+    oct_annulus(
+        &mut stone,
+        cx,
+        cz,
+        inner_shaft_a,
+        SHAFT_APOTHEM,
+        my + SHAFT_Y1,
+        true,
+    );
     oct_lid_down(&mut stone, cx, cz, SHAFT_APOTHEM, my + SHAFT_Y0);
     oct_lid(&mut stone, cx, cz, SHAFT_APOTHEM, my + SHAFT_Y1);
     // Central inner concrete/limestone stairwell core rising full shaft height.
     const CORE_A: f32 = 0.56;
-    oct_ring(&mut rib_shadow, cx, cz, CORE_A, my + SHAFT_Y0, my + SHAFT_Y1);
+    oct_ring(
+        &mut rib_shadow,
+        cx,
+        cz,
+        CORE_A,
+        my + SHAFT_Y0,
+        my + SHAFT_Y1,
+    );
     oct_lid_down(&mut rib_shadow, cx, cz, CORE_A, my + SHAFT_Y0);
     oct_lid(&mut rib_shadow, cx, cz, CORE_A, my + SHAFT_Y1);
     // Four internal reinforced floor slabs dividing the monument interior.
     for slab_y in [6.5f32, 10.5, 14.5, 18.0] {
         let y0 = my + slab_y;
         let y1 = y0 + 0.28;
-        oct_annulus(&mut rib_shadow, cx, cz, CORE_A, inner_shaft_a + 0.04, y0, false);
-        oct_annulus(&mut rib_shadow, cx, cz, CORE_A, inner_shaft_a + 0.04, y1, true);
+        oct_annulus(
+            &mut rib_shadow,
+            cx,
+            cz,
+            CORE_A,
+            inner_shaft_a + 0.04,
+            y0,
+            false,
+        );
+        oct_annulus(
+            &mut rib_shadow,
+            cx,
+            cz,
+            CORE_A,
+            inner_shaft_a + 0.04,
+            y1,
+            true,
+        );
         oct_ring(&mut rib_shadow, cx, cz, inner_shaft_a + 0.02, y0, y1);
     }
     // Eight proud terracotta-amber ribbed corner pilasters + tapered capitals
@@ -4026,16 +4069,7 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
         let st_bot = plaza_y + step_rise * i as f32;
         prop_annulus(&mut stone, APPLE_X, APPLE_Z, inner, outer, st_top, 64, true);
         prop_wall_arc(
-            &mut stone,
-            APPLE_X,
-            APPLE_Z,
-            outer,
-            0.0,
-            TAU,
-            st_bot,
-            st_top,
-            64,
-            false,
+            &mut stone, APPLE_X, APPLE_Z, outer, 0.0, TAU, st_bot, st_top, 64, false,
         );
     }
     // Upper landing deck WITH open circular floor well (`r = well_r`) looking
@@ -4084,8 +4118,16 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
             prev_rail_post = None;
             continue;
         }
-        let p0 = Vec3::new(APPLE_X + a0.cos() * rail_r, floor + 0.98, APPLE_Z + a0.sin() * rail_r);
-        let p1 = Vec3::new(APPLE_X + a1.cos() * rail_r, floor + 0.98, APPLE_Z + a1.sin() * rail_r);
+        let p0 = Vec3::new(
+            APPLE_X + a0.cos() * rail_r,
+            floor + 0.98,
+            APPLE_Z + a0.sin() * rail_r,
+        );
+        let p1 = Vec3::new(
+            APPLE_X + a1.cos() * rail_r,
+            floor + 0.98,
+            APPLE_Z + a1.sin() * rail_r,
+        );
         prop_bar(&mut metal, p0, p1, 0.028, Vec3::Y);
         if prev_rail_post.is_none() || k % 2 == 0 {
             prop_bar(&mut metal, p0 - Vec3::Y * 0.98, p0, 0.024, Vec3::Z);
@@ -4159,8 +4201,16 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
     // projecting minimalist glass canopy, and recessed open sliding door leaves.
     let jamb_l = TAU * door_k0 as f32 / panels as f32;
     let jamb_r = TAU * (door_k1 + 1) as f32 / panels as f32;
-    let p_jl = Vec3::new(APPLE_X + jamb_l.cos() * APPLE_RADIUS_M, door_h, APPLE_Z + jamb_l.sin() * APPLE_RADIUS_M);
-    let p_jr = Vec3::new(APPLE_X + jamb_r.cos() * APPLE_RADIUS_M, door_h, APPLE_Z + jamb_r.sin() * APPLE_RADIUS_M);
+    let p_jl = Vec3::new(
+        APPLE_X + jamb_l.cos() * APPLE_RADIUS_M,
+        door_h,
+        APPLE_Z + jamb_l.sin() * APPLE_RADIUS_M,
+    );
+    let p_jr = Vec3::new(
+        APPLE_X + jamb_r.cos() * APPLE_RADIUS_M,
+        door_h,
+        APPLE_Z + jamb_r.sin() * APPLE_RADIUS_M,
+    );
     prop_bar(&mut metal, p_jl, p_jr, 0.065, Vec3::Y);
     for a in [jamb_l, jamb_r] {
         yaw_box(
@@ -4200,8 +4250,16 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
         // Vertical brushed stainless pull handle.
         axis_box(
             &mut metal,
-            Vec3::new(APPLE_X + side * 1.46 - 0.02, floor + 0.90, APPLE_Z + APPLE_RADIUS_M - 0.45),
-            Vec3::new(APPLE_X + side * 1.46 + 0.02, floor + 1.65, APPLE_Z + APPLE_RADIUS_M - 0.33),
+            Vec3::new(
+                APPLE_X + side * 1.46 - 0.02,
+                floor + 0.90,
+                APPLE_Z + APPLE_RADIUS_M - 0.45,
+            ),
+            Vec3::new(
+                APPLE_X + side * 1.46 + 0.02,
+                floor + 1.65,
+                APPLE_Z + APPLE_RADIUS_M - 0.33,
+            ),
         );
     }
     // Metal top ring, eight radial glass/steel roof spokes, and central hub.
@@ -4287,7 +4345,16 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
     );
     // Stainless steel tension collars on the central glass shaft.
     for cy in [under_y + 0.08, under_y + 2.75, ceil_y, floor + 0.05] {
-        prop_annulus(&mut metal, APPLE_X, APPLE_Z, core_r - 0.05, core_r + 0.06, cy, 24, true);
+        prop_annulus(
+            &mut metal,
+            APPLE_X,
+            APPLE_Z,
+            core_r - 0.05,
+            core_r + 0.06,
+            cy,
+            24,
+            true,
+        );
     }
     const TREADS: usize = 28;
     let sweep = TAU * 0.90;
@@ -4387,41 +4454,153 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
     // Four perimeter walls (inward facing). East wall (`ux1`) leaves a wide
     // underground mall portal (`z = PIT_STAIR_Z0..PIT_STAIR_Z1`, height 3.8 m)
     // connecting straight into the GuoTai Mall concourse!
-    monument_quad(&mut under_wall, [Vec3::new(ux0, under_y, uz0), Vec3::new(ux0, ceil_y, uz0), Vec3::new(ux1, ceil_y, uz0), Vec3::new(ux1, under_y, uz0)], Vec3::Z);
-    monument_quad(&mut under_wall, [Vec3::new(ux1, under_y, uz1), Vec3::new(ux1, ceil_y, uz1), Vec3::new(ux0, ceil_y, uz1), Vec3::new(ux0, under_y, uz1)], Vec3::NEG_Z);
-    monument_quad(&mut under_wall, [Vec3::new(ux0, under_y, uz1), Vec3::new(ux0, ceil_y, uz1), Vec3::new(ux0, ceil_y, uz0), Vec3::new(ux0, under_y, uz0)], Vec3::X);
+    monument_quad(
+        &mut under_wall,
+        [
+            Vec3::new(ux0, under_y, uz0),
+            Vec3::new(ux0, ceil_y, uz0),
+            Vec3::new(ux1, ceil_y, uz0),
+            Vec3::new(ux1, under_y, uz0),
+        ],
+        Vec3::Z,
+    );
+    monument_quad(
+        &mut under_wall,
+        [
+            Vec3::new(ux1, under_y, uz1),
+            Vec3::new(ux1, ceil_y, uz1),
+            Vec3::new(ux0, ceil_y, uz1),
+            Vec3::new(ux0, under_y, uz1),
+        ],
+        Vec3::NEG_Z,
+    );
+    monument_quad(
+        &mut under_wall,
+        [
+            Vec3::new(ux0, under_y, uz1),
+            Vec3::new(ux0, ceil_y, uz1),
+            Vec3::new(ux0, ceil_y, uz0),
+            Vec3::new(ux0, under_y, uz0),
+        ],
+        Vec3::X,
+    );
     let portal_z0 = PIT_STAIR_Z0;
     let portal_z1 = PIT_STAIR_Z1;
     let portal_top = under_y + 3.80;
-    monument_quad(&mut under_wall, [Vec3::new(ux1, under_y, uz0), Vec3::new(ux1, ceil_y, uz0), Vec3::new(ux1, ceil_y, portal_z0), Vec3::new(ux1, under_y, portal_z0)], Vec3::NEG_X);
-    monument_quad(&mut under_wall, [Vec3::new(ux1, under_y, portal_z1), Vec3::new(ux1, ceil_y, portal_z1), Vec3::new(ux1, ceil_y, uz1), Vec3::new(ux1, under_y, uz1)], Vec3::NEG_X);
-    monument_quad(&mut under_wall, [Vec3::new(ux1, portal_top, portal_z0), Vec3::new(ux1, ceil_y, portal_z0), Vec3::new(ux1, ceil_y, portal_z1), Vec3::new(ux1, portal_top, portal_z1)], Vec3::NEG_X);
+    monument_quad(
+        &mut under_wall,
+        [
+            Vec3::new(ux1, under_y, uz0),
+            Vec3::new(ux1, ceil_y, uz0),
+            Vec3::new(ux1, ceil_y, portal_z0),
+            Vec3::new(ux1, under_y, portal_z0),
+        ],
+        Vec3::NEG_X,
+    );
+    monument_quad(
+        &mut under_wall,
+        [
+            Vec3::new(ux1, under_y, portal_z1),
+            Vec3::new(ux1, ceil_y, portal_z1),
+            Vec3::new(ux1, ceil_y, uz1),
+            Vec3::new(ux1, under_y, uz1),
+        ],
+        Vec3::NEG_X,
+    );
+    monument_quad(
+        &mut under_wall,
+        [
+            Vec3::new(ux1, portal_top, portal_z0),
+            Vec3::new(ux1, ceil_y, portal_z0),
+            Vec3::new(ux1, ceil_y, portal_z1),
+            Vec3::new(ux1, portal_top, portal_z1),
+        ],
+        Vec3::NEG_X,
+    );
     // Stainless portal frame around the underground GuoTai Mall connection.
-    axis_box(&mut metal, Vec3::new(ux1 - 0.14, under_y, portal_z0 - 0.12), Vec3::new(ux1 + 0.14, portal_top + 0.12, portal_z0 + 0.08));
-    axis_box(&mut metal, Vec3::new(ux1 - 0.14, under_y, portal_z1 - 0.08), Vec3::new(ux1 + 0.14, portal_top + 0.12, portal_z1 + 0.12));
-    axis_box(&mut metal, Vec3::new(ux1 - 0.14, portal_top - 0.06, portal_z0 - 0.12), Vec3::new(ux1 + 0.14, portal_top + 0.14, portal_z1 + 0.12));
+    axis_box(
+        &mut metal,
+        Vec3::new(ux1 - 0.14, under_y, portal_z0 - 0.12),
+        Vec3::new(ux1 + 0.14, portal_top + 0.12, portal_z0 + 0.08),
+    );
+    axis_box(
+        &mut metal,
+        Vec3::new(ux1 - 0.14, under_y, portal_z1 - 0.08),
+        Vec3::new(ux1 + 0.14, portal_top + 0.12, portal_z1 + 0.12),
+    );
+    axis_box(
+        &mut metal,
+        Vec3::new(ux1 - 0.14, portal_top - 0.06, portal_z0 - 0.12),
+        Vec3::new(ux1 + 0.14, portal_top + 0.14, portal_z1 + 0.12),
+    );
     // Stepped bright white ceiling oculus around the spiral stairwell.
-    prop_annulus(&mut ceiling, APPLE_X, APPLE_Z, well_r, 15.0, ceil_y, 48, false);
-    prop_annulus(&mut metal, APPLE_X, APPLE_Z, well_r + 0.08, well_r + 0.65, ceil_y - 0.08, 40, false);
+    prop_annulus(
+        &mut ceiling,
+        APPLE_X,
+        APPLE_Z,
+        well_r,
+        15.0,
+        ceil_y,
+        48,
+        false,
+    );
+    prop_annulus(
+        &mut metal,
+        APPLE_X,
+        APPLE_Z,
+        well_r + 0.08,
+        well_r + 0.65,
+        ceil_y - 0.08,
+        40,
+        false,
+    );
     // Nine parallel continuous linear recessed white LED ceiling light strips!
     for idx in -4..=4 {
         let lz = APPLE_Z + idx as f32 * 2.35;
         if (lz - APPLE_Z).abs() < well_r + 0.25 {
             // Split left and right around the circular stairwell oculus.
-            axis_box(&mut logo, Vec3::new(ux0 + 0.6, ceil_y - 0.06, lz - 0.08), Vec3::new(APPLE_X - well_r - 0.4, ceil_y - 0.01, lz + 0.08));
-            axis_box(&mut logo, Vec3::new(APPLE_X + well_r + 0.4, ceil_y - 0.06, lz - 0.08), Vec3::new(ux1 - 0.6, ceil_y - 0.01, lz + 0.08));
+            axis_box(
+                &mut logo,
+                Vec3::new(ux0 + 0.6, ceil_y - 0.06, lz - 0.08),
+                Vec3::new(APPLE_X - well_r - 0.4, ceil_y - 0.01, lz + 0.08),
+            );
+            axis_box(
+                &mut logo,
+                Vec3::new(APPLE_X + well_r + 0.4, ceil_y - 0.06, lz - 0.08),
+                Vec3::new(ux1 - 0.6, ceil_y - 0.01, lz + 0.08),
+            );
         } else {
-            axis_box(&mut logo, Vec3::new(ux0 + 0.6, ceil_y - 0.06, lz - 0.08), Vec3::new(ux1 - 0.6, ceil_y - 0.01, lz + 0.08));
+            axis_box(
+                &mut logo,
+                Vec3::new(ux0 + 0.6, ceil_y - 0.06, lz - 0.08),
+                Vec3::new(ux1 - 0.6, ceil_y - 0.01, lz + 0.08),
+            );
         }
     }
     // Backlit horizontal gallery lightboxes along north and west walls (east wall
     // stays open for the wide underground GuoTai Mall concourse portal!).
-    axis_box(&mut logo, Vec3::new(ux0 + 3.0, under_y + 1.85, uz0 + 0.08), Vec3::new(ux1 - 3.0, under_y + 2.95, uz0 + 0.16));
-    axis_box(&mut logo, Vec3::new(ux0 + 0.08, under_y + 1.85, uz0 + 3.0), Vec3::new(ux0 + 0.16, under_y + 2.95, uz1 - 3.0));
+    axis_box(
+        &mut logo,
+        Vec3::new(ux0 + 3.0, under_y + 1.85, uz0 + 0.08),
+        Vec3::new(ux1 - 3.0, under_y + 2.95, uz0 + 0.16),
+    );
+    axis_box(
+        &mut logo,
+        Vec3::new(ux0 + 0.08, under_y + 1.85, uz0 + 3.0),
+        Vec3::new(ux0 + 0.16, under_y + 2.95, uz1 - 3.0),
+    );
     // Four brushed-silver cylindrical structural columns flanking the sales floor
     // (positioned cleanly outside the oak display table grid so nothing clips).
     for &(cx, cz) in &[(-10.8f32, -4.8f32), (10.8, -4.8), (-10.8, 4.8), (10.8, 4.8)] {
-        oct_frustum(&mut metal, APPLE_X + cx, APPLE_Z + cz, 0.42, 0.42, under_y, ceil_y);
+        oct_frustum(
+            &mut metal,
+            APPLE_X + cx,
+            APPLE_Z + cz,
+            0.42,
+            0.42,
+            under_y,
+            ceil_y,
+        );
     }
     // Two rows of light warm-oak display tables with miniature glowing devices.
     for row_z in [-6.8f32, 6.2] {
@@ -4429,15 +4608,36 @@ fn apple_store(ground: f32) -> Vec<PropMesh> {
             let tx = APPLE_X + col_x;
             let tz = APPLE_Z + row_z;
             // Tabletop slab.
-            axis_box(&mut oak, Vec3::new(tx - 1.7, under_y + 0.80, tz - 0.55), Vec3::new(tx + 1.7, under_y + 0.90, tz + 0.55));
+            axis_box(
+                &mut oak,
+                Vec3::new(tx - 1.7, under_y + 0.80, tz - 0.55),
+                Vec3::new(tx + 1.7, under_y + 0.90, tz + 0.55),
+            );
             // Four square oak legs.
-            for &(lx, lz) in &[(-1.58f32, -0.43f32), (1.58, -0.43), (-1.58, 0.43), (1.58, 0.43)] {
-                axis_box(&mut oak, Vec3::new(tx + lx - 0.08, under_y, tz + lz - 0.08), Vec3::new(tx + lx + 0.08, under_y + 0.80, tz + lz + 0.08));
+            for &(lx, lz) in &[
+                (-1.58f32, -0.43f32),
+                (1.58, -0.43),
+                (-1.58, 0.43),
+                (1.58, 0.43),
+            ] {
+                axis_box(
+                    &mut oak,
+                    Vec3::new(tx + lx - 0.08, under_y, tz + lz - 0.08),
+                    Vec3::new(tx + lx + 0.08, under_y + 0.80, tz + lz + 0.08),
+                );
             }
             // Three upright miniature display screens (iPhone/iPad/MacBook silhouettes).
             for dx in [-1.05f32, 0.0, 1.05] {
-                axis_box(&mut metal, Vec3::new(tx + dx - 0.16, under_y + 0.90, tz - 0.04), Vec3::new(tx + dx + 0.16, under_y + 1.12, tz + 0.04));
-                axis_box(&mut logo, Vec3::new(tx + dx - 0.13, under_y + 0.93, tz + 0.04), Vec3::new(tx + dx + 0.13, under_y + 1.09, tz + 0.055));
+                axis_box(
+                    &mut metal,
+                    Vec3::new(tx + dx - 0.16, under_y + 0.90, tz - 0.04),
+                    Vec3::new(tx + dx + 0.16, under_y + 1.12, tz + 0.04),
+                );
+                axis_box(
+                    &mut logo,
+                    Vec3::new(tx + dx - 0.13, under_y + 0.93, tz + 0.04),
+                    Vec3::new(tx + dx + 0.13, under_y + 1.09, tz + 0.055),
+                );
             }
         }
     }
@@ -4767,8 +4967,13 @@ fn sunken_court(deck: f32) -> Vec<PropMesh> {
             let x1 = x0 + mw - 0.08;
             let y0 = pit_floor + 0.25 + r as f32 * mh + 0.04;
             let y1 = y0 + mh - 0.08;
-            let is_red = (c >= 6 && (r + c) % 3 == 0) || (c == 7 && r % 2 == 1) || (c == 8 && r == 4);
-            let target = if is_red { &mut red_glass } else { &mut amber_glass };
+            let is_red =
+                (c >= 6 && (r + c) % 3 == 0) || (c == 7 && r % 2 == 1) || (c == 8 && r == 4);
+            let target = if is_red {
+                &mut red_glass
+            } else {
+                &mut amber_glass
+            };
             axis_box(
                 target,
                 Vec3::new(x0, y0, PIT_Z0 + 0.48),
@@ -4783,7 +4988,11 @@ fn sunken_court(deck: f32) -> Vec<PropMesh> {
             let y0 = deck + 0.08 + r as f32 * 0.68;
             let y1 = y0 + 0.60;
             let is_red = (r + c) % 2 == 0;
-            let target = if is_red { &mut red_glass } else { &mut amber_glass };
+            let target = if is_red {
+                &mut red_glass
+            } else {
+                &mut amber_glass
+            };
             axis_box(
                 target,
                 Vec3::new(x0, y0, PIT_Z1 - 0.16),
@@ -4829,39 +5038,165 @@ fn sunken_court(deck: f32) -> Vec<PropMesh> {
     }
     // `国` (box + 玉)
     let gx = PIT_X0 + 4.1;
-    stroke(&mut sign_glow, gx - 0.46, sign_y - 0.46, gx + 0.46, sign_y - 0.46);
-    stroke(&mut sign_glow, gx - 0.46, sign_y + 0.46, gx + 0.46, sign_y + 0.46);
-    stroke(&mut sign_glow, gx - 0.46, sign_y - 0.46, gx - 0.46, sign_y + 0.46);
-    stroke(&mut sign_glow, gx + 0.46, sign_y - 0.46, gx + 0.46, sign_y + 0.46);
-    stroke(&mut sign_glow, gx - 0.24, sign_y + 0.20, gx + 0.24, sign_y + 0.20);
+    stroke(
+        &mut sign_glow,
+        gx - 0.46,
+        sign_y - 0.46,
+        gx + 0.46,
+        sign_y - 0.46,
+    );
+    stroke(
+        &mut sign_glow,
+        gx - 0.46,
+        sign_y + 0.46,
+        gx + 0.46,
+        sign_y + 0.46,
+    );
+    stroke(
+        &mut sign_glow,
+        gx - 0.46,
+        sign_y - 0.46,
+        gx - 0.46,
+        sign_y + 0.46,
+    );
+    stroke(
+        &mut sign_glow,
+        gx + 0.46,
+        sign_y - 0.46,
+        gx + 0.46,
+        sign_y + 0.46,
+    );
+    stroke(
+        &mut sign_glow,
+        gx - 0.24,
+        sign_y + 0.20,
+        gx + 0.24,
+        sign_y + 0.20,
+    );
     stroke(&mut sign_glow, gx - 0.20, sign_y, gx + 0.20, sign_y);
-    stroke(&mut sign_glow, gx - 0.28, sign_y - 0.22, gx + 0.28, sign_y - 0.22);
+    stroke(
+        &mut sign_glow,
+        gx - 0.28,
+        sign_y - 0.22,
+        gx + 0.28,
+        sign_y - 0.22,
+    );
     stroke(&mut sign_glow, gx, sign_y - 0.22, gx, sign_y + 0.20);
     // `泰`
     let tx = PIT_X0 + 6.0;
-    stroke(&mut sign_glow, tx - 0.36, sign_y + 0.38, tx + 0.36, sign_y + 0.38);
-    stroke(&mut sign_glow, tx - 0.32, sign_y + 0.20, tx + 0.32, sign_y + 0.20);
-    stroke(&mut sign_glow, tx - 0.48, sign_y + 0.02, tx + 0.48, sign_y + 0.02);
+    stroke(
+        &mut sign_glow,
+        tx - 0.36,
+        sign_y + 0.38,
+        tx + 0.36,
+        sign_y + 0.38,
+    );
+    stroke(
+        &mut sign_glow,
+        tx - 0.32,
+        sign_y + 0.20,
+        tx + 0.32,
+        sign_y + 0.20,
+    );
+    stroke(
+        &mut sign_glow,
+        tx - 0.48,
+        sign_y + 0.02,
+        tx + 0.48,
+        sign_y + 0.02,
+    );
     stroke(&mut sign_glow, tx, sign_y + 0.48, tx - 0.44, sign_y - 0.14);
     stroke(&mut sign_glow, tx, sign_y + 0.48, tx + 0.44, sign_y - 0.14);
     stroke(&mut sign_glow, tx, sign_y - 0.02, tx, sign_y - 0.48);
-    stroke(&mut sign_glow, tx - 0.36, sign_y - 0.24, tx - 0.08, sign_y - 0.42);
-    stroke(&mut sign_glow, tx + 0.36, sign_y - 0.24, tx + 0.08, sign_y - 0.42);
+    stroke(
+        &mut sign_glow,
+        tx - 0.36,
+        sign_y - 0.24,
+        tx - 0.08,
+        sign_y - 0.42,
+    );
+    stroke(
+        &mut sign_glow,
+        tx + 0.36,
+        sign_y - 0.24,
+        tx + 0.08,
+        sign_y - 0.42,
+    );
     // `广`
     let ax = PIT_X0 + 7.9;
     stroke(&mut sign_glow, ax, sign_y + 0.48, ax, sign_y + 0.34);
-    stroke(&mut sign_glow, ax - 0.42, sign_y + 0.32, ax + 0.48, sign_y + 0.32);
-    stroke(&mut sign_glow, ax - 0.38, sign_y + 0.32, ax - 0.44, sign_y - 0.46);
+    stroke(
+        &mut sign_glow,
+        ax - 0.42,
+        sign_y + 0.32,
+        ax + 0.48,
+        sign_y + 0.32,
+    );
+    stroke(
+        &mut sign_glow,
+        ax - 0.38,
+        sign_y + 0.32,
+        ax - 0.44,
+        sign_y - 0.46,
+    );
     // `场`
     let cx = PIT_X0 + 9.8;
-    stroke(&mut sign_glow, cx - 0.48, sign_y + 0.10, cx - 0.12, sign_y + 0.10);
-    stroke(&mut sign_glow, cx - 0.30, sign_y + 0.44, cx - 0.30, sign_y - 0.30);
-    stroke(&mut sign_glow, cx - 0.48, sign_y - 0.34, cx - 0.08, sign_y - 0.16);
-    stroke(&mut sign_glow, cx + 0.02, sign_y + 0.36, cx + 0.44, sign_y + 0.36);
-    stroke(&mut sign_glow, cx + 0.44, sign_y + 0.36, cx + 0.02, sign_y + 0.06);
-    stroke(&mut sign_glow, cx - 0.02, sign_y + 0.06, cx + 0.48, sign_y + 0.06);
-    stroke(&mut sign_glow, cx + 0.48, sign_y + 0.06, cx + 0.34, sign_y - 0.46);
-    stroke(&mut sign_glow, cx + 0.18, sign_y + 0.06, cx - 0.04, sign_y - 0.42);
+    stroke(
+        &mut sign_glow,
+        cx - 0.48,
+        sign_y + 0.10,
+        cx - 0.12,
+        sign_y + 0.10,
+    );
+    stroke(
+        &mut sign_glow,
+        cx - 0.30,
+        sign_y + 0.44,
+        cx - 0.30,
+        sign_y - 0.30,
+    );
+    stroke(
+        &mut sign_glow,
+        cx - 0.48,
+        sign_y - 0.34,
+        cx - 0.08,
+        sign_y - 0.16,
+    );
+    stroke(
+        &mut sign_glow,
+        cx + 0.02,
+        sign_y + 0.36,
+        cx + 0.44,
+        sign_y + 0.36,
+    );
+    stroke(
+        &mut sign_glow,
+        cx + 0.44,
+        sign_y + 0.36,
+        cx + 0.02,
+        sign_y + 0.06,
+    );
+    stroke(
+        &mut sign_glow,
+        cx - 0.02,
+        sign_y + 0.06,
+        cx + 0.48,
+        sign_y + 0.06,
+    );
+    stroke(
+        &mut sign_glow,
+        cx + 0.48,
+        sign_y + 0.06,
+        cx + 0.34,
+        sign_y - 0.46,
+    );
+    stroke(
+        &mut sign_glow,
+        cx + 0.18,
+        sign_y + 0.06,
+        cx - 0.04,
+        sign_y - 0.42,
+    );
 
     // Underground concourse floor extending west straight into Apple Store's
     // east-wall underground portal (`APPLE_X + 13.8`).
@@ -5328,14 +5663,7 @@ pub fn street_parts(ground: f32) -> Vec<PropMesh> {
         if lx >= PIT_X0 - 1.5 && lx <= PIT_X1 + 1.5 && lz >= PIT_Z0 - 1.5 && lz <= PIT_Z1 + 2.5 {
             continue;
         }
-        push_lamp(
-            &mut stone,
-            &mut iron,
-            &mut bells,
-            lx,
-            lz,
-            ground,
-        );
+        push_lamp(&mut stone, &mut iron, &mut bells, lx, lz, ground);
     }
     // Granite plaza bollards ringing the outer pedestrian promenade.
     for k in 0..16 {
@@ -5351,57 +5679,172 @@ pub fn street_parts(ground: f32) -> Vec<PropMesh> {
     for k in 0..CHAIN_POSTS {
         let a0 = TAU * k as f32 / CHAIN_POSTS as f32;
         let a1 = TAU * ((k + 1) % CHAIN_POSTS) as f32 / CHAIN_POSTS as f32;
-        let p0 = Vec3::new(MONUMENT_X + a0.cos() * CHAIN_R, ground, MONUMENT_Z + a0.sin() * CHAIN_R);
-        let p1 = Vec3::new(MONUMENT_X + a1.cos() * CHAIN_R, ground, MONUMENT_Z + a1.sin() * CHAIN_R);
+        let p0 = Vec3::new(
+            MONUMENT_X + a0.cos() * CHAIN_R,
+            ground,
+            MONUMENT_Z + a0.sin() * CHAIN_R,
+        );
+        let p1 = Vec3::new(
+            MONUMENT_X + a1.cos() * CHAIN_R,
+            ground,
+            MONUMENT_Z + a1.sin() * CHAIN_R,
+        );
         oct_frustum(&mut stone, p0.x, p0.z, 0.10, 0.09, ground, ground + 0.58);
-        oct_frustum(&mut iron, p0.x, p0.z, 0.11, 0.06, ground + 0.58, ground + 0.66);
+        oct_frustum(
+            &mut iron,
+            p0.x,
+            p0.z,
+            0.11,
+            0.06,
+            ground + 0.58,
+            ground + 0.66,
+        );
         // Leave south-facing entrance gap clear.
         if (a0 - std::f32::consts::FRAC_PI_2).abs() > 0.24 {
             let mid = (p0 + p1) * 0.5;
             let rad = Vec3::new(mid.x - MONUMENT_X, 0.0, mid.z - MONUMENT_Z).normalize_or_zero();
-            prop_bar(&mut iron, p0 + Vec3::Y * 0.52, mid + Vec3::Y * 0.41, 0.022, rad);
-            prop_bar(&mut iron, mid + Vec3::Y * 0.41, p1 + Vec3::Y * 0.52, 0.022, rad);
+            prop_bar(
+                &mut iron,
+                p0 + Vec3::Y * 0.52,
+                mid + Vec3::Y * 0.41,
+                0.022,
+                rad,
+            );
+            prop_bar(
+                &mut iron,
+                mid + Vec3::Y * 0.41,
+                p1 + Vec3::Y * 0.52,
+                0.022,
+                rad,
+            );
         }
     }
     // Dual-compartment hooded municipal trash bins (`果皮箱`) around the promenade.
-    for &(ox, oz) in &[(-15.0f32, 16.0f32), (16.5, 14.5), (-18.0, -15.0), (19.0, -12.0)] {
+    for &(ox, oz) in &[
+        (-15.0f32, 16.0f32),
+        (16.5, 14.5),
+        (-18.0, -15.0),
+        (19.0, -12.0),
+    ] {
         let tx = MONUMENT_X + ox;
         let tz = MONUMENT_Z + oz;
-        axis_box(&mut stone, Vec3::new(tx - 0.54, ground, tz - 0.25), Vec3::new(tx + 0.54, ground + 0.10, tz + 0.25));
-        axis_box(&mut iron, Vec3::new(tx - 0.49, ground + 0.10, tz - 0.21), Vec3::new(tx - 0.03, ground + 0.88, tz + 0.21));
-        axis_box(&mut iron, Vec3::new(tx + 0.03, ground + 0.10, tz - 0.21), Vec3::new(tx + 0.49, ground + 0.88, tz + 0.21));
-        axis_box(&mut iron, Vec3::new(tx - 0.52, ground + 0.96, tz - 0.24), Vec3::new(tx + 0.52, ground + 1.06, tz + 0.24));
+        axis_box(
+            &mut stone,
+            Vec3::new(tx - 0.54, ground, tz - 0.25),
+            Vec3::new(tx + 0.54, ground + 0.10, tz + 0.25),
+        );
+        axis_box(
+            &mut iron,
+            Vec3::new(tx - 0.49, ground + 0.10, tz - 0.21),
+            Vec3::new(tx - 0.03, ground + 0.88, tz + 0.21),
+        );
+        axis_box(
+            &mut iron,
+            Vec3::new(tx + 0.03, ground + 0.10, tz - 0.21),
+            Vec3::new(tx + 0.49, ground + 0.88, tz + 0.21),
+        );
+        axis_box(
+            &mut iron,
+            Vec3::new(tx - 0.52, ground + 0.96, tz - 0.24),
+            Vec3::new(tx + 0.52, ground + 1.06, tz + 0.24),
+        );
     }
     // Twin brushed-steel electrical transformer cabinets (`配电箱`) on concrete pads.
     for &(ox, oz) in &[(13.5f32, 22.0f32), (-23.0, 9.0)] {
         let ex = MONUMENT_X + ox;
         let ez = MONUMENT_Z + oz;
-        axis_box(&mut stone, Vec3::new(ex - 0.85, ground, ez - 0.42), Vec3::new(ex + 0.85, ground + 0.16, ez + 0.42));
-        axis_box(&mut iron, Vec3::new(ex - 0.78, ground + 0.16, ez - 0.36), Vec3::new(ex - 0.02, ground + 1.48, ez + 0.36));
-        axis_box(&mut iron, Vec3::new(ex + 0.02, ground + 0.16, ez - 0.36), Vec3::new(ex + 0.78, ground + 1.48, ez + 0.36));
+        axis_box(
+            &mut stone,
+            Vec3::new(ex - 0.85, ground, ez - 0.42),
+            Vec3::new(ex + 0.85, ground + 0.16, ez + 0.42),
+        );
+        axis_box(
+            &mut iron,
+            Vec3::new(ex - 0.78, ground + 0.16, ez - 0.36),
+            Vec3::new(ex - 0.02, ground + 1.48, ez + 0.36),
+        );
+        axis_box(
+            &mut iron,
+            Vec3::new(ex + 0.02, ground + 0.16, ez - 0.36),
+            Vec3::new(ex + 0.78, ground + 1.48, ez + 0.36),
+        );
     }
     // Two Chongqing vendor canopy pushcarts (4-post frame, counter chest, spoked wheels).
     for &(cx, cz) in &[(-14.5f32, 11.5f32), (24.0, 8.5)] {
         let vx = MONUMENT_X + cx;
         let vz = MONUMENT_Z + cz;
-        axis_box(&mut iron, Vec3::new(vx - 0.92, ground + 0.28, vz - 0.48), Vec3::new(vx + 0.92, ground + 1.02, vz + 0.48));
-        axis_box(&mut iron, Vec3::new(vx - 1.06, ground + 1.00, vz - 0.56), Vec3::new(vx + 1.06, ground + 1.08, vz + 0.56));
-        for &(px, pz) in &[(-0.92f32, -0.46f32), (0.92, -0.46), (-0.92, 0.46), (0.92, 0.46)] {
-            axis_box(&mut iron, Vec3::new(vx + px - 0.03, ground + 1.08, vz + pz - 0.03), Vec3::new(vx + px + 0.03, ground + 2.18, vz + pz + 0.03));
+        axis_box(
+            &mut iron,
+            Vec3::new(vx - 0.92, ground + 0.28, vz - 0.48),
+            Vec3::new(vx + 0.92, ground + 1.02, vz + 0.48),
+        );
+        axis_box(
+            &mut iron,
+            Vec3::new(vx - 1.06, ground + 1.00, vz - 0.56),
+            Vec3::new(vx + 1.06, ground + 1.08, vz + 0.56),
+        );
+        for &(px, pz) in &[
+            (-0.92f32, -0.46f32),
+            (0.92, -0.46),
+            (-0.92, 0.46),
+            (0.92, 0.46),
+        ] {
+            axis_box(
+                &mut iron,
+                Vec3::new(vx + px - 0.03, ground + 1.08, vz + pz - 0.03),
+                Vec3::new(vx + px + 0.03, ground + 2.18, vz + pz + 0.03),
+            );
         }
-        axis_box(&mut iron, Vec3::new(vx - 1.08, ground + 2.18, vz - 0.58), Vec3::new(vx + 1.08, ground + 2.34, vz + 0.58));
+        axis_box(
+            &mut iron,
+            Vec3::new(vx - 1.08, ground + 2.18, vz - 0.58),
+            Vec3::new(vx + 1.08, ground + 2.34, vz + 0.58),
+        );
         // Side wheels resting on ground.
         for side in [-0.54f32, 0.54] {
-            oct_frustum(&mut iron, vx - 0.55, vz + side, 0.28, 0.28, ground, ground + 0.06);
+            oct_frustum(
+                &mut iron,
+                vx - 0.55,
+                vz + side,
+                0.28,
+                0.28,
+                ground,
+                ground + 0.06,
+            );
         }
     }
     // Stainless U-bollards flanking the pedestrian plaza entries.
-    for &(ux, uz) in &[(-6.0f32, 29.0f32), (6.0, 29.0), (-29.0, -5.0), (-29.0, 5.0), (29.0, -5.0), (29.0, 5.0)] {
+    for &(ux, uz) in &[
+        (-6.0f32, 29.0f32),
+        (6.0, 29.0),
+        (-29.0, -5.0),
+        (-29.0, 5.0),
+        (29.0, -5.0),
+        (29.0, 5.0),
+    ] {
         let bx = MONUMENT_X + ux;
         let bz = MONUMENT_Z + uz;
-        prop_bar(&mut iron, Vec3::new(bx - 0.36, ground, bz), Vec3::new(bx - 0.36, ground + 0.80, bz), 0.035, Vec3::Z);
-        prop_bar(&mut iron, Vec3::new(bx + 0.36, ground, bz), Vec3::new(bx + 0.36, ground + 0.80, bz), 0.035, Vec3::Z);
-        prop_bar(&mut iron, Vec3::new(bx - 0.36, ground + 0.80, bz), Vec3::new(bx + 0.36, ground + 0.80, bz), 0.035, Vec3::Z);
+        prop_bar(
+            &mut iron,
+            Vec3::new(bx - 0.36, ground, bz),
+            Vec3::new(bx - 0.36, ground + 0.80, bz),
+            0.035,
+            Vec3::Z,
+        );
+        prop_bar(
+            &mut iron,
+            Vec3::new(bx + 0.36, ground, bz),
+            Vec3::new(bx + 0.36, ground + 0.80, bz),
+            0.035,
+            Vec3::Z,
+        );
+        prop_bar(
+            &mut iron,
+            Vec3::new(bx - 0.36, ground + 0.80, bz),
+            Vec3::new(bx + 0.36, ground + 0.80, bz),
+            0.035,
+            Vec3::Z,
+        );
     }
     let mut out = Vec::new();
     for (mut mesh, tile, rough, metallic, tint, family) in [
@@ -5535,8 +5978,16 @@ fn street_accents(ground: f32) -> Vec<PropMesh> {
         let t0 = seg as f32 / 16.0 * std::f32::consts::PI * 1.35;
         let t1 = (seg + 1) as f32 / 16.0 * std::f32::consts::PI * 1.35;
         let r = 2.6;
-        let p0 = Vec3::new(rx + t0.cos() * r, ground + 0.55 + t0.sin() * 2.8, rz + t0 * 0.25);
-        let p1 = Vec3::new(rx + t1.cos() * r, ground + 0.55 + t1.sin() * 2.8, rz + t1 * 0.25);
+        let p0 = Vec3::new(
+            rx + t0.cos() * r,
+            ground + 0.55 + t0.sin() * 2.8,
+            rz + t0 * 0.25,
+        );
+        let p1 = Vec3::new(
+            rx + t1.cos() * r,
+            ground + 0.55 + t1.sin() * 2.8,
+            rz + t1 * 0.25,
+        );
         prop_bar(&mut crimson, p0, p1, 0.16, Vec3::Z);
         let p0_in = Vec3::new(
             rx + t0.cos() * (r - 0.45),
@@ -5576,16 +6027,60 @@ fn street_accents(ground: f32) -> Vec<PropMesh> {
     );
     let mut out = Vec::new();
     for (mut mesh, tile, rough, metallic, tint, family) in [
-        (iron, 0.8f32, 0.40f32, 0.82f32, Vec3::new(0.24, 0.25, 0.27), "cq_painted_metal"),
-        (bells, 0.5, 0.34, 0.15, Vec3::new(3.8, 3.3, 2.5), "cq_lamp_enamel"),
-        (sign_blue, 0.8, 0.36, 0.25, Vec3::new(0.14, 0.34, 0.68), "cq_painted_metal"),
-        (crimson, 1.0, 0.48, 0.25, Vec3::new(0.76, 0.18, 0.16), "cq_painted_metal"),
-        (pink_canopy, 1.0, 0.78, 0.0, Vec3::new(0.90, 0.66, 0.66), "cq_monument_stone"),
-        (stone, 1.2, 0.72, 0.0, Vec3::new(0.46, 0.46, 0.45), "cq_plaza_granite"),
+        (
+            iron,
+            0.8f32,
+            0.40f32,
+            0.82f32,
+            Vec3::new(0.24, 0.25, 0.27),
+            "cq_painted_metal",
+        ),
+        (
+            bells,
+            0.5,
+            0.34,
+            0.15,
+            Vec3::new(3.8, 3.3, 2.5),
+            "cq_lamp_enamel",
+        ),
+        (
+            sign_blue,
+            0.8,
+            0.36,
+            0.25,
+            Vec3::new(0.14, 0.34, 0.68),
+            "cq_painted_metal",
+        ),
+        (
+            crimson,
+            1.0,
+            0.48,
+            0.25,
+            Vec3::new(0.76, 0.18, 0.16),
+            "cq_painted_metal",
+        ),
+        (
+            pink_canopy,
+            1.0,
+            0.78,
+            0.0,
+            Vec3::new(0.90, 0.66, 0.66),
+            "cq_monument_stone",
+        ),
+        (
+            stone,
+            1.2,
+            0.72,
+            0.0,
+            Vec3::new(0.46, 0.46, 0.45),
+            "cq_plaza_granite",
+        ),
     ] {
         repair_winding(&mut mesh);
         reproject_uvs(&mut mesh, tile);
-        out.push(PropMesh::textured(mesh, family, rough, metallic, tint, false));
+        out.push(PropMesh::textured(
+            mesh, family, rough, metallic, tint, false,
+        ));
     }
     out
 }
@@ -6383,12 +6878,7 @@ pub fn landmark_props() -> Vec<PropMesh> {
 }
 
 /// Push a single quad with explicit UV corners `[a, b, c, d]` (auto-wound to face `normal`).
-fn push_uv_quad(
-    out: &mut CpuMesh,
-    corners: [(Vec3, [f32; 2]); 4],
-    normal: Vec3,
-    tangent: Vec3,
-) {
+fn push_uv_quad(out: &mut CpuMesh, corners: [(Vec3, [f32; 2]); 4], normal: Vec3, tangent: Vec3) {
     let base = out.verts.len() as u32;
     let n_vec = normal.normalize_or_zero();
     let n = n_vec.to_array();
@@ -6518,7 +7008,14 @@ fn push_local_box(
 
 /// Samples the highest ground height along a facade's front edge so the
 /// first-level storefront never sinks into sloped terrain or plaza paving.
-fn sample_front_ground(center: Vec2, right: Vec2, fwd: Vec2, width: f32, hd: f32, deck: f32) -> f32 {
+fn sample_front_ground(
+    center: Vec2,
+    right: Vec2,
+    fwd: Vec2,
+    width: f32,
+    hd: f32,
+    deck: f32,
+) -> f32 {
     let mut y = deck;
     for frac in [-0.45f32, 0.0, 0.45] {
         let p = center + right * (width * frac) + fwd * hd;
@@ -6568,7 +7065,9 @@ fn push_hero_cbd_base(
         verts: Vec::new(),
         indices: Vec::new(),
     };
-    push_local_box(&mut shell, center, right, fwd, -hw, hw, -hd, hd, y0, y1, 6.0);
+    push_local_box(
+        &mut shell, center, right, fwd, -hw, hw, -hd, hd, y0, y1, 6.0,
+    );
     out.push(PropMesh::textured(
         shell,
         side_texture,
@@ -6678,19 +7177,93 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         indices: Vec::new(),
     };
     // Roof cornice & ground-floor luxury storefront canopy
-    push_local_box(&mut ts_trim, ts_center, ts_r, ts_f, -29.4, 29.4, ts_hd, ts_hd + 1.0, ts_y1 - 0.6, ts_y1 + 0.2, 3.0);
-    push_local_box(&mut ts_trim, ts_center, ts_r, ts_f, -29.3, 29.3, ts_hd, ts_hd + 1.45, ts_y0 + 7.4, ts_y0 + 7.9, 3.0);
+    push_local_box(
+        &mut ts_trim,
+        ts_center,
+        ts_r,
+        ts_f,
+        -29.4,
+        29.4,
+        ts_hd,
+        ts_hd + 1.0,
+        ts_y1 - 0.6,
+        ts_y1 + 0.2,
+        3.0,
+    );
+    push_local_box(
+        &mut ts_trim,
+        ts_center,
+        ts_r,
+        ts_f,
+        -29.3,
+        29.3,
+        ts_hd,
+        ts_hd + 1.45,
+        ts_y0 + 7.4,
+        ts_y0 + 7.9,
+        3.0,
+    );
     // 3D projecting vertical directory pylon frame & Cartier frame
-    push_local_box(&mut ts_trim, ts_center, ts_r, ts_f, -14.2, -13.6, ts_hd, ts_hd + 0.75, ts_y0 + 8.0, ts_y1 - 0.6, 2.0);
-    push_local_box(&mut ts_trim, ts_center, ts_r, ts_f, -28.8, -14.4, ts_hd, ts_hd + 0.55, ts_y0 + 8.0, ts_y0 + 8.5, 2.0);
+    push_local_box(
+        &mut ts_trim,
+        ts_center,
+        ts_r,
+        ts_f,
+        -14.2,
+        -13.6,
+        ts_hd,
+        ts_hd + 0.75,
+        ts_y0 + 8.0,
+        ts_y1 - 0.6,
+        2.0,
+    );
+    push_local_box(
+        &mut ts_trim,
+        ts_center,
+        ts_r,
+        ts_f,
+        -28.8,
+        -14.4,
+        ts_hd,
+        ts_hd + 0.55,
+        ts_y0 + 8.0,
+        ts_y0 + 8.5,
+        2.0,
+    );
     // 4 staggered projecting 3D camellia mullion fin dividers across floors 2-4
     for i in 0..5 {
         let rx = -7.6 + i as f32 * 9.0;
         let depth_p = if i % 2 == 0 { 0.85 } else { 0.45 };
-        push_local_box(&mut ts_silver, ts_center, ts_r, ts_f, rx - 0.22, rx + 0.22, ts_hd, ts_hd + depth_p, ts_y0 + 8.1, ts_y1 - 0.6, 2.0);
+        push_local_box(
+            &mut ts_silver,
+            ts_center,
+            ts_r,
+            ts_f,
+            rx - 0.22,
+            rx + 0.22,
+            ts_hd,
+            ts_hd + depth_p,
+            ts_y0 + 8.1,
+            ts_y1 - 0.6,
+            2.0,
+        );
     }
-    out.push(PropMesh::textured(ts_trim, "cq_painted_metal", 0.40, 0.65, Vec3::new(0.24, 0.25, 0.27), false));
-    out.push(PropMesh::textured(ts_silver, "cq_apple_metal", 0.30, 0.85, Vec3::new(0.76, 0.78, 0.80), false));
+    out.push(PropMesh::textured(
+        ts_trim,
+        "cq_painted_metal",
+        0.40,
+        0.65,
+        Vec3::new(0.24, 0.25, 0.27),
+        false,
+    ));
+    out.push(PropMesh::textured(
+        ts_silver,
+        "cq_apple_metal",
+        0.30,
+        0.85,
+        Vec3::new(0.76, 0.78, 0.80),
+        false,
+    ));
 
     // ------------------------------------------------------------------
     // 2. 金鹰财富中心 (Eagle Fortune Shopping Mall) — East quadrant
@@ -6717,17 +7290,79 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         indices: Vec::new(),
     };
     // Roof crown & deep cantilevered mid-level canopy above GUCCI podium
-    push_local_box(&mut ef_dark, ef_center, ef_r, ef_f, -21.5, 21.5, ef_hd, ef_hd + 0.95, ef_y1 - 0.7, ef_y1 + 0.25, 3.0);
-    push_local_box(&mut ef_dark, ef_center, ef_r, ef_f, -21.6, 21.6, ef_hd, ef_hd + 2.35, ef_y0 + 11.2, ef_y0 + 11.9, 3.0);
+    push_local_box(
+        &mut ef_dark,
+        ef_center,
+        ef_r,
+        ef_f,
+        -21.5,
+        21.5,
+        ef_hd,
+        ef_hd + 0.95,
+        ef_y1 - 0.7,
+        ef_y1 + 0.25,
+        3.0,
+    );
+    push_local_box(
+        &mut ef_dark,
+        ef_center,
+        ef_r,
+        ef_f,
+        -21.6,
+        21.6,
+        ef_hd,
+        ef_hd + 2.35,
+        ef_y0 + 11.2,
+        ef_y0 + 11.9,
+        3.0,
+    );
     // 16 solid 3D vertical gold fluted fins along the GUCCI double-height podium
     for k in 0..16 {
         let rx = -19.5 + k as f32 * 2.6;
-        push_local_box(&mut ef_gold, ef_center, ef_r, ef_f, rx - 0.10, rx + 0.10, ef_hd + 0.14, ef_hd + 0.48, ef_y0 + 0.1, ef_y0 + 11.2, 1.5);
+        push_local_box(
+            &mut ef_gold,
+            ef_center,
+            ef_r,
+            ef_f,
+            rx - 0.10,
+            rx + 0.10,
+            ef_hd + 0.14,
+            ef_hd + 0.48,
+            ef_y0 + 0.1,
+            ef_y0 + 11.2,
+            1.5,
+        );
     }
     // Gold front trim strip along canopy edge
-    push_local_box(&mut ef_gold, ef_center, ef_r, ef_f, -21.6, 21.6, ef_hd + 2.25, ef_hd + 2.42, ef_y0 + 11.2, ef_y0 + 11.38, 2.0);
-    out.push(PropMesh::textured(ef_dark, "cq_painted_metal", 0.38, 0.70, Vec3::new(0.20, 0.21, 0.24), false));
-    out.push(PropMesh::textured(ef_gold, "cq_apple_metal", 0.28, 0.90, Vec3::new(0.84, 0.70, 0.36), false));
+    push_local_box(
+        &mut ef_gold,
+        ef_center,
+        ef_r,
+        ef_f,
+        -21.6,
+        21.6,
+        ef_hd + 2.25,
+        ef_hd + 2.42,
+        ef_y0 + 11.2,
+        ef_y0 + 11.38,
+        2.0,
+    );
+    out.push(PropMesh::textured(
+        ef_dark,
+        "cq_painted_metal",
+        0.38,
+        0.70,
+        Vec3::new(0.20, 0.21, 0.24),
+        false,
+    ));
+    out.push(PropMesh::textured(
+        ef_gold,
+        "cq_apple_metal",
+        0.28,
+        0.90,
+        Vec3::new(0.84, 0.70, 0.36),
+        false,
+    ));
 
     // ------------------------------------------------------------------
     // 3. SE Corner Mall (Colorful Glass + Corner LED + ROLEX + ABC Bank)
@@ -6754,20 +7389,118 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         indices: Vec::new(),
     };
     // Cantilevered grey roof cornice + 12 solid 3D soffit brackets
-    push_local_box(&mut rm_trim, rm_center, rm_r, rm_f, -23.6, 23.6, rm_hd, rm_hd + 1.9, rm_y1 - 0.8, rm_y1 + 0.15, 3.0);
+    push_local_box(
+        &mut rm_trim,
+        rm_center,
+        rm_r,
+        rm_f,
+        -23.6,
+        23.6,
+        rm_hd,
+        rm_hd + 1.9,
+        rm_y1 - 0.8,
+        rm_y1 + 0.15,
+        3.0,
+    );
     for k in 0..12 {
         let rx = -21.0 + k as f32 * 3.82;
-        push_local_box(&mut rm_trim, rm_center, rm_r, rm_f, rx - 0.18, rx + 0.18, rm_hd, rm_hd + 1.55, rm_y1 - 2.1, rm_y1 - 0.8, 1.5);
+        push_local_box(
+            &mut rm_trim,
+            rm_center,
+            rm_r,
+            rm_f,
+            rx - 0.18,
+            rx + 0.18,
+            rm_hd,
+            rm_hd + 1.55,
+            rm_y1 - 2.1,
+            rm_y1 - 0.8,
+            1.5,
+        );
     }
     // 3D side framing rails around the projecting corner LED cabinet
-    push_local_box(&mut rm_trim, rm_center, rm_r, rm_f, -9.8, -9.2, rm_hd, rm_hd + 1.15, rm_y0 + 0.1, rm_y1 - 0.8, 2.0);
-    push_local_box(&mut rm_trim, rm_center, rm_r, rm_f, 1.8, 2.4, rm_hd, rm_hd + 1.15, rm_y0 + 0.1, rm_y1 - 0.8, 2.0);
+    push_local_box(
+        &mut rm_trim,
+        rm_center,
+        rm_r,
+        rm_f,
+        -9.8,
+        -9.2,
+        rm_hd,
+        rm_hd + 1.15,
+        rm_y0 + 0.1,
+        rm_y1 - 0.8,
+        2.0,
+    );
+    push_local_box(
+        &mut rm_trim,
+        rm_center,
+        rm_r,
+        rm_f,
+        1.8,
+        2.4,
+        rm_hd,
+        rm_hd + 1.15,
+        rm_y0 + 0.1,
+        rm_y1 - 0.8,
+        2.0,
+    );
     // 3D cream-limestone Rolex portal canopy & piers
-    push_local_box(&mut rm_cream, rm_center, rm_r, rm_f, 2.8, 13.0, rm_hd, rm_hd + 0.85, rm_y0 + 4.9, rm_y0 + 5.4, 2.0);
-    push_local_box(&mut rm_cream, rm_center, rm_r, rm_f, 2.7, 3.2, rm_hd, rm_hd + 0.55, rm_y0, rm_y0 + 5.4, 2.0);
-    push_local_box(&mut rm_cream, rm_center, rm_r, rm_f, 12.6, 13.1, rm_hd, rm_hd + 0.55, rm_y0, rm_y0 + 5.4, 2.0);
-    out.push(PropMesh::textured(rm_trim, "cq_painted_metal", 0.42, 0.60, Vec3::new(0.28, 0.29, 0.31), false));
-    out.push(PropMesh::textured(rm_cream, "cq_monument_granite", 0.58, 0.0, Vec3::new(0.82, 0.79, 0.72), false));
+    push_local_box(
+        &mut rm_cream,
+        rm_center,
+        rm_r,
+        rm_f,
+        2.8,
+        13.0,
+        rm_hd,
+        rm_hd + 0.85,
+        rm_y0 + 4.9,
+        rm_y0 + 5.4,
+        2.0,
+    );
+    push_local_box(
+        &mut rm_cream,
+        rm_center,
+        rm_r,
+        rm_f,
+        2.7,
+        3.2,
+        rm_hd,
+        rm_hd + 0.55,
+        rm_y0,
+        rm_y0 + 5.4,
+        2.0,
+    );
+    push_local_box(
+        &mut rm_cream,
+        rm_center,
+        rm_r,
+        rm_f,
+        12.6,
+        13.1,
+        rm_hd,
+        rm_hd + 0.55,
+        rm_y0,
+        rm_y0 + 5.4,
+        2.0,
+    );
+    out.push(PropMesh::textured(
+        rm_trim,
+        "cq_painted_metal",
+        0.42,
+        0.60,
+        Vec3::new(0.28, 0.29, 0.31),
+        false,
+    ));
+    out.push(PropMesh::textured(
+        rm_cream,
+        "cq_monument_granite",
+        0.58,
+        0.0,
+        Vec3::new(0.82, 0.79, 0.72),
+        false,
+    ));
 
     // ------------------------------------------------------------------
     // 4. 重百大楼 (Chongqing Department Store) — West / SW quadrant
@@ -6794,20 +7527,142 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         indices: Vec::new(),
     };
     // 2-tier stepped rooftop penthouse block
-    push_local_box(&mut cb_stone, cb_center, cb_r, cb_f, -17.0, 17.0, -cb_hd + 2.0, cb_hd - 2.5, cb_y1, cb_y1 + 3.2, 4.0);
-    push_local_box(&mut cb_stone, cb_center, cb_r, cb_f, -12.0, 12.0, -cb_hd + 4.0, cb_hd - 5.0, cb_y1 + 3.2, cb_y1 + 5.6, 4.0);
+    push_local_box(
+        &mut cb_stone,
+        cb_center,
+        cb_r,
+        cb_f,
+        -17.0,
+        17.0,
+        -cb_hd + 2.0,
+        cb_hd - 2.5,
+        cb_y1,
+        cb_y1 + 3.2,
+        4.0,
+    );
+    push_local_box(
+        &mut cb_stone,
+        cb_center,
+        cb_r,
+        cb_f,
+        -12.0,
+        12.0,
+        -cb_hd + 4.0,
+        cb_hd - 5.0,
+        cb_y1 + 3.2,
+        cb_y1 + 5.6,
+        4.0,
+    );
     // Proud 3D granite corner piers flanking the recessed central LED frame
-    push_local_box(&mut cb_stone, cb_center, cb_r, cb_f, -22.2, -18.0, cb_hd, cb_hd + 1.1, cb_y0, cb_y1 + 0.2, 3.0);
-    push_local_box(&mut cb_stone, cb_center, cb_r, cb_f, 10.2, 12.6, cb_hd, cb_hd + 1.1, cb_y0, cb_y1 + 0.2, 3.0);
+    push_local_box(
+        &mut cb_stone,
+        cb_center,
+        cb_r,
+        cb_f,
+        -22.2,
+        -18.0,
+        cb_hd,
+        cb_hd + 1.1,
+        cb_y0,
+        cb_y1 + 0.2,
+        3.0,
+    );
+    push_local_box(
+        &mut cb_stone,
+        cb_center,
+        cb_r,
+        cb_f,
+        10.2,
+        12.6,
+        cb_hd,
+        cb_hd + 1.1,
+        cb_y0,
+        cb_y1 + 0.2,
+        3.0,
+    );
     // 3D recessed LED surround frame beams (top, bottom, left, right)
-    push_local_box(&mut cb_dark, cb_center, cb_r, cb_f, -17.8, 10.0, cb_hd, cb_hd + 0.95, cb_y1 - 3.6, cb_y1 - 2.9, 2.0);
-    push_local_box(&mut cb_dark, cb_center, cb_r, cb_f, -17.8, 10.0, cb_hd, cb_hd + 0.95, cb_y0 + 10.2, cb_y0 + 10.8, 2.0);
-    push_local_box(&mut cb_dark, cb_center, cb_r, cb_f, -17.8, -17.1, cb_hd, cb_hd + 0.95, cb_y0 + 10.2, cb_y1 - 2.9, 2.0);
-    push_local_box(&mut cb_dark, cb_center, cb_r, cb_f, 9.3, 10.0, cb_hd, cb_hd + 0.95, cb_y0 + 10.2, cb_y1 - 2.9, 2.0);
+    push_local_box(
+        &mut cb_dark,
+        cb_center,
+        cb_r,
+        cb_f,
+        -17.8,
+        10.0,
+        cb_hd,
+        cb_hd + 0.95,
+        cb_y1 - 3.6,
+        cb_y1 - 2.9,
+        2.0,
+    );
+    push_local_box(
+        &mut cb_dark,
+        cb_center,
+        cb_r,
+        cb_f,
+        -17.8,
+        10.0,
+        cb_hd,
+        cb_hd + 0.95,
+        cb_y0 + 10.2,
+        cb_y0 + 10.8,
+        2.0,
+    );
+    push_local_box(
+        &mut cb_dark,
+        cb_center,
+        cb_r,
+        cb_f,
+        -17.8,
+        -17.1,
+        cb_hd,
+        cb_hd + 0.95,
+        cb_y0 + 10.2,
+        cb_y1 - 2.9,
+        2.0,
+    );
+    push_local_box(
+        &mut cb_dark,
+        cb_center,
+        cb_r,
+        cb_f,
+        9.3,
+        10.0,
+        cb_hd,
+        cb_hd + 0.95,
+        cb_y0 + 10.2,
+        cb_y1 - 2.9,
+        2.0,
+    );
     // 3D bronze ground entrance canopy
-    push_local_box(&mut cb_dark, cb_center, cb_r, cb_f, -17.8, 10.0, cb_hd, cb_hd + 1.75, cb_y0 + 4.8, cb_y0 + 5.3, 2.5);
-    out.push(PropMesh::textured(cb_stone, "cq_monument_granite", 0.62, 0.0, Vec3::new(0.66, 0.58, 0.46), false));
-    out.push(PropMesh::textured(cb_dark, "cq_painted_metal", 0.40, 0.65, Vec3::new(0.26, 0.22, 0.18), false));
+    push_local_box(
+        &mut cb_dark,
+        cb_center,
+        cb_r,
+        cb_f,
+        -17.8,
+        10.0,
+        cb_hd,
+        cb_hd + 1.75,
+        cb_y0 + 4.8,
+        cb_y0 + 5.3,
+        2.5,
+    );
+    out.push(PropMesh::textured(
+        cb_stone,
+        "cq_monument_granite",
+        0.62,
+        0.0,
+        Vec3::new(0.66, 0.58, 0.46),
+        false,
+    ));
+    out.push(PropMesh::textured(
+        cb_dark,
+        "cq_painted_metal",
+        0.40,
+        0.65,
+        Vec3::new(0.26, 0.22, 0.18),
+        false,
+    ));
 
     out
 }

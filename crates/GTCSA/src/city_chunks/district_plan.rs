@@ -2978,7 +2978,7 @@ pub struct CompiledWorld {
     pub colliders: Vec<PublishedCollider>,
     pub ledger: Vec<MigrationRow>,
     pub density: Vec<DensityRow>,
-    /// Accepted v0.2.6 districts compiled from `plan_v026/districts/*`.
+    /// Accepted v0.2.6 districts compiled from `plan_v0217/districts/*`.
     pub districts: DistrictCompile,
     pub lane_conflicts: Vec<LaneConflict>,
     pub block_audits: Vec<BlockAudit>,
@@ -3316,38 +3316,38 @@ const DISTRICT_DOCUMENTS: [(&str, &str); 5] = [
     (
         "sheung_wan",
         include_str!(
-            "../../../../assets/maps/hk_downtown/plan_v026/districts/sheung_wan/district.json"
+            "../../../../assets/maps/hk_downtown/plan_v0217/districts/sheung_wan/district.json"
         ),
     ),
     (
         "central",
         include_str!(
-            "../../../../assets/maps/hk_downtown/plan_v026/districts/central/district.json"
+            "../../../../assets/maps/hk_downtown/plan_v0217/districts/central/district.json"
         ),
     ),
     (
         "admiralty",
         include_str!(
-            "../../../../assets/maps/hk_downtown/plan_v026/districts/admiralty/district.json"
+            "../../../../assets/maps/hk_downtown/plan_v0217/districts/admiralty/district.json"
         ),
     ),
     (
         "wan_chai",
         include_str!(
-            "../../../../assets/maps/hk_downtown/plan_v026/districts/wan_chai/district.json"
+            "../../../../assets/maps/hk_downtown/plan_v0217/districts/wan_chai/district.json"
         ),
     ),
     (
         "mid_levels",
         include_str!(
-            "../../../../assets/maps/hk_downtown/plan_v026/districts/mid_levels/district.json"
+            "../../../../assets/maps/hk_downtown/plan_v0217/districts/mid_levels/district.json"
         ),
     ),
 ];
 
 /// Signed W0 port manifest the sampled station table is validated against.
 const DISTRICT_PORTS_TEXT: &str =
-    include_str!("../../../../assets/maps/hk_downtown/plan_v026/ports.json");
+    include_str!("../../../../assets/maps/hk_downtown/plan_v0217/ports.json");
 
 /// Expected chunk count of each accepted district, D1-D5 order.
 pub const ACCEPTED_DISTRICT_CHUNKS: [(&str, usize); 5] = [
@@ -4136,7 +4136,7 @@ fn compile_districts() -> DistrictCompile {
 
     let stations = sampled_station_table();
     let ports: PortsDocument = serde_json::from_str(DISTRICT_PORTS_TEXT)
-        .expect("plan_v026/ports.json must stay parseable");
+        .expect("plan_v0217/ports.json must stay parseable");
     let mut ports_resolved = 0;
     for port in &ports.ports {
         let sampled = stations
@@ -6812,7 +6812,7 @@ fn build_fixture(world: &CompiledWorld) -> String {
         "ledger": ledger,
         "density": density,
         "districts": {
-            "source": "assets/maps/hk_downtown/plan_v026/districts/*/district.json",
+            "source": "assets/maps/hk_downtown/plan_v0217/districts/*/district.json",
             "accepted": world.districts.accepted,
             "chunk_counts": world.districts.chunk_counts,
             "disposition_counts": world.districts.disposition_counts,
@@ -6824,7 +6824,7 @@ fn build_fixture(world: &CompiledWorld) -> String {
         },
         "reserved_structures": reserved_structures,
         "sampled_stations": {
-            "source": "assets/maps/hk_downtown/plan_v026/spines.json",
+            "source": "assets/maps/hk_downtown/plan_v0217/spines.json",
             "step_m": q(world.districts.stations.step_m),
             "columns": SAMPLED_STATION_COLUMNS,
             "edge_count": sampled_edge_count,

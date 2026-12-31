@@ -2,7 +2,7 @@
 
 - Branch: `v027/w2-d1-sheung-wan`
 - Base: `v027/w1-integration-2` = `f3c4ca4`
-- Scope: `assets/maps/hk_downtown/plan_v026/districts/sheung_wan/**` only
+- Scope: `assets/maps/hk_downtown/plan_v0217/districts/sheung_wan/**` only
 - Environment: CPU-only host (no `/dev/dri`, no Vulkan). Engine captures are
   **environment-skipped**; evidence here is structural vector.
 
@@ -38,9 +38,9 @@ count stays 11, so the compiler's pinned 39-district-parcel count is unchanged.
 
 ## Gate
 
-- `python3 tools/validate_plan_v026.py` → `result: OK` (see `validate.txt`)
-- `python3 tools/export_plan_v026_svg.py --check` → `plan vectors OK (11 files, byte-identical)` (see `exporter.txt`)
-- `python3 assets/maps/hk_downtown/plan_v026/districts/sheung_wan/verify.py --evidence` → **860 checks, 0 failed** (see `verify.txt`)
+- `python3 tools/validate_plan_v0217.py` → `result: OK` (see `validate.txt`)
+- `python3 tools/export_plan_v0217_svg.py --check` → `plan vectors OK (11 files, byte-identical)` (see `exporter.txt`)
+- `python3 assets/maps/hk_downtown/plan_v0217/districts/sheung_wan/verify.py --evidence` → **860 checks, 0 failed** (see `verify.txt`)
 - No `gate_release`, tag, version bump or Rust edit.
 
 ## Evidence

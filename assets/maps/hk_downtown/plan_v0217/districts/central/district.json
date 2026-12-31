@@ -1,0 +1,4393 @@
+{
+ "doc": "district_block_plan",
+ "schema_version": 1,
+ "plan_schema_version": 1,
+ "district": "central",
+ "district_id": "hk026:district:central",
+ "label": "Central",
+ "owner": "d2",
+ "lane": "P9",
+ "gate": "contract",
+ "base_commit": "5401be0db8f42f17f9483bd250e050bacfb51c34",
+ "base_branch": "origin/v026/w2-w0",
+ "branch": "v026/w2-districts",
+ "authored_utc": "2026-12-16",
+ "author": "Level Designer (D1-D5 district lane, Wave 2 P9)",
+ "environment": {
+  "gpu": "no /dev/dri, no vulkaninfo; no GPU/Vulkan in this sandbox; all captures are CPU vector greybox",
+  "push": "no credentials; git push --dry-run fails 'could not read Username'; stage bundle+patch",
+  "mirror": "Pillow+cairosvg installed only in /tmp/refvenv from https://pypi.tuna.tsinghua.edu.cn/simple (host-only, never committed)"
+ },
+ "reference_policy": "read-only; city_plan.png is third-party mood only and is not traced; no image bytes copied/committed",
+ "footprint": {
+  "bounds": [
+   [
+    -128,
+    -256,
+    128,
+    256
+   ]
+  ],
+  "chunk_count": 8,
+  "chunks": [
+   {
+    "id": "hk026:chunk:-1,-2",
+    "coord": [
+     -1,
+     -2
+    ],
+    "disposition": "reworked",
+    "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy.",
+    "rect_xz": [
+     -128,
+     -256,
+     0,
+     -128
+    ]
+   },
+   {
+    "id": "hk026:chunk:0,-2",
+    "coord": [
+     0,
+     -2
+    ],
+    "disposition": "reworked",
+    "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy.",
+    "rect_xz": [
+     0,
+     -256,
+     128,
+     -128
+    ]
+   },
+   {
+    "id": "hk026:chunk:-1,-1",
+    "coord": [
+     -1,
+     -1
+    ],
+    "disposition": "retained",
+    "reason": "Authored hero chunk: v0.2.2 geometry, anchors and collision stay byte-identical (signed hero seam).",
+    "rect_xz": [
+     -128,
+     -128,
+     0,
+     0
+    ]
+   },
+   {
+    "id": "hk026:chunk:0,-1",
+    "coord": [
+     0,
+     -1
+    ],
+    "disposition": "retained",
+    "reason": "Authored hero chunk: v0.2.2 geometry, anchors and collision stay byte-identical (signed hero seam).",
+    "rect_xz": [
+     0,
+     -128,
+     128,
+     0
+    ]
+   },
+   {
+    "id": "hk026:chunk:-1,0",
+    "coord": [
+     -1,
+     0
+    ],
+    "disposition": "retained",
+    "reason": "Authored hero chunk: v0.2.2 geometry, anchors and collision stay byte-identical (signed hero seam).",
+    "rect_xz": [
+     -128,
+     0,
+     0,
+     128
+    ]
+   },
+   {
+    "id": "hk026:chunk:0,0",
+    "coord": [
+     0,
+     0
+    ],
+    "disposition": "retained",
+    "reason": "Authored hero chunk: v0.2.2 geometry, anchors and collision stay byte-identical (signed hero seam).",
+    "rect_xz": [
+     0,
+     0,
+     128,
+     128
+    ]
+   },
+   {
+    "id": "hk026:chunk:-1,1",
+    "coord": [
+     -1,
+     1
+    ],
+    "disposition": "reworked",
+    "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy.",
+    "rect_xz": [
+     -128,
+     128,
+     0,
+     256
+    ]
+   },
+   {
+    "id": "hk026:chunk:0,1",
+    "coord": [
+     0,
+     1
+    ],
+    "disposition": "reworked",
+    "reason": "Lowland district block rebuilt against R1-R3, its signed border ports and the reference hierarchy.",
+    "rect_xz": [
+     0,
+     128,
+     128,
+     256
+    ]
+   }
+  ],
+  "count_source": "spines.json#chunks and geography.rs chunk grid (128 m, coord*128)",
+  "note": "Half-open X/Z bounds, identical to the frozen spines.json envelopes."
+ },
+ "reference": {
+  "filename": "target.tiff",
+  "sha256": "6b4477a214466d3e264fa982464fd6be0f2bd2a856dacfb535701a69ab1a3bd6",
+  "provenance": "blocked_third_party",
+  "authoritative_plan": false,
+  "visible_fact": "Red 24時間営業 and blue HOテル signs face each other across a narrow wet street; a lit MOTEL sign sits on the axis at the far end, above a steam vent and a single car.",
+  "inference": "The street reads as an axis because one distant vertical marker terminates it, not because the facades are symmetric; the service lane must be lit in pools and must not repeat the hotel glazing.",
+  "design_or_test": "Cut one 10 m commercial street north from the hero edge to R3 with the motel marker on axis, keep a separate 6 m dim service lane west of it, capture both street ends, and keep the current mission, arrest and vehicle-entry tests unchanged.",
+  "camera_pose": {
+   "pos": [
+    -55.0,
+    1.7,
+    140.0
+   ],
+   "yaw_rad": 0.0,
+   "pitch_rad": 0.02,
+   "fov_deg": 70.0,
+   "note": "Proposed axis pose looking +Z up the commercial street; unshot, no GPU/Vulkan."
+  },
+  "secondary_pose": {
+   "pos": [
+    -55.0,
+    1.7,
+    182.0
+   ],
+   "yaw_rad": 3.1416,
+   "pitch_rad": 0.02,
+   "fov_deg": 70.0,
+   "note": "Reverse view back toward the hero block."
+  }
+ },
+ "parcels": [
+  {
+   "id": "hk026:parcel:central:hotel_podium_west",
+   "polygon_xz": [
+    [
+     -96,
+     132
+    ],
+    [
+     -60,
+     132
+    ],
+    [
+     -60,
+     158
+    ],
+    [
+     -96,
+     158
+    ]
+   ],
+   "area_m2": 936.0,
+   "use": "hotel_podium",
+   "levels": [
+    0.1
+   ],
+   "silhouette": "curved_hotel_podium",
+   "frontage_on": [
+    "hk026:proposed_surface:central_commercial_street_west_walk",
+    "hk026:proposed_surface:central_service_lane_east_walk"
+   ],
+   "doors": 3,
+   "reason": "West hotel frontage on the 10 m commercial street; recessed glazing faces the axis without a mirrored wall.",
+   "recipe": "crescent_podium"
+  },
+  {
+   "id": "hk026:parcel:central:hotel_podium_east",
+   "polygon_xz": [
+    [
+     -50,
+     132
+    ],
+    [
+     -12,
+     132
+    ],
+    [
+     -12,
+     176
+    ],
+    [
+     -50,
+     176
+    ]
+   ],
+   "area_m2": 1672.0,
+   "use": "hotel_podium",
+   "levels": [
+    0.1
+   ],
+   "silhouette": "curved_hotel_podium",
+   "frontage_on": [
+    "hk026:proposed_surface:central_commercial_street_east_walk"
+   ],
+   "doors": 4,
+   "reason": "East hotel frontage; the only sign pair on the street is here, and the service lane stays matte.",
+   "recipe": "crescent_podium"
+  },
+  {
+   "id": "hk026:parcel:central:service_block_west",
+   "polygon_xz": [
+    [
+     -124,
+     132
+    ],
+    [
+     -102,
+     132
+    ],
+    [
+     -102,
+     158
+    ],
+    [
+     -124,
+     158
+    ]
+   ],
+   "area_m2": 572.0,
+   "use": "service_block",
+   "levels": [
+    0.1
+   ],
+   "silhouette": "recessed_service_base",
+   "frontage_on": [
+    "hk026:proposed_surface:central_service_lane_west_walk"
+   ],
+   "doors": 2,
+   "reason": "Service block west of the 6 m dim lane; its east face is the lane west walk at x=-102. Loading doors only, no hotel glazing.",
+   "recipe": "recessed_service_base"
+  },
+  {
+   "id": "hk026:parcel:central:r1_north_podium",
+   "polygon_xz": [
+    [
+     -96,
+     -158
+    ],
+    [
+     -24,
+     -158
+    ],
+    [
+     -24,
+     -136
+    ],
+    [
+     -96,
+     -136
+    ]
+   ],
+   "area_m2": 1584.0,
+   "use": "commercial_podium",
+   "levels": [
+    0.1
+   ],
+   "silhouette": "terraced_slab",
+   "frontage_on": [
+    "hk026:open:central:r1_hero_seam_walk"
+   ],
+   "doors": 3,
+   "reason": "Low podium north of R1, preserved from the hero edge; no new height blocks the hero landmark axis.",
+   "recipe": "stepped_terrace"
+  },
+  {
+   "id": "hk026:parcel:central:waterfront_service_yard",
+   "polygon_xz": [
+    [
+     -116,
+     -250
+    ],
+    [
+     -50,
+     -250
+    ],
+    [
+     -50,
+     -210
+    ],
+    [
+     -116,
+     -210
+    ]
+   ],
+   "area_m2": 2640.0,
+   "use": "service_yard",
+   "levels": [
+    0.1
+   ],
+   "silhouette": "recessed_service_base",
+   "frontage_on": [
+    "hk026:open:central:waterfront_yard_apron"
+   ],
+   "doors": 2,
+   "reason": "Waterfront service yard south of R1; its north face is the service apron at z=-210. Low, fenced, unlit, no public frontage, loading access only.",
+   "recipe": "recessed_service_base"
+  },
+  {
+   "id": "hk026:parcel:central:north_arcade_block",
+   "polygon_xz": [
+    [
+     -4,
+     132
+    ],
+    [
+     56,
+     132
+    ],
+    [
+     56,
+     186
+    ],
+    [
+     -4,
+     186
+    ]
+   ],
+   "area_m2": 3240.0,
+   "use": "commercial_arcade",
+   "levels": [
+    0.1,
+    6.0
+   ],
+   "silhouette": "recessed_arcade",
+   "frontage_on": [
+    "hk026:open:central:r3_terrace_plaza"
+   ],
+   "doors": 5,
+   "reason": "North-east block whose north face is the r3 terrace plaza edge at z=186; the +6 m arcade runs over five entrances on that face. Not the commercial street frontage.",
+   "recipe": "stepped_terrace"
+  }
+ ],
+ "open_space": [
+  {
+   "id": "hk026:open:central:r3_terrace_plaza",
+   "polygon_xz": [
+    [
+     10,
+     186
+    ],
+    [
+     56,
+     186
+    ],
+    [
+     56,
+     204
+    ],
+    [
+     10,
+     204
+    ]
+   ],
+   "reason": "Public terrace at the north-east corner of the commercial street in front of the north arcade block; 13 m clear of R3 so the motel marker axis and every street mouth stay unobstructed.",
+   "area_m2": 828,
+   "level_y_m": 0.1,
+   "use": "public_terrace",
+   "frontage_surface": true,
+   "frontage_edges": [
+    [
+     [
+      10,
+      186
+     ],
+     [
+      56,
+      186
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "hk026:open:central:r1_hero_seam_walk",
+   "polygon_xz": [
+    [
+     -96,
+     -136
+    ],
+    [
+     -24,
+     -136
+    ],
+    [
+     -24,
+     -128
+    ],
+    [
+     -96,
+     -128
+    ]
+   ],
+   "reason": "Eight metre seam walk between the r1 podium north face and the authored hero seam at z=-128; the podium entrances open onto it at the 0.1 m datum.",
+   "area_m2": 576.0,
+   "level_y_m": 0.1,
+   "use": "seam_walk",
+   "frontage_surface": true,
+   "frontage_edges": [
+    [
+     [
+      -96,
+      -136
+     ],
+     [
+      -24,
+      -136
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "hk026:open:central:waterfront_yard_apron",
+   "polygon_xz": [
+    [
+     -116,
+     -210
+    ],
+    [
+     -50,
+     -210
+    ],
+    [
+     -50,
+     -199.967
+    ],
+    [
+     -67.24,
+     -204.94
+    ],
+    [
+     -116,
+     -180.885
+    ]
+   ],
+   "reason": "Service apron between the waterfront yard north face and the R1 south walk, following the sampled R1 offset at 13.05 m so the whole apron stays outside the reserved carriageway.",
+   "area_m2": 963.288,
+   "level_y_m": 0.1,
+   "use": "service_apron",
+   "frontage_surface": true,
+   "frontage_edges": [
+    [
+     [
+      -116,
+      -210
+     ],
+     [
+      -50,
+      -210
+     ]
+    ]
+   ]
+  }
+ ],
+ "exclusions": [
+  {
+   "kind": "chunk",
+   "ref": "hk026:chunk:-1,-1",
+   "reason": "Authored hero chunk; v0.2.2 geometry, anchors and collision stay byte-identical."
+  },
+  {
+   "kind": "chunk",
+   "ref": "hk026:chunk:0,-1",
+   "reason": "Authored hero chunk; v0.2.2 geometry, anchors and collision stay byte-identical."
+  },
+  {
+   "kind": "chunk",
+   "ref": "hk026:chunk:-1,0",
+   "reason": "Authored hero chunk; v0.2.2 geometry, anchors and collision stay byte-identical."
+  },
+  {
+   "kind": "chunk",
+   "ref": "hk026:chunk:0,0",
+   "reason": "Authored hero chunk; v0.2.2 geometry, anchors and collision stay byte-identical."
+  },
+  {
+   "kind": "swept_corridor",
+   "ref": "hk026:edge:R1",
+   "reason": "Waterfront trunk reservation: 20 m carriageway plus 3 m walk each side."
+  },
+  {
+   "kind": "swept_corridor",
+   "ref": "hk026:edge:R2",
+   "reason": "Tram arterial reservation through the hero block; no geometry change."
+  },
+  {
+   "kind": "swept_corridor",
+   "ref": "hk026:edge:R3",
+   "reason": "Inner urban trunk reservation: 16 m carriageway plus 3 m walk each side."
+  },
+  {
+   "kind": "proposed_surface",
+   "ref": "hk026:proposed_surface:central_service_lane",
+   "reason": "Proposed 6 m matte service lane reservation; no parcel, deck or covered frontage inside it."
+  }
+ ],
+ "profile": {
+  "route_id": "d2_hotel_axis",
+  "surface_ids": [
+   "hk026:proposed_surface:central_commercial_street",
+   "hk026:proposed_surface:central_service_lane",
+   "hk026:surface:R2"
+  ],
+  "level_changes": [
+   {
+    "from_level": "ground",
+    "from_y_m": 0.1,
+    "to_level": "arcade",
+    "to_y_m": 6.0,
+    "via": "proposed arcade stair at the north arcade block",
+    "mode": "stair",
+    "edge_ids": [],
+    "proposed": true,
+    "run_m": 26.0,
+    "grade_pct": 22.7,
+    "max_grade_pct": 22.7,
+    "clear_width_m": 2.4,
+    "location_xz": [
+     40,
+     176
+    ]
+   }
+  ],
+  "notes": "The commercial street and the service lane are flat at 0.1 m. The only level change is the +6 m north arcade, reached by a proposed 26 m stair at the north arcade block (22.7 %, within the 60 % stair limit)."
+ },
+ "ports": [
+  {
+   "id": "hk026:port:central-admiralty:road",
+   "pair_id": "hk026:pair:central-admiralty",
+   "mode": "road",
+   "level": "ground",
+   "edge_id": "hk026:edge:R2",
+   "station_m": 609.4205,
+   "pos": [
+    128.0,
+    0.1,
+    -3.9062
+   ],
+   "tangent": [
+    0.877371,
+    0.0,
+    -0.479812
+   ],
+   "yaw_deg": -28.6731,
+   "grade_pct": 0.0,
+   "clear_width_m": 20.0,
+   "surface_id": "hk026:surface:R2",
+   "surface_kind": "ribbon",
+   "road_usage": "arterial",
+   "width_m": 20.0,
+   "owner_district": "central",
+   "affected_districts": [
+    "admiralty"
+   ],
+   "status": "signed",
+   "signed_by": [
+    "central",
+    "admiralty"
+   ],
+   "signed_at": "2026-12-16",
+   "replaced_by": null,
+   "crossing_test_id": "HK026-PORT-CENTRAL_ADMIRALTY-ROAD",
+   "border": {
+    "axis": "x",
+    "value": 128.0,
+    "z_range": [
+     -256.0,
+     256.0
+    ]
+   },
+   "divided_by": "arterial",
+   "resample": {
+    "pos": [
+     128.0,
+     0.1,
+     -3.9063
+    ],
+    "pos_delta_m": 7.6e-05,
+    "tangent": [
+     0.877371,
+     0.0,
+     -0.479812
+    ],
+    "yaw_deg": -28.6731,
+    "yaw_delta_deg": 4.6e-05,
+    "grade_pct": 0.0,
+    "grade_delta_pct": 0.0,
+    "surface_id": "hk026:surface:R2",
+    "level": "ground",
+    "segment_index": 9
+   },
+   "crossing_test": {
+    "id": "HK026-PORT-CENTRAL_ADMIRALTY-ROAD",
+    "method": "march the frozen edge polyline 12 m either side of the port station at 0.05 m, interpolate the border plane crossing, compare with the signed port sample, then re-run the march reversed",
+    "owner_to_neighbour": {
+     "direction": "owner_to_neighbour",
+     "approach_station_m": 597.4205,
+     "approach_pos": [
+      117.4716,
+      0.1,
+      1.8515
+     ],
+     "exit_station_m": 621.4205,
+     "exit_pos": [
+      135.664,
+      0.1,
+      2.8998
+     ],
+     "approach_tangent": [
+      0.877371,
+      0.0,
+      -0.479812
+     ],
+     "approach_yaw_deg": -28.6731,
+     "run_m": 24.0,
+     "checks": {
+      "crossing_found": true,
+      "port_position_delta_m": 0.0001,
+      "port_position_within_tolerance": true,
+      "along_border_offset_m": 0.0001,
+      "along_border_within_tolerance": true,
+      "station_delta_m": 0.0,
+      "station_within_tolerance": true,
+      "start_district": "central",
+      "end_district": "admiralty",
+      "start_is_expected_side": true,
+      "end_is_expected_side": true,
+      "surface_before": "hk026:surface:R2",
+      "surface_after": "hk026:surface:R2",
+      "surface_unchanged_across_border": true,
+      "level_before": "ground",
+      "level_after": "ground",
+      "level_equals_port_level": true,
+      "grade_pct": 0.0,
+      "grade_within_limit": true,
+      "grade_limit_pct": 12.0,
+      "clear_width_m": 20.0,
+      "clear_width_ok": true,
+      "min_clear_width_m": 4.0,
+      "rise_observed_m": 0.0,
+      "rise_expected_from_grade_m": 0.0,
+      "rise_matches_grade": true,
+      "traversal_requirement": "vehicle",
+      "traversal_mask": [
+       "vehicle"
+      ],
+      "traversal_ok": true,
+      "pass": true
+     }
+    },
+    "neighbour_to_owner": {
+     "direction": "neighbour_to_owner",
+     "approach_station_m": 621.4205,
+     "approach_pos": [
+      135.664,
+      0.1,
+      2.8998
+     ],
+     "exit_station_m": 597.4205,
+     "exit_pos": [
+      117.4716,
+      0.1,
+      1.8515
+     ],
+     "approach_tangent": [
+      -0.877371,
+      -0.0,
+      0.479812
+     ],
+     "approach_yaw_deg": 151.3269,
+     "run_m": 24.0,
+     "checks": {
+      "crossing_found": true,
+      "port_position_delta_m": 0.0001,
+      "port_position_within_tolerance": true,
+      "along_border_offset_m": 0.0001,
+      "along_border_within_tolerance": true,
+      "station_delta_m": 0.0,
+      "station_within_tolerance": true,
+      "start_district": "admiralty",
+      "end_district": "central",
+      "start_is_expected_side": true,
+      "end_is_expected_side": true,
+      "surface_before": "hk026:surface:R2",
+      "surface_after": "hk026:surface:R2",
+      "surface_unchanged_across_border": true,
+      "level_before": "ground",
+      "level_after": "ground",
+      "level_equals_port_level": true,
+      "grade_pct": 0.0,
+      "grade_within_limit": true,
+      "grade_limit_pct": 12.0,
+      "clear_width_m": 20.0,
+      "clear_width_ok": true,
+      "min_clear_width_m": 4.0,
+      "rise_observed_m": 0.0,
+      "rise_expected_from_grade_m": -0.0,
+      "rise_matches_grade": true,
+      "traversal_requirement": "vehicle",
+      "traversal_mask": [
+       "vehicle"
+      ],
+      "traversal_ok": true,
+      "pass": true
+     }
+    },
+    "verdict": "pass",
+    "symmetric": true
+   }
+  },
+  {
+   "id": "hk026:port:central-mid-levels:walk-primary",
+   "pair_id": "hk026:pair:central-mid-levels",
+   "mode": "stair",
+   "level": "terrace",
+   "edge_id": "hk026:edge:P3",
+   "station_m": 33.5261,
+   "pos": [
+    22.0,
+    1.951,
+    256.0
+   ],
+   "tangent": [
+    -0.297821,
+    0.055127,
+    0.953029
+   ],
+   "yaw_deg": 107.354,
+   "grade_pct": 5.5211,
+   "clear_width_m": 2.4,
+   "surface_id": "hk026:surface:P3",
+   "surface_kind": "stair",
+   "road_usage": "pedestrian",
+   "width_m": 2.4,
+   "owner_district": "central",
+   "affected_districts": [
+    "mid_levels"
+   ],
+   "status": "signed",
+   "signed_by": [
+    "central",
+    "mid_levels"
+   ],
+   "signed_at": "2026-12-16",
+   "replaced_by": null,
+   "crossing_test_id": "HK026-PORT-CENTRAL_MID_LEVELS-WALK_PRIMARY",
+   "border": {
+    "axis": "z",
+    "value": 256.0,
+    "x_range": [
+     -128.0,
+     128.0
+    ]
+   },
+   "divided_by": "hillside",
+   "resample": {
+    "pos": [
+     22.0,
+     1.951,
+     256.0
+    ],
+    "pos_delta_m": 0.0,
+    "tangent": [
+     -0.297821,
+     0.055127,
+     0.953029
+    ],
+    "yaw_deg": 107.354,
+    "yaw_delta_deg": 2.5e-05,
+    "grade_pct": 5.5211,
+    "grade_delta_pct": 0.0,
+    "surface_id": "hk026:surface:P3",
+    "level": "terrace",
+    "segment_index": 0
+   },
+   "crossing_test": {
+    "id": "HK026-PORT-CENTRAL_MID_LEVELS-WALK_PRIMARY",
+    "method": "march the frozen edge polyline 12 m either side of the port station at 0.05 m, interpolate the border plane crossing, compare with the signed port sample, then re-run the march reversed",
+    "owner_to_neighbour": {
+     "direction": "owner_to_neighbour",
+     "approach_station_m": 21.5261,
+     "approach_pos": [
+      25.5793,
+      1.2885,
+      244.5462
+     ],
+     "exit_station_m": 45.5261,
+     "exit_pos": [
+      11.4485,
+      2.2816,
+      261.7154
+     ],
+     "approach_tangent": [
+      -0.634846,
+      0.044616,
+      0.771349
+     ],
+     "approach_yaw_deg": 129.4555,
+     "run_m": 24.0,
+     "checks": {
+      "crossing_found": true,
+      "port_position_delta_m": 0.0,
+      "port_position_within_tolerance": true,
+      "along_border_offset_m": 0.0,
+      "along_border_within_tolerance": true,
+      "station_delta_m": 0.0,
+      "station_within_tolerance": true,
+      "start_district": "central",
+      "end_district": "mid_levels",
+      "start_is_expected_side": true,
+      "end_is_expected_side": true,
+      "surface_before": "hk026:surface:P3",
+      "surface_after": "hk026:surface:P3",
+      "surface_unchanged_across_border": true,
+      "level_before": "terrace",
+      "level_after": "terrace",
+      "level_equals_port_level": true,
+      "grade_pct": 5.5211,
+      "grade_within_limit": true,
+      "grade_limit_pct": 60.0,
+      "clear_width_m": 2.4,
+      "clear_width_ok": true,
+      "min_clear_width_m": 1.5,
+      "rise_observed_m": 0.9931,
+      "rise_expected_from_grade_m": 0.9931,
+      "rise_matches_grade": true,
+      "traversal_requirement": "pedestrian",
+      "traversal_mask": [
+       "pedestrian"
+      ],
+      "traversal_ok": true,
+      "pass": true
+     }
+    },
+    "neighbour_to_owner": {
+     "direction": "neighbour_to_owner",
+     "approach_station_m": 45.5261,
+     "approach_pos": [
+      11.4485,
+      2.2816,
+      261.7154
+     ],
+     "exit_station_m": 21.5261,
+     "exit_pos": [
+      25.5793,
+      1.2885,
+      244.5462
+     ],
+     "approach_tangent": [
+      0.634846,
+      -0.044616,
+      -0.771349
+     ],
+     "approach_yaw_deg": -50.5445,
+     "run_m": 24.0,
+     "checks": {
+      "crossing_found": true,
+      "port_position_delta_m": 0.0,
+      "port_position_within_tolerance": true,
+      "along_border_offset_m": 0.0,
+      "along_border_within_tolerance": true,
+      "station_delta_m": 0.0,
+      "station_within_tolerance": true,
+      "start_district": "mid_levels",
+      "end_district": "central",
+      "start_is_expected_side": true,
+      "end_is_expected_side": true,
+      "surface_before": "hk026:surface:P3",
+      "surface_after": "hk026:surface:P3",
+      "surface_unchanged_across_border": true,
+      "level_before": "terrace",
+      "level_after": "terrace",
+      "level_equals_port_level": true,
+      "grade_pct": 5.5211,
+      "grade_within_limit": true,
+      "grade_limit_pct": 60.0,
+      "clear_width_m": 2.4,
+      "clear_width_ok": true,
+      "min_clear_width_m": 1.5,
+      "rise_observed_m": -0.9931,
+      "rise_expected_from_grade_m": -0.9931,
+      "rise_matches_grade": true,
+      "traversal_requirement": "pedestrian",
+      "traversal_mask": [
+       "pedestrian"
+      ],
+      "traversal_ok": true,
+      "pass": true
+     }
+    },
+    "verdict": "pass",
+    "symmetric": true
+   }
+  }
+ ],
+ "border_ports": [
+  {
+   "port": "hk026:port:central-admiralty:road",
+   "pair": "hk026:pair:central-admiralty",
+   "mode": "road",
+   "level": "ground",
+   "pos": [
+    128.0,
+    0.1,
+    -3.9062
+   ],
+   "selected": true
+  },
+  {
+   "port": "hk026:port:central-admiralty:walk-alternate",
+   "pair": "hk026:pair:central-admiralty",
+   "mode": "walk",
+   "level": "ground",
+   "pos": [
+    128.0,
+    0.1,
+    202.0
+   ],
+   "selected": false
+  },
+  {
+   "port": "hk026:port:central-admiralty:walk-primary",
+   "pair": "hk026:pair:central-admiralty",
+   "mode": "walk",
+   "level": "ground",
+   "pos": [
+    128.0,
+    0.1,
+    48.0
+   ],
+   "selected": false
+  },
+  {
+   "port": "hk026:port:central-mid-levels:walk-alternate",
+   "pair": "hk026:pair:central-mid-levels",
+   "mode": "ramp",
+   "level": "terrace",
+   "pos": [
+    83.0769,
+    2.2104,
+    256.0
+   ],
+   "selected": false
+  },
+  {
+   "port": "hk026:port:central-mid-levels:walk-primary",
+   "pair": "hk026:pair:central-mid-levels",
+   "mode": "stair",
+   "level": "terrace",
+   "pos": [
+    22.0,
+    1.951,
+    256.0
+   ],
+   "selected": true
+  },
+  {
+   "port": "hk026:port:sw-central:road",
+   "pair": "hk026:pair:sw-central",
+   "mode": "road",
+   "level": "ground",
+   "pos": [
+    -128.0,
+    0.1,
+    -12.0
+   ],
+   "selected": false
+  },
+  {
+   "port": "hk026:port:sw-central:walk-alternate",
+   "pair": "hk026:pair:sw-central",
+   "mode": "walk",
+   "level": "ground",
+   "pos": [
+    -128.0,
+    0.1,
+    -194.0
+   ],
+   "selected": false
+  },
+  {
+   "port": "hk026:port:sw-central:walk-primary",
+   "pair": "hk026:pair:sw-central",
+   "mode": "walk",
+   "level": "ground",
+   "pos": [
+    -128.0,
+    0.1,
+    10.0
+   ],
+   "selected": false
+  }
+ ],
+ "route": {
+  "id": "d2_greybox_route",
+  "mode": "walk",
+  "points_xz": [
+   [
+    -60,
+    -20
+   ],
+   [
+    -55,
+    128
+   ],
+   [
+    -55,
+    140
+   ],
+   [
+    -55,
+    176
+   ],
+   [
+    -99,
+    176
+   ],
+   [
+    -99,
+    140
+   ],
+   [
+    -128,
+    -12
+   ]
+  ],
+  "stations_m": [
+   0.0,
+   148.1,
+   160.1,
+   196.1,
+   240.1,
+   276.1,
+   430.8
+  ],
+  "levels_m": [
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.1
+  ],
+  "legs": [
+   {
+    "index": 1,
+    "traversal": "walk"
+   },
+   {
+    "index": 2,
+    "traversal": "walk"
+   },
+   {
+    "index": 3,
+    "traversal": "walk"
+   },
+   {
+    "index": 4,
+    "traversal": "walk"
+   },
+   {
+    "index": 5,
+    "traversal": "walk"
+   },
+   {
+    "index": 6,
+    "traversal": "walk"
+   }
+  ],
+  "bounds_exempt_indices": [],
+  "station_poses": [
+   {
+    "index": 0,
+    "station_m": 0.0,
+    "cam_pos": [
+     -60,
+     1.8,
+     -20
+    ],
+    "cam_yaw_rad": 0.0338,
+    "cam_pitch_rad": 0.0,
+    "fov_deg": 70.0,
+    "level_m": 0.1,
+    "cli": "--cam-pos -60,1.8,-20 --cam-yaw 0.0338 --cam-pitch 0"
+   },
+   {
+    "index": 1,
+    "station_m": 148.1,
+    "cam_pos": [
+     -55,
+     1.8,
+     128
+    ],
+    "cam_yaw_rad": 0.0,
+    "cam_pitch_rad": 0.0,
+    "fov_deg": 70.0,
+    "level_m": 0.1,
+    "cli": "--cam-pos -55,1.8,128 --cam-yaw 0.0000 --cam-pitch 0"
+   },
+   {
+    "index": 2,
+    "station_m": 160.1,
+    "cam_pos": [
+     -55,
+     1.8,
+     140
+    ],
+    "cam_yaw_rad": 0.0,
+    "cam_pitch_rad": 0.0,
+    "fov_deg": 70.0,
+    "level_m": 0.1,
+    "cli": "--cam-pos -55,1.8,140 --cam-yaw 0.0000 --cam-pitch 0"
+   },
+   {
+    "index": 3,
+    "station_m": 196.1,
+    "cam_pos": [
+     -55,
+     1.8,
+     176
+    ],
+    "cam_yaw_rad": -1.5708,
+    "cam_pitch_rad": 0.0,
+    "fov_deg": 70.0,
+    "level_m": 0.1,
+    "cli": "--cam-pos -55,1.8,176 --cam-yaw -1.5708 --cam-pitch 0"
+   },
+   {
+    "index": 4,
+    "station_m": 240.1,
+    "cam_pos": [
+     -99,
+     1.8,
+     176
+    ],
+    "cam_yaw_rad": 3.1416,
+    "cam_pitch_rad": 0.0,
+    "fov_deg": 70.0,
+    "level_m": 0.1,
+    "cli": "--cam-pos -99,1.8,176 --cam-yaw 3.1416 --cam-pitch 0"
+   },
+   {
+    "index": 5,
+    "station_m": 276.1,
+    "cam_pos": [
+     -99,
+     1.8,
+     140
+    ],
+    "cam_yaw_rad": -2.9531,
+    "cam_pitch_rad": 0.0,
+    "fov_deg": 70.0,
+    "level_m": 0.1,
+    "cli": "--cam-pos -99,1.8,140 --cam-yaw -2.9531 --cam-pitch 0"
+   },
+   {
+    "index": 6,
+    "station_m": 430.8,
+    "cam_pos": [
+     -128,
+     1.8,
+     -12
+    ],
+    "cam_yaw_rad": -2.9531,
+    "cam_pitch_rad": 0.0,
+    "fov_deg": 70.0,
+    "level_m": 0.1,
+    "cli": "--cam-pos -128,1.8,-12 --cam-yaw -2.9531 --cam-pitch 0"
+   }
+  ],
+  "notes": "Hero block -> hotel forecourt -> commercial street -> R3 -> service lane -> R2. Both street ends captured.",
+  "capture": "route_capture.svg",
+  "capture_png": "route_capture.png"
+ },
+ "metrics": {
+  "longest_blank_eligible_frontage_m": {
+   "before_measured": 80.0,
+   "after_proposed": 24.0,
+   "source": "v024_world_fixture.json#frontage max(longest_blank_m) over the district chunks",
+   "note": "hero frontage is authored, so only the 4 generated D2 chunks have frontage rows"
+  },
+  "pct_frontage_served_by_doors_or_active_uses": {
+   "before_measured": 22.75,
+   "after_proposed": 54.0,
+   "source": "v024_world_fixture.json#frontage 100*sum(covered_frontage_m)/sum(buildable_frontage_m) over the district chunks",
+   "note": "hero frontage is authored, so only the 4 generated D2 chunks have frontage rows"
+  },
+  "playable_level_changes": {
+   "before_measured": 0,
+   "after_proposed": 1,
+   "source": "metamap.json nodes at y>=0.5 m excluding named flyovers"
+  },
+  "distinct_silhouettes": {
+   "before_measured": 5,
+   "after_proposed": 9,
+   "source": "building_lots.json archetypes over the district chunks plus the parcel silhouettes that replace covered lots"
+  },
+  "public_dead_ends": {
+   "before_measured": 0,
+   "after_proposed": 0,
+   "source": "metamap.json lane nodes of degree 1 inside the district, map-edge stubs excluded"
+  }
+ },
+ "obligations": [
+  {
+   "requirement": "one reworked commercial street",
+   "design": "10 m hotel street from the hero edge to R3 with the motel marker on axis"
+  },
+  {
+   "requirement": "contrasting dim service lane",
+   "design": "6 m matte service lane 44 m west of the commercial street, loading doors only"
+  },
+  {
+   "requirement": "keep landmark axis and every venue/mission entrance",
+   "design": "axis x=-55; hero chunks retained; existing venue/mission sockets untouched"
+  },
+  {
+   "requirement": "no mirror reflections on every surface",
+   "design": "hotel glazing only on the two street-facing podiums; service lane roughness stays high"
+  }
+ ],
+ "limits": {
+  "max_grade_pct": {
+   "road": 12.0,
+   "tram": 8.0,
+   "ramp": 15.0,
+   "walk": 8.0,
+   "stair": 60.0
+  },
+  "min_clear_width_m": {
+   "road": 4.0,
+   "tram": 2.5,
+   "ramp": 2.4,
+   "walk": 2.4,
+   "stair": 1.5
+  },
+  "port_position_tolerance_m": 0.25,
+  "port_border_tolerance_m": 2.0,
+  "station_tolerance_m": 0.05,
+  "grade_tolerance_pct": 0.05,
+  "min_stacked_level_separation_m": 2.5
+ },
+ "captures": {
+  "overlay": "overlay.svg",
+  "overlay_png": "overlay.png",
+  "route": "route_capture.svg",
+  "route_png": "route_capture.png",
+  "route_json": "route_capture.json",
+  "report": "REPORT.md",
+  "verify": "verify.py",
+  "compliance_metrics": "captures/v027/central/compliance_metrics.json",
+  "hero_control": "captures/v027/central/hero_control_intersection.json"
+ },
+ "validation": {
+  "script": "verify.py",
+  "checks": 235,
+  "result": "pass",
+  "failed": []
+ },
+ "detail": {
+  "doc": "district_detail_plan",
+  "schema_version": 1,
+  "authored_utc": "2026-12-17",
+  "author": "Level Designer (D2 central, Wave 3 P2)",
+  "units": "metres, world X/Z, Y up; local street datum 0.1 m",
+  "sources": {
+   "layout_authority": "roadmaps/v0.2.6-city-framework-b.svg",
+   "frozen_graph": "assets/maps/hk_downtown/plan_v0217/{schema,ports,spines}.json",
+   "ports_revision": 2,
+   "pilot_sampled_table": "assets/maps/hk_downtown/pilot_block_v026.json",
+   "w3_kit": "crates/GTCSA/src/city_chunks/kit_w3.rs#FacadeFamily (crescent_podium, stepped_terrace, perforated_megablock, recessed_service_base; FrontageCondition arcade/service)",
+   "w4_ledger": "crates/GTCSA/src/main.rs#w4_ledger v2, 100 rows / 12 kinds; read-only",
+   "d2_contract": "assets/maps/hk_downtown/plan_v0217/districts/central/district.json (Wave 2 P9)"
+  },
+  "reference_kickoff": {
+   "target.tiff": {
+    "sha256": "6b4477a214466d3e264fa982464fd6be0f2bd2a856dacfb535701a69ab1a3bd6",
+    "pose": "D2-AX-NIGHT"
+   },
+   "target_look/city_plan.png": {
+    "sha256": "f95c4e7e9c250d3090df66a874acf955461b0f19cf981312a4da9a34b02c9b57",
+    "pose": "D2-SERVICE-REVERSE"
+   },
+   "full_log": "../../../../../../captures/v026/central/reference_log.md"
+  },
+  "reference_handoff": {
+   "target.tiff": {
+    "sha256": "6b4477a214466d3e264fa982464fd6be0f2bd2a856dacfb535701a69ab1a3bd6",
+    "pose": "D2-AX-NIGHT",
+    "changed": false
+   },
+   "target_look/city_plan.png": {
+    "sha256": "f95c4e7e9c250d3090df66a874acf955461b0f19cf981312a4da9a34b02c9b57",
+    "pose": "D2-SERVICE-REVERSE",
+    "changed": false
+   },
+   "full_log": "../../../../../../captures/v026/central/reference_log.md"
+  },
+  "detail_rules": {
+   "wetness": "wet patches are local decals on the street, service sump and three retained hero stopping points; no mirror reflection is painted across a facade or every surface",
+   "glazing": "curved hotel glazing only on the two commercial-street faces; service lane walls stay matte and high-roughness",
+   "detail_concentration": "corners, entrances and stopping points; the back lane gets two loading doors, six vents and three lamps, not a neon wash",
+   "landmark_axis": "x=-55 from the hero edge to the MOTEL marker at z=171; no parcel on the axis is raised above 0.1 m",
+   "anchors": "no mission, marker, NPC, cohort, patrol, cleanup, save or editor id is moved or retyped",
+   "ports": "every frozen port stays byte-identical; the two district copies now match ports.json revision 2 status/signed_by/signed_at"
+  },
+  "chunks": [
+   {
+    "coord": [
+     -1,
+     -2
+    ],
+    "rect_xz": [
+     -128,
+     -256,
+     0,
+     -128
+    ],
+    "disposition": "reworked",
+    "detail_mode": "reworked_frontage",
+    "clusters": [
+     "C6"
+    ],
+    "recipes": [
+     {
+      "target": "hk026:parcel:central:r1_north_podium",
+      "kind": "parcel",
+      "recipe_id": "stepped_terrace",
+      "frontage_condition": "arcade",
+      "note": "low R1 podium; three doors on the north face; no height above the hero landmark axis"
+     },
+     {
+      "target": "hk026:parcel:central:waterfront_service_yard",
+      "kind": "parcel",
+      "recipe_id": "recessed_service_base",
+      "frontage_condition": "service",
+      "note": "fenced service yard; two loading doors, vents and one lamp; no public frontage"
+     },
+     {
+      "target": "v023/lot/-1,-2/0",
+      "kind": "existing_lot",
+      "recipe_id": "perforated_megablock",
+      "frontage_condition": "service",
+      "note": "base/frontage treatment only; the brutalist tower archetype and height stay"
+     },
+     {
+      "target": "v023/lot/-1,-2/2",
+      "kind": "existing_lot",
+      "recipe_id": "perforated_megablock",
+      "frontage_condition": "service",
+      "note": "base/frontage treatment only; the brutalist tower archetype and height stay"
+     }
+    ],
+    "retained": [
+     "v023/lot/-1,-2/1",
+     "v023/lot/-1,-2/3",
+     "v023/lot/-1,-2/4",
+     "v023/lot/-1,-2/5"
+    ],
+    "chunk": "hk026:chunk:-1,-2",
+    "anchor_preservation_ref": "../../../../../../captures/v026/central/anchors_preserved.json"
+   },
+   {
+    "coord": [
+     0,
+     -2
+    ],
+    "rect_xz": [
+     0,
+     -256,
+     128,
+     -128
+    ],
+    "disposition": "reworked",
+    "detail_mode": "reworked_frontage",
+    "clusters": [
+     "C6"
+    ],
+    "recipes": [
+     {
+      "target": "v023/lot/0,-2/4",
+      "kind": "existing_lot",
+      "recipe_id": "crescent_podium",
+      "frontage_condition": "arcade",
+      "note": "base and street podium for the 207.9 m financial tower; tower silhouette unchanged"
+     },
+     {
+      "target": "v023/lot/0,-2/2",
+      "kind": "existing_lot",
+      "recipe_id": "perforated_megablock",
+      "frontage_condition": "service",
+      "note": "service base on the R1 canyon wall; tower silhouette unchanged"
+     },
+     {
+      "target": "v023/lot/0,-2/3",
+      "kind": "existing_lot",
+      "recipe_id": "stepped_terrace",
+      "frontage_condition": "arcade",
+      "note": "stepped street podium; tower silhouette unchanged"
+     },
+     {
+      "target": "v023/lot/0,-2/5",
+      "kind": "existing_lot",
+      "recipe_id": "perforated_megablock",
+      "frontage_condition": "service",
+      "note": "service base at the east canyon corner; tower silhouette unchanged"
+     }
+    ],
+    "retained": [
+     "v023/lot/0,-2/0",
+     "v023/lot/0,-2/1"
+    ],
+    "chunk": "hk026:chunk:0,-2",
+    "anchor_preservation_ref": "../../../../../../captures/v026/central/anchors_preserved.json"
+   },
+   {
+    "coord": [
+     -1,
+     -1
+    ],
+    "rect_xz": [
+     -128,
+     -128,
+     0,
+     0
+    ],
+    "disposition": "retained",
+    "detail_mode": "retained_dressing_only",
+    "clusters": [
+     "C7"
+    ],
+    "recipes": [],
+    "retained": [
+     "authored v0.2.2 hero geometry and collision, byte-identical"
+    ],
+    "dressing": [
+     "local wet patch at the tram stop (-60, -12)",
+     "no new massing, door socket, collider or lane"
+    ],
+    "chunk": "hk026:chunk:-1,-1",
+    "anchor_preservation_ref": "../../../../../../captures/v026/central/anchors_preserved.json",
+    "geometry_unchanged": true
+   },
+   {
+    "coord": [
+     0,
+     -1
+    ],
+    "rect_xz": [
+     0,
+     -128,
+     128,
+     0
+    ],
+    "disposition": "retained",
+    "detail_mode": "retained_dressing_only",
+    "clusters": [
+     "C8",
+     "C9"
+    ],
+    "recipes": [],
+    "retained": [
+     "authored v0.2.2 hero geometry and collision, byte-identical"
+    ],
+    "dressing": [
+     "local wet patch at the LKF lane mouth (12, -77)",
+     "restrained service lamp at the garage apron (41, -35)",
+     "no new massing, door socket, collider or lane"
+    ],
+    "chunk": "hk026:chunk:0,-1",
+    "anchor_preservation_ref": "../../../../../../captures/v026/central/anchors_preserved.json",
+    "geometry_unchanged": true
+   },
+   {
+    "coord": [
+     -1,
+     0
+    ],
+    "rect_xz": [
+     -128,
+     0,
+     0,
+     128
+    ],
+    "disposition": "retained",
+    "detail_mode": "retained_dressing_only",
+    "clusters": [
+     "C1"
+    ],
+    "recipes": [],
+    "retained": [
+     "authored v0.2.2 hero geometry and collision, byte-identical"
+    ],
+    "dressing": [
+     "local wet patch at the bank underpass (-76, -18)",
+     "no new massing, door socket, collider or lane"
+    ],
+    "chunk": "hk026:chunk:-1,0",
+    "anchor_preservation_ref": "../../../../../../captures/v026/central/anchors_preserved.json",
+    "geometry_unchanged": true
+   },
+   {
+    "coord": [
+     0,
+     0
+    ],
+    "rect_xz": [
+     0,
+     0,
+     128,
+     128
+    ],
+    "disposition": "retained",
+    "detail_mode": "retained_dressing_only",
+    "clusters": [
+     "C1"
+    ],
+    "recipes": [],
+    "retained": [
+     "authored v0.2.2 hero geometry and collision, byte-identical"
+    ],
+    "dressing": [
+     "no new massing, door socket, collider or lane; the hero edge stays the south mouth of the hotel street"
+    ],
+    "chunk": "hk026:chunk:0,0",
+    "anchor_preservation_ref": "../../../../../../captures/v026/central/anchors_preserved.json",
+    "geometry_unchanged": true
+   },
+   {
+    "coord": [
+     -1,
+     1
+    ],
+    "rect_xz": [
+     -128,
+     128,
+     0,
+     256
+    ],
+    "disposition": "reworked",
+    "detail_mode": "reworked_commercial_street",
+    "clusters": [
+     "C1",
+     "C2",
+     "C3",
+     "C4"
+    ],
+    "recipes": [
+     {
+      "target": "hk026:parcel:central:hotel_podium_west",
+      "kind": "parcel",
+      "recipe_id": "crescent_podium",
+      "frontage_condition": "arcade",
+      "note": "west hotel frontage; three recessed entrances face the 10 m street; glazing on this street face only"
+     },
+     {
+      "target": "hk026:parcel:central:hotel_podium_east",
+      "kind": "parcel",
+      "recipe_id": "crescent_podium",
+      "frontage_condition": "arcade",
+      "note": "east hotel frontage; four entrances, the red/blue sign pair and the MOTEL marker"
+     },
+     {
+      "target": "hk026:parcel:central:service_block_west",
+      "kind": "parcel",
+      "recipe_id": "recessed_service_base",
+      "frontage_condition": "service",
+      "note": "service block west of the 6 m lane; two loading doors, three vents, matte wall"
+     },
+     {
+      "target": "v023/lot/-1,1/0",
+      "kind": "existing_lot",
+      "recipe_id": "stepped_terrace",
+      "frontage_condition": "arcade",
+      "note": "street podium north of the hotel frontage; no new height on the x=-55 axis"
+     },
+     {
+      "target": "v023/lot/-1,1/1",
+      "kind": "existing_lot",
+      "recipe_id": "perforated_megablock",
+      "frontage_condition": "service",
+      "note": "service base on the R3 return; tower silhouette unchanged"
+     },
+     {
+      "target": "v023/lot/-1,1/2",
+      "kind": "existing_lot",
+      "recipe_id": "crescent_podium",
+      "frontage_condition": "arcade",
+      "note": "rounded ground corner at the service-lane turn; tower silhouette unchanged"
+     },
+     {
+      "target": "v023/lot/-1,1/5",
+      "kind": "existing_lot",
+      "recipe_id": "perforated_megablock",
+      "frontage_condition": "service",
+      "note": "east service return; no sign on the blank wall"
+     },
+     {
+      "target": "v023/lot/-1,1/6",
+      "kind": "existing_lot",
+      "recipe_id": "stepped_terrace",
+      "frontage_condition": "arcade",
+      "note": "covered by the hotel-east parcel; replaced by ownership, not added on top"
+     }
+    ],
+    "retained": [
+     "v023/lot/-1,1/3",
+     "v023/lot/-1,1/4",
+     "authored hero seam at z=0"
+    ],
+    "chunk": "hk026:chunk:-1,1",
+    "anchor_preservation_ref": "../../../../../../captures/v026/central/anchors_preserved.json"
+   },
+   {
+    "coord": [
+     0,
+     1
+    ],
+    "rect_xz": [
+     0,
+     128,
+     128,
+     256
+    ],
+    "disposition": "reworked",
+    "detail_mode": "reworked_commercial_street",
+    "clusters": [
+     "C3",
+     "C5",
+     "C10"
+    ],
+    "recipes": [
+     {
+      "target": "hk026:parcel:central:north_arcade_block",
+      "kind": "parcel",
+      "recipe_id": "stepped_terrace",
+      "frontage_condition": "arcade",
+      "note": "north arcade block; five entrances, +6 m arcade over the shopfronts, 10 m street clear"
+     },
+     {
+      "target": "v023/lot/0,1/1",
+      "kind": "existing_lot",
+      "recipe_id": "stepped_terrace",
+      "frontage_condition": "arcade",
+      "note": "terrace-side podium; mid-rise tower silhouette unchanged"
+     },
+     {
+      "target": "v023/lot/0,1/2",
+      "kind": "existing_lot",
+      "recipe_id": "perforated_megablock",
+      "frontage_condition": "service",
+      "note": "service base at the R3 corner; tower silhouette unchanged"
+     },
+     {
+      "target": "v023/lot/0,1/4",
+      "kind": "existing_lot",
+      "recipe_id": "stepped_terrace",
+      "frontage_condition": "arcade",
+      "note": "terrace-side podium; tower silhouette unchanged"
+     },
+     {
+      "target": "v023/lot/0,1/5",
+      "kind": "existing_lot",
+      "recipe_id": "perforated_megablock",
+      "frontage_condition": "service",
+      "note": "service base on the east return; no sign on the blank wall"
+     },
+     {
+      "target": "v023/lot/0,1/6",
+      "kind": "existing_lot",
+      "recipe_id": "stepped_terrace",
+      "frontage_condition": "arcade",
+      "note": "covered by the north arcade parcel; replaced by ownership, not added on top"
+     }
+    ],
+    "retained": [
+     "v023/lot/0,1/0 -> lot:0:1:0 editor override, reserved void",
+     "v023/lot/0,1/3",
+     "v023/lot/0,1/7"
+    ],
+    "chunk": "hk026:chunk:0,1",
+    "anchor_preservation_ref": "../../../../../../captures/v026/central/anchors_preserved.json"
+   }
+  ],
+  "parcels": [
+   {
+    "id": "hk026:parcel:central:hotel_podium_west",
+    "chunk": "hk026:chunk:-1,1",
+    "recipe_id": "crescent_podium",
+    "frontage_condition": "arcade",
+    "measured_face": "east face x=-60, z[132,158]",
+    "doors": [
+     {
+      "id": "hk026:door:central:hotel_west_d1",
+      "pos": [
+       -60.0,
+       0.1,
+       136.0
+      ],
+      "normal_yaw_deg": 90.0
+     },
+     {
+      "id": "hk026:door:central:hotel_west_d2",
+      "pos": [
+       -60.0,
+       0.1,
+       146.0
+      ],
+      "normal_yaw_deg": 90.0
+     },
+     {
+      "id": "hk026:door:central:hotel_west_d3",
+      "pos": [
+       -60.0,
+       0.1,
+       156.0
+      ],
+      "normal_yaw_deg": 90.0
+     }
+    ],
+    "reserved_voids": [
+     "10 m commercial street",
+     "6 m service lane edge",
+     "R3 swept corridor"
+    ],
+    "detail": "Recessed glazing and three entrances face the axis; red 24時間営業 blade at z=143; matte rear wall to the service lane."
+   },
+   {
+    "id": "hk026:parcel:central:hotel_podium_east",
+    "chunk": "hk026:chunk:-1,1",
+    "recipe_id": "crescent_podium",
+    "frontage_condition": "arcade",
+    "measured_face": "west face x=-50, z[132,176]",
+    "doors": [
+     {
+      "id": "hk026:door:central:hotel_east_d1",
+      "pos": [
+       -50.0,
+       0.1,
+       136.0
+      ],
+      "normal_yaw_deg": 270.0
+     },
+     {
+      "id": "hk026:door:central:hotel_east_d2",
+      "pos": [
+       -50.0,
+       0.1,
+       148.0
+      ],
+      "normal_yaw_deg": 270.0
+     },
+     {
+      "id": "hk026:door:central:hotel_east_d3",
+      "pos": [
+       -50.0,
+       0.1,
+       160.0
+      ],
+      "normal_yaw_deg": 270.0
+     },
+     {
+      "id": "hk026:door:central:hotel_east_d4",
+      "pos": [
+       -50.0,
+       0.1,
+       172.0
+      ],
+      "normal_yaw_deg": 270.0
+     }
+    ],
+    "reserved_voids": [
+     "10 m commercial street",
+     "R3 swept corridor",
+     "motel marker axis clearance"
+    ],
+    "detail": "Four entrances and the only sign pair on the street; blue HOテル blade at z=150; MOTEL marker on the x=-55 axis at z=171. Curved glazing stops before the R3 corner."
+   },
+   {
+    "id": "hk026:parcel:central:service_block_west",
+    "chunk": "hk026:chunk:-1,1",
+    "recipe_id": "recessed_service_base",
+    "frontage_condition": "service",
+    "measured_face": "east face x=-102, z[132,158]",
+    "doors": [
+     {
+      "id": "hk026:door:central:service_block_loading_1",
+      "pos": [
+       -102.0,
+       0.1,
+       140.0
+      ],
+      "normal_yaw_deg": 90.0,
+      "kind": "loading"
+     },
+     {
+      "id": "hk026:door:central:service_block_loading_2",
+      "pos": [
+       -102.0,
+       0.1,
+       152.0
+      ],
+      "normal_yaw_deg": 90.0,
+      "kind": "loading"
+     }
+    ],
+    "reserved_voids": [
+     "6 m service lane",
+     "R3 swept corridor"
+    ],
+    "detail": "Two deep loading doors, three flush vents and one lamp; no hotel glazing, no neon, no sign on the blank wall."
+   },
+   {
+    "id": "hk026:parcel:central:r1_north_podium",
+    "chunk": "hk026:chunk:-1,-2",
+    "recipe_id": "stepped_terrace",
+    "frontage_condition": "arcade",
+    "measured_face": "north face z=-136, x[-96,-24]",
+    "doors": [
+     {
+      "id": "hk026:door:central:r1_podium_d1",
+      "pos": [
+       -88.0,
+       0.1,
+       -136.0
+      ],
+      "normal_yaw_deg": 0.0
+     },
+     {
+      "id": "hk026:door:central:r1_podium_d2",
+      "pos": [
+       -60.0,
+       0.1,
+       -136.0
+      ],
+      "normal_yaw_deg": 0.0
+     },
+     {
+      "id": "hk026:door:central:r1_podium_d3",
+      "pos": [
+       -32.0,
+       0.1,
+       -136.0
+      ],
+      "normal_yaw_deg": 0.0
+     }
+    ],
+    "reserved_voids": [
+     "R1 swept corridor",
+     "R2 swept corridor"
+    ],
+    "detail": "Low podium on the R1 waterfront; three doors, one vent and one lamp at the corner; no new height on the hero landmark axis."
+   },
+   {
+    "id": "hk026:parcel:central:waterfront_service_yard",
+    "chunk": "hk026:chunk:-1,-2",
+    "recipe_id": "recessed_service_base",
+    "frontage_condition": "service",
+    "measured_face": "north face z=-210, x[-116,-50]",
+    "doors": [
+     {
+      "id": "hk026:door:central:service_yard_1",
+      "pos": [
+       -100.0,
+       0.1,
+       -210.0
+      ],
+      "normal_yaw_deg": 0.0,
+      "kind": "loading"
+     },
+     {
+      "id": "hk026:door:central:service_yard_2",
+      "pos": [
+       -60.0,
+       0.1,
+       -210.0
+      ],
+      "normal_yaw_deg": 0.0,
+      "kind": "loading"
+     }
+    ],
+    "reserved_voids": [
+     "R1 swept corridor",
+     "waterfront exclusion"
+    ],
+    "detail": "Fenced, low, unlit service yard; two loading doors and vents; no public frontage and no sign."
+   },
+   {
+    "id": "hk026:parcel:central:north_arcade_block",
+    "chunk": "hk026:chunk:0,1",
+    "recipe_id": "stepped_terrace",
+    "frontage_condition": "arcade",
+    "measured_face": "north face z=186, x[10,56]",
+    "note": "straddles the internal x=0 chunk boundary; the +6 m arcade is one parcel, not two duplicated decks",
+    "doors": [
+     {
+      "id": "hk026:door:central:arcade_north_d1",
+      "pos": [
+       12.0,
+       0.1,
+       186.0
+      ],
+      "normal_yaw_deg": 0.0
+     },
+     {
+      "id": "hk026:door:central:arcade_north_d2",
+      "pos": [
+       20.0,
+       0.1,
+       186.0
+      ],
+      "normal_yaw_deg": 0.0
+     },
+     {
+      "id": "hk026:door:central:arcade_north_d3",
+      "pos": [
+       30.0,
+       0.1,
+       186.0
+      ],
+      "normal_yaw_deg": 0.0
+     },
+     {
+      "id": "hk026:door:central:arcade_north_d4",
+      "pos": [
+       40.0,
+       0.1,
+       186.0
+      ],
+      "normal_yaw_deg": 0.0
+     },
+     {
+      "id": "hk026:door:central:arcade_north_d5",
+      "pos": [
+       46.0,
+       0.1,
+       186.0
+      ],
+      "normal_yaw_deg": 0.0
+     }
+    ],
+    "reserved_voids": [
+     "R3 swept corridor",
+     "public terrace z[186,204]",
+     "proposed arcade stair at (40,176)"
+    ],
+    "detail": "Five entrances under the +6 m arcade on the plaza face; the west and east faces are rear walls with no doors; one small blade sign."
+   }
+  ],
+  "streets": [
+   {
+    "id": "hk026:proposed_surface:central_commercial_street",
+    "label": "Hotel street",
+    "polygon_xz": [
+     [
+      -60,
+      128
+     ],
+     [
+      -50,
+      128
+     ],
+     [
+      -50,
+      183
+     ],
+     [
+      -60,
+      183
+     ]
+    ],
+    "width_m": 10.0,
+    "level_y_m": 0.1,
+    "grade_pct": 0.0,
+    "crossfall_pct": 2.0,
+    "traversal": "pedestrian; delivery access only, no through vehicle lane",
+    "frontage_conditions": {
+     "west": "arcade",
+     "east": "arcade"
+    },
+    "ends": {
+     "south": [
+      -55.0,
+      128.0
+     ],
+     "north": [
+      -55.0,
+      183.0
+     ]
+    },
+    "axis": {
+     "x_m": -55.0,
+     "landmark": "hk026:sign:central:motel_axis",
+     "note": "the MOTEL blade terminates the +Z view; no parcel on the axis is raised above the 0.1 m street datum"
+    },
+    "detail_clusters": [
+     "C1",
+     "C2",
+     "C3"
+    ],
+    "wet_patch_ids": [
+     "hk026:wet:central:street_south",
+     "hk026:wet:central:street_mid",
+     "hk026:wet:central:street_north"
+    ],
+    "note": "Reworked commercial street; 10 m clear between the two hotel faces. Both ends are capture stations D2-END-SOUTH and D2-END-NORTH.",
+    "section": {
+     "total_width_m": 10.0,
+     "level_y_m": 0.1,
+     "parts": [
+      {
+       "role": "sidewalk",
+       "side": "west",
+       "surface_id": "hk026:proposed_surface:central_commercial_street_west_walk",
+       "edge_xz": [
+        [
+         -60,
+         128
+        ],
+        [
+         -60,
+         183
+        ]
+       ],
+       "width_m": 2.0,
+       "level_y_m": 0.1
+      },
+      {
+       "role": "carriageway",
+       "surface_id": "hk026:proposed_surface:central_commercial_street_carriageway",
+       "width_m": 6.0,
+       "level_y_m": 0.1
+      },
+      {
+       "role": "sidewalk",
+       "side": "east",
+       "surface_id": "hk026:proposed_surface:central_commercial_street_east_walk",
+       "edge_xz": [
+        [
+         -50,
+         128
+        ],
+        [
+         -50,
+         183
+        ]
+       ],
+       "width_m": 2.0,
+       "level_y_m": 0.1
+      }
+     ]
+    }
+   },
+   {
+    "id": "hk026:proposed_surface:central_service_lane",
+    "label": "Dim service lane",
+    "polygon_xz": [
+     [
+      -102,
+      128
+     ],
+     [
+      -96,
+      128
+     ],
+     [
+      -96,
+      183
+     ],
+     [
+      -102,
+      183
+     ]
+    ],
+    "width_m": 6.0,
+    "level_y_m": 0.1,
+    "grade_pct": 0.0,
+    "crossfall_pct": 2.0,
+    "traversal": "service walk; no through vehicle lane",
+    "frontage_conditions": {
+     "west": "service",
+     "east": "service"
+    },
+    "ends": {
+     "south": [
+      -99.0,
+      128.0
+     ],
+     "north": [
+      -99.0,
+      183.0
+     ]
+    },
+    "axis": {
+     "x_m": -99.0,
+     "landmark": null,
+     "note": "deliberately has no terminating marker; the lane is read by doors, vents and three pools of light"
+    },
+    "detail_clusters": [
+     "C1",
+     "C3",
+     "C4"
+    ],
+    "wet_patch_ids": [
+     "hk026:wet:central:service_sump"
+    ],
+    "note": "Contrasting dim service lane, 44 m west of the commercial axis. Matte walls, high roughness, no hotel glazing and no sign pair.",
+    "section": {
+     "total_width_m": 6.0,
+     "level_y_m": 0.1,
+     "parts": [
+      {
+       "role": "service_walk",
+       "side": "west",
+       "surface_id": "hk026:proposed_surface:central_service_lane_west_walk",
+       "edge_xz": [
+        [
+         -102,
+         128
+        ],
+        [
+         -102,
+         183
+        ]
+       ],
+       "width_m": 1.0,
+       "level_y_m": 0.1
+      },
+      {
+       "role": "service_carriageway",
+       "surface_id": "hk026:proposed_surface:central_service_lane_carriageway",
+       "width_m": 4.0,
+       "level_y_m": 0.1
+      },
+      {
+       "role": "service_walk",
+       "side": "east",
+       "surface_id": "hk026:proposed_surface:central_service_lane_east_walk",
+       "edge_xz": [
+        [
+         -96,
+         128
+        ],
+        [
+         -96,
+         183
+        ]
+       ],
+       "width_m": 1.0,
+       "level_y_m": 0.1
+      }
+     ]
+    }
+   }
+  ],
+  "signs": [
+   {
+    "id": "hk026:sign:central:red_24h",
+    "parcel": "hk026:parcel:central:hotel_podium_west",
+    "face": "east",
+    "pos": [
+     -59.9,
+     6.5,
+     143.0
+    ],
+    "normal_yaw_deg": 90.0,
+    "projection_m": 1.2,
+    "text": "24時間営業",
+    "color": "red",
+    "emissive": true,
+    "note": "one blade, not a wall of neon; readable from the south mouth"
+   },
+   {
+    "id": "hk026:sign:central:blue_hotel",
+    "parcel": "hk026:parcel:central:hotel_podium_east",
+    "face": "west",
+    "pos": [
+     -50.1,
+     8.0,
+     150.0
+    ],
+    "normal_yaw_deg": 270.0,
+    "projection_m": 1.2,
+    "text": "HOテル",
+    "color": "blue",
+    "emissive": true,
+    "note": "opposed to the red blade across the 10 m street; the only sign pair"
+   },
+   {
+    "id": "hk026:sign:central:motel_axis",
+    "parcel": "hk026:parcel:central:hotel_podium_east",
+    "face": "west",
+    "pos": [
+     -50.4,
+     12.5,
+     171.0
+    ],
+    "normal_yaw_deg": 180.0,
+    "projection_m": 1.4,
+    "text": "MOTEL",
+    "color": "white_blue",
+    "emissive": true,
+    "note": "vertical marker on the x=-55 axis, above the street end; no new building or collider"
+   },
+   {
+    "id": "hk026:sign:central:service_plate",
+    "parcel": "hk026:parcel:central:service_block_west",
+    "face": "east",
+    "pos": [
+     -101.9,
+     1.8,
+     146.0
+    ],
+    "normal_yaw_deg": 90.0,
+    "projection_m": 0.15,
+    "text": "LOADING",
+    "color": "amber",
+    "emissive": false,
+    "note": "small flush plate; no illuminated board on the blank service wall"
+   },
+   {
+    "id": "hk026:sign:central:terrace_blade",
+    "parcel": "hk026:parcel:central:north_arcade_block",
+    "face": "south",
+    "pos": [
+     30.0,
+     5.5,
+     184.0
+    ],
+    "normal_yaw_deg": 0.0,
+    "projection_m": 0.8,
+    "text": "TENANTS",
+    "color": "warm_white",
+    "emissive": true,
+    "note": "one terrace blade at the stopping point; no sign over the R3 carriageway"
+   }
+  ],
+  "wet_patches": [
+   {
+    "id": "hk026:wet:central:street_south",
+    "surface": "hk026:proposed_surface:central_commercial_street",
+    "center_xz": [
+     -56.0,
+     140.0
+    ],
+    "size_m": [
+     4.0,
+     2.5
+    ],
+    "roughness": 0.16,
+    "note": "local patch at the south stopping point"
+   },
+   {
+    "id": "hk026:wet:central:street_mid",
+    "surface": "hk026:proposed_surface:central_commercial_street",
+    "center_xz": [
+     -53.0,
+     158.0
+    ],
+    "size_m": [
+     3.0,
+     2.0
+    ],
+    "roughness": 0.18,
+    "note": "local patch under the sign pair"
+   },
+   {
+    "id": "hk026:wet:central:street_north",
+    "surface": "hk026:proposed_surface:central_commercial_street",
+    "center_xz": [
+     -58.0,
+     173.0
+    ],
+    "size_m": [
+     5.0,
+     2.0
+    ],
+    "roughness": 0.16,
+    "note": "local patch at the north forecourt"
+   },
+   {
+    "id": "hk026:wet:central:service_sump",
+    "surface": "hk026:proposed_surface:central_service_lane",
+    "center_xz": [
+     -99.0,
+     146.0
+    ],
+    "size_m": [
+     2.0,
+     3.0
+    ],
+    "roughness": 0.1,
+    "note": "single sump puddle; the rest of the lane stays matte"
+   },
+   {
+    "id": "hk026:wet:central:r3_gutter",
+    "surface": "hk026:surface:R3",
+    "center_xz": [
+     -55.0,
+     182.0
+    ],
+    "size_m": [
+     6.0,
+     1.5
+    ],
+    "roughness": 0.2,
+    "note": "gutter patch at the street mouth; no reflection on the frontage"
+   },
+   {
+    "id": "hk026:wet:central:tram_stop",
+    "surface": "hero retained (Des Voeux tram stop)",
+    "center_xz": [
+     -60.0,
+     -12.0
+    ],
+    "size_m": [
+     6.0,
+     3.0
+    ],
+    "roughness": 0.18,
+    "note": "hero dressing only; geometry and anchors unchanged"
+   },
+   {
+    "id": "hk026:wet:central:bank_underpass",
+    "surface": "hero retained (bank underpass)",
+    "center_xz": [
+     -76.0,
+     -18.0
+    ],
+    "size_m": [
+     4.0,
+     2.0
+    ],
+    "roughness": 0.22,
+    "note": "hero dressing only; geometry and anchors unchanged"
+   },
+   {
+    "id": "hk026:wet:central:lkf_mouth",
+    "surface": "hero retained (LKF lane mouth)",
+    "center_xz": [
+     12.0,
+     -77.0
+    ],
+    "size_m": [
+     2.0,
+     2.0
+    ],
+    "roughness": 0.2,
+    "note": "hero dressing only; geometry and anchors unchanged"
+   }
+  ],
+  "lights": [
+   {
+    "id": "hk026:light:central:street_west_1",
+    "surface": "hk026:proposed_surface:central_commercial_street",
+    "pos": [
+     -59.5,
+     3.2,
+     138.0
+    ],
+    "kind": "wall_lamp",
+    "kelvin": 2700,
+    "pool_radius_m": 6.0
+   },
+   {
+    "id": "hk026:light:central:street_west_2",
+    "surface": "hk026:proposed_surface:central_commercial_street",
+    "pos": [
+     -59.5,
+     3.2,
+     150.0
+    ],
+    "kind": "wall_lamp",
+    "kelvin": 2700,
+    "pool_radius_m": 6.0
+   },
+   {
+    "id": "hk026:light:central:street_west_3",
+    "surface": "hk026:proposed_surface:central_commercial_street",
+    "pos": [
+     -59.5,
+     3.2,
+     162.0
+    ],
+    "kind": "wall_lamp",
+    "kelvin": 2700,
+    "pool_radius_m": 6.0
+   },
+   {
+    "id": "hk026:light:central:street_east_1",
+    "surface": "hk026:proposed_surface:central_commercial_street",
+    "pos": [
+     -50.5,
+     3.4,
+     136.0
+    ],
+    "kind": "wall_lamp",
+    "kelvin": 3000,
+    "pool_radius_m": 6.0
+   },
+   {
+    "id": "hk026:light:central:street_east_2",
+    "surface": "hk026:proposed_surface:central_commercial_street",
+    "pos": [
+     -50.5,
+     3.4,
+     148.0
+    ],
+    "kind": "wall_lamp",
+    "kelvin": 3000,
+    "pool_radius_m": 6.0
+   },
+   {
+    "id": "hk026:light:central:street_east_3",
+    "surface": "hk026:proposed_surface:central_commercial_street",
+    "pos": [
+     -50.5,
+     3.4,
+     160.0
+    ],
+    "kind": "wall_lamp",
+    "kelvin": 3000,
+    "pool_radius_m": 6.0
+   },
+   {
+    "id": "hk026:light:central:service_1",
+    "surface": "hk026:proposed_surface:central_service_lane",
+    "pos": [
+     -102.0,
+     2.8,
+     138.0
+    ],
+    "kind": "wall_lamp",
+    "kelvin": 2400,
+    "pool_radius_m": 4.0
+   },
+   {
+    "id": "hk026:light:central:service_2",
+    "surface": "hk026:proposed_surface:central_service_lane",
+    "pos": [
+     -102.0,
+     2.8,
+     150.0
+    ],
+    "kind": "wall_lamp",
+    "kelvin": 2400,
+    "pool_radius_m": 4.0
+   },
+   {
+    "id": "hk026:light:central:service_3",
+    "surface": "hk026:proposed_surface:central_service_lane",
+    "pos": [
+     -102.0,
+     2.8,
+     162.0
+    ],
+    "kind": "wall_lamp",
+    "kelvin": 2400,
+    "pool_radius_m": 4.0
+   },
+   {
+    "id": "hk026:light:central:terrace_1",
+    "surface": "hk026:open:central:r3_terrace_plaza",
+    "pos": [
+     20.0,
+     3.0,
+     190.0
+    ],
+    "kind": "bollard",
+    "kelvin": 2700,
+    "pool_radius_m": 5.0
+   },
+   {
+    "id": "hk026:light:central:terrace_2",
+    "surface": "hk026:open:central:r3_terrace_plaza",
+    "pos": [
+     40.0,
+     3.0,
+     190.0
+    ],
+    "kind": "bollard",
+    "kelvin": 2700,
+    "pool_radius_m": 5.0
+   },
+   {
+    "id": "hk026:light:central:r1_corner",
+    "surface": "hk026:surface:R1",
+    "pos": [
+     -70.0,
+     3.0,
+     -136.0
+    ],
+    "kind": "wall_lamp",
+    "kelvin": 2600,
+    "pool_radius_m": 4.0
+   }
+  ],
+  "service_elements": [
+   {
+    "id": "hk026:vent:central:service_block_1",
+    "pos": [
+     -101.9,
+     2.4,
+     138.0
+    ],
+    "kind": "flush_vent"
+   },
+   {
+    "id": "hk026:vent:central:service_block_2",
+    "pos": [
+     -101.9,
+     2.4,
+     146.0
+    ],
+    "kind": "flush_vent"
+   },
+   {
+    "id": "hk026:vent:central:service_block_3",
+    "pos": [
+     -101.9,
+     2.4,
+     154.0
+    ],
+    "kind": "flush_vent"
+   },
+   {
+    "id": "hk026:vent:central:hotel_rear_1",
+    "pos": [
+     -96.1,
+     2.8,
+     140.0
+    ],
+    "kind": "ac_unit"
+   },
+   {
+    "id": "hk026:vent:central:hotel_rear_2",
+    "pos": [
+     -96.1,
+     2.8,
+     152.0
+    ],
+    "kind": "ac_unit"
+   },
+   {
+    "id": "hk026:vent:central:r1_podium",
+    "pos": [
+     -70.0,
+     2.2,
+     -136.0
+    ],
+    "kind": "flush_vent"
+   }
+  ],
+  "detail_clusters": [
+   {
+    "id": "C1",
+    "name": "hero / street south mouth",
+    "center_xz": [
+     -55.0,
+     128.0
+    ],
+    "detail": [
+     "kerb and bollards on the street side only",
+     "wet patch hk026:wet:central:street_south",
+     "no new mass or collider on the hero edge"
+    ]
+   },
+   {
+    "id": "C2",
+    "name": "opposed sign pair",
+    "center_xz": [
+     -55.0,
+     150.0
+    ],
+    "detail": [
+     "red and blue blades",
+     "menu boards at two doors",
+     "drain and wet patch hk026:wet:central:street_mid"
+    ]
+   },
+   {
+    "id": "C3",
+    "name": "north forecourt",
+    "center_xz": [
+     -55.0,
+     178.0
+    ],
+    "detail": [
+     "MOTEL marker on axis",
+     "two terrace lamps",
+     "one bench and a waste bin",
+     "wet patch hk026:wet:central:street_north"
+    ]
+   },
+   {
+    "id": "C4",
+    "name": "service loading recess",
+    "center_xz": [
+     -102.0,
+     146.0
+    ],
+    "detail": [
+     "two loading doors",
+     "three flush vents",
+     "one sump puddle and one lamp",
+     "no neon and no hotel glazing"
+    ]
+   },
+   {
+    "id": "C5",
+    "name": "R3 / terrace corner",
+    "center_xz": [
+     30.0,
+     188.0
+    ],
+    "detail": [
+     "corner shop door",
+     "three lamps",
+     "one small terrace blade sign",
+     "no sign over the R3 carriageway"
+    ]
+   },
+   {
+    "id": "C6",
+    "name": "R1 waterfront corner",
+    "center_xz": [
+     -70.0,
+     -136.0
+    ],
+    "detail": [
+     "three podium doors",
+     "one vent and one lamp",
+     "low podium, no new height on the hero landmark axis"
+    ]
+   },
+   {
+    "id": "C7",
+    "name": "tram stop (hero)",
+    "center_xz": [
+     -60.0,
+     -12.0
+    ],
+    "detail": [
+     "wet patch only",
+     "all hero anchors and collision unchanged"
+    ]
+   },
+   {
+    "id": "C8",
+    "name": "LKF lane mouth (hero)",
+    "center_xz": [
+     12.0,
+     -77.0
+    ],
+    "detail": [
+     "wet patch only",
+     "all hero anchors and collision unchanged"
+    ]
+   },
+   {
+    "id": "C9",
+    "name": "garage apron (hero)",
+    "center_xz": [
+     41.0,
+     -35.0
+    ],
+    "detail": [
+     "one restrained service lamp",
+     "all hero anchors and collision unchanged"
+    ]
+   },
+   {
+    "id": "C10",
+    "name": "editor override void",
+    "center_xz": [
+     69.8,
+     167.1
+    ],
+    "detail": [
+     "10 m x 10 m reserved void",
+     "lot:0:1:0 colonial_bank_colonnade retained",
+     "no door or prop in the void"
+    ]
+   }
+  ],
+  "reserved_voids": [
+   {
+    "id": "hk026:void:central:hero_retained",
+    "kind": "chunk_set",
+    "refs": [
+     "hk026:chunk:-1,-1",
+     "hk026:chunk:0,-1",
+     "hk026:chunk:-1,0",
+     "hk026:chunk:0,0"
+    ],
+    "note": "authored v0.2.2 geometry, anchors and collision stay byte-identical"
+   },
+   {
+    "id": "hk026:void:central:r1",
+    "kind": "swept_corridor",
+    "ref": "hk026:edge:R1",
+    "note": "20 m carriageway plus 3 m walk each side"
+   },
+   {
+    "id": "hk026:void:central:r2",
+    "kind": "swept_corridor",
+    "ref": "hk026:edge:R2",
+    "note": "20 m tram arterial plus 3 m walk each side"
+   },
+   {
+    "id": "hk026:void:central:r3",
+    "kind": "swept_corridor",
+    "ref": "hk026:edge:R3",
+    "note": "16 m carriageway plus 3 m walk each side"
+   },
+   {
+    "id": "hk026:void:central:p3",
+    "kind": "swept_corridor",
+    "ref": "hk026:edge:P3",
+    "note": "2.4 m stair"
+   },
+   {
+    "id": "hk026:void:central:editor_override",
+    "kind": "anchor_buffer",
+    "center_xz": [
+     69.8,
+     167.1
+    ],
+    "size_m": [
+     10.0,
+     10.0
+    ],
+    "note": "lot:0:1:0 colonial_bank_colonnade retained; no detail prop inside"
+   },
+   {
+    "id": "hk026:void:central:terrace",
+    "kind": "open_space",
+    "ref": "hk026:open:central:r3_terrace_plaza",
+    "note": "public terrace; no parcel or deck"
+   },
+   {
+    "id": "hk026:void:central:arcade_stair",
+    "kind": "level_change",
+    "center_xz": [
+     40.0,
+     176.0
+    ],
+    "size_m": [
+     3.0,
+     26.0
+    ],
+    "note": "proposed +6 m arcade stair; 2.4 m clear, no prop inside"
+   }
+  ],
+  "anchor_preservation": {
+   "source": "crates/GTCSA/src/main.rs#w4_ledger (LEDGER_VERSION = 2)",
+   "row_count": 100,
+   "kind_count": 12,
+   "unique_ids": 100,
+   "moved": 0,
+   "rebound": 0,
+   "retired": 0,
+   "evidence": "../../../../../../captures/v026/central/anchors_preserved.json",
+   "note": "Full id list by kind is in the evidence file; hero geometry and collision stay byte-identical."
+  },
+  "playable_proof": {
+   "route": "hero block -> hotel street -> service door -> R2",
+   "street_ends": {
+    "south": "D2-END-SOUTH",
+    "north": "D2-END-NORTH"
+   },
+   "evidence": "../../../../../../captures/v026/central/playable_proof.json",
+   "environment_split": {
+    "cpu_evidence": [
+     "current mission contract walk (canal_courier) via the GTA CPU tests",
+     "arrest via the police-response CPU test",
+     "vehicle entry via the parked-supercar CPU test"
+    ],
+    "environment_skipped": [
+     "rendered mission walk",
+     "rendered arrest and respawn frame",
+     "rendered F-key entry, drive and re-entry",
+     "audio and packaged run"
+    ]
+   }
+  },
+  "precision_set": {
+   "axial_night": "D2-AX-NIGHT",
+   "pedestrian_eye_height": "D2-EYE-LEVEL",
+   "reverse_view": "D2-REVERSE",
+   "street_ends": [
+    "D2-END-SOUTH",
+    "D2-END-NORTH"
+   ],
+   "service_reverse": "D2-SERVICE-REVERSE",
+   "signs_on": "D2-SIGNS-ON",
+   "signs_off": "D2-SIGNS-OFF (blocked: no sign-emission-off flag in 5d4e42f)",
+   "evidence": "../../../../../../captures/v026/central/pose_manifest.json"
+  },
+  "cost": {
+   "evidence": "../../../../../../captures/v026/central/cost.json",
+   "total_high_tris": 18096,
+   "total_hlod_tris": 720,
+   "new_high_batches": 10,
+   "max_hlod_per_assignment": 48,
+   "budget": {
+    "high_batch_submissions": 64,
+    "hlod_tris_per_parcel": 1500
+   },
+   "verdict": "under both budgets; no new material, shader or bitmap"
+  }
+ },
+ "cost": {
+  "evidence": "../../../../../../captures/v026/central/cost.json",
+  "total_high_tris": 18096,
+  "total_hlod_tris": 720,
+  "new_high_batches": 10,
+  "max_hlod_per_assignment": 48,
+  "budget": {
+   "high_batch_submissions": 64,
+   "hlod_tris_per_parcel": 1500
+  },
+  "verdict": "under both budgets; no new material, shader or bitmap"
+ },
+ "checks": 235,
+ "failed": [],
+ "compliance": {
+  "doc": "district_frontage_compliance",
+  "schema_version": 1,
+  "authored_utc": "2026-12-17",
+  "author": "Level Designer (D2 Central, v0.2.7 Wave 2)",
+  "baseline": "v0.2.6 Wave 3 D2 detail submission; four authored hero chunks treated as control",
+  "units": "metres; XZ plan with Y up; chunk rects half-open; 1 m fallback grid",
+  "rules": {
+   "frontage_edge": "a frontage face must lie on an owned surface: street walk, service-lane walk, plaza, seam walk or service apron",
+   "build_to_m_max": 0.25,
+   "same_level_m_max": 0.02,
+   "door_socket_face_tolerance_m": 0.06,
+   "party_wall_tolerance_m": 0.1,
+   "min_frontage_run_m": 6.0,
+   "served_rule": "an arcade band with at least one door counts its full length; otherwise 8 m per ground-floor door, capped at the band length"
+  },
+  "hero_envelope": {
+   "rect_xz": [
+    -128.0,
+    -128.0,
+    128.0,
+    128.0
+   ],
+   "chunks": [
+    "hk026:chunk:-1,-1",
+    "hk026:chunk:0,-1",
+    "hk026:chunk:-1,0",
+    "hk026:chunk:0,0"
+   ],
+   "rule": "no new parcel, door socket, frontage band, open space or proposed surface may have positive-area overlap with the envelope",
+   "surfaces_emitted": false,
+   "w0_hero_controls_ref": "assets/maps/hk_downtown/plan_v0217/surfaces/surfaces.json#hero_controls"
+  },
+  "chunks": [
+   {
+    "chunk": "hk026:chunk:-1,-2",
+    "coord": [
+     -1,
+     -2
+    ],
+    "role": "audited",
+    "geometry_unchanged": false,
+    "parcels": [
+     {
+      "parcel": "hk026:parcel:central:r1_north_podium",
+      "use": "commercial_podium",
+      "recipe": "stepped_terrace",
+      "levels_m": [
+       0.1
+      ],
+      "support": {
+       "kind": "parcel_plinth",
+       "surface_id": "hk026:open:central:r1_hero_seam_walk",
+       "level_y_m": 0.1
+      },
+      "frontage": [
+       {
+        "edge": [
+         [
+          -96,
+          -136
+         ],
+         [
+          -24,
+          -136
+         ]
+        ],
+        "surface_id": "hk026:open:central:r1_hero_seam_walk",
+        "surface_kind": "public",
+        "length_m": 72.0,
+        "build_to_m": 0.0,
+        "level_y_m": 0.1,
+        "same_level": true,
+        "doors": [
+         "hk026:door:central:r1_podium_d1",
+         "hk026:door:central:r1_podium_d2",
+         "hk026:door:central:r1_podium_d3"
+        ],
+        "normal_xz": [
+         0,
+         1
+        ],
+        "frontage_condition": "arcade"
+       }
+      ],
+      "rear_edges": [
+       {
+        "faces": "residual ground",
+        "to": "hk026:edge:R1 corridor",
+        "setback_m": 17.04,
+        "treatment": "named_setback",
+        "edge": [
+         [
+          -96,
+          -158
+         ],
+         [
+          -24,
+          -158
+         ]
+        ]
+       },
+       {
+        "faces": "existing massing",
+        "to": "v023/lot/-1,-2/0",
+        "setback_m": 0.0,
+        "treatment": "base_under_existing_tower",
+        "edge": [
+         [
+          -24,
+          -158
+         ],
+         [
+          -24,
+          -136
+         ]
+        ]
+       },
+       {
+        "faces": "residual ground",
+        "to": "hk026:edge:R1 corridor",
+        "setback_m": 13.19,
+        "treatment": "named_setback",
+        "edge": [
+         [
+          -96,
+          -158
+         ],
+         [
+          -96,
+          -136
+         ]
+        ]
+       }
+      ],
+      "party_walls": [],
+      "door_sockets": [
+       "hk026:door:central:r1_podium_d1",
+       "hk026:door:central:r1_podium_d2",
+       "hk026:door:central:r1_podium_d3"
+      ],
+      "overlaps_existing_lots": [
+       {
+        "lot": "v023/lot/-1,-2/0",
+        "overlap_m2": 322.0,
+        "archetype": "brutalist_financial_tower"
+       },
+       {
+        "lot": "v023/lot/-1,-2/3",
+        "overlap_m2": 13.2,
+        "archetype": "colonial_bank_colonnade"
+       },
+       {
+        "lot": "v023/lot/-1,-2/4",
+        "overlap_m2": 366.7,
+        "archetype": "colonial_bank_colonnade"
+       }
+      ],
+      "status": "compliant"
+     },
+     {
+      "parcel": "hk026:parcel:central:waterfront_service_yard",
+      "use": "service_yard",
+      "recipe": "recessed_service_base",
+      "levels_m": [
+       0.1
+      ],
+      "support": {
+       "kind": "parcel_plinth",
+       "surface_id": "hk026:open:central:waterfront_yard_apron",
+       "level_y_m": 0.1
+      },
+      "frontage": [
+       {
+        "edge": [
+         [
+          -116,
+          -210
+         ],
+         [
+          -50,
+          -210
+         ]
+        ],
+        "surface_id": "hk026:open:central:waterfront_yard_apron",
+        "surface_kind": "service",
+        "length_m": 66.0,
+        "build_to_m": 0.0,
+        "level_y_m": 0.1,
+        "same_level": true,
+        "doors": [
+         "hk026:door:central:service_yard_1",
+         "hk026:door:central:service_yard_2"
+        ],
+        "normal_xz": [
+         0,
+         1
+        ],
+        "frontage_condition": "service"
+       }
+      ],
+      "rear_edges": [
+       {
+        "faces": "district edge",
+        "to": "chunk boundary z=-256",
+        "setback_m": 6.0,
+        "treatment": "district_edge",
+        "edge": [
+         [
+          -116,
+          -250
+         ],
+         [
+          -50,
+          -250
+         ]
+        ]
+       },
+       {
+        "faces": "residual ground",
+        "to": "hk026:edge:R1 corridor",
+        "setback_m": 28.91,
+        "treatment": "named_setback",
+        "edge": [
+         [
+          -50,
+          -250
+         ],
+         [
+          -50,
+          -210
+         ]
+        ]
+       },
+       {
+        "faces": "residual ground",
+        "to": "hk026:edge:R1 corridor",
+        "setback_m": 44.1,
+        "treatment": "named_setback",
+        "edge": [
+         [
+          -116,
+          -250
+         ],
+         [
+          -116,
+          -210
+         ]
+        ]
+       }
+      ],
+      "party_walls": [],
+      "door_sockets": [
+       "hk026:door:central:service_yard_1",
+       "hk026:door:central:service_yard_2"
+      ],
+      "overlaps_existing_lots": [
+       {
+        "lot": "v023/lot/-1,-2/2",
+        "overlap_m2": 716.3,
+        "archetype": "brutalist_financial_tower"
+       },
+       {
+        "lot": "v023/lot/-1,-2/5",
+        "overlap_m2": 163.5,
+        "archetype": "colonial_bank_colonnade"
+       }
+      ],
+      "status": "compliant"
+     }
+    ],
+    "frontage_bands_m": 138.0,
+    "served_frontage_m": 88.0,
+    "served_frontage_pct": 63.77,
+    "longest_unserved_public_frontage_m": 0.0,
+    "longest_unserved_service_edge_m": 0.0,
+    "doors": 5,
+    "level_changes": 0,
+    "silhouettes": [
+     "colonial_bank_colonnade",
+     "recessed_service_base",
+     "terraced_slab"
+    ],
+    "fallback_share_pct": {
+     "before_measured": 62.74,
+     "after_audited": 37.34
+    },
+    "party_wall_note": "No parcel-to-parcel party wall: every shared edge faces a street, walk, plaza, apron or existing-lot massing. Existing-lot overlaps are base-under-tower stacking, not a second ground owner."
+   },
+   {
+    "chunk": "hk026:chunk:0,-2",
+    "coord": [
+     0,
+     -2
+    ],
+    "role": "audited",
+    "geometry_unchanged": false,
+    "parcels": [],
+    "frontage_bands_m": 0,
+    "served_frontage_m": 0.0,
+    "served_frontage_pct": 0.0,
+    "longest_unserved_public_frontage_m": 0.0,
+    "longest_unserved_service_edge_m": 0.0,
+    "doors": 0,
+    "level_changes": 0,
+    "silhouettes": [
+     "colonial_bank_colonnade",
+     "glass_curtain_wall_tower"
+    ],
+    "fallback_share_pct": {
+     "before_measured": 71.73,
+     "after_audited": 71.73
+    },
+    "party_wall_note": "No parcel-to-parcel party wall: every shared edge faces a street, walk, plaza, apron or existing-lot massing. Existing-lot overlaps are base-under-tower stacking, not a second ground owner."
+   },
+   {
+    "chunk": "hk026:chunk:-1,-1",
+    "coord": [
+     -1,
+     -1
+    ],
+    "role": "control",
+    "geometry_unchanged": true,
+    "control": {
+     "geometry_source": "v0.2.2 authored hero chunk; retained, dressing-only detail row",
+     "detail_mode": "retained_dressing_only",
+     "parcels_intersecting": [],
+     "door_sockets_intersecting": [],
+     "frontage_bands_intersecting": [],
+     "open_spaces_intersecting": [],
+     "proposed_surfaces_intersecting": [],
+     "intersection_area_m2": 0.0,
+     "evidence": "captures/v027/central/hero_control_intersection.json",
+     "surfaces_emitted": false,
+     "w0_hero_control_ref": "assets/maps/hk_downtown/plan_v0217/surfaces/surfaces.json#hero_controls"
+    },
+    "surfaces_emitted": false,
+    "owner_ids": [
+     "w0",
+     "d2"
+    ]
+   },
+   {
+    "chunk": "hk026:chunk:0,-1",
+    "coord": [
+     0,
+     -1
+    ],
+    "role": "control",
+    "geometry_unchanged": true,
+    "control": {
+     "geometry_source": "v0.2.2 authored hero chunk; retained, dressing-only detail row",
+     "detail_mode": "retained_dressing_only",
+     "parcels_intersecting": [],
+     "door_sockets_intersecting": [],
+     "frontage_bands_intersecting": [],
+     "open_spaces_intersecting": [],
+     "proposed_surfaces_intersecting": [],
+     "intersection_area_m2": 0.0,
+     "evidence": "captures/v027/central/hero_control_intersection.json",
+     "surfaces_emitted": false,
+     "w0_hero_control_ref": "assets/maps/hk_downtown/plan_v0217/surfaces/surfaces.json#hero_controls"
+    },
+    "surfaces_emitted": false,
+    "owner_ids": [
+     "w0",
+     "d2"
+    ]
+   },
+   {
+    "chunk": "hk026:chunk:-1,0",
+    "coord": [
+     -1,
+     0
+    ],
+    "role": "control",
+    "geometry_unchanged": true,
+    "control": {
+     "geometry_source": "v0.2.2 authored hero chunk; retained, dressing-only detail row",
+     "detail_mode": "retained_dressing_only",
+     "parcels_intersecting": [],
+     "door_sockets_intersecting": [],
+     "frontage_bands_intersecting": [],
+     "open_spaces_intersecting": [],
+     "proposed_surfaces_intersecting": [],
+     "intersection_area_m2": 0.0,
+     "evidence": "captures/v027/central/hero_control_intersection.json",
+     "surfaces_emitted": false,
+     "w0_hero_control_ref": "assets/maps/hk_downtown/plan_v0217/surfaces/surfaces.json#hero_controls"
+    },
+    "surfaces_emitted": false,
+    "owner_ids": [
+     "w0",
+     "d2"
+    ]
+   },
+   {
+    "chunk": "hk026:chunk:0,0",
+    "coord": [
+     0,
+     0
+    ],
+    "role": "control",
+    "geometry_unchanged": true,
+    "control": {
+     "geometry_source": "v0.2.2 authored hero chunk; retained, dressing-only detail row",
+     "detail_mode": "retained_dressing_only",
+     "parcels_intersecting": [],
+     "door_sockets_intersecting": [],
+     "frontage_bands_intersecting": [],
+     "open_spaces_intersecting": [],
+     "proposed_surfaces_intersecting": [],
+     "intersection_area_m2": 0.0,
+     "evidence": "captures/v027/central/hero_control_intersection.json",
+     "surfaces_emitted": false,
+     "w0_hero_control_ref": "assets/maps/hk_downtown/plan_v0217/surfaces/surfaces.json#hero_controls"
+    },
+    "surfaces_emitted": false,
+    "owner_ids": [
+     "w0",
+     "d2"
+    ]
+   },
+   {
+    "chunk": "hk026:chunk:-1,1",
+    "coord": [
+     -1,
+     1
+    ],
+    "role": "audited",
+    "geometry_unchanged": false,
+    "parcels": [
+     {
+      "parcel": "hk026:parcel:central:hotel_podium_east",
+      "use": "hotel_podium",
+      "recipe": "crescent_podium",
+      "levels_m": [
+       0.1
+      ],
+      "support": {
+       "kind": "parcel_plinth",
+       "surface_id": "hk026:proposed_surface:central_commercial_street_east_walk",
+       "level_y_m": 0.1
+      },
+      "frontage": [
+       {
+        "edge": [
+         [
+          -50,
+          132
+         ],
+         [
+          -50,
+          176
+         ]
+        ],
+        "surface_id": "hk026:proposed_surface:central_commercial_street_east_walk",
+        "surface_kind": "public",
+        "length_m": 44.0,
+        "build_to_m": 0.0,
+        "level_y_m": 0.1,
+        "same_level": true,
+        "doors": [
+         "hk026:door:central:hotel_east_d1",
+         "hk026:door:central:hotel_east_d2",
+         "hk026:door:central:hotel_east_d3",
+         "hk026:door:central:hotel_east_d4"
+        ],
+        "normal_xz": [
+         -1,
+         0
+        ],
+        "frontage_condition": "arcade"
+       }
+      ],
+      "rear_edges": [
+       {
+        "faces": "authored hero seam",
+        "to": "hero seam z=128",
+        "setback_m": 4.0,
+        "treatment": "seam_setback",
+        "edge": [
+         [
+          -50,
+          132
+         ],
+         [
+          -12,
+          132
+         ]
+        ]
+       },
+       {
+        "faces": "residual ground",
+        "to": "hk026:edge:R3 corridor",
+        "setback_m": 42.74,
+        "treatment": "named_setback",
+        "edge": [
+         [
+          -12,
+          132
+         ],
+         [
+          -12,
+          176
+         ]
+        ]
+       },
+       {
+        "faces": "residual ground",
+        "to": "hk026:edge:R3 corridor",
+        "setback_m": 16.08,
+        "treatment": "named_setback",
+        "edge": [
+         [
+          -50,
+          176
+         ],
+         [
+          -12,
+          176
+         ]
+        ]
+       }
+      ],
+      "party_walls": [],
+      "door_sockets": [
+       "hk026:door:central:hotel_east_d1",
+       "hk026:door:central:hotel_east_d2",
+       "hk026:door:central:hotel_east_d3",
+       "hk026:door:central:hotel_east_d4"
+      ],
+      "overlaps_existing_lots": [
+       {
+        "lot": "v023/lot/-1,1/6",
+        "overlap_m2": 409.2,
+        "archetype": "glass_curtain_wall_tower"
+       }
+      ],
+      "status": "compliant"
+     },
+     {
+      "parcel": "hk026:parcel:central:hotel_podium_west",
+      "use": "hotel_podium",
+      "recipe": "crescent_podium",
+      "levels_m": [
+       0.1
+      ],
+      "support": {
+       "kind": "parcel_plinth",
+       "surface_id": "hk026:proposed_surface:central_commercial_street_west_walk",
+       "level_y_m": 0.1
+      },
+      "frontage": [
+       {
+        "edge": [
+         [
+          -60,
+          132
+         ],
+         [
+          -60,
+          158
+         ]
+        ],
+        "surface_id": "hk026:proposed_surface:central_commercial_street_west_walk",
+        "surface_kind": "public",
+        "length_m": 26.0,
+        "build_to_m": 0.0,
+        "level_y_m": 0.1,
+        "same_level": true,
+        "doors": [
+         "hk026:door:central:hotel_west_d1",
+         "hk026:door:central:hotel_west_d2",
+         "hk026:door:central:hotel_west_d3"
+        ],
+        "normal_xz": [
+         1,
+         0
+        ],
+        "frontage_condition": "arcade"
+       },
+       {
+        "edge": [
+         [
+          -96,
+          132
+         ],
+         [
+          -96,
+          158
+         ]
+        ],
+        "surface_id": "hk026:proposed_surface:central_service_lane_east_walk",
+        "surface_kind": "service",
+        "length_m": 26.0,
+        "build_to_m": 0.0,
+        "level_y_m": 0.1,
+        "same_level": true,
+        "doors": [],
+        "normal_xz": [
+         -1,
+         0
+        ],
+        "frontage_condition": "service"
+       }
+      ],
+      "rear_edges": [
+       {
+        "faces": "authored hero seam",
+        "to": "hero seam z=128",
+        "setback_m": 4.0,
+        "treatment": "seam_setback",
+        "edge": [
+         [
+          -96,
+          132
+         ],
+         [
+          -60,
+          132
+         ]
+        ]
+       },
+       {
+        "faces": "residual ground",
+        "to": "hk026:edge:R3 corridor",
+        "setback_m": 9.09,
+        "treatment": "named_setback",
+        "edge": [
+         [
+          -96,
+          158
+         ],
+         [
+          -60,
+          158
+         ]
+        ]
+       }
+      ],
+      "party_walls": [],
+      "door_sockets": [
+       "hk026:door:central:hotel_west_d1",
+       "hk026:door:central:hotel_west_d2",
+       "hk026:door:central:hotel_west_d3"
+      ],
+      "overlaps_existing_lots": [
+       {
+        "lot": "v023/lot/-1,1/0",
+        "overlap_m2": 3.1,
+        "archetype": "glass_curtain_wall_tower"
+       },
+       {
+        "lot": "v023/lot/-1,1/3",
+        "overlap_m2": 95.9,
+        "archetype": "steel_glass_footbridge"
+       }
+      ],
+      "status": "compliant"
+     },
+     {
+      "parcel": "hk026:parcel:central:service_block_west",
+      "use": "service_block",
+      "recipe": "recessed_service_base",
+      "levels_m": [
+       0.1
+      ],
+      "support": {
+       "kind": "parcel_plinth",
+       "surface_id": "hk026:proposed_surface:central_service_lane_west_walk",
+       "level_y_m": 0.1
+      },
+      "frontage": [
+       {
+        "edge": [
+         [
+          -102,
+          132
+         ],
+         [
+          -102,
+          158
+         ]
+        ],
+        "surface_id": "hk026:proposed_surface:central_service_lane_west_walk",
+        "surface_kind": "service",
+        "length_m": 26.0,
+        "build_to_m": 0.0,
+        "level_y_m": 0.1,
+        "same_level": true,
+        "doors": [
+         "hk026:door:central:service_block_loading_1",
+         "hk026:door:central:service_block_loading_2"
+        ],
+        "normal_xz": [
+         1,
+         0
+        ],
+        "frontage_condition": "service"
+       }
+      ],
+      "rear_edges": [
+       {
+        "faces": "authored hero seam",
+        "to": "hero seam z=128",
+        "setback_m": 4.0,
+        "treatment": "seam_setback",
+        "edge": [
+         [
+          -124,
+          132
+         ],
+         [
+          -102,
+          132
+         ]
+        ]
+       },
+       {
+        "faces": "residual ground",
+        "to": "hk026:edge:R3 corridor",
+        "setback_m": 9.13,
+        "treatment": "named_setback",
+        "edge": [
+         [
+          -124,
+          158
+         ],
+         [
+          -102,
+          158
+         ]
+        ]
+       },
+       {
+        "faces": "district edge",
+        "to": "chunk boundary x=-128",
+        "setback_m": 4.0,
+        "treatment": "district_edge",
+        "edge": [
+         [
+          -124,
+          132
+         ],
+         [
+          -124,
+          158
+         ]
+        ]
+       }
+      ],
+      "party_walls": [],
+      "door_sockets": [
+       "hk026:door:central:service_block_loading_1",
+       "hk026:door:central:service_block_loading_2"
+      ],
+      "overlaps_existing_lots": [],
+      "status": "compliant"
+     }
+    ],
+    "frontage_bands_m": 122.0,
+    "served_frontage_m": 86.0,
+    "served_frontage_pct": 70.49,
+    "longest_unserved_public_frontage_m": 0.0,
+    "longest_unserved_service_edge_m": 26.0,
+    "doors": 9,
+    "level_changes": 0,
+    "silhouettes": [
+     "brutalist_financial_tower",
+     "curved_hotel_podium",
+     "glass_curtain_wall_tower",
+     "recessed_service_base",
+     "steel_glass_footbridge"
+    ],
+    "fallback_share_pct": {
+     "before_measured": 67.86,
+     "after_audited": 46.06
+    },
+    "party_wall_note": "No parcel-to-parcel party wall: every shared edge faces a street, walk, plaza, apron or existing-lot massing. Existing-lot overlaps are base-under-tower stacking, not a second ground owner."
+   },
+   {
+    "chunk": "hk026:chunk:0,1",
+    "coord": [
+     0,
+     1
+    ],
+    "role": "audited",
+    "geometry_unchanged": false,
+    "parcels": [
+     {
+      "parcel": "hk026:parcel:central:north_arcade_block",
+      "use": "commercial_arcade",
+      "recipe": "stepped_terrace",
+      "levels_m": [
+       0.1,
+       6.0
+      ],
+      "support": {
+       "kind": "parcel_plinth",
+       "surface_id": "hk026:open:central:r3_terrace_plaza",
+       "level_y_m": 0.1
+      },
+      "frontage": [
+       {
+        "edge": [
+         [
+          10,
+          186
+         ],
+         [
+          56,
+          186
+         ]
+        ],
+        "surface_id": "hk026:open:central:r3_terrace_plaza",
+        "surface_kind": "public",
+        "length_m": 46.0,
+        "build_to_m": 0.0,
+        "level_y_m": 0.1,
+        "same_level": true,
+        "doors": [
+         "hk026:door:central:arcade_north_d1",
+         "hk026:door:central:arcade_north_d2",
+         "hk026:door:central:arcade_north_d3",
+         "hk026:door:central:arcade_north_d4",
+         "hk026:door:central:arcade_north_d5"
+        ],
+        "normal_xz": [
+         0,
+         1
+        ],
+        "frontage_condition": "arcade"
+       }
+      ],
+      "rear_edges": [
+       {
+        "faces": "authored hero seam",
+        "to": "hero seam z=128",
+        "setback_m": 4.0,
+        "treatment": "seam_setback",
+        "edge": [
+         [
+          -4,
+          132
+         ],
+         [
+          56,
+          132
+         ]
+        ]
+       },
+       {
+        "faces": "residual ground",
+        "to": "hk026:edge:R3 corridor",
+        "setback_m": 57.34,
+        "treatment": "named_setback",
+        "edge": [
+         [
+          56,
+          132
+         ],
+         [
+          56,
+          186
+         ]
+        ]
+       },
+       {
+        "faces": "residual ground",
+        "to": "hk026:edge:R3 corridor",
+        "setback_m": 16.65,
+        "treatment": "named_setback",
+        "edge": [
+         [
+          -4,
+          186
+         ],
+         [
+          10,
+          186
+         ]
+        ]
+       },
+       {
+        "faces": "residual ground",
+        "to": "hk026:edge:R3 corridor",
+        "setback_m": 40.34,
+        "treatment": "named_setback",
+        "edge": [
+         [
+          -4,
+          132
+         ],
+         [
+          -4,
+          186
+         ]
+        ]
+       }
+      ],
+      "party_walls": [],
+      "door_sockets": [
+       "hk026:door:central:arcade_north_d1",
+       "hk026:door:central:arcade_north_d2",
+       "hk026:door:central:arcade_north_d3",
+       "hk026:door:central:arcade_north_d4",
+       "hk026:door:central:arcade_north_d5"
+      ],
+      "overlaps_existing_lots": [
+       {
+        "lot": "v023/lot/0,1/6",
+        "overlap_m2": 203.4,
+        "archetype": "mid_rise_residential"
+       },
+       {
+        "lot": "v023/lot/0,1/7",
+        "overlap_m2": 176.9,
+        "archetype": "mid_rise_residential"
+       }
+      ],
+      "status": "compliant"
+     }
+    ],
+    "frontage_bands_m": 46.0,
+    "served_frontage_m": 46.0,
+    "served_frontage_pct": 100.0,
+    "longest_unserved_public_frontage_m": 0.0,
+    "longest_unserved_service_edge_m": 0.0,
+    "doors": 5,
+    "level_changes": 1,
+    "silhouettes": [
+     "brutalist_financial_tower",
+     "colonial_bank_colonnade",
+     "mid_rise_residential",
+     "recessed_arcade"
+    ],
+    "fallback_share_pct": {
+     "before_measured": 57.87,
+     "after_audited": 38.78
+    },
+    "party_wall_note": "No parcel-to-parcel party wall: every shared edge faces a street, walk, plaza, apron or existing-lot massing. Existing-lot overlaps are base-under-tower stacking, not a second ground owner."
+   }
+  ],
+  "street_compliance": {
+   "hotel_street": {
+    "street_id": "hk026:proposed_surface:central_commercial_street",
+    "width_m": 10.0,
+    "level_y_m": 0.1,
+    "grade_pct": 0.0,
+    "section_parts": [
+     "sidewalk_west",
+     "carriageway",
+     "sidewalk_east"
+    ],
+    "frontage_bands": 2,
+    "frontage_m": 70.0,
+    "doors": 7,
+    "door_ids": [
+     "hk026:door:central:hotel_west_d1",
+     "hk026:door:central:hotel_west_d2",
+     "hk026:door:central:hotel_west_d3",
+     "hk026:door:central:hotel_east_d1",
+     "hk026:door:central:hotel_east_d2",
+     "hk026:door:central:hotel_east_d3",
+     "hk026:door:central:hotel_east_d4"
+    ],
+    "same_level": true,
+    "wet_patches": 3,
+    "lamps": 6,
+    "axis_x_m": -55.0,
+    "sign_pair": [
+     "hk026:sign:central:red_24h",
+     "hk026:sign:central:blue_hotel"
+    ]
+   },
+   "service_lane": {
+    "street_id": "hk026:proposed_surface:central_service_lane",
+    "width_m": 6.0,
+    "level_y_m": 0.1,
+    "grade_pct": 0.0,
+    "section_parts": [
+     "service_walk_west",
+     "service_carriageway",
+     "service_walk_east"
+    ],
+    "frontage_bands": 2,
+    "frontage_m": 52.0,
+    "doors": 2,
+    "door_ids": [
+     "hk026:door:central:service_block_loading_1",
+     "hk026:door:central:service_block_loading_2"
+    ],
+    "same_level": true,
+    "wet_patches": 1,
+    "lamps": 3,
+    "loading_doors": 2,
+    "no_hotel_glazing": true,
+    "service_elements": 6,
+    "flush_vents_on_block": 3
+   }
+  },
+  "blockers": [
+   {
+    "id": "D2-B1",
+    "chunk": "hk026:chunk:0,-2",
+    "issue": "no district parcel; frontage can only be derived from the six existing v023 lots",
+    "impact": "city-wide frontage generator has no D2-owned parcel socket for this chunk",
+    "owner": "W0/W1"
+   },
+   {
+    "id": "D2-B2",
+    "chunk": "hk026:chunk:-1,1; hk026:chunk:0,1",
+    "issue": "R3 is diagonal while the parcel rear faces are axis-aligned; the R3-facing rear setbacks run 9.1-16.7 m beyond the reserved walk",
+    "impact": "rear edges are named setbacks, not build-to frontage; the generator must not emit shopfronts there",
+    "owner": "W1 frontage generator"
+   },
+   {
+    "id": "D2-B3",
+    "chunk": "hk026:chunk:0,1",
+    "issue": "the authored r3 terrace plaza polygon overlaps retained lots v023/lot/0,1/3 and v023/lot/0,1/7 footprints",
+    "impact": "public open space and building massing share XZ; a cut decision is needed before generating plaza frontage",
+    "owner": "W0/W1"
+   },
+   {
+    "id": "D2-B4",
+    "chunk": "all four reworked chunks",
+    "issue": "ten existing v023 lot footprints overlap the new parcels as base-under-tower massing (13.2-716.3 m2)",
+    "impact": "the generator must treat the parcel as the ground owner and the lot as vertical massing, or it will emit duplicate exposed owners",
+    "owner": "W1 frontage generator"
+   }
+  ],
+  "metrics": {
+   "by_chunk": {
+    "hk026:chunk:-1,-2": {
+     "frontage_bands_m": 138.0,
+     "served_frontage_m": 88.0,
+     "served_frontage_pct": 63.77,
+     "longest_unserved_public_frontage_m": 0.0,
+     "doors": 5,
+     "level_changes": 0,
+     "silhouettes": [
+      "colonial_bank_colonnade",
+      "recessed_service_base",
+      "terraced_slab"
+     ],
+     "fallback_share_pct": {
+      "before_measured": 62.74,
+      "after_audited": 37.34
+     }
+    },
+    "hk026:chunk:0,-2": {
+     "frontage_bands_m": 0,
+     "served_frontage_m": 0.0,
+     "served_frontage_pct": 0.0,
+     "longest_unserved_public_frontage_m": 0.0,
+     "doors": 0,
+     "level_changes": 0,
+     "silhouettes": [
+      "colonial_bank_colonnade",
+      "glass_curtain_wall_tower"
+     ],
+     "fallback_share_pct": {
+      "before_measured": 71.73,
+      "after_audited": 71.73
+     }
+    },
+    "hk026:chunk:-1,1": {
+     "frontage_bands_m": 122.0,
+     "served_frontage_m": 86.0,
+     "served_frontage_pct": 70.49,
+     "longest_unserved_public_frontage_m": 0.0,
+     "doors": 9,
+     "level_changes": 0,
+     "silhouettes": [
+      "brutalist_financial_tower",
+      "curved_hotel_podium",
+      "glass_curtain_wall_tower",
+      "recessed_service_base",
+      "steel_glass_footbridge"
+     ],
+     "fallback_share_pct": {
+      "before_measured": 67.86,
+      "after_audited": 46.06
+     }
+    },
+    "hk026:chunk:0,1": {
+     "frontage_bands_m": 46.0,
+     "served_frontage_m": 46.0,
+     "served_frontage_pct": 100.0,
+     "longest_unserved_public_frontage_m": 0.0,
+     "doors": 5,
+     "level_changes": 1,
+     "silhouettes": [
+      "brutalist_financial_tower",
+      "colonial_bank_colonnade",
+      "mid_rise_residential",
+      "recessed_arcade"
+     ],
+     "fallback_share_pct": {
+      "before_measured": 57.87,
+      "after_audited": 38.78
+     }
+    }
+   },
+   "district_after": {
+    "frontage_bands_m": 306.0,
+    "served_frontage_m": 220.0,
+    "doors": 19,
+    "level_changes": 1,
+    "distinct_silhouettes": 9
+   },
+   "legacy_baseline": {
+    "source": "v024_world_fixture.json#frontage base rows for the four generated D2 chunks",
+    "per_chunk": {
+     "-1,-2": {
+      "buildable_frontage_m": 768.0,
+      "covered_frontage_m": 174.0,
+      "covered_pct": 22.6563,
+      "longest_blank_m": 78.0,
+      "entrances": 3
+     },
+     "0,-2": {
+      "buildable_frontage_m": 768.0,
+      "covered_frontage_m": 54.0,
+      "covered_pct": 7.0313,
+      "longest_blank_m": 68.0,
+      "entrances": 3
+     },
+     "-1,1": {
+      "buildable_frontage_m": 256.0,
+      "covered_frontage_m": 18.0,
+      "covered_pct": 7.0313,
+      "longest_blank_m": 80.0,
+      "entrances": 3
+     },
+     "0,1": {
+      "buildable_frontage_m": 256.0,
+      "covered_frontage_m": 34.0,
+      "covered_pct": 13.2813,
+      "longest_blank_m": 76.0,
+      "entrances": 2
+     }
+    }
+   }
+  }
+ },
+ "door_sockets": [
+  {
+   "id": "hk026:door:central:hotel_west_d1",
+   "parcel_id": "hk026:parcel:central:hotel_podium_west",
+   "pos": [
+    -60.0,
+    0.1,
+    136.0
+   ],
+   "level_y_m": 0.1,
+   "facing": "east",
+   "normal_yaw_deg": 90.0,
+   "surface_id": "hk026:proposed_surface:central_commercial_street_west_walk",
+   "surface_kind": "public",
+   "same_level": true,
+   "build_to_m": 0.0,
+   "traversal_mask": [
+    "pedestrian"
+   ]
+  },
+  {
+   "id": "hk026:door:central:hotel_west_d2",
+   "parcel_id": "hk026:parcel:central:hotel_podium_west",
+   "pos": [
+    -60.0,
+    0.1,
+    146.0
+   ],
+   "level_y_m": 0.1,
+   "facing": "east",
+   "normal_yaw_deg": 90.0,
+   "surface_id": "hk026:proposed_surface:central_commercial_street_west_walk",
+   "surface_kind": "public",
+   "same_level": true,
+   "build_to_m": 0.0,
+   "traversal_mask": [
+    "pedestrian"
+   ]
+  },
+  {
+   "id": "hk026:door:central:hotel_west_d3",
+   "parcel_id": "hk026:parcel:central:hotel_podium_west",
+   "pos": [
+    -60.0,
+    0.1,
+    156.0
+   ],
+   "level_y_m": 0.1,
+   "facing": "east",
+   "normal_yaw_deg": 90.0,
+   "surface_id": "hk026:proposed_surface:central_commercial_street_west_walk",
+   "surface_kind": "public",
+   "same_level": true,
+   "build_to_m": 0.0,
+   "traversal_mask": [
+    "pedestrian"
+   ]
+  },
+  {
+   "id": "hk026:door:central:hotel_east_d1",
+   "parcel_id": "hk026:parcel:central:hotel_podium_east",
+   "pos": [
+    -50.0,
+    0.1,
+    136.0
+   ],
+   "level_y_m": 0.1,
+   "facing": "west",
+   "normal_yaw_deg": 270.0,
+   "surface_id": "hk026:proposed_surface:central_commercial_street_east_walk",
+   "surface_kind": "public",
+   "same_level": true,
+   "build_to_m": 0.0,
+   "traversal_mask": [
+    "pedestrian"
+   ]
+  },
+  {
+   "id": "hk026:door:central:hotel_east_d2",
+   "parcel_id": "hk026:parcel:central:hotel_podium_east",
+   "pos": [
+    -50.0,
+    0.1,
+    148.0
+   ],
+   "level_y_m": 0.1,
+   "facing": "west",
+   "normal_yaw_deg": 270.0,
+   "surface_id": "hk026:proposed_surface:central_commercial_street_east_walk",
+   "surface_kind": "public",
+   "same_level": true,
+   "build_to_m": 0.0,
+   "traversal_mask": [
+    "pedestrian"
+   ]
+  },
+  {
+   "id": "hk026:door:central:hotel_east_d3",
+   "parcel_id": "hk026:parcel:central:hotel_podium_east",
+   "pos": [
+    -50.0,
+    0.1,
+    160.0
+   ],
+   "level_y_m": 0.1,
+   "facing": "west",
+   "normal_yaw_deg": 270.0,
+   "surface_id": "hk026:proposed_surface:central_commercial_street_east_walk",
+   "surface_kind": "public",
+   "same_level": true,
+   "build_to_m": 0.0,
+   "traversal_mask": [
+    "pedestrian"
+   ]
+  },
+  {
+   "id": "hk026:door:central:hotel_east_d4",
+   "parcel_id": "hk026:parcel:central:hotel_podium_east",
+   "pos": [
+    -50.0,
+    0.1,
+    172.0
+   ],
+   "level_y_m": 0.1,
+   "facing": "west",
+   "normal_yaw_deg": 270.0,
+   "surface_id": "hk026:proposed_surface:central_commercial_street_east_walk",
+   "surface_kind": "public",
+   "same_level": true,
+   "build_to_m": 0.0,
+   "traversal_mask": [
+    "pedestrian"
+   ]
+  },
+  {
+   "id": "hk026:door:central:service_block_loading_1",
+   "parcel_id": "hk026:parcel:central:service_block_west",
+   "pos": [
+    -102.0,
+    0.1,
+    140.0
+   ],
+   "level_y_m": 0.1,
+   "facing": "east",
+   "normal_yaw_deg": 90.0,
+   "surface_id": "hk026:proposed_surface:central_service_lane_west_walk",
+   "surface_kind": "service",
+   "same_level": true,
+   "build_to_m": 0.0,
+   "traversal_mask": [
+    "pedestrian"
+   ]
+  },
+  {
+   "id": "hk026:door:central:service_block_loading_2",
+   "parcel_id": "hk026:parcel:central:service_block_west",
+   "pos": [
+    -102.0,
+    0.1,
+    152.0
+   ],
+   "level_y_m": 0.1,
+   "facing": "east",
+   "normal_yaw_deg": 90.0,
+   "surface_id": "hk026:proposed_surface:central_service_lane_west_walk",
+   "surface_kind": "service",
+   "same_level": true,
+   "build_to_m": 0.0,
+   "traversal_mask": [
+    "pedestrian"
+   ]
+  },
+  {
+   "id": "hk026:door:central:r1_podium_d1",
+   "parcel_id": "hk026:parcel:central:r1_north_podium",
+   "pos": [
+    -88.0,
+    0.1,
+    -136.0
+   ],
+   "level_y_m": 0.1,
+   "facing": "north",
+   "normal_yaw_deg": 0.0,
+   "surface_id": "hk026:open:central:r1_hero_seam_walk",
+   "surface_kind": "public",
+   "same_level": true,
+   "build_to_m": 0.0,
+   "traversal_mask": [
+    "pedestrian"
+   ]
+  },
+  {
+   "id": "hk026:door:central:r1_podium_d2",
+   "parcel_id": "hk026:parcel:central:r1_north_podium",
+   "pos": [
+    -60.0,
+    0.1,
+    -136.0
+   ],
+   "level_y_m": 0.1,
+   "facing": "north",
+   "normal_yaw_deg": 0.0,
+   "surface_id": "hk026:open:central:r1_hero_seam_walk",
+   "surface_kind": "public",
+   "same_level": true,
+   "build_to_m": 0.0,
+   "traversal_mask": [
+    "pedestrian"
+   ]
+  },
+  {
+   "id": "hk026:door:central:r1_podium_d3",
+   "parcel_id": "hk026:parcel:central:r1_north_podium",
+   "pos": [
+    -32.0,
+    0.1,
+    -136.0
+   ],
+   "level_y_m": 0.1,
+   "facing": "north",
+   "normal_yaw_deg": 0.0,
+   "surface_id": "hk026:open:central:r1_hero_seam_walk",
+   "surface_kind": "public",
+   "same_level": true,
+   "build_to_m": 0.0,
+   "traversal_mask": [
+    "pedestrian"
+   ]
+  },
+  {
+   "id": "hk026:door:central:service_yard_1",
+   "parcel_id": "hk026:parcel:central:waterfront_service_yard",
+   "pos": [
+    -100.0,
+    0.1,
+    -210.0
+   ],
+   "level_y_m": 0.1,
+   "facing": "north",
+   "normal_yaw_deg": 0.0,
+   "surface_id": "hk026:open:central:waterfront_yard_apron",
+   "surface_kind": "service",
+   "same_level": true,
+   "build_to_m": 0.0,
+   "traversal_mask": [
+    "pedestrian"
+   ]
+  },
+  {
+   "id": "hk026:door:central:service_yard_2",
+   "parcel_id": "hk026:parcel:central:waterfront_service_yard",
+   "pos": [
+    -60.0,
+    0.1,
+    -210.0
+   ],
+   "level_y_m": 0.1,
+   "facing": "north",
+   "normal_yaw_deg": 0.0,
+   "surface_id": "hk026:open:central:waterfront_yard_apron",
+   "surface_kind": "service",
+   "same_level": true,
+   "build_to_m": 0.0,
+   "traversal_mask": [
+    "pedestrian"
+   ]
+  },
+  {
+   "id": "hk026:door:central:arcade_north_d1",
+   "parcel_id": "hk026:parcel:central:north_arcade_block",
+   "pos": [
+    12.0,
+    0.1,
+    186.0
+   ],
+   "level_y_m": 0.1,
+   "facing": "north",
+   "normal_yaw_deg": 0.0,
+   "surface_id": "hk026:open:central:r3_terrace_plaza",
+   "surface_kind": "public",
+   "same_level": true,
+   "build_to_m": 0.0,
+   "traversal_mask": [
+    "pedestrian"
+   ]
+  },
+  {
+   "id": "hk026:door:central:arcade_north_d2",
+   "parcel_id": "hk026:parcel:central:north_arcade_block",
+   "pos": [
+    20.0,
+    0.1,
+    186.0
+   ],
+   "level_y_m": 0.1,
+   "facing": "north",
+   "normal_yaw_deg": 0.0,
+   "surface_id": "hk026:open:central:r3_terrace_plaza",
+   "surface_kind": "public",
+   "same_level": true,
+   "build_to_m": 0.0,
+   "traversal_mask": [
+    "pedestrian"
+   ]
+  },
+  {
+   "id": "hk026:door:central:arcade_north_d3",
+   "parcel_id": "hk026:parcel:central:north_arcade_block",
+   "pos": [
+    30.0,
+    0.1,
+    186.0
+   ],
+   "level_y_m": 0.1,
+   "facing": "north",
+   "normal_yaw_deg": 0.0,
+   "surface_id": "hk026:open:central:r3_terrace_plaza",
+   "surface_kind": "public",
+   "same_level": true,
+   "build_to_m": 0.0,
+   "traversal_mask": [
+    "pedestrian"
+   ]
+  },
+  {
+   "id": "hk026:door:central:arcade_north_d4",
+   "parcel_id": "hk026:parcel:central:north_arcade_block",
+   "pos": [
+    40.0,
+    0.1,
+    186.0
+   ],
+   "level_y_m": 0.1,
+   "facing": "north",
+   "normal_yaw_deg": 0.0,
+   "surface_id": "hk026:open:central:r3_terrace_plaza",
+   "surface_kind": "public",
+   "same_level": true,
+   "build_to_m": 0.0,
+   "traversal_mask": [
+    "pedestrian"
+   ]
+  },
+  {
+   "id": "hk026:door:central:arcade_north_d5",
+   "parcel_id": "hk026:parcel:central:north_arcade_block",
+   "pos": [
+    46.0,
+    0.1,
+    186.0
+   ],
+   "level_y_m": 0.1,
+   "facing": "north",
+   "normal_yaw_deg": 0.0,
+   "surface_id": "hk026:open:central:r3_terrace_plaza",
+   "surface_kind": "public",
+   "same_level": true,
+   "build_to_m": 0.0,
+   "traversal_mask": [
+    "pedestrian"
+   ]
+  }
+ ]
+}

@@ -550,12 +550,7 @@ pub enum PauseItem {
 }
 
 impl PauseItem {
-    pub const ALL: [PauseItem; 4] = [
-        Self::Quality,
-        Self::Resume,
-        Self::MainMenu,
-        Self::ExitGame,
-    ];
+    pub const ALL: [PauseItem; 4] = [Self::Quality, Self::Resume, Self::MainMenu, Self::ExitGame];
 
     pub fn label(self) -> &'static str {
         match self {
@@ -625,14 +620,12 @@ impl PauseMenu {
                 }
                 PauseAction::None
             }
-            MenuNav::Confirm => {
-                match self.selected_item() {
-                    PauseItem::Quality => PauseAction::None,
-                    PauseItem::Resume => PauseAction::Resume,
-                    PauseItem::MainMenu => PauseAction::MainMenu,
-                    PauseItem::ExitGame => PauseAction::Quit,
-                }
-            }
+            MenuNav::Confirm => match self.selected_item() {
+                PauseItem::Quality => PauseAction::None,
+                PauseItem::Resume => PauseAction::Resume,
+                PauseItem::MainMenu => PauseAction::MainMenu,
+                PauseItem::ExitGame => PauseAction::Quit,
+            },
             MenuNav::Back => PauseAction::Resume,
             _ => PauseAction::None,
         }
@@ -1064,6 +1057,9 @@ mod tests {
         );
         pause.handle(MenuNav::Down, &mut settings);
         assert_eq!(pause.selected_item(), PauseItem::ExitGame);
-        assert_eq!(pause.handle(MenuNav::Confirm, &mut settings), PauseAction::Quit);
+        assert_eq!(
+            pause.handle(MenuNav::Confirm, &mut settings),
+            PauseAction::Quit
+        );
     }
 }

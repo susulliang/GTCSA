@@ -28,7 +28,7 @@ use serde::Deserialize;
 use crate::metamap::traffic_ai::{LaneRun, SurfaceId};
 
 const PLAN_SPINES_TEXT: &str =
-    include_str!("../../../../assets/maps/hk_downtown/plan_v026/spines.json");
+    include_str!("../../../../assets/maps/hk_downtown/plan_v0217/spines.json");
 
 /// Authored pedestrian return loop that closes the P1 arcade circuit at ground
 /// level. The arcade itself is reached only through the two authored stairs.

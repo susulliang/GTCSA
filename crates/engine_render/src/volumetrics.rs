@@ -274,11 +274,7 @@ impl VolumetricSystem {
         self.blast_cloud = None;
         self.smoke_voxels.fill(0.0);
         self.refresh_solid_mask(occluders);
-        let seed_idx = self.voxel_index(
-            SMOKE_DIMS[0] / 2,
-            SMOKE_DIMS[1] / 2,
-            SMOKE_DIMS[2] / 2,
-        );
+        let seed_idx = self.voxel_index(SMOKE_DIMS[0] / 2, SMOKE_DIMS[1] / 2, SMOKE_DIMS[2] / 2);
         if !self.solid_mask[seed_idx] {
             self.smoke_voxels[seed_idx] = 1.0;
         }
@@ -297,12 +293,8 @@ impl VolumetricSystem {
         let duration = duration.clamp(2.0, 16.0);
         self.active_center = Some(center);
         self.active_timer = duration;
-        self.bounds_min = center
-            - Vec3::new(
-                SMOKE_WORLD_SIZE.x * 0.5,
-                3.0,
-                SMOKE_WORLD_SIZE.z * 0.5,
-            );
+        self.bounds_min =
+            center - Vec3::new(SMOKE_WORLD_SIZE.x * 0.5, 3.0, SMOKE_WORLD_SIZE.z * 0.5);
         self.smoke_voxels.fill(0.0);
         self.blast_cloud = Some(BlastCloud {
             radius: blast_radius.clamp(1.0, 9.0),
