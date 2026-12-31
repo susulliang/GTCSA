@@ -66,9 +66,14 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     // sightlines see blue humid sky behind towers instead of a white-grey void.
     let horizon_cool = u_frame.sky_horizon.rgb * vec3<f32>(0.86, 0.96, 1.07);
     var sky = mix(horizon_cool, u_frame.sky_zenith.rgb, pow(up, 0.42));
-    // Cool blue atmospheric deepening at zenith for clear daylight (humid but blue).
+    // v0.2.21: clear midday dome first pulls toward a deeper saturated azure
+    // (Watch-Dogs blue) before the cool-blue deepening pass, which is also
+    // strengthened, so the zenith reads genuinely blue instead of grey-slate.
+    // Both terms stay gated by the same 7.5..10.0 / 16.5..19.0 day window.
     let day_sky = smoothstep(7.5, 10.0, u_frame.sun_color.w) * (1.0 - smoothstep(16.5, 19.0, u_frame.sun_color.w));
-    sky = mix(sky, sky * vec3<f32>(0.86, 0.98, 1.16), day_sky * smoothstep(0.05, 0.65, up));
+    let zenith_w = day_sky * smoothstep(0.30, 0.92, up);
+    sky = mix(sky, vec3<f32>(0.20, 0.46, 0.95), zenith_w * 0.30);
+    sky = mix(sky, sky * vec3<f32>(0.80, 0.97, 1.22), day_sky * smoothstep(0.05, 0.65, up));
     let sun_cos = max(dot(dir, sun), 0.0);
     let mie = pow(sun_cos, 18.0) * 0.45 + pow(sun_cos, 600.0) * 8.0;
     sky += u_frame.sun_color.rgb * mie * max(u_frame.sun_dir.w * 0.25, 0.05);
@@ -91,7 +96,9 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     if (cl.x > 0.005) {
         let cloud_base = mix(u_frame.sky_horizon.rgb * 0.86, u_frame.sky_zenith.rgb * 0.55 + vec3<f32>(0.24), 0.45);
         let cloud_lit = u_frame.sun_color.rgb * (0.35 + 0.45 * clamp(u_frame.sun_dir.w, 0.0, 1.5)) * cl.y;
-        let cloud_col = cloud_base * (0.55 + 0.35 * cl.y) + cloud_lit * 0.42;
+        // v0.2.21: sunlit edges read brighter so the deck keeps contrast against
+        // the newly saturated azure dome instead of merging into it.
+        let cloud_col = cloud_base * (0.55 + 0.35 * cl.y) + cloud_lit * 0.58;
         sky = mix(sky, cloud_col, cl.x * 0.78);
     }
 

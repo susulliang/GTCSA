@@ -1,0 +1,6707 @@
+{
+  "schema_version": 1,
+  "source": "metamap.json v0.2.21",
+  "drive_lanes": [
+    {
+      "id": 0,
+      "street_name": "临江支路",
+      "class": "urban_main",
+      "from_node": 0,
+      "to_node": 1,
+      "width_m": 14.0,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          444.32,
+          87.17,
+          297.75
+        ],
+        [
+          467.41,
+          93.61,
+          297.71
+        ],
+        [
+          501.01,
+          97.55,
+          305.74
+        ]
+      ],
+      "lanes_total": 1,
+      "demoted_from_grade": 0.1813
+    },
+    {
+      "id": 1,
+      "street_name": "临江支路",
+      "class": "urban_main",
+      "from_node": 1,
+      "to_node": 2,
+      "width_m": 14.0,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          501.01,
+          97.55,
+          305.74
+        ],
+        [
+          513.4,
+          97.83,
+          311.07
+        ],
+        [
+          523.26,
+          97.7,
+          317.42
+        ],
+        [
+          531.67,
+          98.05,
+          324.94
+        ],
+        [
+          540.8,
+          98.85,
+          336.35
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 2,
+      "street_name": "临江支路",
+      "class": "urban_main",
+      "from_node": 2,
+      "to_node": 3,
+      "width_m": 14.0,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          540.8,
+          98.85,
+          336.35
+        ],
+        [
+          550.12,
+          99.18,
+          352.85
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 4,
+      "street_name": "五一路",
+      "class": "side_street",
+      "from_node": 7,
+      "to_node": 8,
+      "width_m": 7.0,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          685.24,
+          62.04,
+          463.15
+        ],
+        [
+          694.07,
+          64.88,
+          424.35
+        ],
+        [
+          701.4,
+          74.05,
+          327.0
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 6,
+      "street_name": "邹容路",
+      "class": "side_street",
+      "from_node": 10,
+      "to_node": 4,
+      "width_m": 7.0,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          640.09,
+          86.44,
+          857.67
+        ],
+        [
+          530.19,
+          108.36,
+          796.44
+        ]
+      ],
+      "lanes_total": 1,
+      "demoted_from_grade": 0.1742
+    },
+    {
+      "id": 7,
+      "street_name": "江家巷",
+      "class": "side_street",
+      "from_node": 11,
+      "to_node": 12,
+      "width_m": 9.8,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          364.59,
+          88.06,
+          527.99
+        ],
+        [
+          401.31,
+          94.83,
+          449.29
+        ]
+      ],
+      "lanes_total": 3
+    },
+    {
+      "id": 8,
+      "street_name": "江家巷",
+      "class": "side_street",
+      "from_node": 12,
+      "to_node": 0,
+      "width_m": 9.8,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          401.31,
+          94.83,
+          449.29
+        ],
+        [
+          437.87,
+          94.4,
+          368.84
+        ],
+        [
+          444.63,
+          89.94,
+          329.96
+        ],
+        [
+          444.32,
+          87.17,
+          297.75
+        ]
+      ],
+      "lanes_total": 3
+    },
+    {
+      "id": 9,
+      "street_name": "正阳街",
+      "class": "side_street",
+      "from_node": 13,
+      "to_node": 6,
+      "width_m": 7.0,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          558.04,
+          112.09,
+          527.25
+        ],
+        [
+          634.62,
+          96.41,
+          592.13
+        ]
+      ],
+      "lanes_total": 1,
+      "demoted_from_grade": 0.1562
+    },
+    {
+      "id": 16,
+      "street_name": "八一路",
+      "class": "side_street",
+      "from_node": 19,
+      "to_node": 20,
+      "width_m": 7.0,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          417.34,
+          97.64,
+          812.59
+        ],
+        [
+          444.8,
+          99.72,
+          749.36
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 19,
+      "street_name": "沧白路",
+      "class": "urban_main",
+      "from_node": 22,
+      "to_node": 23,
+      "width_m": 14.0,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          705.82,
+          52.01,
+          129.53
+        ],
+        [
+          688.41,
+          56.4,
+          133.51
+        ],
+        [
+          597.24,
+          60.17,
+          179.98
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 20,
+      "street_name": "沧白路",
+      "class": "urban_main",
+      "from_node": 23,
+      "to_node": 24,
+      "width_m": 14.0,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          597.24,
+          60.17,
+          179.98
+        ],
+        [
+          528.47,
+          58.74,
+          204.18
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 22,
+      "street_name": "沧白路",
+      "class": "urban_main",
+      "from_node": 25,
+      "to_node": 26,
+      "width_m": 14.0,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          474.18,
+          77.65,
+          233.6
+        ],
+        [
+          449.04,
+          82.76,
+          255.48
+        ],
+        [
+          424.54,
+          82.78,
+          280.7
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 27,
+      "street_name": "临江路",
+      "class": "urban_main",
+      "from_node": 26,
+      "to_node": 30,
+      "width_m": 14.0,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          424.54,
+          82.78,
+          280.7
+        ],
+        [
+          416.24,
+          82.37,
+          289.97
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 28,
+      "street_name": "临江路",
+      "class": "urban_main",
+      "from_node": 30,
+      "to_node": 31,
+      "width_m": 14.0,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          416.24,
+          82.37,
+          289.97
+        ],
+        [
+          400.11,
+          80.44,
+          302.62
+        ],
+        [
+          372.39,
+          76.98,
+          316.17
+        ],
+        [
+          294.81,
+          74.77,
+          349.67
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 29,
+      "street_name": "临江路",
+      "class": "urban_main",
+      "from_node": 31,
+      "to_node": 32,
+      "width_m": 14.0,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          294.81,
+          74.77,
+          349.67
+        ],
+        [
+          182.14,
+          80.24,
+          398.88
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 30,
+      "street_name": "临江路",
+      "class": "urban_main",
+      "from_node": 32,
+      "to_node": 33,
+      "width_m": 14.0,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          182.14,
+          80.24,
+          398.88
+        ],
+        [
+          93.65,
+          81.58,
+          447.11
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 31,
+      "street_name": "临江路",
+      "class": "urban_main",
+      "from_node": 33,
+      "to_node": 34,
+      "width_m": 14.0,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          93.65,
+          81.58,
+          447.11
+        ],
+        [
+          71.4,
+          81.3,
+          459.67
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 44,
+      "street_name": "邹容路",
+      "class": "side_street",
+      "from_node": 18,
+      "to_node": 43,
+      "width_m": 13.0,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          180.4,
+          87.95,
+          604.79
+        ],
+        [
+          171.92,
+          89.62,
+          600.3
+        ]
+      ],
+      "lanes_total": 4,
+      "demoted_from_grade": 0.174
+    },
+    {
+      "id": 45,
+      "street_name": "邹容路",
+      "class": "side_street",
+      "from_node": 43,
+      "to_node": 44,
+      "width_m": 13.0,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          171.92,
+          89.62,
+          600.3
+        ],
+        [
+          121.55,
+          90.17,
+          573.64
+        ]
+      ],
+      "lanes_total": 4
+    },
+    {
+      "id": 48,
+      "street_name": "新华路",
+      "class": "urban_main",
+      "from_node": 9,
+      "to_node": 46,
+      "width_m": 6.5,
+      "speed_limit_mps": 16.6667,
+      "control_points": [
+        [
+          647.13,
+          79.22,
+          862.67
+        ],
+        [
+          706.71,
+          94.19,
+          766.05
+        ]
+      ],
+      "lanes_total": 2,
+      "demoted_from_grade": 0.1319
+    },
+    {
+      "id": 49,
+      "street_name": "新华路",
+      "class": "urban_main",
+      "from_node": 46,
+      "to_node": 47,
+      "width_m": 6.5,
+      "speed_limit_mps": 16.6667,
+      "control_points": [
+        [
+          706.71,
+          94.19,
+          766.05
+        ],
+        [
+          756.49,
+          93.93,
+          703.93
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 50,
+      "street_name": "临江路",
+      "class": "urban_main",
+      "from_node": 49,
+      "to_node": 50,
+      "width_m": 14.0,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          71.84,
+          81.97,
+          467.15
+        ],
+        [
+          187.75,
+          83.86,
+          403.25
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 51,
+      "street_name": "临江路",
+      "class": "urban_main",
+      "from_node": 50,
+      "to_node": 0,
+      "width_m": 14.0,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          187.75,
+          83.86,
+          403.25
+        ],
+        [
+          418.47,
+          84.18,
+          304.89
+        ],
+        [
+          444.32,
+          87.17,
+          297.75
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 52,
+      "street_name": "嘉陵江滨江路",
+      "class": "elevated_flyover",
+      "from_node": 52,
+      "to_node": 53,
+      "width_m": 6.5,
+      "speed_limit_mps": 16.7,
+      "control_points": [
+        [
+          7.76,
+          41.51,
+          209.95
+        ],
+        [
+          70.25,
+          35.76,
+          209.77
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 53,
+      "street_name": "民生路",
+      "class": "side_street",
+      "from_node": 54,
+      "to_node": 35,
+      "width_m": 7.0,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          3.65,
+          93.78,
+          826.59
+        ],
+        [
+          20.97,
+          90.11,
+          849.08
+        ]
+      ],
+      "lanes_total": 1,
+      "demoted_from_grade": 0.1293
+    },
+    {
+      "id": 54,
+      "street_name": "中华路",
+      "class": "urban_main",
+      "from_node": 42,
+      "to_node": 55,
+      "width_m": 14.0,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          250.24,
+          76.65,
+          863.05
+        ],
+        [
+          131.34,
+          77.7,
+          768.28
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 55,
+      "street_name": "中华路",
+      "class": "urban_main",
+      "from_node": 55,
+      "to_node": 56,
+      "width_m": 14.0,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          131.34,
+          77.7,
+          768.28
+        ],
+        [
+          99.68,
+          82.37,
+          740.85
+        ],
+        [
+          79.72,
+          88.12,
+          711.44
+        ],
+        [
+          76.41,
+          91.56,
+          700.98
+        ]
+      ],
+      "lanes_total": 1,
+      "demoted_from_grade": 0.1595
+    },
+    {
+      "id": 56,
+      "street_name": "中华路",
+      "class": "urban_main",
+      "from_node": 56,
+      "to_node": 57,
+      "width_m": 14.0,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          76.41,
+          91.56,
+          700.98
+        ],
+        [
+          74.54,
+          93.23,
+          690.62
+        ]
+      ],
+      "lanes_total": 1,
+      "demoted_from_grade": 0.1586
+    },
+    {
+      "id": 57,
+      "street_name": "中华路",
+      "class": "urban_main",
+      "from_node": 57,
+      "to_node": 29,
+      "width_m": 14.0,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          74.54,
+          93.23,
+          690.62
+        ],
+        [
+          60.28,
+          93.55,
+          658.37
+        ],
+        [
+          58.14,
+          91.97,
+          627.58
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 58,
+      "street_name": "",
+      "class": "urban_main",
+      "from_node": 59,
+      "to_node": 60,
+      "width_m": 14.0,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          756.63,
+          76.01,
+          222.31
+        ],
+        [
+          743.1,
+          77.31,
+          170.2
+        ],
+        [
+          735.27,
+          73.72,
+          155.68
+        ],
+        [
+          726.98,
+          69.71,
+          148.29
+        ],
+        [
+          720.26,
+          67.45,
+          144.72
+        ],
+        [
+          708.62,
+          65.74,
+          142.19
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 60,
+      "street_name": "来龙巷",
+      "class": "side_street",
+      "from_node": 64,
+      "to_node": 18,
+      "width_m": 4.9,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          260.09,
+          88.53,
+          461.39
+        ],
+        [
+          180.4,
+          87.95,
+          604.79
+        ]
+      ],
+      "lanes_total": 3
+    },
+    {
+      "id": 61,
+      "street_name": "来龙巷",
+      "class": "side_street",
+      "from_node": 18,
+      "to_node": 64,
+      "width_m": 4.9,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          180.4,
+          87.95,
+          604.79
+        ],
+        [
+          260.09,
+          88.53,
+          461.39
+        ]
+      ],
+      "lanes_total": 3
+    },
+    {
+      "id": 62,
+      "street_name": "解放碑地下环道",
+      "class": "elevated_flyover",
+      "from_node": 66,
+      "to_node": 67,
+      "width_m": 6.5,
+      "speed_limit_mps": 8.3333,
+      "control_points": [
+        [
+          525.73,
+          107.37,
+          796.71
+        ],
+        [
+          563.62,
+          104.37,
+          725.71
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 63,
+      "street_name": "解放碑地下环道",
+      "class": "elevated_flyover",
+      "from_node": 67,
+      "to_node": 68,
+      "width_m": 6.5,
+      "speed_limit_mps": 8.3333,
+      "control_points": [
+        [
+          563.62,
+          104.37,
+          725.71
+        ],
+        [
+          620.46,
+          102.31,
+          619.77
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 65,
+      "street_name": "解放碑地下环道",
+      "class": "elevated_flyover",
+      "from_node": 69,
+      "to_node": 70,
+      "width_m": 6.5,
+      "speed_limit_mps": 8.3333,
+      "control_points": [
+        [
+          632.55,
+          94.06,
+          595.48
+        ],
+        [
+          667.57,
+          79.92,
+          521.11
+        ]
+      ],
+      "lanes_total": 2,
+      "demoted_from_grade": 0.172
+    },
+    {
+      "id": 67,
+      "street_name": "解放碑地下环道",
+      "class": "elevated_flyover",
+      "from_node": 71,
+      "to_node": 72,
+      "width_m": 6.5,
+      "speed_limit_mps": 8.3333,
+      "control_points": [
+        [
+          670.55,
+          70.74,
+          514.98
+        ],
+        [
+          687.68,
+          62.6,
+          463.17
+        ],
+        [
+          692.29,
+          61.26,
+          442.11
+        ]
+      ],
+      "lanes_total": 2,
+      "demoted_from_grade": 0.1247
+    },
+    {
+      "id": 68,
+      "street_name": "八一路",
+      "class": "side_street",
+      "from_node": 13,
+      "to_node": 27,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          558.04,
+          112.09,
+          527.25
+        ],
+        [
+          525.38,
+          115.01,
+          561.99
+        ],
+        [
+          511.9,
+          113.47,
+          580.65
+        ],
+        [
+          502.15,
+          109.67,
+          601.23
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 69,
+      "street_name": "八一路",
+      "class": "side_street",
+      "from_node": 27,
+      "to_node": 13,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          502.15,
+          109.67,
+          601.23
+        ],
+        [
+          511.9,
+          113.47,
+          580.65
+        ],
+        [
+          525.38,
+          115.01,
+          561.99
+        ],
+        [
+          558.04,
+          112.09,
+          527.25
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 70,
+      "street_name": "八一路",
+      "class": "side_street",
+      "from_node": 27,
+      "to_node": 74,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          502.15,
+          109.89,
+          601.23
+        ],
+        [
+          472.99,
+          105.2,
+          680.23
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 71,
+      "street_name": "八一路",
+      "class": "side_street",
+      "from_node": 74,
+      "to_node": 27,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          472.99,
+          105.2,
+          680.23
+        ],
+        [
+          502.15,
+          109.89,
+          601.23
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 72,
+      "street_name": "八一路",
+      "class": "side_street",
+      "from_node": 74,
+      "to_node": 20,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          472.99,
+          105.2,
+          680.23
+        ],
+        [
+          444.8,
+          99.72,
+          749.36
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 73,
+      "street_name": "八一路",
+      "class": "side_street",
+      "from_node": 20,
+      "to_node": 74,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          444.8,
+          99.72,
+          749.36
+        ],
+        [
+          472.99,
+          105.2,
+          680.23
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 76,
+      "street_name": "五一路",
+      "class": "side_street",
+      "from_node": 4,
+      "to_node": 6,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          530.19,
+          108.36,
+          796.44
+        ],
+        [
+          634.62,
+          96.41,
+          592.13
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 77,
+      "street_name": "五一路",
+      "class": "side_street",
+      "from_node": 6,
+      "to_node": 4,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          634.62,
+          96.41,
+          592.13
+        ],
+        [
+          530.19,
+          108.36,
+          796.44
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 78,
+      "street_name": "正阳街",
+      "class": "side_street",
+      "from_node": 6,
+      "to_node": 76,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          634.62,
+          96.41,
+          592.13
+        ],
+        [
+          703.99,
+          92.27,
+          655.12
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 79,
+      "street_name": "正阳街",
+      "class": "side_street",
+      "from_node": 76,
+      "to_node": 6,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          703.99,
+          92.27,
+          655.12
+        ],
+        [
+          634.62,
+          96.41,
+          592.13
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 80,
+      "street_name": "正阳街",
+      "class": "side_street",
+      "from_node": 76,
+      "to_node": 77,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          703.99,
+          92.27,
+          655.12
+        ],
+        [
+          752.26,
+          90.89,
+          700.07
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 81,
+      "street_name": "正阳街",
+      "class": "side_street",
+      "from_node": 77,
+      "to_node": 76,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          752.26,
+          90.89,
+          700.07
+        ],
+        [
+          703.99,
+          92.27,
+          655.12
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 88,
+      "street_name": "邹容支路",
+      "class": "side_street",
+      "from_node": 57,
+      "to_node": 80,
+      "width_m": 6.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          74.54,
+          93.37,
+          690.62
+        ],
+        [
+          109.73,
+          93.22,
+          675.5
+        ],
+        [
+          147.29,
+          91.94,
+          651.6
+        ],
+        [
+          171.02,
+          90.11,
+          618.06
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 89,
+      "street_name": "邹容支路",
+      "class": "side_street",
+      "from_node": 80,
+      "to_node": 18,
+      "width_m": 6.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          171.02,
+          90.11,
+          618.06
+        ],
+        [
+          180.4,
+          87.95,
+          604.79
+        ]
+      ],
+      "lanes_total": 2,
+      "demoted_from_grade": 0.1329
+    },
+    {
+      "id": 91,
+      "street_name": "",
+      "class": "urban_main",
+      "from_node": 81,
+      "to_node": 82,
+      "width_m": 3.2,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          654.09,
+          54.77,
+          136.09
+        ],
+        [
+          650.33,
+          64.55,
+          149.4
+        ],
+        [
+          637.95,
+          67.05,
+          164.42
+        ],
+        [
+          629.9,
+          64.72,
+          168.46
+        ],
+        [
+          610.12,
+          60.28,
+          169.07
+        ],
+        [
+          590.39,
+          56.86,
+          174.34
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 92,
+      "street_name": "",
+      "class": "urban_main",
+      "from_node": 82,
+      "to_node": 83,
+      "width_m": 3.2,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          590.39,
+          56.86,
+          174.34
+        ],
+        [
+          526.29,
+          55.04,
+          195.99
+        ],
+        [
+          490.59,
+          60.12,
+          211.34
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 94,
+      "street_name": "嘉陵江滨江路",
+      "class": "urban_main",
+      "from_node": 84,
+      "to_node": 85,
+      "width_m": 6.5,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          412.39,
+          9.34,
+          140.58
+        ],
+        [
+          401.66,
+          10.15,
+          143.97
+        ],
+        [
+          385.88,
+          10.38,
+          145.07
+        ],
+        [
+          224.06,
+          16.97,
+          188.2
+        ],
+        [
+          170.28,
+          17.5,
+          197.82
+        ],
+        [
+          89.72,
+          26.85,
+          198.99
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 95,
+      "street_name": "嘉陵江滨江路",
+      "class": "elevated_flyover",
+      "from_node": 86,
+      "to_node": 48,
+      "width_m": 6.5,
+      "speed_limit_mps": 16.7,
+      "control_points": [
+        [
+          416.08,
+          22.0,
+          147.31
+        ],
+        [
+          619.44,
+          22.0,
+          74.64
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 96,
+      "street_name": "嘉陵江滨江路",
+      "class": "urban_main",
+      "from_node": 51,
+      "to_node": 88,
+      "width_m": 6.5,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          736.01,
+          22.0,
+          20.57
+        ],
+        [
+          634.35,
+          22.0,
+          61.95
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 97,
+      "street_name": "嘉陵江滨江路",
+      "class": "elevated_flyover",
+      "from_node": 85,
+      "to_node": 89,
+      "width_m": 6.5,
+      "speed_limit_mps": 16.7,
+      "control_points": [
+        [
+          89.72,
+          26.85,
+          198.99
+        ],
+        [
+          7.22,
+          34.03,
+          199.76
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 98,
+      "street_name": "青年路",
+      "class": "side_street",
+      "from_node": 35,
+      "to_node": 90,
+      "width_m": 7.0,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          20.97,
+          90.11,
+          849.08
+        ],
+        [
+          62.96,
+          87.6,
+          817.93
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 99,
+      "street_name": "青年路",
+      "class": "side_street",
+      "from_node": 90,
+      "to_node": 91,
+      "width_m": 7.0,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          62.96,
+          87.6,
+          817.93
+        ],
+        [
+          87.81,
+          83.01,
+          799.58
+        ]
+      ],
+      "lanes_total": 1,
+      "demoted_from_grade": 0.1486
+    },
+    {
+      "id": 100,
+      "street_name": "青年路",
+      "class": "side_street",
+      "from_node": 91,
+      "to_node": 55,
+      "width_m": 7.0,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          87.81,
+          83.01,
+          799.58
+        ],
+        [
+          131.34,
+          77.7,
+          768.28
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 101,
+      "street_name": "青年路",
+      "class": "side_street",
+      "from_node": 55,
+      "to_node": 17,
+      "width_m": 3.2,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          131.34,
+          76.05,
+          768.28
+        ],
+        [
+          206.5,
+          77.11,
+          722.1
+        ],
+        [
+          218.02,
+          78.74,
+          711.27
+        ],
+        [
+          248.25,
+          80.15,
+          670.65
+        ],
+        [
+          267.46,
+          79.58,
+          651.6
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 102,
+      "street_name": "青年路",
+      "class": "side_street",
+      "from_node": 17,
+      "to_node": 92,
+      "width_m": 3.2,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          267.46,
+          82.76,
+          651.6
+        ],
+        [
+          346.5,
+          86.54,
+          524.54
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 103,
+      "street_name": "临江支路",
+      "class": "side_street",
+      "from_node": 93,
+      "to_node": 36,
+      "width_m": 7.0,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          564.7,
+          96.83,
+          378.05
+        ],
+        [
+          555.85,
+          94.49,
+          404.93
+        ],
+        [
+          555.24,
+          92.76,
+          418.4
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 106,
+      "street_name": "五四路",
+      "class": "side_street",
+      "from_node": 97,
+      "to_node": 92,
+      "width_m": 6.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          322.82,
+          86.61,
+          508.33
+        ],
+        [
+          346.5,
+          86.54,
+          524.54
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 151,
+      "street_name": "",
+      "class": "side_street",
+      "from_node": 122,
+      "to_node": 123,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          436.91,
+          13.14,
+          148.76
+        ],
+        [
+          431.72,
+          18.05,
+          158.46
+        ],
+        [
+          425.35,
+          21.11,
+          164.67
+        ],
+        [
+          419.5,
+          21.82,
+          165.7
+        ],
+        [
+          401.12,
+          18.33,
+          160.87
+        ]
+      ],
+      "lanes_total": 1,
+      "demoted_from_grade": 0.1374
+    },
+    {
+      "id": 152,
+      "street_name": "",
+      "class": "side_street",
+      "from_node": 123,
+      "to_node": 122,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          401.12,
+          18.33,
+          160.87
+        ],
+        [
+          419.5,
+          21.82,
+          165.7
+        ],
+        [
+          425.35,
+          21.11,
+          164.67
+        ],
+        [
+          431.72,
+          18.05,
+          158.46
+        ],
+        [
+          436.91,
+          13.14,
+          148.76
+        ]
+      ],
+      "lanes_total": 1,
+      "demoted_from_grade": 0.1374
+    },
+    {
+      "id": 171,
+      "street_name": "洪崖洞地下道",
+      "class": "elevated_flyover",
+      "from_node": 134,
+      "to_node": 135,
+      "width_m": 3.2,
+      "speed_limit_mps": 8.3333,
+      "control_points": [
+        [
+          299.27,
+          71.39,
+          275.09
+        ],
+        [
+          166.32,
+          78.07,
+          317.74
+        ],
+        [
+          152.05,
+          79.93,
+          326.94
+        ],
+        [
+          142.28,
+          82.13,
+          342.17
+        ],
+        [
+          139.84,
+          84.73,
+          361.21
+        ],
+        [
+          142.61,
+          86.0,
+          374.34
+        ],
+        [
+          158.01,
+          87.63,
+          403.81
+        ],
+        [
+          158.98,
+          89.32,
+          416.22
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 173,
+      "street_name": "五四路",
+      "class": "side_street",
+      "from_node": 50,
+      "to_node": 105,
+      "width_m": 6.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          187.75,
+          83.86,
+          403.25
+        ],
+        [
+          224.16,
+          87.4,
+          434.03
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 174,
+      "street_name": "五四路",
+      "class": "side_street",
+      "from_node": 105,
+      "to_node": 64,
+      "width_m": 6.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          224.16,
+          87.4,
+          434.03
+        ],
+        [
+          260.09,
+          88.53,
+          461.39
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 175,
+      "street_name": "五四路",
+      "class": "side_street",
+      "from_node": 137,
+      "to_node": 97,
+      "width_m": 6.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          270.83,
+          88.62,
+          468.67
+        ],
+        [
+          322.82,
+          86.61,
+          508.33
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 176,
+      "street_name": "新华路",
+      "class": "urban_main",
+      "from_node": 77,
+      "to_node": 10,
+      "width_m": 6.5,
+      "speed_limit_mps": 16.6667,
+      "control_points": [
+        [
+          752.26,
+          94.1,
+          700.07
+        ],
+        [
+          698.95,
+          94.82,
+          760.09
+        ],
+        [
+          640.09,
+          85.46,
+          857.67
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 177,
+      "street_name": "嘉陵江滨江路",
+      "class": "elevated_flyover",
+      "from_node": 88,
+      "to_node": 84,
+      "width_m": 6.5,
+      "speed_limit_mps": 16.7,
+      "control_points": [
+        [
+          634.35,
+          22.0,
+          61.95
+        ],
+        [
+          412.39,
+          9.34,
+          140.58
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 178,
+      "street_name": "嘉陵江滨江路",
+      "class": "elevated_flyover",
+      "from_node": 48,
+      "to_node": 87,
+      "width_m": 6.5,
+      "speed_limit_mps": 16.7,
+      "control_points": [
+        [
+          619.44,
+          22.0,
+          74.64
+        ],
+        [
+          739.02,
+          22.0,
+          27.3
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 179,
+      "street_name": "",
+      "class": "urban_main",
+      "from_node": 138,
+      "to_node": 139,
+      "width_m": 6.5,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          73.97,
+          79.12,
+          518.85
+        ],
+        [
+          64.27,
+          80.78,
+          493.99
+        ],
+        [
+          58.01,
+          81.61,
+          485.63
+        ],
+        [
+          50.06,
+          81.27,
+          479.21
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 180,
+      "street_name": "",
+      "class": "urban_main",
+      "from_node": 139,
+      "to_node": 140,
+      "width_m": 6.5,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          50.06,
+          81.27,
+          479.21
+        ],
+        [
+          40.6,
+          80.45,
+          474.42
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 181,
+      "street_name": "中华路",
+      "class": "urban_main",
+      "from_node": 141,
+      "to_node": 138,
+      "width_m": 6.5,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          69.75,
+          84.02,
+          580.59
+        ],
+        [
+          73.03,
+          80.24,
+          548.33
+        ],
+        [
+          73.97,
+          79.12,
+          518.85
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 184,
+      "street_name": "嘉陵江滨江路",
+      "class": "urban_main",
+      "from_node": 143,
+      "to_node": 132,
+      "width_m": 6.5,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          79.99,
+          33.79,
+          209.58
+        ],
+        [
+          170.91,
+          21.83,
+          205.22
+        ]
+      ],
+      "lanes_total": 2,
+      "demoted_from_grade": 0.1314
+    },
+    {
+      "id": 185,
+      "street_name": "嘉陵江滨江路",
+      "class": "urban_main",
+      "from_node": 132,
+      "to_node": 144,
+      "width_m": 6.5,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          170.91,
+          21.83,
+          205.22
+        ],
+        [
+          199.74,
+          23.22,
+          200.15
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 186,
+      "street_name": "嘉陵江滨江路",
+      "class": "urban_main",
+      "from_node": 144,
+      "to_node": 125,
+      "width_m": 6.5,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          199.74,
+          23.22,
+          200.15
+        ],
+        [
+          232.37,
+          22.58,
+          194.41
+        ],
+        [
+          284.64,
+          18.92,
+          182.42
+        ],
+        [
+          388.33,
+          13.23,
+          153.22
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 190,
+      "street_name": "",
+      "class": "side_street",
+      "from_node": 145,
+      "to_node": 146,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          705.83,
+          44.64,
+          123.87
+        ],
+        [
+          704.86,
+          40.89,
+          115.46
+        ],
+        [
+          725.16,
+          41.04,
+          115.43
+        ],
+        [
+          743.72,
+          45.24,
+          123.51
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 191,
+      "street_name": "",
+      "class": "side_street",
+      "from_node": 146,
+      "to_node": 145,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          743.72,
+          45.24,
+          123.51
+        ],
+        [
+          725.16,
+          41.04,
+          115.43
+        ],
+        [
+          704.86,
+          40.89,
+          115.46
+        ],
+        [
+          705.83,
+          44.64,
+          123.87
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 210,
+      "street_name": "",
+      "class": "elevated_flyover",
+      "from_node": 159,
+      "to_node": 160,
+      "width_m": 6.0,
+      "speed_limit_mps": 16.7,
+      "control_points": [
+        [
+          388.8,
+          76.78,
+          610.75
+        ],
+        [
+          398.58,
+          78.84,
+          616.36
+        ],
+        [
+          399.62,
+          78.96,
+          620.23
+        ],
+        [
+          376.31,
+          81.0,
+          666.48
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 211,
+      "street_name": "",
+      "class": "elevated_flyover",
+      "from_node": 160,
+      "to_node": 159,
+      "width_m": 6.0,
+      "speed_limit_mps": 16.7,
+      "control_points": [
+        [
+          376.31,
+          81.0,
+          666.48
+        ],
+        [
+          399.62,
+          78.96,
+          620.23
+        ],
+        [
+          398.58,
+          78.84,
+          616.36
+        ],
+        [
+          388.8,
+          76.78,
+          610.75
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 212,
+      "street_name": "",
+      "class": "elevated_flyover",
+      "from_node": 160,
+      "to_node": 161,
+      "width_m": 6.0,
+      "speed_limit_mps": 16.7,
+      "control_points": [
+        [
+          376.31,
+          81.0,
+          666.48
+        ],
+        [
+          366.83,
+          84.22,
+          684.64
+        ],
+        [
+          365.46,
+          86.87,
+          692.32
+        ],
+        [
+          369.77,
+          89.38,
+          703.27
+        ],
+        [
+          379.15,
+          93.29,
+          710.99
+        ],
+        [
+          444.18,
+          99.67,
+          752.82
+        ]
+      ],
+      "lanes_total": 1,
+      "demoted_from_grade": 0.17
+    },
+    {
+      "id": 213,
+      "street_name": "",
+      "class": "elevated_flyover",
+      "from_node": 161,
+      "to_node": 160,
+      "width_m": 6.0,
+      "speed_limit_mps": 16.7,
+      "control_points": [
+        [
+          444.18,
+          99.67,
+          752.82
+        ],
+        [
+          379.15,
+          93.29,
+          710.99
+        ],
+        [
+          369.77,
+          89.38,
+          703.27
+        ],
+        [
+          365.46,
+          86.87,
+          692.32
+        ],
+        [
+          366.83,
+          84.22,
+          684.64
+        ],
+        [
+          376.31,
+          81.0,
+          666.48
+        ]
+      ],
+      "lanes_total": 1,
+      "demoted_from_grade": 0.17
+    },
+    {
+      "id": 214,
+      "street_name": "",
+      "class": "elevated_flyover",
+      "from_node": 161,
+      "to_node": 66,
+      "width_m": 6.0,
+      "speed_limit_mps": 16.7,
+      "control_points": [
+        [
+          444.18,
+          99.67,
+          752.82
+        ],
+        [
+          525.73,
+          107.37,
+          796.71
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 215,
+      "street_name": "",
+      "class": "elevated_flyover",
+      "from_node": 66,
+      "to_node": 161,
+      "width_m": 6.0,
+      "speed_limit_mps": 16.7,
+      "control_points": [
+        [
+          525.73,
+          107.37,
+          796.71
+        ],
+        [
+          444.18,
+          99.67,
+          752.82
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 218,
+      "street_name": "",
+      "class": "side_street",
+      "from_node": 163,
+      "to_node": 161,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          429.53,
+          104.19,
+          781.22
+        ],
+        [
+          444.18,
+          99.67,
+          752.82
+        ]
+      ],
+      "lanes_total": 1,
+      "demoted_from_grade": 0.1414
+    },
+    {
+      "id": 219,
+      "street_name": "",
+      "class": "side_street",
+      "from_node": 161,
+      "to_node": 163,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          444.18,
+          99.67,
+          752.82
+        ],
+        [
+          429.53,
+          104.19,
+          781.22
+        ]
+      ],
+      "lanes_total": 1,
+      "demoted_from_grade": 0.1414
+    },
+    {
+      "id": 220,
+      "street_name": "",
+      "class": "side_street",
+      "from_node": 161,
+      "to_node": 164,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          444.18,
+          101.98,
+          752.82
+        ],
+        [
+          468.49,
+          104.03,
+          706.27
+        ],
+        [
+          474.29,
+          106.12,
+          702.58
+        ],
+        [
+          484.46,
+          107.82,
+          700.28
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 221,
+      "street_name": "",
+      "class": "side_street",
+      "from_node": 164,
+      "to_node": 161,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          484.46,
+          107.82,
+          700.28
+        ],
+        [
+          474.29,
+          106.12,
+          702.58
+        ],
+        [
+          468.49,
+          104.03,
+          706.27
+        ],
+        [
+          444.18,
+          101.98,
+          752.82
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 224,
+      "street_name": "",
+      "class": "side_street",
+      "from_node": 163,
+      "to_node": 166,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          429.53,
+          104.19,
+          781.22
+        ],
+        [
+          440.16,
+          105.31,
+          787.85
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 225,
+      "street_name": "",
+      "class": "side_street",
+      "from_node": 166,
+      "to_node": 163,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          440.16,
+          105.31,
+          787.85
+        ],
+        [
+          429.53,
+          104.19,
+          781.22
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 229,
+      "street_name": "",
+      "class": "elevated_flyover",
+      "from_node": 172,
+      "to_node": 173,
+      "width_m": 6.0,
+      "speed_limit_mps": 16.7,
+      "control_points": [
+        [
+          200.07,
+          81.15,
+          387.58
+        ],
+        [
+          212.14,
+          84.61,
+          415.7
+        ],
+        [
+          217.83,
+          86.18,
+          424.66
+        ],
+        [
+          245.76,
+          88.2,
+          449.86
+        ],
+        [
+          251.17,
+          89.62,
+          462.68
+        ],
+        [
+          251.86,
+          89.04,
+          474.38
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 230,
+      "street_name": "",
+      "class": "elevated_flyover",
+      "from_node": 173,
+      "to_node": 172,
+      "width_m": 6.0,
+      "speed_limit_mps": 16.7,
+      "control_points": [
+        [
+          251.86,
+          89.04,
+          474.38
+        ],
+        [
+          251.17,
+          89.62,
+          462.68
+        ],
+        [
+          245.76,
+          88.2,
+          449.86
+        ],
+        [
+          217.83,
+          86.18,
+          424.66
+        ],
+        [
+          212.14,
+          84.61,
+          415.7
+        ],
+        [
+          200.07,
+          81.15,
+          387.58
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 231,
+      "street_name": "",
+      "class": "elevated_flyover",
+      "from_node": 173,
+      "to_node": 174,
+      "width_m": 6.0,
+      "speed_limit_mps": 16.7,
+      "control_points": [
+        [
+          251.86,
+          89.04,
+          474.38
+        ],
+        [
+          224.16,
+          87.19,
+          527.55
+        ],
+        [
+          218.38,
+          86.86,
+          531.91
+        ],
+        [
+          207.37,
+          89.41,
+          531.1
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 232,
+      "street_name": "",
+      "class": "elevated_flyover",
+      "from_node": 174,
+      "to_node": 173,
+      "width_m": 6.0,
+      "speed_limit_mps": 16.7,
+      "control_points": [
+        [
+          207.37,
+          89.41,
+          531.1
+        ],
+        [
+          218.38,
+          86.86,
+          531.91
+        ],
+        [
+          224.16,
+          87.19,
+          527.55
+        ],
+        [
+          251.86,
+          89.04,
+          474.38
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 239,
+      "street_name": "",
+      "class": "side_street",
+      "from_node": 178,
+      "to_node": 69,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          544.21,
+          111.93,
+          524.18
+        ],
+        [
+          632.55,
+          94.06,
+          595.48
+        ]
+      ],
+      "lanes_total": 1,
+      "demoted_from_grade": 0.1574
+    },
+    {
+      "id": 240,
+      "street_name": "",
+      "class": "side_street",
+      "from_node": 69,
+      "to_node": 178,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          632.55,
+          94.06,
+          595.48
+        ],
+        [
+          544.21,
+          111.93,
+          524.18
+        ]
+      ],
+      "lanes_total": 1,
+      "demoted_from_grade": 0.1574
+    },
+    {
+      "id": 247,
+      "street_name": "",
+      "class": "elevated_flyover",
+      "from_node": 182,
+      "to_node": 183,
+      "width_m": 6.0,
+      "speed_limit_mps": 16.7,
+      "control_points": [
+        [
+          59.94,
+          80.44,
+          572.82
+        ],
+        [
+          76.69,
+          81.71,
+          572.6
+        ],
+        [
+          75.02,
+          79.19,
+          449.36
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 248,
+      "street_name": "",
+      "class": "elevated_flyover",
+      "from_node": 183,
+      "to_node": 182,
+      "width_m": 6.0,
+      "speed_limit_mps": 16.7,
+      "control_points": [
+        [
+          75.02,
+          79.19,
+          449.36
+        ],
+        [
+          76.69,
+          81.71,
+          572.6
+        ],
+        [
+          59.94,
+          80.44,
+          572.82
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 251,
+      "street_name": "",
+      "class": "elevated_flyover",
+      "from_node": 185,
+      "to_node": 186,
+      "width_m": 6.0,
+      "speed_limit_mps": 16.7,
+      "control_points": [
+        [
+          32.38,
+          89.62,
+          842.07
+        ],
+        [
+          54.57,
+          87.19,
+          825.58
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 252,
+      "street_name": "",
+      "class": "elevated_flyover",
+      "from_node": 186,
+      "to_node": 185,
+      "width_m": 6.0,
+      "speed_limit_mps": 16.7,
+      "control_points": [
+        [
+          54.57,
+          87.19,
+          825.58
+        ],
+        [
+          32.38,
+          89.62,
+          842.07
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 253,
+      "street_name": "",
+      "class": "elevated_flyover",
+      "from_node": 186,
+      "to_node": 187,
+      "width_m": 6.0,
+      "speed_limit_mps": 16.7,
+      "control_points": [
+        [
+          54.57,
+          87.19,
+          825.58
+        ],
+        [
+          109.85,
+          81.2,
+          786.49
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 254,
+      "street_name": "",
+      "class": "elevated_flyover",
+      "from_node": 187,
+      "to_node": 186,
+      "width_m": 6.0,
+      "speed_limit_mps": 16.7,
+      "control_points": [
+        [
+          109.85,
+          81.2,
+          786.49
+        ],
+        [
+          54.57,
+          87.19,
+          825.58
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 255,
+      "street_name": "",
+      "class": "elevated_flyover",
+      "from_node": 187,
+      "to_node": 188,
+      "width_m": 6.0,
+      "speed_limit_mps": 16.7,
+      "control_points": [
+        [
+          109.85,
+          81.2,
+          786.49
+        ],
+        [
+          147.58,
+          74.21,
+          761.88
+        ],
+        [
+          157.37,
+          74.24,
+          761.47
+        ],
+        [
+          179.52,
+          71.38,
+          772.75
+        ]
+      ],
+      "lanes_total": 1,
+      "demoted_from_grade": 0.1383
+    },
+    {
+      "id": 256,
+      "street_name": "",
+      "class": "elevated_flyover",
+      "from_node": 188,
+      "to_node": 187,
+      "width_m": 6.0,
+      "speed_limit_mps": 16.7,
+      "control_points": [
+        [
+          179.52,
+          71.38,
+          772.75
+        ],
+        [
+          157.37,
+          74.24,
+          761.47
+        ],
+        [
+          147.58,
+          74.21,
+          761.88
+        ],
+        [
+          109.85,
+          81.2,
+          786.49
+        ]
+      ],
+      "lanes_total": 1,
+      "demoted_from_grade": 0.1383
+    },
+    {
+      "id": 281,
+      "street_name": "北区路",
+      "class": "urban_main",
+      "from_node": 200,
+      "to_node": 201,
+      "width_m": 6.5,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          34.94,
+          77.71,
+          451.98
+        ],
+        [
+          51.7,
+          77.62,
+          451.81
+        ],
+        [
+          57.75,
+          78.48,
+          454.05
+        ],
+        [
+          67.54,
+          80.72,
+          462.34
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 282,
+      "street_name": "北区路",
+      "class": "urban_main",
+      "from_node": 201,
+      "to_node": 49,
+      "width_m": 6.5,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          67.54,
+          80.72,
+          462.34
+        ],
+        [
+          71.84,
+          81.97,
+          467.15
+        ]
+      ],
+      "lanes_total": 2,
+      "demoted_from_grade": 0.1937
+    },
+    {
+      "id": 284,
+      "street_name": "中华路",
+      "class": "side_street",
+      "from_node": 141,
+      "to_node": 202,
+      "width_m": 6.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          69.75,
+          84.02,
+          580.59
+        ],
+        [
+          90.75,
+          82.92,
+          564.8
+        ],
+        [
+          93.76,
+          81.71,
+          557.68
+        ],
+        [
+          91.33,
+          80.79,
+          550.52
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 285,
+      "street_name": "邹容路",
+      "class": "side_street",
+      "from_node": 141,
+      "to_node": 44,
+      "width_m": 3.2,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          69.75,
+          84.02,
+          580.59
+        ],
+        [
+          85.61,
+          85.5,
+          574.88
+        ],
+        [
+          121.55,
+          90.17,
+          573.64
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 288,
+      "street_name": "民族路",
+      "class": "urban_main",
+      "from_node": 107,
+      "to_node": 203,
+      "width_m": 14.0,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          664.14,
+          69.16,
+          345.49
+        ],
+        [
+          668.81,
+          69.09,
+          343.12
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 289,
+      "street_name": "临江路",
+      "class": "urban_main",
+      "from_node": 139,
+      "to_node": 49,
+      "width_m": 14.0,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          50.06,
+          81.27,
+          479.21
+        ],
+        [
+          71.84,
+          81.97,
+          467.15
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 290,
+      "street_name": "临江支路",
+      "class": "urban_main",
+      "from_node": 26,
+      "to_node": 0,
+      "width_m": 14.0,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          424.54,
+          82.78,
+          280.7
+        ],
+        [
+          428.11,
+          84.26,
+          292.99
+        ],
+        [
+          433.06,
+          85.42,
+          296.44
+        ],
+        [
+          444.32,
+          87.17,
+          297.75
+        ]
+      ],
+      "lanes_total": 1,
+      "demoted_from_grade": 0.1681
+    },
+    {
+      "id": 297,
+      "street_name": "",
+      "class": "side_street",
+      "from_node": 7,
+      "to_node": 207,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          685.24,
+          61.78,
+          463.15
+        ],
+        [
+          708.41,
+          63.29,
+          463.31
+        ],
+        [
+          722.8,
+          65.1,
+          467.98
+        ],
+        [
+          731.69,
+          67.66,
+          473.37
+        ]
+      ],
+      "lanes_total": 1,
+      "demoted_from_grade": 0.1236
+    },
+    {
+      "id": 298,
+      "street_name": "",
+      "class": "side_street",
+      "from_node": 207,
+      "to_node": 7,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          731.69,
+          67.66,
+          473.37
+        ],
+        [
+          722.8,
+          65.1,
+          467.98
+        ],
+        [
+          708.41,
+          63.29,
+          463.31
+        ],
+        [
+          685.24,
+          61.78,
+          463.15
+        ]
+      ],
+      "lanes_total": 1,
+      "demoted_from_grade": 0.1236
+    },
+    {
+      "id": 299,
+      "street_name": "八一路",
+      "class": "side_street",
+      "from_node": 94,
+      "to_node": 7,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          609.89,
+          72.06,
+          473.35
+        ],
+        [
+          630.06,
+          65.05,
+          464.28
+        ],
+        [
+          649.14,
+          61.94,
+          461.59
+        ],
+        [
+          685.24,
+          61.78,
+          463.15
+        ]
+      ],
+      "lanes_total": 1,
+      "demoted_from_grade": 0.1352
+    },
+    {
+      "id": 300,
+      "street_name": "八一路",
+      "class": "side_street",
+      "from_node": 7,
+      "to_node": 94,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          685.24,
+          61.78,
+          463.15
+        ],
+        [
+          649.14,
+          61.94,
+          461.59
+        ],
+        [
+          630.06,
+          65.05,
+          464.28
+        ],
+        [
+          609.89,
+          72.06,
+          473.35
+        ]
+      ],
+      "lanes_total": 1,
+      "demoted_from_grade": 0.1352
+    },
+    {
+      "id": 302,
+      "street_name": "邹容路",
+      "class": "side_street",
+      "from_node": 20,
+      "to_node": 4,
+      "width_m": 7.0,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          444.8,
+          99.72,
+          749.36
+        ],
+        [
+          530.19,
+          108.36,
+          796.44
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 317,
+      "street_name": "",
+      "class": "side_street",
+      "from_node": 123,
+      "to_node": 220,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          401.12,
+          18.33,
+          160.87
+        ],
+        [
+          430.09,
+          13.94,
+          150.51
+        ]
+      ],
+      "lanes_total": 1,
+      "demoted_from_grade": 0.1427
+    },
+    {
+      "id": 318,
+      "street_name": "",
+      "class": "side_street",
+      "from_node": 220,
+      "to_node": 123,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          430.09,
+          13.94,
+          150.51
+        ],
+        [
+          401.12,
+          18.33,
+          160.87
+        ]
+      ],
+      "lanes_total": 1,
+      "demoted_from_grade": 0.1427
+    },
+    {
+      "id": 509,
+      "street_name": "戴家巷",
+      "class": "side_street",
+      "from_node": 15,
+      "to_node": 103,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          273.41,
+          69.77,
+          284.5
+        ],
+        [
+          254.84,
+          70.58,
+          287.96
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 510,
+      "street_name": "戴家巷",
+      "class": "side_street",
+      "from_node": 103,
+      "to_node": 15,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          254.84,
+          70.58,
+          287.96
+        ],
+        [
+          273.41,
+          69.77,
+          284.5
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 511,
+      "street_name": "戴家巷",
+      "class": "side_street",
+      "from_node": 103,
+      "to_node": 98,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          254.84,
+          70.56,
+          287.96
+        ],
+        [
+          243.31,
+          72.41,
+          290.2
+        ],
+        [
+          194.05,
+          75.89,
+          313.36
+        ],
+        [
+          167.88,
+          78.74,
+          331.27
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 512,
+      "street_name": "戴家巷",
+      "class": "side_street",
+      "from_node": 98,
+      "to_node": 103,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          167.88,
+          78.74,
+          331.27
+        ],
+        [
+          194.05,
+          75.89,
+          313.36
+        ],
+        [
+          243.31,
+          72.41,
+          290.2
+        ],
+        [
+          254.84,
+          70.56,
+          287.96
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 513,
+      "street_name": "戴家巷",
+      "class": "side_street",
+      "from_node": 98,
+      "to_node": 32,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          167.88,
+          78.74,
+          331.27
+        ],
+        [
+          156.27,
+          81.25,
+          348.9
+        ],
+        [
+          153.6,
+          82.5,
+          362.7
+        ],
+        [
+          157.39,
+          83.52,
+          374.93
+        ],
+        [
+          164.95,
+          84.33,
+          386.9
+        ],
+        [
+          182.14,
+          84.82,
+          398.88
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 514,
+      "street_name": "戴家巷",
+      "class": "side_street",
+      "from_node": 32,
+      "to_node": 98,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          182.14,
+          84.82,
+          398.88
+        ],
+        [
+          164.95,
+          84.33,
+          386.9
+        ],
+        [
+          157.39,
+          83.52,
+          374.93
+        ],
+        [
+          153.6,
+          82.5,
+          362.7
+        ],
+        [
+          156.27,
+          81.25,
+          348.9
+        ],
+        [
+          167.88,
+          78.74,
+          331.27
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 555,
+      "street_name": "解放碑地下环道",
+      "class": "elevated_flyover",
+      "from_node": 170,
+      "to_node": 172,
+      "width_m": 9.8,
+      "speed_limit_mps": 8.3333,
+      "control_points": [
+        [
+          364.83,
+          76.22,
+          318.33
+        ],
+        [
+          200.07,
+          81.15,
+          387.58
+        ]
+      ],
+      "lanes_total": 3
+    },
+    {
+      "id": 556,
+      "street_name": "解放碑地下环道",
+      "class": "elevated_flyover",
+      "from_node": 169,
+      "to_node": 170,
+      "width_m": 9.8,
+      "speed_limit_mps": 8.3333,
+      "control_points": [
+        [
+          521.57,
+          98.72,
+          323.87
+        ],
+        [
+          485.14,
+          96.99,
+          306.44
+        ],
+        [
+          465.28,
+          92.95,
+          300.03
+        ],
+        [
+          444.53,
+          87.85,
+          297.21
+        ],
+        [
+          423.93,
+          84.15,
+          297.82
+        ],
+        [
+          407.21,
+          82.08,
+          301.27
+        ],
+        [
+          364.83,
+          76.22,
+          318.33
+        ]
+      ],
+      "lanes_total": 3,
+      "demoted_from_grade": 0.1435
+    },
+    {
+      "id": 557,
+      "street_name": "洪崖洞地下道",
+      "class": "elevated_flyover",
+      "from_node": 299,
+      "to_node": 300,
+      "width_m": 3.2,
+      "speed_limit_mps": 8.3333,
+      "control_points": [
+        [
+          182.2,
+          84.57,
+          397.46
+        ],
+        [
+          168.49,
+          86.45,
+          400.3
+        ],
+        [
+          163.09,
+          86.78,
+          398.58
+        ],
+        [
+          159.73,
+          86.24,
+          395.16
+        ],
+        [
+          147.46,
+          84.94,
+          372.84
+        ],
+        [
+          145.59,
+          83.83,
+          361.95
+        ],
+        [
+          146.18,
+          82.89,
+          354.19
+        ],
+        [
+          148.26,
+          81.62,
+          343.59
+        ],
+        [
+          155.71,
+          80.08,
+          330.81
+        ],
+        [
+          168.39,
+          78.56,
+          322.6
+        ],
+        [
+          189.52,
+          75.98,
+          315.28
+        ],
+        [
+          301.21,
+          70.97,
+          280.69
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 561,
+      "street_name": "解放碑地下环道",
+      "class": "urban_main",
+      "from_node": 72,
+      "to_node": 167,
+      "width_m": 6.5,
+      "speed_limit_mps": 8.3333,
+      "control_points": [
+        [
+          692.29,
+          61.26,
+          442.11
+        ],
+        [
+          700.6,
+          64.52,
+          396.43
+        ],
+        [
+          701.18,
+          66.67,
+          369.11
+        ],
+        [
+          697.74,
+          68.33,
+          355.23
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 565,
+      "street_name": "解放碑地下环道",
+      "class": "elevated_flyover",
+      "from_node": 299,
+      "to_node": 135,
+      "width_m": 6.5,
+      "speed_limit_mps": 8.3333,
+      "control_points": [
+        [
+          182.2,
+          84.57,
+          397.46
+        ],
+        [
+          158.98,
+          89.32,
+          416.22
+        ]
+      ],
+      "lanes_total": 2,
+      "demoted_from_grade": 0.1591
+    },
+    {
+      "id": 566,
+      "street_name": "解放碑地下环道",
+      "class": "elevated_flyover",
+      "from_node": 135,
+      "to_node": 183,
+      "width_m": 6.5,
+      "speed_limit_mps": 8.3333,
+      "control_points": [
+        [
+          158.98,
+          89.09,
+          416.22
+        ],
+        [
+          135.09,
+          88.07,
+          435.19
+        ],
+        [
+          119.75,
+          85.79,
+          443.49
+        ],
+        [
+          103.9,
+          82.6,
+          448.8
+        ],
+        [
+          75.02,
+          80.0,
+          449.36
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 567,
+      "street_name": "解放碑地下环道",
+      "class": "elevated_flyover",
+      "from_node": 183,
+      "to_node": 303,
+      "width_m": 6.5,
+      "speed_limit_mps": 8.3333,
+      "control_points": [
+        [
+          75.02,
+          80.0,
+          449.36
+        ],
+        [
+          63.41,
+          78.68,
+          449.63
+        ],
+        [
+          49.67,
+          77.79,
+          454.33
+        ],
+        [
+          38.48,
+          77.84,
+          461.42
+        ],
+        [
+          33.17,
+          79.74,
+          469.53
+        ],
+        [
+          28.93,
+          82.28,
+          481.43
+        ],
+        [
+          28.02,
+          83.23,
+          495.36
+        ],
+        [
+          28.74,
+          82.47,
+          572.62
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 568,
+      "street_name": "解放碑地下环道",
+      "class": "elevated_flyover",
+      "from_node": 303,
+      "to_node": 65,
+      "width_m": 6.5,
+      "speed_limit_mps": 8.3333,
+      "control_points": [
+        [
+          28.74,
+          82.47,
+          572.62
+        ],
+        [
+          28.95,
+          83.46,
+          591.64
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 569,
+      "street_name": "解放碑地下环道",
+      "class": "urban_main",
+      "from_node": 167,
+      "to_node": 136,
+      "width_m": 3.2,
+      "speed_limit_mps": 8.3333,
+      "control_points": [
+        [
+          697.74,
+          68.33,
+          355.23
+        ],
+        [
+          671.27,
+          74.48,
+          301.14
+        ],
+        [
+          663.66,
+          76.97,
+          292.04
+        ],
+        [
+          648.87,
+          76.61,
+          285.1
+        ],
+        [
+          639.25,
+          75.96,
+          285.79
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 570,
+      "street_name": "石灰市地下道",
+      "class": "urban_main",
+      "from_node": 304,
+      "to_node": 305,
+      "width_m": 6.5,
+      "speed_limit_mps": 8.3333,
+      "control_points": [
+        [
+          31.27,
+          89.61,
+          755.56
+        ],
+        [
+          31.52,
+          88.84,
+          775.26
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 571,
+      "street_name": "石灰市地下道",
+      "class": "urban_main",
+      "from_node": 298,
+      "to_node": 304,
+      "width_m": 6.5,
+      "speed_limit_mps": 8.3333,
+      "control_points": [
+        [
+          29.89,
+          91.03,
+          648.97
+        ],
+        [
+          31.27,
+          89.61,
+          755.56
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 572,
+      "street_name": "石灰市地下道",
+      "class": "urban_main",
+      "from_node": 65,
+      "to_node": 298,
+      "width_m": 9.8,
+      "speed_limit_mps": 8.3333,
+      "control_points": [
+        [
+          28.95,
+          83.46,
+          591.64
+        ],
+        [
+          29.89,
+          91.03,
+          648.97
+        ]
+      ],
+      "lanes_total": 3,
+      "demoted_from_grade": 0.132
+    },
+    {
+      "id": 573,
+      "street_name": "石灰市地下道",
+      "class": "elevated_flyover",
+      "from_node": 305,
+      "to_node": 185,
+      "width_m": 3.2,
+      "speed_limit_mps": 8.3333,
+      "control_points": [
+        [
+          31.52,
+          88.84,
+          775.26
+        ],
+        [
+          32.38,
+          89.62,
+          842.07
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 574,
+      "street_name": "中华路",
+      "class": "urban_main",
+      "from_node": 29,
+      "to_node": 141,
+      "width_m": 13.0,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          58.14,
+          91.97,
+          627.58
+        ],
+        [
+          69.75,
+          84.02,
+          580.59
+        ]
+      ],
+      "lanes_total": 4,
+      "demoted_from_grade": 0.1642
+    },
+    {
+      "id": 575,
+      "street_name": "中华路",
+      "class": "urban_main",
+      "from_node": 138,
+      "to_node": 49,
+      "width_m": 13.0,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          73.97,
+          79.12,
+          518.85
+        ],
+        [
+          71.84,
+          81.97,
+          467.15
+        ]
+      ],
+      "lanes_total": 4
+    },
+    {
+      "id": 576,
+      "street_name": "中华路",
+      "class": "side_street",
+      "from_node": 202,
+      "to_node": 138,
+      "width_m": 13.0,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          91.33,
+          80.79,
+          550.52
+        ],
+        [
+          86.39,
+          80.02,
+          543.65
+        ],
+        [
+          73.97,
+          79.12,
+          518.85
+        ]
+      ],
+      "lanes_total": 4
+    },
+    {
+      "id": 577,
+      "street_name": "五四路",
+      "class": "side_street",
+      "from_node": 64,
+      "to_node": 137,
+      "width_m": 6.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          260.09,
+          88.53,
+          461.39
+        ],
+        [
+          270.83,
+          88.62,
+          468.67
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 578,
+      "street_name": "五四路",
+      "class": "side_street",
+      "from_node": 92,
+      "to_node": 11,
+      "width_m": 9.8,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          346.5,
+          86.54,
+          524.54
+        ],
+        [
+          364.59,
+          88.06,
+          527.99
+        ]
+      ],
+      "lanes_total": 3
+    },
+    {
+      "id": 579,
+      "street_name": "",
+      "class": "side_street",
+      "from_node": 298,
+      "to_node": 306,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          29.89,
+          91.03,
+          648.97
+        ],
+        [
+          75.52,
+          95.01,
+          638.19
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 580,
+      "street_name": "",
+      "class": "side_street",
+      "from_node": 306,
+      "to_node": 298,
+      "width_m": 3.5,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          75.52,
+          95.01,
+          638.19
+        ],
+        [
+          29.89,
+          91.03,
+          648.97
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 581,
+      "street_name": "",
+      "class": "side_street",
+      "from_node": 182,
+      "to_node": 303,
+      "width_m": 7.0,
+      "speed_limit_mps": 9.7,
+      "control_points": [
+        [
+          59.94,
+          80.44,
+          572.82
+        ],
+        [
+          28.74,
+          82.47,
+          572.62
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 582,
+      "street_name": "解放碑地下环道",
+      "class": "urban_main",
+      "from_node": 172,
+      "to_node": 299,
+      "width_m": 9.8,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          200.07,
+          81.15,
+          387.58
+        ],
+        [
+          182.2,
+          84.57,
+          397.46
+        ]
+      ],
+      "lanes_total": 3,
+      "demoted_from_grade": 0.1675
+    },
+    {
+      "id": 583,
+      "street_name": "解放碑地下环道",
+      "class": "urban_main",
+      "from_node": 307,
+      "to_node": 169,
+      "width_m": 6.5,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          540.83,
+          97.09,
+          328.33
+        ],
+        [
+          528.29,
+          98.19,
+          326.85
+        ],
+        [
+          521.57,
+          98.72,
+          323.87
+        ]
+      ],
+      "lanes_total": 2
+    },
+    {
+      "id": 585,
+      "street_name": "解放碑地下环道",
+      "class": "urban_main",
+      "from_node": 136,
+      "to_node": 308,
+      "width_m": 6.5,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          639.25,
+          75.96,
+          285.79
+        ],
+        [
+          576.5,
+          82.82,
+          318.15
+        ],
+        [
+          559.04,
+          88.98,
+          324.88
+        ]
+      ],
+      "lanes_total": 2,
+      "demoted_from_grade": 0.1459
+    },
+    {
+      "id": 589,
+      "street_name": "民族路",
+      "class": "urban_main",
+      "from_node": 203,
+      "to_node": 8,
+      "width_m": 14.0,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          668.81,
+          69.09,
+          343.12
+        ],
+        [
+          701.4,
+          74.05,
+          327.0
+        ]
+      ],
+      "lanes_total": 1,
+      "demoted_from_grade": 0.1364
+    },
+    {
+      "id": 590,
+      "street_name": "民族路",
+      "class": "urban_main",
+      "from_node": 8,
+      "to_node": 73,
+      "width_m": 14.0,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          701.4,
+          74.05,
+          327.0
+        ],
+        [
+          742.99,
+          73.43,
+          306.46
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 591,
+      "street_name": "临江支路",
+      "class": "urban_main",
+      "from_node": 3,
+      "to_node": 93,
+      "width_m": 14.0,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          550.12,
+          99.18,
+          352.85
+        ],
+        [
+          564.7,
+          96.83,
+          378.05
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 592,
+      "street_name": "临江路",
+      "class": "urban_main",
+      "from_node": 34,
+      "to_node": 201,
+      "width_m": 14.0,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          71.4,
+          81.3,
+          459.67
+        ],
+        [
+          67.54,
+          80.72,
+          462.34
+        ]
+      ],
+      "lanes_total": 1,
+      "demoted_from_grade": 0.1236
+    },
+    {
+      "id": 593,
+      "street_name": "临江路",
+      "class": "urban_main",
+      "from_node": 201,
+      "to_node": 140,
+      "width_m": 14.0,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          67.54,
+          80.72,
+          462.34
+        ],
+        [
+          53.23,
+          80.27,
+          470.59
+        ],
+        [
+          40.6,
+          80.45,
+          474.42
+        ]
+      ],
+      "lanes_total": 1
+    },
+    {
+      "id": 594,
+      "street_name": "北区路",
+      "class": "urban_main",
+      "from_node": 49,
+      "to_node": 34,
+      "width_m": 6.5,
+      "speed_limit_mps": 12.5,
+      "control_points": [
+        [
+          71.84,
+          81.97,
+          467.15
+        ],
+        [
+          71.4,
+          81.3,
+          459.67
+        ]
+      ],
+      "lanes_total": 2
+    }
+  ],
+  "drive_nodes": [
+    {
+      "id": 0,
+      "pos": [
+        444.32,
+        87.17,
+        297.75
+      ]
+    },
+    {
+      "id": 1,
+      "pos": [
+        501.01,
+        97.55,
+        305.74
+      ]
+    },
+    {
+      "id": 2,
+      "pos": [
+        540.8,
+        98.85,
+        336.35
+      ]
+    },
+    {
+      "id": 3,
+      "pos": [
+        550.12,
+        99.18,
+        352.85
+      ]
+    },
+    {
+      "id": 4,
+      "pos": [
+        530.19,
+        108.36,
+        796.44
+      ]
+    },
+    {
+      "id": 6,
+      "pos": [
+        634.62,
+        96.41,
+        592.13
+      ]
+    },
+    {
+      "id": 7,
+      "pos": [
+        685.24,
+        62.04,
+        463.15
+      ]
+    },
+    {
+      "id": 8,
+      "pos": [
+        701.4,
+        74.05,
+        327.0
+      ]
+    },
+    {
+      "id": 9,
+      "pos": [
+        647.13,
+        79.22,
+        862.67
+      ]
+    },
+    {
+      "id": 10,
+      "pos": [
+        640.09,
+        86.44,
+        857.67
+      ]
+    },
+    {
+      "id": 11,
+      "pos": [
+        364.59,
+        88.06,
+        527.99
+      ]
+    },
+    {
+      "id": 12,
+      "pos": [
+        401.31,
+        94.83,
+        449.29
+      ]
+    },
+    {
+      "id": 13,
+      "pos": [
+        558.04,
+        112.09,
+        527.25
+      ]
+    },
+    {
+      "id": 15,
+      "pos": [
+        273.41,
+        69.77,
+        284.5
+      ]
+    },
+    {
+      "id": 17,
+      "pos": [
+        267.46,
+        82.76,
+        651.6
+      ]
+    },
+    {
+      "id": 18,
+      "pos": [
+        180.4,
+        87.95,
+        604.79
+      ]
+    },
+    {
+      "id": 19,
+      "pos": [
+        417.34,
+        97.64,
+        812.59
+      ]
+    },
+    {
+      "id": 20,
+      "pos": [
+        444.8,
+        99.72,
+        749.36
+      ]
+    },
+    {
+      "id": 22,
+      "pos": [
+        705.82,
+        52.01,
+        129.53
+      ]
+    },
+    {
+      "id": 23,
+      "pos": [
+        597.24,
+        60.17,
+        179.98
+      ]
+    },
+    {
+      "id": 24,
+      "pos": [
+        528.47,
+        58.74,
+        204.18
+      ]
+    },
+    {
+      "id": 25,
+      "pos": [
+        474.18,
+        77.65,
+        233.6
+      ]
+    },
+    {
+      "id": 26,
+      "pos": [
+        424.54,
+        82.78,
+        280.7
+      ]
+    },
+    {
+      "id": 27,
+      "pos": [
+        502.15,
+        109.89,
+        601.23
+      ]
+    },
+    {
+      "id": 29,
+      "pos": [
+        58.14,
+        91.97,
+        627.58
+      ]
+    },
+    {
+      "id": 30,
+      "pos": [
+        416.24,
+        82.37,
+        289.97
+      ]
+    },
+    {
+      "id": 31,
+      "pos": [
+        294.81,
+        74.77,
+        349.67
+      ]
+    },
+    {
+      "id": 32,
+      "pos": [
+        182.14,
+        80.24,
+        398.88
+      ]
+    },
+    {
+      "id": 33,
+      "pos": [
+        93.65,
+        81.58,
+        447.11
+      ]
+    },
+    {
+      "id": 34,
+      "pos": [
+        71.4,
+        81.3,
+        459.67
+      ]
+    },
+    {
+      "id": 35,
+      "pos": [
+        20.97,
+        90.11,
+        849.08
+      ]
+    },
+    {
+      "id": 36,
+      "pos": [
+        555.24,
+        92.46,
+        418.4
+      ]
+    },
+    {
+      "id": 42,
+      "pos": [
+        250.24,
+        76.65,
+        863.05
+      ]
+    },
+    {
+      "id": 43,
+      "pos": [
+        171.92,
+        89.62,
+        600.3
+      ]
+    },
+    {
+      "id": 44,
+      "pos": [
+        121.55,
+        90.17,
+        573.64
+      ]
+    },
+    {
+      "id": 46,
+      "pos": [
+        706.71,
+        94.19,
+        766.05
+      ]
+    },
+    {
+      "id": 47,
+      "pos": [
+        756.49,
+        93.93,
+        703.93
+      ]
+    },
+    {
+      "id": 48,
+      "pos": [
+        619.44,
+        22.0,
+        74.64
+      ]
+    },
+    {
+      "id": 49,
+      "pos": [
+        71.84,
+        81.97,
+        467.15
+      ]
+    },
+    {
+      "id": 50,
+      "pos": [
+        187.75,
+        83.86,
+        403.25
+      ]
+    },
+    {
+      "id": 51,
+      "pos": [
+        736.01,
+        22.0,
+        20.57
+      ]
+    },
+    {
+      "id": 52,
+      "pos": [
+        7.76,
+        41.51,
+        209.95
+      ]
+    },
+    {
+      "id": 53,
+      "pos": [
+        70.25,
+        35.76,
+        209.77
+      ]
+    },
+    {
+      "id": 54,
+      "pos": [
+        3.65,
+        93.78,
+        826.59
+      ]
+    },
+    {
+      "id": 55,
+      "pos": [
+        131.34,
+        77.7,
+        768.28
+      ]
+    },
+    {
+      "id": 56,
+      "pos": [
+        76.41,
+        91.56,
+        700.98
+      ]
+    },
+    {
+      "id": 57,
+      "pos": [
+        74.54,
+        93.23,
+        690.62
+      ]
+    },
+    {
+      "id": 59,
+      "pos": [
+        756.63,
+        76.01,
+        222.31
+      ]
+    },
+    {
+      "id": 60,
+      "pos": [
+        708.62,
+        65.74,
+        142.19
+      ]
+    },
+    {
+      "id": 64,
+      "pos": [
+        260.09,
+        88.53,
+        461.39
+      ]
+    },
+    {
+      "id": 65,
+      "pos": [
+        28.95,
+        83.46,
+        591.64
+      ]
+    },
+    {
+      "id": 66,
+      "pos": [
+        525.73,
+        107.37,
+        796.71
+      ]
+    },
+    {
+      "id": 67,
+      "pos": [
+        563.62,
+        104.37,
+        725.71
+      ]
+    },
+    {
+      "id": 68,
+      "pos": [
+        620.46,
+        102.31,
+        619.77
+      ]
+    },
+    {
+      "id": 69,
+      "pos": [
+        632.55,
+        94.06,
+        595.48
+      ]
+    },
+    {
+      "id": 70,
+      "pos": [
+        667.57,
+        79.92,
+        521.11
+      ]
+    },
+    {
+      "id": 71,
+      "pos": [
+        670.55,
+        70.74,
+        514.98
+      ]
+    },
+    {
+      "id": 72,
+      "pos": [
+        692.29,
+        61.26,
+        442.11
+      ]
+    },
+    {
+      "id": 73,
+      "pos": [
+        742.99,
+        73.43,
+        306.46
+      ]
+    },
+    {
+      "id": 74,
+      "pos": [
+        472.99,
+        105.2,
+        680.23
+      ]
+    },
+    {
+      "id": 76,
+      "pos": [
+        703.99,
+        92.27,
+        655.12
+      ]
+    },
+    {
+      "id": 77,
+      "pos": [
+        752.26,
+        90.89,
+        700.07
+      ]
+    },
+    {
+      "id": 80,
+      "pos": [
+        171.02,
+        90.11,
+        618.06
+      ]
+    },
+    {
+      "id": 81,
+      "pos": [
+        654.09,
+        54.77,
+        136.09
+      ]
+    },
+    {
+      "id": 82,
+      "pos": [
+        590.39,
+        56.86,
+        174.34
+      ]
+    },
+    {
+      "id": 83,
+      "pos": [
+        490.59,
+        60.12,
+        211.34
+      ]
+    },
+    {
+      "id": 84,
+      "pos": [
+        412.39,
+        9.34,
+        140.58
+      ]
+    },
+    {
+      "id": 85,
+      "pos": [
+        89.72,
+        26.85,
+        198.99
+      ]
+    },
+    {
+      "id": 86,
+      "pos": [
+        416.08,
+        22.0,
+        147.31
+      ]
+    },
+    {
+      "id": 87,
+      "pos": [
+        739.02,
+        22.0,
+        27.3
+      ]
+    },
+    {
+      "id": 88,
+      "pos": [
+        634.35,
+        22.0,
+        61.95
+      ]
+    },
+    {
+      "id": 89,
+      "pos": [
+        7.22,
+        34.03,
+        199.76
+      ]
+    },
+    {
+      "id": 90,
+      "pos": [
+        62.96,
+        87.6,
+        817.93
+      ]
+    },
+    {
+      "id": 91,
+      "pos": [
+        87.81,
+        83.01,
+        799.58
+      ]
+    },
+    {
+      "id": 92,
+      "pos": [
+        346.5,
+        86.54,
+        524.54
+      ]
+    },
+    {
+      "id": 93,
+      "pos": [
+        564.7,
+        96.83,
+        378.05
+      ]
+    },
+    {
+      "id": 94,
+      "pos": [
+        609.89,
+        72.06,
+        473.35
+      ]
+    },
+    {
+      "id": 97,
+      "pos": [
+        322.82,
+        86.61,
+        508.33
+      ]
+    },
+    {
+      "id": 98,
+      "pos": [
+        167.88,
+        79.29,
+        331.27
+      ]
+    },
+    {
+      "id": 103,
+      "pos": [
+        254.84,
+        70.58,
+        287.96
+      ]
+    },
+    {
+      "id": 105,
+      "pos": [
+        224.16,
+        87.4,
+        434.03
+      ]
+    },
+    {
+      "id": 107,
+      "pos": [
+        664.14,
+        69.16,
+        345.49
+      ]
+    },
+    {
+      "id": 122,
+      "pos": [
+        436.91,
+        13.14,
+        148.76
+      ]
+    },
+    {
+      "id": 123,
+      "pos": [
+        401.12,
+        18.33,
+        160.87
+      ]
+    },
+    {
+      "id": 125,
+      "pos": [
+        388.33,
+        13.3,
+        153.22
+      ]
+    },
+    {
+      "id": 132,
+      "pos": [
+        170.91,
+        21.83,
+        205.22
+      ]
+    },
+    {
+      "id": 134,
+      "pos": [
+        299.27,
+        71.39,
+        275.09
+      ]
+    },
+    {
+      "id": 135,
+      "pos": [
+        158.98,
+        89.32,
+        416.22
+      ]
+    },
+    {
+      "id": 136,
+      "pos": [
+        639.25,
+        75.96,
+        285.79
+      ]
+    },
+    {
+      "id": 137,
+      "pos": [
+        270.83,
+        88.62,
+        468.67
+      ]
+    },
+    {
+      "id": 138,
+      "pos": [
+        73.97,
+        79.12,
+        518.85
+      ]
+    },
+    {
+      "id": 139,
+      "pos": [
+        50.06,
+        81.27,
+        479.21
+      ]
+    },
+    {
+      "id": 140,
+      "pos": [
+        40.6,
+        80.45,
+        474.42
+      ]
+    },
+    {
+      "id": 141,
+      "pos": [
+        69.75,
+        84.02,
+        580.59
+      ]
+    },
+    {
+      "id": 143,
+      "pos": [
+        79.99,
+        33.79,
+        209.58
+      ]
+    },
+    {
+      "id": 144,
+      "pos": [
+        199.74,
+        23.22,
+        200.15
+      ]
+    },
+    {
+      "id": 145,
+      "pos": [
+        705.83,
+        44.64,
+        123.87
+      ]
+    },
+    {
+      "id": 146,
+      "pos": [
+        743.72,
+        45.24,
+        123.51
+      ]
+    },
+    {
+      "id": 159,
+      "pos": [
+        388.8,
+        76.78,
+        610.75
+      ]
+    },
+    {
+      "id": 160,
+      "pos": [
+        376.31,
+        81.0,
+        666.48
+      ]
+    },
+    {
+      "id": 161,
+      "pos": [
+        444.18,
+        99.67,
+        752.82
+      ]
+    },
+    {
+      "id": 163,
+      "pos": [
+        429.53,
+        104.19,
+        781.22
+      ]
+    },
+    {
+      "id": 164,
+      "pos": [
+        484.46,
+        107.82,
+        700.28
+      ]
+    },
+    {
+      "id": 166,
+      "pos": [
+        440.16,
+        105.31,
+        787.85
+      ]
+    },
+    {
+      "id": 167,
+      "pos": [
+        697.74,
+        68.33,
+        355.23
+      ]
+    },
+    {
+      "id": 169,
+      "pos": [
+        521.57,
+        98.72,
+        323.87
+      ]
+    },
+    {
+      "id": 170,
+      "pos": [
+        364.83,
+        76.22,
+        318.33
+      ]
+    },
+    {
+      "id": 172,
+      "pos": [
+        200.07,
+        81.15,
+        387.58
+      ]
+    },
+    {
+      "id": 173,
+      "pos": [
+        251.86,
+        89.04,
+        474.38
+      ]
+    },
+    {
+      "id": 174,
+      "pos": [
+        207.37,
+        89.41,
+        531.1
+      ]
+    },
+    {
+      "id": 178,
+      "pos": [
+        544.21,
+        111.93,
+        524.18
+      ]
+    },
+    {
+      "id": 182,
+      "pos": [
+        59.94,
+        80.44,
+        572.82
+      ]
+    },
+    {
+      "id": 183,
+      "pos": [
+        75.02,
+        79.19,
+        449.36
+      ]
+    },
+    {
+      "id": 185,
+      "pos": [
+        32.38,
+        89.62,
+        842.07
+      ]
+    },
+    {
+      "id": 186,
+      "pos": [
+        54.57,
+        87.19,
+        825.58
+      ]
+    },
+    {
+      "id": 187,
+      "pos": [
+        109.85,
+        81.2,
+        786.49
+      ]
+    },
+    {
+      "id": 188,
+      "pos": [
+        179.52,
+        71.38,
+        772.75
+      ]
+    },
+    {
+      "id": 200,
+      "pos": [
+        34.94,
+        77.71,
+        451.98
+      ]
+    },
+    {
+      "id": 201,
+      "pos": [
+        67.54,
+        80.72,
+        462.34
+      ]
+    },
+    {
+      "id": 202,
+      "pos": [
+        91.33,
+        80.79,
+        550.52
+      ]
+    },
+    {
+      "id": 203,
+      "pos": [
+        668.81,
+        69.09,
+        343.12
+      ]
+    },
+    {
+      "id": 207,
+      "pos": [
+        731.69,
+        67.66,
+        473.37
+      ]
+    },
+    {
+      "id": 220,
+      "pos": [
+        430.09,
+        13.94,
+        150.51
+      ]
+    },
+    {
+      "id": 298,
+      "pos": [
+        29.89,
+        91.03,
+        648.97
+      ]
+    },
+    {
+      "id": 299,
+      "pos": [
+        182.2,
+        84.57,
+        397.46
+      ]
+    },
+    {
+      "id": 300,
+      "pos": [
+        301.21,
+        70.97,
+        280.69
+      ]
+    },
+    {
+      "id": 303,
+      "pos": [
+        28.74,
+        82.47,
+        572.62
+      ]
+    },
+    {
+      "id": 304,
+      "pos": [
+        31.27,
+        89.61,
+        755.56
+      ]
+    },
+    {
+      "id": 305,
+      "pos": [
+        31.52,
+        88.84,
+        775.26
+      ]
+    },
+    {
+      "id": 306,
+      "pos": [
+        75.52,
+        95.01,
+        638.19
+      ]
+    },
+    {
+      "id": 307,
+      "pos": [
+        540.83,
+        97.09,
+        328.33
+      ]
+    },
+    {
+      "id": 308,
+      "pos": [
+        559.04,
+        88.98,
+        324.88
+      ]
+    }
+  ],
+  "junctions": [
+    {
+      "id": 0,
+      "center": [
+        444.32,
+        87.17,
+        297.75
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        8,
+        51,
+        290
+      ],
+      "outgoing_drive_lanes": [
+        0
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 0,
+        "authored": false
+      }
+    },
+    {
+      "id": 1,
+      "center": [
+        530.19,
+        108.36,
+        796.44
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        6,
+        77,
+        302
+      ],
+      "outgoing_drive_lanes": [
+        76
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 7,
+        "authored": true
+      }
+    },
+    {
+      "id": 3,
+      "center": [
+        634.62,
+        96.41,
+        592.13
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        9,
+        76,
+        79
+      ],
+      "outgoing_drive_lanes": [
+        77,
+        78
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 21,
+        "authored": false
+      }
+    },
+    {
+      "id": 4,
+      "center": [
+        685.24,
+        62.04,
+        463.15
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        298,
+        299
+      ],
+      "outgoing_drive_lanes": [
+        4,
+        297,
+        300
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 4,
+        "authored": false
+      }
+    },
+    {
+      "id": 5,
+      "center": [
+        701.4,
+        74.05,
+        327.0
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        4,
+        589
+      ],
+      "outgoing_drive_lanes": [
+        590
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 11,
+        "authored": false
+      }
+    },
+    {
+      "id": 6,
+      "center": [
+        647.13,
+        79.22,
+        862.67
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [],
+      "outgoing_drive_lanes": [
+        48
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 18,
+        "authored": false
+      }
+    },
+    {
+      "id": 7,
+      "center": [
+        640.09,
+        86.44,
+        857.67
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        176
+      ],
+      "outgoing_drive_lanes": [
+        6
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 1,
+        "authored": false
+      }
+    },
+    {
+      "id": 8,
+      "center": [
+        558.04,
+        112.09,
+        527.25
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        69
+      ],
+      "outgoing_drive_lanes": [
+        9,
+        68
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 8,
+        "authored": false
+      }
+    },
+    {
+      "id": 9,
+      "center": [
+        180.4,
+        87.95,
+        604.79
+      ],
+      "radius_m": 6.0,
+      "incoming_drive_lanes": [
+        60,
+        89
+      ],
+      "outgoing_drive_lanes": [
+        44,
+        61
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 15,
+        "authored": false
+      }
+    },
+    {
+      "id": 10,
+      "center": [
+        444.8,
+        99.72,
+        749.36
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        16,
+        72
+      ],
+      "outgoing_drive_lanes": [
+        73,
+        302
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 22,
+        "authored": false
+      }
+    },
+    {
+      "id": 12,
+      "center": [
+        705.82,
+        52.01,
+        129.53
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [],
+      "outgoing_drive_lanes": [
+        19
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 12,
+        "authored": false
+      }
+    },
+    {
+      "id": 13,
+      "center": [
+        474.18,
+        77.65,
+        233.6
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [],
+      "outgoing_drive_lanes": [
+        22
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 19,
+        "authored": false
+      }
+    },
+    {
+      "id": 14,
+      "center": [
+        424.54,
+        82.78,
+        280.7
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        22
+      ],
+      "outgoing_drive_lanes": [
+        27,
+        290
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 2,
+        "authored": false
+      }
+    },
+    {
+      "id": 15,
+      "center": [
+        58.14,
+        91.97,
+        627.58
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        57
+      ],
+      "outgoing_drive_lanes": [
+        574
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 9,
+        "authored": false
+      }
+    },
+    {
+      "id": 16,
+      "center": [
+        182.14,
+        80.24,
+        398.88
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        29,
+        513
+      ],
+      "outgoing_drive_lanes": [
+        30,
+        514
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 16,
+        "authored": true
+      }
+    },
+    {
+      "id": 17,
+      "center": [
+        71.4,
+        81.3,
+        459.67
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        31,
+        594
+      ],
+      "outgoing_drive_lanes": [
+        592
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 23,
+        "authored": false
+      }
+    },
+    {
+      "id": 18,
+      "center": [
+        20.97,
+        90.11,
+        849.08
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        53
+      ],
+      "outgoing_drive_lanes": [
+        98
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 6,
+        "authored": false
+      }
+    },
+    {
+      "id": 19,
+      "center": [
+        250.24,
+        76.65,
+        863.05
+      ],
+      "radius_m": 6.0,
+      "incoming_drive_lanes": [],
+      "outgoing_drive_lanes": [
+        54
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 13,
+        "authored": false
+      }
+    },
+    {
+      "id": 20,
+      "center": [
+        121.55,
+        90.17,
+        573.64
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        45,
+        285
+      ],
+      "outgoing_drive_lanes": [],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 20,
+        "authored": false
+      }
+    },
+    {
+      "id": 21,
+      "center": [
+        706.71,
+        94.19,
+        766.05
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        48
+      ],
+      "outgoing_drive_lanes": [
+        49
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 3,
+        "authored": false
+      }
+    },
+    {
+      "id": 22,
+      "center": [
+        756.49,
+        93.93,
+        703.93
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        49
+      ],
+      "outgoing_drive_lanes": [],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 10,
+        "authored": false
+      }
+    },
+    {
+      "id": 23,
+      "center": [
+        619.44,
+        22.0,
+        74.64
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        95
+      ],
+      "outgoing_drive_lanes": [
+        178
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 17,
+        "authored": false
+      }
+    },
+    {
+      "id": 24,
+      "center": [
+        71.84,
+        81.97,
+        467.15
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        282,
+        289,
+        575
+      ],
+      "outgoing_drive_lanes": [
+        50,
+        594
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 0,
+        "authored": false
+      }
+    },
+    {
+      "id": 25,
+      "center": [
+        187.75,
+        83.86,
+        403.25
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        50
+      ],
+      "outgoing_drive_lanes": [
+        51,
+        173
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 7,
+        "authored": true
+      }
+    },
+    {
+      "id": 26,
+      "center": [
+        131.34,
+        77.7,
+        768.28
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        54,
+        100
+      ],
+      "outgoing_drive_lanes": [
+        55,
+        101
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 14,
+        "authored": false
+      }
+    },
+    {
+      "id": 27,
+      "center": [
+        74.54,
+        93.23,
+        690.62
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        56
+      ],
+      "outgoing_drive_lanes": [
+        57,
+        88
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 21,
+        "authored": false
+      }
+    },
+    {
+      "id": 29,
+      "center": [
+        260.09,
+        88.53,
+        461.39
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        61,
+        174
+      ],
+      "outgoing_drive_lanes": [
+        60,
+        577
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 11,
+        "authored": false
+      }
+    },
+    {
+      "id": 30,
+      "center": [
+        28.95,
+        83.46,
+        591.64
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        568
+      ],
+      "outgoing_drive_lanes": [
+        572
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 18,
+        "authored": true
+      }
+    },
+    {
+      "id": 31,
+      "center": [
+        525.73,
+        107.37,
+        796.71
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        214
+      ],
+      "outgoing_drive_lanes": [
+        62,
+        215
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 1,
+        "authored": true
+      }
+    },
+    {
+      "id": 32,
+      "center": [
+        632.55,
+        94.06,
+        595.48
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        239
+      ],
+      "outgoing_drive_lanes": [
+        65,
+        240
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 8,
+        "authored": false
+      }
+    },
+    {
+      "id": 33,
+      "center": [
+        742.99,
+        73.43,
+        306.46
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        590
+      ],
+      "outgoing_drive_lanes": [],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 15,
+        "authored": false
+      }
+    },
+    {
+      "id": 34,
+      "center": [
+        703.99,
+        92.27,
+        655.12
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        78,
+        81
+      ],
+      "outgoing_drive_lanes": [
+        79,
+        80
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 22,
+        "authored": false
+      }
+    },
+    {
+      "id": 35,
+      "center": [
+        752.26,
+        90.89,
+        700.07
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        80
+      ],
+      "outgoing_drive_lanes": [
+        81,
+        176
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 5,
+        "authored": false
+      }
+    },
+    {
+      "id": 36,
+      "center": [
+        654.09,
+        54.77,
+        136.09
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [],
+      "outgoing_drive_lanes": [
+        91
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 12,
+        "authored": false
+      }
+    },
+    {
+      "id": 37,
+      "center": [
+        634.35,
+        22.0,
+        61.95
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        96
+      ],
+      "outgoing_drive_lanes": [
+        177
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 19,
+        "authored": false
+      }
+    },
+    {
+      "id": 38,
+      "center": [
+        87.81,
+        83.01,
+        799.58
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        99
+      ],
+      "outgoing_drive_lanes": [
+        100
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 2,
+        "authored": false
+      }
+    },
+    {
+      "id": 39,
+      "center": [
+        346.5,
+        86.54,
+        524.54
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        102,
+        106
+      ],
+      "outgoing_drive_lanes": [
+        578
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 9,
+        "authored": false
+      }
+    },
+    {
+      "id": 40,
+      "center": [
+        564.7,
+        96.83,
+        378.05
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        591
+      ],
+      "outgoing_drive_lanes": [
+        103
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 16,
+        "authored": false
+      }
+    },
+    {
+      "id": 41,
+      "center": [
+        609.89,
+        72.06,
+        473.35
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        300
+      ],
+      "outgoing_drive_lanes": [
+        299
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 23,
+        "authored": false
+      }
+    },
+    {
+      "id": 43,
+      "center": [
+        401.12,
+        18.33,
+        160.87
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        151,
+        318
+      ],
+      "outgoing_drive_lanes": [
+        152,
+        317
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 13,
+        "authored": false
+      }
+    },
+    {
+      "id": 44,
+      "center": [
+        388.33,
+        13.3,
+        153.22
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        186
+      ],
+      "outgoing_drive_lanes": [],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 20,
+        "authored": false
+      }
+    },
+    {
+      "id": 45,
+      "center": [
+        170.91,
+        21.83,
+        205.22
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        184
+      ],
+      "outgoing_drive_lanes": [
+        185
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 3,
+        "authored": false
+      }
+    },
+    {
+      "id": 46,
+      "center": [
+        158.98,
+        89.32,
+        416.22
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        171,
+        565
+      ],
+      "outgoing_drive_lanes": [
+        566
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 10,
+        "authored": true
+      }
+    },
+    {
+      "id": 47,
+      "center": [
+        639.25,
+        75.96,
+        285.79
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        569
+      ],
+      "outgoing_drive_lanes": [
+        585
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 17,
+        "authored": true
+      }
+    },
+    {
+      "id": 48,
+      "center": [
+        73.97,
+        79.12,
+        518.85
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        181,
+        576
+      ],
+      "outgoing_drive_lanes": [
+        179,
+        575
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 0,
+        "authored": false
+      }
+    },
+    {
+      "id": 49,
+      "center": [
+        50.06,
+        81.27,
+        479.21
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        179
+      ],
+      "outgoing_drive_lanes": [
+        180,
+        289
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 7,
+        "authored": false
+      }
+    },
+    {
+      "id": 50,
+      "center": [
+        40.6,
+        80.45,
+        474.42
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        180,
+        593
+      ],
+      "outgoing_drive_lanes": [],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 14,
+        "authored": false
+      }
+    },
+    {
+      "id": 51,
+      "center": [
+        69.75,
+        84.02,
+        580.59
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        574
+      ],
+      "outgoing_drive_lanes": [
+        181,
+        284,
+        285
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 21,
+        "authored": false
+      }
+    },
+    {
+      "id": 52,
+      "center": [
+        79.99,
+        33.79,
+        209.58
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [],
+      "outgoing_drive_lanes": [
+        184
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 4,
+        "authored": false
+      }
+    },
+    {
+      "id": 53,
+      "center": [
+        199.74,
+        23.22,
+        200.15
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        185
+      ],
+      "outgoing_drive_lanes": [
+        186
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 11,
+        "authored": false
+      }
+    },
+    {
+      "id": 54,
+      "center": [
+        743.72,
+        45.24,
+        123.51
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        190
+      ],
+      "outgoing_drive_lanes": [
+        191
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 18,
+        "authored": false
+      }
+    },
+    {
+      "id": 55,
+      "center": [
+        444.18,
+        99.67,
+        752.82
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        212,
+        215,
+        218,
+        221
+      ],
+      "outgoing_drive_lanes": [
+        213,
+        214,
+        219,
+        220
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 1,
+        "authored": false
+      }
+    },
+    {
+      "id": 56,
+      "center": [
+        429.53,
+        104.19,
+        781.22
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        219,
+        225
+      ],
+      "outgoing_drive_lanes": [
+        218,
+        224
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 8,
+        "authored": false
+      }
+    },
+    {
+      "id": 57,
+      "center": [
+        697.74,
+        68.33,
+        355.23
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        561
+      ],
+      "outgoing_drive_lanes": [
+        569
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 15,
+        "authored": false
+      }
+    },
+    {
+      "id": 58,
+      "center": [
+        200.07,
+        81.15,
+        387.58
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        230,
+        555
+      ],
+      "outgoing_drive_lanes": [
+        229,
+        582
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 22,
+        "authored": false
+      }
+    },
+    {
+      "id": 59,
+      "center": [
+        59.94,
+        80.44,
+        572.82
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        248
+      ],
+      "outgoing_drive_lanes": [
+        247,
+        581
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 5,
+        "authored": false
+      }
+    },
+    {
+      "id": 60,
+      "center": [
+        75.02,
+        79.19,
+        449.36
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        247,
+        566
+      ],
+      "outgoing_drive_lanes": [
+        248,
+        567
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 12,
+        "authored": false
+      }
+    },
+    {
+      "id": 61,
+      "center": [
+        32.38,
+        89.62,
+        842.07
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        252,
+        573
+      ],
+      "outgoing_drive_lanes": [
+        251
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 19,
+        "authored": false
+      }
+    },
+    {
+      "id": 62,
+      "center": [
+        34.94,
+        77.71,
+        451.98
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [],
+      "outgoing_drive_lanes": [
+        281
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 2,
+        "authored": false
+      }
+    },
+    {
+      "id": 63,
+      "center": [
+        67.54,
+        80.72,
+        462.34
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        281,
+        592
+      ],
+      "outgoing_drive_lanes": [
+        282,
+        593
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 9,
+        "authored": false
+      }
+    },
+    {
+      "id": 64,
+      "center": [
+        91.33,
+        80.79,
+        550.52
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        284
+      ],
+      "outgoing_drive_lanes": [
+        576
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 16,
+        "authored": false
+      }
+    },
+    {
+      "id": 65,
+      "center": [
+        29.89,
+        91.03,
+        648.97
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        572,
+        580
+      ],
+      "outgoing_drive_lanes": [
+        571,
+        579
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 23,
+        "authored": false
+      }
+    },
+    {
+      "id": 66,
+      "center": [
+        182.2,
+        84.57,
+        397.46
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        582
+      ],
+      "outgoing_drive_lanes": [
+        557,
+        565
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 6,
+        "authored": true
+      }
+    },
+    {
+      "id": 67,
+      "center": [
+        28.74,
+        82.47,
+        572.62
+      ],
+      "radius_m": 9.0,
+      "incoming_drive_lanes": [
+        567,
+        581
+      ],
+      "outgoing_drive_lanes": [
+        568
+      ],
+      "signal": {
+        "phases": 2,
+        "cycle_secs": 24.0,
+        "offset_secs": 13,
+        "authored": true
+      }
+    }
+  ],
+  "stats": {
+    "lanes_total": 610,
+    "drive_lanes": 156,
+    "drive_nodes": 132,
+    "junctions": 64,
+    "demoted_lanes": 39,
+    "excluded_over_grade": 51,
+    "excluded_non_road": 403,
+    "total_drive_length_m": 12813.58
+  }
+}

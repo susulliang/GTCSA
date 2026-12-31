@@ -7598,6 +7598,7 @@ pub fn landmark_props() -> Vec<PropMesh> {
     out.extend(plaza_props(deck));
     out.extend(facade_dressing());
     out.extend(cbd_four_landmarks(deck));
+    out.extend(steep_alley_stairs());
     out.extend(v0220_realism_props(deck));
     out
 }
@@ -7751,6 +7752,20 @@ fn sample_front_ground(
     y + 0.04
 }
 
+/// Walk-in entrance notch carved through a hero podium's front wall.
+///
+/// The podium shell and the hero facade quad are re-tiled around the clear
+/// opening so the notch is a real gap in both the visible skin and the batch
+/// collider: a player walks straight through into the mall lobby behind it.
+#[derive(Clone, Copy)]
+pub(crate) struct HeroEntrance {
+    /// Local right-axis extent of the clear opening.
+    pub r0: f32,
+    pub r1: f32,
+    /// Clear height above the podium floor.
+    pub clear_h: f32,
+}
+
 /// Builds a UV-mapped hero front facade quad (exact `0..1` UV, zero clipping on
 /// level 1), a solid side/back/roof shell, and a deep foundation plinth skirt.
 #[allow(clippy::too_many_arguments)]
@@ -7765,6 +7780,7 @@ fn push_hero_cbd_base(
     hero_texture: &'static str,
     side_texture: &'static str,
     side_tint: Vec3,
+    entrance: Option<HeroEntrance>,
 ) -> (Vec2, Vec2, f32, f32, f32) {
     let fwd = facing.normalize_or_zero();
     // Right-hand basis when facing `fwd` (looking from monument toward the facade,
@@ -7785,14 +7801,60 @@ fn push_hero_cbd_base(
     let n_fwd = Vec3::new(fwd.x, 0.0, fwd.y);
     let n_right = Vec3::new(right.x, 0.0, right.y);
 
-    // 1. Solid main podium body
+    // 1. Solid main podium body — re-tiled around the walk-in entrance notch
+    //    so the opening pierces both the front face and the back face.
     let mut shell = CpuMesh {
         verts: Vec::new(),
         indices: Vec::new(),
     };
-    push_local_box(
-        &mut shell, center, right, fwd, -hw, hw, -hd, hd, y0, y1, 6.0,
-    );
+    match entrance {
+        None => {
+            push_local_box(
+                &mut shell, center, right, fwd, -hw, hw, -hd, hd, y0, y1, 6.0,
+            );
+        }
+        Some(entrance) => {
+            push_local_box(
+                &mut shell,
+                center,
+                right,
+                fwd,
+                -hw,
+                entrance.r0,
+                -hd,
+                hd,
+                y0,
+                y1,
+                6.0,
+            );
+            push_local_box(
+                &mut shell,
+                center,
+                right,
+                fwd,
+                entrance.r1,
+                hw,
+                -hd,
+                hd,
+                y0,
+                y1,
+                6.0,
+            );
+            push_local_box(
+                &mut shell,
+                center,
+                right,
+                fwd,
+                entrance.r0,
+                entrance.r1,
+                -hd,
+                hd,
+                y0 + entrance.clear_h,
+                y1,
+                6.0,
+            );
+        }
+    }
     out.push(PropMesh::textured(
         shell,
         side_texture,
@@ -7831,23 +7893,72 @@ fn push_hero_cbd_base(
     ));
 
     // 3. Hero front facade (exact 0..1 UV mapping, rough 0.42 so POM never
-    //    ghosts signage/text at oblique angles!)
+    //    ghosts signage/text at oblique angles!). With an entrance the artwork
+    //    is re-tiled into pier/header sub-rects of the same 0..1 sheet, so the
+    //    facade art stays continuous around the walk-in opening.
     let mut hero = CpuMesh {
         verts: Vec::new(),
         indices: Vec::new(),
     };
     let f_front = hd + 0.14;
-    push_uv_quad(
-        &mut hero,
-        [
-            (pt(-hw, f_front, y0), [0.0, 1.0]),
-            (pt(hw, f_front, y0), [1.0, 1.0]),
-            (pt(hw, f_front, y1), [1.0, 0.0]),
-            (pt(-hw, f_front, y1), [0.0, 0.0]),
-        ],
-        n_fwd,
-        n_right,
-    );
+    let u_at = |r: f32| (r + hw) / width;
+    let v_at = |y: f32| (y1 - y) / height;
+    match entrance {
+        None => {
+            push_uv_quad(
+                &mut hero,
+                [
+                    (pt(-hw, f_front, y0), [0.0, 1.0]),
+                    (pt(hw, f_front, y0), [1.0, 1.0]),
+                    (pt(hw, f_front, y1), [1.0, 0.0]),
+                    (pt(-hw, f_front, y1), [0.0, 0.0]),
+                ],
+                n_fwd,
+                n_right,
+            );
+        }
+        Some(entrance) => {
+            push_uv_quad(
+                &mut hero,
+                [
+                    (pt(-hw, f_front, y0), [0.0, 1.0]),
+                    (pt(entrance.r0, f_front, y0), [u_at(entrance.r0), 1.0]),
+                    (pt(entrance.r0, f_front, y1), [u_at(entrance.r0), 0.0]),
+                    (pt(-hw, f_front, y1), [0.0, 0.0]),
+                ],
+                n_fwd,
+                n_right,
+            );
+            push_uv_quad(
+                &mut hero,
+                [
+                    (pt(entrance.r1, f_front, y0), [u_at(entrance.r1), 1.0]),
+                    (pt(hw, f_front, y0), [1.0, 1.0]),
+                    (pt(hw, f_front, y1), [1.0, 0.0]),
+                    (pt(entrance.r1, f_front, y1), [u_at(entrance.r1), 0.0]),
+                ],
+                n_fwd,
+                n_right,
+            );
+            push_uv_quad(
+                &mut hero,
+                [
+                    (
+                        pt(entrance.r0, f_front, y0 + entrance.clear_h),
+                        [u_at(entrance.r0), v_at(y0 + entrance.clear_h)],
+                    ),
+                    (
+                        pt(entrance.r1, f_front, y0 + entrance.clear_h),
+                        [u_at(entrance.r1), v_at(y0 + entrance.clear_h)],
+                    ),
+                    (pt(entrance.r1, f_front, y1), [u_at(entrance.r1), 0.0]),
+                    (pt(entrance.r0, f_front, y1), [u_at(entrance.r0), 0.0]),
+                ],
+                n_fwd,
+                n_right,
+            );
+        }
+    }
     out.push(PropMesh::textured(
         hero,
         hero_texture,
@@ -7858,6 +7969,995 @@ fn push_hero_cbd_base(
     ));
 
     (right, fwd, y0, y1, hd)
+}
+
+/// Ground-floor mall lobby spec for one landmark building, in the building's
+/// local `(right, fwd, y)` frame.
+#[derive(Clone, Copy)]
+struct MallLobby {
+    center: Vec2,
+    right: Vec2,
+    fwd: Vec2,
+    /// Podium floor level (walk surface at the entrance).
+    y0: f32,
+    /// Room extent across the facade.
+    r0: f32,
+    r1: f32,
+    /// Room extent along the facade depth (`f1` = inner face of the front wall).
+    f0: f32,
+    f1: f32,
+    /// Clear walk-in opening carried by the podium notch.
+    door_r0: f32,
+    door_r1: f32,
+    door_h: f32,
+    /// Outer face of the front wall (portal dressing plane).
+    front_f: f32,
+    /// Front extent of the floor slab when the entrance tunnel pierces the
+    /// podium in front of the room (`None` = room only).
+    tunnel_f1: Option<f32>,
+    /// Extra floor patch through a projecting entrance vestibule
+    /// `(r0, r1, f0, f1)` (Metropolitan's tab tunnel).
+    tunnel_patch: Option<[f32; 4]>,
+    /// Emissive tint of the mall-name sign strip.
+    sign_tint: Vec3,
+    /// Board bottom height above `y0` and board back plane (local `f`).
+    sign_y: f32,
+    sign_f0: f32,
+    /// Podium-interior rooms see the shell's inner faces as backfaces, so they
+    /// carry their own front lining around the opening.
+    line_front: bool,
+    /// How far the room walls reach below the floor (buried skirt for rooms
+    /// standing on sloping terrain outside the podium envelope).
+    skirt: f32,
+    /// Slim door jambs dressing a bare notch (TS/RM reuse existing portal
+    /// piers instead).
+    add_jambs: bool,
+    /// Raised platform that buries a terrain rise inside the room:
+    /// `(r0, r1, f0, f1, height above floor)`.
+    cover: Option<[f32; 5]>,
+}
+
+/// Builds the enterable ground-floor lobby behind one landmark entrance:
+/// polished floor slab, lit ceiling with recessed troughs, a column row, lit
+/// shopfront units along both side walls, an info kiosk, two benches, escalator
+/// hints up to a dark mezzanine lip, open sliding doors and the mall-name sign.
+///
+/// Every texture family here is a live destruction policy, so the room walls,
+/// floor and furniture own real batch colliders and the player walks the same
+/// pipeline as the plaza props.
+fn push_mall_lobby(out: &mut Vec<PropMesh>, lobby: &MallLobby) {
+    let empty = || CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let MallLobby {
+        center,
+        right,
+        fwd,
+        y0,
+        r0,
+        r1,
+        f0,
+        f1,
+        door_r0,
+        door_r1,
+        door_h,
+        front_f,
+        tunnel_f1,
+        tunnel_patch,
+        sign_tint,
+        sign_y,
+        sign_f0,
+        line_front,
+        skirt,
+        add_jambs,
+        cover,
+    } = *lobby;
+    let ceil = y0 + 5.5;
+    let rmid = 0.5 * (r0 + r1);
+    let fmid = 0.5 * (f0 + f1);
+    let f_lo = f0 - 0.3;
+    let f_hi = f1 + if line_front { 0.3 } else { 0.0 };
+    let floor_hi = tunnel_f1.unwrap_or(f_hi);
+
+    let mut floor = empty();
+    let mut ceiling = empty();
+    let mut walls = empty();
+    let mut lights = empty();
+    let mut columns = empty();
+    let mut shop_dark = empty();
+    let mut shop_glass = empty();
+    let mut shop_signs = [empty(), empty(), empty(), empty()];
+    let mut shop_deck = empty();
+    let mut kiosk = empty();
+    let mut kiosk_glow = empty();
+    let mut esc = empty();
+    let mut door_glass = empty();
+    let mut door_metal = empty();
+    let mut sign_dark = empty();
+    let mut mall_sign = empty();
+
+    // Polished stone floor slab (rough 0.30 so the ceiling troughs read in it).
+    push_local_box(
+        &mut floor,
+        center,
+        right,
+        fwd,
+        r0,
+        r1,
+        f_lo,
+        floor_hi,
+        y0 - 1.2,
+        y0 + 0.05,
+        3.0,
+    );
+    if let Some([pr0, pr1, pf0, pf1]) = tunnel_patch {
+        push_local_box(
+            &mut floor,
+            center,
+            right,
+            fwd,
+            pr0,
+            pr1,
+            pf0,
+            pf1,
+            y0 - 1.2,
+            y0 + 0.05,
+            3.0,
+        );
+    }
+    // Flat ceiling with a shadow gap at the wall head.
+    push_local_box(
+        &mut ceiling,
+        center,
+        right,
+        fwd,
+        r0 - 0.25,
+        r1 + 0.25,
+        f_lo,
+        f_hi,
+        ceil,
+        ceil + 0.3,
+        3.0,
+    );
+    // Side linings + back wall (the podium shell flanks the TS wedge instead).
+    let skirt_y = y0 - skirt;
+    push_local_box(
+        &mut walls,
+        center,
+        right,
+        fwd,
+        r0 - 0.25,
+        r0,
+        f_lo,
+        f_hi,
+        skirt_y,
+        ceil,
+        2.0,
+    );
+    push_local_box(
+        &mut walls,
+        center,
+        right,
+        fwd,
+        r1,
+        r1 + 0.25,
+        f_lo,
+        f_hi,
+        skirt_y,
+        ceil,
+        2.0,
+    );
+    push_local_box(
+        &mut walls,
+        center,
+        right,
+        fwd,
+        r0 - 0.25,
+        r1 + 0.25,
+        f0 - 0.3,
+        f0,
+        skirt_y,
+        ceil,
+        2.0,
+    );
+    if line_front {
+        // Front lining re-tiled around the opening (the shell's inner face is a
+        // backface and would otherwise be see-through from inside).
+        if door_r0 > r0 + 0.05 {
+            push_local_box(
+                &mut walls,
+                center,
+                right,
+                fwd,
+                r0 - 0.25,
+                door_r0,
+                f1,
+                f_hi,
+                skirt_y,
+                ceil,
+                2.0,
+            );
+        }
+        if door_r1 < r1 - 0.05 {
+            push_local_box(
+                &mut walls,
+                center,
+                right,
+                fwd,
+                door_r1,
+                r1 + 0.25,
+                f1,
+                f_hi,
+                skirt_y,
+                ceil,
+                2.0,
+            );
+        }
+        push_local_box(
+            &mut walls,
+            center,
+            right,
+            fwd,
+            door_r0,
+            door_r1,
+            f1,
+            f_hi,
+            y0 + door_h,
+            ceil,
+            2.0,
+        );
+    }
+    // Two rows of recessed warm-white light troughs.
+    let row_off = 0.25 * (r1 - r0);
+    let mut lf = f0 + 1.2;
+    while lf + 3.4 <= f_hi - 0.8 {
+        for rr in [rmid - row_off, rmid + row_off] {
+            push_local_box(
+                &mut lights,
+                center,
+                right,
+                fwd,
+                rr - 0.2,
+                rr + 0.2,
+                lf,
+                lf + 3.4,
+                ceil - 0.14,
+                ceil - 0.02,
+                1.5,
+            );
+        }
+        lf += 4.6;
+    }
+    // One row of 0.6 m metal columns down the middle.
+    let mut cf = f0 + 2.6;
+    while cf < f_hi - 2.8 {
+        push_local_box(
+            &mut columns,
+            center,
+            right,
+            fwd,
+            rmid - 0.3,
+            rmid + 0.3,
+            cf - 0.3,
+            cf + 0.3,
+            y0,
+            ceil,
+            1.2,
+        );
+        cf += 5.4;
+    }
+    // Shopfront units along both side walls: dark posts + glass + lit sign
+    // strip + shallow display platform.
+    let tints = [
+        Vec3::new(1.9, 1.25, 0.45),
+        Vec3::new(0.5, 1.6, 1.85),
+        Vec3::new(1.9, 0.42, 0.32),
+        Vec3::new(1.8, 1.75, 1.6),
+    ];
+    for side in 0..2 {
+        let face_r = if side == 0 { r0 } else { r1 };
+        let dir = if side == 0 { 1.0 } else { -1.0 };
+        let count = (((f_hi - f_lo - 2.2) / 3.7).floor() as usize).clamp(4, 6);
+        let pitch = (f_hi - f_lo - 2.2) / count as f32;
+        for i in 0..count {
+            let u0 = f_lo + 1.1 + i as f32 * pitch;
+            let u1 = u0 + pitch - 0.7;
+            let at = |depth: f32| face_r + dir * depth;
+            // Sill, posts, header.
+            push_local_box(
+                &mut shop_dark,
+                center,
+                right,
+                fwd,
+                at(0.02),
+                at(0.22),
+                u0,
+                u1,
+                y0,
+                y0 + 0.12,
+                1.5,
+            );
+            push_local_box(
+                &mut shop_dark,
+                center,
+                right,
+                fwd,
+                at(0.02),
+                at(0.22),
+                u0,
+                u0 + 0.14,
+                y0,
+                y0 + 3.0,
+                1.5,
+            );
+            push_local_box(
+                &mut shop_dark,
+                center,
+                right,
+                fwd,
+                at(0.02),
+                at(0.22),
+                u1 - 0.14,
+                u1,
+                y0,
+                y0 + 3.0,
+                1.5,
+            );
+            push_local_box(
+                &mut shop_dark,
+                center,
+                right,
+                fwd,
+                at(0.02),
+                at(0.22),
+                u0,
+                u1,
+                y0 + 2.72,
+                y0 + 3.05,
+                1.5,
+            );
+            // Glazing.
+            push_local_box(
+                &mut shop_glass,
+                center,
+                right,
+                fwd,
+                at(0.08),
+                at(0.14),
+                u0 + 0.14,
+                u1 - 0.14,
+                y0 + 0.12,
+                y0 + 2.72,
+                1.5,
+            );
+            // Emissive sign strip over the frame (tint cycles per unit).
+            push_local_box(
+                &mut shop_signs[i % 4],
+                center,
+                right,
+                fwd,
+                at(0.02),
+                at(0.18),
+                u0,
+                u1,
+                y0 + 3.1,
+                y0 + 3.42,
+                1.5,
+            );
+            // Shallow display platform.
+            push_local_box(
+                &mut shop_deck,
+                center,
+                right,
+                fwd,
+                at(0.75),
+                at(1.55),
+                u0 + 0.3,
+                u1 - 0.3,
+                y0,
+                y0 + 0.45,
+                2.0,
+            );
+        }
+    }
+    // Info kiosk off the column line + two benches.
+    let kiosk_r = rmid + 0.16 * (r1 - r0);
+    push_local_box(
+        &mut kiosk,
+        center,
+        right,
+        fwd,
+        kiosk_r - 1.3,
+        kiosk_r + 1.3,
+        fmid - 0.7,
+        fmid + 0.7,
+        y0,
+        y0 + 1.05,
+        1.5,
+    );
+    push_local_box(
+        &mut kiosk_glow,
+        center,
+        right,
+        fwd,
+        kiosk_r - 1.1,
+        kiosk_r + 1.1,
+        fmid - 0.5,
+        fmid + 0.5,
+        y0 + 1.05,
+        y0 + 1.17,
+        1.5,
+    );
+    for bench in 0..2 {
+        let br = kiosk_r + if bench == 0 { -4.6 } else { 4.6 };
+        let bf = fmid + if bench == 0 { -4.4 } else { 4.4 };
+        push_local_box(
+            &mut shop_dark,
+            center,
+            right,
+            fwd,
+            br - 0.95,
+            br + 0.95,
+            bf - 0.26,
+            bf + 0.26,
+            y0 + 0.42,
+            y0 + 0.56,
+            1.5,
+        );
+        push_local_box(
+            &mut shop_dark,
+            center,
+            right,
+            fwd,
+            br - 0.85,
+            br - 0.75,
+            bf - 0.2,
+            bf + 0.2,
+            y0,
+            y0 + 0.42,
+            1.5,
+        );
+        push_local_box(
+            &mut shop_dark,
+            center,
+            right,
+            fwd,
+            br + 0.75,
+            br + 0.85,
+            bf - 0.2,
+            bf + 0.2,
+            y0,
+            y0 + 0.42,
+            1.5,
+        );
+    }
+    // Escalator hints: two stepped runs rising toward a dark mezzanine lip.
+    for step in 0..4 {
+        let sf0 = f0 + 1.0 + step as f32 * 1.2;
+        let top = y0 + 0.62 * (4.0 - step as f32);
+        for rr in [rmid - 2.4, rmid + 2.4] {
+            push_local_box(
+                &mut esc,
+                center,
+                right,
+                fwd,
+                rr - 0.55,
+                rr + 0.55,
+                sf0,
+                sf0 + 1.2,
+                y0,
+                top,
+                1.5,
+            );
+        }
+    }
+    push_local_box(
+        &mut esc,
+        center,
+        right,
+        fwd,
+        rmid - 3.6,
+        rmid + 3.6,
+        f0 - 0.28,
+        f0 + 0.9,
+        y0 + 2.4,
+        y0 + 3.0,
+        2.0,
+    );
+    // Terrain-rise cover platform.
+    if let Some([cr0, cr1, cf0, cf1, ch]) = cover {
+        push_local_box(
+            &mut walls,
+            center,
+            right,
+            fwd,
+            cr0,
+            cr1,
+            cf0,
+            cf1,
+            y0,
+            y0 + ch,
+            2.0,
+        );
+    }
+    // Sliding glass doors rendered OPEN: two panels parked at the jambs.
+    let door_w = door_r1 - door_r0;
+    let panel_w = (((door_w - 1.7) * 0.5).min(1.15)).max(0.4);
+    for side in 0..2 {
+        let (pa, pb) = if side == 0 {
+            (door_r0 + 0.06, door_r0 + 0.06 + panel_w)
+        } else {
+            (door_r1 - 0.06 - panel_w, door_r1 - 0.06)
+        };
+        push_local_box(
+            &mut door_glass,
+            center,
+            right,
+            fwd,
+            pa,
+            pb,
+            front_f - 0.5,
+            front_f - 0.43,
+            y0 + 0.06,
+            y0 + door_h - 0.12,
+            1.2,
+        );
+    }
+    push_local_box(
+        &mut door_metal,
+        center,
+        right,
+        fwd,
+        door_r0,
+        door_r1,
+        front_f - 0.52,
+        front_f - 0.4,
+        y0 + door_h - 0.1,
+        y0 + door_h,
+        1.2,
+    );
+    if add_jambs {
+        for (ja, jb) in [(door_r0 - 0.18, door_r0), (door_r1, door_r1 + 0.18)] {
+            push_local_box(
+                &mut door_metal,
+                center,
+                right,
+                fwd,
+                ja,
+                jb,
+                front_f - 0.05,
+                front_f + 0.16,
+                y0,
+                y0 + door_h + 0.3,
+                1.2,
+            );
+        }
+    }
+    // Mall-name sign board above the entrance: dark fascia + emissive strip.
+    push_local_box(
+        &mut sign_dark,
+        center,
+        right,
+        fwd,
+        door_r0 - 1.1,
+        door_r1 + 1.1,
+        sign_f0,
+        sign_f0 + 0.28,
+        y0 + sign_y,
+        y0 + sign_y + 0.78,
+        1.5,
+    );
+    push_local_box(
+        &mut mall_sign,
+        center,
+        right,
+        fwd,
+        door_r0 - 0.5,
+        door_r1 + 0.5,
+        sign_f0 + 0.28,
+        sign_f0 + 0.34,
+        y0 + sign_y + 0.2,
+        y0 + sign_y + 0.6,
+        1.5,
+    );
+
+    out.push(PropMesh::textured(
+        floor,
+        "cq_plaza_granite",
+        0.30,
+        0.05,
+        Vec3::new(0.80, 0.78, 0.74),
+        false,
+    ));
+    out.push(PropMesh::textured(
+        ceiling,
+        "cq_painted_metal",
+        0.60,
+        0.0,
+        Vec3::new(0.58, 0.56, 0.53),
+        false,
+    ));
+    out.push(PropMesh::textured(
+        walls,
+        "cq_monument_granite",
+        0.52,
+        0.0,
+        Vec3::new(0.78, 0.74, 0.68),
+        false,
+    ));
+    out.push(PropMesh::textured(
+        lights,
+        "cq_lamp_enamel",
+        0.22,
+        0.0,
+        Vec3::new(1.6, 1.5, 1.35),
+        false,
+    ));
+    out.push(PropMesh::textured(
+        columns,
+        "cq_metal_column",
+        0.35,
+        0.85,
+        Vec3::new(0.55, 0.56, 0.58),
+        false,
+    ));
+    out.push(PropMesh::textured(
+        shop_dark,
+        "cq_painted_metal",
+        0.48,
+        0.6,
+        Vec3::new(0.16, 0.16, 0.18),
+        false,
+    ));
+    out.push(PropMesh::textured(
+        shop_glass,
+        "cq_apple_glass",
+        0.10,
+        0.2,
+        Vec3::new(0.30, 0.36, 0.42),
+        true,
+    ));
+    for (index, tint) in tints.iter().enumerate() {
+        let mesh = std::mem::replace(&mut shop_signs[index], empty());
+        out.push(PropMesh::textured(
+            mesh,
+            "cq_lamp_enamel",
+            0.22,
+            0.0,
+            *tint,
+            false,
+        ));
+    }
+    out.push(PropMesh::textured(
+        shop_deck,
+        "cq_monument_granite",
+        0.5,
+        0.0,
+        Vec3::new(0.72, 0.68, 0.62),
+        false,
+    ));
+    out.push(PropMesh::textured(
+        kiosk,
+        "cq_painted_metal",
+        0.4,
+        0.5,
+        Vec3::new(0.14, 0.14, 0.16),
+        false,
+    ));
+    out.push(PropMesh::textured(
+        kiosk_glow,
+        "cq_lamp_enamel",
+        0.22,
+        0.0,
+        Vec3::new(1.55, 1.5, 1.35),
+        false,
+    ));
+    out.push(PropMesh::textured(
+        esc,
+        "cq_apple_metal",
+        0.3,
+        0.85,
+        Vec3::new(0.6, 0.62, 0.65),
+        false,
+    ));
+    out.push(PropMesh::textured(
+        door_glass,
+        "cq_apple_glass",
+        0.08,
+        0.2,
+        Vec3::new(0.32, 0.40, 0.46),
+        true,
+    ));
+    out.push(PropMesh::textured(
+        door_metal,
+        "cq_painted_metal",
+        0.42,
+        0.65,
+        Vec3::new(0.12, 0.12, 0.14),
+        false,
+    ));
+    out.push(PropMesh::textured(
+        sign_dark,
+        "cq_painted_metal",
+        0.4,
+        0.4,
+        Vec3::new(0.08, 0.08, 0.09),
+        false,
+    ));
+    out.push(PropMesh::textured(
+        mall_sign,
+        "cq_lamp_enamel",
+        0.22,
+        0.0,
+        sign_tint,
+        false,
+    ));
+}
+
+/// One dignified granite entrance flight in front of a hero-mall portal.
+///
+/// The flight descends along `+fwd` from the portal threshold — tread tops
+/// stepping down from `y_top` at `f_head` to `y_base` at `f_foot` — spanning
+/// `r0..r1` across the landmark's local frame. The treads are a solid stepped
+/// mass sunk to `mass_base` (the monument-stair construction), so the flight
+/// reads as terracing rather than a floating plank, and a stone cheek
+/// balustrade flanks each side for the full run. `landing_m` lays a level
+/// apron at the foot where the approach ground is flat; zero skips it.
+#[allow(clippy::too_many_arguments)]
+fn push_entrance_flight(
+    out: &mut Vec<PropMesh>,
+    center: Vec2,
+    right: Vec2,
+    fwd: Vec2,
+    r0: f32,
+    r1: f32,
+    f_head: f32,
+    f_foot: f32,
+    y_top: f32,
+    y_base: f32,
+    mass_base: f32,
+    cheek_m: f32,
+    landing_m: f32,
+) {
+    let rise = y_top - y_base;
+    let run = f_foot - f_head;
+    if rise <= 0.05 || run <= 0.05 {
+        return;
+    }
+    let count = (rise / crate::city_chunks::cq_street_contract::STAIR_RISE_M)
+        .ceil()
+        .max(1.0) as usize;
+    let riser = rise / count as f32;
+    let tread = run / count as f32;
+    debug_assert!(
+        tread >= crate::city_chunks::cq_street_contract::STAIR_MIN_TREAD_M - 1e-4,
+        "entrance flight builds {tread:.3} m treads",
+    );
+    let mut flight = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    for step in 0..count {
+        let top = y_top - riser * (step + 1) as f32;
+        let f0 = f_head + tread * step as f32;
+        let f1 = f_head + tread * (step + 1) as f32;
+        // Stepped mass across the full width, balustrade strips included.
+        push_local_box(
+            &mut flight,
+            center,
+            right,
+            fwd,
+            r0 - cheek_m,
+            r1 + cheek_m,
+            f0,
+            f1,
+            mass_base,
+            top,
+            2.0,
+        );
+        // Low stone balustrade riding each flank of the mass.
+        for (c0, c1) in [(r0 - cheek_m, r0), (r1, r1 + cheek_m)] {
+            push_local_box(
+                &mut flight,
+                center,
+                right,
+                fwd,
+                c0,
+                c1,
+                f0,
+                f1,
+                top - 0.12,
+                top + 0.58,
+                2.0,
+            );
+        }
+    }
+    if landing_m > 0.0 {
+        push_local_box(
+            &mut flight,
+            center,
+            right,
+            fwd,
+            r0 - cheek_m - 0.3,
+            r1 + cheek_m + 0.3,
+            f_foot,
+            f_foot + landing_m,
+            mass_base,
+            y_base + 0.02,
+            2.0,
+        );
+        for (c0, c1) in [
+            (r0 - cheek_m - 0.3, r0 - cheek_m),
+            (r1 + cheek_m, r1 + cheek_m + 0.3),
+        ] {
+            push_local_box(
+                &mut flight,
+                center,
+                right,
+                fwd,
+                c0,
+                c1,
+                f_foot,
+                f_foot + landing_m,
+                y_base - 0.12,
+                y_base + 0.60,
+                2.0,
+            );
+        }
+    }
+    out.push(PropMesh::textured(
+        flight,
+        "cq_monument_granite",
+        0.9,
+        0.0,
+        Vec3::new(0.47, 0.47, 0.46),
+        false,
+    ));
+}
+
+/// The 嘉陵江滨江路 steep-alley flight, rebuilt as steps.
+///
+/// The metamap carries the alley as a `steep_alley` service pair whose uphill
+/// node sits at the 嘉陵江滨江路 elevated deck level ([412.49, 22.0, 134.27])
+/// and whose downhill node is the riverside walk at [402.45, 6.26, 133.49] —
+/// a 156 % climb the compiled street document never carried, so the slope had
+/// no steps at all and the deck's corner slab was the only surface there. The
+/// flight below is that lane rebuilt with the street kit's own riser/tread
+/// rules: a solid granite stepped mass (it is its own hillside retaining
+/// structure, sunk well below the field) with low stone kerbs flanking the
+/// 2.6 m alley. Its head runs up to the deck's embankment-shoulder edge at
+/// x=414 (`cq_roads::collect_trims` trims the deck there), so the top tread
+/// lands on the road end and the whole flight lies open in the notch below.
+///
+/// The abutment blocks rebuild the embankment shoulder the deck end should
+/// have landed on: the deck was compiled flat to its end station, so its
+/// corner hung over the alley as a free-floating slab. The shoulder blocks sit
+/// wholly under the kept deck (or north of the notch, above the QA sightline),
+/// so they carry the road end without walling off the view down the flight.
+fn steep_alley_stairs() -> Vec<PropMesh> {
+    const LANE_HEAD: Vec3 = Vec3::new(412.49, 22.0, 134.27);
+    const FOOT: Vec3 = Vec3::new(402.45, 6.26, 133.49);
+    // Only the authored site: the metamap lane whose run matches this pair.
+    let authored = metamap().lanes.iter().any(|lane| {
+        lane.class == crate::metamap::schema::RoadClass::SteepAlley
+            && lane.control_points.len() >= 2
+            && Vec3::from_array(lane.control_points[0]).distance(LANE_HEAD) < 0.6
+            && Vec3::from_array(*lane.control_points.last().unwrap()).distance(FOOT) < 0.6
+    });
+    if !authored {
+        return Vec::new();
+    }
+    // The flight runs from the deck's shoulder edge (x=414, the lane direction
+    // carried 1.5 m further up-hill) down to the riverside walk.
+    let lane_dir = Vec2::new(FOOT.x - LANE_HEAD.x, FOOT.z - LANE_HEAD.z).normalize_or_zero();
+    let climb = -lane_dir; // up-hill unit vector (toward the deck edge)
+    let HEAD = Vec3::new(
+        414.0,
+        LANE_HEAD.y,
+        LANE_HEAD.z + (414.0 - LANE_HEAD.x) * (climb.y / climb.x),
+    );
+    let flat = Vec2::new(FOOT.x - HEAD.x, FOOT.z - HEAD.z);
+    let run = flat.length();
+    let rise = FOOT.y - HEAD.y;
+    if run < 1.0 || rise.abs() < 1.0 {
+        return Vec::new();
+    }
+    let fwd = flat / run;
+    let right = Vec2::new(fwd.y, -fwd.x);
+    let count = (rise.abs() / crate::city_chunks::cq_street_contract::STAIR_RISE_M)
+        .ceil()
+        .max(1.0) as usize;
+    let tread = run / count as f32;
+    assert!(
+        tread >= crate::city_chunks::cq_street_contract::STAIR_MIN_TREAD_M - 1e-4,
+        "steep-alley flight would build {tread:.3} m treads over {run:.2} m of run",
+    );
+    let mut flight = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let half = 1.3f32;
+    // The mass sinks below every nearby field reading, so the flight stands as
+    // its own terraced retaining wall instead of floating over the ground.
+    let mass_base = 2.8f32;
+    for step in 0..count {
+        let top = HEAD.y - (HEAD.y - FOOT.y) * (step + 1) as f32 / count as f32;
+        let f0 = tread * step as f32;
+        let f1 = tread * (step + 1) as f32;
+        // Stepped mass across the full alley width, kerb strips included.
+        push_local_box(
+            &mut flight,
+            Vec2::new(HEAD.x, HEAD.z),
+            right,
+            fwd,
+            -half - 0.35,
+            half + 0.35,
+            f0,
+            f1,
+            mass_base,
+            top,
+            2.0,
+        );
+        // Low stone kerbs riding each flank.
+        for sign in [-1.0f32, 1.0] {
+            let (c0, c1) = if sign < 0.0 {
+                (-half - 0.35, -half)
+            } else {
+                (half, half + 0.35)
+            };
+            push_local_box(
+                &mut flight,
+                Vec2::new(HEAD.x, HEAD.z),
+                right,
+                fwd,
+                c0,
+                c1,
+                f0,
+                f1,
+                top - 0.12,
+                top + 0.45,
+                2.0,
+            );
+        }
+    }
+    let mut out = vec![PropMesh::textured(
+        flight,
+        "cq_monument_granite",
+        0.92,
+        0.0,
+        Vec3::new(0.45, 0.45, 0.44),
+        false,
+    )];
+    // Embankment shoulder carrying the deck end. The notch (z 132.3..136.0,
+    // west of the deck edge at x=414) leaves the flight open to the sky; the
+    // shoulder blocks sit wholly under the kept deck, or north of the notch
+    // where the QA sightline passes above them, so they never wall off the
+    // view down the flight.
+    let mut shoulder = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let shoulder_top = 21.96f32;
+    axis_box(
+        &mut shoulder,
+        Vec3::new(409.4, 2.8, 128.8),
+        Vec3::new(417.4, shoulder_top, 132.3),
+    );
+    axis_box(
+        &mut shoulder,
+        Vec3::new(414.0, 2.8, 132.3),
+        Vec3::new(417.4, shoulder_top, 141.0),
+    );
+    out.push(PropMesh::textured(
+        shoulder,
+        "cq_monument_granite",
+        0.92,
+        0.0,
+        Vec3::new(0.45, 0.45, 0.44),
+        false,
+    ));
+    out
 }
 
 /// The 4 iconic shopping-mall landmarks enclosing 解放碑 square with solid 3D
@@ -7892,6 +8992,12 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         "cq_hero_times_square",
         "cq_plaza_granite",
         Vec3::new(0.48, 0.50, 0.52),
+        // Walk-in mall entrance between the existing relief portal jambs.
+        Some(HeroEntrance {
+            r0: 12.0,
+            r1: 16.8,
+            clear_h: 4.4,
+        }),
     );
     let mut ts_trim = CpuMesh {
         verts: Vec::new(),
@@ -8132,6 +9238,63 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         Vec3::new(0.76, 0.78, 0.80),
         false,
     ));
+    // Times Square ground-floor lobby behind the portal: the free wedge between
+    // the podium back face and the reconciled tower footprint (terrain stays at
+    // or below the podium floor across the whole wedge).
+    push_mall_lobby(
+        &mut out,
+        &MallLobby {
+            center: ts_center,
+            right: ts_r,
+            fwd: ts_f,
+            y0: ts_y0,
+            r0: 2.5,
+            r1: 26.5,
+            f0: -18.2,
+            f1: -2.5,
+            door_r0: 12.0,
+            door_r1: 16.8,
+            door_h: 4.4,
+            front_f: ts_hd,
+            tunnel_f1: Some(ts_hd),
+            tunnel_patch: None,
+            sign_tint: Vec3::new(1.9, 0.62, 0.26),
+            sign_y: 5.02,
+            sign_f0: ts_hd + 1.05,
+            line_front: false,
+            skirt: 6.2,
+            add_jambs: false,
+            cover: None,
+        },
+    );
+    // Grand entrance flight, plaza deck to portal. `sample_front_ground` lifts
+    // the podium one facade-corner sample north of the rim, so the walk-in
+    // opening floats a full storey over the deck it fronts; the approach is a
+    // wide granite flight with stone cheek balustrades instead of that blank
+    // 5.5 m plinth face. The foot stands on the deck paving, the head on the
+    // plinth face at the opening.
+    {
+        let ts_steps = ((ts_y0 - plaza_walk_y())
+            / crate::city_chunks::cq_street_contract::STAIR_RISE_M)
+            .ceil()
+            .max(1.0) as usize;
+        let ts_f_head = ts_hd + 0.18;
+        push_entrance_flight(
+            &mut out,
+            ts_center,
+            ts_r,
+            ts_f,
+            9.6,
+            19.2,
+            ts_f_head,
+            ts_f_head + ts_steps as f32 * 0.36,
+            ts_y0,
+            plaza_walk_y(),
+            plaza_walk_y() - 0.5,
+            0.6,
+            2.2,
+        );
+    }
 
     // ------------------------------------------------------------------
     // 2. 金鹰财富中心 (Eagle Fortune Shopping Mall) — East quadrant
@@ -8148,6 +9311,7 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         "cq_hero_eagle_fortune",
         "cq_painted_metal",
         Vec3::new(0.22, 0.23, 0.26),
+        None,
     );
     let mut ef_dark = CpuMesh {
         verts: Vec::new(),
@@ -8528,6 +9692,12 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         "cq_hero_rolex_mall",
         "cq_painted_metal",
         Vec3::new(0.20, 0.21, 0.23),
+        // Walk-in mall entrance between the Rolex door mullions.
+        Some(HeroEntrance {
+            r0: 6.42,
+            r1: 9.38,
+            clear_h: 3.3,
+        }),
     );
     let mut rm_trim = CpuMesh {
         verts: Vec::new(),
@@ -8849,6 +10019,35 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         Vec3::new(1.85, 1.62, 1.24),
         false,
     ));
+    // Rolex/Gucci mall ground-floor lobby inside the podium shell.
+    push_mall_lobby(
+        &mut out,
+        &MallLobby {
+            center: rm_center,
+            right: rm_r,
+            fwd: rm_f,
+            y0: rm_y0,
+            r0: -21.0,
+            r1: 21.0,
+            f0: -7.3,
+            f1: 10.7,
+            door_r0: 6.42,
+            door_r1: 9.38,
+            door_h: 3.3,
+            front_f: rm_hd,
+            tunnel_f1: None,
+            tunnel_patch: None,
+            sign_tint: Vec3::new(1.85, 1.45, 0.55),
+            sign_y: 3.78,
+            sign_f0: rm_hd + 0.16,
+            line_front: true,
+            skirt: 3.0,
+            add_jambs: false,
+            // Raised display stage burying the gentle terrain rise at the
+            // back-east corner of the podium footprint.
+            cover: Some([12.0, 21.3, -7.4, -3.6, 0.8]),
+        },
+    );
 
     // ------------------------------------------------------------------
     // 4. 重百大楼 (Chongqing Department Store) — West / SW quadrant
@@ -8865,6 +10064,12 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         "cq_hero_chongbai",
         "cq_monument_granite",
         Vec3::new(0.60, 0.53, 0.42),
+        // Walk-in mall entrance under the curved-J canopy (east bay).
+        Some(HeroEntrance {
+            r0: -7.6,
+            r1: -3.0,
+            clear_h: 3.4,
+        }),
     );
     let mut cb_stone = CpuMesh {
         verts: Vec::new(),
@@ -9605,6 +10810,34 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         Vec3::new(0.26, 0.22, 0.18),
         false,
     ));
+    // 重百 ground-floor lobby: the podium's east bay keeps clear of the 低层
+    // 重百大楼 lot shell that interpenetrates the podium's west half.
+    push_mall_lobby(
+        &mut out,
+        &MallLobby {
+            center: cb_center,
+            right: cb_r,
+            fwd: cb_f,
+            y0: cb_y0,
+            r0: -21.0,
+            r1: -2.4,
+            f0: -7.3,
+            f1: 10.7,
+            door_r0: -7.6,
+            door_r1: -3.0,
+            door_h: 3.4,
+            front_f: cb_hd,
+            tunnel_f1: None,
+            tunnel_patch: None,
+            sign_tint: Vec3::new(1.75, 1.7, 1.55),
+            sign_y: 3.9,
+            sign_f0: cb_hd + 0.16,
+            line_front: true,
+            skirt: 3.0,
+            add_jambs: true,
+            cover: None,
+        },
+    );
 
     // ------------------------------------------------------------------
     // 5. 重庆都市广场 (Metropolitan Plaza) — Twin semicircular hotel towers
@@ -9652,13 +10885,28 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         Vec3::new(dp_r.x * r + dp_f.x * f, 0.0, dp_r.y * r + dp_f.y * f).normalize_or_zero()
     };
 
-    // Central rectangular connector podium + front/rear stepped tabs (exact H-plan from map!).
+    // Central rectangular connector podium + front/rear stepped tabs (exact
+    // H-plan from map!). The front wall and front tab are re-tiled around the
+    // walk-in mall entrance notch so the lobby behind is really enterable.
     push_local_box(
         &mut dp_concrete,
         dp_center,
         dp_r,
         dp_f,
         -17.0,
+        -2.2,
+        -14.0,
+        14.0,
+        dp_y0 - 4.0,
+        dp_pod_y1,
+        4.0,
+    );
+    push_local_box(
+        &mut dp_concrete,
+        dp_center,
+        dp_r,
+        dp_f,
+        2.2,
         17.0,
         -14.0,
         14.0,
@@ -9671,11 +10919,50 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         dp_center,
         dp_r,
         dp_f,
+        -2.2,
+        2.2,
+        -14.0,
+        14.0,
+        dp_y0 + 3.2,
+        dp_pod_y1,
+        4.0,
+    );
+    push_local_box(
+        &mut dp_concrete,
+        dp_center,
+        dp_r,
+        dp_f,
         -11.0,
+        -2.2,
+        14.0,
+        19.5,
+        dp_y0 - 4.0,
+        dp_pod_y1,
+        4.0,
+    );
+    push_local_box(
+        &mut dp_concrete,
+        dp_center,
+        dp_r,
+        dp_f,
+        2.2,
         11.0,
         14.0,
         19.5,
         dp_y0 - 4.0,
+        dp_pod_y1,
+        4.0,
+    );
+    push_local_box(
+        &mut dp_concrete,
+        dp_center,
+        dp_r,
+        dp_f,
+        -2.2,
+        2.2,
+        14.0,
+        19.5,
+        dp_y0 + 3.2,
         dp_pod_y1,
         4.0,
     );
@@ -9998,6 +11285,71 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         Vec3::new(1.75, 1.85, 1.95),
         false,
     ));
+    // Metropolitan Plaza ground-floor lobby inside the H-podium connector.
+    push_mall_lobby(
+        &mut out,
+        &MallLobby {
+            center: dp_center,
+            right: dp_r,
+            fwd: dp_f,
+            y0: dp_y0,
+            r0: -15.0,
+            r1: 15.0,
+            f0: -4.0,
+            f1: 13.7,
+            door_r0: -2.2,
+            door_r1: 2.2,
+            door_h: 3.2,
+            front_f: 19.5,
+            tunnel_f1: None,
+            tunnel_patch: Some([-2.3, 2.3, 13.9, 19.5]),
+            sign_tint: Vec3::new(0.5, 1.6, 1.9),
+            sign_y: 3.7,
+            sign_f0: 19.54,
+            line_front: true,
+            skirt: 3.0,
+            add_jambs: true,
+            // Terraced block burying the 1.4 m terrain rise in the room's
+            // west half.
+            cover: Some([-15.3, -6.6, -4.3, 8.2, 1.5]),
+        },
+    );
+    // Grand entrance flight, street pavement to portal. The H-podium's front
+    // tabs stand on `sample_front_ground`'s chunk-metadata lift, a full
+    // storey over the 邹容路 pavement they front; the approach is a wide
+    // granite flight with stone cheek balustrades. Its foot is the fronting
+    // corridor's pavement edge, walked out along the portal axis, so the
+    // bottom tread meets the kerb the street itself laid.
+    {
+        let mut dp_foot_f = 19.5 + 9.0;
+        let mut dp_base_y = dp_y0 - 5.2;
+        for step in 1..=48 {
+            let f = 19.5 + 0.25 * step as f32;
+            let probe = dp_center + dp_f * f;
+            if let Some(grade) = road_grade_at(probe.x, probe.y)
+                && grade.distance <= 0.35
+            {
+                dp_foot_f = f;
+                dp_base_y = grade.edge_y.max(terrain_y(probe.x, probe.y) - 0.05);
+                break;
+            }
+        }
+        push_entrance_flight(
+            &mut out,
+            dp_center,
+            dp_r,
+            dp_f,
+            -5.7,
+            5.7,
+            19.5,
+            dp_foot_f,
+            dp_y0,
+            dp_base_y,
+            dp_base_y - 0.5,
+            0.6,
+            0.0,
+        );
+    }
 
     out
 }
@@ -10926,6 +12278,242 @@ mod tests {
             worst_at[0],
             worst_at[1],
             worst_at[2]
+        );
+    }
+
+    /// The 嘉陵江 steep-alley flight is built and its treads are the topmost
+    /// surface along the alley.
+    ///
+    /// The metamap lane climbs [412.49, 22.0, 134.27] -> [402.45, 6.26, 133.49]
+    /// at 156 %; the flight rebuilt from it (carried up to the deck's shoulder
+    /// edge at x=414) must follow that line with street kit risers, and nothing
+    /// in the alley corridor (inside the kerbs) may stand above the tread line.
+    #[test]
+    fn steep_alley_flight_tops_the_alley() {
+        const LANE_HEAD: Vec3 = Vec3::new(412.49, 22.0, 134.27);
+        const FOOT: Vec3 = Vec3::new(402.45, 6.26, 133.49);
+        assert!(
+            metamap().lanes.iter().any(|lane| {
+                lane.class == crate::metamap::schema::RoadClass::SteepAlley
+                    && lane.control_points.len() >= 2
+                    && Vec3::from_array(lane.control_points[0]).distance(LANE_HEAD) < 0.6
+                    && Vec3::from_array(*lane.control_points.last().unwrap()).distance(FOOT) < 0.6
+            }),
+            "the authored steep-alley lane vanished from the metamap"
+        );
+        // The built flight runs from the deck's shoulder edge at x=414.
+        let lane_dir = Vec2::new(FOOT.x - LANE_HEAD.x, FOOT.z - LANE_HEAD.z).normalize_or_zero();
+        let climb = -lane_dir;
+        let HEAD = Vec3::new(
+            414.0,
+            LANE_HEAD.y,
+            LANE_HEAD.z + (414.0 - LANE_HEAD.x) * (climb.y / climb.x),
+        );
+        let rise = HEAD.y - FOOT.y;
+        let count = (rise / crate::city_chunks::cq_street_contract::STAIR_RISE_M)
+            .ceil()
+            .max(1.0) as usize;
+        let riser = rise / count as f32;
+        let flat = Vec2::new(FOOT.x - HEAD.x, FOOT.z - HEAD.z);
+        let run = flat.length();
+        let fwd = flat / run;
+        let props = landmark_props();
+        let mut tris: Vec<(Vec3, Vec3, Vec3)> = Vec::new();
+        for prop in &props {
+            for tri in prop.mesh.indices.chunks_exact(3) {
+                tris.push((
+                    Vec3::from_array(prop.mesh.verts[tri[0] as usize].pos),
+                    Vec3::from_array(prop.mesh.verts[tri[1] as usize].pos),
+                    Vec3::from_array(prop.mesh.verts[tri[2] as usize].pos),
+                ));
+            }
+        }
+        let flight_tris = tris
+            .iter()
+            .filter(|&&(a, b, c)| {
+                [a, b, c].iter().any(|v| {
+                    Vec3::new(v.x, 0.0, v.z).distance(Vec3::new(HEAD.x, 0.0, HEAD.z)) < 3.0
+                })
+            })
+            .count();
+        assert!(flight_tris > 300, "alley flight missing near its head");
+        // Tread line: at sample stations the walkable corridor (inside the
+        // kerbs) tops out on the tread itself, and the tread exists.
+        let tread_run = run / count as f32;
+        for t in [0.12f32, 0.3, 0.5, 0.7, 0.88] {
+            let along = run * t;
+            let step = (along / tread_run).floor() as i32;
+            let tread_top = HEAD.y - riser * (step + 1) as f32;
+            let mut top = f32::NEG_INFINITY;
+            let mut on_tread = false;
+            for &(a, b, c) in &tris {
+                let rel = |v: &Vec3| {
+                    let d = Vec2::new(v.x - HEAD.x, v.z - HEAD.z);
+                    (d.dot(fwd), d.dot(Vec2::new(fwd.y, -fwd.x)))
+                };
+                let (sa, la) = rel(&a);
+                let (sb, lb) = rel(&b);
+                let (sc, lc) = rel(&c);
+                // A tread top face: level at the tread height, spanning the
+                // flight width inside the kerbs.
+                if (sa - along).abs() <= tread_run + 0.3
+                    && (sb - along).abs() <= tread_run + 0.3
+                    && (sc - along).abs() <= tread_run + 0.3
+                    && la.abs().max(lb.abs()).max(lc.abs()) <= 1.7
+                    && (a.y - tread_top).abs() < 0.05
+                    && (b.y - tread_top).abs() < 0.05
+                    && (c.y - tread_top).abs() < 0.05
+                {
+                    on_tread = true;
+                }
+                // The walkable strip strictly inside the kerbs.
+                if la.abs().max(lb.abs()).max(lc.abs()) <= 1.25
+                    && sa.min(sb).min(sc) >= along - 0.3
+                    && sa.max(sb).max(sc) <= along + tread_run + 0.3
+                {
+                    top = top.max(a.y.max(b.y).max(c.y));
+                }
+            }
+            assert!(
+                on_tread,
+                "no tread at {t:.2} of the alley (expected top {tread_top:.2})"
+            );
+            assert!(
+                top <= tread_top + 0.06,
+                "something stands {top:.2} above the tread {tread_top:.2} at {t:.2} of the alley"
+            );
+        }
+    }
+
+    /// Both hero-mall portals get a grand entrance flight that bridges the
+    /// ground they front to the portal threshold.
+    ///
+    /// `sample_front_ground` lifts both podiums a full storey over the plaza
+    /// deck / street pavement they front; the interiors are done, so the fix is
+    /// the approach: a wide granite flight from the walking surface to the
+    /// portal floor, its top tread at the opening and its foot on the street
+    /// or deck the portal faces.
+    #[test]
+    fn portal_entrance_flights_bridge_street_to_portal() {
+        let deck = PLAZA_DECK_Y;
+        let props = landmark_props();
+        let mut tris: Vec<(Vec3, Vec3, Vec3)> = Vec::new();
+        for prop in &props {
+            for tri in prop.mesh.indices.chunks_exact(3) {
+                tris.push((
+                    Vec3::from_array(prop.mesh.verts[tri[0] as usize].pos),
+                    Vec3::from_array(prop.mesh.verts[tri[1] as usize].pos),
+                    Vec3::from_array(prop.mesh.verts[tri[2] as usize].pos),
+                ));
+            }
+        }
+        // Times Square: portal opening r 12.0..16.8 at the plinth front face.
+        let ts_facing = Vec2::new(-0.550, 0.835).normalize();
+        let ts_center = Vec2::new(324.5, 644.8) + ts_facing * 1.2;
+        let ts_r = Vec2::new(ts_facing.y, -ts_facing.x);
+        let ts_hd = 2.5f32;
+        let ts_y0 = sample_front_ground(ts_center, ts_r, ts_facing, 58.0, ts_hd, deck);
+        let ts_rise = ts_y0 - plaza_walk_y();
+        assert!(
+            ts_rise > 4.0,
+            "the Times Square portal no longer floats over its ground ({ts_rise:.2} m)"
+        );
+        let count_in = |test: &dyn Fn(Vec3) -> bool| -> usize {
+            tris.iter()
+                .filter(|&&(a, b, c)| test(a) || test(b) || test(c))
+                .count()
+        };
+        let ts_tris = count_in(&|v| {
+            let rel = Vec2::new(v.x, v.z) - ts_center;
+            let r = rel.dot(ts_r);
+            let f = rel.dot(ts_facing);
+            (9.0..=19.8).contains(&r)
+                && (ts_hd + 0.1..=ts_hd + 12.6).contains(&f)
+                && (plaza_walk_y() - 0.6..=ts_y0).contains(&v.y)
+        });
+        assert!(ts_tris > 400, "Times Square entrance flight missing");
+        // Top tread meets the portal floor; foot tread meets the deck paving.
+        let ts_step = ts_rise
+            / (ts_rise / crate::city_chunks::cq_street_contract::STAIR_RISE_M)
+                .ceil()
+                .max(1.0);
+        let top_tread = ts_y0 - ts_step;
+        assert!(
+            count_in(&|v| {
+                (v.y - top_tread).abs() < 0.04 && {
+                    let rel = Vec2::new(v.x, v.z) - ts_center;
+                    let f = rel.dot(ts_facing);
+                    (ts_hd - 0.2..ts_hd + 0.6).contains(&f) && (11.0..21.0).contains(&rel.dot(ts_r))
+                }
+            }) > 0,
+            "no top tread at the Times Square portal threshold"
+        );
+        assert!(
+            count_in(&|v| {
+                (v.y - (plaza_walk_y() + 0.02)).abs() < 0.05 && {
+                    let rel = Vec2::new(v.x, v.z) - ts_center;
+                    let f = rel.dot(ts_facing);
+                    (ts_hd + 11.0..ts_hd + 15.0).contains(&f)
+                }
+            }) > 0,
+            "no foot landing on the deck at the Times Square flight"
+        );
+        // Metropolitan Plaza: portal opening r -2.3..2.3 at the front tab face.
+        let monument = Vec2::new(MONUMENT_X, MONUMENT_Z);
+        let dp_center = Vec2::new(262.0, 598.0);
+        let dp_f = (monument - dp_center).normalize();
+        let dp_r = Vec2::new(dp_f.y, -dp_f.x);
+        let dp_y0 = sample_front_ground(dp_center, dp_r, dp_f, 44.0, 18.0, deck);
+        let mut dp_foot_f = 19.5 + 9.0;
+        let mut dp_base_y = dp_y0 - 5.2;
+        for step in 1..=48 {
+            let f = 19.5 + 0.25 * step as f32;
+            let probe = dp_center + dp_f * f;
+            if let Some(grade) = road_grade_at(probe.x, probe.y)
+                && grade.distance <= 0.35
+            {
+                dp_foot_f = f;
+                dp_base_y = grade.edge_y.max(terrain_y(probe.x, probe.y) - 0.05);
+                break;
+            }
+        }
+        let dp_rise = dp_y0 - dp_base_y;
+        assert!(
+            dp_rise > 3.5,
+            "the Metropolitan portal no longer floats over its street ({dp_rise:.2} m)"
+        );
+        let dp_tris = count_in(&|v| {
+            let rel = Vec2::new(v.x, v.z) - dp_center;
+            let r = rel.dot(dp_r);
+            let f = rel.dot(dp_f);
+            r >= -6.4
+                && r <= 6.4
+                && (19.4..=dp_foot_f + 0.3).contains(&f)
+                && (dp_base_y - 0.7..=dp_y0).contains(&v.y)
+        });
+        assert!(dp_tris > 400, "Metropolitan entrance flight missing");
+        let dp_step = dp_rise
+            / (dp_rise / crate::city_chunks::cq_street_contract::STAIR_RISE_M)
+                .ceil()
+                .max(1.0);
+        assert!(
+            count_in(&|v| {
+                (v.y - (dp_y0 - dp_step)).abs() < 0.04 && {
+                    let rel = Vec2::new(v.x, v.z) - dp_center;
+                    (19.3..19.8).contains(&rel.dot(dp_f)) && (-6.5..6.5).contains(&rel.dot(dp_r))
+                }
+            }) > 0,
+            "no top tread at the Metropolitan portal threshold"
+        );
+        assert!(
+            count_in(&|v| {
+                (v.y - dp_base_y).abs() < 0.06 && {
+                    let rel = Vec2::new(v.x, v.z) - dp_center;
+                    (dp_foot_f - 0.4..dp_foot_f + 0.1).contains(&rel.dot(dp_f))
+                        && (-6.5..6.5).contains(&rel.dot(dp_r))
+                }
+            }) > 0,
+            "no foot tread at the Metropolitan pavement edge"
         );
     }
 

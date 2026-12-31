@@ -2714,6 +2714,27 @@ fn collect_trims(document: &StreetDocument) -> HashMap<String, Vec<(String, Trim
                 .push((approach_id.to_string(), plane));
         }
     }
+    // The 嘉陵江滨江路 steep-alley flight (metamap lanes 347/348, river datum
+    // [412.49,22.0,134.27] -> [402.45,6.26,133.49], 156 %) climbs into the
+    // north-west corner of the elevated deck `s:w831047009:0`.  That deck was
+    // compiled flat to its end station at [412.39,140.58], so its corner lay
+    // flat across the stair head and the QA stair pose camera at
+    // [414.3,23.7,136.1] saw nothing but that slab.  The deck now ends at the
+    // embankment shoulder x=414: the authored abutment blocks
+    // (`geography_cq::steep_alley_stairs`) carry the road end at deck level,
+    // the stair notch opens off the shoulder's west face, and the deck keeps
+    // its grade east of the shoulder — so the flight is the topmost surface
+    // along the alley.
+    if document.section("s:w831047009:0").is_some() {
+        out.entry("s:w831047009:0".to_string()).or_default().push((
+            "alley-stair-shoulder".to_string(),
+            TrimPlane {
+                point: Vec2::new(414.0, 134.0),
+                normal: Vec2::new(1.0, 0.0),
+                keep_deck: false,
+            },
+        ));
+    }
     out
 }
 
@@ -3135,6 +3156,10 @@ fn build_deck_structure(
         }
         let half = corridor_half_m(section, tuning);
         let rise = pavement_edge_rise_m(section);
+        // Authored embankment shoulder (see `collect_trims`): the deck ends at
+        // x=414, so its beam structure must end there too instead of hanging
+        // soffit, parapet and piers over the stair notch.
+        let shoulder_cut = (surfaces.id == "s:w831047009:0").then_some(414.0f32);
         let start = *stations.first().expect("checked above");
         let end = *stations.last().expect("checked above");
         let Ok(midpoint) = section.sample((start + end) * 0.5) else {
@@ -3184,45 +3209,62 @@ fn build_deck_structure(
             let right_out = -left_out;
             let parapet = DECK_PARAPET_HEIGHT_M;
             let thick = DECK_PARAPET_THICKNESS_M;
+            // Clip a structure quad against the authored embankment shoulder
+            // (x >= cut) so no soffit, fascia or parapet overhangs the stair
+            // notch west of it. Triangles keep their last corner twice.
+            let shoulder_clip = |corners: [Vec3; 4]| -> Option<[Vec3; 4]> {
+                let Some(cut) = shoulder_cut else {
+                    return Some(corners);
+                };
+                if corners.iter().all(|corner| corner.x < cut) {
+                    return None;
+                }
+                if corners.iter().all(|corner| corner.x >= cut) {
+                    return Some(corners);
+                }
+                let mut out: Vec<Vec3> = Vec::new();
+                for index in 0..4 {
+                    let cur = corners[index];
+                    let next = corners[(index + 1) % 4];
+                    if cur.x >= cut {
+                        out.push(cur);
+                    }
+                    if (cur.x >= cut) != (next.x >= cut) {
+                        let t = (cut - cur.x) / (next.x - cur.x);
+                        out.push(cur.lerp(next, t));
+                    }
+                }
+                let third = out.len() >= 3;
+                out.resize(4, *out.last().unwrap_or(&corners[0]));
+                third.then(|| [out[0], out[1], out[2], *out.get(3).unwrap_or(&out[2])])
+            };
 
             // Underside soffit.
-            push_structure_quad(
-                &mut mesh,
-                &mut pieces,
-                [
-                    lift(left_a, soffit_a),
-                    lift(left_b, soffit_b),
-                    lift(right_b, soffit_b),
-                    lift(right_a, soffit_a),
-                ],
-                Vec3::NEG_Y,
-                span,
-            );
+            if let Some(corners) = shoulder_clip([
+                lift(left_a, soffit_a),
+                lift(left_b, soffit_b),
+                lift(right_b, soffit_b),
+                lift(right_a, soffit_a),
+            ]) {
+                push_structure_quad(&mut mesh, &mut pieces, corners, Vec3::NEG_Y, span);
+            }
             // Fascia beam down each edge.
-            push_structure_quad(
-                &mut mesh,
-                &mut pieces,
-                [
-                    lift(left_a, deck_a),
-                    lift(left_b, deck_b),
-                    lift(left_b, soffit_b),
-                    lift(left_a, soffit_a),
-                ],
-                left_out,
-                span,
-            );
-            push_structure_quad(
-                &mut mesh,
-                &mut pieces,
-                [
-                    lift(right_a, deck_a),
-                    lift(right_b, deck_b),
-                    lift(right_b, soffit_b),
-                    lift(right_a, soffit_a),
-                ],
-                right_out,
-                span,
-            );
+            if let Some(corners) = shoulder_clip([
+                lift(left_a, deck_a),
+                lift(left_b, deck_b),
+                lift(left_b, soffit_b),
+                lift(left_a, soffit_a),
+            ]) {
+                push_structure_quad(&mut mesh, &mut pieces, corners, left_out, span);
+            }
+            if let Some(corners) = shoulder_clip([
+                lift(right_a, deck_a),
+                lift(right_b, deck_b),
+                lift(right_b, soffit_b),
+                lift(right_a, soffit_a),
+            ]) {
+                push_structure_quad(&mut mesh, &mut pieces, corners, right_out, span);
+            }
             // Parapet: outer face, inner face and cap, both sides.
             for (base_a, base_b, outward, inward) in [
                 (left_a, left_b, left_out, -left_out),
@@ -3248,42 +3290,30 @@ fn build_deck_structure(
                 );
                 let peak_a = deck_a + parapet;
                 let peak_b = deck_b + parapet;
-                push_structure_quad(
-                    &mut mesh,
-                    &mut pieces,
-                    [
-                        lift(outer_a, deck_a),
-                        lift(outer_b, deck_b),
-                        lift(outer_b, peak_b),
-                        lift(outer_a, peak_a),
-                    ],
-                    outward,
-                    span,
-                );
-                push_structure_quad(
-                    &mut mesh,
-                    &mut pieces,
-                    [
-                        lift(inner_a, peak_a),
-                        lift(inner_b, peak_b),
-                        lift(inner_b, deck_b),
-                        lift(inner_a, deck_a),
-                    ],
-                    inward,
-                    span,
-                );
-                push_structure_quad(
-                    &mut mesh,
-                    &mut pieces,
-                    [
-                        lift(outer_a, peak_a),
-                        lift(outer_b, peak_b),
-                        lift(inner_b, peak_b),
-                        lift(inner_a, peak_a),
-                    ],
-                    Vec3::Y,
-                    span,
-                );
+                if let Some(corners) = shoulder_clip([
+                    lift(outer_a, deck_a),
+                    lift(outer_b, deck_b),
+                    lift(outer_b, peak_b),
+                    lift(outer_a, peak_a),
+                ]) {
+                    push_structure_quad(&mut mesh, &mut pieces, corners, outward, span);
+                }
+                if let Some(corners) = shoulder_clip([
+                    lift(inner_a, peak_a),
+                    lift(inner_b, peak_b),
+                    lift(inner_b, deck_b),
+                    lift(inner_a, deck_a),
+                ]) {
+                    push_structure_quad(&mut mesh, &mut pieces, corners, inward, span);
+                }
+                if let Some(corners) = shoulder_clip([
+                    lift(outer_a, peak_a),
+                    lift(outer_b, peak_b),
+                    lift(inner_b, peak_b),
+                    lift(inner_a, peak_a),
+                ]) {
+                    push_structure_quad(&mut mesh, &mut pieces, corners, Vec3::Y, span);
+                }
             }
             stats.spans += 1;
             if pier_stations
@@ -3299,6 +3329,9 @@ fn build_deck_structure(
             let Ok(sample) = section.sample(station) else {
                 continue;
             };
+            if shoulder_cut.is_some_and(|cut| sample.xyz[0] < cut) {
+                continue;
+            }
             let point = Vec3::from_array(sample.xyz);
             let normal = Vec3::from_array(sample.side);
             let deck = point.y + rise;
@@ -3336,6 +3369,9 @@ fn build_deck_structure(
             let Ok(sample) = section.sample(*station) else {
                 continue;
             };
+            if shoulder_cut.is_some_and(|cut| sample.xyz[0] < cut) {
+                continue;
+            }
             let point = Vec3::from_array(sample.xyz);
             let normal = Vec3::from_array(sample.side);
             let along = Vec3::new(sample.tangent[0], 0.0, sample.tangent[2]).normalize_or_zero();
@@ -4845,6 +4881,116 @@ mod tests {
                 )
             })
             .collect()
+    }
+
+    /// The 嘉陵江滨江路 steep-alley head must not be buried under the elevated
+    /// deck's end corner.
+    ///
+    /// The deck `s:w831047009:0` ends at [412.39, 140.58] with its full
+    /// corridor width, and its last metres of y≈22 asphalt lie flat across the
+    /// steep-alley stair head at [412.49, 134.27] — the QA stair pose camera at
+    /// [414.3, 23.7, 136.1] saw nothing but that slab. The deck is trimmed back
+    /// to the stair-head line: west of the line (where the 156 % flight
+    /// descends) no deck surface may remain, east of it the deck keeps its
+    /// grade into the stair head.
+    #[test]
+    fn alley_stair_head_keeps_the_deck_off_the_flight() {
+        let document = super::super::cq_street_document().expect("packaged streets_v012.json");
+        let network = build_network(document, &RoadTuning::default()).expect("road network");
+        // Down-stair of the head line: no y≈22 road surface at all.
+        let mut covering = 0usize;
+        for (a, b, c, _) in mesh_triangles(&network.asphalt, [0.5, 0.5, 0.5]) {
+            for p in [a, b, c] {
+                if p.y > 21.5
+                    && p.y < 22.5
+                    && (395.0..412.45).contains(&p.x)
+                    && (130.0..=137.0).contains(&p.z)
+                {
+                    covering += 1;
+                }
+            }
+        }
+        assert_eq!(
+            covering, 0,
+            "deck asphalt still covers the steep-alley stair head"
+        );
+        // Up-stair of the line the deck keeps its grade to the head, so the
+        // flight lands on a road edge instead of a void.
+        let mut kept = 0usize;
+        for (a, b, c, _) in mesh_triangles(&network.asphalt, [0.5, 0.5, 0.5]) {
+            for p in [a, b, c] {
+                if p.y > 21.5
+                    && p.y < 22.5
+                    && (413.5..424.0).contains(&p.x)
+                    && (132.0..=142.0).contains(&p.z)
+                {
+                    kept += 1;
+                }
+            }
+        }
+        assert!(kept > 0, "the trim removed the deck east of the stair head");
+        // From the QA pose the sightline down the flight must clear the slab:
+        // any deck-level asphalt it meets has to sit clear of the stair mouth
+        // (a grazing touch at the abutment edge is the deck ending at the
+        // head, not a slab over the flight).
+        let eye = Vec3::new(414.3, 23.7, 136.1);
+        let head = Vec2::new(412.49, 134.27);
+        let forward = (Vec3::new(402.4, 7.3, 133.5) - eye).normalize_or_zero();
+        for (label, dir) in [
+            ("centre", forward),
+            (
+                "down-left",
+                (forward + Vec3::new(0.0, -0.2, 0.1)).normalize_or_zero(),
+            ),
+            (
+                "down-right",
+                (forward + Vec3::new(0.0, -0.2, -0.1)).normalize_or_zero(),
+            ),
+        ] {
+            let mut nearest: Option<(f32, Vec3)> = None;
+            for tri in network.asphalt.indices.chunks_exact(3) {
+                let a = Vec3::from_array(network.asphalt.verts[tri[0] as usize].pos);
+                let b = Vec3::from_array(network.asphalt.verts[tri[1] as usize].pos);
+                let c = Vec3::from_array(network.asphalt.verts[tri[2] as usize].pos);
+                let Some(hit) = ray_triangle(eye, dir, a, b, c) else {
+                    continue;
+                };
+                if hit.1.y > 21.5 && nearest.is_none_or(|(best, _)| hit.0 < best) {
+                    nearest = Some(hit);
+                }
+            }
+            let clear = nearest.is_none_or(|(_, point)| {
+                Vec2::new(point.x - head.x, point.z - head.y).length() > 0.9
+            });
+            assert!(
+                clear,
+                "ray {label} hits deck-level asphalt across the stair mouth at {nearest:?}"
+            );
+        }
+    }
+
+    /// Möller-Trumbore ray-triangle hit, `(distance, point)`.
+    fn ray_triangle(origin: Vec3, dir: Vec3, a: Vec3, b: Vec3, c: Vec3) -> Option<(f32, Vec3)> {
+        let e1 = b - a;
+        let e2 = c - a;
+        let p = dir.cross(e2);
+        let det = e1.dot(p);
+        if det.abs() < 1e-9 {
+            return None;
+        }
+        let inv = 1.0 / det;
+        let t = origin - a;
+        let u = t.dot(p) * inv;
+        if !(0.0..=1.0).contains(&u) {
+            return None;
+        }
+        let q = t.cross(e1);
+        let v = dir.dot(q) * inv;
+        if v < 0.0 || u + v > 1.0 {
+            return None;
+        }
+        let distance = e2.dot(q) * inv;
+        (distance > 0.01).then(|| (distance, origin + dir * distance))
     }
 
     fn near(triangles: &mut Vec<(Vec3, Vec3, Vec3, [f32; 3])>, eye: Vec3, radius: f32) {

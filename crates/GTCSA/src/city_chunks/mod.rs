@@ -20,6 +20,7 @@ pub mod archetypes;
 pub mod building_labels;
 pub mod cbd_demolition;
 pub mod cq_facade_variants;
+pub mod cq_nav;
 pub mod cq_road_details;
 pub mod cq_roads;
 pub mod cq_shopfronts;

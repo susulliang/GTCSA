@@ -7,9 +7,10 @@ use glam::Vec3;
 const STREAK_MIP: usize = 2;
 
 /// The one saturation value every preset keeps. v0.2.8 shipped a deliberate
-/// desaturation hotfix (1.03 -> 0.90) and the preset table must not walk it back:
-/// presets may change contrast and split toning, never this.
-pub const GRADE_SATURATION: f32 = 0.90;
+/// desaturation hotfix (1.03 -> 0.90); v0.2.21 raises the pinned value to 0.94
+/// for the punchier Watch-Dogs-style grade. Presets may change contrast and
+/// split toning, never this pinned field.
+pub const GRADE_SATURATION: f32 = 0.94;
 
 /// Time-of-day colour grade preset. Contrast and split toning change with the
 /// preset; saturation is pinned to [`GRADE_SATURATION`].
@@ -1562,12 +1563,13 @@ mod tests {
 
     #[test]
     fn every_grade_preset_keeps_the_shipped_desaturation() {
-        // The 1.03 -> 0.90 hotfix must survive the preset table: a new preset may
-        // change contrast and split toning but never walk saturation back up.
+        // The pinned saturation must survive the preset table: a new preset may
+        // change contrast and split toning but never drift from the shared value
+        // (v0.2.8 hotfix 1.03 -> 0.90, raised to 0.94 in v0.2.21 for the WDL look).
         for look in [GradeLook::DAY, GradeLook::SUNSET, GradeLook::NIGHT] {
             assert_eq!(look.saturation, GRADE_SATURATION);
         }
-        assert!((GRADE_SATURATION - 0.90).abs() < 1e-6);
+        assert!((GRADE_SATURATION - 0.94).abs() < 1e-6);
         for hour in [0.0, 7.0, 13.0, 17.9, 21.0] {
             assert_eq!(grade_look(hour).saturation, GRADE_SATURATION);
         }

@@ -9968,9 +9968,10 @@ impl ApplicationHandler for GameApp {
             // v0.2.20 (W2): keep the first ~45 m crisp (combat readability), push the
             // humid river-basin mist out to a 170-420 m mid/far band, and cool the
             // street reflection card toward slate-blue so glass picks up cool sky.
+            // v0.2.21: max_mix eased 0.66 -> 0.58 for clearer long sightlines.
             renderer.set_atmosphere(engine_render::AtmosphereSettings {
                 band_edges_m: [45.0, 170.0, 420.0],
-                max_mix: 0.66,
+                max_mix: 0.58,
             });
             let cq_faces = [
                 Vec3::new(0.40, 0.46, 0.53),

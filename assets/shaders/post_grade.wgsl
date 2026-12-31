@@ -165,7 +165,7 @@ fn fs_grade(in: VsOut) -> @location(0) vec4<f32> {
     // (`post_params.w` != 0) or to scenes the caller marks as non-HK
     // (`debug_params.w` = 0); HUD glyphs are drawn after this pass and never graded.
     // The preset only owns contrast, split toning and the black lift: saturation is
-    // `grade_params.x` and stays at the shipped 0.90 desaturation value.
+    // `grade_params.x` and stays at the pinned 0.94 desaturation value (v0.2.21).
     if (u_frame.post_params.z > 0.5 && u_frame.post_params.w < 0.5 && u_frame.debug_params.w > 0.5) {
         let l = luma(rgb);
         let tint = mix(

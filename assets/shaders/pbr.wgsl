@@ -647,6 +647,20 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
         rough = max(rough, 0.88);
     }
 
+    // v0.2.21 (W6) rain-washed sheen breakup: the 0.88 dry matte floor above reads
+    // as flat chalk across whole plazas at midday. A sparse macro-noise patch mask
+    // (roughly 10-25% of paving area) dips roughness toward a damp-wash ~0.45 so
+    // sunlit pavers catch sky sparkle like rain-washed cobblestones while most of
+    // the stone stays dry matte. Applied AFTER the dry floor clamp so the patches
+    // deliberately bypass it; real rain still owns the `wet_up` block above.
+    var sheen_w = 0.0;
+    if (cream < 0.5 && metallic < 0.25 && geo_up > 0.85 && rough > 0.70 && !has_mask && wet < 0.15) {
+        let sheen_n = vnoise2(wp.xz * 0.19 + vec2<f32>(1.9, 5.3)) * 0.70
+            + vnoise2(wp.xz * 0.53 + vec2<f32>(8.4, 2.6)) * 0.30;
+        sheen_w = smoothstep(0.60, 0.74, sheen_n) * (1.0 - cover);
+        rough = mix(rough, 0.45, sheen_w);
+    }
+
     // Geometric normal-variance specular AA (Toksvig-style) to prevent shimmering
     // on thin metallic pinstripes, window mullions, and bevelled wet granite.
     let dndx = dpdx(n);
@@ -780,6 +794,10 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     if (is_arch_glass) {
         spec_env = spec_env * 1.28;
     }
+    // v0.2.21 (W6): sheen patches lift the sky specular so damp paver patches
+    // actually catch the bright midday dome. Skyline mirroring stays off: the
+    // patches keep rough >= 0.45, so `gloss`/`skyline_mask` remain zero.
+    spec_env = spec_env * (1.0 + sheen_w * 1.2);
     let env_strength = clamp(u_frame.debug_params.z, 0.0, 1.0);
     if (env_strength > 0.001) {
         let card = eval_street_env(refl_dir);
