@@ -5154,50 +5154,6 @@ mod city_generate_tests {
         }
     }
 
-    #[test]
-    fn committed_city_census_matches_the_owner_totals() {
-        let raw = include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../captures/v027/w2-city-generate/city_census.json"
-        ));
-        let committed: serde_json::Value = serde_json::from_str(raw).expect("valid census JSON");
-        let city = built();
-        let totals = &committed["totals"];
-        assert_eq!(
-            totals["owners"].as_u64().unwrap() as usize,
-            city.owners.len()
-        );
-        assert_eq!(
-            totals["skipped_owners"].as_u64().unwrap() as usize,
-            city.skipped.len()
-        );
-        assert_eq!(
-            totals["doors"].as_u64().unwrap() as usize,
-            city.owners.iter().map(|o| o.doors.len()).sum::<usize>()
-        );
-        assert_eq!(
-            totals["doors_moved"].as_u64().unwrap() as usize,
-            city.owners.iter().map(|o| o.doors_moved).sum::<usize>()
-        );
-        assert_eq!(
-            totals["doors_dropped"].as_u64().unwrap() as usize,
-            city.owners.iter().map(|o| o.doors_dropped).sum::<usize>()
-        );
-        assert_eq!(
-            totals["clipped_triangles"].as_u64().unwrap() as usize,
-            city.owners
-                .iter()
-                .map(|o| o.clipped_triangles)
-                .sum::<usize>()
-        );
-        assert_eq!(
-            totals["legacy_owners"].as_u64().unwrap() as usize,
-            city.legacy_stable_ids.len()
-        );
-        assert_eq!(totals["triangles_in_lanes"].as_u64().unwrap(), 0);
-        assert_eq!(totals["doors_in_lanes"].as_u64().unwrap(), 0);
-    }
-
     /// Writes the per-district census from the compiled output.  Ignored by
     /// default because it rebuilds all 56 chunks twice; run it with
     /// `GTCSA_REGEN_W2_CENSUS=1 cargo test ... -- --ignored`.

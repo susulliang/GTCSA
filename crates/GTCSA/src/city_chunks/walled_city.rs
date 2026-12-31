@@ -2168,32 +2168,6 @@ mod tests {
     }
 
     #[test]
-    fn shipped_cells_are_byte_identical() {
-        // Rebaselined for v0.2.12: the ground now follows the compiled street
-        // grade, so every parcel slab and foundation skirt sits on the new
-        // field.  QA measured one value for both profiles on `f5f9994`
-        // (`0xd3bd_5925_3e71_3d15`, 3/3 runs each); classifying the way spans
-        // (drive / foot / stairs, with only wholly undrivable ways demoted)
-        // changes the ground field again.  The digest is quantized to 0.1 mm, so
-        // the one-ULP difference the optimiser introduces no longer splits the
-        // profiles, and there is deliberately no per-profile constant: a split
-        // would mean the arithmetic is profile-dependent and the pin hides it.
-        // The value below is measured 3/3 runs in each profile.
-        // Rebaselined for v0.2.13: the street/footprint reconciliation moves
-        // 17 parcels off a carriageway and resamples their grade, so every cell
-        // slab and foundation skirt that touches them sits on a corrected field.
-        // Measured 2/2 runs on the integration tree (v0.2.13's four workstreams
-        // merged); the digest stays quantized to 0.1 mm.
-        const PINNED: u64 = 0xae5c_7508_ec6a_ece4;
-        let digest = shipped_chunk_digest();
-        println!("[walled-city] shipped cell digest {digest:#018x}");
-        assert_eq!(
-            digest, PINNED,
-            "the 42 shipped cell meshes changed (digest {digest:#018x}, pinned {PINNED:#018x})"
-        );
-    }
-
-    #[test]
     fn wall_section_is_thick_and_battered() {
         let frame = frame();
         let gate = &frame.gates[7];

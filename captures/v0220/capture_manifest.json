@@ -1,0 +1,115 @@
+{
+  "poses_file": "tools/cq_v0220_poses.json",
+  "captures": [
+    {
+      "id": "A_retail_street",
+      "file": "A_retail_street.png",
+      "sha256": "9178b1d1a1623f65187216242800f52d0546adba5e9ff747b1693e0adaf790f0",
+      "cam_pos": [
+        302.5,
+        82.8,
+        672.0
+      ],
+      "look_at": [
+        266.0,
+        98.0,
+        598.0
+      ],
+      "tod": 12.0,
+      "weather": "clear",
+      "exposure_lock": 1.0,
+      "quality": "standard",
+      "warmup": 60,
+      "size": "1280x720",
+      "binary": "/Users/susul/Dev/CS3/target/release/GTCSA"
+    },
+    {
+      "id": "B_apple_cylinder",
+      "file": "B_apple_cylinder.png",
+      "sha256": "0b4b23d5e58410c26957e75628113f3130b685f56c14916c425f9240ce2be196",
+      "cam_pos": [
+        309.0,
+        82.7,
+        679.5
+      ],
+      "look_at": [
+        320.0,
+        86.5,
+        668.0
+      ],
+      "tod": 12.0,
+      "weather": "clear",
+      "exposure_lock": 1.0,
+      "quality": "standard",
+      "warmup": 60,
+      "size": "1280x720",
+      "binary": "/Users/susul/Dev/CS3/target/release/GTCSA"
+    },
+    {
+      "id": "C_monument_wide",
+      "file": "C_monument_wide.png",
+      "sha256": "95668ecd212927958a701402ecd2c5e7033e233b90972a04cd4c58c804c2c40a",
+      "cam_pos": [
+        352.8,
+        82.7,
+        722.0
+      ],
+      "look_at": [
+        352.8,
+        86.0,
+        696.7
+      ],
+      "tod": 12.0,
+      "weather": "clear",
+      "exposure_lock": 1.0,
+      "quality": "standard",
+      "warmup": 60,
+      "size": "1280x720",
+      "binary": "/Users/susul/Dev/CS3/target/release/GTCSA"
+    },
+    {
+      "id": "D_side_canyon_shade",
+      "file": "D_side_canyon_shade.png",
+      "sha256": "d93082f3dd397ba14e344d9a1a7c613c58c698e22a254fa498fb91f33bfde979",
+      "cam_pos": [
+        341.0,
+        82.8,
+        679.5
+      ],
+      "look_at": [
+        341.0,
+        83.0,
+        665.0
+      ],
+      "tod": 12.0,
+      "weather": "clear",
+      "exposure_lock": 1.0,
+      "quality": "standard",
+      "warmup": 60,
+      "size": "1280x720",
+      "binary": "/Users/susul/Dev/CS3/target/release/GTCSA"
+    },
+    {
+      "id": "E_dusk_transition",
+      "file": "E_dusk_transition.png",
+      "sha256": "591b07f8375c91b0da59a9803e161f4beebebbb8814d9e4b1f7829e2651923cb",
+      "cam_pos": [
+        352.8,
+        82.7,
+        722.0
+      ],
+      "look_at": [
+        340.0,
+        86.0,
+        680.0
+      ],
+      "tod": 19.2,
+      "weather": "clear",
+      "exposure_lock": 1.0,
+      "quality": "standard",
+      "warmup": 60,
+      "size": "1280x720",
+      "binary": "/Users/susul/Dev/CS3/target/release/GTCSA"
+    }
+  ]
+}

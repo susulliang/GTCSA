@@ -18,6 +18,43 @@ fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
     return out;
 }
 
+fn sky_hash(p: vec2<f32>) -> f32 {
+    var p3 = fract(vec3<f32>(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+
+fn sky_noise(p: vec2<f32>) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    let u = f * f * (3.0 - 2.0 * f);
+    return mix(
+        mix(sky_hash(i), sky_hash(i + vec2<f32>(1.0, 0.0)), u.x),
+        mix(sky_hash(i + vec2<f32>(0.0, 1.0)), sky_hash(i + vec2<f32>(1.0, 1.0)), u.x),
+        u.y
+    );
+}
+
+/// v0.2.20 (W2) broken stratocumulus deck projected onto a 1.8 km cloud plane:
+/// 4-octave FBM with slow wind drift, grey-blue shaded bases and warm sunlit
+/// edges. Breaks the featureless flat grey sky seen in v0.2.19 street frames.
+fn sky_clouds(dir: vec3<f32>, sun: vec3<f32>, time_s: f32) -> vec2<f32> {
+    if (dir.y < 0.045) {
+        return vec2<f32>(0.0);
+    }
+    let plane_uv = dir.xz / (dir.y + 0.08) * 1.6 + vec2<f32>(time_s * 0.0035, time_s * 0.0012);
+    var f = sky_noise(plane_uv * 0.55) * 0.52;
+    f += sky_noise(plane_uv * 1.35 + vec2<f32>(4.7, 1.3)) * 0.27;
+    f += sky_noise(plane_uv * 3.1 + vec2<f32>(9.2, 6.4)) * 0.14;
+    f += sky_noise(plane_uv * 6.4) * 0.07;
+    let cov = smoothstep(0.48, 0.76, f) * smoothstep(0.045, 0.22, dir.y);
+    // Cheap directional derivative toward the sun gives a brighter lit edge.
+    let f_sun = sky_noise((plane_uv - sun.xz * 0.14) * 0.55) * 0.52
+        + sky_noise((plane_uv - sun.xz * 0.14) * 1.35 + vec2<f32>(4.7, 1.3)) * 0.27;
+    let lit = clamp(0.58 + (f - f_sun) * 3.2, 0.30, 1.05);
+    return vec2<f32>(cov, lit);
+}
+
 @fragment
 fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let world_far = u_frame.inv_view_proj * vec4<f32>(in.ndc, 1.0, 1.0);
@@ -25,7 +62,13 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let sun = normalize(u_frame.sun_dir.xyz);
     let up = clamp(dir.y, 0.0, 1.0);
 
-    var sky = mix(u_frame.sky_horizon.rgb, u_frame.sky_zenith.rgb, pow(up, 0.55));
+    // v0.2.20: cool blue-slate horizon blend pulled lower (pow 0.42) so street-level
+    // sightlines see blue humid sky behind towers instead of a white-grey void.
+    let horizon_cool = u_frame.sky_horizon.rgb * vec3<f32>(0.86, 0.96, 1.07);
+    var sky = mix(horizon_cool, u_frame.sky_zenith.rgb, pow(up, 0.42));
+    // Cool blue atmospheric deepening at zenith for clear daylight (humid but blue).
+    let day_sky = smoothstep(7.5, 10.0, u_frame.sun_color.w) * (1.0 - smoothstep(16.5, 19.0, u_frame.sun_color.w));
+    sky = mix(sky, sky * vec3<f32>(0.86, 0.98, 1.16), day_sky * smoothstep(0.05, 0.65, up));
     let sun_cos = max(dot(dir, sun), 0.0);
     let mie = pow(sun_cos, 18.0) * 0.45 + pow(sun_cos, 600.0) * 8.0;
     sky += u_frame.sun_color.rgb * mie * max(u_frame.sun_dir.w * 0.25, 0.05);
@@ -42,6 +85,15 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let disk_gain = clamp(u_frame.grade_highlights.w, 0.0, 1.0) * (2.0 + 3.2 * low)
         * clamp(u_frame.sun_dir.w, 0.0, 4.0);
     sky += u_frame.sun_color.rgb * (disk * disk_gain + halo * disk_gain * 0.30);
+
+    // v0.2.20 cloud deck composited below sun disk glow so clouds never wash the sun.
+    let cl = sky_clouds(dir, sun, u_frame.cam_pos.w);
+    if (cl.x > 0.005) {
+        let cloud_base = mix(u_frame.sky_horizon.rgb * 0.86, u_frame.sky_zenith.rgb * 0.55 + vec3<f32>(0.24), 0.45);
+        let cloud_lit = u_frame.sun_color.rgb * (0.35 + 0.45 * clamp(u_frame.sun_dir.w, 0.0, 1.5)) * cl.y;
+        let cloud_col = cloud_base * (0.55 + 0.35 * cl.y) + cloud_lit * 0.42;
+        sky = mix(sky, cloud_col, cl.x * 0.78);
+    }
 
     // Subtle snow-storm haze near horizon
     let haze = exp(-abs(dir.y) * 5.0) * u_frame.sky_zenith.w * 0.35;

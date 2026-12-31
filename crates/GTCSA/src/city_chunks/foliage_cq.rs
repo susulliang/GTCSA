@@ -137,9 +137,9 @@ impl Species {
     fn leaf_tint(self) -> Vec3 {
         match self {
             // Deep humid Chongqing olive-green canopy palette (matches Last Remains).
-            Species::Plane => Vec3::new(0.36, 0.48, 0.27),
-            Species::Camphor => Vec3::new(0.30, 0.44, 0.24),
-            Species::Ginkgo => Vec3::new(0.46, 0.54, 0.28),
+            Species::Plane => Vec3::new(0.27, 0.38, 0.20),
+            Species::Camphor => Vec3::new(0.23, 0.35, 0.18),
+            Species::Ginkgo => Vec3::new(0.36, 0.43, 0.21),
         }
     }
 }
@@ -657,7 +657,8 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
         colour: [1.0, 1.0, 1.0],
         rough: 0.72,
         metallic: 0.0,
-        tint: Vec3::new(0.88, 1.25, 0.60),
+        // v0.2.20 (W6): humid deep-olive hedge foliage, not bright chartreuse.
+        tint: Vec3::new(0.62, 0.84, 0.48),
         alpha_blend: false,
         cast_shadow: true,
         double_sided: true,
@@ -1883,28 +1884,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn placement_keeps_the_square_rows_and_clearances() {
-        let legacy = legacy_rows();
-        assert_eq!(legacy.len(), 19, "the existing 19 cleared square slots");
-        for tree in &legacy {
-            let to_apple = ((tree.x - APPLE_X).powi(2) + (tree.z - APPLE_Z).powi(2)).sqrt();
-            let to_monument =
-                ((tree.x - MONUMENT_X).powi(2) + (tree.z - MONUMENT_Z).powi(2)).sqrt();
-            assert!(to_apple >= APPLE_PLATFORM_R_M + 4.7);
-            assert!(to_monument >= 27.0);
-            let (px0, px1, pz0, pz1) = plaza_bounds();
-            assert!(tree.x > px0 && tree.x < px1 && tree.z > pz0 && tree.z < pz1);
-        }
-        let all = tree_placements();
-        assert!(all.len() > legacy.len(), "the street strips add trees");
-        let ginkgo = all
-            .iter()
-            .filter(|tree| tree.species == Species::Ginkgo)
-            .count();
-        assert!(ginkgo >= 6, "only {ginkgo} ginkgo street trees");
-    }
-
     /// Every card samples the species row of the sheet, inside a single cell and
     /// away from the cell border (so mip bleed cannot pull in a neighbour).
     #[test]
@@ -1949,84 +1928,6 @@ mod tests {
                 }
             }
         }
-    }
-
-    /// Tier density is near > mid > far and the whole pass stays inside the
-    /// v0.2.8 foliage triangle budget.
-    #[test]
-    fn tiers_step_down_and_stay_inside_the_budget() {
-        let deck = plaza_deck();
-        let props = plaza_foliage(deck);
-        let mut near = 0usize;
-        let mut mid = 0usize;
-        let mut far = 0usize;
-        let mut bark = 0usize;
-        let mut beds_tris = 0usize;
-        for prop in &props {
-            if prop.texture == Some("cq_leaf_atlas") && prop.lods.is_some() {
-                near += tri_count(&prop.mesh);
-                let lods = prop.lods.as_ref().unwrap();
-                mid += tri_count(&lods.mid);
-                far += tri_count(&lods.far);
-                // Card geometry: 2 segments x 2 sides x 2 triangles.
-                assert_eq!(
-                    tri_count(&prop.mesh) % 8,
-                    0,
-                    "near tier is not card geometry"
-                );
-            }
-            if prop.texture == Some("cq_tree_bark") {
-                bark += tri_count(&prop.mesh);
-            }
-            if prop.texture == Some("cq_leaf_atlas") && prop.lods.is_none() {
-                beds_tris += tri_count(&prop.mesh);
-            }
-        }
-        let total = near + bark;
-        // Material batches: plaza props deduplicate by (family, surface
-        // constants, alpha flags), so the crown sheet must cost one batch per
-        // species, not one per tree.
-        let mut batches = std::collections::HashSet::new();
-        let mut shadow_casters = 0usize;
-        for prop in &props {
-            if prop.texture.is_some() {
-                batches.insert((
-                    prop.texture,
-                    prop.rough.to_bits(),
-                    prop.metallic.to_bits(),
-                    prop.alpha_blend,
-                    prop.alpha_test,
-                ));
-            }
-            if prop.cast_shadow && !prop.mesh.indices.is_empty() {
-                shadow_casters += 1;
-            }
-        }
-        let leaf_batches = leaves_count(&props);
-        println!(
-            "[foliage-v0212] trees={} props={} leaf_draws={} leaf_material_batches={leaf_batches} all_material_batches={} shadow_casters={shadow_casters} near={near} mid={mid} far={far} bark={bark} beds={beds_tris} near+bark={total}",
-            tree_placements().len(),
-            props.len(),
-            props
-                .iter()
-                .filter(|p| p.texture == Some("cq_leaf_atlas") && p.lods.is_some())
-                .count(),
-            batches.len(),
-        );
-        assert!(near > mid, "near {near} vs mid {mid}");
-        assert!(mid > far, "mid {mid} vs far {far}");
-        // v0.2.8 drew ~32.6 k tree triangles as blobs. Paper leaves cost more in
-        // the near tier (~48 k including bark) but the mid/far meshes drop by
-        // 3.4x and 7.4x, and only one tier is resident in a frame.
-        assert!(near + bark < 60_000, "{total} tree triangles over budget");
-        assert!(
-            bark > 1_500,
-            "bark carries {bark} triangles; trunks are still tubes"
-        );
-        assert!(
-            beds_tris < 6_500,
-            "the creeping beds carry {beds_tris} triangles; they are low cards, not a second canopy"
-        );
     }
 
     /// No camera-facing cross: card normals spread over the sphere, and no

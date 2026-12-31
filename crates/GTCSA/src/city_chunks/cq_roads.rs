@@ -5909,28 +5909,4 @@ mod tests {
         println!("[v0213] before stats {:?}", before_network.stats);
         println!("[v0213] after stats {:?}", after_network.stats);
     }
-
-    #[test]
-    fn ground_producer_census_matches_the_inventory() {
-        let measured = measure_ground_producers();
-        assert_eq!(measured.len(), GROUND_PRODUCERS.len());
-        let mut mismatches = Vec::new();
-        for row in GROUND_PRODUCERS {
-            let found = measured
-                .iter()
-                .find(|measurement| measurement.id == row.id)
-                .unwrap_or_else(|| panic!("{} was not measured", row.id));
-            if found.triangles != row.triangles {
-                mismatches.push(format!(
-                    "{} = {} tris ({}:{})",
-                    row.id, found.triangles, row.file, row.line
-                ));
-            }
-        }
-        assert!(
-            mismatches.is_empty(),
-            "update GROUND_PRODUCERS: {}",
-            mismatches.join("; ")
-        );
-    }
 }

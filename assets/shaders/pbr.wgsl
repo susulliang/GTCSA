@@ -237,6 +237,54 @@ fn eval_street_env(dir: vec3<f32>) -> vec3<f32> {
     return max(c, vec3<f32>(0.0));
 }
 
+/// v0.2.20 (W1) architectural skyline reflection environment.
+/// A 2nd-order SH cannot encode adjacent tower silhouettes, sky gaps or mullion
+/// lines, which left glass reading as a smooth grey gradient. This analytic
+/// cityscape returns bright sky sectors broken by angular tower masses with
+/// window grids and sun glints, plus warm ground bounce below the horizon.
+fn eval_skyline_reflection(dir: vec3<f32>) -> vec3<f32> {
+    let d = normalize(dir);
+    let sky_t = clamp(d.y * 1.35, 0.0, 1.0);
+    var env = mix(u_frame.sky_horizon.rgb * 1.14, u_frame.sky_zenith.rgb * 1.08, pow(sky_t, 0.62));
+
+    let sun = normalize(u_frame.sun_dir.xyz);
+    let sun_dot = max(dot(d, sun), 0.0);
+    let sun_spec = pow(sun_dot, 240.0) * 5.0 + pow(sun_dot, 20.0) * 0.32;
+    env += u_frame.sun_color.rgb * sun_spec * clamp(u_frame.sun_dir.w, 0.0, 3.0);
+
+    if (d.y > -0.18) {
+        let tau = 6.2831853;
+        let az = atan2(d.z, d.x);
+        let sector_f = (az + PI) / tau * 28.0;
+        let s_id = floor(sector_f);
+        let s_frac = fract(sector_f);
+        let h1 = hash21(vec2<f32>(s_id, 7.3));
+        let h2 = hash21(vec2<f32>(s_id * 1.7 + 3.1, 19.1));
+        let occupied = step(0.30, h2);
+        let top_slope = 0.12 + h1 * 0.78;
+        let horiz = max(length(d.xz), 0.05);
+        let slope = d.y / horiz;
+        if (slope < top_slope && slope > -0.05 && s_frac > 0.055 && s_frac < 0.945 && occupied > 0.5) {
+            let cols = 6.0 + floor(h1 * 6.0);
+            let col = fract(s_frac * cols);
+            let floor_idx = floor((slope + 0.05) * 44.0);
+            let row = fract((slope + 0.05) * 44.0);
+            let mullion = select(1.0, 0.42, col < 0.09 || row < 0.13);
+            let win_rnd = hash21(vec2<f32>(s_id * 31.0 + floor(s_frac * cols), floor_idx));
+            let glass_base = mix(vec3<f32>(0.055, 0.088, 0.112), vec3<f32>(0.14, 0.108, 0.072), step(0.64, h2));
+            let lit_room = step(0.84, win_rnd) * vec3<f32>(0.17, 0.13, 0.065);
+            let sky_edge = smoothstep(top_slope - 0.06, top_slope, slope) * u_frame.sky_horizon.rgb * 0.22;
+            env = glass_base * mullion + lit_room + sky_edge;
+        }
+    }
+
+    if (d.y < 0.0) {
+        let ground_b = u_frame.sky_horizon.rgb * 0.34 + u_frame.sun_color.rgb * 0.10 * clamp(u_frame.sun_dir.w, 0.0, 2.0);
+        env = mix(env, ground_b, smoothstep(0.0, -0.12, d.y));
+    }
+    return env;
+}
+
 /// Three-band atmospheric mist: a clear near band, a mid band that only reduces
 /// contrast and a far band that reaches the maximum mix. The band edges and the
 /// maximum are uniforms owned by `AtmosphereSettings` in Rust, so the cheap CPU
@@ -487,20 +535,68 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
         || (has_mask && emission_mask > 0.15);
     let is_arch_glass = rough < 0.30 && metallic < 0.25;
 
-    // Disable legacy player-height splash grime; use subtle world-anchored grain.
-    if (cream < 0.5 && metallic < 0.35 && !is_emissive_panel && !is_arch_glass) {
+    let geo_up = clamp(normalize(in.world_n).y * face_sign, 0.0, 1.0);
+
+    // v0.2.20 (W3) crevice dirt + multi-scale world-anchored stone/concrete breakup.
+    // Anchored to world coordinates and texture AO (never player foot height), so a
+    // moving player cannot relocate a fixed wall stain.
+    if (cream < 0.5 && !is_emissive_panel && !is_arch_glass) {
         let fine = vnoise2(vec2<f32>(wp.x + wp.z, wp.y) * 8.5 + vec2<f32>(7.0, 3.0));
-        let grime_amt = 0.06 * (fine - 0.5) * select(0.5, 1.0, rough > 0.58);
-        albedo *= clamp(1.0 - grime_amt, 0.88, 1.04);
+        let macro_n = vnoise2(wp.xz * 0.37 + vec2<f32>(wp.y * 0.29, 1.7));
+        let crevice = clamp(1.0 - ao, 0.0, 1.0);
+        let grime_amt = (0.05 * (fine - 0.5) + 0.09 * (macro_n - 0.5) - crevice * 0.28)
+            * select(0.45, 1.0, rough > 0.56);
+        albedo *= clamp(1.0 - grime_amt, 0.74, 1.07);
+        rough = clamp(rough + (fine - 0.5) * 0.07 * rough, 0.05, 0.98);
+        // Matte ground stone: compress harsh high-frequency mineral speckle toward
+        // the local mip-filtered tone while normal-map grain & geometry joints stay.
+        if (geo_up > 0.85 && rough > 0.65) {
+            let alb_blur = textureSampleLevel(t_albedo, s_linear, sample_uv, 3.0).rgb * in.tint_snow.rgb;
+            albedo = mix(albedo, alb_blur, 0.62);
+        }
     }
 
-    // Rust drips strictly on rough industrial iron (never on anodized gold/bronze).
-    if (cream < 0.5 && metallic > 0.45 && rough > 0.56 && vertical > 0.55 && !is_emissive_panel) {
-        let dn = vnoise2(vec2<f32>(wp.x * 2.1 + wp.z * 2.1, wp.y * 0.32) + vec2<f32>(0.0, wet * 0.4));
-        let drip = smoothstep(0.66, 0.92, dn) * smoothstep(0.45, 0.75, metallic);
-        albedo = mix(albedo, vec3<f32>(0.24, 0.10, 0.045), drip * 0.58);
-        rough = mix(rough, 0.86, drip * 0.65);
-        metallic *= 1.0 - 0.75 * drip;
+    // v0.2.20 (W5 glass occupancy): break identical curtain-wall barcodes with a
+    // stable per-floor / per-bay interior occupancy hash on low-roughness glazing.
+    if (rough < 0.34 && metallic < 0.5 && cream < 0.5 && !is_emissive_panel) {
+        let fl = floor(wp.y / 3.9);
+        let horiz_coord = wp.x * abs(n_n.z) + wp.z * abs(n_n.x);
+        let bay = floor(horiz_coord / 1.65);
+        let occ = hash21(vec2<f32>(fl * 7.13, bay * 3.71 + floor(wp.y / 120.0)));
+        let blind = select(0.0, 0.15, occ > 0.78);
+        let dark_room = select(0.0, -0.15, occ < 0.28);
+        albedo *= 1.0 + blind + dark_room + (occ - 0.5) * 0.08;
+        rough = clamp(rough + (occ - 0.5) * 0.045, 0.05, 0.45);
+    }
+
+    // v0.2.20 (W3) physically-based rust on weathered painted iron / steel:
+    // oxide is a DIELECTRIC, so corrosion must drive metallic -> 0 and roughness
+    // -> ~0.88 while depositing two-tone iron-oxide albedo along vertical drip
+    // streaks and periodic sill/joint bands. Warm gold/bronze luxury metals and
+    // architectural glass / LED emitters are exempt by finish and hue.
+    let warm_luxury_metal = (albedo.r - albedo.b) > 0.12 && metallic > 0.40;
+    let can_rust = cream < 0.5 && !is_emissive_panel && !is_arch_glass && !warm_luxury_metal
+        && metallic > 0.30 && rough >= 0.40 && (vertical > 0.30 || geo_up > 0.5);
+    if (can_rust) {
+        let dn = vnoise2(vec2<f32>((wp.x + wp.z) * 5.2, wp.y * 0.26) + vec2<f32>(0.0, wet * 0.3));
+        let rust_patch = vnoise2(vec2<f32>(wp.x * 2.3 + wp.z * 1.9, wp.y * 1.4));
+        let joint_band = 1.0 - smoothstep(0.0, 0.24, abs(fract(wp.y * 0.24 + 0.12) - 0.5));
+        let horiz_pool = geo_up * 0.22;
+        let rust_noise = dn * 0.62 + rust_patch * 0.22 + joint_band * 0.24 + horiz_pool;
+        let rust = smoothstep(0.60, 0.86, rust_noise) * 0.78;
+        let oxide_col = mix(vec3<f32>(0.11, 0.048, 0.024), vec3<f32>(0.33, 0.135, 0.052), smoothstep(0.38, 0.76, rust_patch));
+        albedo = mix(albedo, oxide_col, rust);
+        rough = mix(rough, 0.88, rust);
+        metallic = mix(metallic, 0.0, rust);
+    }
+
+    // v0.2.20 (W3) oil/grime pooling in authored road gutter basins (surface mask
+    // R): darkens albedo and drops roughness so oil patches catch sky glints.
+    if (has_mask && basin > 0.35 && geo_up > 0.65 && !is_emissive_panel) {
+        let oil_n = vnoise2(wp.xz * 1.7 + vec2<f32>(4.2, 8.8));
+        let oil = smoothstep(0.52, 0.85, oil_n) * basin;
+        albedo *= 1.0 - 0.24 * oil;
+        rough = mix(rough, 0.16, oil * 0.65);
     }
 
     if (cream < 0.5 && wet > 0.02 && vertical > 0.25) {
@@ -516,7 +612,6 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     // packed surface mask, pooling additionally needs a high gutter/basin value and
     // respect for shelter (cover), which preserves dry wheel bands and dry thresholds.
     // Without the mask the previous up-facing weight is used unchanged.
-    let geo_up = clamp(normalize(in.world_n).y * face_sign, 0.0, 1.0);
     let cover = select(under_roof, max(cover_mask, under_roof), has_mask);
     // Subtle humid stone/paver dampness patches on upward-facing matte surfaces
     // so plazas and steps catch soft overcast sky sheen without full rain.
@@ -659,16 +754,34 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     let gi_valid = clamp(p_margin / 1.0, 0.0, 1.0);
     let gi_raw = clamp(sample_gi_probes(in.world_pos, n), env_hemi * 0.35, vec3<f32>(1.35));
     let gi_irr = mix(env_hemi * 0.85, gi_raw, gi_valid);
-    let f_env = fresnel_schlick(max(dot(n, v), 0.0), f0) * (1.0 - rough * 0.90);
+    // v0.2.20 (W1) Schlick Fresnel + architectural skyline reflections on smooth
+    // glazing/metal only; matte stone keeps a soft sky sheen (rough surfaces must
+    // not mirror high-contrast skyline silhouettes at grazing angles).
+    let f_env = fresnel_schlick(max(dot(n, v), 0.0), f0) * (1.0 - rough * 0.88);
     let kd_env = (1.0 - f_env) * (1.0 - metallic);
     let refl_dir = reflect(-v, n);
-    var spec_env = mix(u_frame.sky_horizon.rgb, u_frame.sky_zenith.rgb, clamp(refl_dir.y * 0.5 + 0.5, 0.0, 1.0)) * (1.0 - rough) * (1.0 - rough * 0.65) * 0.45 * (1.0 - cover * 0.75);
+    let gloss = 1.0 - smoothstep(0.08, 0.26, rough);
+    let sky_grad = mix(u_frame.sky_horizon.rgb, u_frame.sky_zenith.rgb, clamp(refl_dir.y * 0.5 + 0.5, 0.0, 1.0));
+    let city_env = eval_skyline_reflection(refl_dir);
+    let ground_soften = 1.0 - geo_up * 0.45;
+    var spec_env = mix(sky_grad * 0.52, city_env, gloss * 0.90) * (1.0 - rough * 0.35) * (1.0 - cover * 0.75) * ground_soften;
+    if (is_arch_glass) {
+        spec_env = spec_env * 1.28;
+    }
     let env_strength = clamp(u_frame.debug_params.z, 0.0, 1.0);
     if (env_strength > 0.001) {
-        let card = eval_street_env(refl_dir) * (1.0 - rough * 0.55);
-        spec_env = mix(spec_env, card, env_strength);
+        let card = eval_street_env(refl_dir);
+        let card_weight = env_strength * mix(0.50, 0.24, gloss);
+        spec_env = mix(spec_env, card * (0.78 + 0.22 * gloss), card_weight);
     }
     var ambient = (kd_env * albedo * gi_irr + f_env * spec_env) * ao;
+    // v0.2.20 (GTA VI warm ground bounce): sunlit paving and sky bounce back into
+    // vertical shaded facades so shaded stone/canyons never crush to black slabs.
+    let wall_fac = 1.0 - abs(in.world_n.y);
+    let bounce_strength = clamp(u_frame.sun_dir.w, 0.0, 2.0);
+    let facade_bounce = albedo * (u_frame.sky_horizon.rgb * 0.42 + u_frame.sun_color.rgb * 0.16 * bounce_strength)
+        * wall_fac * (1.0 - metallic) * select(1.0, 0.0, is_emissive_panel) * ao * 0.65;
+    ambient += facade_bounce;
     if (cap_active && n.y > 0.45 && in.world_pos.y <= ground_y + 0.035) {
         let dl = length(in.world_pos.xz - foot_l.xz);
         let hyl = max(foot_l.y - in.world_pos.y, 0.0);
@@ -686,17 +799,28 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     // shapes survive exposure and bloom. Without the mask this is the old panel-wide
     // emission (fallback = 1.0).
     let letter = select(1.0, emission_mask, has_mask);
-    let emissive = max(in.tint_snow.rgb - vec3<f32>(1.4), vec3<f32>(0.0)) * alb_s.rgb * letter;
+    // v0.2.20 (W2) daylight practical control: warm-white lamp globes (all tint
+    // channels > 1.4, e.g. 3.8/3.3/2.5) are unlit frosted glass at noon and reach
+    // full HDR emission at dusk; colored LEDs stay legible but lose neon wash.
+    let tod_h = u_frame.sun_color.w;
+    let day_fac = smoothstep(7.5, 9.5, tod_h) * (1.0 - smoothstep(16.5, 18.8, tod_h));
+    let tint_min = min(in.tint_snow.r, min(in.tint_snow.g, in.tint_snow.b));
+    let is_practical_bulb = tint_min > 1.4;
+    let day_emissive_scale = select(mix(1.0, 0.50, day_fac), mix(1.0, 0.11, day_fac), is_practical_bulb);
+    let emissive = max(in.tint_snow.rgb - vec3<f32>(1.4), vec3<f32>(0.0)) * alb_s.rgb * letter * day_emissive_scale;
 
     var final_col = clamp(lo + ambient + emissive, vec3<f32>(0.0), vec3<f32>(12.0));
     let fog_t = mist_weight(in.view_z);
-    // Aerial perspective colour comes from the time-of-day fog look instead of a
-    // fixed blue: cool shadow-side in-scatter near the camera, warm sunlit haze at
-    // the far band, with a little sky bleed so the mist matches the sky behind it.
+    // Aerial perspective colour: cool shadow-side in-scatter near camera, warm
+    // sunlit haze far, lifted toward humid Chongqing river-basin slate-cyan in the
+    // far band (scaled by sky luminance so night never glows bright cyan).
     let mist_far_t = smoothstep(max(u_frame.atmosphere.x, 0.0), max(u_frame.atmosphere.z, 0.002), in.view_z);
     let mist_near_col = u_frame.fog_shadow.rgb * 0.84 + u_frame.sky_horizon.rgb * 0.10;
     let mist_far_col = mix(u_frame.fog_color.rgb * 0.88, u_frame.sky_horizon.rgb * 0.96, 0.55);
-    let fog_col = mix(mist_near_col, mist_far_col, mist_far_t);
+    let sky_luma = dot(u_frame.sky_horizon.rgb, vec3<f32>(0.299, 0.587, 0.114));
+    let river_haze = vec3<f32>(0.55, 0.67, 0.78) * (0.14 + sky_luma * 1.05);
+    let fog_base = mix(mist_near_col, mist_far_col, mist_far_t);
+    let fog_col = mix(fog_base, river_haze, 0.12 + 0.34 * mist_far_t);
     // Subtle aerial chroma desaturation so distant facades harmonize into the
     // warm sunset haze and godrays without harsh raw primary color pops.
     let fc_luma = dot(final_col, vec3<f32>(0.299, 0.587, 0.114));

@@ -159,6 +159,27 @@ pub fn anim_lod_due(band: AnimLodBand, npc_id: u32, frame_idx: u64) -> bool {
     }
 }
 
+/// Pure idle secondary-motion offsets `(hip_x_m, hip_roll_rad, head_yaw_rad, head_pitch_rad)`
+/// for standing characters (v0.2.20 W7). Non-integer frequencies keep the motion
+/// organic (no mechanical loop), and all channels scale linearly to zero as
+/// `idle_w` fades out so blending into a walk or weapon aim is pop-free.
+pub fn idle_life_offsets(time: f32, idle_w: f32, body_yaw_vel: f32) -> (f32, f32, f32, f32) {
+    let w = idle_w.clamp(0.0, 1.0);
+    if w <= 1e-4 {
+        return (0.0, 0.0, 0.0, 0.0);
+    }
+    // 5.3 s and 11.4 s weight-shift periods with slight asymmetry.
+    let sway = (time * 0.19 * TAU).sin() * 0.65 + (time * 0.088 * TAU).cos() * 0.35;
+    let hip_x = sway * 0.016 * w;
+    let hip_roll = sway * 0.022 * w;
+    // Look-around drift plus occasional downward glance (shop window / phone).
+    let gaze = ((time * 0.13 * TAU).sin() * (time * 0.071 * TAU).cos()) * 0.30;
+    let glance = (((time * 0.043 * TAU).sin()) - 0.72).max(0.0) * 0.42;
+    // Head leads body slightly on yaw turns, then settles (gaze-lead).
+    let turn_lead = (body_yaw_vel * 0.045).clamp(-0.08, 0.08);
+    (hip_x, hip_roll, gaze * w + turn_lead, glance * w)
+}
+
 #[derive(Clone, Copy, Debug, Default)]
 pub struct CharacterAnimState {
     pub dt: f32,
@@ -722,6 +743,16 @@ impl RiggedCharacter {
         let cycle_rad = phase_l * TAU;
         let breath = (anim.time * 2.1).sin();
 
+        // v0.2.20 (W7) GTA VI / Warzone-style idle life: weight-shift hip sway,
+        // slow look-around / phone-check head drift and turn gaze-lead, gated by
+        // an idle envelope so locomotion, crouches and weapon aim stay untouched.
+        let idle_w = (1.0 - mw).clamp(0.0, 1.0)
+            * (1.0 - anim.aim_blend.clamp(0.0, 1.0))
+            * (1.0 - self.graph.smooth_crouch.clamp(0.0, 1.0))
+            * if anim.grounded { 1.0 } else { 0.0 };
+        let (idle_hip_x, idle_hip_roll, idle_head_yaw, idle_head_pitch) =
+            idle_life_offsets(anim.time, idle_w, anim.body_yaw_vel);
+
         // Pelvis motion: gentle walk dip vs elastic running flight bounce
         let walk_dip = -((cycle_rad * 2.0).cos() * 0.5 + 0.5) * 0.028 * walk_only * mw;
         let run_bounce =
@@ -730,13 +761,14 @@ impl RiggedCharacter {
         let pre_jump_drop = -0.17 * anim.pre_jump_t;
         let land_drop = -0.14 * (self.graph.land_impact * std::f32::consts::PI).sin();
         hip_offset.y = crouch_drop + pre_jump_drop + walk_dip + run_bounce + land_drop;
-        hip_offset.x = (cycle_rad.cos() * (0.032 - 0.012 * run_t)) * mw;
+        hip_offset.x = (cycle_rad.cos() * (0.032 - 0.012 * run_t)) * mw + idle_hip_x;
 
         let hip_twist = cycle_rad.cos()
             * (0.07 + 0.05 * run_t + 0.05 * sprint_t)
             * mw
             * (1.0 - anim.aim_blend * 0.55);
-        let hip_roll = cycle_rad.sin() * (0.04 + 0.03 * run_t + 0.02 * sprint_t) * mw;
+        let hip_roll =
+            cycle_rad.sin() * (0.04 + 0.03 * run_t + 0.02 * sprint_t) * mw + idle_hip_roll;
         rots[BONE_HIPS] = Quat::from_rotation_y(hip_twist) * Quat::from_rotation_z(hip_roll);
 
         // CS2 AnimGraph2 upper-body lean & LBY yaw separation (+X leans spine FORWARD +Z!)
@@ -766,8 +798,9 @@ impl RiggedCharacter {
                 * Quat::from_rotation_x(fwd_lean * 0.45 + breath * 0.016)
                 * Quat::from_rotation_z(bank_roll * 0.45);
 
-        let head_yaw = lby_yaw * 0.08 - rifle_blade * 0.85;
-        let head_pitch = (-anim.aim_pitch).clamp(-0.45, 0.45) * (0.40 + anim.aim_blend * 0.55);
+        let head_yaw = lby_yaw * 0.08 - rifle_blade * 0.85 + idle_head_yaw;
+        let head_pitch =
+            (-anim.aim_pitch).clamp(-0.45, 0.45) * (0.40 + anim.aim_blend * 0.55) + idle_head_pitch;
         let cheek_weld = if !anim.holding_knife && !anim.holding_grenade {
             anim.aim_blend
         } else {
@@ -1524,6 +1557,21 @@ mod tests {
                     "{name}: joint index in range"
                 );
             }
+        }
+    }
+
+    #[test]
+    fn idle_life_offsets_fade_and_stay_bounded() {
+        assert_eq!(idle_life_offsets(3.4, 0.0, 2.0), (0.0, 0.0, 0.0, 0.0));
+        let mut prev = idle_life_offsets(0.0, 1.0, 0.0);
+        for step in 1..2_000 {
+            let t = step as f32 * 0.033;
+            let cur = idle_life_offsets(t, 1.0, 0.0);
+            assert!(cur.0.abs() <= 0.017 && cur.1.abs() <= 0.023);
+            assert!(cur.2.abs() <= 0.31 && cur.3.abs() >= 0.0 && cur.3 <= 0.12);
+            assert!((cur.0 - prev.0).abs() < 0.005);
+            assert!((cur.2 - prev.2).abs() < 0.02);
+            prev = cur;
         }
     }
 

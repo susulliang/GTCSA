@@ -1,0 +1,109 @@
+{
+  "version": "0.2.20",
+  "map": "chongqing_cbd",
+  "baseline_commit": "0088abc",
+  "landmarks": {
+    "monument": [
+      352.8,
+      81.02,
+      696.7
+    ],
+    "apple_store": [
+      320.0,
+      81.02,
+      668.0
+    ],
+    "guotai_court": [
+      341.0,
+      81.02,
+      667.0
+    ],
+    "metropolitan_plaza": [
+      262.0,
+      81.02,
+      598.0
+    ]
+  },
+  "poses": [
+    {
+      "id": "A_retail_street",
+      "tod": 12.0,
+      "weather": "clear",
+      "cam_pos": [
+        302.5,
+        82.8,
+        672.0
+      ],
+      "look_at": [
+        266.0,
+        98.0,
+        598.0
+      ],
+      "note": "Zourong retail corridor view NW toward Metropolitan Plaza twin curved towers from the open west plaza apron."
+    },
+    {
+      "id": "B_apple_cylinder",
+      "tod": 12.0,
+      "weather": "clear",
+      "cam_pos": [
+        309.0,
+        82.7,
+        679.5
+      ],
+      "look_at": [
+        320.0,
+        86.5,
+        668.0
+      ],
+      "note": "Apple glass cylinder, stepped platform, luxury retail glazing and lamp reflections."
+    },
+    {
+      "id": "C_monument_wide",
+      "tod": 12.0,
+      "weather": "clear",
+      "cam_pos": [
+        352.8,
+        82.7,
+        722.0
+      ],
+      "look_at": [
+        352.8,
+        86.0,
+        696.7
+      ],
+      "note": "Monument plaza ceremonial axis, granite ring, lamp bloom and distant skyline haze."
+    },
+    {
+      "id": "D_side_canyon_shade",
+      "tod": 12.0,
+      "weather": "clear",
+      "cam_pos": [
+        341.0,
+        82.8,
+        679.5
+      ],
+      "look_at": [
+        341.0,
+        83.0,
+        665.0
+      ],
+      "note": "Guotai Mall sunken entrance approach: shaded threshold vs sunlit plaza indirect light."
+    },
+    {
+      "id": "E_dusk_transition",
+      "tod": 19.2,
+      "weather": "clear",
+      "cam_pos": [
+        352.8,
+        82.7,
+        722.0
+      ],
+      "look_at": [
+        340.0,
+        86.0,
+        680.0
+      ],
+      "note": "Blue-hour control verifying warm lamp pools and signage emission return at dusk."
+    }
+  ]
+}

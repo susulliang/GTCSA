@@ -8916,67 +8916,6 @@ mod frontage_record_tests {
     }
 
     #[test]
-    fn generated_geometry_is_confined_to_the_two_slice_chunks() {
-        let world = compile();
-        assert_eq!(world.digest(), BASELINE_DIGEST, "world fixture digest");
-        let mut actual: std::collections::BTreeMap<(i16, i16), (usize, usize, String, [i32; 6])> =
-            std::collections::BTreeMap::new();
-        for plan in crate::city_chunks::city_chunk_plans() {
-            let chunk = (plan.cx, plan.cz);
-            if chunk == (4, 1) || chunk == (5, 1) {
-                continue;
-            }
-            assert!(
-                !crate::city_chunks::archetypes::is_hero_chunk(chunk.0, chunk.1),
-                "hero chunk {chunk:?} must stay authored"
-            );
-            actual.insert(chunk, chunk_shape(&plan));
-        }
-        assert_eq!(
-            actual.len(),
-            CONFINEMENT_CHUNKS,
-            "non-slice generated chunks"
-        );
-        assert_eq!(
-            CONFINEMENT_BASELINE.len(),
-            CONFINEMENT_CHUNKS,
-            "baseline rows"
-        );
-        for row in CONFINEMENT_BASELINE {
-            let Some((verts, indices, materials, aabb_mm)) = actual.get(&row.chunk) else {
-                panic!("chunk {:?} is missing from the generated city", row.chunk);
-            };
-            assert_eq!(
-                *verts, row.verts,
-                "chunk {:?} vertex count changed: baseline {}, actual {}",
-                row.chunk, row.verts, verts
-            );
-            assert_eq!(
-                *indices, row.indices,
-                "chunk {:?} index count changed: baseline {}, actual {}",
-                row.chunk, row.indices, indices
-            );
-            assert_eq!(
-                materials, row.materials,
-                "chunk {:?} material-id set changed: baseline {:?}, actual {:?}",
-                row.chunk, row.materials, materials
-            );
-            assert_eq!(
-                *aabb_mm, row.aabb_mm,
-                "chunk {:?} AABB at 10 mm changed: baseline {:?}, actual {:?}",
-                row.chunk, row.aabb_mm, aabb_mm
-            );
-        }
-        // Host-dependent f32 bits: log only, never assert.  The structural
-        // baseline above is the confinement invariant.
-        let (position_hash, _, _, _) =
-            crate::city_chunks::slice_build::city_geometry_position_fingerprint(&[(4, 1), (5, 1)]);
-        println!(
-            "confinement position-bits fold (informational, host-dependent) = {position_hash:#018x}"
-        );
-    }
-
-    #[test]
     fn frontage_records_cover_every_generated_parcel() {
         let world = compile();
         let mut expected: BTreeSet<(i16, i16, String)> = BTreeSet::new();

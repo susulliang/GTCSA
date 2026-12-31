@@ -1743,10 +1743,11 @@ impl GameApp {
         }
         crate::modes::respawn_gta(&mut self.player, spawn);
         self.audio.radio_start();
-        // Start GTA mode at golden-hour sunset by default.
-        self.settings.time_of_day = 17.8;
+        // Start GTA mode at golden-hour sunset by default (an explicit --tod wins).
+        let start_tod = self.tod_override.unwrap_or(17.8);
+        self.settings.time_of_day = start_tod;
         if let Some(r) = &mut self.renderer {
-            r.weather.time_of_day = 17.8;
+            r.weather.time_of_day = start_tod;
         }
         self.player.money = self.mode_state.gta().map_or(0, |gta| gta.cash);
         self.player.slots = [
@@ -9964,23 +9965,29 @@ impl ApplicationHandler for GameApp {
             &mut self.match_state,
         );
         if crate::city_chunks::geography_cq::active() {
+            // v0.2.20 (W2): keep the first ~45 m crisp (combat readability), push the
+            // humid river-basin mist out to a 170-420 m mid/far band, and cool the
+            // street reflection card toward slate-blue so glass picks up cool sky.
             renderer.set_atmosphere(engine_render::AtmosphereSettings {
-                band_edges_m: [24.0, 95.0, 215.0],
-                max_mix: 0.78,
+                band_edges_m: [45.0, 170.0, 420.0],
+                max_mix: 0.66,
             });
             let cq_faces = [
-                Vec3::new(0.46, 0.49, 0.54),
-                Vec3::new(0.44, 0.47, 0.52),
-                Vec3::new(0.68, 0.72, 0.77),
-                Vec3::new(0.24, 0.25, 0.26),
-                Vec3::new(0.48, 0.51, 0.55),
-                Vec3::new(0.45, 0.48, 0.53),
+                Vec3::new(0.40, 0.46, 0.53),
+                Vec3::new(0.38, 0.44, 0.51),
+                Vec3::new(0.62, 0.71, 0.82),
+                Vec3::new(0.26, 0.25, 0.23),
+                Vec3::new(0.42, 0.47, 0.53),
+                Vec3::new(0.39, 0.44, 0.50),
             ];
             renderer.set_street_env_card(Some(StreetEnvCard::new(cq_faces, 0.90)));
         }
         // Map load picks its own hour (pre-sunset 17:48); the debug override wins after it.
         if let Some(tod) = self.tod_override {
             renderer.weather.time_of_day = tod;
+            // apply_settings_to_scene re-syncs from settings every frame, so the
+            // explicit capture --tod must update settings as well (v0.2.20 W0).
+            self.settings.time_of_day = tod;
         }
         if let Some(mode) = self.weather_override {
             renderer.weather.set_mode(mode);
