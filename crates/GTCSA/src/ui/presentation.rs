@@ -65,7 +65,10 @@ mod tests {
 
     #[test]
     fn pause_beats_every_other_owner() {
-        assert_eq!(HudOwner::resolve(true, true, true, true, true), HudOwner::Pause);
+        assert_eq!(
+            HudOwner::resolve(true, true, true, true, true),
+            HudOwner::Pause
+        );
         assert!(!HudOwner::Pause.allows_world_overlays());
         assert!(!HudOwner::Pause.shows_play_hud());
     }

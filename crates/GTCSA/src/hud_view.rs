@@ -677,13 +677,8 @@ pub fn build_splash_menu(
         footer_h,
         ui_theme::with_alpha(ui_theme::INK, 0.92),
     );
-    ui.hud.push_rect(
-        0.0,
-        h - footer_h,
-        w,
-        ui.layout.px(1.0),
-        ui_theme::KEYLINE,
-    );
+    ui.hud
+        .push_rect(0.0, h - footer_h, w, ui.layout.px(1.0), ui_theme::KEYLINE);
     let footer = ui_bindings::splash_footer(menu.screen());
     ui.text(
         UiAnchor::BottomLeft,

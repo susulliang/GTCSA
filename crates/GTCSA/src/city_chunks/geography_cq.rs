@@ -5474,9 +5474,7 @@ pub fn paving_parts(ground: f32) -> Vec<PropMesh> {
         // Tight square granite grid (Photo 2) with crisp dark charcoal-slate
         // concentric square inset bands framing the monument plaza.
         for iu in -nu..=nu {
-            let c = centre
-                + u * (iu as f32 * PAVING_SLAB_U_M)
-                + v * (iv as f32 * PAVING_SLAB_V_M);
+            let c = centre + u * (iu as f32 * PAVING_SLAB_U_M) + v * (iv as f32 * PAVING_SLAB_V_M);
             if (PIT_X0 - pit_clear..=PIT_X1 + pit_clear).contains(&c.x)
                 && (PIT_Z0 - pit_clear..=PIT_Z1 + pit_clear).contains(&c.y)
             {
@@ -5507,14 +5505,11 @@ pub fn paving_parts(ground: f32) -> Vec<PropMesh> {
                 || c.y < iz0 + PAVING_BORDER_M
                 || c.y > iz1 - PAVING_BORDER_M;
             let ring_cheb = iu.abs().max(iv.abs());
-            let on_concentric_band = ring_cheb == 13
-                || ring_cheb == 23
-                || ring_cheb == 33
-                || ring_cheb == 43;
+            let on_concentric_band =
+                ring_cheb == 13 || ring_cheb == 23 || ring_cheb == 33 || ring_cheb == 43;
             let target = if on_border || on_concentric_band {
                 &mut border
-            } else if iv.rem_euclid(PAVING_BAND_EVERY) == 0
-                || iu.rem_euclid(PAVING_BAND_EVERY) == 0
+            } else if iv.rem_euclid(PAVING_BAND_EVERY) == 0 || iu.rem_euclid(PAVING_BAND_EVERY) == 0
             {
                 &mut course
             } else {
@@ -7297,9 +7292,40 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         );
     }
     // Street-parallel left (Cartier/Zourong) & right (Minquan) chamfered wings.
-    super::hero_building::push_wing_box(&mut ts_trim, ts_left, -9.0, 9.0, -14.0, 0.0, ts_y0, ts_y1, 3.0);
-    super::hero_building::push_wing_box(&mut ts_trim, ts_right, -9.0, 9.0, -14.0, 0.0, ts_y0, ts_y1, 3.0);
-    super::hero_building::push_framed_billboard(&mut ts_silver, ts_left, -7.2, 2.2, 0.0, 0.55, ts_y0 + 9.0, ts_y1 - 1.2, 0.25, 2.0);
+    super::hero_building::push_wing_box(
+        &mut ts_trim,
+        ts_left,
+        -9.0,
+        9.0,
+        -14.0,
+        0.0,
+        ts_y0,
+        ts_y1,
+        3.0,
+    );
+    super::hero_building::push_wing_box(
+        &mut ts_trim,
+        ts_right,
+        -9.0,
+        9.0,
+        -14.0,
+        0.0,
+        ts_y0,
+        ts_y1,
+        3.0,
+    );
+    super::hero_building::push_framed_billboard(
+        &mut ts_silver,
+        ts_left,
+        -7.2,
+        2.2,
+        0.0,
+        0.55,
+        ts_y0 + 9.0,
+        ts_y1 - 1.2,
+        0.25,
+        2.0,
+    );
     out.push(PropMesh::textured(
         ts_trim,
         "cq_painted_metal",
@@ -7415,10 +7441,50 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
     };
     // Hollow shell framing the carved 3-storey atrium (`u = -6.0..6.0`, `y = 0..11.8`, `v = -3.6..0.0`)
     // so the ICBC entrance is genuinely recessed and NEVER blocked by a solid wall!
-    super::hero_building::push_wing_box(&mut ef_stone, ef_wing, -11.0, -6.0, -14.0, 0.0, ef_y0, ef_y0 + 19.5, 3.0);
-    super::hero_building::push_wing_box(&mut ef_stone, ef_wing, 6.0, 11.0, -14.0, 0.0, ef_y0, ef_y0 + 19.5, 3.0);
-    super::hero_building::push_wing_box(&mut ef_stone, ef_wing, -6.0, 6.0, -14.0, 0.0, ef_y0 + 11.8, ef_y0 + 19.5, 3.0);
-    super::hero_building::push_wing_box(&mut ef_stone, ef_wing, -6.0, 6.0, -14.0, -3.6, ef_y0, ef_y0 + 11.8, 3.0);
+    super::hero_building::push_wing_box(
+        &mut ef_stone,
+        ef_wing,
+        -11.0,
+        -6.0,
+        -14.0,
+        0.0,
+        ef_y0,
+        ef_y0 + 19.5,
+        3.0,
+    );
+    super::hero_building::push_wing_box(
+        &mut ef_stone,
+        ef_wing,
+        6.0,
+        11.0,
+        -14.0,
+        0.0,
+        ef_y0,
+        ef_y0 + 19.5,
+        3.0,
+    );
+    super::hero_building::push_wing_box(
+        &mut ef_stone,
+        ef_wing,
+        -6.0,
+        6.0,
+        -14.0,
+        0.0,
+        ef_y0 + 11.8,
+        ef_y0 + 19.5,
+        3.0,
+    );
+    super::hero_building::push_wing_box(
+        &mut ef_stone,
+        ef_wing,
+        -6.0,
+        6.0,
+        -14.0,
+        -3.6,
+        ef_y0,
+        ef_y0 + 11.8,
+        3.0,
+    );
     // Cream-limestone surround frame + 2 horizontal upper belt courses (telephoto!).
     super::hero_building::push_recessed_portal(
         &mut ef_cream_trim,
@@ -7433,15 +7499,68 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         0.48,
         2.0,
     );
-    super::hero_building::push_wing_box(&mut ef_cream_trim, ef_wing, -11.05, 11.05, 0.0, 0.25, ef_y0 + 12.6, ef_y0 + 13.15, 2.0);
-    super::hero_building::push_wing_box(&mut ef_cream_trim, ef_wing, -11.05, 11.05, 0.0, 0.25, ef_y0 + 17.8, ef_y0 + 18.35, 2.0);
+    super::hero_building::push_wing_box(
+        &mut ef_cream_trim,
+        ef_wing,
+        -11.05,
+        11.05,
+        0.0,
+        0.25,
+        ef_y0 + 12.6,
+        ef_y0 + 13.15,
+        2.0,
+    );
+    super::hero_building::push_wing_box(
+        &mut ef_cream_trim,
+        ef_wing,
+        -11.05,
+        11.05,
+        0.0,
+        0.25,
+        ef_y0 + 17.8,
+        ef_y0 + 18.35,
+        2.0,
+    );
     // Single tall cream-limestone pillar standing inside the viewer-LEFT side
     // of the atrium (high `u`), leaving the center/right glass bay open for ICBC.
-    super::hero_building::push_wing_box(&mut ef_cream_trim, ef_wing, 3.2, 4.4, -2.6, -1.2, ef_y0 + 0.05, ef_y0 + 11.6, 2.0);
+    super::hero_building::push_wing_box(
+        &mut ef_cream_trim,
+        ef_wing,
+        3.2,
+        4.4,
+        -2.6,
+        -1.2,
+        ef_y0 + 0.05,
+        ef_y0 + 11.6,
+        2.0,
+    );
     // 5 tall dark slit windows across the upper taupe stone frieze.
-    super::hero_building::push_louver_fins(&mut ef_dark, ef_wing, -8.2, 8.2, 5, -0.02, 0.14, ef_y0 + 13.8, ef_y0 + 17.2, 0.18, 1.5);
+    super::hero_building::push_louver_fins(
+        &mut ef_dark,
+        ef_wing,
+        -8.2,
+        8.2,
+        5,
+        -0.02,
+        0.14,
+        ef_y0 + 13.8,
+        ef_y0 + 17.2,
+        0.18,
+        1.5,
+    );
     // Flanking dark-framed LED square billboard beside the right jamb.
-    super::hero_building::push_framed_billboard(&mut ef_dark, ef_wing, -10.2, -6.8, 0.0, 0.42, ef_y0 + 2.8, ef_y0 + 7.2, 0.20, 2.0);
+    super::hero_building::push_framed_billboard(
+        &mut ef_dark,
+        ef_wing,
+        -10.2,
+        -6.8,
+        0.0,
+        0.42,
+        ef_y0 + 2.8,
+        ef_y0 + 7.2,
+        0.20,
+        2.0,
+    );
     // Bold glowing white `ICBC` letters + red circular `工` emblem positioned
     // cleanly to the RIGHT of the interior pillar (viewer-left `+u` -> right `-u`).
     let icbc_n = ef_wing.dir(0.0, 1.0);
@@ -7458,16 +7577,40 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         prop_bar(&mut ef_icbc_sign, p0, p1, 0.095, icbc_n);
     }
     // Red `工` glyph inside the circular emblem.
-    prop_bar(&mut ef_icbc_sign, ef_wing.point(emblem_u - 0.34, icbc_v, icbc_y + 0.30), ef_wing.point(emblem_u + 0.34, icbc_v, icbc_y + 0.30), 0.075, icbc_n);
-    prop_bar(&mut ef_icbc_sign, ef_wing.point(emblem_u - 0.34, icbc_v, icbc_y - 0.30), ef_wing.point(emblem_u + 0.34, icbc_v, icbc_y - 0.30), 0.075, icbc_n);
-    prop_bar(&mut ef_icbc_sign, ef_wing.point(emblem_u, icbc_v, icbc_y - 0.30), ef_wing.point(emblem_u, icbc_v, icbc_y + 0.30), 0.075, icbc_n);
+    prop_bar(
+        &mut ef_icbc_sign,
+        ef_wing.point(emblem_u - 0.34, icbc_v, icbc_y + 0.30),
+        ef_wing.point(emblem_u + 0.34, icbc_v, icbc_y + 0.30),
+        0.075,
+        icbc_n,
+    );
+    prop_bar(
+        &mut ef_icbc_sign,
+        ef_wing.point(emblem_u - 0.34, icbc_v, icbc_y - 0.30),
+        ef_wing.point(emblem_u + 0.34, icbc_v, icbc_y - 0.30),
+        0.075,
+        icbc_n,
+    );
+    prop_bar(
+        &mut ef_icbc_sign,
+        ef_wing.point(emblem_u, icbc_v, icbc_y - 0.30),
+        ef_wing.point(emblem_u, icbc_v, icbc_y + 0.30),
+        0.075,
+        icbc_n,
+    );
     // Crisp glowing white `ICBC` wordmark tubes strictly right of the pillar.
     let mut ef_icbc_white = CpuMesh {
         verts: Vec::new(),
         indices: Vec::new(),
     };
     let ls = |m: &mut CpuMesh, u0: f32, y0: f32, u1: f32, y1: f32| {
-        prop_bar(m, ef_wing.point(u0, icbc_v + 0.06, y0), ef_wing.point(u1, icbc_v + 0.06, y1), 0.075, icbc_n);
+        prop_bar(
+            m,
+            ef_wing.point(u0, icbc_v + 0.06, y0),
+            ef_wing.point(u1, icbc_v + 0.06, y1),
+            0.075,
+            icbc_n,
+        );
     };
     // `I`
     ls(&mut ef_icbc_white, 2.25, icbc_y - 0.52, 2.25, icbc_y + 0.52);
@@ -7482,11 +7625,33 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
     ls(&mut ef_icbc_white, 0.85, icbc_y - 0.50, 0.30, icbc_y - 0.50);
     ls(&mut ef_icbc_white, 0.30, icbc_y - 0.50, 0.30, icbc_y + 0.50);
     // `C`
-    ls(&mut ef_icbc_white, 0.00, icbc_y + 0.50, -0.52, icbc_y + 0.50);
-    ls(&mut ef_icbc_white, 0.00, icbc_y - 0.50, -0.52, icbc_y - 0.50);
+    ls(
+        &mut ef_icbc_white,
+        0.00,
+        icbc_y + 0.50,
+        -0.52,
+        icbc_y + 0.50,
+    );
+    ls(
+        &mut ef_icbc_white,
+        0.00,
+        icbc_y - 0.50,
+        -0.52,
+        icbc_y - 0.50,
+    );
     ls(&mut ef_icbc_white, 0.00, icbc_y - 0.50, 0.00, icbc_y + 0.50);
     // Right side `中国工商银行` glowing red accent bar.
-    super::hero_building::push_wing_box(&mut ef_icbc_sign, ef_wing, -5.2, -2.5, icbc_v - 0.05, icbc_v + 0.08, icbc_y - 0.22, icbc_y + 0.22, 1.5);
+    super::hero_building::push_wing_box(
+        &mut ef_icbc_sign,
+        ef_wing,
+        -5.2,
+        -2.5,
+        icbc_v - 0.05,
+        icbc_v + 0.08,
+        icbc_y - 0.22,
+        icbc_y + 0.22,
+        1.5,
+    );
     out.push(PropMesh::textured(
         ef_icbc_white,
         "cq_lamp_enamel",
@@ -7647,8 +7812,32 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         indices: Vec::new(),
     };
     // Unlit cabinet top & bottom headers framing the projecting blue billboard.
-    push_local_box(&mut rm_trim, rm_center, rm_r, rm_f, -9.8, 2.4, rm_hd, rm_hd + 1.25, rm_y1 - 1.15, rm_y1 - 0.75, 2.0);
-    push_local_box(&mut rm_trim, rm_center, rm_r, rm_f, -9.8, 2.4, rm_hd, rm_hd + 1.25, rm_y0 + 0.05, rm_y0 + 0.45, 2.0);
+    push_local_box(
+        &mut rm_trim,
+        rm_center,
+        rm_r,
+        rm_f,
+        -9.8,
+        2.4,
+        rm_hd,
+        rm_hd + 1.25,
+        rm_y1 - 1.15,
+        rm_y1 - 0.75,
+        2.0,
+    );
+    push_local_box(
+        &mut rm_trim,
+        rm_center,
+        rm_r,
+        rm_f,
+        -9.8,
+        2.4,
+        rm_hd,
+        rm_hd + 1.25,
+        rm_y0 + 0.05,
+        rm_y0 + 0.45,
+        2.0,
+    );
     push_local_box(
         &mut rm_cream,
         rm_center,
@@ -7689,19 +7878,163 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         2.0,
     );
     // Raised granite threshold sill + dark recessed doorway frame & warm interior glow strip.
-    push_local_box(&mut rm_cream, rm_center, rm_r, rm_f, 3.1, 12.7, rm_hd, rm_hd + 0.95, rm_y0, rm_y0 + 0.16, 2.0);
-    push_local_box(&mut rm_trim, rm_center, rm_r, rm_f, 6.2, 6.42, rm_hd + 0.05, rm_hd + 0.35, rm_y0 + 0.16, rm_y0 + 3.45, 1.5);
-    push_local_box(&mut rm_trim, rm_center, rm_r, rm_f, 9.38, 9.60, rm_hd + 0.05, rm_hd + 0.35, rm_y0 + 0.16, rm_y0 + 3.45, 1.5);
-    push_local_box(&mut rm_trim, rm_center, rm_r, rm_f, 6.2, 9.6, rm_hd + 0.05, rm_hd + 0.38, rm_y0 + 3.30, rm_y0 + 3.50, 1.5);
-    push_local_box(&mut rm_trim, rm_center, rm_r, rm_f, 7.82, 7.98, rm_hd + 0.08, rm_hd + 0.28, rm_y0 + 0.16, rm_y0 + 3.30, 1.5);
-    push_local_box(&mut rm_glow, rm_center, rm_r, rm_f, 3.3, 6.1, rm_hd + 0.02, rm_hd + 0.14, rm_y0 + 3.55, rm_y0 + 3.72, 1.5);
-    push_local_box(&mut rm_glow, rm_center, rm_r, rm_f, 9.7, 12.5, rm_hd + 0.02, rm_hd + 0.14, rm_y0 + 3.55, rm_y0 + 3.72, 1.5);
+    push_local_box(
+        &mut rm_cream,
+        rm_center,
+        rm_r,
+        rm_f,
+        3.1,
+        12.7,
+        rm_hd,
+        rm_hd + 0.95,
+        rm_y0,
+        rm_y0 + 0.16,
+        2.0,
+    );
+    push_local_box(
+        &mut rm_trim,
+        rm_center,
+        rm_r,
+        rm_f,
+        6.2,
+        6.42,
+        rm_hd + 0.05,
+        rm_hd + 0.35,
+        rm_y0 + 0.16,
+        rm_y0 + 3.45,
+        1.5,
+    );
+    push_local_box(
+        &mut rm_trim,
+        rm_center,
+        rm_r,
+        rm_f,
+        9.38,
+        9.60,
+        rm_hd + 0.05,
+        rm_hd + 0.35,
+        rm_y0 + 0.16,
+        rm_y0 + 3.45,
+        1.5,
+    );
+    push_local_box(
+        &mut rm_trim,
+        rm_center,
+        rm_r,
+        rm_f,
+        6.2,
+        9.6,
+        rm_hd + 0.05,
+        rm_hd + 0.38,
+        rm_y0 + 3.30,
+        rm_y0 + 3.50,
+        1.5,
+    );
+    push_local_box(
+        &mut rm_trim,
+        rm_center,
+        rm_r,
+        rm_f,
+        7.82,
+        7.98,
+        rm_hd + 0.08,
+        rm_hd + 0.28,
+        rm_y0 + 0.16,
+        rm_y0 + 3.30,
+        1.5,
+    );
+    push_local_box(
+        &mut rm_glow,
+        rm_center,
+        rm_r,
+        rm_f,
+        3.3,
+        6.1,
+        rm_hd + 0.02,
+        rm_hd + 0.14,
+        rm_y0 + 3.55,
+        rm_y0 + 3.72,
+        1.5,
+    );
+    push_local_box(
+        &mut rm_glow,
+        rm_center,
+        rm_r,
+        rm_f,
+        9.7,
+        12.5,
+        rm_hd + 0.02,
+        rm_hd + 0.14,
+        rm_y0 + 3.55,
+        rm_y0 + 3.72,
+        1.5,
+    );
     // ABC Bank bay recessed threshold frame & lit interior lintel (`x = 13.8..21.2`).
-    push_local_box(&mut rm_trim, rm_center, rm_r, rm_f, 13.8, 21.2, rm_hd, rm_hd + 0.62, rm_y0 + 4.35, rm_y0 + 4.65, 2.0);
-    push_local_box(&mut rm_trim, rm_center, rm_r, rm_f, 13.8, 14.15, rm_hd, rm_hd + 0.50, rm_y0, rm_y0 + 4.5, 2.0);
-    push_local_box(&mut rm_trim, rm_center, rm_r, rm_f, 20.85, 21.2, rm_hd, rm_hd + 0.50, rm_y0, rm_y0 + 4.5, 2.0);
-    push_local_box(&mut rm_glow, rm_center, rm_r, rm_f, 14.3, 20.7, rm_hd + 0.04, rm_hd + 0.18, rm_y0 + 3.40, rm_y0 + 3.58, 1.5);
-    push_local_box(&mut rm_cream, rm_center, rm_r, rm_f, 13.9, 21.1, rm_hd, rm_hd + 0.72, rm_y0, rm_y0 + 0.14, 2.0);
+    push_local_box(
+        &mut rm_trim,
+        rm_center,
+        rm_r,
+        rm_f,
+        13.8,
+        21.2,
+        rm_hd,
+        rm_hd + 0.62,
+        rm_y0 + 4.35,
+        rm_y0 + 4.65,
+        2.0,
+    );
+    push_local_box(
+        &mut rm_trim,
+        rm_center,
+        rm_r,
+        rm_f,
+        13.8,
+        14.15,
+        rm_hd,
+        rm_hd + 0.50,
+        rm_y0,
+        rm_y0 + 4.5,
+        2.0,
+    );
+    push_local_box(
+        &mut rm_trim,
+        rm_center,
+        rm_r,
+        rm_f,
+        20.85,
+        21.2,
+        rm_hd,
+        rm_hd + 0.50,
+        rm_y0,
+        rm_y0 + 4.5,
+        2.0,
+    );
+    push_local_box(
+        &mut rm_glow,
+        rm_center,
+        rm_r,
+        rm_f,
+        14.3,
+        20.7,
+        rm_hd + 0.04,
+        rm_hd + 0.18,
+        rm_y0 + 3.40,
+        rm_y0 + 3.58,
+        1.5,
+    );
+    push_local_box(
+        &mut rm_cream,
+        rm_center,
+        rm_r,
+        rm_f,
+        13.9,
+        21.1,
+        rm_hd,
+        rm_hd + 0.72,
+        rm_y0,
+        rm_y0 + 0.14,
+        2.0,
+    );
     out.push(PropMesh::textured(
         rm_trim,
         "cq_painted_metal",
@@ -7774,10 +8107,54 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         3.5,
     );
     // Street-parallel Minquan & Zourong flanking wings with fluted tan pilasters.
-    super::hero_building::push_wing_box(&mut cb_stone, cb_left, -9.0, 9.0, -14.0, 0.0, cb_y0, cb_y1 + 0.4, 3.0);
-    super::hero_building::push_wing_box(&mut cb_stone, cb_right, -9.0, 9.0, -14.0, 0.0, cb_y0, cb_y1 + 0.4, 3.0);
-    super::hero_building::push_louver_fins(&mut cb_dark, cb_left, -7.5, 7.5, 5, -0.05, 0.35, cb_y0 + 0.4, cb_y1 - 0.5, 0.18, 2.0);
-    super::hero_building::push_louver_fins(&mut cb_dark, cb_right, -7.5, 7.5, 5, -0.05, 0.35, cb_y0 + 0.4, cb_y1 - 0.5, 0.18, 2.0);
+    super::hero_building::push_wing_box(
+        &mut cb_stone,
+        cb_left,
+        -9.0,
+        9.0,
+        -14.0,
+        0.0,
+        cb_y0,
+        cb_y1 + 0.4,
+        3.0,
+    );
+    super::hero_building::push_wing_box(
+        &mut cb_stone,
+        cb_right,
+        -9.0,
+        9.0,
+        -14.0,
+        0.0,
+        cb_y0,
+        cb_y1 + 0.4,
+        3.0,
+    );
+    super::hero_building::push_louver_fins(
+        &mut cb_dark,
+        cb_left,
+        -7.5,
+        7.5,
+        5,
+        -0.05,
+        0.35,
+        cb_y0 + 0.4,
+        cb_y1 - 0.5,
+        0.18,
+        2.0,
+    );
+    super::hero_building::push_louver_fins(
+        &mut cb_dark,
+        cb_right,
+        -7.5,
+        7.5,
+        5,
+        -0.05,
+        0.35,
+        cb_y0 + 0.4,
+        cb_y1 - 0.5,
+        0.18,
+        2.0,
+    );
 
     // ------------------------------------------------------------------
     // Reversed-J curved green-tinted glass signage canopy (Photo 2!)
@@ -7828,17 +8205,79 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
     }
     // Monument-facing glass curtain wall covering the main Chongbai facade
     // (matching the real green low-iron glazing photo!) with crisp mullion grid.
-    super::hero_building::push_wing_box(&mut cb_green_glass, cb_front, -17.6, 17.6, 0.18, 0.36, cb_y0 + 0.8, cb_y1 - 0.5, 3.0);
-    super::hero_building::push_louver_fins(&mut cb_dark, cb_front, -17.2, 17.2, 10, 0.16, 0.42, cb_y0 + 0.8, cb_y1 - 0.4, 0.08, 2.0);
+    super::hero_building::push_wing_box(
+        &mut cb_green_glass,
+        cb_front,
+        -17.6,
+        17.6,
+        0.18,
+        0.36,
+        cb_y0 + 0.8,
+        cb_y1 - 0.5,
+        3.0,
+    );
+    super::hero_building::push_louver_fins(
+        &mut cb_dark,
+        cb_front,
+        -17.2,
+        17.2,
+        10,
+        0.16,
+        0.42,
+        cb_y0 + 0.8,
+        cb_y1 - 0.4,
+        0.08,
+        2.0,
+    );
     for row_i in 1..6 {
         let ry = cb_y0 + 0.8 + (cb_y1 - cb_y0 - 1.4) * (row_i as f32 / 6.0);
-        super::hero_building::push_wing_box(&mut cb_dark, cb_front, -17.6, 17.6, 0.16, 0.42, ry - 0.08, ry + 0.08, 2.0);
+        super::hero_building::push_wing_box(
+            &mut cb_dark,
+            cb_front,
+            -17.6,
+            17.6,
+            0.16,
+            0.42,
+            ry - 0.08,
+            ry + 0.08,
+            2.0,
+        );
     }
     // Vertical & curved green-tinted glass screen across the reversed-J ribs,
     // with a slim dark backing strip behind the lettering for sharp contrast.
-    super::hero_building::push_wing_box(&mut cb_green_glass, cb_front, j_u0, j_u1, 2.50, 2.64, j_y_bot + 1.2, j_y_top - 0.1, 2.0);
-    super::hero_building::push_wing_box(&mut cb_green_glass, cb_front, j_u0, j_u1, 0.30, 2.55, j_y_bot + 0.25, j_y_bot + 0.40, 2.0);
-    super::hero_building::push_wing_box(&mut cb_dark, cb_front, j_u0, j_u1, 2.66, 2.74, j_y_bot + 2.4, j_y_bot + 5.0, 1.5);
+    super::hero_building::push_wing_box(
+        &mut cb_green_glass,
+        cb_front,
+        j_u0,
+        j_u1,
+        2.50,
+        2.64,
+        j_y_bot + 1.2,
+        j_y_top - 0.1,
+        2.0,
+    );
+    super::hero_building::push_wing_box(
+        &mut cb_green_glass,
+        cb_front,
+        j_u0,
+        j_u1,
+        0.30,
+        2.55,
+        j_y_bot + 0.25,
+        j_y_bot + 0.40,
+        2.0,
+    );
+    super::hero_building::push_wing_box(
+        &mut cb_dark,
+        cb_front,
+        j_u0,
+        j_u1,
+        2.66,
+        2.74,
+        j_y_bot + 2.4,
+        j_y_bot + 5.0,
+        1.5,
+    );
     // Bold glowing teal neon-tube CJK strokes (`重 百 大 楼`) mounted cleanly in
     // front of the dark backing strip so all 4 characters are unmistakably crisp!
     let cb_n = cb_front.dir(0.0, 1.0);
@@ -7846,9 +8285,29 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         let (min_u, max_u) = (u0.min(u1), u0.max(u1));
         let (min_y, max_y) = (y0.min(y1), y0.max(y1));
         if (y1 - y0).abs() < 0.08 {
-            super::hero_building::push_wing_box(m, cb_front, min_u - 0.07, max_u + 0.07, 2.82, 3.00, y0 - 0.08, y0 + 0.08, 1.0);
+            super::hero_building::push_wing_box(
+                m,
+                cb_front,
+                min_u - 0.07,
+                max_u + 0.07,
+                2.82,
+                3.00,
+                y0 - 0.08,
+                y0 + 0.08,
+                1.0,
+            );
         } else if (u1 - u0).abs() < 0.08 {
-            super::hero_building::push_wing_box(m, cb_front, u0 - 0.08, u0 + 0.08, 2.82, 3.00, min_y - 0.07, max_y + 0.07, 1.0);
+            super::hero_building::push_wing_box(
+                m,
+                cb_front,
+                u0 - 0.08,
+                u0 + 0.08,
+                2.82,
+                3.00,
+                min_y - 0.07,
+                max_y + 0.07,
+                1.0,
+            );
         } else {
             // Solid outward-wound 3D diagonal stroke prism (`v = 2.82..3.00`).
             let p0 = cb_front.point(u0, 2.91, y0);
@@ -7878,52 +8337,228 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
     // left-to-right from high `u` down to low `u`: `重`, `百`, `大`, `楼`.
     // `重`
     let u0 = j_u1 - 1.35;
-    cb_s(&mut cb_teal_sign, u0 - 0.54, cy + 0.72, u0 + 0.54, cy + 0.72);
-    cb_s(&mut cb_teal_sign, u0 - 0.70, cy + 0.44, u0 + 0.70, cy + 0.44);
-    cb_s(&mut cb_teal_sign, u0 - 0.52, cy + 0.16, u0 + 0.52, cy + 0.16);
-    cb_s(&mut cb_teal_sign, u0 - 0.52, cy - 0.16, u0 + 0.52, cy - 0.16);
-    cb_s(&mut cb_teal_sign, u0 - 0.52, cy - 0.16, u0 - 0.52, cy + 0.16);
-    cb_s(&mut cb_teal_sign, u0 + 0.52, cy - 0.16, u0 + 0.52, cy + 0.16);
-    cb_s(&mut cb_teal_sign, u0 - 0.54, cy - 0.44, u0 + 0.54, cy - 0.44);
-    cb_s(&mut cb_teal_sign, u0 - 0.70, cy - 0.72, u0 + 0.70, cy - 0.72);
+    cb_s(
+        &mut cb_teal_sign,
+        u0 - 0.54,
+        cy + 0.72,
+        u0 + 0.54,
+        cy + 0.72,
+    );
+    cb_s(
+        &mut cb_teal_sign,
+        u0 - 0.70,
+        cy + 0.44,
+        u0 + 0.70,
+        cy + 0.44,
+    );
+    cb_s(
+        &mut cb_teal_sign,
+        u0 - 0.52,
+        cy + 0.16,
+        u0 + 0.52,
+        cy + 0.16,
+    );
+    cb_s(
+        &mut cb_teal_sign,
+        u0 - 0.52,
+        cy - 0.16,
+        u0 + 0.52,
+        cy - 0.16,
+    );
+    cb_s(
+        &mut cb_teal_sign,
+        u0 - 0.52,
+        cy - 0.16,
+        u0 - 0.52,
+        cy + 0.16,
+    );
+    cb_s(
+        &mut cb_teal_sign,
+        u0 + 0.52,
+        cy - 0.16,
+        u0 + 0.52,
+        cy + 0.16,
+    );
+    cb_s(
+        &mut cb_teal_sign,
+        u0 - 0.54,
+        cy - 0.44,
+        u0 + 0.54,
+        cy - 0.44,
+    );
+    cb_s(
+        &mut cb_teal_sign,
+        u0 - 0.70,
+        cy - 0.72,
+        u0 + 0.70,
+        cy - 0.72,
+    );
     cb_s(&mut cb_teal_sign, u0, cy - 0.72, u0, cy + 0.72);
     // `百`
     let u1 = j_u1 - 3.75;
-    cb_s(&mut cb_teal_sign, u1 - 0.70, cy + 0.70, u1 + 0.70, cy + 0.70);
-    cb_s(&mut cb_teal_sign, u1 + 0.04, cy + 0.70, u1 + 0.14, cy + 0.34);
-    cb_s(&mut cb_teal_sign, u1 - 0.50, cy + 0.32, u1 + 0.50, cy + 0.32);
-    cb_s(&mut cb_teal_sign, u1 - 0.50, cy - 0.18, u1 + 0.50, cy - 0.18);
-    cb_s(&mut cb_teal_sign, u1 - 0.50, cy - 0.68, u1 + 0.50, cy - 0.68);
-    cb_s(&mut cb_teal_sign, u1 - 0.50, cy - 0.68, u1 - 0.50, cy + 0.32);
-    cb_s(&mut cb_teal_sign, u1 + 0.50, cy - 0.68, u1 + 0.50, cy + 0.32);
+    cb_s(
+        &mut cb_teal_sign,
+        u1 - 0.70,
+        cy + 0.70,
+        u1 + 0.70,
+        cy + 0.70,
+    );
+    cb_s(
+        &mut cb_teal_sign,
+        u1 + 0.04,
+        cy + 0.70,
+        u1 + 0.14,
+        cy + 0.34,
+    );
+    cb_s(
+        &mut cb_teal_sign,
+        u1 - 0.50,
+        cy + 0.32,
+        u1 + 0.50,
+        cy + 0.32,
+    );
+    cb_s(
+        &mut cb_teal_sign,
+        u1 - 0.50,
+        cy - 0.18,
+        u1 + 0.50,
+        cy - 0.18,
+    );
+    cb_s(
+        &mut cb_teal_sign,
+        u1 - 0.50,
+        cy - 0.68,
+        u1 + 0.50,
+        cy - 0.68,
+    );
+    cb_s(
+        &mut cb_teal_sign,
+        u1 - 0.50,
+        cy - 0.68,
+        u1 - 0.50,
+        cy + 0.32,
+    );
+    cb_s(
+        &mut cb_teal_sign,
+        u1 + 0.50,
+        cy - 0.68,
+        u1 + 0.50,
+        cy + 0.32,
+    );
     // `大`
     let u2 = j_u1 - 6.15;
-    cb_s(&mut cb_teal_sign, u2 - 0.70, cy + 0.22, u2 + 0.70, cy + 0.22);
+    cb_s(
+        &mut cb_teal_sign,
+        u2 - 0.70,
+        cy + 0.22,
+        u2 + 0.70,
+        cy + 0.22,
+    );
     cb_s(&mut cb_teal_sign, u2, cy + 0.72, u2 + 0.66, cy - 0.70);
     cb_s(&mut cb_teal_sign, u2, cy + 0.12, u2 - 0.66, cy - 0.70);
     // `楼` (clean 木 radical on left + 米/女 right side)
     let u3 = j_u1 - 8.55;
-    cb_s(&mut cb_teal_sign, u3 + 0.20, cy + 0.32, u3 + 0.70, cy + 0.32);
-    cb_s(&mut cb_teal_sign, u3 + 0.46, cy + 0.72, u3 + 0.46, cy - 0.72);
-    cb_s(&mut cb_teal_sign, u3 + 0.46, cy + 0.20, u3 + 0.70, cy - 0.30);
-    cb_s(&mut cb_teal_sign, u3 - 0.68, cy + 0.38, u3 + 0.04, cy + 0.38);
-    cb_s(&mut cb_teal_sign, u3 - 0.32, cy + 0.72, u3 - 0.32, cy + 0.02);
-    cb_s(&mut cb_teal_sign, u3 - 0.56, cy + 0.66, u3 - 0.40, cy + 0.46);
-    cb_s(&mut cb_teal_sign, u3 - 0.08, cy + 0.66, u3 - 0.22, cy + 0.46);
-    cb_s(&mut cb_teal_sign, u3 - 0.70, cy - 0.08, u3 + 0.04, cy - 0.08);
-    cb_s(&mut cb_teal_sign, u3 - 0.14, cy - 0.08, u3 - 0.58, cy - 0.68);
-    cb_s(&mut cb_teal_sign, u3 - 0.52, cy - 0.08, u3 - 0.06, cy - 0.68);
-    cb_s(&mut cb_teal_sign, u3 - 0.70, cy - 0.50, u3 + 0.04, cy - 0.50);
+    cb_s(
+        &mut cb_teal_sign,
+        u3 + 0.20,
+        cy + 0.32,
+        u3 + 0.70,
+        cy + 0.32,
+    );
+    cb_s(
+        &mut cb_teal_sign,
+        u3 + 0.46,
+        cy + 0.72,
+        u3 + 0.46,
+        cy - 0.72,
+    );
+    cb_s(
+        &mut cb_teal_sign,
+        u3 + 0.46,
+        cy + 0.20,
+        u3 + 0.70,
+        cy - 0.30,
+    );
+    cb_s(
+        &mut cb_teal_sign,
+        u3 - 0.68,
+        cy + 0.38,
+        u3 + 0.04,
+        cy + 0.38,
+    );
+    cb_s(
+        &mut cb_teal_sign,
+        u3 - 0.32,
+        cy + 0.72,
+        u3 - 0.32,
+        cy + 0.02,
+    );
+    cb_s(
+        &mut cb_teal_sign,
+        u3 - 0.56,
+        cy + 0.66,
+        u3 - 0.40,
+        cy + 0.46,
+    );
+    cb_s(
+        &mut cb_teal_sign,
+        u3 - 0.08,
+        cy + 0.66,
+        u3 - 0.22,
+        cy + 0.46,
+    );
+    cb_s(
+        &mut cb_teal_sign,
+        u3 - 0.70,
+        cy - 0.08,
+        u3 + 0.04,
+        cy - 0.08,
+    );
+    cb_s(
+        &mut cb_teal_sign,
+        u3 - 0.14,
+        cy - 0.08,
+        u3 - 0.58,
+        cy - 0.68,
+    );
+    cb_s(
+        &mut cb_teal_sign,
+        u3 - 0.52,
+        cy - 0.08,
+        u3 - 0.06,
+        cy - 0.68,
+    );
+    cb_s(
+        &mut cb_teal_sign,
+        u3 - 0.70,
+        cy - 0.50,
+        u3 + 0.04,
+        cy - 0.50,
+    );
 
     // 2. Green-tinted glass facade facing Times Square (`cb_left` = right side
     //    when looking at Chongbai from the monument!) with 5 visible
     //    floor-to-floor zig-zagging escalator/elevator trusses inside.
     let ts_side = cb_left;
-    super::hero_building::push_wing_box(&mut cb_green_glass, ts_side, -8.6, 8.6, 0.08, 0.28, cb_y0 + 0.6, cb_y1 - 0.6, 3.0);
+    super::hero_building::push_wing_box(
+        &mut cb_green_glass,
+        ts_side,
+        -8.6,
+        8.6,
+        0.08,
+        0.28,
+        cb_y0 + 0.6,
+        cb_y1 - 0.6,
+        3.0,
+    );
     for floor_i in 0..5 {
         let fy0 = cb_y0 + 2.2 + floor_i as f32 * 3.6;
         let fy1 = fy0 + 3.2;
-        let (ua, ub) = if floor_i % 2 == 0 { (-7.2, 7.2) } else { (7.2, -7.2) };
+        let (ua, ub) = if floor_i % 2 == 0 {
+            (-7.2, 7.2)
+        } else {
+            (7.2, -7.2)
+        };
         let p0 = ts_side.point(ua, -0.35, fy0);
         let p1 = ts_side.point(ub, -0.35, fy1);
         prop_bar(&mut cb_spd_beige, p0, p1, 0.26, ts_side.dir(0.0, 1.0));
@@ -7932,7 +8567,17 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
     // 3. Extended wing: 浦发银行 SPD BANK carved portal w/ 2 beige pillars —
     //    kept compact (`-18.5..-9.0`) so Zourong Rd between Chongbai and Times
     //    Square stays 100% open and unblocked!
-    super::hero_building::push_wing_box(&mut cb_stone, ts_side, -18.5, -9.0, -14.0, 0.0, cb_y0, cb_y1 + 0.4, 3.0);
+    super::hero_building::push_wing_box(
+        &mut cb_stone,
+        ts_side,
+        -18.5,
+        -9.0,
+        -14.0,
+        0.0,
+        cb_y0,
+        cb_y1 + 0.4,
+        3.0,
+    );
     super::hero_building::push_recessed_portal(
         &mut cb_spd_beige,
         &mut cb_green_glass,
@@ -7961,12 +8606,64 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         );
     }
     // Deep navy-blue SPD BANK fascia header bar + orange 重百超市 accent wing.
-    super::hero_building::push_wing_box(&mut cb_spd_navy, ts_side, -17.6, -9.8, 0.15, 0.72, cb_y0 + 6.8, cb_y0 + 8.6, 2.0);
-    super::hero_building::push_wing_box(&mut cb_teal_sign, ts_side, -16.6, -10.8, 0.72, 0.80, cb_y0 + 7.4, cb_y0 + 8.0, 1.5);
-    super::hero_building::push_wing_box(&mut cb_orange_sign, ts_side, -18.5, -17.7, 0.15, 0.65, cb_y0 + 6.8, cb_y0 + 8.6, 2.0);
+    super::hero_building::push_wing_box(
+        &mut cb_spd_navy,
+        ts_side,
+        -17.6,
+        -9.8,
+        0.15,
+        0.72,
+        cb_y0 + 6.8,
+        cb_y0 + 8.6,
+        2.0,
+    );
+    super::hero_building::push_wing_box(
+        &mut cb_teal_sign,
+        ts_side,
+        -16.6,
+        -10.8,
+        0.72,
+        0.80,
+        cb_y0 + 7.4,
+        cb_y0 + 8.0,
+        1.5,
+    );
+    super::hero_building::push_wing_box(
+        &mut cb_orange_sign,
+        ts_side,
+        -18.5,
+        -17.7,
+        0.15,
+        0.65,
+        cb_y0 + 6.8,
+        cb_y0 + 8.6,
+        2.0,
+    );
     // Upper blue-green curtain glass bay above SPD BANK framed by tan pilasters.
-    super::hero_building::push_wing_box(&mut cb_green_glass, ts_side, -17.8, -9.8, 0.06, 0.24, cb_y0 + 8.8, cb_y1 - 0.6, 3.0);
-    super::hero_building::push_louver_fins(&mut cb_stone, ts_side, -18.0, -9.6, 3, 0.0, 0.42, cb_y0 + 8.6, cb_y1 + 0.2, 0.35, 2.0);
+    super::hero_building::push_wing_box(
+        &mut cb_green_glass,
+        ts_side,
+        -17.8,
+        -9.8,
+        0.06,
+        0.24,
+        cb_y0 + 8.8,
+        cb_y1 - 0.6,
+        3.0,
+    );
+    super::hero_building::push_louver_fins(
+        &mut cb_stone,
+        ts_side,
+        -18.0,
+        -9.6,
+        3,
+        0.0,
+        0.42,
+        cb_y0 + 8.6,
+        cb_y1 + 0.2,
+        0.35,
+        2.0,
+    );
 
     out.push(PropMesh::textured(
         cb_green_glass,
@@ -8161,19 +8858,93 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
             dp_center.y + dp_r.y * r + dp_f.y * f,
         )
     };
-    let dp_dir = |r: f32, f: f32| Vec3::new(dp_r.x * r + dp_f.x * f, 0.0, dp_r.y * r + dp_f.y * f).normalize_or_zero();
+    let dp_dir = |r: f32, f: f32| {
+        Vec3::new(dp_r.x * r + dp_f.x * f, 0.0, dp_r.y * r + dp_f.y * f).normalize_or_zero()
+    };
 
     // Central rectangular connector podium + front/rear stepped tabs (exact H-plan from map!).
-    push_local_box(&mut dp_concrete, dp_center, dp_r, dp_f, -17.0, 17.0, -14.0, 14.0, dp_y0 - 4.0, dp_pod_y1, 4.0);
-    push_local_box(&mut dp_concrete, dp_center, dp_r, dp_f, -11.0, 11.0, 14.0, 19.5, dp_y0 - 4.0, dp_pod_y1, 4.0);
-    push_local_box(&mut dp_concrete, dp_center, dp_r, dp_f, -11.0, 11.0, -19.5, -14.0, dp_y0 - 4.0, dp_pod_y1, 4.0);
-    push_local_box(&mut dp_dark, dp_center, dp_r, dp_f, -11.2, 11.2, 19.3, 19.7, dp_pod_y1, dp_pod_y1 + 0.7, 2.0);
+    push_local_box(
+        &mut dp_concrete,
+        dp_center,
+        dp_r,
+        dp_f,
+        -17.0,
+        17.0,
+        -14.0,
+        14.0,
+        dp_y0 - 4.0,
+        dp_pod_y1,
+        4.0,
+    );
+    push_local_box(
+        &mut dp_concrete,
+        dp_center,
+        dp_r,
+        dp_f,
+        -11.0,
+        11.0,
+        14.0,
+        19.5,
+        dp_y0 - 4.0,
+        dp_pod_y1,
+        4.0,
+    );
+    push_local_box(
+        &mut dp_concrete,
+        dp_center,
+        dp_r,
+        dp_f,
+        -11.0,
+        11.0,
+        -19.5,
+        -14.0,
+        dp_y0 - 4.0,
+        dp_pod_y1,
+        4.0,
+    );
+    push_local_box(
+        &mut dp_dark,
+        dp_center,
+        dp_r,
+        dp_f,
+        -11.2,
+        11.2,
+        19.3,
+        19.7,
+        dp_pod_y1,
+        dp_pod_y1 + 0.7,
+        2.0,
+    );
     // Horizontal dark-glass ribbon windows across the front & rear stepped podium faces.
     for fl in 1..((dp_h * 0.72 / dp_fh) as usize) {
         let fy0 = dp_y0 + fl as f32 * dp_fh + 1.55;
         let fy1 = fy0 + 1.65;
-        push_local_box(&mut dp_glass, dp_center, dp_r, dp_f, -10.2, 10.2, 19.45, 19.62, fy0, fy1, 2.0);
-        push_local_box(&mut dp_glass, dp_center, dp_r, dp_f, -10.2, 10.2, -19.62, -19.45, fy0, fy1, 2.0);
+        push_local_box(
+            &mut dp_glass,
+            dp_center,
+            dp_r,
+            dp_f,
+            -10.2,
+            10.2,
+            19.45,
+            19.62,
+            fy0,
+            fy1,
+            2.0,
+        );
+        push_local_box(
+            &mut dp_glass,
+            dp_center,
+            dp_r,
+            dp_f,
+            -10.2,
+            10.2,
+            -19.62,
+            -19.45,
+            fy0,
+            fy1,
+            2.0,
+        );
     }
 
     // Twin semicircular C-shaped hotel towers flanking the podium, curving outward.
@@ -8196,7 +8967,8 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         // Smooth semicircular arc from a = -PI/2 (rear flat cut) to +PI/2 (front flat cut).
         for s in 0..segs {
             let a0 = -std::f32::consts::FRAC_PI_2 + std::f32::consts::PI * (s as f32 / segs as f32);
-            let a1 = -std::f32::consts::FRAC_PI_2 + std::f32::consts::PI * ((s + 1) as f32 / segs as f32);
+            let a1 = -std::f32::consts::FRAC_PI_2
+                + std::f32::consts::PI * ((s + 1) as f32 / segs as f32);
             let am = 0.5 * (a0 + a1);
             let n_out = dp_dir(side * am.cos(), am.sin());
             let n_in = -n_out;
@@ -8225,10 +8997,22 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
                 n_in,
             );
             // Outer curved floor-by-floor spandrel bands + recessed ribbon glass.
-            let ro0_sp = (c_r + side * a0.cos() * (r_out + 0.22), c_f + a0.sin() * (r_out + 0.22));
-            let ro1_sp = (c_r + side * a1.cos() * (r_out + 0.22), c_f + a1.sin() * (r_out + 0.22));
-            let ro0_gl = (c_r + side * a0.cos() * (r_out - 0.14), c_f + a0.sin() * (r_out - 0.14));
-            let ro1_gl = (c_r + side * a1.cos() * (r_out - 0.14), c_f + a1.sin() * (r_out - 0.14));
+            let ro0_sp = (
+                c_r + side * a0.cos() * (r_out + 0.22),
+                c_f + a0.sin() * (r_out + 0.22),
+            );
+            let ro1_sp = (
+                c_r + side * a1.cos() * (r_out + 0.22),
+                c_f + a1.sin() * (r_out + 0.22),
+            );
+            let ro0_gl = (
+                c_r + side * a0.cos() * (r_out - 0.14),
+                c_f + a0.sin() * (r_out - 0.14),
+            );
+            let ro1_gl = (
+                c_r + side * a1.cos() * (r_out - 0.14),
+                c_f + a1.sin() * (r_out - 0.14),
+            );
             for fl in 0..dp_floors {
                 let fy0 = dp_y0 + fl as f32 * dp_fh;
                 let fym = fy0 + 1.55;
@@ -8271,7 +9055,19 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
             if s > 0 && s % 3 == 0 {
                 let rib_r = c_r + side * a0.cos() * (r_out + 0.14);
                 let rib_f = c_f + a0.sin() * (r_out + 0.14);
-                push_local_box(&mut dp_concrete, dp_center, dp_r, dp_f, rib_r - 0.18, rib_r + 0.18, rib_f - 0.18, rib_f + 0.18, dp_y0, dp_y1 + 0.5, 2.0);
+                push_local_box(
+                    &mut dp_concrete,
+                    dp_center,
+                    dp_r,
+                    dp_f,
+                    rib_r - 0.18,
+                    rib_r + 0.18,
+                    rib_f - 0.18,
+                    rib_f + 0.18,
+                    dp_y0,
+                    dp_y1 + 0.5,
+                    2.0,
+                );
             }
         }
 
@@ -8290,7 +9086,19 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
                 end_n,
             );
             // Top cap edge thickness for clean parapet silhouette.
-            push_local_box(&mut dp_concrete, dp_center, dp_r, dp_f, c_r - 0.25, c_r + 0.25, f_lo, f_hi, dp_y0 - 4.0, dp_y1 + 0.4, 3.0);
+            push_local_box(
+                &mut dp_concrete,
+                dp_center,
+                dp_r,
+                dp_f,
+                c_r - 0.25,
+                c_r + 0.25,
+                f_lo,
+                f_hi,
+                dp_y0 - 4.0,
+                dp_y1 + 0.4,
+                3.0,
+            );
             // Vertical column of dark recessed windows on the flat end-wall.
             let win_f = 0.5 * (f_lo + f_hi);
             for fl in 1..dp_floors {
@@ -8298,18 +9106,66 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
                 let fy1 = fy0 + 1.75;
                 let wr0 = c_r - side * 0.30;
                 let wr1 = c_r + side * 0.12;
-                push_local_box(&mut dp_glass, dp_center, dp_r, dp_f, wr0.min(wr1), wr0.max(wr1), win_f - 1.35, win_f + 1.35, fy0, fy1, 1.5);
+                push_local_box(
+                    &mut dp_glass,
+                    dp_center,
+                    dp_r,
+                    dp_f,
+                    wr0.min(wr1),
+                    wr0.max(wr1),
+                    win_f - 1.35,
+                    win_f + 1.35,
+                    fy0,
+                    fy1,
+                    1.5,
+                );
             }
         }
     }
 
     // Left tower crown glowing hotel logo (`R°` + horizontal neon strip, Photo 2!).
-    push_local_box(&mut dp_sign_white, dp_center, dp_r, dp_f, -24.5, -18.5, 16.5, 17.0, dp_y1 - 3.6, dp_y1 - 1.6, 1.5);
-    push_local_box(&mut dp_sign_cyan, dp_center, dp_r, dp_f, -22.8, -20.2, 16.5, 17.1, dp_y1 + 0.1, dp_y1 + 2.4, 1.5);
+    push_local_box(
+        &mut dp_sign_white,
+        dp_center,
+        dp_r,
+        dp_f,
+        -24.5,
+        -18.5,
+        16.5,
+        17.0,
+        dp_y1 - 3.6,
+        dp_y1 - 1.6,
+        1.5,
+    );
+    push_local_box(
+        &mut dp_sign_cyan,
+        dp_center,
+        dp_r,
+        dp_f,
+        -22.8,
+        -20.2,
+        16.5,
+        17.1,
+        dp_y1 + 0.1,
+        dp_y1 + 2.4,
+        1.5,
+    );
     // Right tower vertical cyan neon signage bars (`都 市 广 场`, Photo 2!).
     for idx in 0..4 {
         let sy = dp_y1 - 11.0 - idx as f32 * 5.2;
-        push_local_box(&mut dp_sign_cyan, dp_center, dp_r, dp_f, 21.6, 25.0, 16.45, 16.95, sy - 1.5, sy + 1.5, 1.5);
+        push_local_box(
+            &mut dp_sign_cyan,
+            dp_center,
+            dp_r,
+            dp_f,
+            21.6,
+            25.0,
+            16.45,
+            16.95,
+            sy - 1.5,
+            sy + 1.5,
+            1.5,
+        );
     }
 
     out.push(PropMesh::textured(

@@ -277,10 +277,22 @@ impl DynamicGiSystem {
         }
 
         self.probes[idx] = ProbeSh {
-            c0: c0.clamp(Vec3::ZERO, Vec3::splat(1.25)).extend(1.0).to_array(),
-            cx: cx.clamp(Vec3::splat(-0.85), Vec3::splat(0.85)).extend(0.0).to_array(),
-            cy: cy.clamp(Vec3::splat(-0.85), Vec3::splat(0.85)).extend(0.0).to_array(),
-            cz: cz.clamp(Vec3::splat(-0.85), Vec3::splat(0.85)).extend(0.0).to_array(),
+            c0: c0
+                .clamp(Vec3::ZERO, Vec3::splat(1.25))
+                .extend(1.0)
+                .to_array(),
+            cx: cx
+                .clamp(Vec3::splat(-0.85), Vec3::splat(0.85))
+                .extend(0.0)
+                .to_array(),
+            cy: cy
+                .clamp(Vec3::splat(-0.85), Vec3::splat(0.85))
+                .extend(0.0)
+                .to_array(),
+            cz: cz
+                .clamp(Vec3::splat(-0.85), Vec3::splat(0.85))
+                .extend(0.0)
+                .to_array(),
         };
     }
 }
