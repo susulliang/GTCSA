@@ -78,6 +78,10 @@ pub const SIGNAL_HEAD_KERB_OFFSET_M: f32 = 0.9;
 /// Signal pole height used by the visual head instances.  Design value.
 pub const SIGNAL_HEAD_HEIGHT_M: f32 = 3.2;
 
+/// Horizontal reach of a streetlamp/signal bracket arm over the kerb edge.
+/// Design value aligned with wide arterial curbs along Minzu Rd.
+pub const SIGNAL_BRACKET_REACH_M: f32 = 1.65;
+
 /// A legacy light closer than this to a controlled node is stripped.
 pub const LEGACY_LIGHT_RADIUS_M: f32 = 25.0;
 
@@ -167,6 +171,21 @@ impl PaintDesignValues {
     /// Metres of painted surface per 1.0 of texture V (one wear repeat per metre).
     pub fn wear_uv_metres(&self) -> f32 {
         1.0
+    }
+
+    /// Higher-contrast marking preset for damp Chongqing arterial corridors
+    /// (Minzu Rd -> Linjiang Branch Rd -> Cangbai Rd). Keeps [`Default`] intact
+    /// so existing contract digests do not drift.
+    pub fn corridor_high_contrast() -> Self {
+        Self {
+            stop_line_m: 0.36,
+            zebra_bar_m: 0.50,
+            zebra_gap_m: 0.50,
+            yellow_rgb: [0.80, 0.60, 0.12],
+            white_rgb: [0.86, 0.86, 0.83],
+            roughness: 0.56,
+            ..Self::default()
+        }
     }
 }
 
@@ -2623,6 +2642,51 @@ pub fn strip_conflicting_legacy_lights(
     stripped
 }
 
+/// Deterministic streetlamp/signal-pole bracket mount aligned with a controlled
+/// intersection head so poles and overhead luminaire arms share one datum.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LampBracketAnchor {
+    pub head_id: String,
+    pub junction_id: String,
+    /// Pole base position on the sidewalk behind the kerb line.
+    pub base_pos: [f32; 3],
+    /// Unit horizontal direction the bracket arm reaches toward the carriageway.
+    pub arm_dir: [f32; 3],
+    /// Bracket mount height above `base_pos[1]` (m).
+    pub mount_height_m: f32,
+    /// Horizontal arm reach (m).
+    pub reach_m: f32,
+}
+
+/// Derives overhead streetlamp/signal bracket anchors from controlled vehicle
+/// heads while keeping pole bases strictly behind `SIGNAL_HEAD_KERB_OFFSET_M`.
+pub fn corridor_lamp_brackets(plans: &[SignalPlan]) -> Vec<LampBracketAnchor> {
+    let mut out = Vec::new();
+    for plan in plans {
+        for head in &plan.heads {
+            if head.kind != HeadKind::Vehicle {
+                continue;
+            }
+            let dir = normalize_xz(head.facing);
+            let dir = if dot(dir, dir) > 0.25 {
+                dir
+            } else {
+                [1.0, 0.0, 0.0]
+            };
+            out.push(LampBracketAnchor {
+                head_id: head.id.clone(),
+                junction_id: plan.junction_id.clone(),
+                base_pos: head.position,
+                arm_dir: dir,
+                mount_height_m: SIGNAL_HEAD_HEIGHT_M + 1.45,
+                reach_m: SIGNAL_BRACKET_REACH_M,
+            });
+        }
+    }
+    out.sort_by(|a, b| a.head_id.cmp(&b.head_id));
+    out
+}
+
 /// Mean height of a plan's heads, i.e. the deck the plan controls.
 fn plan_deck_y(plan: &SignalPlan) -> f32 {
     if plan.heads.is_empty() {
@@ -4003,6 +4067,28 @@ mod tests {
             third.digest(),
             "the digest must see geometry"
         );
+    }
+
+    #[test]
+    fn corridor_lamp_brackets_and_high_contrast_preset() {
+        let document = fixture();
+        let details = compile(&document);
+        let a = corridor_lamp_brackets(&details.signals.plans);
+        let b = corridor_lamp_brackets(&details.signals.plans);
+        assert_eq!(a, b);
+        for anchor in &a {
+            assert!(anchor.mount_height_m > SIGNAL_HEAD_HEIGHT_M);
+            assert!((anchor.reach_m - SIGNAL_BRACKET_REACH_M).abs() < 1e-4);
+            let horiz = (anchor.arm_dir[0] * anchor.arm_dir[0]
+                + anchor.arm_dir[2] * anchor.arm_dir[2])
+                .sqrt();
+            assert!((horiz - 1.0).abs() < 1e-3);
+        }
+        let hc = PaintDesignValues::corridor_high_contrast();
+        let def = PaintDesignValues::default();
+        assert!(hc.stop_line_m >= def.stop_line_m);
+        assert!(hc.zebra_bar_m >= def.zebra_bar_m);
+        assert!(hc.roughness <= def.roughness);
     }
 }
 
