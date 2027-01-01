@@ -83,6 +83,8 @@ cargo run --release --bin GTCSA -- --gta --map chongqing_cbd
 cargo run --release --bin GTCSA -- --editor
 ```
 
+The [repository social preview](docs/media/gtcsa-social-preview.png) and platform icon assets are generated from `assets/icon/game-icon.png` by `python3 tools/gen_game_icon.py` (requires Pillow).
+
 ---
 
 ## Architecture (Concise)
