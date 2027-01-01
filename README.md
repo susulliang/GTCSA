@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Open-world third-person tactical shooter & sandbox set in Chongqing Jiefangbei CBD and Cyberpunk Hong Kong.</strong><br>
-  Built from scratch in <strong>Rust</strong> and <strong>wgpu</strong> on the CS3 engine (v0.2.21).
+  Built from scratch in <strong>Rust</strong> and <strong>wgpu</strong> on the CS3 engine (v0.3.0).
 </p>
 
 ---

@@ -1,10 +1,9 @@
-name: v0.2.22 CI
+name: CI
 
 on:
   push:
     branches:
       - main
-      - "v0222/**"
   pull_request:
   workflow_dispatch:
 
@@ -12,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: v0222-ci-${{ github.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -80,7 +79,7 @@ jobs:
       - name: Cache Cargo dependencies
         uses: Swatinem/rust-cache@v2
         with:
-          key: v0222-${{ matrix.target }}
+          key: ci-${{ matrix.target }}
 
       - name: Build release binary
         run: cargo build --release --bin GTCSA --target ${{ matrix.target }}
