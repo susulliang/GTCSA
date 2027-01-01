@@ -737,8 +737,9 @@ impl PbrMaterial {
         rough: f32,
         metallic: f32,
     ) -> Self {
+        let max_dim = direct_tex_max_dim();
         let av = albedo
-            .map(|(w, h, d)| upload_rgba(device, queue, "cs2_alb", w, h, d, true))
+            .map(|(w, h, d)| upload_rgba_capped(device, queue, "cs2_alb", w, h, d, true, max_dim))
             .unwrap_or_else(|| {
                 let c = (fallback_rgb * 255.0).clamp(Vec3::ZERO, Vec3::splat(255.0));
                 solid_tex(
@@ -751,13 +752,13 @@ impl PbrMaterial {
             })
             .create_view(&wgpu::TextureViewDescriptor::default());
         let nv = normal
-            .map(|(w, h, d)| upload_rgba(device, queue, "cs2_nrm", w, h, d, false))
+            .map(|(w, h, d)| upload_rgba_capped(device, queue, "cs2_nrm", w, h, d, false, max_dim))
             .unwrap_or_else(|| {
                 solid_tex(device, queue, "cs2_flat_nrm", [128, 128, 255, 255], false)
             })
             .create_view(&wgpu::TextureViewDescriptor::default());
         let rv = arm
-            .map(|(w, h, d)| upload_rgba(device, queue, "cs2_arm", w, h, d, false))
+            .map(|(w, h, d)| upload_rgba_capped(device, queue, "cs2_arm", w, h, d, false, max_dim))
             .unwrap_or_else(|| {
                 let r = (rough * 255.0).clamp(15.0, 255.0) as u8;
                 let m = (metallic * 255.0).clamp(0.0, 255.0) as u8;
@@ -765,8 +766,18 @@ impl PbrMaterial {
             })
             .create_view(&wgpu::TextureViewDescriptor::default());
         let mask_tex = mask.and_then(|(w, h, d)| {
-            surface_mask_rgba(w, h, d)
-                .map(|rgba| upload_rgba(device, queue, "cs2_surface_mask", w, h, &rgba, false))
+            surface_mask_rgba(w, h, d).map(|rgba| {
+                upload_rgba_capped(
+                    device,
+                    queue,
+                    "cs2_surface_mask",
+                    w,
+                    h,
+                    &rgba,
+                    false,
+                    max_dim,
+                )
+            })
         });
         let mv = match &mask_tex {
             Some(tex) => tex.create_view(&wgpu::TextureViewDescriptor::default()),
@@ -1431,6 +1442,44 @@ fn solid_tex(
     upload_rgba(device, queue, label, 1, 1, &rgba, srgb)
 }
 
+/// Default edge cap for directly uploaded embedded GLB textures (characters,
+/// crowd NPCs, vehicles, subway cars). Matches `streaming::HIGH_RES_SIZE` so
+/// 2K/4K embedded PNGs cannot exhaust GPU memory on 16 GB machines.
+pub const MAX_DIRECT_TEX_DIM: u32 = 1024;
+
+fn direct_tex_max_dim() -> u32 {
+    static MAX_DIM: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    *MAX_DIM.get_or_init(|| {
+        std::env::var("GTCSA_MAX_TEX_DIM")
+            .ok()
+            .and_then(|v| v.trim().parse::<u32>().ok())
+            .map(|v| v.clamp(128, 4096))
+            .unwrap_or(MAX_DIRECT_TEX_DIM)
+    })
+}
+
+fn upload_rgba_capped(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    label: &str,
+    w: u32,
+    h: u32,
+    data: &[u8],
+    srgb: bool,
+    max_dim: u32,
+) -> wgpu::Texture {
+    if (w > max_dim || h > max_dim) && w > 0 && h > 0 {
+        let scale = max_dim as f32 / w.max(h) as f32;
+        let nw = ((w as f32 * scale).round() as u32).clamp(1, max_dim);
+        let nh = ((h as f32 * scale).round() as u32).clamp(1, max_dim);
+        if let Some(src) = image::RgbaImage::from_raw(w, h, data.to_vec()) {
+            let resized = image::imageops::resize(&src, nw, nh, image::imageops::FilterType::Triangle);
+            return upload_rgba(device, queue, label, nw, nh, resized.as_raw(), srgb);
+        }
+    }
+    upload_rgba(device, queue, label, w, h, data, srgb)
+}
+
 fn upload_rgba(
     device: &wgpu::Device,
     queue: &wgpu::Queue,
@@ -1485,12 +1534,39 @@ fn upload_rgba(
         let gamma = if srgb { Some(GammaTables::new()) } else { None };
         let mut src_w = w;
         let mut src_h = h;
-        let mut src: Vec<u8> = data.to_vec();
-        for level in 1..levels {
-            let dst_w = (src_w / 2).max(1);
-            let dst_h = (src_h / 2).max(1);
-            let mut dst = vec![0u8; (dst_w * dst_h * 4) as usize];
-            downsample_wrapped(&src, src_w, src_h, &mut dst, dst_w, dst_h, gamma.as_ref());
+        // Generate level 1 directly from `data` to avoid cloning the full
+        // base mip on the CPU.
+        let mut dst_w = (src_w / 2).max(1);
+        let mut dst_h = (src_h / 2).max(1);
+        let mut dst = vec![0u8; (dst_w * dst_h * 4) as usize];
+        downsample_wrapped(data, src_w, src_h, &mut dst, dst_w, dst_h, gamma.as_ref());
+        queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &tex,
+                mip_level: 1,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            &dst,
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(4 * dst_w),
+                rows_per_image: Some(dst_h),
+            },
+            wgpu::Extent3d {
+                width: dst_w,
+                height: dst_h,
+                depth_or_array_layers: 1,
+            },
+        );
+        let mut src = dst;
+        src_w = dst_w;
+        src_h = dst_h;
+        for level in 2..levels {
+            dst_w = (src_w / 2).max(1);
+            dst_h = (src_h / 2).max(1);
+            let mut next = vec![0u8; (dst_w * dst_h * 4) as usize];
+            downsample_wrapped(&src, src_w, src_h, &mut next, dst_w, dst_h, gamma.as_ref());
             queue.write_texture(
                 wgpu::TexelCopyTextureInfo {
                     texture: &tex,
@@ -1498,7 +1574,7 @@ fn upload_rgba(
                     origin: wgpu::Origin3d::ZERO,
                     aspect: wgpu::TextureAspect::All,
                 },
-                &dst,
+                &next,
                 wgpu::TexelCopyBufferLayout {
                     offset: 0,
                     bytes_per_row: Some(4 * dst_w),
@@ -1510,7 +1586,7 @@ fn upload_rgba(
                     depth_or_array_layers: 1,
                 },
             );
-            src = dst;
+            src = next;
             src_w = dst_w;
             src_h = dst_h;
         }

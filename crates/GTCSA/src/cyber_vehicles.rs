@@ -358,9 +358,40 @@ pub(crate) fn load_and_upload_model(
         min_y = 0.0;
     }
 
-    let decoded_images: Vec<(u32, u32, Vec<u8>)> = images.iter().map(decode_image_rgba).collect();
     let mut mat_keys: Vec<usize> = by_mat.keys().copied().collect();
     mat_keys.sort_unstable();
+
+    // Only decode embedded images referenced by non-glass materials so unused
+    // or glass-only GLB textures never consume RAM during startup.
+    let mut decoded_images: HashMap<usize, (u32, u32, Vec<u8>)> = HashMap::new();
+    for &mat_idx in &mat_keys {
+        let Some(m) = doc.materials().nth(mat_idx) else {
+            continue;
+        };
+        let lower = m.name().unwrap_or("mat").to_ascii_lowercase();
+        let is_glass =
+            lower.contains("glass") || m.alpha_mode() == gltf::material::AlphaMode::Blend;
+        if is_glass {
+            continue;
+        }
+        let pbr = m.pbr_metallic_roughness();
+        for img_idx in [
+            pbr.base_color_texture()
+                .map(|t| t.texture().source().index()),
+            m.normal_texture().map(|t| t.texture().source().index()),
+            pbr.metallic_roughness_texture()
+                .map(|t| t.texture().source().index()),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            if !decoded_images.contains_key(&img_idx) {
+                if let Some(img) = images.get(img_idx) {
+                    decoded_images.insert(img_idx, decode_image_rgba(img));
+                }
+            }
+        }
+    }
 
     let mut batches = Vec::with_capacity(mat_keys.len());
     for mat_idx in mat_keys {
@@ -416,13 +447,13 @@ pub(crate) fn load_and_upload_model(
         renderer.meshes[mesh_id].double_sided = true;
 
         let albedo = albedo_idx
-            .and_then(|i| decoded_images.get(i))
+            .and_then(|i| decoded_images.get(&i))
             .map(|(w, h, d)| (*w, *h, d.as_slice()));
         let normal = normal_idx
-            .and_then(|i| decoded_images.get(i))
+            .and_then(|i| decoded_images.get(&i))
             .map(|(w, h, d)| (*w, *h, d.as_slice()));
         let orm = orm_idx
-            .and_then(|i| decoded_images.get(i))
+            .and_then(|i| decoded_images.get(&i))
             .map(|(w, h, d)| (*w, *h, d.as_slice()));
 
         let mut gpu_mat = if is_glass {
