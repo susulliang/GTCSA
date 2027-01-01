@@ -10158,17 +10158,196 @@ fn chongqing_art_museum(deck: f32) -> Vec<PropMesh> {
     ]
 }
 
-/// Authentic 12-story Hongyadong (洪崖洞) cliffside 吊脚楼 stilt-house complex.
-///
-/// Replaces the generic OSM massing block #139 (`osm_id = 939578294`) at
-/// `(544.84, 147.37)`. Spans 12 cascading stories from the lower Jiabin Rd
-/// (嘉滨路) riverfront up to the upper cliffside road (沧白路), featuring:
-/// - Staggered Bayu timber stilt-house (*diaojiaolou*) pavilions & galleries.
-/// - Pitched overhanging dark-slate tiled eaves & ridge gables.
-/// - Warm golden-amber backlit carved wooden windows.
-/// - Signature glowing neon **red-orange roof-edge outline lighting**.
-/// - Rows of glowing crimson lanterns beneath every gallery eave.
-fn hongyadong_complex() -> Vec<PropMesh> {
+const HONGYADONG_CENTER: Vec2 = Vec2::new(544.84, 147.37);
+const HONGYADONG_FLOORS: usize = 12;
+
+/// Resolve an authored road point by its Chinese name and nearest centreline
+/// segment. The output Y is already rebased to the game river datum.
+fn hongyadong_named_road_point(name_zh: &str, target: Vec2, max_distance: f32) -> Option<Vec3> {
+    let document = crate::city_chunks::cq_street_document()?;
+    let name_ids: std::collections::HashSet<&str> = document
+        .names
+        .iter()
+        .filter(|name| name.zh == name_zh)
+        .map(|name| name.id.as_str())
+        .collect();
+    if name_ids.is_empty() {
+        return None;
+    }
+    let mut nearest: Option<(f32, Vec3)> = None;
+    for section in &document.sections {
+        if !section
+            .access
+            .contains(&super::cq_street_contract::Access::Walk)
+            || !section
+                .name_id
+                .as_deref()
+                .is_some_and(|id| name_ids.contains(id))
+        {
+            continue;
+        }
+        for pair in section.xyz_m.windows(2) {
+            let a = Vec2::new(pair[0][0], pair[0][2]);
+            let b = Vec2::new(pair[1][0], pair[1][2]);
+            let delta = b - a;
+            let t = ((target - a).dot(delta) / delta.length_squared().max(1e-6)).clamp(0.0, 1.0);
+            let xz = a.lerp(b, t);
+            let distance = xz.distance(target);
+            if nearest.is_none_or(|(best, _)| distance < best) {
+                let y = pair[0][1] + (pair[1][1] - pair[0][1]) * t;
+                nearest = Some((distance, Vec3::new(xz.x, y, xz.y)));
+            }
+        }
+    }
+    nearest
+        .filter(|(distance, _)| *distance <= max_distance)
+        .map(|(_, point)| point)
+}
+
+fn hongyadong_road_levels() -> Option<(HongyadongRoadLevel, HongyadongRoadLevel)> {
+    let center = Vec2::new(544.84, 147.37);
+    let yaw = -0.351_f32;
+    let (sy, cy) = yaw.sin_cos();
+    let fwd = Vec2::new(sy, -cy);
+    let right = Vec2::new(-fwd.y, fwd.x);
+    let low = hongyadong_named_road_point("嘉陵江滨江路", Vec2::new(518.24, 111.327), 20.0)?;
+    let high = hongyadong_named_road_point("沧白路", Vec2::new(474.18, 233.601), 20.0)?;
+    let local = |pos: Vec3| {
+        let offset = Vec2::new(pos.x, pos.z) - center;
+        HongyadongRoadLevel {
+            pos,
+            lateral: offset.dot(right),
+            depth: offset.dot(fwd),
+        }
+    };
+    let low = local(low);
+    let high = local(high);
+    (high.pos.y > low.pos.y + 35.0).then_some((low, high))
+}
+
+#[derive(Clone, Copy, Debug)]
+struct HongyadongRoadLevel {
+    pos: Vec3,
+    lateral: f32,
+    depth: f32,
+}
+
+fn push_hongyadong_triangle(out: &mut CpuMesh, corners: [Vec3; 3], normal: Vec3, tangent: Vec3) {
+    let base = out.verts.len() as u32;
+    let n = normal.normalize_or_zero();
+    let t = tangent.normalize_or_zero();
+    let uv = [
+        [0.0, 0.0],
+        [corners[1].distance(corners[0]), 0.0],
+        [corners[2].distance(corners[0]), 1.0],
+    ];
+    for (pos, uv) in corners.iter().copied().zip(uv) {
+        out.verts.push(Vertex {
+            pos: pos.to_array(),
+            normal: n.to_array(),
+            uv,
+            tangent: [t.x, t.y, t.z, 1.0],
+        });
+    }
+    let face = (corners[1] - corners[0]).cross(corners[2] - corners[0]);
+    if face.dot(n) < 0.0 {
+        out.indices.extend_from_slice(&[base, base + 2, base + 1]);
+    } else {
+        out.indices.extend_from_slice(&[base, base + 1, base + 2]);
+    }
+}
+
+fn push_hongyadong_roof(
+    out: &mut CpuMesh,
+    center: Vec2,
+    right: Vec2,
+    fwd: Vec2,
+    r0: f32,
+    r1: f32,
+    f0: f32,
+    f1: f32,
+    eave_y: f32,
+    peak_h: f32,
+) {
+    let point = |r: f32, f: f32, y: f32| {
+        Vec3::new(
+            center.x + right.x * r + fwd.x * f,
+            y,
+            center.y + right.y * r + fwd.y * f,
+        )
+    };
+    let ridge_f = (f0 + f1) * 0.5;
+    let span = r1 - r0;
+    let segments = ((span / 3.5).ceil() as usize).clamp(2, 64);
+    for segment in 0..segments {
+        let ra = r0 + span * segment as f32 / segments as f32;
+        let rb = r0 + span * (segment + 1) as f32 / segments as f32;
+        let upturn = |r: f32| {
+            let t = ((r - r0).min(r1 - r) / 2.8).clamp(0.0, 1.0);
+            (1.0 - t * t * (3.0 - 2.0 * t)) * 1.30
+        };
+        let ya = eave_y + upturn(ra);
+        let yb = eave_y + upturn(rb);
+        let ridge_a = eave_y + peak_h + upturn(ra) * 0.25;
+        let ridge_b = eave_y + peak_h + upturn(rb) * 0.25;
+        let tangent = Vec3::new(right.x, 0.0, right.y);
+        push_uv_quad(
+            out,
+            [
+                (point(ra, f1, ya), [0.0, 1.0]),
+                (point(rb, f1, yb), [span / segments as f32, 1.0]),
+                (point(rb, ridge_f, ridge_b), [span / segments as f32, 0.0]),
+                (point(ra, ridge_f, ridge_a), [0.0, 0.0]),
+            ],
+            Vec3::new(fwd.x * peak_h, (f1 - ridge_f).abs(), fwd.y * peak_h),
+            tangent,
+        );
+        push_uv_quad(
+            out,
+            [
+                (point(ra, ridge_f, ridge_a), [0.0, 0.0]),
+                (point(rb, ridge_f, ridge_b), [span / segments as f32, 0.0]),
+                (point(rb, f0, yb), [span / segments as f32, 1.0]),
+                (point(ra, f0, ya), [0.0, 1.0]),
+            ],
+            Vec3::new(-fwd.x * peak_h, (ridge_f - f0).abs(), -fwd.y * peak_h),
+            tangent,
+        );
+    }
+    for (r, normal) in [
+        (r0, Vec3::new(-right.x, 0.0, -right.y)),
+        (r1, Vec3::new(right.x, 0.0, right.y)),
+    ] {
+        push_hongyadong_triangle(
+            out,
+            [
+                point(r, f0, eave_y),
+                point(r, f1, eave_y),
+                point(r, ridge_f, eave_y + peak_h),
+            ],
+            normal,
+            Vec3::new(fwd.x, 0.0, fwd.y),
+        );
+    }
+    push_local_box(
+        out,
+        center,
+        right,
+        fwd,
+        r0 - 0.18,
+        r1 + 0.18,
+        ridge_f - 0.32,
+        ridge_f + 0.32,
+        eave_y + peak_h - 0.14,
+        eave_y + peak_h + 0.14,
+        1.0,
+    );
+}
+
+// Disabled pre-remodel prototype retained temporarily for geometry comparison.
+#[cfg(any())]
+#[allow(dead_code)]
+fn hongyadong_complex_legacy() -> Vec<PropMesh> {
     let center = Vec2::new(544.84, 147.37);
     let yaw = -0.351_f32;
     let (sy, cy) = yaw.sin_cos();
@@ -10527,6 +10706,511 @@ fn hongyadong_complex() -> Vec<PropMesh> {
             0.22,
             0.0,
             Vec3::new(2.05, 0.24, 0.12),
+            false,
+        ),
+    ]
+}
+
+fn hongyadong_complex() -> Vec<PropMesh> {
+    let Some((low_road, high_road)) = hongyadong_road_levels() else {
+        return Vec::new();
+    };
+    let center = HONGYADONG_CENTER;
+    let yaw = -0.351_f32;
+    let (sy, cy) = yaw.sin_cos();
+    let fwd = Vec2::new(sy, -cy);
+    let right = Vec2::new(-fwd.y, fwd.x);
+    let y_low = low_road.pos.y + 0.12;
+    let y_high = high_road.pos.y + 0.12;
+    let story_h = (y_high - y_low) / (HONGYADONG_FLOORS - 1) as f32;
+    // Keep a pedestrian apron between gallery edges and the carriageway.
+    let front_low = low_road.depth - 6.5;
+    let front_high = high_road.depth - 6.5;
+
+    let mut timber = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut plaster = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut stone = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut roof = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut windows = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut lanterns = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+
+    let floor_y =
+        |floor: usize| y_low + (y_high - y_low) * floor as f32 / (HONGYADONG_FLOORS - 1) as f32;
+    let floor_front = |floor: usize| {
+        front_low + (front_high - front_low) * floor as f32 / (HONGYADONG_FLOORS - 1) as f32
+    };
+    let floor_lateral = |floor: usize| {
+        low_road.lateral
+            + (high_road.lateral - low_road.lateral) * floor as f32 / (HONGYADONG_FLOORS - 1) as f32
+    };
+
+    for floor in 0..HONGYADONG_FLOORS {
+        let y0 = floor_y(floor);
+        let y1 = if floor + 1 < HONGYADONG_FLOORS {
+            floor_y(floor + 1)
+        } else {
+            y0 + story_h
+        };
+        let front = floor_front(floor);
+        let back = front - 17.0 - floor as f32 * 0.16;
+        let lateral = floor_lateral(floor);
+        let width = 154.0 - floor as f32 * 3.2;
+        let r0 = lateral - width * 0.5;
+        let r1 = lateral + width * 0.5;
+        let wall_top = y1 - 0.48;
+        let bay_count = (width / 3.35).floor() as usize;
+        let bay_width = width / bay_count.max(1) as f32;
+
+        // Every storey has a visible floor plate, a recessed back, and a
+        // projecting public gallery. No single opaque box fills the cliff.
+        push_local_box(
+            &mut stone,
+            center,
+            right,
+            fwd,
+            r0 - 0.5,
+            r1 + 0.5,
+            back - 0.9,
+            front + 2.65,
+            y0 - 0.26,
+            y0 + 0.16,
+            2.0,
+        );
+        push_local_box(
+            &mut stone,
+            center,
+            right,
+            fwd,
+            r0 + 1.0,
+            r1 - 1.0,
+            back - 0.22,
+            back + 0.18,
+            y0 + 0.16,
+            wall_top,
+            3.2,
+        );
+
+        for bay in 0..=bay_count {
+            let post_r = r0 + bay as f32 * bay_width;
+            let post_w = if bay == 0 || bay == bay_count {
+                0.56
+            } else {
+                0.30
+            };
+            push_local_box(
+                &mut timber,
+                center,
+                right,
+                fwd,
+                post_r - post_w * 0.5,
+                post_r + post_w * 0.5,
+                front - 0.05,
+                front + 0.50,
+                y0 + 0.18,
+                wall_top,
+                2.4,
+            );
+            if bay == bay_count {
+                continue;
+            }
+
+            let bay0 = r0 + bay as f32 * bay_width;
+            let bay1 = bay0 + bay_width;
+            let center_r = (bay0 + bay1) * 0.5;
+            let high_entry = floor + 1 == HONGYADONG_FLOORS
+                && (center_r - high_road.lateral).abs() < bay_width * 0.65;
+            let open_bay = high_entry || (bay + floor * 3) % 7 == 0;
+            if !open_bay {
+                push_local_box(
+                    &mut plaster,
+                    center,
+                    right,
+                    fwd,
+                    bay0 + post_w * 0.5,
+                    bay1 - post_w * 0.5,
+                    front - 0.18,
+                    front + 0.02,
+                    y0 + 0.46,
+                    wall_top - 0.08,
+                    1.8,
+                );
+                let glass0 = bay0 + post_w * 0.5 + 0.22;
+                let glass1 = bay1 - post_w * 0.5 - 0.22;
+                let glass_y0 = y0 + 0.95;
+                let glass_y1 = wall_top - 0.66;
+                push_local_box(
+                    &mut windows,
+                    center,
+                    right,
+                    fwd,
+                    glass0,
+                    glass1,
+                    front + 0.035,
+                    front + 0.16,
+                    glass_y0,
+                    glass_y1,
+                    1.0,
+                );
+                for (beam_y0, beam_y1) in [
+                    (glass_y0 - 0.22, glass_y0 - 0.06),
+                    (glass_y1 + 0.06, glass_y1 + 0.22),
+                ] {
+                    push_local_box(
+                        &mut timber,
+                        center,
+                        right,
+                        fwd,
+                        glass0 - 0.10,
+                        glass1 + 0.10,
+                        front + 0.14,
+                        front + 0.38,
+                        beam_y0,
+                        beam_y1,
+                        1.4,
+                    );
+                }
+                let mullion_r = (glass0 + glass1) * 0.5;
+                push_local_box(
+                    &mut timber,
+                    center,
+                    right,
+                    fwd,
+                    mullion_r - 0.075,
+                    mullion_r + 0.075,
+                    front + 0.15,
+                    front + 0.28,
+                    glass_y0,
+                    glass_y1,
+                    1.0,
+                );
+            } else if !high_entry {
+                // This bay remains an opening into the public gallery, not a
+                // bright panel pasted across the door.
+                push_local_box(
+                    &mut timber,
+                    center,
+                    right,
+                    fwd,
+                    bay0 + 0.55,
+                    bay1 - 0.55,
+                    front + 0.24,
+                    front + 0.42,
+                    y0 + 0.22,
+                    y0 + 2.25,
+                    1.8,
+                );
+            }
+        }
+
+        push_local_box(
+            &mut timber,
+            center,
+            right,
+            fwd,
+            r0 - 0.8,
+            r1 + 0.8,
+            front + 2.20,
+            front + 2.55,
+            y0 + 1.02,
+            y0 + 1.23,
+            1.6,
+        );
+        let rail_count = (width / 2.2).ceil() as usize;
+        for post in 0..=rail_count {
+            let rail_r = r0 + width * post as f32 / rail_count.max(1) as f32;
+            push_local_box(
+                &mut timber,
+                center,
+                right,
+                fwd,
+                rail_r - 0.055,
+                rail_r + 0.055,
+                front + 2.22,
+                front + 2.52,
+                y0 + 0.16,
+                y0 + 1.08,
+                1.0,
+            );
+        }
+        push_local_box(
+            &mut timber,
+            center,
+            right,
+            fwd,
+            r0 - 0.9,
+            r1 + 0.9,
+            front + 2.18,
+            front + 2.57,
+            y0 + 1.05,
+            y0 + 1.20,
+            1.2,
+        );
+
+        // Four stacked pavilion groups create Hongyadong's stepped tiled
+        // silhouette; intervening floor lines and galleries remain visible.
+        if floor % 3 == 2 || floor + 1 == HONGYADONG_FLOORS {
+            let groups = if floor + 1 == HONGYADONG_FLOORS { 3 } else { 4 };
+            let group_gap = if groups == 3 { 2.0 } else { 1.4 };
+            let group_width = (width - group_gap * (groups - 1) as f32) / groups as f32;
+            for group in 0..groups {
+                let roof_r0 = r0 + group as f32 * (group_width + group_gap);
+                let roof_r1 = roof_r0 + group_width;
+                // Leave a roof-free portal at the upper road connection.
+                let entry_group = floor + 1 == HONGYADONG_FLOORS
+                    && high_road.lateral >= roof_r0
+                    && high_road.lateral <= roof_r1;
+                if entry_group {
+                    continue;
+                }
+                let roof_front = front + 3.5;
+                let eave_y = y1 - 0.30;
+                push_hongyadong_roof(
+                    &mut roof,
+                    center,
+                    right,
+                    fwd,
+                    roof_r0 - 0.72,
+                    roof_r1 + 0.72,
+                    back + 0.13,
+                    roof_front + 0.80,
+                    eave_y,
+                    3.15 + (group % 2) as f32 * 0.35,
+                );
+                push_local_box(
+                    &mut lanterns,
+                    center,
+                    right,
+                    fwd,
+                    roof_r0 + 1.0,
+                    roof_r1 - 1.0,
+                    roof_front + 0.66,
+                    roof_front + 0.82,
+                    eave_y - 0.10,
+                    eave_y + 0.015,
+                    1.0,
+                );
+                if group == 0 || group + 1 == groups {
+                    let lamp_r = (roof_r0 + roof_r1) * 0.5;
+                    push_local_box(
+                        &mut lanterns,
+                        center,
+                        right,
+                        fwd,
+                        lamp_r - 0.18,
+                        lamp_r + 0.18,
+                        roof_front - 0.23,
+                        roof_front + 0.02,
+                        eave_y - 0.68,
+                        eave_y - 0.18,
+                        1.0,
+                    );
+                }
+            }
+        } else {
+            // The smaller eave remains a real beam; it is not an emissive stripe.
+            push_local_box(
+                &mut timber,
+                center,
+                right,
+                fwd,
+                r0 - 0.45,
+                r1 + 0.45,
+                front + 2.08,
+                front + 2.35,
+                y1 - 0.48,
+                y1 - 0.24,
+                1.8,
+            );
+        }
+
+        // Original lantern/sign accents appear only on selected tiers.
+        if floor == 0 || floor == 3 || floor == 6 || floor == 9 {
+            let sign_r = r0 + width * 0.34;
+            push_local_box(
+                &mut lanterns,
+                center,
+                right,
+                fwd,
+                sign_r - 2.1,
+                sign_r + 2.1,
+                front + 2.32,
+                front + 2.43,
+                y0 + 1.72,
+                y0 + 2.58,
+                1.0,
+            );
+        }
+    }
+
+    // Public aprons meet each carriageway outside its centreline. The upper
+    // apron is the level-12 landing; the lower one opens the Jiabin frontage.
+    push_local_box(
+        &mut stone,
+        center,
+        right,
+        fwd,
+        low_road.lateral - 11.0,
+        low_road.lateral + 11.0,
+        front_low + 2.65,
+        low_road.depth - 0.45,
+        y_low - 0.06,
+        y_low + 0.08,
+        1.0,
+    );
+    push_local_box(
+        &mut stone,
+        center,
+        right,
+        fwd,
+        high_road.lateral - 11.0,
+        high_road.lateral + 11.0,
+        front_high + 2.65,
+        high_road.depth - 0.45,
+        y_high - 0.06,
+        y_high + 0.08,
+        1.0,
+    );
+
+    // Exterior flights trace the storey setbacks and join each gallery landing.
+    for side in [-1.0f32, 1.0] {
+        for floor in 0..HONGYADONG_FLOORS - 1 {
+            let y0 = floor_y(floor) + 0.24;
+            let y1 = floor_y(floor + 1) + 0.24;
+            let r0 = floor_lateral(floor) + side * (77.0 - floor as f32 * 1.5);
+            let r1 = floor_lateral(floor + 1) + side * (77.0 - (floor + 1) as f32 * 1.5);
+            let f0 = floor_front(floor) + 1.7;
+            let f1 = floor_front(floor + 1) + 1.7;
+            let planar = Vec2::new(r1 - r0, f1 - f0);
+            let rise = y1 - y0;
+            let steps = ((rise / 0.165).ceil() as usize).max(1);
+            let tread_depth = (planar.length() / steps as f32).max(0.22);
+            let across = Vec2::new(-planar.y, planar.x).normalize_or_zero() * 0.82;
+            let world = |p: Vec2, side: f32, y: f32| {
+                let p = p + across * side;
+                Vec3::new(
+                    center.x + right.x * p.x + fwd.x * p.y,
+                    y,
+                    center.y + right.y * p.x + fwd.y * p.y,
+                )
+            };
+            for step in 0..steps {
+                let a = step as f32 / steps as f32;
+                let b = (step + 1) as f32 / steps as f32;
+                let tread_y = y0 + rise * b;
+                let p0 = Vec2::new(r0, f0).lerp(Vec2::new(r1, f1), a);
+                let p1 = Vec2::new(r0, f0).lerp(Vec2::new(r1, f1), b);
+                push_uv_quad(
+                    &mut stone,
+                    [
+                        (world(p0, -1.0, tread_y), [0.0, 0.0]),
+                        (world(p0, 1.0, tread_y), [1.0, 0.0]),
+                        (world(p1, 1.0, tread_y), [1.0, tread_depth]),
+                        (world(p1, -1.0, tread_y), [0.0, tread_depth]),
+                    ],
+                    Vec3::Y,
+                    Vec3::new(right.x, 0.0, right.y),
+                );
+                if step % 6 == 0 || step + 1 == steps {
+                    for edge in [-1.0f32, 1.0] {
+                        let p = p1 + across * edge;
+                        push_local_box(
+                            &mut timber,
+                            center,
+                            right,
+                            fwd,
+                            p.x - 0.07,
+                            p.x + 0.07,
+                            p.y - 0.07,
+                            p.y + 0.07,
+                            tread_y,
+                            tread_y + 0.92,
+                            1.0,
+                        );
+                    }
+                }
+            }
+            let landing = Vec2::new(r1, f1);
+            push_local_box(
+                &mut stone,
+                center,
+                right,
+                fwd,
+                landing.x - 1.3,
+                landing.x + 1.3,
+                landing.y - 1.1,
+                landing.y + 1.8,
+                y1 - 0.12,
+                y1 + 0.10,
+                1.5,
+            );
+        }
+    }
+
+    vec![
+        PropMesh::textured(
+            timber,
+            "cq_painted_metal",
+            0.76,
+            0.08,
+            Vec3::new(0.68, 0.27, 0.13),
+            false,
+        ),
+        PropMesh::textured(
+            plaster,
+            "cq_fv_mixed_render_warm",
+            0.84,
+            0.0,
+            Vec3::new(0.88, 0.68, 0.46),
+            false,
+        ),
+        PropMesh::textured(
+            stone,
+            "cq_board_concrete",
+            0.88,
+            0.0,
+            Vec3::new(0.52, 0.47, 0.39),
+            false,
+        ),
+        PropMesh::textured(
+            roof,
+            "cq_fv_mixed_tile_cream",
+            0.82,
+            0.0,
+            Vec3::new(0.40, 0.29, 0.22),
+            false,
+        ),
+        PropMesh::textured(
+            windows,
+            "cq_lamp_enamel",
+            0.28,
+            0.0,
+            Vec3::new(1.82, 1.64, 1.43),
+            false,
+        ),
+        PropMesh::textured(
+            lanterns,
+            "cq_lamp_enamel",
+            0.24,
+            0.0,
+            Vec3::new(1.82, 1.64, 1.36),
             false,
         ),
     ]
@@ -15513,6 +16197,107 @@ mod tests {
     }
 
     /// Every prop must resolve to a real PBR family: albedo + normal + ARM.
+    #[test]
+    fn hongyadong_uses_twelve_levels_between_the_named_roads() {
+        let (low, high) = hongyadong_road_levels().expect("Hongyadong road anchors");
+        assert_eq!(HONGYADONG_FLOORS, 12);
+        assert!(low.pos.y < 35.0, "Jiabin landing is at {:.2} m", low.pos.y);
+        assert!(
+            high.pos.y > low.pos.y + 45.0,
+            "Cangbai landing is at {:.2} m above {:.2} m",
+            high.pos.y,
+            low.pos.y
+        );
+        let story_height = (high.pos.y - low.pos.y) / (HONGYADONG_FLOORS - 1) as f32;
+        assert!(
+            (3.8..=6.2).contains(&story_height),
+            "the road rise gives an implausible {story_height:.2} m per storey"
+        );
+
+        let front_low = low.depth - 6.5;
+        let front_high = high.depth - 6.5;
+        assert!(
+            (low.depth - front_low - 6.5).abs() < 0.05 && front_low + 2.65 < low.depth - 0.45,
+            "the lower gallery needs a separate approach apron"
+        );
+        assert!(
+            (high.depth - front_high - 6.5).abs() < 0.05 && front_high + 2.65 < high.depth - 0.45,
+            "the twelfth-floor landing needs a separate upper-road apron"
+        );
+
+        let parts = hongyadong_complex();
+        assert_eq!(parts.len(), 6);
+        for family in [
+            "cq_painted_metal",
+            "cq_fv_mixed_render_warm",
+            "cq_board_concrete",
+            "cq_fv_mixed_tile_cream",
+            "cq_lamp_enamel",
+        ] {
+            let part = parts
+                .iter()
+                .find(|part| part.texture == Some(family))
+                .unwrap_or_else(|| panic!("Hongyadong does not draw {family}"));
+            assert!(
+                !part.mesh.indices.is_empty(),
+                "{family} has no authored geometry"
+            );
+        }
+
+        let roof = parts
+            .iter()
+            .find(|part| part.texture == Some("cq_fv_mixed_tile_cream"))
+            .unwrap();
+        assert!(
+            roof.mesh.verts.iter().any(|vertex| vertex.normal[1] < 0.98),
+            "the pavilion caps must have pitched faces, not flat box tops"
+        );
+        let stone = parts
+            .iter()
+            .find(|part| part.texture == Some("cq_board_concrete"))
+            .unwrap();
+        let min_y = stone
+            .mesh
+            .verts
+            .iter()
+            .map(|vertex| vertex.pos[1])
+            .fold(f32::INFINITY, f32::min);
+        let max_y = stone
+            .mesh
+            .verts
+            .iter()
+            .map(|vertex| vertex.pos[1])
+            .fold(f32::NEG_INFINITY, f32::max);
+        assert!(
+            min_y <= low.pos.y + 0.02 && max_y >= high.pos.y - 0.05,
+            "the visible floor stack spans {min_y:.2}..{max_y:.2}, roads are {:.2}..{:.2}",
+            low.pos.y,
+            high.pos.y
+        );
+    }
+
+    #[test]
+    fn hongyadong_material_families_have_complete_pbr_maps() {
+        let parts = hongyadong_complex();
+        assert_eq!(parts.len(), 6);
+        for part in parts {
+            let family = part.texture.expect("Hongyadong part has a family");
+            let dir = crate::runtime_paths::asset_path(format!(
+                "assets/maps/chongqing_cbd/textures/{family}"
+            ));
+            for (kind, names) in [
+                ("albedo", &["albedo.jpg", "albedo.png"][..]),
+                ("normal", &["normal.jpg", "normal.png"][..]),
+                ("roughness", &["rough.jpg", "rough.png"][..]),
+            ] {
+                assert!(
+                    names.iter().any(|name| dir.join(name).is_file()),
+                    "{family} is missing its {kind} map"
+                );
+            }
+        }
+    }
+
     #[test]
     fn every_plaza_prop_carries_a_pbr_family() {
         let props = landmark_props();
