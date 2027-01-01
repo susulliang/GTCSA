@@ -172,13 +172,44 @@ impl CyberVehicleFleet {
                 None => println!("[gta] WARN missing or failed cbd prop {}", path.display()),
             }
         }
-        let placements = cbd_placements();
+        let mut placements = cbd_placements();
+        if let Some(doc) = crate::city_chunks::cq_street_document() {
+            let solved = crate::city_chunks::cq_road_solver::solve_road_props(doc);
+            let mut sigs = 0usize;
+            let mut lights = 0usize;
+            for prop in solved {
+                let kind = match prop.kind {
+                    crate::city_chunks::cq_road_solver::RoadPropKind::TrafficSignal => {
+                        sigs += 1;
+                        CyberVehicleKind::PedestrianSignal
+                    }
+                    crate::city_chunks::cq_road_solver::RoadPropKind::StreetlightDouble => {
+                        lights += 1;
+                        CyberVehicleKind::StreetlightDouble
+                    }
+                    crate::city_chunks::cq_road_solver::RoadPropKind::StreetlightSingle => {
+                        lights += 1;
+                        CyberVehicleKind::StreetlightSingle
+                    }
+                };
+                placements.push(CyberVehiclePlacement {
+                    kind,
+                    pos: prop.pos,
+                    yaw: prop.yaw,
+                    scale: 1.0,
+                });
+            }
+            println!(
+                "[cq-road-solver] 1km street props placed: signals={sigs} streetlights={lights} total={}",
+                placements.len()
+            );
+        }
         Self { models, placements }
     }
 
     pub fn append_draws(&self, cam_pos: Vec3, out: &mut Vec<DrawCmd>) {
         for p in &self.placements {
-            if p.pos.distance(cam_pos) > 220.0 {
+            if p.pos.distance_squared(cam_pos) > 155.0 * 155.0 {
                 continue;
             }
             let Some(model) = self.models[p.kind.index()].as_ref() else {

@@ -22,6 +22,7 @@ pub mod cbd_demolition;
 pub mod cq_facade_variants;
 pub mod cq_nav;
 pub mod cq_road_details;
+pub mod cq_road_solver;
 pub mod cq_roads;
 pub mod cq_shopfronts;
 pub mod cq_street_contract;
@@ -741,6 +742,16 @@ pub fn cq_street_document() -> Option<&'static cq_street_contract::StreetDocumen
             let _ = PLAZA_DATUM.set(datum);
             let grounding = ground_cbd_streets(&mut document);
             let _ = CBD_GROUNDING.set(grounding);
+            let smooth = cq_road_solver::smooth_drivable_network(&mut document);
+            println!(
+                "[cq-road-solver] 1km smooth: sections={} welded_juncs={} grade={:.1}%->{:.1}% junc_step={:.2}m->{:.3}m",
+                smooth.drivable_sections,
+                smooth.welded_junctions,
+                smooth.max_grade_before * 100.0,
+                smooth.max_grade_after * 100.0,
+                smooth.max_junction_step_before,
+                smooth.max_junction_step_after,
+            );
             let steep = classify_street_grades(&mut document);
             let _ = STEEP_STREETS.set(steep);
             append_authored_cq_frontages(&mut document);
@@ -2546,34 +2557,34 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
                         });
                         road_support = Some(support);
 
-                        // Lane paint and signal plans from the same stations.
-                        let details = cq_road_details::compile_cq_road_details(
-                            document,
-                            &cq_road_details::RoadDetailConfig::default(),
-                        );
-                        for batch in &details.paint.batches {
-                            let material_id = match batch.colour {
-                                cq_road_details::PaintColour::Yellow => materials.paint_yellow,
-                                cq_road_details::PaintColour::White => materials.paint_white,
-                            };
+                        // v0.2.22 Scalable Road Markings Solver (yellow/white lines,
+                        // zebra crosswalks, stop bars, and directional arrows within 1 km).
+                        let markings = cq_road_solver::build_road_markings(document);
+                        if !markings.yellow_mesh.indices.is_empty() {
                             let mesh_id = renderer.add_mesh(GpuMesh::from_cpu(
                                 &renderer.ctx.device,
-                                "cq_road_paint",
-                                &batch.mesh,
+                                "cq_road_paint_yellow",
+                                &markings.yellow_mesh,
                             ));
-                            draws.push((mesh_id, material_id));
+                            draws.push((mesh_id, materials.paint_yellow));
+                        }
+                        if !markings.white_mesh.indices.is_empty() {
+                            let mesh_id = renderer.add_mesh(GpuMesh::from_cpu(
+                                &renderer.ctx.device,
+                                "cq_road_paint_white",
+                                &markings.white_mesh,
+                            ));
+                            draws.push((mesh_id, materials.paint_white));
                         }
                         println!(
-                            "[city] cq paint strokes={} zebra={} arrows={} signals={} diagnostics={}",
-                            details.paint.stats.strokes,
-                            details.paint.stats.zebra_strokes,
-                            details.paint.stats.arrows,
-                            details.signals.plans.len(),
-                            details.diagnostics.len(),
+                            "[city] cq road-solver markings sections={} yellow_quads={} white_quads={} zebra={} stop_bars={} arrows={}",
+                            markings.stats.sections_painted,
+                            markings.stats.yellow_quads,
+                            markings.stats.white_quads,
+                            markings.stats.zebra_crossings,
+                            markings.stats.stop_bars,
+                            markings.stats.lane_arrows,
                         );
-                        for diagnostic in details.diagnostics.iter().take(8) {
-                            eprintln!("[cq-paint] {diagnostic}");
-                        }
 
                         // Shopfront kit on the authored gold-route frontages.
                         if let Some(shop_material) = materials.shop_atlas {
