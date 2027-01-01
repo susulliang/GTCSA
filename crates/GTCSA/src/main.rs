@@ -10618,7 +10618,98 @@ impl GameApp {
         let layout = UiLayout::new(w, h, renderer.ctx.dpi_scale, self.settings.ui_scale);
         let px = |v: f32| layout.px(v);
         let font_px = px(12.5);
-        let (mx, my) = self.cursor_px;
+        let sx = w as f32 / renderer.ctx.size.0.max(1) as f32;
+        let sy = h as f32 / renderer.ctx.size.1.max(1) as f32;
+        let (mx, my) = (self.cursor_px.0 * sx, self.cursor_px.1 * sy);
+
+        // Draw crisp 3D selection gizmo (outer wireframe box + RGB 3-axis mover + X/Y circular rotators)
+        // FIRST so top/bottom toolbar panels stay cleanly layered on top of it!
+        if let Some(ent) = editor.selected() {
+            let vp = proj * view;
+            let project = |wp: Vec3| -> Option<(f32, f32)> {
+                let clip = vp * glam::Vec4::new(wp.x, wp.y, wp.z, 1.0);
+                if clip.w <= 0.1 {
+                    return None;
+                }
+                let ndc = clip.truncate() / clip.w;
+                Some((
+                    (ndc.x * 0.5 + 0.5) * w as f32,
+                    (0.5 - ndc.y * 0.5) * h as f32,
+                ))
+            };
+            let draw_seg = |hud: &mut engine_render::hud::Hud2d,
+                            a: Vec3,
+                            b: Vec3,
+                            thick: f32,
+                            col: [f32; 4]| {
+                if let (Some((x0, y0)), Some((x1, y1))) = (project(a), project(b)) {
+                    hud.push_line(x0, y0, x1, y1, thick, col);
+                }
+            };
+
+            // 1. Outer oriented wireframe bounding box (12 edges)
+            let c = crate::editor::cq_editor::CqEditorRuntime::obb_corners(ent);
+            let wire_col = [1.0, 0.88, 0.16, 0.96];
+            let edges: [(usize, usize); 12] = [
+                (0, 1),
+                (1, 2),
+                (2, 3),
+                (3, 0),
+                (4, 5),
+                (5, 6),
+                (6, 7),
+                (7, 4),
+                (0, 4),
+                (1, 5),
+                (2, 6),
+                (3, 7),
+            ];
+            for (i0, i1) in edges {
+                draw_seg(&mut renderer.hud, c[i0], c[i1], px(2.0), wire_col);
+            }
+
+            // 2. RGB 3-axis mover arrows originating at entity center
+            let gizmo_origin = (c[0] + c[6]) * 0.5;
+            let dist = (gizmo_origin - editor.camera.pos).length().max(10.0);
+            let axis_len = (dist * 0.18).clamp(8.0, 32.0);
+            let head_len = axis_len * 0.22;
+            let head_w = axis_len * 0.08;
+            let axes = [
+                (Vec3::X, Vec3::Y, [1.0, 0.22, 0.20, 1.0], "X"),
+                (Vec3::Y, Vec3::X, [0.22, 0.96, 0.36, 1.0], "Y"),
+                (Vec3::Z, Vec3::Y, [0.24, 0.58, 1.0, 1.0], "Z"),
+            ];
+            for (dir, perp, col, lbl) in axes {
+                let tip = gizmo_origin + dir * axis_len;
+                draw_seg(&mut renderer.hud, gizmo_origin, tip, px(3.4), col);
+                let back = tip - dir * head_len;
+                draw_seg(&mut renderer.hud, tip, back + perp * head_w, px(2.6), col);
+                draw_seg(&mut renderer.hud, tip, back - perp * head_w, px(2.6), col);
+                if let Some((lx, ly)) = project(tip + dir * (axis_len * 0.14)) {
+                    renderer
+                        .hud
+                        .push_text(lx - px(4.0), ly - px(6.0), px(12.5), lbl, col);
+                }
+            }
+
+            // 3. Circular rotator rings on X (YZ plane, red) and Y (XZ plane, green) axes only
+            let ring_r = axis_len * 0.72;
+            let segs = 36usize;
+            for i in 0..segs {
+                let a0 = (i as f32 / segs as f32) * std::f32::consts::TAU;
+                let a1 = ((i + 1) as f32 / segs as f32) * std::f32::consts::TAU;
+                let (s0, c0) = a0.sin_cos();
+                let (s1, c1) = a1.sin_cos();
+                // X-axis circular rotator (YZ plane)
+                let x0 = gizmo_origin + Vec3::new(0.0, s0 * ring_r, c0 * ring_r);
+                let x1 = gizmo_origin + Vec3::new(0.0, s1 * ring_r, c1 * ring_r);
+                draw_seg(&mut renderer.hud, x0, x1, px(2.2), [1.0, 0.25, 0.22, 0.85]);
+                // Y-axis circular rotator (XZ plane / yaw)
+                let y0 = gizmo_origin + Vec3::new(c0 * ring_r, 0.0, s0 * ring_r);
+                let y1 = gizmo_origin + Vec3::new(c1 * ring_r, 0.0, s1 * ring_r);
+                draw_seg(&mut renderer.hud, y0, y1, px(2.6), [0.22, 0.96, 0.36, 0.95]);
+            }
+        }
 
         // Top toolbar background strip
         let bar_h = px(44.0);
@@ -11613,15 +11704,24 @@ impl ApplicationHandler for GameApp {
                             return;
                         }
                         if state == ElementState::Pressed && button == MouseButton::Left {
-                            let (mx, my) = self.cursor_px;
-                            let (w, h, dpi) = self
+                            let (raw_mx, raw_my) = self.cursor_px;
+                            let (w, h, dpi, sx, sy) = self
                                 .renderer
                                 .as_ref()
                                 .map(|r| {
                                     let (rw, rh) = r.render_size();
-                                    (rw as f32, rh as f32, r.ctx.dpi_scale)
+                                    let (sw, sh) =
+                                        (r.ctx.size.0.max(1) as f32, r.ctx.size.1.max(1) as f32);
+                                    (
+                                        rw as f32,
+                                        rh as f32,
+                                        r.ctx.dpi_scale,
+                                        rw as f32 / sw,
+                                        rh as f32 / sh,
+                                    )
                                 })
-                                .unwrap_or((1280.0, 720.0, 1.0));
+                                .unwrap_or((1280.0, 720.0, 1.0, 1.0, 1.0));
+                            let (mx, my) = (raw_mx * sx, raw_my * sy);
                             let layout =
                                 UiLayout::new(w as u32, h as u32, dpi, self.settings.ui_scale);
                             let px = |v: f32| layout.px(v);
@@ -11634,13 +11734,21 @@ impl ApplicationHandler for GameApp {
                             });
                             if let Some(action) = clicked_action {
                                 self.apply_cq_toolbar_action(action);
+                            } else if my <= px(66.0) || my >= h - px(66.0) {
+                                // Ignore clicks on the toolbar/inspector background strips so they
+                                // never accidentally place a building behind the UI.
                             } else if let Some(ed) = self.cq_editor.as_mut() {
                                 match ed.tool {
                                     crate::editor::cq_editor::CqTool::Select => {
                                         ed.select_at_cursor((mx, my), w, h);
                                     }
                                     crate::editor::cq_editor::CqTool::Place(_) => {
-                                        ed.place_at_cursor((mx, my), w, h);
+                                        // Only place on empty ground; clicking directly on an
+                                        // existing building selects it instead of stacking duplicates.
+                                        let hit_existing = ed.select_at_cursor((mx, my), w, h);
+                                        if hit_existing.is_none() {
+                                            ed.place_at_cursor((mx, my), w, h);
+                                        }
                                     }
                                 }
                             }

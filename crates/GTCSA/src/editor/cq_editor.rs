@@ -543,6 +543,7 @@ impl CqEditorRuntime {
     }
 
     /// Selects the entity hit by a ray through the mouse cursor.
+    /// Returns `Some(id)` when hit; never creates or modifies entities.
     pub fn select_at_cursor(&mut self, cursor_px: (f32, f32), w: f32, h: f32) -> Option<String> {
         let (origin, dir) = self.cursor_ray(cursor_px, w, h);
         let mut best: Option<(f32, String)> = None;
@@ -562,6 +563,49 @@ impl CqEditorRuntime {
             self.status = "no entity under cursor".into();
             None
         }
+    }
+
+    /// World-space 8 oriented box corners for the selection wireframe.
+    pub fn obb_corners(ent: &CqEntity) -> [Vec3; 8] {
+        let (hx, hy, hz) = match ent.kind {
+            CqEditKind::Building | CqEditKind::CustomHero => (
+                ent.size.x.max(1.0) * 0.5,
+                ent.size.y.max(2.0) * 0.5,
+                ent.size.z.max(1.0) * 0.5,
+            ),
+            CqEditKind::GroundHeight => (
+                ent.size.x.max(2.0),
+                ent.size.y.abs().max(0.8) * 0.5,
+                ent.size.x.max(2.0),
+            ),
+            CqEditKind::Prop => (
+                ent.size.x.max(0.8) * 0.5,
+                ent.size.y.max(1.0) * 0.5,
+                ent.size.z.max(0.8) * 0.5,
+            ),
+            CqEditKind::VehicleSpawn => (2.2, 0.75, 1.0),
+            CqEditKind::CharacterSpawn => (0.4, 0.95, 0.4),
+        };
+        let center = match ent.kind {
+            CqEditKind::GroundHeight => {
+                Vec3::new(ent.pos.x, ent.pos.y + ent.size.y * 0.5, ent.pos.z)
+            }
+            _ => Vec3::new(ent.pos.x, ent.pos.y + hy, ent.pos.z),
+        };
+        let (sy, cy) = ent.yaw.sin_cos();
+        let rx = Vec3::new(cy, 0.0, -sy);
+        let rz = Vec3::new(sy, 0.0, cy);
+        let ry = Vec3::Y;
+        [
+            center - rx * hx - ry * hy - rz * hz,
+            center + rx * hx - ry * hy - rz * hz,
+            center + rx * hx - ry * hy + rz * hz,
+            center - rx * hx - ry * hy + rz * hz,
+            center - rx * hx + ry * hy - rz * hz,
+            center + rx * hx + ry * hy - rz * hz,
+            center + rx * hx + ry * hy + rz * hz,
+            center - rx * hx + ry * hy + rz * hz,
+        ]
     }
 
     /// Places the active preset directly where the mouse cursor meets the ground.
