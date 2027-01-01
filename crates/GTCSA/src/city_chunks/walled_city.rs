@@ -832,12 +832,60 @@ fn rc_push_box(
     uv_scale: f32,
 ) {
     let c = |st: f32, sn: f32, su: f32| center + t * (st * ht) + n * (sn * hn) + u * (su * hu);
-    rc_push_quad(mesh, c(-1.0, 1.0, -1.0), c(1.0, 1.0, -1.0), c(1.0, 1.0, 1.0), c(-1.0, 1.0, 1.0), n, uv_scale);
-    rc_push_quad(mesh, c(1.0, -1.0, -1.0), c(-1.0, -1.0, -1.0), c(-1.0, -1.0, 1.0), c(1.0, -1.0, 1.0), -n, uv_scale);
-    rc_push_quad(mesh, c(1.0, 1.0, -1.0), c(1.0, -1.0, -1.0), c(1.0, -1.0, 1.0), c(1.0, 1.0, 1.0), t, uv_scale);
-    rc_push_quad(mesh, c(-1.0, -1.0, -1.0), c(-1.0, 1.0, -1.0), c(-1.0, 1.0, 1.0), c(-1.0, -1.0, 1.0), -t, uv_scale);
-    rc_push_quad(mesh, c(-1.0, 1.0, 1.0), c(1.0, 1.0, 1.0), c(1.0, -1.0, 1.0), c(-1.0, -1.0, 1.0), u, uv_scale);
-    rc_push_quad(mesh, c(-1.0, -1.0, -1.0), c(1.0, -1.0, -1.0), c(1.0, 1.0, -1.0), c(-1.0, 1.0, -1.0), -u, uv_scale);
+    rc_push_quad(
+        mesh,
+        c(-1.0, 1.0, -1.0),
+        c(1.0, 1.0, -1.0),
+        c(1.0, 1.0, 1.0),
+        c(-1.0, 1.0, 1.0),
+        n,
+        uv_scale,
+    );
+    rc_push_quad(
+        mesh,
+        c(1.0, -1.0, -1.0),
+        c(-1.0, -1.0, -1.0),
+        c(-1.0, -1.0, 1.0),
+        c(1.0, -1.0, 1.0),
+        -n,
+        uv_scale,
+    );
+    rc_push_quad(
+        mesh,
+        c(1.0, 1.0, -1.0),
+        c(1.0, -1.0, -1.0),
+        c(1.0, -1.0, 1.0),
+        c(1.0, 1.0, 1.0),
+        t,
+        uv_scale,
+    );
+    rc_push_quad(
+        mesh,
+        c(-1.0, -1.0, -1.0),
+        c(-1.0, 1.0, -1.0),
+        c(-1.0, 1.0, 1.0),
+        c(-1.0, -1.0, 1.0),
+        -t,
+        uv_scale,
+    );
+    rc_push_quad(
+        mesh,
+        c(-1.0, 1.0, 1.0),
+        c(1.0, 1.0, 1.0),
+        c(1.0, -1.0, 1.0),
+        c(-1.0, -1.0, 1.0),
+        u,
+        uv_scale,
+    );
+    rc_push_quad(
+        mesh,
+        c(-1.0, -1.0, -1.0),
+        c(1.0, -1.0, -1.0),
+        c(1.0, 1.0, -1.0),
+        c(-1.0, 1.0, -1.0),
+        -u,
+        uv_scale,
+    );
 }
 
 /// Emits one curved "billowing sail" tower matching Moshe Safdie's Raffles City Chongqing:
@@ -893,10 +941,42 @@ fn rc_push_curved_tower(
             glass_ribbon
         };
 
-        rc_push_quad(target, p0(-1.0, 1.0), p0(1.0, 1.0), p1(1.0, 1.0), p1(-1.0, 1.0), n3, 16.0);
-        rc_push_quad(target, p0(1.0, -1.0), p0(-1.0, -1.0), p1(-1.0, -1.0), p1(1.0, -1.0), -n3, 16.0);
-        rc_push_quad(target, p0(1.0, 1.0), p0(1.0, -1.0), p1(1.0, -1.0), p1(1.0, 1.0), t3, 16.0);
-        rc_push_quad(target, p0(-1.0, -1.0), p0(-1.0, 1.0), p1(-1.0, 1.0), p1(-1.0, -1.0), -t3, 16.0);
+        rc_push_quad(
+            target,
+            p0(-1.0, 1.0),
+            p0(1.0, 1.0),
+            p1(1.0, 1.0),
+            p1(-1.0, 1.0),
+            n3,
+            16.0,
+        );
+        rc_push_quad(
+            target,
+            p0(1.0, -1.0),
+            p0(-1.0, -1.0),
+            p1(-1.0, -1.0),
+            p1(1.0, -1.0),
+            -n3,
+            16.0,
+        );
+        rc_push_quad(
+            target,
+            p0(1.0, 1.0),
+            p0(1.0, -1.0),
+            p1(1.0, -1.0),
+            p1(1.0, 1.0),
+            t3,
+            16.0,
+        );
+        rc_push_quad(
+            target,
+            p0(-1.0, -1.0),
+            p0(-1.0, 1.0),
+            p1(-1.0, 1.0),
+            p1(-1.0, -1.0),
+            -t3,
+            16.0,
+        );
 
         // Vertical silver/champagne edge sail fins on all 4 corners + spandrel ring
         let mid_y = (y0 + y1) * 0.5;
@@ -1076,7 +1156,15 @@ fn append_raffles_city(families: &mut [CpuMesh], podium: &mut CpuMesh) {
             let off1 = n3 * (a1.cos() * rx) + up * (a1.sin() * ry);
             let amid = (a0 + a1) * 0.5;
             let out_dir = (n3 * amid.cos() + up * amid.sin()).normalize_or_zero();
-            rc_push_quad(&mut teal_mesh, c0 + off0, c1 + off0, c1 + off1, c0 + off1, out_dir, 8.0);
+            rc_push_quad(
+                &mut teal_mesh,
+                c0 + off0,
+                c1 + off0,
+                c1 + off1,
+                c0 + off1,
+                out_dir,
+                8.0,
+            );
         }
         // Circumferential silver-steel structural ring rib between glass bays
         let rib_w = 0.72f32;
@@ -1101,7 +1189,17 @@ fn append_raffles_city(families: &mut [CpuMesh], podium: &mut CpuMesh) {
     // End observation deck bulkheads closing both cantilevered Crystal prows
     for end_s in [-crystal_half_len, crystal_half_len] {
         let ec = ring_center(end_s);
-        rc_push_box(&mut fin_mesh, ec, t3, n3, up, 1.4, rx * 0.88, ry * 0.82, 8.0);
+        rc_push_box(
+            &mut fin_mesh,
+            ec,
+            t3,
+            n3,
+            up,
+            1.4,
+            rx * 0.88,
+            ry * 0.82,
+            8.0,
+        );
     }
 
     families[1] = ribbon_mesh;

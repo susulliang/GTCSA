@@ -1253,7 +1253,8 @@ impl Bot {
                     base_speed
                 };
                 let mut desired_dir = delta.normalize();
-                if self.neutral_until_attacked && self.ambient_lateral_nudge.length_squared() > 1e-4 {
+                if self.neutral_until_attacked && self.ambient_lateral_nudge.length_squared() > 1e-4
+                {
                     let blended = desired_dir + self.ambient_lateral_nudge * 0.85;
                     if blended.length_squared() > 0.01 {
                         desired_dir = blended.normalize();
@@ -1341,12 +1342,7 @@ impl Bot {
     /// bridges, and roofs) and accepts only walkable surfaces within
     /// `[hint_y - 3.5, hint_y + 1.2]`, falling back to `hint_y` with no floating
     /// lift when no physics slab is hit.
-    pub fn resolve_spawn_ground_y(
-        world: &HybridPhysicsWorld,
-        x: f32,
-        z: f32,
-        hint_y: f32,
-    ) -> f32 {
+    pub fn resolve_spawn_ground_y(world: &HybridPhysicsWorld, x: f32, z: f32, hint_y: f32) -> f32 {
         let probe_origin = Vec3::new(x, hint_y + 2.0, z);
         if let Some(hit) = cast_ray_world(world, probe_origin, -Vec3::Y, 5.5)
             && hit.normal.y >= Self::WALKABLE_NORMAL_MIN_Y
@@ -1535,8 +1531,10 @@ impl Bot {
         let body_yaw = self.yaw + std::f32::consts::PI;
         let talking_idle = self.patrol_speed_scale <= 0.01 && self.neutral_until_attacked;
         let dwelling = self.neutral_until_attacked && self.ambient_dwell_timer > 0.0;
-        let walking_casual =
-            self.neutral_until_attacked && !talking_idle && !dwelling && self.vel.length_squared() > 0.08;
+        let walking_casual = self.neutral_until_attacked
+            && !talking_idle
+            && !dwelling
+            && self.vel.length_squared() > 0.08;
         let cadence = 0.85 + ((self.id % 7) as f32) * 0.055;
         let idle_phase = time * 1.28 * cadence + self.ambient_phase;
         let (target_pitch, target_yaw) = if talking_idle {
@@ -1791,9 +1789,7 @@ pub fn apply_ambient_crowd_separation(bots: &mut [Bot], min_dist: f32) {
     let min_sq = min_dist * min_dist;
     let n = bots.len();
     for i in 0..n {
-        if !bots[i].alive
-            || !bots[i].neutral_until_attacked
-            || bots[i].alert != AlertState::Patrol
+        if !bots[i].alive || !bots[i].neutral_until_attacked || bots[i].alert != AlertState::Patrol
         {
             continue;
         }
@@ -2015,7 +2011,10 @@ pub fn sample_cq_corridor_spawn(
     }
 
     for attempt in 0..16u32 {
-        let h = hash_u32(seed.wrapping_mul(0x9E37_79B9).wrapping_add(attempt.wrapping_mul(0x85EB_CA6B)));
+        let h = hash_u32(
+            seed.wrapping_mul(0x9E37_79B9)
+                .wrapping_add(attempt.wrapping_mul(0x85EB_CA6B)),
+        );
         let pick = ((h & 0xFFFF) as f32 / 65535.0) * total_weight;
         let mut acc = 0.0;
         let mut zone = &zones[0];
@@ -2049,7 +2048,8 @@ pub fn sample_cq_corridor_spawn(
         };
 
         let (lo, hi) = zone.recommended_speed_range;
-        let speed_frac = ((hash_u32(h2.wrapping_add(17)) & 0xFFFF) as f32 / 65535.0).clamp(0.0, 1.0);
+        let speed_frac =
+            ((hash_u32(h2.wrapping_add(17)) & 0xFFFF) as f32 / 65535.0).clamp(0.0, 1.0);
         let speed_scale = if hi <= 0.01 {
             0.0
         } else {
@@ -2635,7 +2635,14 @@ mod tests {
         let start_yaw = bot.yaw;
         let dt = 1.0 / 64.0;
         for _ in 0..32 {
-            bot.update(&mut world, &[], Vec3::new(0.0, 0.0, 10.0), Vec3::ZERO, true, dt);
+            bot.update(
+                &mut world,
+                &[],
+                Vec3::new(0.0, 0.0, 10.0),
+                Vec3::ZERO,
+                true,
+                dt,
+            );
         }
         assert!(
             bot.pos.distance(start) < 0.02,
@@ -2648,7 +2655,14 @@ mod tests {
 
         // Once dwell ends, the NPC resumes strolling toward the waypoint.
         for _ in 0..96 {
-            bot.update(&mut world, &[], Vec3::new(0.0, 0.0, 10.0), Vec3::ZERO, true, dt);
+            bot.update(
+                &mut world,
+                &[],
+                Vec3::new(0.0, 0.0, 10.0),
+                Vec3::ZERO,
+                true,
+                dt,
+            );
         }
         assert!(
             bot.pos.distance(start) > 0.35,
@@ -2673,7 +2687,13 @@ mod tests {
         world.step();
 
         let edge_pos = Vec3::new(0.0, 10.0, -1.6);
-        assert!(!is_safe_from_cliff_drop(&world, edge_pos, -Vec3::Z, 0.9, 1.2));
+        assert!(!is_safe_from_cliff_drop(
+            &world,
+            edge_pos,
+            -Vec3::Z,
+            0.9,
+            1.2
+        ));
         assert!(is_safe_from_cliff_drop(&world, edge_pos, Vec3::Z, 0.9, 1.2));
 
         let mut bot = Bot::spawn(
@@ -2692,13 +2712,24 @@ mod tests {
                 "cliff guard should deflect away from sheer drop, got {d:?}"
             );
         }
-        assert!(bot.pos.z > -2.0, "bot stepped past cliff edge: {}", bot.pos.z);
+        assert!(
+            bot.pos.z > -2.0,
+            "bot stepped past cliff edge: {}",
+            bot.pos.z
+        );
     }
 
     #[test]
     fn crowd_separation_nudges_overlapping_neutral_bots_apart() {
         let mut world = world();
-        let mut a = Bot::spawn(&mut world, 1, String::from("CROWD_A"), Team::T, Vec3::ZERO, 0);
+        let mut a = Bot::spawn(
+            &mut world,
+            1,
+            String::from("CROWD_A"),
+            Team::T,
+            Vec3::ZERO,
+            0,
+        );
         let mut b = Bot::spawn(
             &mut world,
             2,
@@ -2732,8 +2763,7 @@ mod tests {
         assert!(zones.len() >= 8);
         for z in zones {
             assert!(
-                (100.0..=660.0).contains(&z.center_xz.0)
-                    && (40.0..=690.0).contains(&z.center_xz.1),
+                (100.0..=660.0).contains(&z.center_xz.0) && (40.0..=690.0).contains(&z.center_xz.1),
                 "zone {} outside corridor bounds: {:?}",
                 z.id,
                 z.center_xz
@@ -2772,18 +2802,30 @@ mod tests {
             material: MaterialKind::Concrete,
         };
         // Flat plaza segment (x = -4..4, y = 0.0)
-        world.add_static_box(Vec3::new(0.0, -0.25, 0.0), Vec3::new(4.0, 0.25, 6.0), tag(1));
+        world.add_static_box(
+            Vec3::new(0.0, -0.25, 0.0),
+            Vec3::new(4.0, 0.25, 6.0),
+            tag(1),
+        );
         // Upward stair flight (x = 4..10, 0.18 m risers every 1.0 m)
         for step in 0..6 {
             let sy = (step + 1) as f32 * 0.18;
             let sx = 4.5 + step as f32;
-            world.add_static_box(Vec3::new(sx, sy - 0.25, 0.0), Vec3::new(0.5, 0.25, 6.0), tag(10 + step));
+            world.add_static_box(
+                Vec3::new(sx, sy - 0.25, 0.0),
+                Vec3::new(0.5, 0.25, 6.0),
+                tag(10 + step),
+            );
         }
         // Downward stair flight (x = 10..16, 0.18 m drops every 1.0 m)
         for step in 0..6 {
             let sy = (5 - step) as f32 * 0.18;
             let sx = 10.5 + step as f32;
-            world.add_static_box(Vec3::new(sx, sy - 0.25, 0.0), Vec3::new(0.5, 0.25, 6.0), tag(20 + step));
+            world.add_static_box(
+                Vec3::new(sx, sy - 0.25, 0.0),
+                Vec3::new(0.5, 0.25, 6.0),
+                tag(20 + step),
+            );
         }
         world.step();
 
@@ -2811,7 +2853,14 @@ mod tests {
         }
 
         // 2. Walking bot stays within 0.08 m of flat, ascending, and descending stairs
-        let mut bot = Bot::spawn(&mut world, 77, String::from("STAIRS"), Team::T, Vec3::new(1.0, 0.0, 0.0), 0);
+        let mut bot = Bot::spawn(
+            &mut world,
+            77,
+            String::from("STAIRS"),
+            Team::T,
+            Vec3::new(1.0, 0.0, 0.0),
+            0,
+        );
         let dt = 1.0 / 60.0;
         let speed = 1.8;
         for _ in 0..480 {
@@ -2836,15 +2885,31 @@ mod tests {
         let mut prev_y = 10.0;
         for i in 1..=20 {
             let surf = 10.0 + i as f32 * 0.08; // ~16% uphill Chongqing grade
-            let (y, vy) = Bot::snap_foot_to_surface(prev_y, prev_y, 0.0, surf, 0.92, Bot::STEP_UP_M, Bot::STEP_DOWN_M)
-                .expect("uphill slope should snap");
+            let (y, vy) = Bot::snap_foot_to_surface(
+                prev_y,
+                prev_y,
+                0.0,
+                surf,
+                0.92,
+                Bot::STEP_UP_M,
+                Bot::STEP_DOWN_M,
+            )
+            .expect("uphill slope should snap");
             assert!((y - surf).abs() <= 0.08 && vy == 0.0);
             prev_y = y;
         }
         for i in 1..=20 {
             let surf = prev_y - 0.10; // ~20% downhill grade
-            let (y, vy) = Bot::snap_foot_to_surface(prev_y, prev_y, -0.3, surf, 0.90, Bot::STEP_UP_M, Bot::STEP_DOWN_M)
-                .expect("downhill slope should snap");
+            let (y, vy) = Bot::snap_foot_to_surface(
+                prev_y,
+                prev_y,
+                -0.3,
+                surf,
+                0.90,
+                Bot::STEP_UP_M,
+                Bot::STEP_DOWN_M,
+            )
+            .expect("downhill slope should snap");
             assert!((y - surf).abs() <= 0.08 && vy == 0.0);
             prev_y = y;
         }
@@ -2865,12 +2930,24 @@ mod tests {
         world.step();
 
         let y = Bot::resolve_spawn_ground_y(&world, 0.0, 0.0, 2.0);
-        assert!((y - 2.0).abs() <= 0.02, "should land on sidewalk below awning, got {y:.3}");
+        assert!(
+            (y - 2.0).abs() <= 0.02,
+            "should land on sidewalk below awning, got {y:.3}"
+        );
 
         // Pure helper rejects overhead hits & near-vertical walls
-        assert!(Bot::snap_foot_to_surface(2.0, 2.0, -0.1, 4.6, 1.0, Bot::STEP_UP_M, Bot::STEP_DOWN_M).is_none());
-        assert!(Bot::snap_foot_to_surface(2.0, 2.0, -0.1, 2.0, 0.1, Bot::STEP_UP_M, Bot::STEP_DOWN_M).is_none());
-        assert!(Bot::snap_foot_to_surface(2.0, 2.0, 2.5, 2.0, 1.0, Bot::STEP_UP_M, Bot::STEP_DOWN_M).is_none());
+        assert!(
+            Bot::snap_foot_to_surface(2.0, 2.0, -0.1, 4.6, 1.0, Bot::STEP_UP_M, Bot::STEP_DOWN_M)
+                .is_none()
+        );
+        assert!(
+            Bot::snap_foot_to_surface(2.0, 2.0, -0.1, 2.0, 0.1, Bot::STEP_UP_M, Bot::STEP_DOWN_M)
+                .is_none()
+        );
+        assert!(
+            Bot::snap_foot_to_surface(2.0, 2.0, 2.5, 2.0, 1.0, Bot::STEP_UP_M, Bot::STEP_DOWN_M)
+                .is_none()
+        );
     }
 
     #[test]
@@ -2886,7 +2963,14 @@ mod tests {
             },
         );
         world.step();
-        let mut bot = Bot::spawn(&mut world, 88, String::from("RECYCLE"), Team::T, Vec3::ZERO, 0);
+        let mut bot = Bot::spawn(
+            &mut world,
+            88,
+            String::from("RECYCLE"),
+            Team::T,
+            Vec3::ZERO,
+            0,
+        );
         bot.vel = Vec3::new(5.0, 0.0, -3.0);
         bot.respawn(&mut world, Vec3::new(100.0, 12.0, 100.0));
         assert_eq!(bot.vel, Vec3::ZERO);
@@ -2903,12 +2987,11 @@ mod tests {
         let mut north_hits = 0usize;
         let mut unique_zones = std::collections::HashSet::new();
         for seed in 0..48u32 {
-            let (pos, route, _spd, _yaw, zone) =
-                sample_cq_corridor_spawn(seed * 31 + 7, |x, z| {
-                    // Reject a synthetic building block in Minzu Rd
-                    (400.0..=408.0).contains(&x) && (600.0..=608.0).contains(&z)
-                })
-                .expect("should find clear corridor spawn");
+            let (pos, route, _spd, _yaw, zone) = sample_cq_corridor_spawn(seed * 31 + 7, |x, z| {
+                // Reject a synthetic building block in Minzu Rd
+                (400.0..=408.0).contains(&x) && (600.0..=608.0).contains(&z)
+            })
+            .expect("should find clear corridor spawn");
             assert!(!route.is_empty());
             assert!(!((400.0..=408.0).contains(&pos.x) && (600.0..=608.0).contains(&pos.z)));
             if pos.z < 640.0 {
@@ -2916,7 +2999,14 @@ mod tests {
             }
             unique_zones.insert(zone.id);
         }
-        assert!(north_hits >= 40, "expected dense spawns north of Jiefangbei, got {north_hits}/48");
-        assert!(unique_zones.len() >= 6, "expected diverse corridor zones, got {}", unique_zones.len());
+        assert!(
+            north_hits >= 40,
+            "expected dense spawns north of Jiefangbei, got {north_hits}/48"
+        );
+        assert!(
+            unique_zones.len() >= 6,
+            "expected diverse corridor zones, got {}",
+            unique_zones.len()
+        );
     }
 }

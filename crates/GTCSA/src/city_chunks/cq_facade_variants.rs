@@ -2805,7 +2805,8 @@ fn push_corridor_signage(
                     continue;
                 }
                 let offset = -half + radius + 0.5 + step * (slot as f32 + 0.5);
-                let h_var = 2.6 + ((hash.wrapping_add((plane_idx + slot) as u32) % 4) as f32) * 0.95;
+                let h_var =
+                    2.6 + ((hash.wrapping_add((plane_idx + slot) as u32) % 4) as f32) * 0.95;
                 let y_off = ((hash.wrapping_add((plane_idx * 7 + slot) as u32) % 3) as f32) * 0.65;
                 let y0 = (blade_min_y + y_off).min(blade_max_y - 2.2);
                 let y1 = (y0 + h_var).min(blade_max_y);
@@ -2814,15 +2815,7 @@ fn push_corridor_signage(
                 }
                 let anchor = wall + tangent * offset;
                 push_offset_box(
-                    sign_out,
-                    anchor,
-                    tangent,
-                    normal,
-                    blade_w,
-                    blade_z0,
-                    blade_z1,
-                    y0,
-                    y1,
+                    sign_out, anchor, tangent, normal, blade_w, blade_z0, blade_z1, y0, y1,
                 );
                 // Upper and lower steel mounting brackets embedded into the wall.
                 for frac in [0.16_f32, 0.84_f32] {
@@ -3588,24 +3581,26 @@ pub fn build_variants(
                         &building.rhythm,
                         facts.hash,
                     ) {
-                        let sign_entry = meshes
-                            .entry((sign_slot, 0, era, false))
-                            .or_insert_with(|| CpuMesh {
-                                verts: Vec::new(),
-                                indices: Vec::new(),
-                            });
+                        let sign_entry =
+                            meshes
+                                .entry((sign_slot, 0, era, false))
+                                .or_insert_with(|| CpuMesh {
+                                    verts: Vec::new(),
+                                    indices: Vec::new(),
+                                });
                         let base_v = sign_entry.verts.len() as u32;
                         sign_entry.verts.extend(sign_mesh.verts);
                         sign_entry
                             .indices
                             .extend(sign_mesh.indices.into_iter().map(|i| i + base_v));
 
-                        let br_entry = meshes
-                            .entry((bracket_slot, 0, era, false))
-                            .or_insert_with(|| CpuMesh {
-                                verts: Vec::new(),
-                                indices: Vec::new(),
-                            });
+                        let br_entry =
+                            meshes
+                                .entry((bracket_slot, 0, era, false))
+                                .or_insert_with(|| CpuMesh {
+                                    verts: Vec::new(),
+                                    indices: Vec::new(),
+                                });
                         let br_base = br_entry.verts.len() as u32;
                         br_entry.verts.extend(bracket_mesh.verts);
                         br_entry
@@ -3627,12 +3622,13 @@ pub fn build_variants(
                 )
             {
                 if let Some(mech_slot) = asset_slot("cq_fv_office_mech_band") {
-                    let entry = meshes
-                        .entry((mech_slot, 0, era, false))
-                        .or_insert_with(|| CpuMesh {
-                            verts: Vec::new(),
-                            indices: Vec::new(),
-                        });
+                    let entry =
+                        meshes
+                            .entry((mech_slot, 0, era, false))
+                            .or_insert_with(|| CpuMesh {
+                                verts: Vec::new(),
+                                indices: Vec::new(),
+                            });
                     let facts = lot_facts(row);
                     push_ac_condensers(entry, row, base, height, &building.rhythm, facts.hash);
                 }
@@ -4792,7 +4788,10 @@ mod tests {
                 }
             }
         }
-        assert!(emitted > 0, "expected AC condenser accents in corridor Zones 2-4");
+        assert!(
+            emitted > 0,
+            "expected AC condenser accents in corridor Zones 2-4"
+        );
     }
 
     #[test]
@@ -4906,9 +4905,25 @@ mod tests {
                     verts: Vec::new(),
                     indices: Vec::new(),
                 };
-                if push_skin(&mut skin_mesh, row, base, height, plan.rhythm.bay_m, (3.0, 3.0), 0, false)
-                    || push_skin(&mut skin_mesh, row, base, height, plan.rhythm.bay_m, (3.0, 3.0), 1, false)
-                {
+                if push_skin(
+                    &mut skin_mesh,
+                    row,
+                    base,
+                    height,
+                    plan.rhythm.bay_m,
+                    (3.0, 3.0),
+                    0,
+                    false,
+                ) || push_skin(
+                    &mut skin_mesh,
+                    row,
+                    base,
+                    height,
+                    plan.rhythm.bay_m,
+                    (3.0, 3.0),
+                    1,
+                    false,
+                ) {
                     let min_y = skin_mesh
                         .verts
                         .iter()
@@ -4927,8 +4942,14 @@ mod tests {
             signed_by_zone.iter().all(|&c| c > 0),
             "every corridor zone must receive signage, got {signed_by_zone:?}"
         );
-        assert!(checked_brackets > 10, "expected >=10 corridor buildings with brackets");
+        assert!(
+            checked_brackets > 10,
+            "expected >=10 corridor buildings with brackets"
+        );
         assert!(checked_ac > 0, "expected AC units on corridor buildings");
-        assert!(checked_skirts > 10, "expected grounded skin skirts on corridor buildings");
+        assert!(
+            checked_skirts > 10,
+            "expected grounded skin skirts on corridor buildings"
+        );
     }
 }

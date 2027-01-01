@@ -2087,26 +2087,17 @@ impl GameApp {
         use crate::city_chunks::geography_cq as cq;
         use rand::seq::SliceRandom;
         let mut roster = [
-            (
-                "assets/characters/crowd/boxer.glb",
-                BotProfile::CyberRunner,
-            ),
+            ("assets/characters/crowd/boxer.glb", BotProfile::CyberRunner),
             (
                 "assets/characters/crowd/business_woman.glb",
                 BotProfile::SilverFox,
             ),
-            (
-                "assets/characters/crowd/hiker.glb",
-                BotProfile::CyberRunner,
-            ),
+            ("assets/characters/crowd/hiker.glb", BotProfile::CyberRunner),
             (
                 "assets/characters/crowd/man_tshirt.glb",
                 BotProfile::CyberRunner,
             ),
-            (
-                "assets/characters/crowd/ninja.glb",
-                BotProfile::CyberRunner,
-            ),
+            ("assets/characters/crowd/ninja.glb", BotProfile::CyberRunner),
             (
                 "assets/characters/silver_fox/silver_fox.glb",
                 BotProfile::SilverFox,
@@ -2140,7 +2131,10 @@ impl GameApp {
         let mut templates: Vec<Option<RiggedCharacter>> = Vec::with_capacity(roster.len());
         if let Some(renderer) = self.renderer.as_mut() {
             for &(glb_path, _) in &roster {
-                templates.push(RiggedCharacter::load(renderer, std::path::Path::new(glb_path)));
+                templates.push(RiggedCharacter::load(
+                    renderer,
+                    std::path::Path::new(glb_path),
+                ));
             }
         } else {
             templates.resize_with(roster.len(), || None);
@@ -2164,10 +2158,7 @@ impl GameApp {
                 return true;
             }
             lots.iter().any(|a| {
-                x >= a.min.x - 1.5
-                    && x <= a.max.x + 1.5
-                    && z >= a.min.z - 1.5
-                    && z <= a.max.z + 1.5
+                x >= a.min.x - 1.5 && x <= a.max.x + 1.5 && z >= a.min.z - 1.5 && z <= a.max.z + 1.5
             })
         };
         let ground_point = |physics: &engine_physics::HybridPhysicsWorld, x: f32, z: f32| -> Vec3 {
@@ -2314,10 +2305,7 @@ impl GameApp {
                 return true;
             }
             lots.iter().any(|a| {
-                x >= a.min.x - 1.5
-                    && x <= a.max.x + 1.5
-                    && z >= a.min.z - 1.5
-                    && z <= a.max.z + 1.5
+                x >= a.min.x - 1.5 && x <= a.max.x + 1.5 && z >= a.min.z - 1.5 && z <= a.max.z + 1.5
             })
         };
         let ground_point = |physics: &engine_physics::HybridPhysicsWorld, x: f32, z: f32| -> Vec3 {
@@ -2372,42 +2360,47 @@ impl GameApp {
                 continue;
             }
             let seed = rng.random_range(0u32..100_000).wrapping_add(i as u32 * 13);
-            let (new_pos, route, speed_scale, yaw) =
-                if let Some((raw_pos, raw_route, spd, face_yaw)) = pick_corridor_near_player(seed) {
-                    let pos = ground_point(&self.physics, raw_pos.x, raw_pos.z);
-                    let pts: Vec<Vec3> = raw_route
-                        .into_iter()
-                        .map(|p| ground_point(&self.physics, p.x, p.z))
-                        .collect();
-                    (pos, pts, spd, face_yaw)
-                } else {
-                    let Some((sx, sz)) = pick_clear_ground(&mut rng) else {
-                        continue;
-                    };
-                    let pos = ground_point(&self.physics, sx, sz);
-                    let behavior = rng.random_range(0u8..4);
-                    let (pts, spd) = match behavior {
-                        0 | 1 => {
-                            let dir_a = rng.random_range(0.0..std::f32::consts::TAU);
-                            let r = rng.random_range(10.0..18.0);
-                            let mut pts = Vec::with_capacity(4);
-                            for k in 0..4 {
-                                let a = dir_a + k as f32 * std::f32::consts::FRAC_PI_2;
-                                let px = (pos.x + a.cos() * r).clamp(bmin.x + 12.0, bmax.x - 12.0);
-                                let pz = (pos.z + a.sin() * r).clamp(bmin.z + 12.0, bmax.z - 12.0);
-                                if !is_blocked_xz(px, pz) {
-                                    pts.push(ground_point(&self.physics, px, pz));
-                                }
-                            }
-                            if pts.is_empty() {
-                                pts.push(pos);
-                            }
-                            (pts, rng.random_range(0.32..0.52))
-                        }
-                        _ => (vec![pos], 0.0),
-                    };
-                    (pos, pts, spd, rng.random_range(0.0..std::f32::consts::TAU))
+            let (new_pos, route, speed_scale, yaw) = if let Some((
+                raw_pos,
+                raw_route,
+                spd,
+                face_yaw,
+            )) = pick_corridor_near_player(seed)
+            {
+                let pos = ground_point(&self.physics, raw_pos.x, raw_pos.z);
+                let pts: Vec<Vec3> = raw_route
+                    .into_iter()
+                    .map(|p| ground_point(&self.physics, p.x, p.z))
+                    .collect();
+                (pos, pts, spd, face_yaw)
+            } else {
+                let Some((sx, sz)) = pick_clear_ground(&mut rng) else {
+                    continue;
                 };
+                let pos = ground_point(&self.physics, sx, sz);
+                let behavior = rng.random_range(0u8..4);
+                let (pts, spd) = match behavior {
+                    0 | 1 => {
+                        let dir_a = rng.random_range(0.0..std::f32::consts::TAU);
+                        let r = rng.random_range(10.0..18.0);
+                        let mut pts = Vec::with_capacity(4);
+                        for k in 0..4 {
+                            let a = dir_a + k as f32 * std::f32::consts::FRAC_PI_2;
+                            let px = (pos.x + a.cos() * r).clamp(bmin.x + 12.0, bmax.x - 12.0);
+                            let pz = (pos.z + a.sin() * r).clamp(bmin.z + 12.0, bmax.z - 12.0);
+                            if !is_blocked_xz(px, pz) {
+                                pts.push(ground_point(&self.physics, px, pz));
+                            }
+                        }
+                        if pts.is_empty() {
+                            pts.push(pos);
+                        }
+                        (pts, rng.random_range(0.32..0.52))
+                    }
+                    _ => (vec![pos], 0.0),
+                };
+                (pos, pts, spd, rng.random_range(0.0..std::f32::consts::TAU))
+            };
 
             let bot = &mut self.bots[i];
             bot.respawn(&mut self.physics, new_pos);
@@ -2423,7 +2416,9 @@ impl GameApp {
             recycled += 1;
         }
         if recycled > 0 {
-            println!("[crowd] recycled {recycled} distant NPC(s) into player radius (corridor/22-56 m)");
+            println!(
+                "[crowd] recycled {recycled} distant NPC(s) into player radius (corridor/22-56 m)"
+            );
         }
     }
 
