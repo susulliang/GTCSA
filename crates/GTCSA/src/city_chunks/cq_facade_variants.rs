@@ -1649,7 +1649,7 @@ pub fn building_rhythm(recipe: FrontageRecipe, facts: &LotFacts) -> BuildingRhyt
             band_at: 0.0,
             band_m: 0.0,
             cap_m: 0.0,
-            parapet_m: 1.1 + (h >> 7) as f32 % 3.0 * 0.15,
+            parapet_m: 1.2 + (h >> 7) as f32 % 3.0 * 0.18,
             reveal_m: 0.0,
             awning_y_m: 3.4,
             steps: 0,
@@ -1664,7 +1664,7 @@ pub fn building_rhythm(recipe: FrontageRecipe, facts: &LotFacts) -> BuildingRhyt
             band_m: 0.0,
             cap_m: 1.4,
             parapet_m: 0.0,
-            reveal_m: 0.6 + (h % 3) as f32 * 0.1,
+            reveal_m: 0.85 + (h % 3) as f32 * 0.15,
             awning_y_m: 0.0,
             steps: 2,
         },
@@ -1717,13 +1717,13 @@ pub fn building_rhythm(recipe: FrontageRecipe, facts: &LotFacts) -> BuildingRhyt
         FrontageRecipe::DepartmentStone => BuildingRhythm {
             bay_m: 5.6 + (h % 3) as f32 * 0.6,
             fin_pitch_m: 2.2 + (h >> 3) as f32 % 3.0 * 0.2,
-            fin_depth_m: 0.34 + (h >> 6) as f32 % 3.0 * 0.04,
+            fin_depth_m: 0.38 + (h >> 6) as f32 % 3.0 * 0.04,
             fin_width_m: 0.14,
             plinth_m: 4.4,
             band_at: 0.0,
             band_m: 0.0,
             cap_m: 1.8,
-            parapet_m: 1.0 + (h >> 9) as f32 % 2.0 * 0.15,
+            parapet_m: 1.15 + (h >> 9) as f32 % 2.0 * 0.18,
             reveal_m: 0.0,
             awning_y_m: 3.8,
             steps: 0,
@@ -1743,18 +1743,18 @@ pub fn building_rhythm(recipe: FrontageRecipe, facts: &LotFacts) -> BuildingRhyt
             awning_y_m: 0.0,
             steps: 2,
         },
-        // 八一路 shop row: short bays, awnings, parapet and a shop reveal.
+        // 八一路 shop row: short bays, awnings, parapet and a deep shop reveal.
         FrontageRecipe::TiledShopRow => BuildingRhythm {
             bay_m: 3.0 + (h % 4) as f32 * 0.25,
             fin_pitch_m: 2.0 + (h >> 3) as f32 % 3.0 * 0.2,
-            fin_depth_m: 0.30,
+            fin_depth_m: 0.36,
             fin_width_m: 0.12,
             plinth_m: 0.0,
             band_at: 0.0,
             band_m: 0.0,
             cap_m: 0.0,
-            parapet_m: 1.0 + (h >> 7) as f32 % 3.0 * 0.12,
-            reveal_m: 0.35,
+            parapet_m: 1.15 + (h >> 7) as f32 % 3.0 * 0.14,
+            reveal_m: 0.55,
             awning_y_m: 3.2,
             steps: 0,
         },
@@ -1874,6 +1874,48 @@ pub fn choose_recipe(facts: &LotFacts) -> RecipeChoice {
     RecipeChoice::Variant(chosen)
 }
 
+/// Zone-tiered recipe override for non-pinned corridor parcels north of
+/// Jiefangbei -> Hongyadong (`#7`). Keeps `SIX_BUILDING_SEQUENCE` untouched.
+fn choose_recipe_for_row(row: &LotRow, facts: &LotFacts) -> RecipeChoice {
+    if let Some(pin) = facts.pin {
+        return RecipeChoice::Pinned(pin);
+    }
+    if row
+        .osm_id
+        .is_some_and(|id| SIX_BUILDING_SEQUENCE.contains(&id))
+    {
+        return choose_recipe(facts);
+    }
+    if let Some(zone) = corridor_zone(row.center[0], row.center[1]) {
+        let pool: &[FrontageRecipe] = match (zone, facts.band) {
+            (CorridorZone::MinzuCbd, HeightBand::Tower | HeightBand::Supertall) => &[
+                FrontageRecipe::GlassMullion,
+                FrontageRecipe::RibbonSpandrel,
+                FrontageRecipe::BronzeCrown,
+            ],
+            (CorridorZone::MinzuCbd, _) => &[
+                FrontageRecipe::DepartmentStone,
+                FrontageRecipe::RetailHighRise,
+                FrontageRecipe::GlassMullion,
+            ],
+            (CorridorZone::LinjiangPlaza, HeightBand::Podium | HeightBand::MidRise) => {
+                &[FrontageRecipe::TiledShopRow, FrontageRecipe::OlderMixedUse]
+            }
+            (CorridorZone::DaijiaxiangWest, HeightBand::Podium | HeightBand::MidRise) => {
+                &[FrontageRecipe::CivicHillside, FrontageRecipe::OlderMixedUse]
+            }
+            (CorridorZone::CangbaiHongyadong, HeightBand::Podium | HeightBand::MidRise) => &[
+                FrontageRecipe::TiledShopRow,
+                FrontageRecipe::DepartmentStone,
+                FrontageRecipe::RetailHighRise,
+            ],
+            _ => return choose_recipe(facts),
+        };
+        return RecipeChoice::Variant(pool[(facts.hash as usize) % pool.len()]);
+    }
+    choose_recipe(facts)
+}
+
 /// The full per-building plan: recipe, palette, rhythm, finish and bay tone.
 #[derive(Clone, Copy, Debug)]
 pub struct FacadePlan {
@@ -1892,19 +1934,51 @@ pub struct FacadePlan {
     pub height_m: f32,
 }
 
+/// North-of-Jiefangbei -> Hongyadong corridor sub-zones (`#7` design brief).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CorridorZone {
+    /// Zone 1: Minzu Rd CBD (sleek glass/spandrel/department stone).
+    MinzuCbd,
+    /// Zone 2: Linjiang Branch Rd / Diwang Plaza (tiled shop rows & weathered mixed-use).
+    LinjiangPlaza,
+    /// Zone 3: Cangbai Rd West / Daijiaxiang (warm terracotta/brick/civic hillside).
+    DaijiaxiangWest,
+    /// Zone 4: Cangbai Rd -> Hongyadong 11F (dense Bayu-accented retail).
+    CangbaiHongyadong,
+}
+
+/// Maps a slice XZ position to its North Jiefangbei -> Hongyadong corridor zone.
+pub fn corridor_zone(x: f32, z: f32) -> Option<CorridorZone> {
+    if !(260.0..=660.0).contains(&x) || !(140.0..=690.0).contains(&z) {
+        return None;
+    }
+    if z >= 418.0 {
+        Some(CorridorZone::MinzuCbd)
+    } else if z >= 280.0 && x >= 420.0 {
+        Some(CorridorZone::LinjiangPlaza)
+    } else if z >= 210.0 && x <= 520.0 {
+        Some(CorridorZone::DaijiaxiangWest)
+    } else if z <= 215.0 && x >= 500.0 {
+        Some(CorridorZone::CangbaiHongyadong)
+    } else {
+        None
+    }
+}
+
 /// True when a parcel is inside the composed core the gold route reads.
 ///
 /// The slice is 768 x 896 m; the route and its cross streets occupy the middle
 /// third, so skins stop at 340 m from the monument (and cover the whole
-/// cliff/river band, which is where the hillside blocks are).  Keeping the
-/// composed core bounded is what keeps the change inside the §9 cost target
-/// instead of re-skinning all 139 parcels.
+/// cliff/river band and the North Jiefangbei -> Hongyadong corridor).
 pub fn variant_eligible(row: &LotRow) -> bool {
     let centre = Vec2::from(row.center);
     let dx = centre.x - geography_cq::MONUMENT_X;
     let dz = centre.y - geography_cq::MONUMENT_Z;
     let d = (dx * dx + dz * dz).sqrt();
     if d <= 340.0 {
+        return true;
+    }
+    if corridor_zone(centre.x, centre.y).is_some() {
         return true;
     }
     District::of(row) != District::Jiefangbei && d <= 620.0
@@ -1952,7 +2026,7 @@ pub fn finish_schedule() -> &'static BTreeMap<(u32, u32), u8> {
                 continue;
             }
             let facts = lot_facts(row);
-            let RecipeChoice::Variant(recipe) = choose_recipe(&facts) else {
+            let RecipeChoice::Variant(recipe) = choose_recipe_for_row(row, &facts) else {
                 continue;
             };
             let options = layer_assets(recipe, AccentLayer::Skin).len();
@@ -2071,7 +2145,7 @@ pub fn plan_for(row: &LotRow) -> Option<FacadePlan> {
         return None;
     }
     let facts = lot_facts(row);
-    let choice = choose_recipe(&facts);
+    let choice = choose_recipe_for_row(row, &facts);
     let family_slot = geography_cq::facade_family(row);
     let base_family = geography_cq::FACADE_FAMILIES[family_slot];
     let palette = block_palette(&facts);
@@ -2499,6 +2573,77 @@ fn wall_planes(row: &LotRow, y: f32, base: f32, height: f32) -> [(Vec3, Vec3, Ve
         (base + lz * half_z, lz, lx, half_x),
         (base - lz * half_z, -lz, lx, half_x),
     ]
+}
+
+/// Emits stacked AC condenser / louver box dressing on mid-rise corridor
+/// parcels (Zones 2-4), zero collision, strictly inside `MAX_ACCENT_PROUD_M`.
+fn push_ac_condensers(
+    out: &mut CpuMesh,
+    row: &LotRow,
+    base: f32,
+    height: f32,
+    rhythm: &BuildingRhythm,
+    hash: u32,
+) -> bool {
+    if height < 9.0 {
+        return false;
+    }
+    let top_y = (base + height - rhythm.parapet_m.max(1.2) - 1.2)
+        .min(first_tier_top(row, base, height) - 1.2);
+    let start_y = base + rhythm.awning_y_m.max(3.6) + 1.8;
+    if top_y <= start_y + 0.9 {
+        return false;
+    }
+    let planes = wall_planes(row, base, base, height);
+    let longest = planes
+        .iter()
+        .map(|(_, _, _, half)| *half)
+        .fold(0.0f32, f32::max);
+    let radius = corner_radius_m(Vec2::new(row.size[0], row.size[1]) * 0.5);
+    let unit_w = 0.88;
+    let unit_h = 0.62;
+    let unit_d = 0.42; // well inside MAX_ACCENT_PROUD_M (SKIN_PROUD_M + 1.01)
+    let tile = (1.6, 1.6);
+    let mut wrote = false;
+    let floors = ((top_y - start_y) / 3.4).floor().clamp(1.0, 3.0) as usize;
+    for (plane_idx, (wall, normal, tangent, half)) in planes.into_iter().enumerate() {
+        // Place primarily on side/secondary walls and occasional front bays.
+        if half >= longest - 1e-3 && (hash.wrapping_add(plane_idx as u32) & 1) == 0 {
+            continue;
+        }
+        let usable = (half - radius - 0.6).max(0.0) * 2.0;
+        if usable < 2.2 {
+            continue;
+        }
+        let slots = ((usable / 4.2).floor() as usize).clamp(1, 3);
+        let step = usable / slots as f32;
+        let wall = wall + normal * SKIN_PROUD_M;
+        for slot in 0..slots {
+            if ((hash as usize).wrapping_add(slot + plane_idx)) % 2 != 0 {
+                continue;
+            }
+            let offset = -half + radius + 0.6 + step * (slot as f32 + 0.5);
+            for floor in 0..floors {
+                let y0 = start_y + floor as f32 * 3.4;
+                if y0 + unit_h > top_y {
+                    break;
+                }
+                push_projection(
+                    out,
+                    wall + tangent * offset,
+                    tangent,
+                    normal,
+                    unit_w,
+                    unit_d,
+                    y0,
+                    y0 + unit_h,
+                    tile,
+                );
+                wrote = true;
+            }
+        }
+    }
+    wrote
 }
 
 /// Emits one material layer of one building.
@@ -3204,6 +3349,32 @@ pub fn build_variants(
                 report.buildings += 1;
                 report.per_recipe[recipe.slot()] += 1;
             }
+            // Stacked AC condenser louver boxes on corridor mid-rise parcels
+            // (Zones 2-4) using the existing mechanical band material slot.
+            if matches!(
+                corridor_zone(row.center[0], row.center[1]),
+                Some(
+                    CorridorZone::LinjiangPlaza
+                        | CorridorZone::DaijiaxiangWest
+                        | CorridorZone::CangbaiHongyadong
+                )
+            ) && matches!(
+                recipe,
+                FrontageRecipe::OlderMixedUse
+                    | FrontageRecipe::TiledShopRow
+                    | FrontageRecipe::CivicHillside
+            ) {
+                if let Some(mech_slot) = asset_slot("cq_fv_office_mech_band") {
+                    let entry = meshes
+                        .entry((mech_slot, 0, era, false))
+                        .or_insert_with(|| CpuMesh {
+                            verts: Vec::new(),
+                            indices: Vec::new(),
+                        });
+                    let facts = lot_facts(row);
+                    push_ac_condensers(entry, row, base, height, &building.rhythm, facts.hash);
+                }
+            }
         }
         let mut batches = Vec::new();
         for ((slot, tone, era, landmark), mesh) in meshes {
@@ -3282,7 +3453,7 @@ fn era_bias_index(slot: usize) -> Vec3 {
 /// Composition signature of one parcel, for the capture report and tests.
 pub fn composition_key(row: &LotRow) -> String {
     let facts = lot_facts(row);
-    match choose_recipe(&facts) {
+    match choose_recipe_for_row(row, &facts) {
         RecipeChoice::Pinned(pin) => format!("pinned:{pin}"),
         RecipeChoice::Variant(recipe) => {
             let plan = plan_for(row).expect("eligible parcel has a plan");
@@ -4298,5 +4469,67 @@ mod tests {
                 assert!(dir.join(name).is_file(), "{} missing {name}", asset.id);
             }
         }
+    }
+
+    #[test]
+    fn corridor_zones_and_ac_condensers_stay_in_bounds() {
+        assert_eq!(corridor_zone(388.1, 647.6), Some(CorridorZone::MinzuCbd));
+        assert_eq!(
+            corridor_zone(523.3, 317.4),
+            Some(CorridorZone::LinjiangPlaza)
+        );
+        assert_eq!(
+            corridor_zone(449.0, 255.5),
+            Some(CorridorZone::DaijiaxiangWest)
+        );
+        assert_eq!(
+            corridor_zone(544.8, 198.0),
+            Some(CorridorZone::CangbaiHongyadong)
+        );
+        assert_eq!(corridor_zone(120.0, 60.0), None);
+
+        let mut emitted = 0usize;
+        for chunk in &geography_cq::lots().chunks {
+            for row in &chunk.lots {
+                if !matches!(
+                    corridor_zone(row.center[0], row.center[1]),
+                    Some(
+                        CorridorZone::LinjiangPlaza
+                            | CorridorZone::DaijiaxiangWest
+                            | CorridorZone::CangbaiHongyadong
+                    )
+                ) {
+                    continue;
+                }
+                let Some(plan) = plan_for(row) else { continue };
+                if plan.recipe.is_none() {
+                    continue;
+                }
+                let base = geography_cq::lot_base_y(row);
+                let height = geography_cq::lot_height(row).max(3.0);
+                let mut mesh = CpuMesh {
+                    verts: Vec::new(),
+                    indices: Vec::new(),
+                };
+                let facts = lot_facts(row);
+                if push_ac_condensers(&mut mesh, row, base, height, &plan.rhythm, facts.hash) {
+                    emitted += 1;
+                    let (sin, cos) = row.yaw_rad.sin_cos();
+                    let half = Vec2::new(row.size[0], row.size[1]) * 0.5;
+                    for vertex in &mesh.verts {
+                        let dx = vertex.pos[0] - row.center[0];
+                        let dz = vertex.pos[2] - row.center[1];
+                        let local = Vec2::new(dx * cos + dz * sin, -dx * sin + dz * cos);
+                        let outside = (local.x.abs() - half.x).max(local.y.abs() - half.y);
+                        assert!(
+                            outside <= MAX_ACCENT_PROUD_M + 0.01,
+                            "AC condenser {outside:.3} m outside footprint of {}",
+                            row.name
+                        );
+                    }
+                }
+            }
+        }
+        assert!(emitted > 0, "expected AC condenser accents in corridor Zones 2-4");
     }
 }

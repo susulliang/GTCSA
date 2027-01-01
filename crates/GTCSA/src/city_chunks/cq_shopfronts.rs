@@ -1558,6 +1558,15 @@ fn emit_bay(batches: &mut BatchMap, signs: &mut Vec<SignSocket>, section: &Secti
     let band_top = sill + SIGN_BAND_TOP_M;
     let recipe = bay.recipe.plan();
     let down = -Vec3::Y;
+    let bay_hash = stable_hash(
+        &format!(
+            "style|{}|{}|{:?}|{}",
+            bay.lot_id, bay.section_id, bay.side, bay.index
+        ),
+        0x51C3,
+    );
+    let in_corridor = (260.0..=660.0).contains(&frame.origin.x)
+        && (60.0..=690.0).contains(&frame.origin.z);
 
     // Pier at the bay start (and a closing pier on the last bay of a run).
     let pier_height = band_top - frame.deck_rel(0.0).min(frame.deck_rel(len));
@@ -1586,7 +1595,8 @@ fn emit_bay(batches: &mut BatchMap, signs: &mut Vec<SignSocket>, section: &Secti
         frame.n,
     );
 
-    // Threshold band from the front plane back to the glazing.
+    // Threshold band from the front plane back to the glazing, plus a
+    // subtle recessed soffit strip at the opening head for deeper shadow.
     emit_tiled(
         batches,
         &frame,
@@ -1604,6 +1614,24 @@ fn emit_bay(batches: &mut BatchMap, signs: &mut Vec<SignSocket>, section: &Secti
             Vec2::new(0.0, GLAZING_RECESS_M),
         ],
         Vec3::Y,
+    );
+    emit_tiled(
+        batches,
+        &frame,
+        ShopSurface::SOFFIT,
+        [
+            frame.p(0.0, head, 0.0),
+            frame.p(0.0, head, -GLAZING_RECESS_M),
+            frame.p(len, head, -GLAZING_RECESS_M),
+            frame.p(len, head, 0.0),
+        ],
+        [
+            Vec2::new(0.0, 0.0),
+            Vec2::new(0.0, GLAZING_RECESS_M),
+            Vec2::new(len, GLAZING_RECESS_M),
+            Vec2::new(len, 0.0),
+        ],
+        down,
     );
 
     // Side reveals at both jambs.
@@ -1656,42 +1684,105 @@ fn emit_bay(batches: &mut BatchMap, signs: &mut Vec<SignSocket>, section: &Secti
         panels.push((cursor, next));
         cursor = next;
     }
+    // Half-drawn shutter variety for lived-in Chongqing/NYC micro-narratives.
+    let half_shutter = bay.shuttered && !bay.door && (bay_hash % 3 != 0);
+    let shutter_drop_frac = 0.44 + ((bay_hash >> 4) % 4) as f32 * 0.05;
     for (index, (x0, x1)) in panels.iter().enumerate() {
         let inset = 0.045;
         let (a, b) = (x0 + inset, x1 - inset);
         if b - a <= 0.05 {
             continue;
         }
-        let glazing = if bay.shuttered {
-            ShopSurface::ROLLER_SHUTTER
+        if bay.shuttered {
+            let z = -0.12;
+            let shutter_bottom = if half_shutter {
+                head - (head - sill) * shutter_drop_frac
+            } else {
+                sill + 0.02
+            };
+            emit_tiled(
+                batches,
+                &frame,
+                ShopSurface::ROLLER_SHUTTER,
+                [
+                    frame.p(a, shutter_bottom, z),
+                    frame.p(b, shutter_bottom, z),
+                    frame.p(b, head - 0.04, z),
+                    frame.p(a, head - 0.04, z),
+                ],
+                [
+                    Vec2::new(a, 0.0),
+                    Vec2::new(b, 0.0),
+                    Vec2::new(b, head - shutter_bottom),
+                    Vec2::new(a, head - shutter_bottom),
+                ],
+                frame.n,
+            );
+            // Bottom rail + vertical guide rails for the rolling shutter.
+            emit_tiled(
+                batches,
+                &frame,
+                ShopSurface::MULLION,
+                [
+                    frame.p(a, shutter_bottom - 0.04, z + 0.02),
+                    frame.p(b, shutter_bottom - 0.04, z + 0.02),
+                    frame.p(b, shutter_bottom + 0.02, z + 0.02),
+                    frame.p(a, shutter_bottom + 0.02, z + 0.02),
+                ],
+                [
+                    Vec2::new(a, 0.0),
+                    Vec2::new(b, 0.0),
+                    Vec2::new(b, 0.06),
+                    Vec2::new(a, 0.06),
+                ],
+                frame.n,
+            );
+            if half_shutter {
+                emit_tiled(
+                    batches,
+                    &frame,
+                    ShopSurface::GLAZING_DARK,
+                    [
+                        frame.p(a, sill + 0.02, -GLAZING_RECESS_M),
+                        frame.p(b, sill + 0.02, -GLAZING_RECESS_M),
+                        frame.p(b, shutter_bottom, -GLAZING_RECESS_M),
+                        frame.p(a, shutter_bottom, -GLAZING_RECESS_M),
+                    ],
+                    [
+                        Vec2::new(a, 0.0),
+                        Vec2::new(b, 0.0),
+                        Vec2::new(b, shutter_bottom - sill),
+                        Vec2::new(a, shutter_bottom - sill),
+                    ],
+                    frame.n,
+                );
+            }
+            if index > 0 {
+                emit_mullion(batches, &frame, *x0, sill, head, z);
+            }
         } else {
-            recipe.glazing
-        };
-        let z = if bay.shuttered {
-            -0.12
-        } else {
-            -GLAZING_RECESS_M
-        };
-        emit_tiled(
-            batches,
-            &frame,
-            glazing,
-            [
-                frame.p(a, sill + 0.02, z),
-                frame.p(b, sill + 0.02, z),
-                frame.p(b, head - 0.04, z),
-                frame.p(a, head - 0.04, z),
-            ],
-            [
-                Vec2::new(a, 0.0),
-                Vec2::new(b, 0.0),
-                Vec2::new(b, head - sill),
-                Vec2::new(a, head - sill),
-            ],
-            frame.n,
-        );
-        if index > 0 {
-            emit_mullion(batches, &frame, *x0, sill, head, z);
+            let z = -GLAZING_RECESS_M;
+            emit_tiled(
+                batches,
+                &frame,
+                recipe.glazing,
+                [
+                    frame.p(a, sill + 0.02, z),
+                    frame.p(b, sill + 0.02, z),
+                    frame.p(b, head - 0.04, z),
+                    frame.p(a, head - 0.04, z),
+                ],
+                [
+                    Vec2::new(a, 0.0),
+                    Vec2::new(b, 0.0),
+                    Vec2::new(b, head - sill),
+                    Vec2::new(a, head - sill),
+                ],
+                frame.n,
+            );
+            if index > 0 {
+                emit_mullion(batches, &frame, *x0, sill, head, z);
+            }
         }
     }
     if let Some((door0, door1)) = door_span {
@@ -1757,27 +1848,49 @@ fn emit_bay(batches: &mut BatchMap, signs: &mut Vec<SignSocket>, section: &Secti
         Vec3::Y,
     );
     if recipe.lit_panel {
+        // Upper warm ceiling strip + mid-height counter glow for strong
+        // warm-interior vs. cool-exterior contrast (Hitman 3 Chongqing style).
         emit_tiled(
             batches,
             &frame,
             ShopSurface::INTERIOR_PANEL,
             [
-                frame.p(0.3, head - 0.55, card_z + 0.04),
-                frame.p(len - 0.3, head - 0.55, card_z + 0.04),
-                frame.p(len - 0.3, head - 0.18, card_z + 0.04),
-                frame.p(0.3, head - 0.18, card_z + 0.04),
+                frame.p(0.26, head - 0.56, card_z + 0.04),
+                frame.p(len - 0.26, head - 0.56, card_z + 0.04),
+                frame.p(len - 0.26, head - 0.14, card_z + 0.04),
+                frame.p(0.26, head - 0.14, card_z + 0.04),
             ],
             [
-                Vec2::new(0.3, head - 0.55),
-                Vec2::new(len - 0.3, head - 0.55),
-                Vec2::new(len - 0.3, head - 0.18),
-                Vec2::new(0.3, head - 0.18),
+                Vec2::new(0.26, head - 0.56),
+                Vec2::new(len - 0.26, head - 0.56),
+                Vec2::new(len - 0.26, head - 0.14),
+                Vec2::new(0.26, head - 0.14),
+            ],
+            frame.n,
+        );
+        let counter_y0 = sill + 0.92;
+        let counter_y1 = sill + 1.24;
+        emit_tiled(
+            batches,
+            &frame,
+            ShopSurface::INTERIOR_PANEL,
+            [
+                frame.p(0.38, counter_y0, card_z + 0.06),
+                frame.p(len - 0.38, counter_y0, card_z + 0.06),
+                frame.p(len - 0.38, counter_y1, card_z + 0.06),
+                frame.p(0.38, counter_y1, card_z + 0.06),
+            ],
+            [
+                Vec2::new(0.38, counter_y0),
+                Vec2::new(len - 0.38, counter_y0),
+                Vec2::new(len - 0.38, counter_y1),
+                Vec2::new(0.38, counter_y1),
             ],
             frame.n,
         );
     }
 
-    // Shutter box above a closed service bay.
+    // Shutter box above a closed service bay, with underside return.
     if recipe.shutter {
         let x0 = 0.05;
         let x1 = len - 0.05;
@@ -1798,6 +1911,24 @@ fn emit_bay(batches: &mut BatchMap, signs: &mut Vec<SignSocket>, section: &Secti
                 Vec2::new(x0, head + 0.24),
             ],
             frame.n,
+        );
+        emit_tiled(
+            batches,
+            &frame,
+            ShopSurface::SHUTTER_HOUSING,
+            [
+                frame.p(x0, head, 0.06),
+                frame.p(x0, head, -0.14),
+                frame.p(x1, head, -0.14),
+                frame.p(x1, head, 0.06),
+            ],
+            [
+                Vec2::new(x0, 0.0),
+                Vec2::new(x0, 0.20),
+                Vec2::new(x1, 0.20),
+                Vec2::new(x1, 0.0),
+            ],
+            down,
         );
     }
 
@@ -1877,45 +2008,53 @@ fn emit_bay(batches: &mut BatchMap, signs: &mut Vec<SignSocket>, section: &Secti
         emit_corner_pier(batches, &frame, x, band_top - frame.deck_rel(x));
     }
 
-    // Awning: sloped canopy that stays inside the clear path.
+    // Awning: sloped canopy with varied projection, pitch and oxblood/teal
+    // alternation, staying strictly inside `AWNING_PROJECT_M`.
     if bay.awning {
         let x0 = 0.08;
         let x1 = len - 0.08;
+        let proj = (0.78 + ((bay_hash >> 8) % 5) as f32 * 0.0675).min(AWNING_PROJECT_M);
+        let drop = 0.24 + ((bay_hash >> 12) % 4) as f32 * 0.045;
+        let awning_surface = if bay.recipe == ShopRecipe::SmallEatery && (bay_hash & 2) != 0 {
+            ShopSurface::AWNING_OXBLOOD
+        } else {
+            recipe.awning_surface
+        };
         let high = sill + SHOP_HEAD_M - 0.02;
-        let low = high - 0.30;
+        let low = high - drop;
         emit_tiled(
             batches,
             &frame,
-            recipe.awning_surface,
+            awning_surface,
             [
                 frame.p(x0, high, 0.04),
                 frame.p(x1, high, 0.04),
-                frame.p(x1, low, AWNING_PROJECT_M),
-                frame.p(x0, low, AWNING_PROJECT_M),
+                frame.p(x1, low, proj),
+                frame.p(x0, low, proj),
             ],
             [
                 Vec2::new(x0, 0.0),
                 Vec2::new(x1, 0.0),
-                Vec2::new(x1, AWNING_PROJECT_M),
-                Vec2::new(x0, AWNING_PROJECT_M),
+                Vec2::new(x1, proj),
+                Vec2::new(x0, proj),
             ],
-            (frame.u.cross(Vec3::new(0.0, low - high, AWNING_PROJECT_M))).normalize_or_zero(),
+            (frame.u.cross(Vec3::new(0.0, low - high, proj))).normalize_or_zero(),
         );
         emit_tiled(
             batches,
             &frame,
-            recipe.awning_surface,
+            awning_surface,
             [
-                frame.p(x0, low, AWNING_PROJECT_M),
-                frame.p(x1, low, AWNING_PROJECT_M),
-                frame.p(x1, low - 0.2, AWNING_PROJECT_M),
-                frame.p(x0, low - 0.2, AWNING_PROJECT_M),
+                frame.p(x0, low, proj),
+                frame.p(x1, low, proj),
+                frame.p(x1, low - 0.20, proj),
+                frame.p(x0, low - 0.20, proj),
             ],
             [
                 Vec2::new(x0, 0.0),
                 Vec2::new(x1, 0.0),
-                Vec2::new(x1, 0.2),
-                Vec2::new(x0, 0.2),
+                Vec2::new(x1, 0.20),
+                Vec2::new(x0, 0.20),
             ],
             frame.n,
         );
@@ -1925,28 +2064,55 @@ fn emit_bay(batches: &mut BatchMap, signs: &mut Vec<SignSocket>, section: &Secti
             ShopSurface::SOFFIT,
             [
                 frame.p(x0, high, 0.04),
-                frame.p(x0, low, AWNING_PROJECT_M),
-                frame.p(x1, low, AWNING_PROJECT_M),
+                frame.p(x0, low, proj),
+                frame.p(x1, low, proj),
                 frame.p(x1, high, 0.04),
             ],
             [
                 Vec2::new(x0, 0.0),
-                Vec2::new(x0, AWNING_PROJECT_M),
-                Vec2::new(x1, AWNING_PROJECT_M),
+                Vec2::new(x0, proj),
+                Vec2::new(x1, proj),
                 Vec2::new(x1, 0.0),
             ],
             down,
         );
+        // Side steel support struts connecting the canopy back to the pier line.
+        for (sx, sign) in [(x0 + 0.06, 1.0_f32), (x1 - 0.06, -1.0_f32)] {
+            emit_tiled(
+                batches,
+                &frame,
+                ShopSurface::MULLION,
+                [
+                    frame.p(sx, low - 0.03, proj * 0.88),
+                    frame.p(sx, low + 0.02, proj * 0.88),
+                    frame.p(sx, high - 0.22, 0.04),
+                    frame.p(sx, high - 0.27, 0.04),
+                ],
+                [
+                    Vec2::new(0.0, 0.0),
+                    Vec2::new(0.05, 0.0),
+                    Vec2::new(0.05, proj),
+                    Vec2::new(0.0, proj),
+                ],
+                frame.u * sign,
+            );
+        }
     }
 
-    // Projecting blade sign, mounted on the start pier, above head height.
+    // Projecting blade sign, mounted on the start pier, staggered slightly for
+    // Hitman 3 Chongqing vertical sign rhythm while preserving clearances.
     if bay.blade_sign {
         let blade = tenant_blade_surface(bay.tenant);
-        let y0 = sill + BLADE_BOTTOM_M;
+        let stagger_y = if in_corridor {
+            ((bay_hash >> 16) % 4) as f32 * 0.12
+        } else {
+            ((bay_hash >> 16) % 3) as f32 * 0.08
+        };
+        let blade_proj = (0.50 + ((bay_hash >> 20) % 4) as f32 * 0.06).min(0.68);
+        let y0 = sill + BLADE_BOTTOM_M + stagger_y;
         let y1 = y0 + BLADE_HEIGHT_M;
         let xa = -BLADE_WIDTH_M * 0.5;
         let xb = BLADE_WIDTH_M * 0.5;
-        let blade = blade;
         for (x, sign) in [(xa, -1.0_f32), (xb, 1.0_f32)] {
             emit_fitted(
                 batches,
@@ -1954,8 +2120,8 @@ fn emit_bay(batches: &mut BatchMap, signs: &mut Vec<SignSocket>, section: &Secti
                 blade,
                 [
                     frame.p(x, y0, 0.10),
-                    frame.p(x, y0, 0.10 + BLADE_PROJECT_M),
-                    frame.p(x, y1, 0.10 + BLADE_PROJECT_M),
+                    frame.p(x, y0, 0.10 + blade_proj),
+                    frame.p(x, y1, 0.10 + blade_proj),
                     frame.p(x, y1, 0.10),
                 ],
                 [
@@ -1967,7 +2133,29 @@ fn emit_bay(batches: &mut BatchMap, signs: &mut Vec<SignSocket>, section: &Secti
                 frame.u * sign,
             );
         }
-        let centre = frame.p(0.0, (y0 + y1) * 0.5, 0.10 + BLADE_PROJECT_M * 0.5);
+        // Two slim steel mounting brackets attaching the blade to the pier.
+        for frac in [0.18_f32, 0.82_f32] {
+            let by = y0 + BLADE_HEIGHT_M * frac;
+            emit_tiled(
+                batches,
+                &frame,
+                ShopSurface::MULLION,
+                [
+                    frame.p(-0.025, by - 0.025, 0.04),
+                    frame.p(0.025, by - 0.025, 0.04),
+                    frame.p(0.025, by + 0.025, 0.12),
+                    frame.p(-0.025, by + 0.025, 0.12),
+                ],
+                [
+                    Vec2::new(0.0, 0.0),
+                    Vec2::new(0.05, 0.0),
+                    Vec2::new(0.05, 0.08),
+                    Vec2::new(0.0, 0.08),
+                ],
+                Vec3::Y,
+            );
+        }
+        let centre = frame.p(0.0, (y0 + y1) * 0.5, 0.10 + blade_proj * 0.5);
         signs.push(SignSocket {
             id: format!("sign:{}:blade:{}", bay.lot_id, bay.index),
             lot_id: bay.lot_id.clone(),
@@ -1979,7 +2167,7 @@ fn emit_bay(batches: &mut BatchMap, signs: &mut Vec<SignSocket>, section: &Secti
             half_m: [
                 BLADE_WIDTH_M * 0.5,
                 BLADE_HEIGHT_M * 0.5,
-                BLADE_PROJECT_M * 0.5,
+                blade_proj * 0.5,
             ],
             yaw_rad: frame.n.z.atan2(frame.n.x),
             no_collision: true,
