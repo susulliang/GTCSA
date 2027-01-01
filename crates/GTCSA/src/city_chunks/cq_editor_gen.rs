@@ -48,7 +48,38 @@ pub struct CqCustomHero {
 }
 
 pub const GROUND_SCULPTS: &[CqGroundSculpt] = &[];
+
 pub const PLACED_PROPS: &[CqPlacedProp] = &[];
+
 pub const VEHICLE_SPAWNS: &[CqVehicleSpawn] = &[];
-pub const CHARACTER_SPAWNS: &[CqCharacterSpawn] = &[];
-pub const CUSTOM_HEROES: &[CqCustomHero] = &[];
+
+pub const CHARACTER_SPAWNS: &[CqCharacterSpawn] = &[CqCharacterSpawn {
+    id: "cq_char:player_spawn",
+    role: "player_spawn",
+    pos: [352.8000, 81.0200, 708.8000],
+    yaw_rad: 0.0000,
+}];
+
+pub const CUSTOM_HEROES: &[CqCustomHero] = &[
+    CqCustomHero {
+        id: "cq_hero:chongqing_art_museum",
+        style: "vermilion_cube",
+        pos: [307.0000, 79.0000, 539.3962],
+        yaw_rad: -1.7684,
+        size: [42.0000, 24.0000, 36.0000],
+    },
+    CqCustomHero {
+        id: "cq_hero:hongyadong_12f",
+        style: "bayu_timber",
+        pos: [544.8400, 24.0000, 147.3700],
+        yaw_rad: 0.0000,
+        size: [62.0000, 44.0000, 32.0000],
+    },
+    CqCustomHero {
+        id: "cq_hero:jiefangbei_monument",
+        style: "granite_podium",
+        pos: [352.8000, 80.9784, 696.7000],
+        yaw_rad: 0.0000,
+        size: [14.0000, 27.5000, 14.0000],
+    },
+];

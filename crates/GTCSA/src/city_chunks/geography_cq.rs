@@ -9637,12 +9637,10 @@ fn steep_alley_stairs() -> Vec<PropMesh> {
 ///   beam lattice flaring outward toward the roof, with rooftop mechanical
 ///   penthouses and tall dark steel support columns.
 fn chongqing_art_museum(deck: f32) -> Vec<PropMesh> {
-    let center = Vec2::new(268.0, 746.0);
-    let monument = Vec2::new(MONUMENT_X, MONUMENT_Z);
-    // Face north-east toward the Monument / open plaza with zero clipping against
-    // Times Square or Metropolitan Plaza. Ground on the lowest corner with a deep
-    // foundation skirt so the museum never floats above sloping terrain.
-    let fwd = (monument - center).normalize();
+    // Official placement saved from the Chongqing Map Editor (`--editor-cq`, v0.2.22).
+    let center = Vec2::new(307.0, 539.3962);
+    let (sy, cy) = (-1.768359f32).sin_cos();
+    let fwd = Vec2::new(sy, cy);
     let right = Vec2::new(fwd.y, -fwd.x);
     let mut y0 = deck;
     for &(cr, cf) in &[

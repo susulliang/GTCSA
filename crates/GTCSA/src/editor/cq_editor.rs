@@ -401,12 +401,8 @@ impl CqEditorRuntime {
             (
                 "cq_hero:chongqing_art_museum",
                 "vermilion_cube",
-                Vec3::new(
-                    268.0,
-                    crate::city_chunks::geography_cq::terrain_y(268.0, 746.0),
-                    746.0,
-                ),
-                0.0,
+                Vec3::new(307.0, 79.0, 539.3962),
+                -1.768359,
                 Vec3::new(42.0, 24.0, 36.0),
             ),
         ];

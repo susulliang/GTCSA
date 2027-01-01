@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "map": "chongqing_cbd",
+  "entries": [
+    {
+      "id": "cq_char:player_spawn",
+      "kind": "character_spawn",
+      "preset": "player_spawn",
+      "pos": [
+        352.8,
+        81.01999,
+        708.8
+      ],
+      "yaw_rad": 0.0,
+      "size": [
+        0.8,
+        1.9,
+        0.8
+      ]
+    },
+    {
+      "id": "cq_hero:chongqing_art_museum",
+      "kind": "custom_hero",
+      "preset": "vermilion_cube",
+      "pos": [
+        307.0,
+        79.0,
+        539.3962
+      ],
+      "yaw_rad": -1.768359,
+      "size": [
+        42.0,
+        24.0,
+        36.0
+      ]
+    },
+    {
+      "id": "cq_hero:hongyadong_12f",
+      "kind": "custom_hero",
+      "preset": "bayu_timber",
+      "pos": [
+        544.84,
+        24.0,
+        147.37
+      ],
+      "yaw_rad": 0.0,
+      "size": [
+        62.0,
+        44.0,
+        32.0
+      ]
+    },
+    {
+      "id": "cq_hero:jiefangbei_monument",
+      "kind": "custom_hero",
+      "preset": "granite_podium",
+      "pos": [
+        352.8,
+        80.97843,
+        696.7
+      ],
+      "yaw_rad": 0.0,
+      "size": [
+        14.0,
+        27.5,
+        14.0
+      ]
+    }
+  ],
+  "deleted_lots": []
+}
