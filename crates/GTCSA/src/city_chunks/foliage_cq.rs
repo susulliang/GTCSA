@@ -157,10 +157,65 @@ pub fn plaza_deck() -> f32 {
     chunk_ground_y(MONUMENT_X, MONUMENT_Z).unwrap_or(PLAZA_DECK_Y) + PLAZA_PAVEMENT_LIFT_M
 }
 
-/// Every tree in the pass: the existing square rows plus the street strips.
+/// Every tree in the pass: clean boulevard rows lining both sides of
+/// Minquan Rd (民权路) and Zourong Rd (邹容路), strictly clear of every hero
+/// building, the Monument ring, Apple Store, and GuoTai Mall.
 pub fn tree_placements() -> Vec<TreePlacement> {
-    let mut out = legacy_rows();
-    out.extend(strip_trees(&perimeter_strips()));
+    let excl: &[(f32, f32, f32)] = &[
+        (MONUMENT_X, MONUMENT_Z, 26.0),
+        (APPLE_X, APPLE_Z, 15.0),
+        (341.0, 667.0, 10.0), // GuoTai Mall entrance
+        (324.5, 644.8, 22.5), // Times Square
+        (412.0, 688.0, 26.5), // GUCCI / Golden Eagle
+        (368.0, 758.0, 27.5), // SE Corner Mall (Rolex/CRD/ABC)
+        (298.0, 712.0, 27.0), // Chongbai Mall
+        (262.0, 598.0, 32.5), // Metropolitan Plaza
+    ];
+    let is_clear = |x: f32, z: f32| -> bool {
+        excl.iter()
+            .all(|&(cx, cz, r)| (x - cx) * (x - cx) + (z - cz) * (z - cz) >= r * r)
+    };
+    let arms: &[(Vec2, Vec2, f32, f32)] = &[
+        // Minquan Rd (NW arm, west of Apple/Monument)
+        (Vec2::new(325.9, 682.8), Vec2::new(242.0, 638.0), 10.5, 16.0),
+        // Minquan Rd (SE arm, toward Chaotianmen)
+        (Vec2::new(380.8, 710.2), Vec2::new(456.0, 756.0), 10.5, 16.0),
+        // Zourong Rd (NE arm, between Times Square & GUCCI)
+        (Vec2::new(371.0, 671.7), Vec2::new(412.0, 614.0), 10.0, 16.0),
+        // Zourong Rd (SW arm, between Chongbai & SE Corner Mall)
+        (Vec2::new(337.3, 721.2), Vec2::new(282.0, 811.0), 10.0, 16.0),
+    ];
+    let mut out = Vec::new();
+    let mut idx = 0usize;
+    for &(p0, p1, off, step) in arms {
+        let d = p1 - p0;
+        let len = d.length();
+        if len < 1.0 {
+            continue;
+        }
+        let u = d / len;
+        let n = Vec2::new(-u.y, u.x);
+        let mut t = 6.0f32;
+        while t < len - 3.0 {
+            for side in [-1.0f32, 1.0] {
+                let p = p0 + u * t + n * (off * side);
+                if is_clear(p.x, p.y) {
+                    let species = match idx % 3 {
+                        0 => Species::Camphor,
+                        1 => Species::Plane,
+                        _ => Species::Ginkgo,
+                    };
+                    out.push(TreePlacement {
+                        x: p.x,
+                        z: p.y,
+                        species,
+                    });
+                    idx += 1;
+                }
+            }
+            t += step;
+        }
+    }
     out
 }
 
@@ -471,7 +526,7 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
         }
     };
 
-    for tree in legacy_rows() {
+    for tree in tree_placements() {
         add_tree(
             &tree,
             &mut bark,
@@ -545,24 +600,9 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
             );
         }
         if strip.tree {
-            let tree = TreePlacement {
-                x: strip.centre.x,
-                z: strip.centre.y,
-                species: Species::Ginkgo,
-            };
-            // Reuse the same planter/bed bookkeeping without a second ring.
-            let seed = tree_seed(tree.x, tree.z, tree.species);
-            let crown = build_tree(tree.species, seed, Vec3::new(tree.x, deck, tree.z));
-            bark[2].append(&crown.bark);
-            leaf_props.push(leaf_prop(crown, tree.species));
-            push_grate(
-                &mut grates,
-                strip.centre,
-                strip.yaw,
-                0.24,
-                0.42,
-                deck + 0.51,
-            );
+            // Trees are placed exclusively by `tree_placements()` along Minquan
+            // and Zourong roads so nothing clips into hero buildings.
+            let _ = &mut grates;
         }
     }
 

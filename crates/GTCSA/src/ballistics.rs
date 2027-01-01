@@ -1047,14 +1047,14 @@ impl BallisticsSystem {
             let rot = face_normal_quat(t_dir);
             let len = seg_len.max((b.vel.length() * 0.032).clamp(0.45, 2.4));
             let mid = b.pos - t_dir * (len * 0.5);
-            let thickness = 0.011 * b.tracer_scale;
+            let thickness = 0.0055 * b.tracer_scale;
             out.push(DrawCmd {
                 mesh_id: assets.box_mesh,
                 material_id: assets.mat_tracer,
                 model: Mat4::from_translation(mid)
                     * Mat4::from_quat(rot)
                     * Mat4::from_scale(Vec3::new(thickness, thickness, len)),
-                tint: Vec3::new(4.8, 2.8, 0.85),
+                tint: Vec3::new(1.5, 0.95, 0.35),
                 snow_weight: -2.0,
                 cast_shadow: false,
             });
@@ -1064,8 +1064,8 @@ impl BallisticsSystem {
                 material_id: assets.mat_spark_dot,
                 model: Mat4::from_translation(b.pos)
                     * Mat4::from_quat(face_normal_quat(to_cam))
-                    * Mat4::from_scale(Vec3::splat(0.085 * b.tracer_scale)),
-                tint: Vec3::new(6.0, 4.0, 1.4),
+                    * Mat4::from_scale(Vec3::splat(0.042 * b.tracer_scale)),
+                tint: Vec3::new(1.8, 1.25, 0.45),
                 snow_weight: -2.0,
                 cast_shadow: false,
             });

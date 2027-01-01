@@ -972,13 +972,15 @@ impl RiggedCharacter {
             rots[BONE_FORE_ARM_L] = swing_f_l;
             w_mat
         } else if anim.holding_pistol {
-            let idle_pos = Vec3::new(-0.05, -0.15 + breath_y, 0.26);
-            let idle_dir = Vec3::new(0.16, -0.40, 0.90).normalize();
-            let run_pos = Vec3::new(-0.12 + sway_x, -0.08 + sway_y, 0.26);
-            let run_dir = Vec3::new(0.20, -0.12, 0.97).normalize();
+            // Natural two-handed pistol hold: right hand on the grip, left hand
+            // cupping/supporting from the outside-left (never crossing in front).
+            let idle_pos = Vec3::new(-0.07, -0.14 + breath_y, 0.28);
+            let idle_dir = Vec3::new(0.05, -0.34, 0.94).normalize();
+            let run_pos = Vec3::new(-0.10 + sway_x, -0.07 + sway_y, 0.28);
+            let run_dir = Vec3::new(0.08, -0.10, 0.99).normalize();
 
-            let sh_piv = Vec3::new(-0.06, 0.22, 0.04);
-            let aim_off = Vec3::new(-0.02, 0.27, 0.48 - anim.recoil_kick * 0.04) - sh_piv;
+            let sh_piv = Vec3::new(-0.08, 0.22, 0.04);
+            let aim_off = Vec3::new(-0.02, 0.26, 0.48 - anim.recoil_kick * 0.04) - sh_piv;
             let aim_rot = Quat::from_rotation_x(-pitch_rad);
             let aim_pos = sh_piv + aim_rot * aim_off;
             let aim_dir = (aim_rot * Vec3::Z).normalize();
@@ -990,8 +992,9 @@ impl RiggedCharacter {
             let w_dir = base_dir.lerp(aim_dir, anim.aim_blend).normalize();
             let w_mat = weapon_basis(w_pos * reach, w_dir, Vec3::Y, 0.95);
 
-            let tgt_r = w_mat.transform_point3(Vec3::new(-0.06, -0.04, -0.02));
-            let tgt_l = w_mat.transform_point3(Vec3::new(-0.05, -0.05, 0.03));
+            // Weapon local frame: +X is left, -X is right, +Z is forward.
+            let tgt_r = w_mat.transform_point3(Vec3::new(-0.015, -0.055, -0.045));
+            let tgt_l = w_mat.transform_point3(Vec3::new(0.040, -0.065, -0.030));
             let (q_sr, q_fr) = solve_arm_ik(sh_r_chest, v_upper_r, v_fore_r, tgt_r, pole_r, false);
             let (q_sl, q_fl) = solve_arm_ik(sh_l_chest, v_upper_l, v_fore_l, tgt_l, pole_l, true);
             rots[BONE_UPPER_ARM_R] = q_sr;

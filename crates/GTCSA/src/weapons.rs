@@ -222,7 +222,7 @@ impl WeaponKind {
             },
             Self::Deagle => WeaponSpec {
                 kind: self,
-                name: "DEAGLE",
+                name: "SILENCED PISTOL",
                 cost: 700,
                 fire_interval: 0.22,
                 damage: 58.0,
@@ -232,8 +232,8 @@ impl WeaponKind {
                 armor_pen: 0.93,
                 muzzle_speed: 156.0,
                 penetration_power: 2.8,
-                mag_size: 16,
-                reload_time: 1.5,
+                mag_size: 18,
+                reload_time: 1.4,
                 base_spread: 0.003,
                 recoil_pitch: 0.032,
                 recoil_yaw: 0.010,
@@ -491,9 +491,10 @@ impl WeaponInstance {
 
     pub fn can_reload(&self) -> bool {
         let s = self.kind.spec();
+        let has_reserve = self.kind == WeaponKind::Deagle || self.reserve > 0;
         s.mag_size > 0
             && self.ammo_in_mag < self.effective_mag_size()
-            && self.reserve > 0
+            && has_reserve
             && self.reload_timer <= 0.0
             && !self.jammed
     }
@@ -558,12 +559,17 @@ impl WeaponInstance {
                 events.push(WeaponEvent::ReloadStage(stage));
             }
             if self.reload_timer <= 0.0 {
-                let need = self
-                    .effective_mag_size()
-                    .saturating_sub(self.ammo_in_mag)
-                    .min(self.reserve);
-                self.ammo_in_mag += need;
-                self.reserve -= need;
+                if self.kind == WeaponKind::Deagle {
+                    // Unlimited ammo with 18-round magazines.
+                    self.ammo_in_mag = self.effective_mag_size();
+                } else {
+                    let need = self
+                        .effective_mag_size()
+                        .saturating_sub(self.ammo_in_mag)
+                        .min(self.reserve);
+                    self.ammo_in_mag += need;
+                    self.reserve -= need;
+                }
                 self.reload_stage = 0;
                 events.push(WeaponEvent::ReloadComplete);
             }
@@ -637,7 +643,7 @@ impl WeaponKind {
     pub const fn shot_sound(self) -> SoundId {
         match self {
             Self::Awp => SoundId::SniperShot,
-            Self::Deagle => SoundId::PistolShot,
+            Self::Deagle => SoundId::SuppressedShot,
             Self::Mp9 => SoundId::SmgShot,
             Self::Shotgun => SoundId::ShotgunShot,
             Self::RocketLauncher => SoundId::Explosion,
@@ -812,7 +818,7 @@ mod tests {
         assert!(w.mods.suppressor);
         assert!(w.mods.ap_rounds);
         assert_eq!(WeaponKind::Awp.shot_sound(), SoundId::SniperShot);
-        assert_eq!(WeaponKind::Deagle.shot_sound(), SoundId::PistolShot);
+        assert_eq!(WeaponKind::Deagle.shot_sound(), SoundId::SuppressedShot);
         assert_eq!(WeaponKind::Ak47.shot_sound(), SoundId::RifleShot);
     }
 

@@ -172,6 +172,8 @@ pub enum PartPhase {
     Steer,
     /// Tyre geometry: rotate +Y by steer (front) then +X by the spin angle.
     Spin,
+    /// Hinged front driver door (rotates outward around its local Y hinge).
+    DoorDriver { swing_pos: bool },
 }
 
 /// One glTF primitive, already in vehicle model space.
@@ -213,6 +215,47 @@ impl VehiclePart {
     }
 }
 
+/// Decoded RGBA8 embedded texture stored on a [`VehicleMaterial`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EmbeddedImage {
+    pub width: u32,
+    pub height: u32,
+    pub rgba: Vec<u8>,
+}
+
+fn decode_gltf_image(data: &gltf::image::Data) -> EmbeddedImage {
+    let rgba = match data.format {
+        gltf::image::Format::R8G8B8A8 => data.pixels.clone(),
+        gltf::image::Format::R8G8B8 => {
+            let mut out = Vec::with_capacity((data.width * data.height * 4) as usize);
+            for c in data.pixels.chunks_exact(3) {
+                out.extend_from_slice(&[c[0], c[1], c[2], 255]);
+            }
+            out
+        }
+        gltf::image::Format::R8G8 => {
+            let mut out = Vec::with_capacity((data.width * data.height * 4) as usize);
+            for c in data.pixels.chunks_exact(2) {
+                out.extend_from_slice(&[c[0], c[0], c[0], c[1]]);
+            }
+            out
+        }
+        gltf::image::Format::R8 => {
+            let mut out = Vec::with_capacity((data.width * data.height * 4) as usize);
+            for &g in &data.pixels {
+                out.extend_from_slice(&[g, g, g, 255]);
+            }
+            out
+        }
+        _ => vec![200u8; (data.width * data.height * 4) as usize],
+    };
+    EmbeddedImage {
+        width: data.width,
+        height: data.height,
+        rgba,
+    }
+}
+
 /// glTF material parameters kept for the renderer upload.
 #[derive(Clone, Debug, PartialEq)]
 pub struct VehicleMaterial {
@@ -222,6 +265,10 @@ pub struct VehicleMaterial {
     pub metallic: f32,
     pub emissive: Vec3,
     pub emissive_strength: f32,
+    pub albedo_tex: Option<EmbeddedImage>,
+    pub normal_tex: Option<EmbeddedImage>,
+    pub orm_tex: Option<EmbeddedImage>,
+    pub alpha_blend: bool,
 }
 
 impl VehicleMaterial {
@@ -257,6 +304,13 @@ impl VehicleGraph {
         let base = path.parent();
         let buffers = gltf::import_buffers(&gltf.document, base, gltf.blob).ok()?;
         let doc = &gltf.document;
+        let embedded_images: Vec<EmbeddedImage> = if doc.images().next().is_some() {
+            gltf::import_images(doc, base, &buffers)
+                .map(|imgs| imgs.iter().map(decode_gltf_image).collect())
+                .unwrap_or_default()
+        } else {
+            Vec::new()
+        };
 
         let materials: Vec<VehicleMaterial> = doc
             .materials()
@@ -268,12 +322,23 @@ impl VehicleGraph {
                 // Lamp materials without an explicit strength still need to
                 // bloom above the paint (the Caiman shares one emissive atlas).
                 let lampish = name.to_ascii_lowercase().contains("lamp")
-                    || name.to_ascii_lowercase().contains("light");
+                    || name.to_ascii_lowercase().contains("light")
+                    || name.to_ascii_lowercase().contains("emissive");
                 let fallback_strength = if lampish && emissive.max_element() > 0.0 {
-                    4.0
+                    2.5
                 } else {
                     1.0
                 };
+                let albedo_tex = pbr
+                    .base_color_texture()
+                    .and_then(|t| embedded_images.get(t.texture().source().index()).cloned());
+                let normal_tex = mat
+                    .normal_texture()
+                    .and_then(|t| embedded_images.get(t.texture().source().index()).cloned());
+                let orm_tex = pbr
+                    .metallic_roughness_texture()
+                    .and_then(|t| embedded_images.get(t.texture().source().index()).cloned());
+                let alpha_blend = mat.alpha_mode() == gltf::material::AlphaMode::Blend;
                 VehicleMaterial {
                     name,
                     base_color: Vec3::new(base_color[0], base_color[1], base_color[2]),
@@ -281,6 +346,10 @@ impl VehicleGraph {
                     metallic: pbr.metallic_factor(),
                     emissive,
                     emissive_strength: mat.emissive_strength().unwrap_or(fallback_strength),
+                    albedo_tex,
+                    normal_tex,
+                    orm_tex,
+                    alpha_blend,
                 }
             })
             .collect();
@@ -458,6 +527,14 @@ impl VehicleGraph {
                     PartPhase::Spin
                 } else if steer {
                     PartPhase::Steer
+                } else if bare == "door_fl" || bare == "door_fr" {
+                    let hinge_x = world.w_axis.x;
+                    // Driver door on `-X` swings outward with negative Y rot? Keep sign based on side.
+                    if hinge_x < 0.0 {
+                        PartPhase::DoorDriver { swing_pos: false }
+                    } else {
+                        PartPhase::Body
+                    }
                 } else {
                     PartPhase::Body
                 };
@@ -570,6 +647,8 @@ pub struct VehiclePose {
     pub damage: f32,
     /// True after the hull has detonated; chars the body and sags the wheels.
     pub exploded: bool,
+    /// Driver door open fraction in `0.0..=1.0` (0 = closed, 1 = wide open).
+    pub door_open: f32,
 }
 
 impl Default for VehiclePose {
@@ -582,6 +661,7 @@ impl Default for VehiclePose {
             lamps: 1.0,
             damage: 0.0,
             exploded: false,
+            door_open: 0.0,
         }
     }
 }
@@ -653,25 +733,64 @@ impl VehicleRenderSet {
             .map(|mat| {
                 let rough = mat.roughness.clamp(0.05, 1.0);
                 let metallic = mat.metallic.clamp(0.0, 1.0);
-                // Vehicle GLBs carry one palette UV per primitive: every material
-                // samples a single cell of the `<kind>/albedo.png` atlas and reads
-                // a flat authored colour.  The `rough.png` beside it is the same
-                // palette, not an ARM map, so binding the whole directory feeds
-                // palette colours into metal/roughness and renders the paint as
-                // the debug rainbow.  Bind the atlas as albedo only and keep the
-                // material's scalar response.
-                let palette = asset_dir.join("albedo.png");
-                let gpu = if palette.is_file() {
-                    PbrMaterial::from_image_files(
+                // If the GLB embeds its own PBR textures (e.g. the Tokyo Taxi
+                // sedan kit), upload those directly instead of falling back to
+                // the legacy palette atlas.
+                let has_embedded = mat.albedo_tex.is_some()
+                    || mat.normal_tex.is_some()
+                    || mat.orm_tex.is_some()
+                    || mat.alpha_blend;
+                let gpu = if has_embedded {
+                    let mut m = PbrMaterial::from_rgba_images(
                         &renderer.ctx.device,
                         &renderer.ctx.queue,
                         &renderer.mat_layout,
-                        &palette,
-                        None,
+                        mat.albedo_tex
+                            .as_ref()
+                            .map(|img| (img.width, img.height, img.rgba.as_slice())),
+                        mat.normal_tex
+                            .as_ref()
+                            .map(|img| (img.width, img.height, img.rgba.as_slice())),
+                        mat.orm_tex
+                            .as_ref()
+                            .map(|img| (img.width, img.height, img.rgba.as_slice())),
+                        mat.base_color,
                         rough,
                         metallic,
-                    )
-                    .unwrap_or_else(|| {
+                    );
+                    m.alpha_blend = mat.alpha_blend;
+                    m
+                } else {
+                    // Vehicle GLBs carry one palette UV per primitive: every material
+                    // samples a single cell of the `<kind>/albedo.png` atlas and reads
+                    // a flat authored colour.  The `rough.png` beside it is the same
+                    // palette, not an ARM map, so binding the whole directory feeds
+                    // palette colours into metal/roughness and renders the paint as
+                    // the debug rainbow.  Bind the atlas as albedo only and keep the
+                    // material's scalar response.
+                    let palette = asset_dir.join("albedo.png");
+                    if palette.is_file() {
+                        PbrMaterial::from_image_files(
+                            &renderer.ctx.device,
+                            &renderer.ctx.queue,
+                            &renderer.mat_layout,
+                            &palette,
+                            None,
+                            rough,
+                            metallic,
+                        )
+                        .unwrap_or_else(|| {
+                            PbrMaterial::from_dir_or_solid(
+                                &renderer.ctx.device,
+                                &renderer.ctx.queue,
+                                &renderer.mat_layout,
+                                None,
+                                mat.base_color,
+                                rough,
+                                metallic,
+                            )
+                        })
+                    } else {
                         PbrMaterial::from_dir_or_solid(
                             &renderer.ctx.device,
                             &renderer.ctx.queue,
@@ -681,17 +800,7 @@ impl VehicleRenderSet {
                             rough,
                             metallic,
                         )
-                    })
-                } else {
-                    PbrMaterial::from_dir_or_solid(
-                        &renderer.ctx.device,
-                        &renderer.ctx.queue,
-                        &renderer.mat_layout,
-                        None,
-                        mat.base_color,
-                        rough,
-                        metallic,
-                    )
+                    }
                 };
                 renderer.add_material(gpu)
             })
@@ -702,6 +811,10 @@ impl VehicleRenderSet {
             material_ids,
             triangle_count,
         }
+    }
+
+    pub fn graph(&self) -> &VehicleGraph {
+        &self.graph
     }
 
     pub fn draw_calls(&self, lod: u8) -> usize {
@@ -730,10 +843,23 @@ impl VehicleRenderSet {
         wheel_travel: &[f32; 6],
         out: &mut Vec<DrawCmd>,
     ) {
+        self.append_draws_deformed(base, pose, wheel_travel, None, out);
+    }
+
+    /// Same as [`Self::append_draws_with_suspension`] plus optional per-vehicle
+    /// soft-body deformed dynamic mesh overrides parallel to LOD0 parts.
+    pub fn append_draws_deformed(
+        &self,
+        base: Mat4,
+        pose: &VehiclePose,
+        wheel_travel: &[f32; 6],
+        mesh_overrides: Option<&[Option<usize>]>,
+        out: &mut Vec<DrawCmd>,
+    ) {
         let lod = pose.lod.min(1);
         let dmg = pose.damage.clamp(0.0, 1.0);
         let base = base * Mat4::from_rotation_y(MODEL_FORWARD_FIX);
-        for part in self.parts.iter().filter(|part| part.lod == lod) {
+        for (lod_idx, part) in self.parts.iter().filter(|part| part.lod == lod).enumerate() {
             let mut model = base * part.rest;
             let travel = part
                 .wheel
@@ -744,6 +870,22 @@ impl VehicleRenderSet {
             }
             match part.phase {
                 PartPhase::Body => {
+                    if pose.exploded {
+                        model = Mat4::from_translation(Vec3::new(0.0, -0.09, 0.0))
+                            * model
+                            * Mat4::from_rotation_z(0.04);
+                    } else if dmg > 0.05 {
+                        model = Mat4::from_translation(Vec3::new(0.0, -0.045 * dmg, 0.0))
+                            * model
+                            * Mat4::from_rotation_z(0.025 * dmg);
+                    }
+                }
+                PartPhase::DoorDriver { swing_pos } => {
+                    let sign = if swing_pos { 1.0 } else { -1.0 };
+                    let angle = sign * pose.door_open.clamp(0.0, 1.0) * 1.05;
+                    if angle.abs() > 1e-4 {
+                        model *= Mat4::from_rotation_y(angle);
+                    }
                     if pose.exploded {
                         model = Mat4::from_translation(Vec3::new(0.0, -0.09, 0.0))
                             * model
@@ -777,8 +919,16 @@ impl VehicleRenderSet {
             } else {
                 part.tint
             };
+            let mesh_id = if lod == 0 {
+                mesh_overrides
+                    .and_then(|ov| ov.get(lod_idx))
+                    .and_then(|o| *o)
+                    .unwrap_or(part.mesh_id)
+            } else {
+                part.mesh_id
+            };
             out.push(DrawCmd {
-                mesh_id: part.mesh_id,
+                mesh_id,
                 material_id: *self
                     .material_ids
                     .get(part.material_id)

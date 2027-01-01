@@ -118,17 +118,36 @@ pub fn muffle(data: &StaticSoundData) -> StaticSoundData {
     make_sound(out)
 }
 
+/// Layered suppressed pistol report: tight baffle sub-thump, muted air puff,
+/// and a crisp mechanical slide-action snap.
 pub fn suppressed_shot() -> StaticSoundData {
-    let n = (SAMPLE_RATE as f32 * 0.14) as usize;
+    let n = (SAMPLE_RATE as f32 * 0.16) as usize;
     let mut seed = 0x5EEDBEEFu32;
     let mut out = Vec::with_capacity(n);
-    let mut lp = 0.0f32;
+    let mut lp_puff = 0.0f32;
+    let mut lp_body = 0.0f32;
     for i in 0..n {
         let t = i as f32 / SAMPLE_RATE as f32;
-        let thump = (2.0 * std::f32::consts::PI * 150.0 * t * (-t * 22.0).exp()).sin();
-        lp += 0.16 * (lcg_noise(&mut seed) - lp);
-        let env = (-t * 30.0).exp();
-        out.push(((thump * 0.55 + lp * 0.45) * env * 0.7).clamp(-0.9, 0.9));
+        let white = lcg_noise(&mut seed);
+        // Tight sub-baffle thump sweeping down from 210 Hz -> 68 Hz
+        let freq = 68.0 + 142.0 * (-t * 48.0).exp();
+        let thump = (2.0 * std::f32::consts::PI * freq * t).sin() * (-t * 36.0).exp();
+        // Band-shaped suppressor gas puff
+        lp_puff += 0.24 * (white - lp_puff);
+        lp_body += 0.06 * (lp_puff - lp_body);
+        let puff = (lp_puff - lp_body * 0.7) * (-t * 26.0).exp();
+        // Subtle mechanical slide cycle snap around 28 ms
+        let dt_slide = t - 0.028;
+        let slide = if dt_slide >= 0.0 {
+            let s_env = (-dt_slide * 140.0).exp();
+            let metallic =
+                (2.0 * std::f32::consts::PI * 1950.0 * dt_slide).sin() * 0.45 + white * 0.55;
+            metallic * s_env * 0.22
+        } else {
+            0.0
+        };
+        let sig = thump * 0.52 + puff * 0.58 + slide;
+        out.push((sig * 0.41).clamp(-0.92, 0.92));
     }
     make_sound(out)
 }

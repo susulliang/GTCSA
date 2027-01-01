@@ -122,6 +122,14 @@ impl GpuMesh {
         )
     }
 
+    /// Overwrites the vertex buffer of a mesh created with [`Self::from_raw_dynamic`].
+    pub fn write_vertices(&self, queue: &wgpu::Queue, verts: &[Vertex]) {
+        if verts.is_empty() {
+            return;
+        }
+        queue.write_buffer(&self.vertex_buf, 0, bytemuck::cast_slice(verts));
+    }
+
     fn from_raw_usage(
         device: &wgpu::Device,
         label: &str,

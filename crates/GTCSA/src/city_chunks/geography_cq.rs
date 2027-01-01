@@ -6292,14 +6292,9 @@ fn plaza_props(ground: f32) -> Vec<PropMesh> {
         18.0,
         10.0,
     );
-    // 国泰广场 east facade: warm gold shopfront band behind the Apple Store.
-    push_billboard(
-        &mut led_amber,
-        Vec3::new(281.2, deck + 1.8, 664.0),
-        Vec3::NEG_X,
-        92.0,
-        8.4,
-    );
+    // Note: removed the old 92 m x 8.4 m `led_amber` billboard at
+    // x=281.2, z=664.0 — it spanned Zourong Rd between Times Square and
+    // Chongbai and appeared as a ghost panel after damage swaps.
 
     for part in [
         &mut perimeter,
@@ -7781,6 +7776,7 @@ fn push_hero_cbd_base(
     side_texture: &'static str,
     side_tint: Vec3,
     entrance: Option<HeroEntrance>,
+    facade_lift_m: f32,
 ) -> (Vec2, Vec2, f32, f32, f32) {
     let fwd = facing.normalize_or_zero();
     // Right-hand basis when facing `fwd` (looking from monument toward the facade,
@@ -7789,7 +7785,8 @@ fn push_hero_cbd_base(
     let hw = width * 0.5;
     let hd = depth * 0.5;
     let y0 = sample_front_ground(center, right, fwd, width, hd, deck);
-    let y1 = y0 + height;
+    let y_art0 = y0 + facade_lift_m;
+    let y1 = y_art0 + height;
 
     let pt = |r: f32, f: f32, y: f32| {
         Vec3::new(
@@ -7814,6 +7811,67 @@ fn push_hero_cbd_base(
             );
         }
         Some(entrance) => {
+            // Hollow out the entire ground-floor mall atrium behind the front
+            // wall (y0..y0 + 5.8) so entering any mall opens into a full wide
+            // promenade instead of a narrow tunnel!
+            let hall_h = 5.8f32.max(entrance.clear_h + 0.6);
+            let wall_t = 0.45f32;
+            let f_inner = hd - wall_t;
+            // Side & rear structural walls (full height).
+            push_local_box(
+                &mut shell,
+                center,
+                right,
+                fwd,
+                -hw,
+                -hw + 1.2,
+                -hd,
+                f_inner,
+                y0,
+                y1,
+                6.0,
+            );
+            push_local_box(
+                &mut shell,
+                center,
+                right,
+                fwd,
+                hw - 1.2,
+                hw,
+                -hd,
+                f_inner,
+                y0,
+                y1,
+                6.0,
+            );
+            push_local_box(
+                &mut shell,
+                center,
+                right,
+                fwd,
+                -hw + 1.2,
+                hw - 1.2,
+                -hd,
+                -hd + 1.6,
+                y0,
+                y1,
+                6.0,
+            );
+            // Upper podium storeys above the hollow atrium ceiling.
+            push_local_box(
+                &mut shell,
+                center,
+                right,
+                fwd,
+                -hw + 1.2,
+                hw - 1.2,
+                -hd + 1.6,
+                f_inner,
+                y0 + hall_h,
+                y1,
+                6.0,
+            );
+            // Front wall flanking the walk-in entrance notch.
             push_local_box(
                 &mut shell,
                 center,
@@ -7821,7 +7879,7 @@ fn push_hero_cbd_base(
                 fwd,
                 -hw,
                 entrance.r0,
-                -hd,
+                f_inner,
                 hd,
                 y0,
                 y1,
@@ -7834,12 +7892,13 @@ fn push_hero_cbd_base(
                 fwd,
                 entrance.r1,
                 hw,
-                -hd,
+                f_inner,
                 hd,
                 y0,
                 y1,
                 6.0,
             );
+            // Front header above the doorway.
             push_local_box(
                 &mut shell,
                 center,
@@ -7847,7 +7906,7 @@ fn push_hero_cbd_base(
                 fwd,
                 entrance.r0,
                 entrance.r1,
-                -hd,
+                f_inner,
                 hd,
                 y0 + entrance.clear_h,
                 y1,
@@ -7902,14 +7961,15 @@ fn push_hero_cbd_base(
     };
     let f_front = hd + 0.14;
     let u_at = |r: f32| (r + hw) / width;
-    let v_at = |y: f32| (y1 - y) / height;
+    let v_at = |y: f32| ((y1 - y) / height).clamp(0.0, 1.0);
+    let hdr_y0 = (y0 + entrance.map_or(0.0, |e| e.clear_h)).max(y_art0);
     match entrance {
         None => {
             push_uv_quad(
                 &mut hero,
                 [
-                    (pt(-hw, f_front, y0), [0.0, 1.0]),
-                    (pt(hw, f_front, y0), [1.0, 1.0]),
+                    (pt(-hw, f_front, y_art0), [0.0, 1.0]),
+                    (pt(hw, f_front, y_art0), [1.0, 1.0]),
                     (pt(hw, f_front, y1), [1.0, 0.0]),
                     (pt(-hw, f_front, y1), [0.0, 0.0]),
                 ],
@@ -7921,8 +7981,8 @@ fn push_hero_cbd_base(
             push_uv_quad(
                 &mut hero,
                 [
-                    (pt(-hw, f_front, y0), [0.0, 1.0]),
-                    (pt(entrance.r0, f_front, y0), [u_at(entrance.r0), 1.0]),
+                    (pt(-hw, f_front, y_art0), [0.0, 1.0]),
+                    (pt(entrance.r0, f_front, y_art0), [u_at(entrance.r0), 1.0]),
                     (pt(entrance.r0, f_front, y1), [u_at(entrance.r0), 0.0]),
                     (pt(-hw, f_front, y1), [0.0, 0.0]),
                 ],
@@ -7932,8 +7992,8 @@ fn push_hero_cbd_base(
             push_uv_quad(
                 &mut hero,
                 [
-                    (pt(entrance.r1, f_front, y0), [u_at(entrance.r1), 1.0]),
-                    (pt(hw, f_front, y0), [1.0, 1.0]),
+                    (pt(entrance.r1, f_front, y_art0), [u_at(entrance.r1), 1.0]),
+                    (pt(hw, f_front, y_art0), [1.0, 1.0]),
                     (pt(hw, f_front, y1), [1.0, 0.0]),
                     (pt(entrance.r1, f_front, y1), [u_at(entrance.r1), 0.0]),
                 ],
@@ -7944,12 +8004,12 @@ fn push_hero_cbd_base(
                 &mut hero,
                 [
                     (
-                        pt(entrance.r0, f_front, y0 + entrance.clear_h),
-                        [u_at(entrance.r0), v_at(y0 + entrance.clear_h)],
+                        pt(entrance.r0, f_front, hdr_y0),
+                        [u_at(entrance.r0), v_at(hdr_y0)],
                     ),
                     (
-                        pt(entrance.r1, f_front, y0 + entrance.clear_h),
-                        [u_at(entrance.r1), v_at(y0 + entrance.clear_h)],
+                        pt(entrance.r1, f_front, hdr_y0),
+                        [u_at(entrance.r1), v_at(hdr_y0)],
                     ),
                     (pt(entrance.r1, f_front, y1), [u_at(entrance.r1), 0.0]),
                     (pt(entrance.r0, f_front, y1), [u_at(entrance.r0), 0.0]),
@@ -7957,6 +8017,52 @@ fn push_hero_cbd_base(
                 n_fwd,
                 n_right,
             );
+        }
+    }
+    // Seamlessly fill the ground-level extension (`y0..y_art0`) with the bottom
+    // storefront band of the hero texture (`v = 0.90..0.995`), re-tiled around
+    // any walk-in entrance so doors & pinstripes run cleanly to the sidewalk!
+    if facade_lift_m > 0.01 {
+        let v_top = 0.91f32;
+        let v_bot = 0.992f32;
+        match entrance {
+            None => {
+                push_uv_quad(
+                    &mut hero,
+                    [
+                        (pt(-hw, f_front, y0), [0.0, v_bot]),
+                        (pt(hw, f_front, y0), [1.0, v_bot]),
+                        (pt(hw, f_front, y_art0), [1.0, v_top]),
+                        (pt(-hw, f_front, y_art0), [0.0, v_top]),
+                    ],
+                    n_fwd,
+                    n_right,
+                );
+            }
+            Some(entrance) => {
+                push_uv_quad(
+                    &mut hero,
+                    [
+                        (pt(-hw, f_front, y0), [0.0, v_bot]),
+                        (pt(entrance.r0, f_front, y0), [u_at(entrance.r0), v_bot]),
+                        (pt(entrance.r0, f_front, y_art0), [u_at(entrance.r0), v_top]),
+                        (pt(-hw, f_front, y_art0), [0.0, v_top]),
+                    ],
+                    n_fwd,
+                    n_right,
+                );
+                push_uv_quad(
+                    &mut hero,
+                    [
+                        (pt(entrance.r1, f_front, y0), [u_at(entrance.r1), v_bot]),
+                        (pt(hw, f_front, y0), [1.0, v_bot]),
+                        (pt(hw, f_front, y_art0), [1.0, v_top]),
+                        (pt(entrance.r1, f_front, y_art0), [u_at(entrance.r1), v_top]),
+                    ],
+                    n_fwd,
+                    n_right,
+                );
+            }
         }
     }
     out.push(PropMesh::textured(
@@ -8053,80 +8159,211 @@ fn push_mall_lobby(out: &mut Vec<PropMesh>, lobby: &MallLobby) {
         add_jambs,
         cover,
     } = *lobby;
-    let ceil = y0 + 5.5;
+    let ceil = y0 + 5.8;
     let rmid = 0.5 * (r0 + r1);
     let fmid = 0.5 * (f0 + f1);
     let f_lo = f0 - 0.3;
-    let f_hi = f1 + if line_front { 0.3 } else { 0.0 };
+    let f_hi = f1 + if line_front { 0.14 } else { 0.0 };
     let floor_hi = tunnel_f1.unwrap_or(f_hi);
+    let room_w = r1 - r0;
+    let aisle_half = (room_w * 0.25).clamp(2.6, 4.4);
 
+    // High-contrast industrial-luxe palette: deep smoked charcoal shell +
+    // glossy dark terrazzo floor + punchy emissive LED accents & spotlights.
     let mut floor = empty();
-    let mut ceiling = empty();
-    let mut walls = empty();
-    let mut lights = empty();
+    let mut floor_trim = empty();
+    let mut shell_dark = empty();
+    let mut wall_accent = empty();
     let mut columns = empty();
-    let mut shop_dark = empty();
-    let mut shop_glass = empty();
-    let mut shop_signs = [empty(), empty(), empty(), empty()];
-    let mut shop_deck = empty();
-    let mut kiosk = empty();
-    let mut kiosk_glow = empty();
-    let mut esc = empty();
-    let mut door_glass = empty();
+    let mut bronze = empty();
+    let mut wood = empty();
+    let mut foliage = empty();
+    let mut glass = empty();
+    let mut esc_metal = empty();
     let mut door_metal = empty();
     let mut sign_dark = empty();
     let mut mall_sign = empty();
 
-    // Polished stone floor slab (rough 0.30 so the ceiling troughs read in it).
-    push_local_box(
-        &mut floor,
-        center,
-        right,
-        fwd,
-        r0,
-        r1,
-        f_lo,
-        floor_hi,
-        y0 - 1.2,
-        y0 + 0.05,
-        3.0,
-    );
+    // Emissive LED / lighting buckets (crisp visual contrast against dark shell).
+    let mut led_spot = empty(); // warm crisp spotlight pucks & rails
+    let mut led_amber = empty(); // luxury gold/amber cove & perfume glow
+    let mut led_cyan = empty(); // electric cyan tech/beauty/escalator LEDs
+    let mut led_coral = empty(); // trendy coral-magenta snack/boba neon
+    let mut led_mint = empty(); // emerald-mint artisan tea/matcha accent
+    let mut sky_glow = empty(); // cool deep-blue overhead skylight glow
+
+    let b = |m: &mut CpuMesh, ra: f32, rb: f32, fa: f32, fb: f32, ya: f32, yb: f32, t: f32| {
+        push_local_box(m, center, right, fwd, ra, rb, fa, fb, ya, yb, t);
+    };
+
+    // 1. Dark smoked terrazzo floor (rough 0.28 so LED strips reflect crisply)
+    //    with glowing amber & cyan recessed promenade guide lines.
+    b(&mut floor, r0, r1, f_lo, floor_hi, y0 - 1.2, y0 + 0.05, 3.0);
     if let Some([pr0, pr1, pf0, pf1]) = tunnel_patch {
-        push_local_box(
-            &mut floor,
-            center,
-            right,
-            fwd,
-            pr0,
-            pr1,
-            pf0,
-            pf1,
-            y0 - 1.2,
-            y0 + 0.05,
-            3.0,
-        );
+        b(&mut floor, pr0, pr1, pf0, pf1, y0 - 1.2, y0 + 0.05, 3.0);
     }
-    // Flat ceiling with a shadow gap at the wall head.
-    push_local_box(
-        &mut ceiling,
-        center,
-        right,
-        fwd,
+    for side in [-1.0f32, 1.0] {
+        let ir = rmid + side * (aisle_half + 0.14);
+        if ir > r0 + 0.6 && ir < r1 - 0.6 {
+            b(
+                &mut floor_trim,
+                ir - 0.20,
+                ir + 0.20,
+                f_lo + 1.0,
+                f_hi - 0.4,
+                y0 + 0.04,
+                y0 + 0.064,
+                2.0,
+            );
+            b(
+                &mut led_amber,
+                ir - 0.04,
+                ir + 0.04,
+                f_lo + 1.2,
+                f_hi - 0.6,
+                y0 + 0.058,
+                y0 + 0.072,
+                1.5,
+            );
+        }
+    }
+    // Crossway cyan threshold strip just inside the open doorway.
+    b(
+        &mut led_cyan,
+        door_r0 + 0.1,
+        door_r1 - 0.1,
+        f_hi - 0.55,
+        f_hi - 0.45,
+        y0 + 0.055,
+        y0 + 0.072,
+        1.2,
+    );
+
+    // 2. Dark charcoal coffered ceiling, perimeter bulkheads, recessed
+    //    electric-blue skylight well, track-light rails & puck spotlights.
+    b(
+        &mut shell_dark,
         r0 - 0.25,
         r1 + 0.25,
         f_lo,
         f_hi,
         ceil,
-        ceil + 0.3,
+        ceil + 0.35,
         3.0,
     );
-    // Side linings + back wall (the podium shell flanks the TS wedge instead).
+    let soffit_w = ((room_w - aisle_half * 2.0) * 0.5).max(1.2);
+    b(
+        &mut shell_dark,
+        r0,
+        r0 + soffit_w,
+        f_lo,
+        f_hi,
+        ceil - 0.58,
+        ceil,
+        2.5,
+    );
+    b(
+        &mut shell_dark,
+        r1 - soffit_w,
+        r1,
+        f_lo,
+        f_hi,
+        ceil - 0.58,
+        ceil,
+        2.5,
+    );
+
+    // Recessed cool-blue skylight panel + dark steel cross-ribs overhead.
+    let sky_f0 = f_lo + 2.0;
+    let sky_f1 = f_hi - 1.6;
+    if sky_f1 > sky_f0 + 3.0 {
+        b(
+            &mut sky_glow,
+            rmid - aisle_half + 0.3,
+            rmid + aisle_half - 0.3,
+            sky_f0,
+            sky_f1,
+            ceil - 0.08,
+            ceil - 0.01,
+            2.0,
+        );
+        let mut rf = sky_f0 + 0.9;
+        let mut rib_idx = 0usize;
+        while rf < sky_f1 - 0.3 {
+            b(
+                &mut shell_dark,
+                rmid - aisle_half + 0.2,
+                rmid + aisle_half - 0.2,
+                rf - 0.10,
+                rf + 0.10,
+                ceil - 0.30,
+                ceil - 0.08,
+                1.5,
+            );
+            // Alternate suspended warm-gold and electric-cyan LED light blades.
+            let led_target = if rib_idx % 2 == 0 {
+                &mut led_amber
+            } else {
+                &mut led_cyan
+            };
+            b(
+                led_target,
+                rmid - aisle_half + 0.9,
+                rmid + aisle_half - 0.9,
+                rf - 0.04,
+                rf + 0.04,
+                ceil - 0.36,
+                ceil - 0.28,
+                1.2,
+            );
+            rf += 2.6;
+            rib_idx += 1;
+        }
+    }
+    // Track-light rails flanking the promenade with bright white puck spotlights!
+    for side in [-1.0f32, 1.0] {
+        let tr = rmid + side * (aisle_half + 0.32);
+        b(
+            &mut shell_dark,
+            tr - 0.07,
+            tr + 0.07,
+            f_lo + 0.8,
+            f_hi - 0.8,
+            ceil - 0.68,
+            ceil - 0.58,
+            1.2,
+        );
+        let mut sf = f_lo + 1.4;
+        while sf < f_hi - 1.0 {
+            // Track spotlight housing + glowing crisp white lens face.
+            b(
+                &mut bronze,
+                tr - 0.09,
+                tr + 0.09,
+                sf - 0.09,
+                sf + 0.09,
+                ceil - 0.84,
+                ceil - 0.68,
+                1.0,
+            );
+            b(
+                &mut led_spot,
+                tr - 0.06,
+                tr + 0.06,
+                sf - 0.06,
+                sf + 0.06,
+                ceil - 0.87,
+                ceil - 0.82,
+                1.0,
+            );
+            sf += 2.2;
+        }
+    }
+
+    // 3. Dark structural room walls (side + back + interior front lining).
     let skirt_y = y0 - skirt;
-    push_local_box(
-        &mut walls,
-        center,
-        right,
-        fwd,
+    b(
+        &mut shell_dark,
         r0 - 0.25,
         r0,
         f_lo,
@@ -8135,11 +8372,8 @@ fn push_mall_lobby(out: &mut Vec<PropMesh>, lobby: &MallLobby) {
         ceil,
         2.0,
     );
-    push_local_box(
-        &mut walls,
-        center,
-        right,
-        fwd,
+    b(
+        &mut shell_dark,
         r1,
         r1 + 0.25,
         f_lo,
@@ -8148,11 +8382,8 @@ fn push_mall_lobby(out: &mut Vec<PropMesh>, lobby: &MallLobby) {
         ceil,
         2.0,
     );
-    push_local_box(
-        &mut walls,
-        center,
-        right,
-        fwd,
+    b(
+        &mut shell_dark,
         r0 - 0.25,
         r1 + 0.25,
         f0 - 0.3,
@@ -8162,14 +8393,9 @@ fn push_mall_lobby(out: &mut Vec<PropMesh>, lobby: &MallLobby) {
         2.0,
     );
     if line_front {
-        // Front lining re-tiled around the opening (the shell's inner face is a
-        // backface and would otherwise be see-through from inside).
         if door_r0 > r0 + 0.05 {
-            push_local_box(
-                &mut walls,
-                center,
-                right,
-                fwd,
+            b(
+                &mut shell_dark,
                 r0 - 0.25,
                 door_r0,
                 f1,
@@ -8180,11 +8406,8 @@ fn push_mall_lobby(out: &mut Vec<PropMesh>, lobby: &MallLobby) {
             );
         }
         if door_r1 < r1 - 0.05 {
-            push_local_box(
-                &mut walls,
-                center,
-                right,
-                fwd,
+            b(
+                &mut shell_dark,
                 door_r1,
                 r1 + 0.25,
                 f1,
@@ -8194,11 +8417,8 @@ fn push_mall_lobby(out: &mut Vec<PropMesh>, lobby: &MallLobby) {
                 2.0,
             );
         }
-        push_local_box(
-            &mut walls,
-            center,
-            right,
-            fwd,
+        b(
+            &mut shell_dark,
             door_r0,
             door_r1,
             f1,
@@ -8208,480 +8428,786 @@ fn push_mall_lobby(out: &mut Vec<PropMesh>, lobby: &MallLobby) {
             2.0,
         );
     }
-    // Two rows of recessed warm-white light troughs.
-    let row_off = 0.25 * (r1 - r0);
-    let mut lf = f0 + 1.2;
-    while lf + 3.4 <= f_hi - 0.8 {
-        for rr in [rmid - row_off, rmid + row_off] {
-            push_local_box(
-                &mut lights,
-                center,
-                right,
-                fwd,
-                rr - 0.2,
-                rr + 0.2,
-                lf,
-                lf + 3.4,
-                ceil - 0.14,
-                ceil - 0.02,
+
+    // 4. Gunmetal colonnade piers with brass bases & glowing vertical edge LEDs.
+    let col_r_off = aisle_half + 0.12;
+    let mut cf = f0 + 3.4;
+    while cf < f_hi - 2.2 {
+        for side in [-1.0f32, 1.0] {
+            let cr = rmid + side * col_r_off;
+            if cr <= r0 + 1.8 || cr >= r1 - 1.8 {
+                continue;
+            }
+            b(
+                &mut columns,
+                cr - 0.30,
+                cr + 0.30,
+                cf - 0.30,
+                cf + 0.30,
+                y0,
+                ceil - 0.56,
                 1.5,
             );
+            b(
+                &mut bronze,
+                cr - 0.36,
+                cr + 0.36,
+                cf - 0.36,
+                cf + 0.36,
+                y0,
+                y0 + 0.26,
+                1.2,
+            );
+            b(
+                &mut bronze,
+                cr - 0.36,
+                cr + 0.36,
+                cf - 0.36,
+                cf + 0.36,
+                ceil - 0.78,
+                ceil - 0.56,
+                1.2,
+            );
+            // Slim vertical accent LED tube facing the center aisle.
+            let lr = cr - side * 0.32;
+            b(
+                &mut led_amber,
+                lr - 0.03,
+                lr + 0.03,
+                cf - 0.04,
+                cf + 0.04,
+                y0 + 0.35,
+                ceil - 0.85,
+                1.0,
+            );
         }
-        lf += 4.6;
-    }
-    // One row of 0.6 m metal columns down the middle.
-    let mut cf = f0 + 2.6;
-    while cf < f_hi - 2.8 {
-        push_local_box(
-            &mut columns,
-            center,
-            right,
-            fwd,
-            rmid - 0.3,
-            rmid + 0.3,
-            cf - 0.3,
-            cf + 0.3,
-            y0,
-            ceil,
-            1.2,
-        );
         cf += 5.4;
     }
-    // Shopfront units along both side walls: dark posts + glass + lit sign
-    // strip + shallow display platform.
-    let tints = [
-        Vec3::new(1.9, 1.25, 0.45),
-        Vec3::new(0.5, 1.6, 1.85),
-        Vec3::new(1.9, 0.42, 0.32),
-        Vec3::new(1.8, 1.75, 1.6),
-    ];
+
+    // 5. Dense, varied small storefronts along BOTH walls:
+    //    - 0: Cosmetics / Perfume boutique (warm-gold 3-tier backlit shelves)
+    //    - 1: Tech / Phone store (crisp electric-cyan wall lightbox + counter)
+    //    - 2: Snack / Boba / Street-Food stall (coral-magenta neon awning + menu)
+    //    - 3: Artisan Tea / Matcha bar (emerald-mint canopy + wood counter)
     for side in 0..2 {
         let face_r = if side == 0 { r0 } else { r1 };
         let dir = if side == 0 { 1.0 } else { -1.0 };
-        let count = (((f_hi - f_lo - 2.2) / 3.7).floor() as usize).clamp(4, 6);
-        let pitch = (f_hi - f_lo - 2.2) / count as f32;
+        let count = (((f_hi - f_lo - 1.8) / 3.4).floor() as usize).clamp(4, 6);
+        let pitch = (f_hi - f_lo - 1.8) / count as f32;
         for i in 0..count {
-            let u0 = f_lo + 1.1 + i as f32 * pitch;
-            let u1 = u0 + pitch - 0.7;
-            let at = |depth: f32| face_r + dir * depth;
-            // Sill, posts, header.
-            push_local_box(
-                &mut shop_dark,
-                center,
-                right,
-                fwd,
-                at(0.02),
-                at(0.22),
-                u0,
-                u1,
-                y0,
-                y0 + 0.12,
-                1.5,
-            );
-            push_local_box(
-                &mut shop_dark,
-                center,
-                right,
-                fwd,
-                at(0.02),
-                at(0.22),
-                u0,
-                u0 + 0.14,
-                y0,
-                y0 + 3.0,
-                1.5,
-            );
-            push_local_box(
-                &mut shop_dark,
-                center,
-                right,
-                fwd,
-                at(0.02),
-                at(0.22),
-                u1 - 0.14,
-                u1,
-                y0,
-                y0 + 3.0,
-                1.5,
-            );
-            push_local_box(
-                &mut shop_dark,
-                center,
-                right,
-                fwd,
-                at(0.02),
-                at(0.22),
-                u0,
-                u1,
-                y0 + 2.72,
-                y0 + 3.05,
-                1.5,
-            );
-            // Glazing.
-            push_local_box(
-                &mut shop_glass,
-                center,
-                right,
-                fwd,
-                at(0.08),
-                at(0.14),
-                u0 + 0.14,
-                u1 - 0.14,
-                y0 + 0.12,
-                y0 + 2.72,
-                1.5,
-            );
-            // Emissive sign strip over the frame (tint cycles per unit).
-            push_local_box(
-                &mut shop_signs[i % 4],
-                center,
-                right,
-                fwd,
-                at(0.02),
-                at(0.18),
-                u0,
-                u1,
-                y0 + 3.1,
-                y0 + 3.42,
-                1.5,
-            );
-            // Shallow display platform.
-            push_local_box(
-                &mut shop_deck,
-                center,
-                right,
-                fwd,
-                at(0.75),
-                at(1.55),
-                u0 + 0.3,
-                u1 - 0.3,
-                y0,
-                y0 + 0.45,
-                2.0,
-            );
+            let kind = (i + side * 2) % 4;
+            let u0 = f_lo + 0.9 + i as f32 * pitch;
+            let u1 = u0 + pitch - 0.35;
+            let at = |d: f32| {
+                let a = face_r + dir * d;
+                a
+            };
+            let ra = |d0: f32, d1: f32| (at(d0).min(at(d1)), at(d0).max(at(d1)));
+
+            // Dark framing pilasters + overhead fascia box.
+            let (p0, p1) = ra(0.02, 0.44);
+            b(&mut wall_accent, p0, p1, u0, u0 + 0.24, y0, y0 + 3.85, 1.5);
+            b(&mut wall_accent, p0, p1, u1 - 0.24, u1, y0, y0 + 3.85, 1.5);
+            let (h0, h1) = ra(0.02, 0.56);
+            b(&mut shell_dark, h0, h1, u0, u1, y0 + 3.20, y0 + 3.95, 1.5);
+
+            // Overhead glowing storefront fascia sign tailored to shop kind.
+            let (s0, s1) = ra(0.54, 0.62);
+            match kind {
+                0 => b(
+                    &mut led_amber,
+                    s0,
+                    s1,
+                    u0 + 0.28,
+                    u1 - 0.28,
+                    y0 + 3.36,
+                    y0 + 3.74,
+                    1.2,
+                ),
+                1 => b(
+                    &mut led_cyan,
+                    s0,
+                    s1,
+                    u0 + 0.28,
+                    u1 - 0.28,
+                    y0 + 3.36,
+                    y0 + 3.74,
+                    1.2,
+                ),
+                2 => b(
+                    &mut led_coral,
+                    s0,
+                    s1,
+                    u0 + 0.28,
+                    u1 - 0.28,
+                    y0 + 3.36,
+                    y0 + 3.74,
+                    1.2,
+                ),
+                _ => b(
+                    &mut led_mint,
+                    s0,
+                    s1,
+                    u0 + 0.28,
+                    u1 - 0.28,
+                    y0 + 3.36,
+                    y0 + 3.74,
+                    1.2,
+                ),
+            }
+
+            // Recessed shop-type-specific interior buildout!
+            let (bg0, bg1) = ra(0.02, 0.10);
+            let (ct0, ct1) = ra(0.45, 1.05);
+            match kind {
+                0 => {
+                    // Cosmetics / Perfume: 3 warm-gold backlit horizontal display shelves.
+                    for sh in [1.05f32, 1.78, 2.50] {
+                        b(
+                            &mut led_amber,
+                            bg0,
+                            bg1,
+                            u0 + 0.30,
+                            u1 - 0.30,
+                            y0 + sh,
+                            y0 + sh + 0.10,
+                            1.2,
+                        );
+                    }
+                    b(
+                        &mut bronze,
+                        ct0,
+                        ct1,
+                        u0 + 0.35,
+                        u1 - 0.35,
+                        y0,
+                        y0 + 0.96,
+                        1.2,
+                    );
+                    b(
+                        &mut glass,
+                        bg0,
+                        bg1 + 0.26,
+                        u0 + 0.24,
+                        u1 - 0.24,
+                        y0 + 0.15,
+                        y0 + 3.20,
+                        1.5,
+                    );
+                }
+                1 => {
+                    // Tech / Phone Store: big glowing cool-cyan wall screen + sleek counter.
+                    b(
+                        &mut led_cyan,
+                        bg0,
+                        bg1,
+                        u0 + 0.32,
+                        u1 - 0.32,
+                        y0 + 0.85,
+                        y0 + 2.85,
+                        1.5,
+                    );
+                    b(
+                        &mut columns,
+                        ct0,
+                        ct1,
+                        u0 + 0.40,
+                        u1 - 0.40,
+                        y0,
+                        y0 + 0.88,
+                        1.2,
+                    );
+                    b(
+                        &mut led_spot,
+                        ct0,
+                        ct1,
+                        u0 + 0.42,
+                        u1 - 0.42,
+                        y0 + 0.88,
+                        y0 + 0.94,
+                        1.2,
+                    );
+                }
+                2 => {
+                    // Snack / Boba Stall: coral overhanging awning + warm backlit menu + wood counter.
+                    let (aw0, aw1) = ra(0.08, 1.18);
+                    b(
+                        &mut shell_dark,
+                        aw0,
+                        aw1,
+                        u0 + 0.12,
+                        u1 - 0.12,
+                        y0 + 2.98,
+                        y0 + 3.20,
+                        1.5,
+                    );
+                    b(
+                        &mut led_coral,
+                        aw0,
+                        aw1,
+                        u0 + 0.18,
+                        u1 - 0.18,
+                        y0 + 2.92,
+                        y0 + 2.99,
+                        1.2,
+                    );
+                    b(
+                        &mut led_amber,
+                        bg0,
+                        bg1,
+                        u0 + 0.34,
+                        u1 - 0.34,
+                        y0 + 1.55,
+                        y0 + 2.65,
+                        1.2,
+                    );
+                    b(
+                        &mut wood,
+                        ct0,
+                        ct1,
+                        u0 + 0.26,
+                        u1 - 0.26,
+                        y0,
+                        y0 + 1.04,
+                        1.2,
+                    );
+                }
+                _ => {
+                    // Artisan Tea / Matcha Bar: mint vertical portal LEDs + warm wood bar.
+                    b(
+                        &mut led_mint,
+                        p1 - 0.04,
+                        p1 + 0.04,
+                        u0 + 0.24,
+                        u0 + 0.30,
+                        y0 + 0.12,
+                        y0 + 3.18,
+                        1.0,
+                    );
+                    b(
+                        &mut led_mint,
+                        p1 - 0.04,
+                        p1 + 0.04,
+                        u1 - 0.30,
+                        u1 - 0.24,
+                        y0 + 0.12,
+                        y0 + 3.18,
+                        1.0,
+                    );
+                    b(
+                        &mut wood,
+                        ct0,
+                        ct1,
+                        u0 + 0.28,
+                        u1 - 0.28,
+                        y0,
+                        y0 + 1.02,
+                        1.2,
+                    );
+                    b(
+                        &mut led_spot,
+                        bg0,
+                        bg1,
+                        u0 + 0.36,
+                        u1 - 0.36,
+                        y0 + 1.75,
+                        y0 + 2.55,
+                        1.2,
+                    );
+                }
+            }
         }
     }
-    // Info kiosk off the column line + two benches.
-    let kiosk_r = rmid + 0.16 * (r1 - r0);
-    push_local_box(
-        &mut kiosk,
-        center,
-        right,
-        fwd,
-        kiosk_r - 1.3,
-        kiosk_r + 1.3,
-        fmid - 0.7,
-        fmid + 0.7,
+
+    // 6. Central Promenade Island Kiosks (offset for lively circulation!):
+    //    (A) Makeup & Skincare Island Kiosk (warm gold backlit vitrine + mirror towers + floating halo)
+    let mk_r = rmid - (aisle_half * 0.28).min(1.1);
+    let mk_f = fmid + 3.0;
+    b(
+        &mut shell_dark,
+        mk_r - 1.55,
+        mk_r + 1.55,
+        mk_f - 0.90,
+        mk_f + 0.90,
         y0,
-        y0 + 1.05,
-        1.5,
-    );
-    push_local_box(
-        &mut kiosk_glow,
-        center,
-        right,
-        fwd,
-        kiosk_r - 1.1,
-        kiosk_r + 1.1,
-        fmid - 0.5,
-        fmid + 0.5,
-        y0 + 1.05,
-        y0 + 1.17,
-        1.5,
-    );
-    for bench in 0..2 {
-        let br = kiosk_r + if bench == 0 { -4.6 } else { 4.6 };
-        let bf = fmid + if bench == 0 { -4.4 } else { 4.4 };
-        push_local_box(
-            &mut shop_dark,
-            center,
-            right,
-            fwd,
-            br - 0.95,
-            br + 0.95,
-            bf - 0.26,
-            bf + 0.26,
-            y0 + 0.42,
-            y0 + 0.56,
-            1.5,
-        );
-        push_local_box(
-            &mut shop_dark,
-            center,
-            right,
-            fwd,
-            br - 0.85,
-            br - 0.75,
-            bf - 0.2,
-            bf + 0.2,
-            y0,
-            y0 + 0.42,
-            1.5,
-        );
-        push_local_box(
-            &mut shop_dark,
-            center,
-            right,
-            fwd,
-            br + 0.75,
-            br + 0.85,
-            bf - 0.2,
-            bf + 0.2,
-            y0,
-            y0 + 0.42,
-            1.5,
-        );
-    }
-    // Escalator hints: two stepped runs rising toward a dark mezzanine lip.
-    for step in 0..4 {
-        let sf0 = f0 + 1.0 + step as f32 * 1.2;
-        let top = y0 + 0.62 * (4.0 - step as f32);
-        for rr in [rmid - 2.4, rmid + 2.4] {
-            push_local_box(
-                &mut esc,
-                center,
-                right,
-                fwd,
-                rr - 0.55,
-                rr + 0.55,
-                sf0,
-                sf0 + 1.2,
-                y0,
-                top,
-                1.5,
-            );
-        }
-    }
-    push_local_box(
-        &mut esc,
-        center,
-        right,
-        fwd,
-        rmid - 3.6,
-        rmid + 3.6,
-        f0 - 0.28,
-        f0 + 0.9,
-        y0 + 2.4,
-        y0 + 3.0,
-        2.0,
-    );
-    // Terrain-rise cover platform.
-    if let Some([cr0, cr1, cf0, cf1, ch]) = cover {
-        push_local_box(
-            &mut walls,
-            center,
-            right,
-            fwd,
-            cr0,
-            cr1,
-            cf0,
-            cf1,
-            y0,
-            y0 + ch,
-            2.0,
-        );
-    }
-    // Sliding glass doors rendered OPEN: two panels parked at the jambs.
-    let door_w = door_r1 - door_r0;
-    let panel_w = (((door_w - 1.7) * 0.5).min(1.15)).max(0.4);
-    for side in 0..2 {
-        let (pa, pb) = if side == 0 {
-            (door_r0 + 0.06, door_r0 + 0.06 + panel_w)
-        } else {
-            (door_r1 - 0.06 - panel_w, door_r1 - 0.06)
-        };
-        push_local_box(
-            &mut door_glass,
-            center,
-            right,
-            fwd,
-            pa,
-            pb,
-            front_f - 0.5,
-            front_f - 0.43,
-            y0 + 0.06,
-            y0 + door_h - 0.12,
-            1.2,
-        );
-    }
-    push_local_box(
-        &mut door_metal,
-        center,
-        right,
-        fwd,
-        door_r0,
-        door_r1,
-        front_f - 0.52,
-        front_f - 0.4,
-        y0 + door_h - 0.1,
-        y0 + door_h,
+        y0 + 0.18,
         1.2,
     );
-    if add_jambs {
-        for (ja, jb) in [(door_r0 - 0.18, door_r0), (door_r1, door_r1 + 0.18)] {
-            push_local_box(
-                &mut door_metal,
-                center,
-                right,
-                fwd,
-                ja,
-                jb,
-                front_f - 0.05,
-                front_f + 0.16,
+    b(
+        &mut wall_accent,
+        mk_r - 1.48,
+        mk_r + 1.48,
+        mk_f - 0.82,
+        mk_f + 0.82,
+        y0 + 0.18,
+        y0 + 1.00,
+        1.2,
+    );
+    // Warm-gold glowing recessed vitrine band around the makeup kiosk base.
+    b(
+        &mut led_amber,
+        mk_r - 1.52,
+        mk_r + 1.52,
+        mk_f - 0.86,
+        mk_f + 0.86,
+        y0 + 0.36,
+        y0 + 0.62,
+        1.2,
+    );
+    b(
+        &mut glass,
+        mk_r - 1.42,
+        mk_r + 1.42,
+        mk_f - 0.78,
+        mk_f + 0.78,
+        y0 + 1.00,
+        y0 + 1.22,
+        1.2,
+    );
+    // Two upright glowing mirror / tester display towers on the makeup counter.
+    for dr in [-0.85f32, 0.85] {
+        b(
+            &mut bronze,
+            mk_r + dr - 0.22,
+            mk_r + dr + 0.22,
+            mk_f - 0.10,
+            mk_f + 0.10,
+            y0 + 1.00,
+            y0 + 1.92,
+            1.0,
+        );
+        b(
+            &mut led_spot,
+            mk_r + dr - 0.17,
+            mk_r + dr + 0.17,
+            mk_f - 0.13,
+            mk_f + 0.13,
+            y0 + 1.12,
+            y0 + 1.82,
+            1.0,
+        );
+    }
+    // Floating glowing halo canopy suspended by 4 thin gunmetal rods.
+    for dr in [-1.35f32, 1.35] {
+        for df in [-0.68f32, 0.68] {
+            b(
+                &mut bronze,
+                mk_r + dr - 0.025,
+                mk_r + dr + 0.025,
+                mk_f + df - 0.025,
+                mk_f + df + 0.025,
+                y0 + 3.05,
+                ceil - 0.12,
+                1.0,
+            );
+        }
+    }
+    b(
+        &mut shell_dark,
+        mk_r - 1.58,
+        mk_r + 1.58,
+        mk_f - 0.88,
+        mk_f + 0.88,
+        y0 + 2.95,
+        y0 + 3.12,
+        1.2,
+    );
+    b(
+        &mut led_cyan,
+        mk_r - 1.60,
+        mk_r + 1.60,
+        mk_f - 0.90,
+        mk_f + 0.90,
+        y0 + 2.86,
+        y0 + 2.95,
+        1.2,
+    );
+
+    //    (B) Snack / Coffee / Boba Island Bar (warm wood counter + coral menu neon + pendants + stools)
+    let sn_r = rmid + (aisle_half * 0.28).min(1.1);
+    let sn_f = fmid - 1.8;
+    if sn_f > f0 + 4.4 {
+        b(
+            &mut wood,
+            sn_r - 1.65,
+            sn_r + 1.65,
+            sn_f - 0.80,
+            sn_f + 0.80,
+            y0,
+            y0 + 1.06,
+            1.2,
+        );
+        b(
+            &mut led_coral,
+            sn_r - 1.68,
+            sn_r + 1.68,
+            sn_f - 0.82,
+            sn_f + 0.82,
+            y0 + 0.82,
+            y0 + 0.92,
+            1.2,
+        );
+        b(
+            &mut glass,
+            sn_r - 1.40,
+            sn_r - 0.10,
+            sn_f + 0.35,
+            sn_f + 0.78,
+            y0 + 1.06,
+            y0 + 1.52,
+            1.0,
+        );
+        // Hanging pendant menu boxes on thin rods above the snack island.
+        for dr in [-0.95f32, 0.95] {
+            b(
+                &mut bronze,
+                sn_r + dr - 0.025,
+                sn_r + dr + 0.025,
+                sn_f - 0.025,
+                sn_f + 0.025,
+                y0 + 2.95,
+                ceil - 0.12,
+                1.0,
+            );
+            b(
+                &mut led_coral,
+                sn_r + dr - 0.58,
+                sn_r + dr + 0.58,
+                sn_f - 0.10,
+                sn_f + 0.10,
+                y0 + 2.52,
+                y0 + 2.95,
+                1.2,
+            );
+        }
+        // Two compact high-top seating stools right beside the snack bar.
+        for dr in [-2.15f32, 2.15] {
+            b(
+                &mut bronze,
+                sn_r + dr - 0.16,
+                sn_r + dr + 0.16,
+                sn_f - 0.16,
+                sn_f + 0.16,
                 y0,
-                y0 + door_h + 0.3,
+                y0 + 0.68,
+                1.0,
+            );
+            b(
+                &mut wood,
+                sn_r + dr - 0.24,
+                sn_r + dr + 0.24,
+                sn_f - 0.24,
+                sn_f + 0.24,
+                y0 + 0.68,
+                y0 + 0.76,
+                1.0,
+            );
+        }
+    }
+
+    // 7. Lounge planters with dark-green foliage & warm-wood benches.
+    for side in [-1.0f32, 1.0] {
+        let br = rmid + side * (aisle_half - 1.15).max(1.2);
+        let bf = fmid + 0.4;
+        b(
+            &mut wall_accent,
+            br - 0.56,
+            br + 0.56,
+            bf - 0.56,
+            bf + 0.56,
+            y0,
+            y0 + 0.50,
+            1.2,
+        );
+        b(
+            &mut foliage,
+            br - 0.42,
+            br + 0.42,
+            bf - 0.42,
+            bf + 0.42,
+            y0 + 0.50,
+            y0 + 1.02,
+            1.2,
+        );
+        b(
+            &mut foliage,
+            br - 0.24,
+            br + 0.24,
+            bf - 0.24,
+            bf + 0.24,
+            y0 + 1.02,
+            y0 + 1.48,
+            1.2,
+        );
+        // Illuminated base halo under the planter.
+        b(
+            &mut led_mint,
+            br - 0.58,
+            br + 0.58,
+            bf - 0.58,
+            bf + 0.58,
+            y0 + 0.04,
+            y0 + 0.10,
+            1.0,
+        );
+    }
+
+    // 8. Dramatic twin sloped escalators with glowing cyan side-skirt LEDs,
+    //    dark treads, glass balustrades, rising to a warm-amber-edged mezzanine.
+    let mezz_y = y0 + 2.85;
+    let mezz_f = f0 + 1.35;
+    let esc_steps = 9usize;
+    let esc_run = 4.5f32;
+    let esc_step_f = esc_run / esc_steps as f32;
+    let esc_step_y = (mezz_y - y0) / esc_steps as f32;
+    for rr in [rmid - 1.55, rmid + 1.55] {
+        for dr in [-0.62f32, 0.62] {
+            for s in 0..esc_steps {
+                let sf0 = mezz_f + s as f32 * esc_step_f;
+                let top = mezz_y - s as f32 * esc_step_y;
+                b(
+                    &mut esc_metal,
+                    rr + dr - 0.06,
+                    rr + dr + 0.06,
+                    sf0,
+                    sf0 + esc_step_f + 0.04,
+                    (top - 0.72).max(y0),
+                    top + 0.08,
+                    1.2,
+                );
+                // Cyan LED guide strip running right along each escalator skirt!
+                b(
+                    &mut led_cyan,
+                    rr + dr - 0.07,
+                    rr + dr + 0.07,
+                    sf0,
+                    sf0 + esc_step_f + 0.04,
+                    (top - 0.10).max(y0 + 0.05),
+                    top + 0.02,
+                    1.0,
+                );
+                b(
+                    &mut glass,
+                    rr + dr - 0.025,
+                    rr + dr + 0.025,
+                    sf0,
+                    sf0 + esc_step_f + 0.02,
+                    top + 0.08,
+                    top + 0.92,
+                    1.2,
+                );
+                b(
+                    &mut shell_dark,
+                    rr + dr - 0.055,
+                    rr + dr + 0.055,
+                    sf0,
+                    sf0 + esc_step_f + 0.04,
+                    top + 0.92,
+                    top + 1.00,
+                    1.2,
+                );
+            }
+        }
+        for s in 0..esc_steps {
+            let sf0 = mezz_f + s as f32 * esc_step_f;
+            let top = mezz_y - s as f32 * esc_step_y;
+            b(
+                &mut shell_dark,
+                rr - 0.56,
+                rr + 0.56,
+                sf0,
+                sf0 + esc_step_f,
+                y0,
+                top,
                 1.2,
             );
         }
     }
-    // Mall-name sign board above the entrance: dark fascia + emissive strip.
-    push_local_box(
-        &mut sign_dark,
-        center,
-        right,
-        fwd,
-        door_r0 - 1.1,
-        door_r1 + 1.1,
-        sign_f0,
-        sign_f0 + 0.28,
-        y0 + sign_y,
-        y0 + sign_y + 0.78,
+    b(
+        &mut shell_dark,
+        r0 + 0.4,
+        r1 - 0.4,
+        f0 - 0.25,
+        mezz_f,
+        mezz_y - 0.28,
+        mezz_y + 0.06,
+        2.0,
+    );
+    b(
+        &mut led_amber,
+        r0 + 0.5,
+        r1 - 0.5,
+        mezz_f - 0.04,
+        mezz_f + 0.06,
+        mezz_y - 0.28,
+        mezz_y - 0.14,
         1.5,
     );
-    push_local_box(
+    b(
+        &mut glass,
+        r0 + 0.5,
+        r1 - 0.5,
+        mezz_f - 0.08,
+        mezz_f - 0.02,
+        mezz_y + 0.06,
+        mezz_y + 1.08,
+        1.5,
+    );
+    b(
+        &mut bronze,
+        r0 + 0.5,
+        r1 - 0.5,
+        mezz_f - 0.10,
+        mezz_f,
+        mezz_y + 1.06,
+        mezz_y + 1.14,
+        1.2,
+    );
+
+    // Terrain-rise cover platform.
+    if let Some([cr0, cr1, cf0, cf1, ch]) = cover {
+        b(&mut shell_dark, cr0, cr1, cf0, cf1, y0, y0 + ch, 2.0);
+    }
+
+    // 9. Wide, 100% OPEN walk-in portal framing (zero blocking glass doors!).
+    b(
+        &mut door_metal,
+        door_r0 - 0.16,
+        door_r1 + 0.16,
+        front_f - 0.44,
+        front_f + 0.16,
+        y0 + door_h - 0.14,
+        y0 + door_h + 0.06,
+        1.2,
+    );
+    if add_jambs {
+        for (ja, jb) in [(door_r0 - 0.22, door_r0), (door_r1, door_r1 + 0.22)] {
+            b(
+                &mut door_metal,
+                ja,
+                jb,
+                front_f - 0.16,
+                front_f + 0.22,
+                y0,
+                y0 + door_h + 0.26,
+                1.2,
+            );
+        }
+    }
+    b(
+        &mut sign_dark,
+        door_r0 - 0.35,
+        door_r1 + 0.35,
+        sign_f0,
+        sign_f0 + 0.18,
+        y0 + sign_y,
+        y0 + sign_y + 0.36,
+        1.5,
+    );
+    b(
         &mut mall_sign,
-        center,
-        right,
-        fwd,
-        door_r0 - 0.5,
-        door_r1 + 0.5,
-        sign_f0 + 0.28,
-        sign_f0 + 0.34,
-        y0 + sign_y + 0.2,
-        y0 + sign_y + 0.6,
+        door_r0 + 0.05,
+        door_r1 - 0.05,
+        sign_f0 + 0.18,
+        sign_f0 + 0.22,
+        y0 + sign_y + 0.08,
+        y0 + sign_y + 0.28,
         1.5,
     );
 
     out.push(PropMesh::textured(
         floor,
-        "cq_plaza_granite",
-        0.30,
-        0.05,
-        Vec3::new(0.80, 0.78, 0.74),
-        false,
-    ));
-    out.push(PropMesh::textured(
-        ceiling,
-        "cq_painted_metal",
-        0.60,
-        0.0,
-        Vec3::new(0.58, 0.56, 0.53),
-        false,
-    ));
-    out.push(PropMesh::textured(
-        walls,
-        "cq_monument_granite",
-        0.52,
-        0.0,
-        Vec3::new(0.78, 0.74, 0.68),
-        false,
-    ));
-    out.push(PropMesh::textured(
-        lights,
         "cq_lamp_enamel",
-        0.22,
-        0.0,
-        Vec3::new(1.6, 1.5, 1.35),
+        0.28,
+        0.08,
+        Vec3::new(0.18, 0.20, 0.23),
+        false,
+    ));
+    out.push(PropMesh::textured(
+        floor_trim,
+        "cq_painted_metal",
+        0.40,
+        0.45,
+        Vec3::new(0.10, 0.11, 0.13),
+        false,
+    ));
+    out.push(PropMesh::textured(
+        shell_dark,
+        "cq_painted_metal",
+        0.62,
+        0.15,
+        Vec3::new(0.11, 0.12, 0.15),
+        false,
+    ));
+    out.push(PropMesh::textured(
+        wall_accent,
+        "cq_painted_metal",
+        0.52,
+        0.25,
+        Vec3::new(0.20, 0.22, 0.26),
         false,
     ));
     out.push(PropMesh::textured(
         columns,
-        "cq_metal_column",
+        "cq_painted_metal",
+        0.46,
         0.35,
-        0.85,
-        Vec3::new(0.55, 0.56, 0.58),
+        Vec3::new(0.24, 0.26, 0.30),
         false,
     ));
     out.push(PropMesh::textured(
-        shop_dark,
-        "cq_painted_metal",
-        0.48,
-        0.6,
-        Vec3::new(0.16, 0.16, 0.18),
+        bronze,
+        "cq_metal_column",
+        0.28,
+        0.88,
+        Vec3::new(0.76, 0.60, 0.34),
         false,
     ));
     out.push(PropMesh::textured(
-        shop_glass,
-        "cq_apple_glass",
-        0.10,
-        0.2,
-        Vec3::new(0.30, 0.36, 0.42),
-        true,
-    ));
-    for (index, tint) in tints.iter().enumerate() {
-        let mesh = std::mem::replace(&mut shop_signs[index], empty());
-        out.push(PropMesh::textured(
-            mesh,
-            "cq_lamp_enamel",
-            0.22,
-            0.0,
-            *tint,
-            false,
-        ));
-    }
-    out.push(PropMesh::textured(
-        shop_deck,
+        wood,
         "cq_monument_granite",
-        0.5,
+        0.62,
         0.0,
-        Vec3::new(0.72, 0.68, 0.62),
+        Vec3::new(0.54, 0.34, 0.20),
         false,
     ));
     out.push(PropMesh::textured(
-        kiosk,
-        "cq_painted_metal",
-        0.4,
-        0.5,
-        Vec3::new(0.14, 0.14, 0.16),
-        false,
-    ));
-    out.push(PropMesh::textured(
-        kiosk_glow,
-        "cq_lamp_enamel",
-        0.22,
+        foliage,
+        "cq_monument_granite",
+        0.88,
         0.0,
-        Vec3::new(1.55, 1.5, 1.35),
+        Vec3::new(0.18, 0.38, 0.20),
         false,
     ));
     out.push(PropMesh::textured(
-        esc,
-        "cq_apple_metal",
-        0.3,
-        0.85,
-        Vec3::new(0.6, 0.62, 0.65),
-        false,
-    ));
-    out.push(PropMesh::textured(
-        door_glass,
+        glass,
         "cq_apple_glass",
-        0.08,
-        0.2,
-        Vec3::new(0.32, 0.40, 0.46),
+        0.06,
+        0.22,
+        Vec3::new(0.45, 0.62, 0.72),
         true,
+    ));
+    out.push(PropMesh::textured(
+        esc_metal,
+        "cq_apple_metal",
+        0.26,
+        0.88,
+        Vec3::new(0.55, 0.58, 0.62),
+        false,
     ));
     out.push(PropMesh::textured(
         door_metal,
         "cq_painted_metal",
         0.42,
         0.65,
-        Vec3::new(0.12, 0.12, 0.14),
+        Vec3::new(0.14, 0.14, 0.16),
         false,
     ));
     out.push(PropMesh::textured(
         sign_dark,
         "cq_painted_metal",
-        0.4,
-        0.4,
+        0.40,
+        0.40,
         Vec3::new(0.08, 0.08, 0.09),
         false,
     ));
@@ -8691,6 +9217,56 @@ fn push_mall_lobby(out: &mut Vec<PropMesh>, lobby: &MallLobby) {
         0.22,
         0.0,
         sign_tint,
+        false,
+    ));
+
+    // Contrasty emissive LEDs & track spotlights.
+    out.push(PropMesh::textured(
+        led_spot,
+        "cq_lamp_enamel",
+        0.20,
+        0.0,
+        Vec3::new(2.40, 2.32, 2.15),
+        false,
+    ));
+    out.push(PropMesh::textured(
+        led_amber,
+        "cq_lamp_enamel",
+        0.20,
+        0.0,
+        Vec3::new(2.35, 1.48, 0.55),
+        false,
+    ));
+    out.push(PropMesh::textured(
+        led_cyan,
+        "cq_lamp_enamel",
+        0.20,
+        0.0,
+        Vec3::new(0.45, 1.85, 2.35),
+        false,
+    ));
+    out.push(PropMesh::textured(
+        led_coral,
+        "cq_lamp_enamel",
+        0.20,
+        0.0,
+        Vec3::new(2.25, 0.55, 1.25),
+        false,
+    ));
+    out.push(PropMesh::textured(
+        led_mint,
+        "cq_lamp_enamel",
+        0.20,
+        0.0,
+        Vec3::new(0.55, 2.05, 1.28),
+        false,
+    ));
+    out.push(PropMesh::textured(
+        sky_glow,
+        "cq_lamp_enamel",
+        0.22,
+        0.0,
+        Vec3::new(0.35, 0.78, 1.35),
         false,
     ));
 }
@@ -8998,6 +9574,7 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
             r1: 16.8,
             clear_h: 4.4,
         }),
+        0.0,
     );
     let mut ts_trim = CpuMesh {
         verts: Vec::new(),
@@ -9258,9 +9835,9 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
             front_f: ts_hd,
             tunnel_f1: Some(ts_hd),
             tunnel_patch: None,
-            sign_tint: Vec3::new(1.9, 0.62, 0.26),
-            sign_y: 5.02,
-            sign_f0: ts_hd + 1.05,
+            sign_tint: Vec3::new(1.65, 1.35, 0.92),
+            sign_y: 4.44,
+            sign_f0: ts_hd + 1.18,
             line_front: false,
             skirt: 6.2,
             add_jambs: false,
@@ -9312,6 +9889,7 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         "cq_painted_metal",
         Vec3::new(0.22, 0.23, 0.26),
         None,
+        2.4,
     );
     let mut ef_dark = CpuMesh {
         verts: Vec::new(),
@@ -9344,8 +9922,8 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         21.6,
         ef_hd,
         ef_hd + 2.35,
-        ef_y0 + 11.2,
-        ef_y0 + 11.9,
+        ef_y0 + 13.6,
+        ef_y0 + 14.3,
         3.0,
     );
     // 16 solid 3D vertical gold fluted fins along the GUCCI double-height podium
@@ -9361,7 +9939,7 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
             ef_hd + 0.14,
             ef_hd + 0.48,
             ef_y0 + 0.1,
-            ef_y0 + 11.2,
+            ef_y0 + 13.6,
             1.5,
         );
     }
@@ -9656,8 +10234,8 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         21.6,
         ef_hd + 2.25,
         ef_hd + 2.42,
-        ef_y0 + 11.2,
-        ef_y0 + 11.38,
+        ef_y0 + 13.6,
+        ef_y0 + 13.78,
         2.0,
     );
     out.push(PropMesh::textured(
@@ -9692,12 +10270,15 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         "cq_hero_rolex_mall",
         "cq_painted_metal",
         Vec3::new(0.20, 0.21, 0.23),
-        // Walk-in mall entrance between the Rolex door mullions.
+        // Clean mall lobby entrance in the blank stone pier between CRD
+        // (-22..-14) and the projecting blue Pepsi LED cabinet (-9.8..2.4),
+        // keeping CRD, ROLEX and ABC Bank signage 100% intact!
         Some(HeroEntrance {
-            r0: 6.42,
-            r1: 9.38,
-            clear_h: 3.3,
+            r0: -13.6,
+            r1: -10.0,
+            clear_h: 3.8,
         }),
+        2.4,
     );
     let mut rm_trim = CpuMesh {
         verts: Vec::new(),
@@ -9807,8 +10388,8 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         13.0,
         rm_hd,
         rm_hd + 0.85,
-        rm_y0 + 4.9,
-        rm_y0 + 5.4,
+        rm_y0 + 7.3,
+        rm_y0 + 7.8,
         2.0,
     );
     push_local_box(
@@ -9821,7 +10402,7 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         rm_hd,
         rm_hd + 0.55,
         rm_y0,
-        rm_y0 + 5.4,
+        rm_y0 + 7.8,
         2.0,
     );
     push_local_box(
@@ -9834,10 +10415,12 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         rm_hd,
         rm_hd + 0.55,
         rm_y0,
-        rm_y0 + 5.4,
+        rm_y0 + 7.8,
         2.0,
     );
-    // Raised granite threshold sill + dark recessed doorway frame & warm interior glow strip.
+    // Note: removed the dark mullion frame that previously overlapped the
+    // `ROLEX` lettering; the real mall lobby entrance now lives cleanly on
+    // the left wing (`r = -13.6..-10.0`).
     push_local_box(
         &mut rm_cream,
         rm_center,
@@ -9852,58 +10435,6 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         2.0,
     );
     push_local_box(
-        &mut rm_trim,
-        rm_center,
-        rm_r,
-        rm_f,
-        6.2,
-        6.42,
-        rm_hd + 0.05,
-        rm_hd + 0.35,
-        rm_y0 + 0.16,
-        rm_y0 + 3.45,
-        1.5,
-    );
-    push_local_box(
-        &mut rm_trim,
-        rm_center,
-        rm_r,
-        rm_f,
-        9.38,
-        9.60,
-        rm_hd + 0.05,
-        rm_hd + 0.35,
-        rm_y0 + 0.16,
-        rm_y0 + 3.45,
-        1.5,
-    );
-    push_local_box(
-        &mut rm_trim,
-        rm_center,
-        rm_r,
-        rm_f,
-        6.2,
-        9.6,
-        rm_hd + 0.05,
-        rm_hd + 0.38,
-        rm_y0 + 3.30,
-        rm_y0 + 3.50,
-        1.5,
-    );
-    push_local_box(
-        &mut rm_trim,
-        rm_center,
-        rm_r,
-        rm_f,
-        7.82,
-        7.98,
-        rm_hd + 0.08,
-        rm_hd + 0.28,
-        rm_y0 + 0.16,
-        rm_y0 + 3.30,
-        1.5,
-    );
-    push_local_box(
         &mut rm_glow,
         rm_center,
         rm_r,
@@ -9912,8 +10443,8 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         6.1,
         rm_hd + 0.02,
         rm_hd + 0.14,
-        rm_y0 + 3.55,
-        rm_y0 + 3.72,
+        rm_y0 + 5.95,
+        rm_y0 + 6.12,
         1.5,
     );
     push_local_box(
@@ -9925,8 +10456,8 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         12.5,
         rm_hd + 0.02,
         rm_hd + 0.14,
-        rm_y0 + 3.55,
-        rm_y0 + 3.72,
+        rm_y0 + 5.95,
+        rm_y0 + 6.12,
         1.5,
     );
     // ABC Bank bay recessed threshold frame & lit interior lintel (`x = 13.8..21.2`).
@@ -9939,8 +10470,8 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         21.2,
         rm_hd,
         rm_hd + 0.62,
-        rm_y0 + 4.35,
-        rm_y0 + 4.65,
+        rm_y0 + 6.75,
+        rm_y0 + 7.05,
         2.0,
     );
     push_local_box(
@@ -9953,7 +10484,7 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         rm_hd,
         rm_hd + 0.50,
         rm_y0,
-        rm_y0 + 4.5,
+        rm_y0 + 6.9,
         2.0,
     );
     push_local_box(
@@ -9966,7 +10497,7 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         rm_hd,
         rm_hd + 0.50,
         rm_y0,
-        rm_y0 + 4.5,
+        rm_y0 + 6.9,
         2.0,
     );
     push_local_box(
@@ -9978,8 +10509,8 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         20.7,
         rm_hd + 0.04,
         rm_hd + 0.18,
-        rm_y0 + 3.40,
-        rm_y0 + 3.58,
+        rm_y0 + 5.80,
+        rm_y0 + 5.98,
         1.5,
     );
     push_local_box(
@@ -10031,18 +10562,18 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
             r1: 21.0,
             f0: -7.3,
             f1: 10.7,
-            door_r0: 6.42,
-            door_r1: 9.38,
-            door_h: 3.3,
+            door_r0: -13.6,
+            door_r1: -10.0,
+            door_h: 3.8,
             front_f: rm_hd,
             tunnel_f1: None,
             tunnel_patch: None,
             sign_tint: Vec3::new(1.85, 1.45, 0.55),
-            sign_y: 3.78,
+            sign_y: 3.92,
             sign_f0: rm_hd + 0.16,
             line_front: true,
             skirt: 3.0,
-            add_jambs: false,
+            add_jambs: true,
             // Raised display stage burying the gentle terrain rise at the
             // back-east corner of the podium footprint.
             cover: Some([12.0, 21.3, -7.4, -3.6, 0.8]),
@@ -10070,6 +10601,7 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
             r1: -3.0,
             clear_h: 3.4,
         }),
+        0.0,
     );
     let mut cb_stone = CpuMesh {
         verts: Vec::new(),
@@ -10198,16 +10730,39 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
             prop_bar(&mut cb_dark, seg[0], seg[1], 0.11, out_n);
         }
     }
-    // Monument-facing glass curtain wall covering the main Chongbai facade
-    // (matching the real green low-iron glazing photo!) with crisp mullion grid.
+    // Monument-facing glass curtain wall split around Chongbai's walk-in
+    // entrance notch (`cb_r = -7.6..-3.0` -> `cb_front.u = +3.0..+7.6`) so
+    // no glass or mullion blocks entry under the reversed-J canopy!
     super::hero_building::push_wing_box(
         &mut cb_green_glass,
         cb_front,
         -17.6,
+        3.0,
+        0.18,
+        0.36,
+        cb_y0 + 0.8,
+        cb_y1 - 0.5,
+        3.0,
+    );
+    super::hero_building::push_wing_box(
+        &mut cb_green_glass,
+        cb_front,
+        7.6,
         17.6,
         0.18,
         0.36,
         cb_y0 + 0.8,
+        cb_y1 - 0.5,
+        3.0,
+    );
+    super::hero_building::push_wing_box(
+        &mut cb_green_glass,
+        cb_front,
+        3.0,
+        7.6,
+        0.18,
+        0.36,
+        cb_y0 + 3.6,
         cb_y1 - 0.5,
         3.0,
     );
@@ -10219,8 +10774,34 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         10,
         0.16,
         0.42,
-        cb_y0 + 0.8,
+        cb_y0 + 3.6,
         cb_y1 - 0.4,
+        0.08,
+        2.0,
+    );
+    super::hero_building::push_louver_fins(
+        &mut cb_dark,
+        cb_front,
+        -17.2,
+        2.6,
+        6,
+        0.16,
+        0.42,
+        cb_y0 + 0.8,
+        cb_y0 + 3.6,
+        0.08,
+        2.0,
+    );
+    super::hero_building::push_louver_fins(
+        &mut cb_dark,
+        cb_front,
+        8.0,
+        17.2,
+        3,
+        0.16,
+        0.42,
+        cb_y0 + 0.8,
+        cb_y0 + 3.6,
         0.08,
         2.0,
     );
@@ -10885,16 +11466,18 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         Vec3::new(dp_r.x * r + dp_f.x * f, 0.0, dp_r.y * r + dp_f.y * f).normalize_or_zero()
     };
 
-    // Central rectangular connector podium + front/rear stepped tabs (exact
-    // H-plan from map!). The front wall and front tab are re-tiled around the
-    // walk-in mall entrance notch so the lobby behind is really enterable.
+    // Central rectangular connector podium hollowed around the FULL ground-floor
+    // mall atrium (`r = -15..15, f = -4..13.7, y = dp_y0..dp_y0 + 5.8`) so all
+    // boutiques, colonnades, lounge islands, LED coves and escalators open wide!
+    let dp_ceil_y = dp_y0 + 5.8;
+    // Left & right structural side walls outside the lobby.
     push_local_box(
         &mut dp_concrete,
         dp_center,
         dp_r,
         dp_f,
         -17.0,
-        -2.2,
+        -15.0,
         -14.0,
         14.0,
         dp_y0 - 4.0,
@@ -10906,7 +11489,7 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         dp_center,
         dp_r,
         dp_f,
-        2.2,
+        15.0,
         17.0,
         -14.0,
         14.0,
@@ -10914,6 +11497,76 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         dp_pod_y1,
         4.0,
     );
+    // Rear core behind the lobby.
+    push_local_box(
+        &mut dp_concrete,
+        dp_center,
+        dp_r,
+        dp_f,
+        -15.0,
+        15.0,
+        -14.0,
+        -4.0,
+        dp_y0 - 4.0,
+        dp_pod_y1,
+        4.0,
+    );
+    // Upper podium floors above the atrium ceiling.
+    push_local_box(
+        &mut dp_concrete,
+        dp_center,
+        dp_r,
+        dp_f,
+        -15.0,
+        15.0,
+        -4.0,
+        14.0,
+        dp_ceil_y,
+        dp_pod_y1,
+        4.0,
+    );
+    // Solid foundation slab below the atrium floor.
+    push_local_box(
+        &mut dp_concrete,
+        dp_center,
+        dp_r,
+        dp_f,
+        -15.0,
+        15.0,
+        -4.0,
+        14.0,
+        dp_y0 - 4.0,
+        dp_y0,
+        4.0,
+    );
+    // Front wall flanking the entrance tunnel (`r = -2.2..2.2`).
+    push_local_box(
+        &mut dp_concrete,
+        dp_center,
+        dp_r,
+        dp_f,
+        -15.0,
+        -2.2,
+        13.7,
+        14.0,
+        dp_y0 - 4.0,
+        dp_ceil_y,
+        4.0,
+    );
+    push_local_box(
+        &mut dp_concrete,
+        dp_center,
+        dp_r,
+        dp_f,
+        2.2,
+        15.0,
+        13.7,
+        14.0,
+        dp_y0 - 4.0,
+        dp_ceil_y,
+        4.0,
+    );
+    // Lintel closing above the entrance doorway.
     push_local_box(
         &mut dp_concrete,
         dp_center,
@@ -10921,10 +11574,10 @@ fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         dp_f,
         -2.2,
         2.2,
-        -14.0,
+        13.7,
         14.0,
         dp_y0 + 3.2,
-        dp_pod_y1,
+        dp_ceil_y,
         4.0,
     );
     push_local_box(

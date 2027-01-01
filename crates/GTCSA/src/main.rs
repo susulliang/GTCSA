@@ -6,6 +6,7 @@ mod character_custom;
 mod character_rig;
 mod city_chunks;
 mod cs2_map_import;
+mod cyber_vehicles;
 mod editor;
 mod explosives;
 mod gta_persist;
@@ -36,6 +37,7 @@ mod ui;
 #[cfg(test)]
 mod v023_integration_tests;
 mod v027_overlay;
+mod vehicle_deform;
 mod vehicle_glb;
 mod vehicles;
 mod walled_city;
@@ -390,6 +392,8 @@ struct GameApp {
     /// Forces the response vehicle kind for a demo capture, so the Bearcat
     /// fallback can be staged even while the Caiman answers real 3-star calls.
     police_demo_force: Option<crate::police_response::PoliceVehicleKind>,
+    /// Static decorative cyberpunk vehicles parked along CBD curbs.
+    cyber_vehicles: Option<crate::cyber_vehicles::CyberVehicleFleet>,
     /// v0.2.2 police vehicle GLBs, indexed like [`PoliceVehicleKind`]: patrol
     /// car, Caiman MRAP, then the Bearcat fallback. `None` keeps the infantry
     /// response as the only answer for that slot.
@@ -422,6 +426,8 @@ struct GameApp {
     vehicles: VehicleManager,
     /// v0.2.14 police cars parked as gunship targets (square + gold route).
     gunship_target_ids: Vec<u32>,
+    /// Drivable & destructible Tokyo taxis parked near CBD streets.
+    cbd_taxi_ids: Vec<u32>,
     /// Single drivable-vehicle registry (parked anchors, police hulls).
     vehicle_registry: crate::vehicles::VehicleRegistry,
     /// `[assets] FALLBACK`: the player body is the fallback mannequin.
@@ -436,6 +442,12 @@ struct GameApp {
     vehicle_input: VehicleInput,
     /// Cooldown preventing bumper destruction from firing 60x/sec while grinding.
     car_impact_cooldown: f32,
+    /// Active door-open / enter-exit animation state (vehicle_id, elapsed, duration, is_exit, last_pos, target_pos).
+    vehicle_door_anim: Option<(u32, f32, f32, bool, Vec3, Vec3)>,
+    /// Soft-body lattice deformation solver & lazy dynamic GPU meshes per vehicle.
+    vehicle_deform: crate::vehicle_deform::VehicleDeformPool,
+    /// Deferred world-space deformation impacts flushed with `&mut Renderer` each frame.
+    pending_vehicle_impacts: Vec<(u32, Vec3, Vec3, f32, f32)>,
     /// Reusable per-frame occluder buffer to avoid cloning `map.static_aabbs` every frame.
     occluders_scratch: Vec<engine_core::Aabb>,
     /// Minimap renderer (built once) and its immutable city document.
@@ -1363,6 +1375,7 @@ impl GameApp {
             gta_police_demo,
             character_demo,
             police_demo_force: None,
+            cyber_vehicles: None,
             police_vehicle_assets: [None, None, None],
             police_vehicles: Vec::new(),
             police_unit_seq: 0,
@@ -1377,6 +1390,7 @@ impl GameApp {
             ambient_traffic: None,
             vehicles: VehicleManager::new(),
             gunship_target_ids: Vec::new(),
+            cbd_taxi_ids: Vec::new(),
             vehicle_registry: crate::vehicles::VehicleRegistry::new(),
             assets_fallback: false,
             vehicle_sets: HashMap::new(),
@@ -1384,6 +1398,9 @@ impl GameApp {
             chase_camera: None,
             vehicle_input: VehicleInput::NEUTRAL,
             car_impact_cooldown: 0.0,
+            vehicle_door_anim: None,
+            vehicle_deform: crate::vehicle_deform::VehicleDeformPool::default(),
+            pending_vehicle_impacts: Vec::new(),
             occluders_scratch: Vec::new(),
             minimap_renderer: engine_render::MinimapRenderer::new(Default::default()),
             minimap_data: engine_render::MinimapData::default(),
@@ -1873,6 +1890,86 @@ impl GameApp {
         }
         println!(
             "[gunship] police targets spawned={spawned} square=4 gold_route=2 ground_probe=ray_down"
+        );
+        for id in self.cbd_taxi_ids.drain(..) {
+            self.vehicles.despawn(&mut self.physics, id);
+        }
+        // Parked drivable & destructible Tokyo taxis along the CBD streets.
+        const TAXI_SLOTS: [(f32, f32, f32); 4] = [
+            (378.5, 676.0, 0.62),  // Zourong Rd NE (near Times Square / GUCCI)
+            (333.5, 725.0, -2.52), // Zourong Rd SW (near Chongbai / SE Corner)
+            (387.5, 712.5, -1.04), // Minquan Rd SE apron
+            (319.0, 681.5, 2.08),  // Minquan Rd NW (near Apple Store)
+        ];
+        let mut taxis_spawned = 0usize;
+        for (x, z, yaw) in TAXI_SLOTS {
+            let Some(rig) = self.vehicles.rig_for(VehicleKind::HkTaxi) else {
+                println!("[taxi] WARN hk_taxi rig unavailable; no CBD taxis spawned");
+                break;
+            };
+            let ground = engine_physics::cast_ray_world(
+                &self.physics,
+                Vec3::new(x, 480.0, z),
+                Vec3::NEG_Y,
+                600.0,
+            )
+            .map(|hit| hit.pos.y)
+            .unwrap_or_else(|| {
+                crate::city_chunks::geography_cq::chunk_ground_y(x, z).unwrap_or(0.0)
+            });
+            let id = self.vehicles.spawn(
+                &mut self.physics,
+                VehicleKind::HkTaxi,
+                rig,
+                Vec3::new(x, ground, z),
+                yaw,
+                Occupant::Empty,
+            );
+            if let Some(actor) = self.vehicles.actor_mut(id) {
+                actor.lights_on = true;
+            }
+            self.cbd_taxi_ids.push(id);
+            taxis_spawned += 1;
+        }
+        println!("[taxi] CBD Tokyo taxis spawned={taxis_spawned} (drivable & destructible)");
+        // Parked drivable & destructible large white cyber sedans (`cyber_coupe`).
+        const SEDAN_SLOTS: [(f32, f32, f32); 3] = [
+            (389.7, 722.4, -1.04), // Minquan Rd SE curb
+            (385.0, 662.0, 0.62),  // Zourong Rd NE curb
+            (323.2, 733.6, -2.52), // Zourong Rd SW curb
+        ];
+        let mut sedans_spawned = 0usize;
+        for (x, z, yaw) in SEDAN_SLOTS {
+            let Some(rig) = self.vehicles.rig_for(VehicleKind::CyberCoupe) else {
+                println!("[sedan] WARN cyber_coupe rig unavailable; no CBD sedans spawned");
+                break;
+            };
+            let ground = engine_physics::cast_ray_world(
+                &self.physics,
+                Vec3::new(x, 480.0, z),
+                Vec3::NEG_Y,
+                600.0,
+            )
+            .map(|hit| hit.pos.y)
+            .unwrap_or_else(|| {
+                crate::city_chunks::geography_cq::chunk_ground_y(x, z).unwrap_or(0.0)
+            });
+            let id = self.vehicles.spawn(
+                &mut self.physics,
+                VehicleKind::CyberCoupe,
+                rig,
+                Vec3::new(x, ground, z),
+                yaw,
+                Occupant::Empty,
+            );
+            if let Some(actor) = self.vehicles.actor_mut(id) {
+                actor.lights_on = true;
+            }
+            self.cbd_taxi_ids.push(id);
+            sedans_spawned += 1;
+        }
+        println!(
+            "[sedan] CBD white cyber sedans spawned={sedans_spawned} (drivable & destructible)"
         );
     }
 
@@ -3972,6 +4069,16 @@ impl GameApp {
         }
         if broke_something {
             self.car_impact_cooldown = 0.22;
+            if let Some(driven_id) = self.vehicles.driven {
+                let deform_strength = (0.28 + speed * 0.055).clamp(0.32, 0.95);
+                self.pending_vehicle_impacts.push((
+                    driven_id,
+                    impact_pos,
+                    -travel_dir,
+                    deform_strength,
+                    1.85,
+                ));
+            }
             self.ballistics
                 .spawn_sparks(impact_pos, Vec3::new(1.1, 0.9, 0.6), 10);
             self.perf.add(Counter::ParticlesCreated, 10);
@@ -3998,12 +4105,47 @@ impl GameApp {
                     {
                         let yaw = kin.rot.to_euler(glam::EulerRot::YXZ).0;
                         self.chase_camera = Some(ChaseCamera::new(kin.pos, yaw));
+                        self.vehicle_door_anim = Some((
+                            id,
+                            0.0,
+                            0.72,
+                            false,
+                            self.player.controller.pos,
+                            kin.pos + Vec3::Y * 0.85,
+                        ));
                     }
                     self.match_state
                         .killfeed
                         .push((format!("DRIVING {}", kind.label()), 3.0));
                 }
                 VehicleEvent::Exited(placement) => {
+                    let prev_id = self.vehicle_door_anim.as_ref().map(|a| a.0).or_else(|| {
+                        self.vehicles
+                            .actors
+                            .iter()
+                            .min_by(|a, b| {
+                                let da = a
+                                    .body_kinematics(&self.physics)
+                                    .map(|k| k.pos.distance_squared(placement.position))
+                                    .unwrap_or(f32::MAX);
+                                let db = b
+                                    .body_kinematics(&self.physics)
+                                    .map(|k| k.pos.distance_squared(placement.position))
+                                    .unwrap_or(f32::MAX);
+                                da.total_cmp(&db)
+                            })
+                            .map(|a| a.id)
+                    });
+                    if let Some(vid) = prev_id {
+                        self.vehicle_door_anim = Some((
+                            vid,
+                            0.0,
+                            0.68,
+                            true,
+                            self.player.controller.pos,
+                            placement.position,
+                        ));
+                    }
                     self.chase_camera = None;
                     self.match_state
                         .killfeed
@@ -7956,9 +8098,53 @@ impl GameApp {
         // breakable street furniture. Ambient traffic runs on the lane network
         // with the parked / wrecked fleet feeding the lane blockages.
         self.vehicle_input = vehicle_input_from_input(&self.input, self.vehicles.driven.is_some());
+        if let Some(driven_id) = self.vehicles.driven {
+            let stats = self.vehicle_deform.stats(driven_id);
+            if stats.disabled {
+                self.vehicle_input.throttle = 0.0;
+            } else {
+                self.vehicle_input.throttle *= 0.25 + 0.75 * stats.engine_health;
+                self.vehicle_input.steer = (self.vehicle_input.steer * stats.steer_health
+                    + stats.steer_pull)
+                    .clamp(-1.0, 1.0);
+            }
+        }
         self.perf.stage_begin(Stage::Vehicles);
         self.vehicles
             .step(&mut self.physics, sim_dt, self.vehicle_input);
+        // Car-vs-car soft-body collision detection (equal & opposite deformation).
+        if self.car_impact_cooldown <= 0.0 {
+            let snapshots: Vec<(u32, Vec3, Vec3)> = self
+                .vehicles
+                .actors
+                .iter()
+                .filter_map(|actor| {
+                    let kin = actor.body_kinematics(&self.physics)?;
+                    Some((actor.id, kin.pos, kin.linvel))
+                })
+                .collect();
+            for i in 0..snapshots.len() {
+                for j in (i + 1)..snapshots.len() {
+                    let (id_a, pos_a, vel_a) = snapshots[i];
+                    let (id_b, pos_b, vel_b) = snapshots[j];
+                    let delta = pos_b - pos_a;
+                    let dist = delta.length();
+                    if dist > 0.01 && dist < 3.4 {
+                        let normal = delta / dist;
+                        let closing = (vel_a - vel_b).dot(normal);
+                        if closing > 1.8 {
+                            let mid = (pos_a + pos_b) * 0.5;
+                            let strength = (closing * 0.065).clamp(0.28, 0.90);
+                            self.pending_vehicle_impacts
+                                .push((id_a, mid, -normal, strength, 1.85));
+                            self.pending_vehicle_impacts
+                                .push((id_b, mid, normal, strength, 1.85));
+                            self.car_impact_cooldown = 0.24;
+                        }
+                    }
+                }
+            }
+        }
         if self.vehicles.driven.is_some() {
             self.vehicles
                 .sweep_street_props(&mut self.physics, &mut self.street_props);
@@ -8359,6 +8545,12 @@ impl GameApp {
             }
         }
 
+        if let Some((_, elapsed, duration, _, _, _)) = self.vehicle_door_anim.as_mut() {
+            *elapsed += frame_dt;
+            if *elapsed >= *duration {
+                self.vehicle_door_anim = None;
+            }
+        }
         let anim_dt = frame_dt.clamp(0.0005, 0.05);
         // Crowd animation LOD (v0.2.3): 0-32 m skins every frame, 32-75 m every
         // third frame staggered by NPC id, 75-135 m reuses the last skinned pose
@@ -8422,6 +8614,42 @@ impl GameApp {
         // The patrol car is uploaded through the police-asset path, not the
         // civilian `vehicle_sets` map; fall back to that set so the v0.2.14
         // gunship targets (and any spawned police hull) draw.
+        // Flush queued soft-body vehicle deformation impacts (structure, car-vs-car,
+        // gunfire/rockets) and upload only dirty dynamic vertex buffers.
+        if !self.pending_vehicle_impacts.is_empty() {
+            let pending = std::mem::take(&mut self.pending_vehicle_impacts);
+            let police_patrol_set = self.police_vehicle_assets[0].as_ref();
+            for (veh_id, hit_pos, push_dir, strength, radius) in pending {
+                let Some(actor) = self.vehicles.actors.iter().find(|a| a.id == veh_id) else {
+                    continue;
+                };
+                let Some(set) = self.vehicle_sets.get(&actor.kind).or(
+                    if actor.kind == VehicleKind::PatrolCar {
+                        police_patrol_set
+                    } else {
+                        None
+                    },
+                ) else {
+                    continue;
+                };
+                let Some(kin) = actor.body_kinematics(&self.physics) else {
+                    continue;
+                };
+                let model_pos = kin.pos - kin.up() * set.collision_center().y;
+                self.vehicle_deform.apply_world_impact(
+                    renderer,
+                    veh_id,
+                    set.graph(),
+                    model_pos,
+                    kin.rot,
+                    hit_pos,
+                    push_dir,
+                    strength,
+                    radius,
+                );
+            }
+            self.vehicle_deform.flush_dirty(renderer);
+        }
         let police_patrol_set = self.police_vehicle_assets[0].as_ref();
         for actor in &self.vehicles.actors {
             let set =
@@ -8451,6 +8679,38 @@ impl GameApp {
             let base = Mat4::from_translation(kin.pos - kin.up() * set.collision_center().y)
                 * Mat4::from_quat(kin.rot)
                 * Mat4::from_rotation_y(std::f32::consts::PI);
+            let (door_open, body_rock) = if let Some((vid, elapsed, duration, is_exit, _, _)) =
+                self.vehicle_door_anim
+                && vid == actor.id
+            {
+                let u = (elapsed / duration.max(0.01)).clamp(0.0, 1.0);
+                // Smooth GTA door choreography: open (0..0.28), hold (0.28..0.55), shut (0.55..1.0)
+                let open = if u < 0.28 {
+                    let t = u / 0.28;
+                    t * t * (3.0 - 2.0 * t)
+                } else if u < 0.55 {
+                    1.0
+                } else {
+                    let t = (u - 0.55) / 0.45;
+                    1.0 - t * t * (3.0 - 2.0 * t)
+                };
+                // Subtle weight-shift roll & dip as the player steps in/out (applies to all vehicles).
+                let wave = (u * std::f32::consts::PI).sin();
+                let rock = wave * if is_exit { -0.022 } else { 0.028 };
+                (open, rock)
+            } else if actor.occupant == Occupant::Empty && !actor.exploded {
+                let dist = self.player.controller.pos.distance(kin.pos);
+                // Slight ajar anticipation when standing right at the driver door.
+                (((1.0 - (dist - 1.5) / 1.4).clamp(0.0, 1.0)) * 0.18, 0.0)
+            } else {
+                (0.0, 0.0)
+            };
+            let base = if body_rock.abs() > 1e-4 {
+                base * Mat4::from_translation(Vec3::new(0.0, -body_rock.abs() * 1.4, 0.0))
+                    * Mat4::from_rotation_z(body_rock)
+            } else {
+                base
+            };
             let pose = crate::vehicle_glb::VehiclePose {
                 steer: actor.wheels.steer,
                 spin: actor.wheels.spin_angle[crate::vehicle_glb::WheelCorner::FrontLeft.index()],
@@ -8467,8 +8727,15 @@ impl GameApp {
                 },
                 damage: (1.0 - actor.hp / actor.max_hp().max(1.0)).clamp(0.0, 1.0),
                 exploded: actor.exploded,
+                door_open,
             };
-            set.append_draws_with_suspension(base, &pose, &actor.wheels.travel, &mut world_draws);
+            set.append_draws_deformed(
+                base,
+                &pose,
+                &actor.wheels.travel,
+                self.vehicle_deform.mesh_overrides(actor.id),
+                &mut world_draws,
+            );
             if vehicle_lights.len() < vehicle_light_budget {
                 set.append_lights(base, &pose, &mut vehicle_lights);
             }
@@ -8504,9 +8771,13 @@ impl GameApp {
                     lamps: 1.0,
                     damage: 0.0,
                     exploded: false,
+                    door_open: 0.0,
                 };
                 set.append_draws(base, &pose, &mut world_draws);
             }
+        }
+        if let Some(cyber) = self.cyber_vehicles.as_ref() {
+            cyber.append_draws(cam_pos, &mut world_draws);
         }
         let vehicle_draws = world_draws.len() - hero_draws - city_draws;
         // Phase 4b armoured van actor: body, cab, wheels and rear doors.
@@ -8537,6 +8808,7 @@ impl GameApp {
                         lamps: if actor.rules.headlights { 1.0 } else { 0.0 },
                         damage: 0.0,
                         exploded: false,
+                        door_open: 0.0,
                     };
                     set.append_lights(base, &pose, &mut police_lights);
                 }
@@ -8558,6 +8830,7 @@ impl GameApp {
                 lamps: if actor.rules.headlights { 1.0 } else { 0.0 },
                 damage: 0.0,
                 exploded: false,
+                door_open: 0.0,
             };
             set.append_draws(base, &pose, &mut world_draws);
             set.append_lights(base, &pose, &mut police_lights);
@@ -8725,24 +8998,30 @@ impl GameApp {
         }
 
         let mut player_shadow = None;
-        // While driving the chassis is the avatar: the seated body is hidden by
-        // the car, and the third-person rig would otherwise be skinned from the
-        // seated pose the chase camera sits inside.
-        if third_person && self.player.hp > 0.0 && self.vehicles.driven.is_none() {
+        // While driving the chassis is the avatar, except during the active
+        // get-in / get-out door animation where the character ducks, steps,
+        // and slides through the open doorway.
+        let door_anim_active = self
+            .vehicle_door_anim
+            .filter(|(_, e, d, _, _, _)| *e < *d * 0.86);
+        if third_person
+            && self.player.hp > 0.0
+            && (self.vehicles.driven.is_none() || door_anim_active.is_some())
+        {
             if let Some(rig) = &mut self.character_rig {
                 let w_kind = self.player.active_weapon().map(|w| w.kind);
                 let cam_face_yaw = (-self.player.yaw.sin()).atan2(-self.player.yaw.cos());
                 let aim_yaw_delta = (cam_face_yaw - self.player.body_yaw + std::f32::consts::PI)
                     .rem_euclid(std::f32::consts::TAU)
                     - std::f32::consts::PI;
-                let crouch_t = if self.screenshot_pose == Some(ScreenshotPose::Crouch) {
+                let mut crouch_t = if self.screenshot_pose == Some(ScreenshotPose::Crouch) {
                     1.0
                 } else {
                     self.player.controller.crouch_t
                 };
                 let body_fwd =
                     Vec3::new(self.player.body_yaw.sin(), 0.0, self.player.body_yaw.cos());
-                let (pose_vel, pose_aim) = match self.screenshot_pose {
+                let (mut pose_vel, mut pose_aim) = match self.screenshot_pose {
                     Some(ScreenshotPose::Idle) | Some(ScreenshotPose::Crouch) => (Vec3::ZERO, 0.0),
                     Some(ScreenshotPose::Aim) => (Vec3::ZERO, 1.0),
                     Some(ScreenshotPose::Run) => (body_fwd * 4.8, 0.0),
@@ -8750,11 +9029,42 @@ impl GameApp {
                     None if self.vehicles.driven.is_some() => (Vec3::ZERO, 0.0),
                     None => (self.player.controller.vel, self.player.aim_blend),
                 };
+                let mut char_pos = self.player.controller.pos;
+                let mut char_yaw = self.player.body_yaw;
+                let mut door_lean = 0.0f32;
+                let mut door_unarmed = false;
+                if let Some((_, elapsed, duration, is_exit, start_pos, target_pos)) =
+                    door_anim_active
+                {
+                    let u = (elapsed / duration.max(0.01)).clamp(0.0, 1.0);
+                    let step_t = if is_exit {
+                        ((u - 0.14) / 0.68).clamp(0.0, 1.0)
+                    } else {
+                        ((u - 0.08) / 0.72).clamp(0.0, 1.0)
+                    };
+                    let smooth = step_t * step_t * (3.0 - 2.0 * step_t);
+                    char_pos = start_pos.lerp(target_pos, smooth);
+                    let delta = target_pos - start_pos;
+                    if delta.length_squared() > 0.01 {
+                        char_yaw = delta.x.atan2(delta.z);
+                        pose_vel = delta.normalize() * (2.6 * (1.0 - smooth));
+                    }
+                    // Duck into the doorway when entering; stand up smoothly when exiting.
+                    crouch_t = if is_exit {
+                        (1.0 - u * 1.35).clamp(0.0, 1.0)
+                    } else {
+                        (u * 1.45).clamp(0.0, 1.0)
+                    };
+                    door_lean =
+                        (u * std::f32::consts::PI).sin() * if is_exit { 0.22 } else { 0.30 };
+                    pose_aim = 0.0;
+                    door_unarmed = true;
+                }
                 let anim = CharacterAnimState {
                     dt: (1.0 / 60.0) * (1.0 - 0.90 * self.player.bullet_time_blend),
                     time: self.sim_anim_time,
                     world_vel: pose_vel,
-                    body_yaw: self.player.body_yaw,
+                    body_yaw: char_yaw,
                     body_yaw_vel: self.body_yaw_vel,
                     grounded: self.player.controller.grounded,
                     crouch_t,
@@ -8764,14 +9074,18 @@ impl GameApp {
                     aim_pitch: self.player.pitch + self.player.recoil_pitch,
                     aim_yaw_delta,
                     recoil_kick: self.player.viewmodel_kick,
-                    unarmed: w_kind.is_none(),
-                    holding_knife: matches!(w_kind, Some(WeaponKind::Knife)),
-                    holding_pistol: matches!(w_kind, Some(WeaponKind::Deagle)),
-                    holding_grenade: w_kind.is_some_and(|k| k.is_grenade()),
+                    unarmed: w_kind.is_none() || door_unarmed,
+                    holding_knife: matches!(w_kind, Some(WeaponKind::Knife)) && !door_unarmed,
+                    holding_pistol: matches!(w_kind, Some(WeaponKind::Deagle)) && !door_unarmed,
+                    holding_grenade: w_kind.is_some_and(|k| k.is_grenade()) && !door_unarmed,
                 };
                 rig.update_and_skin(renderer, &anim);
 
-                let char_world = if self.player.bump_timer > 0.0 {
+                let char_world = if door_lean.abs() > 1e-4 {
+                    Mat4::from_translation(char_pos)
+                        * Mat4::from_rotation_y(char_yaw)
+                        * Mat4::from_rotation_x(door_lean)
+                } else if self.player.bump_timer > 0.0 {
                     let t = (1.0 - self.player.bump_timer / 0.42).clamp(0.0, 1.0);
                     let wave = (t * std::f32::consts::PI).sin()
                         * (1.0 - t * 0.4)
@@ -10141,6 +10455,11 @@ impl ApplicationHandler for GameApp {
         // tree (wheel pivots, LOD0/LOD1, collision scene), so they go through the
         // node-aware loader instead of `GpuMesh::load_gltf_cpu`.
         self.load_police_vehicle_assets(&mut renderer);
+        if crate::city_chunks::geography_cq::active() {
+            self.cyber_vehicles = Some(crate::cyber_vehicles::CyberVehicleFleet::load(
+                &mut renderer,
+            ));
+        }
         // v0.2.3 phase G: city expansion, traffic, civilian fleet, minimap and
         // character customisation all hang off the live renderer.
         self.init_v023_city(&mut renderer);

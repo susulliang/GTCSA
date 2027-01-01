@@ -447,22 +447,36 @@ impl DestructionSystem {
             self.structure_changed = true;
             self.gi_dirty_points.push(hit_pos);
         }
+        let is_organic = self
+            .mesh_batches
+            .get(idx)
+            .is_some_and(|b| b.profile.props.style == engine_core::SurfaceDamageStyle::Organic);
         let power_scale = (damage / 34.0).clamp(0.45, 1.85);
         if !res.debris_shards.is_empty() {
             let is_thin_or_plate = matches!(
                 res.material,
                 MaterialKind::Glass | MaterialKind::Metal | MaterialKind::LedScreen
             );
-            let vel_boost = if res.breached { 1.45 } else { 0.90 } * power_scale.clamp(0.6, 1.8);
-            let max_shards = match res.material {
-                MaterialKind::Metal if !res.breached => 3,
-                MaterialKind::Metal => 6,
-                MaterialKind::Glass | MaterialKind::LedScreen => 12,
-                _ => {
-                    if res.breached {
-                        10
-                    } else {
-                        6
+            let vel_boost = if is_organic {
+                0.35
+            } else if res.breached {
+                1.45
+            } else {
+                0.90
+            } * power_scale.clamp(0.6, 1.8);
+            let max_shards = if is_organic {
+                14
+            } else {
+                match res.material {
+                    MaterialKind::Metal if !res.breached => 3,
+                    MaterialKind::Metal => 6,
+                    MaterialKind::Glass | MaterialKind::LedScreen => 12,
+                    _ => {
+                        if res.breached {
+                            10
+                        } else {
+                            6
+                        }
                     }
                 }
             };
@@ -471,7 +485,14 @@ impl DestructionSystem {
             {
                 let r_size = self.next_f32();
                 let r_aspect = self.next_f32();
-                let half = if is_thin_or_plate {
+                let half = if is_organic {
+                    // Small, flat, fluttering leaf flakes (never chunky wood/rock meshes).
+                    Vec3::new(
+                        0.065 + r_size * 0.085,
+                        0.008 + r_aspect * 0.005,
+                        0.045 + self.next_f32() * 0.060,
+                    )
+                } else if is_thin_or_plate {
                     match idx % 3 {
                         // Wide flat panel / pane shard
                         0 => Vec3::new(

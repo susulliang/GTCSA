@@ -78,3 +78,6 @@ v0.2.13-handoff/
 captures/v0213-inventory/
 # v0.2.13 W7 building-label captures (local evidence; hashes live in the report)
 captures/v0213-labels/
+
+# Local 3D asset dropbox (extract only selected assets into assets/)
+3dassetdropbox/

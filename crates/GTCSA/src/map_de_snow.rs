@@ -1054,7 +1054,7 @@ fn load_map_assets(r: &mut Renderer) -> MapAssets {
         queue,
         layout,
         None,
-        Vec3::new(3.5, 2.2, 0.7),
+        Vec3::new(1.4, 0.9, 0.35),
         0.2,
         0.0,
     );
@@ -1125,8 +1125,8 @@ fn load_map_assets(r: &mut Renderer) -> MapAssets {
     .unwrap_or_else(fallback_box);
     let pistol_mesh = GpuMesh::load_gltf_normalized_rot(
         dev,
-        &crate::runtime_paths::asset_path("assets/models/weapons/pistol/pistol.glb"),
-        0.28,
+        &crate::runtime_paths::asset_path("assets/models/weapons/pistol/silenced_pistol.glb"),
+        0.38,
         gun_rot,
     )
     .unwrap_or_else(fallback_box);
