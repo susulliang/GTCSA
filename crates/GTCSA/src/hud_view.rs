@@ -1804,7 +1804,7 @@ fn draw_centered_map(ui: &mut Ui<'_>, minimap: &mut MinimapHud<'_>, bounds: Mini
     let title_w = ui.text_w("CITY MAP", 2.0);
     let city_x = header.x + ui.layout.px(title_w) + ui.layout.px(10.0);
     ui.text_at(city_x, header.y + ui.layout.px(4.0), 1.25, city, muted_ink);
-    let close = "M / ESC CLOSE";
+    let close = "SCROLL / +- ZOOM · DRAG PAN · C CENTER · M/ESC CLOSE";
     let close_units = ui.text_w(close, 1.35);
     let close_w = ui.layout.px(close_units);
     ui.text_at(

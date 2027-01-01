@@ -701,17 +701,95 @@ pub fn build_compiled_minimap(
         });
     }
     let mut roads = Vec::with_capacity(map.lanes.len());
+    let mut walkways: Vec<MinimapPath> = Vec::new();
     let mut labels = Vec::new();
     // The CQ lane graph still carries OSM node elevations, which the plaza
     // regrade moved by up to 19 m. Named runs on that graph read their height
     // from the reconciled street document instead, so the map and the world
     // agree. The HK metamap is its own authority and is left untouched.
     let reconciled_streets = std::ptr::eq(map, crate::city_chunks::geography_cq::metamap());
+    if reconciled_streets && let Some(doc) = crate::city_chunks::cq_street_document() {
+        // Use the live compiled & smoothed `streets_v012.json` road sections so
+        // the M-key map roadways match the exact in-game street geometry.
+        for section in &doc.sections {
+            if section.layer < -1 || section.xyz_m.len() < 2 {
+                continue;
+            }
+            let points: Vec<Vec2> = section
+                .xyz_m
+                .iter()
+                .map(|p| Vec2::new(p[0], p[2]))
+                .filter(|p| p.is_finite())
+                .collect();
+            if points.len() < 2 {
+                continue;
+            }
+            let is_drive = section
+                .access
+                .contains(&crate::city_chunks::cq_street_contract::Access::Drive);
+            let width_m = section
+                .width_m
+                .unwrap_or(if is_drive { 10.0 } else { 4.0 })
+                .max(2.5);
+            if is_drive {
+                let class = if section.layer > 0 {
+                    MinimapRoadClass::Flyover
+                } else if width_m >= 20.0 {
+                    MinimapRoadClass::Highway
+                } else if width_m >= 14.0 {
+                    MinimapRoadClass::Arterial
+                } else if width_m >= 9.0 {
+                    MinimapRoadClass::UrbanMain
+                } else {
+                    MinimapRoadClass::SideStreet
+                };
+                roads.push(MinimapRoad {
+                    points: points.clone(),
+                    class,
+                    width_m,
+                });
+            } else {
+                walkways.push(MinimapPath {
+                    points: points.clone(),
+                    width_m,
+                });
+            }
+            if let Some(name_id) = section.name_id.as_deref()
+                && let Some(entry) = doc.names.iter().find(|n| n.id == name_id)
+            {
+                let zh = entry.zh.trim();
+                if !zh.is_empty() {
+                    let y_m = section.xyz_m.iter().map(|p| p[1]).sum::<f32>()
+                        / section.xyz_m.len().max(1) as f32;
+                    labels.push(MinimapLabel {
+                        zh: zh.to_string(),
+                        en: entry.en.clone().or_else(|| verified_street_en(zh)),
+                        points,
+                        y_m,
+                        level: section.layer as i16,
+                        width_m,
+                        priority: if is_drive && width_m >= 14.0 {
+                            MinimapLabelPriority::Arterial
+                        } else if is_drive {
+                            MinimapLabelPriority::Collector
+                        } else {
+                            MinimapLabelPriority::Path
+                        },
+                        walk_only: !is_drive,
+                    });
+                }
+            }
+        }
+    }
     for lane in &map.lanes {
         if lane.lane_kind == LaneKindTag::Junction {
             continue;
         }
         if !selector.permits(lane.district.wire_id()) {
+            continue;
+        }
+        index.lane_ids.push(format!("road:{}", lane.id));
+        if reconciled_streets && !roads.is_empty() {
             continue;
         }
         let mut points = lane
@@ -728,7 +806,6 @@ pub fn build_compiled_minimap(
         if points.len() < 2 {
             continue;
         }
-        index.lane_ids.push(format!("road:{}", lane.id));
         roads.push(MinimapRoad {
             points: points.clone(),
             class: road_class(lane.class),
@@ -787,30 +864,57 @@ pub fn build_compiled_minimap(
             width_m: if route.kind == "taxi" { 9.0 } else { 4.0 },
         });
     }
-    let buildings = building_aabbs
-        .iter()
-        .filter(|bounds| {
-            compiled_district_at(
-                (bounds.min.x + bounds.max.x) * 0.5,
-                (bounds.min.z + bounds.max.z) * 0.5,
-            )
-            .is_none_or(|district| selector.permits(district))
-        })
-        .map(|bounds| MinimapBuilding {
-            footprint: aabb_footprint(*bounds),
-            height_m: (bounds.max.y - bounds.min.y).max(0.0),
-        })
-        .collect();
+    let buildings: Vec<MinimapBuilding> = if reconciled_streets {
+        crate::city_chunks::geography_cq::lot_footprints()
+            .into_iter()
+            .map(|(footprint, height_m)| MinimapBuilding {
+                footprint,
+                height_m,
+            })
+            .collect()
+    } else {
+        building_aabbs
+            .iter()
+            .filter(|bounds| {
+                compiled_district_at(
+                    (bounds.min.x + bounds.max.x) * 0.5,
+                    (bounds.min.z + bounds.max.z) * 0.5,
+                )
+                .is_none_or(|district| selector.permits(district))
+            })
+            .map(|bounds| MinimapBuilding {
+                footprint: aabb_footprint(*bounds),
+                height_m: (bounds.max.y - bounds.min.y).max(0.0),
+            })
+            .collect()
+    };
     let markers = compiled_markers(selector)?;
     index.marker_ids = COMPILED_MARKER_IDS
         .iter()
         .filter(|(id, _)| compiled.ledger_row(id).is_some())
         .map(|(id, _)| (*id).to_string())
         .collect();
+    let mut minimap_markers: Vec<MinimapMarker> = markers
+        .iter()
+        .filter(|marker| marker.pos.is_finite())
+        .map(|marker| MinimapMarker {
+            pos: Vec2::new(marker.pos.x, marker.pos.z),
+            kind: marker.kind,
+        })
+        .collect();
+    if reconciled_streets {
+        for st in &crate::subway_line1::STATIONS {
+            minimap_markers.push(MinimapMarker {
+                pos: Vec2::from_array(st.entrance_xz),
+                kind: MinimapMarkerKind::Poi,
+            });
+        }
+    }
     let data = MinimapData {
         revision: 2,
         roads,
         lanes: Vec::new(),
+        walkways,
         buildings,
         districts: districts
             .iter()
@@ -820,14 +924,7 @@ pub fn build_compiled_minimap(
                 tint: district.tint,
             })
             .collect(),
-        markers: markers
-            .iter()
-            .filter(|marker| marker.pos.is_finite())
-            .map(|marker| MinimapMarker {
-                pos: Vec2::new(marker.pos.x, marker.pos.z),
-                kind: marker.kind,
-            })
-            .collect(),
+        markers: minimap_markers,
         labels,
         label_buckets,
         label_cell_m,

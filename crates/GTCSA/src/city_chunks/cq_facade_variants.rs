@@ -3114,6 +3114,11 @@ pub fn build_variants(
         let mut skipped = 0usize;
         let mut pinned = 0usize;
         for row in &chunk.lots {
+            // Skip Hongyadong (#139, replaced by our custom 12-story 吊脚楼 landmark).
+            if row.osm_id == Some(939_578_294) {
+                skipped += 1;
+                continue;
+            }
             // A named landmark takes its custom, individually authored face.
             // Its parcel stays pinned, so the massing and its family batch are
             // untouched; the face only overlays the visible wall.

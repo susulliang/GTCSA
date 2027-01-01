@@ -135,15 +135,15 @@ pub fn cbd_placements() -> Vec<CyberVehiclePlacement> {
     out
 }
 
-struct MergedBatch {
-    mesh_id: usize,
-    material_id: usize,
-    tint: Vec3,
+pub(crate) struct MergedBatch {
+    pub(crate) mesh_id: usize,
+    pub(crate) material_id: usize,
+    pub(crate) tint: Vec3,
 }
 
-struct UploadedModel {
-    batches: Vec<MergedBatch>,
-    min_y: f32,
+pub(crate) struct UploadedModel {
+    pub(crate) batches: Vec<MergedBatch>,
+    pub(crate) min_y: f32,
 }
 
 /// Holds the 4 uploaded standalone cyber vehicle models, 3 street furniture
@@ -339,7 +339,7 @@ fn decode_image_rgba(data: &gltf::image::Data) -> (u32, u32, Vec<u8>) {
     (data.width, data.height, rgba)
 }
 
-fn load_and_upload_model(
+pub(crate) fn load_and_upload_model(
     renderer: &mut Renderer,
     path: &Path,
     label: &str,

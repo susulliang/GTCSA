@@ -38,6 +38,10 @@ pub struct CsPlayerController {
     /// While seated the host parks `pos` inside the cabin, so resolving the
     /// capsule against the occupied chassis would fight that every tick.
     pub occupied_vehicle: Option<u32>,
+    /// Visual vertical offset (metres) that smooths out `< 0.40 m` stair
+    /// autosteps and step-downs so camera and character glide cleanly up/down
+    /// stairs instead of popping per tread.
+    pub step_smooth_y: f32,
     kcc: KinematicCharacterController,
 }
 
@@ -66,13 +70,13 @@ impl CsPlayerController {
         kcc.offset = CharacterLength::Absolute(0.02);
         kcc.slide = true;
         kcc.autostep = Some(CharacterAutostep {
-            max_height: CharacterLength::Absolute(0.45),
-            min_width: CharacterLength::Absolute(0.25),
+            max_height: CharacterLength::Absolute(0.42),
+            min_width: CharacterLength::Absolute(0.18),
             include_dynamic_bodies: false,
         });
-        kcc.max_slope_climb_angle = 46.0f32.to_radians();
-        kcc.min_slope_slide_angle = 30.0f32.to_radians();
-        kcc.snap_to_ground = Some(CharacterLength::Absolute(0.25));
+        kcc.max_slope_climb_angle = 48.0f32.to_radians();
+        kcc.min_slope_slide_angle = 32.0f32.to_radians();
+        kcc.snap_to_ground = Some(CharacterLength::Absolute(0.42));
 
         Self {
             pos: spawn_feet,
@@ -85,6 +89,7 @@ impl CsPlayerController {
             step_dist_accum: 0.0,
             injury_scale: 1.0,
             occupied_vehicle: None,
+            step_smooth_y: 0.0,
             kcc,
         }
     }
@@ -97,7 +102,13 @@ impl CsPlayerController {
 
     pub fn eye_pos(&self) -> Vec3 {
         let eye_h = 1.64 - self.crouch_t * 0.46;
-        self.pos + Vec3::Y * eye_h
+        self.pos + Vec3::Y * (eye_h + self.step_smooth_y)
+    }
+
+    /// Visually smoothed feet position for rendering the 3rd-person character
+    /// and follow camera without per-tread popping on stairs `< 0.40 m`.
+    pub fn visual_feet_pos(&self) -> Vec3 {
+        self.pos + Vec3::Y * self.step_smooth_y
     }
 
     /// Steps CS movement physics and returns `true` if a footstep sound should trigger.
@@ -174,13 +185,28 @@ impl CsPlayerController {
                 }
             });
 
+        let was_grounded = self.grounded;
         let actual = from_rapier(eff.translation);
         self.pos += actual;
         self.grounded = eff.grounded;
+        // Smooth sudden vertical step-ups / step-downs (< 40 cm) while grounded
+        // so climbing or descending stairs glides cleanly instead of popping.
+        let stepped_stair =
+            was_grounded && self.grounded && actual.y.abs() > 0.012 && actual.y.abs() <= 0.42;
+        if stepped_stair {
+            self.step_smooth_y = (self.step_smooth_y - actual.y).clamp(-0.42, 0.42);
+        }
+        // Exponentially relax visual stair offset back to 0 (~14 Hz)
+        let decay = (-14.0 * dt.max(0.0)).exp();
+        self.step_smooth_y *= decay;
+        if self.step_smooth_y.abs() < 1e-4 {
+            self.step_smooth_y = 0.0;
+        }
         if self.grounded && self.vel.y < 0.0 {
             self.vel.y = 0.0;
         }
-        if hit_floor_or_wall && dt > 0.0 {
+        // Do not choke horizontal velocity when an autostep succeeded on a stair riser.
+        if hit_floor_or_wall && !stepped_stair && dt > 0.0 {
             let horiz_actual = Vec3::new(actual.x, 0.0, actual.z) / dt;
             self.vel.x = horiz_actual.x;
             self.vel.z = horiz_actual.z;

@@ -3406,21 +3406,65 @@ fn build_deck_structure(
     (mesh, pieces, stats)
 }
 
+fn point_in_poly_xz(pt: Vec2, ring: &[[f32; 2]]) -> bool {
+    if ring.len() < 3 {
+        return false;
+    }
+    let mut inside = false;
+    let mut j = ring.len() - 1;
+    for i in 0..ring.len() {
+        let xi = ring[i][0];
+        let zi = ring[i][1];
+        let xj = ring[j][0];
+        let zj = ring[j][1];
+        let intersects = ((zi > pt.y) != (zj > pt.y))
+            && (pt.x
+                < (xj - xi) * (pt.y - zi) / ((zj - zi).abs().max(1e-6) * (zj - zi).signum()) + xi);
+        if intersects {
+            inside = !inside;
+        }
+        j = i;
+    }
+    inside
+}
+
 /// Retaining walls under ground roads that sit on an embankment.
 ///
 /// A ground-level section whose pavement edge stands more than
 /// [`RETAINING_MIN_DROP_M`] above the field just outside it would otherwise show
 /// its pavement ribbon with nothing beneath.  The wall runs from the edge down to
 /// the field, so every abutment of a road on the Chongqing banks is closed.
+///
+/// Segments inside a junction's trim plane or footprint are skipped so retaining
+/// walls never slice across an intersection mouth and block cross traffic.
 fn build_ground_retaining(
     document: &StreetDocument,
     render: &[SectionAssembly],
+    trims: &HashMap<String, Vec<(String, TrimPlane)>>,
     tuning: &RoadTuning,
     ground: &dyn Fn(f32, f32) -> f32,
     mesh: &mut MeshBuilder,
     pieces: &mut Vec<SurfacePiece>,
     stats: &mut DeckStructureStats,
 ) {
+    let junc_footprints: Vec<(Vec2, f32, &[[f32; 2]])> = document
+        .junctions
+        .iter()
+        .filter(|j| j.footprint_xz.len() >= 3)
+        .map(|j| {
+            let mut sum = Vec2::ZERO;
+            for p in &j.footprint_xz {
+                sum += Vec2::new(p[0], p[1]);
+            }
+            let c = sum / j.footprint_xz.len() as f32;
+            let mut max_r2 = 0.0f32;
+            for p in &j.footprint_xz {
+                max_r2 = max_r2.max(c.distance_squared(Vec2::new(p[0], p[1])));
+            }
+            (c, max_r2.sqrt() + 2.5, j.footprint_xz.as_slice())
+        })
+        .collect();
+
     for assembly in render {
         let surfaces = &assembly.surfaces;
         let Some(section) = document.section(&surfaces.id) else {
@@ -3430,6 +3474,7 @@ fn build_ground_retaining(
         if stations.len() < 2 {
             continue;
         }
+        let sec_trims = trims.get(&surfaces.id);
         let half = corridor_half_m(section, tuning);
         let rise = pavement_edge_rise_m(section);
         let start = *stations.first().expect("checked above");
@@ -3463,6 +3508,25 @@ fn build_ground_retaining(
                     pb.y + rise - 0.02,
                     pb.z + nb.z * lateral,
                 );
+                let ea_xz = Vec2::new(ea.x, ea.z);
+                let eb_xz = Vec2::new(eb.x, eb.z);
+                let mid_xz = (ea_xz + eb_xz) * 0.5;
+                if let Some(planes) = sec_trims
+                    && planes.iter().any(|(_, plane)| {
+                        plane.signed_distance(ea_xz) < 1.5
+                            || plane.signed_distance(eb_xz) < 1.5
+                            || plane.signed_distance(mid_xz) < 1.5
+                    })
+                {
+                    continue;
+                }
+                if junc_footprints.iter().any(|(c, r, ring)| {
+                    (mid_xz.distance_squared(*c) <= r * r && point_in_poly_xz(mid_xz, ring))
+                        || (ea_xz.distance_squared(*c) <= r * r && point_in_poly_xz(ea_xz, ring))
+                        || (eb_xz.distance_squared(*c) <= r * r && point_in_poly_xz(eb_xz, ring))
+                }) {
+                    continue;
+                }
                 let fa = ground(ea.x, ea.z) - DECK_PIER_EMBED_M;
                 let fb = ground(eb.x, eb.z) - DECK_PIER_EMBED_M;
                 if ea.y - fa < RETAINING_MIN_DROP_M && eb.y - fb < RETAINING_MIN_DROP_M {
@@ -3575,6 +3639,7 @@ pub fn build_network_with_ground(
     build_ground_retaining(
         document,
         &render,
+        &trims,
         tuning,
         ground,
         &mut structure_mesh,

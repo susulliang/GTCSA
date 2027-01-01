@@ -744,13 +744,14 @@ pub fn cq_street_document() -> Option<&'static cq_street_contract::StreetDocumen
             let _ = CBD_GROUNDING.set(grounding);
             let smooth = cq_road_solver::smooth_drivable_network(&mut document);
             println!(
-                "[cq-road-solver] 1km smooth: sections={} welded_juncs={} grade={:.1}%->{:.1}% junc_step={:.2}m->{:.3}m",
+                "[cq-road-solver] 1km smooth: sections={} (drive={}) welded_nodes={} grade={:.1}%->{:.1}% node_step={:.2}m->{:.3}m",
+                smooth.active_sections,
                 smooth.drivable_sections,
-                smooth.welded_junctions,
+                smooth.welded_nodes,
                 smooth.max_grade_before * 100.0,
                 smooth.max_grade_after * 100.0,
-                smooth.max_junction_step_before,
-                smooth.max_junction_step_after,
+                smooth.max_node_step_before,
+                smooth.max_node_step_after,
             );
             let steep = classify_street_grades(&mut document);
             let _ = STEEP_STREETS.set(steep);
@@ -1944,8 +1945,8 @@ fn register_cq_road_materials(
         &renderer.ctx.queue,
         &renderer.mat_layout,
         None,
-        Vec3::new(0.86, 0.69, 0.09),
-        0.62,
+        Vec3::new(1.0, 0.85, 0.08),
+        0.36,
         0.0,
     ));
     let paint_white = renderer.add_material(PbrMaterial::from_dir_or_solid(
@@ -1953,8 +1954,8 @@ fn register_cq_road_materials(
         &renderer.ctx.queue,
         &renderer.mat_layout,
         None,
-        Vec3::new(0.84, 0.84, 0.80),
-        0.62,
+        Vec3::new(0.98, 0.98, 0.96),
+        0.36,
         0.0,
     ));
     let atlas_path = crate::runtime_paths::asset_path("assets/textures/cq_shops/atlas.png");
@@ -2456,13 +2457,26 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
                                 cq_roads::RoadMaterial::Structure => materials.curb,
                             };
                             let blocks_store_opening = |a: Vec3, b: Vec3, c: Vec3| -> bool {
+                                let tri_pts = [
+                                    a,
+                                    b,
+                                    c,
+                                    (a + b) * 0.5,
+                                    (b + c) * 0.5,
+                                    (c + a) * 0.5,
+                                    (a + b + c) / 3.0,
+                                ];
+                                if tri_pts.iter().any(|p| {
+                                    crate::subway_line1::inside_entrance_well(p.x, p.z, 0.35)
+                                }) {
+                                    return true;
+                                }
                                 let my = (a.y + b.y + c.y) / 3.0;
                                 if !(74.0..=82.5).contains(&my) {
                                     return false;
                                 }
                                 let r_cut = geography_cq::APPLE_WELL_R_M + 0.6;
                                 let r2 = r_cut * r_cut;
-                                let tri_pts = [a, b, c, (a + b + c) / 3.0];
                                 tri_pts.iter().any(|p| {
                                     let dx = p.x - geography_cq::APPLE_X;
                                     let dz = p.z - geography_cq::APPLE_Z;
@@ -2539,11 +2553,25 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
                             let a = Vec3::from(support.vertices[t[0] as usize]);
                             let b = Vec3::from(support.vertices[t[1] as usize]);
                             let c = Vec3::from(support.vertices[t[2] as usize]);
+                            let pts = [
+                                a,
+                                b,
+                                c,
+                                (a + b) * 0.5,
+                                (b + c) * 0.5,
+                                (c + a) * 0.5,
+                                (a + b + c) / 3.0,
+                            ];
+                            if pts
+                                .iter()
+                                .any(|p| crate::subway_line1::inside_entrance_well(p.x, p.z, 0.35))
+                            {
+                                return false;
+                            }
                             let my = (a.y + b.y + c.y) / 3.0;
                             if !(74.0..=82.5).contains(&my) {
                                 return true;
                             }
-                            let pts = [a, b, c, (a + b + c) / 3.0];
                             !pts.iter().any(|p| {
                                 let dx = p.x - geography_cq::APPLE_X;
                                 let dz = p.z - geography_cq::APPLE_Z;

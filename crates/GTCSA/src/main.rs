@@ -33,6 +33,7 @@ mod police_response;
 mod remote_players;
 mod runtime_paths;
 mod state;
+mod subway_line1;
 mod ui;
 #[cfg(test)]
 mod v023_integration_tests;
@@ -394,6 +395,10 @@ struct GameApp {
     police_demo_force: Option<crate::police_response::PoliceVehicleKind>,
     /// Static decorative cyberpunk vehicles parked along CBD curbs.
     cyber_vehicles: Option<crate::cyber_vehicles::CyberVehicleFleet>,
+    /// Timer accumulator for GTA-style dynamic CQ NPC crowd spawn/despawn recycling.
+    cq_crowd_timer: f32,
+    /// Chongqing Rail Transit `[Line 1]` underground subway system (较场口/解放碑/小什字/朝天门).
+    subway: Option<crate::subway_line1::SubwayLine1>,
     /// v0.2.2 police vehicle GLBs, indexed like [`PoliceVehicleKind`]: patrol
     /// car, Caiman MRAP, then the Bearcat fallback. `None` keeps the infantry
     /// response as the only answer for that slot.
@@ -457,6 +462,12 @@ struct GameApp {
     minimap_overview: engine_render::MinimapData,
     /// Centered city map overlay toggled with [M].
     minimap_full: bool,
+    /// Interactive zoom multiplier for the M-key city map (`1.0` = full city, up to `10.0`).
+    map_zoom: f32,
+    /// World XZ pan offset from the player's position on the M-key city map (`Vec2::ZERO` = auto-centered).
+    map_pan_offset: glam::Vec2,
+    map_dragging: bool,
+    map_last_drag_px: (f32, f32),
     /// Local customisation: outfit / headwear / back gear.
     player_appearance: CharacterAppearance,
     /// v0.2.13 item 3: owned wearables + explicit equipped state behind `[I]`.
@@ -1376,6 +1387,8 @@ impl GameApp {
             character_demo,
             police_demo_force: None,
             cyber_vehicles: None,
+            cq_crowd_timer: 0.0,
+            subway: None,
             police_vehicle_assets: [None, None, None],
             police_vehicles: Vec::new(),
             police_unit_seq: 0,
@@ -1406,6 +1419,10 @@ impl GameApp {
             minimap_data: engine_render::MinimapData::default(),
             minimap_overview: engine_render::MinimapData::default(),
             minimap_full,
+            map_zoom: 2.5,
+            map_pan_offset: glam::Vec2::ZERO,
+            map_dragging: false,
+            map_last_drag_px: (0.0, 0.0),
             player_appearance: CharacterAppearance::default(),
             inventory: Inventory::new(),
             cursor_px: (0.0, 0.0),
@@ -2030,44 +2047,71 @@ impl GameApp {
     /// Spawns 3-5 varied, animated ambient NPCs around the Jiefangbei CBD
     /// plaza using our 17-bone roster (`silver_fox`, `cyber_runner`,
     /// `auntie_mei`, `kieran_vance`, `zero_nine`, `big_fai`): a talking pair,
-    /// strolling pedestrians, and an observer facing the monument.
+    /// GTA-style ambient crowd for Chongqing CBD: spawns our 5 newly imported
+    /// rigged characters (boxer, business woman, hiker, man in t-shirt, ninja)
+    /// alongside the existing CBD characters, assigning walking, standing,
+    /// talking-pair, and crouched/seated-rest behaviors.
     fn spawn_cq_ambient_npcs(&mut self) {
         use rand::seq::SliceRandom;
         let mut roster = [
             (
-                "SILVER FOX",
+                "CROWD_BOXER",
+                "assets/characters/crowd/boxer.glb",
+                BotProfile::CyberRunner,
+            ),
+            (
+                "CROWD_BIZWOMAN",
+                "assets/characters/crowd/business_woman.glb",
+                BotProfile::SilverFox,
+            ),
+            (
+                "CROWD_HIKER",
+                "assets/characters/crowd/hiker.glb",
+                BotProfile::CyberRunner,
+            ),
+            (
+                "CROWD_TSHIRT",
+                "assets/characters/crowd/man_tshirt.glb",
+                BotProfile::CyberRunner,
+            ),
+            (
+                "CROWD_NINJA",
+                "assets/characters/crowd/ninja.glb",
+                BotProfile::CyberRunner,
+            ),
+            (
+                "CROWD_SILVERFOX",
                 "assets/characters/silver_fox/silver_fox.glb",
                 BotProfile::SilverFox,
             ),
             (
-                "CYBER RUNNER",
+                "CROWD_RUNNER",
                 "assets/characters/cyber_runner/cyber_runner.glb",
                 BotProfile::CyberRunner,
             ),
             (
-                "AUNTIE MEI",
+                "CROWD_MEI",
                 "assets/characters/auntie_mei/auntie_mei.glb",
                 BotProfile::CyberRunner,
             ),
             (
-                "KIERAN VANCE",
+                "CROWD_KIERAN",
                 "assets/characters/kieran_vance/kieran_vance.glb",
                 BotProfile::CyberRunner,
             ),
             (
-                "ZERO NINE",
+                "CROWD_ZERONINE",
                 "assets/characters/zero_nine/zero_nine.glb",
                 BotProfile::CyberRunner,
             ),
             (
-                "BIG FAI",
+                "CROWD_BIGFAI",
                 "assets/characters/big_fai/big_fai.glb",
                 BotProfile::CyberRunner,
             ),
         ];
         let mut rng = rand::rng();
         roster.shuffle(&mut rng);
-        let count = rng.random_range(3..=5);
         let ring = crate::city_chunks::geography_cq::ronan_monument_walk_route();
         let center_y = ring[0].y;
         let plaza_center = Vec3::new(
@@ -2076,7 +2120,6 @@ impl GameApp {
             ring.iter().map(|p| p.z).sum::<f32>() / ring.len() as f32,
         );
 
-        // Two NPCs stand face-to-face talking near the east plaza quadrant.
         let talk_a = ring[2];
         let talk_dir = (plaza_center - talk_a).normalize_or_zero();
         let talk_side = Vec3::new(-talk_dir.z, 0.0, talk_dir.x);
@@ -2087,33 +2130,37 @@ impl GameApp {
         );
 
         let mut spawned = 0usize;
-        for (slot, &(name, glb_path, profile)) in roster.iter().take(count).enumerate() {
+        for (slot, &(name, glb_path, profile)) in roster.iter().enumerate() {
             let (spawn, route, speed_scale, yaw) = match slot {
                 0 => {
-                    // Talking NPC A facing B.
                     let d = talk_b - talk_a;
                     (talk_a, vec![talk_a], 0.0, d.x.atan2(d.z))
                 }
                 1 => {
-                    // Talking NPC B facing A.
                     let d = talk_a - talk_b;
                     (talk_b, vec![talk_b], 0.0, d.x.atan2(d.z))
                 }
-                2 => {
-                    // Strolling pedestrian walking counter-clockwise on offset loop.
+                2 | 5 | 8 => {
                     let mut loop_pts: Vec<Vec3> = ring.iter().rev().copied().collect();
-                    loop_pts.rotate_left(4);
-                    (loop_pts[0], loop_pts, 0.38, 0.0)
+                    let n = loop_pts.len();
+                    loop_pts.rotate_left((slot * 3) % n);
+                    (loop_pts[0], loop_pts, 0.34 + (slot % 3) as f32 * 0.06, 0.0)
                 }
-                3 => {
-                    // Faster cyber runner strolling clockwise across the plaza.
+                3 | 6 | 9 => {
                     let mut loop_pts: Vec<Vec3> = ring.to_vec();
-                    loop_pts.rotate_left(7);
-                    (loop_pts[0], loop_pts, 0.50, 0.0)
+                    let n = loop_pts.len();
+                    loop_pts.rotate_left((slot * 2 + 1) % n);
+                    (loop_pts[0], loop_pts, 0.44 + (slot % 2) as f32 * 0.08, 0.0)
+                }
+                4 | 7 => {
+                    // Standing observers around the plaza looking toward the monument.
+                    let pos = ring[(slot * 2 + 1) % ring.len()];
+                    let d = plaza_center - pos;
+                    (pos, vec![pos], 0.0, d.x.atan2(d.z))
                 }
                 _ => {
-                    // Standing observer looking toward the Liberation Monument.
-                    let pos = ring[9];
+                    // Resting / seated-area bystander along the outer plaza edge.
+                    let pos = ring[slot % ring.len()];
                     let d = plaza_center - pos;
                     (pos, vec![pos], 0.0, d.x.atan2(d.z))
                 }
@@ -2162,8 +2209,104 @@ impl GameApp {
             spawned += 1;
         }
         println!(
-            "[gta] spawned {spawned} random Jiefangbei CBD NPCs (talking pair + strolling pedestrians)"
+            "[gta] spawned {spawned} CQ crowd NPCs (5 new dropbox rigs + 6 CBD residents, GTA proximity streaming active)"
         );
+    }
+
+    /// GTA-style proximity crowd streaming: every 0.75 s, any `CROWD_*` NPC that
+    /// falls more than `95 m` behind the player (or dies and lies far away) is
+    /// seamlessly recycled onto clear ground `22..56 m` around the player with a
+    /// new walking, standing, or resting behavior.
+    fn step_cq_crowd_streaming(&mut self, dt: f32) {
+        if !crate::city_chunks::geography_cq::active() {
+            return;
+        }
+        self.cq_crowd_timer += dt;
+        if self.cq_crowd_timer < 0.75 {
+            return;
+        }
+        self.cq_crowd_timer = 0.0;
+
+        let player_pos = self.player.controller.pos;
+        let lots = crate::city_chunks::geography_cq::lot_aabbs();
+        let (bmin, bmax) = crate::city_chunks::geography_cq::playable_bounds();
+        let mut rng = rand::rng();
+
+        let pick_clear_ground = |rng: &mut rand::rngs::ThreadRng| -> Option<Vec3> {
+            for _ in 0..12 {
+                let angle = rng.random_range(0.0..std::f32::consts::TAU);
+                let dist = rng.random_range(22.0..56.0);
+                let x = (player_pos.x + angle.cos() * dist).clamp(bmin.x + 12.0, bmax.x - 12.0);
+                let z = (player_pos.z + angle.sin() * dist).clamp(bmin.z + 12.0, bmax.z - 12.0);
+                let inside_building = lots.iter().any(|a| {
+                    x >= a.min.x - 1.5
+                        && x <= a.max.x + 1.5
+                        && z >= a.min.z - 1.5
+                        && z <= a.max.z + 1.5
+                });
+                if !inside_building {
+                    let y = crate::city_chunks::geography_cq::terrain_y(x, z);
+                    return Some(Vec3::new(x, y + 0.05, z));
+                }
+            }
+            None
+        };
+
+        let mut recycled = 0usize;
+        for i in 0..self.bots.len() {
+            if !self.bots[i].name.starts_with("CROWD_") {
+                continue;
+            }
+            let dist_xz = Vec3::new(
+                self.bots[i].pos.x - player_pos.x,
+                0.0,
+                self.bots[i].pos.z - player_pos.z,
+            )
+            .length();
+            if dist_xz <= 95.0 && self.bots[i].alive {
+                continue;
+            }
+            let Some(new_pos) = pick_clear_ground(&mut rng) else {
+                continue;
+            };
+            let behavior = rng.random_range(0u8..4);
+            let (route, speed_scale) = match behavior {
+                0 | 1 => {
+                    // Strolling along a local 4-point sidewalk loop around spawn.
+                    let dir_a = rng.random_range(0.0..std::f32::consts::TAU);
+                    let r = rng.random_range(10.0..18.0);
+                    let mut pts = Vec::with_capacity(4);
+                    for k in 0..4 {
+                        let a = dir_a + k as f32 * std::f32::consts::FRAC_PI_2;
+                        let px = (new_pos.x + a.cos() * r).clamp(bmin.x + 10.0, bmax.x - 10.0);
+                        let pz = (new_pos.z + a.sin() * r).clamp(bmin.z + 10.0, bmax.z - 10.0);
+                        let py = crate::city_chunks::geography_cq::terrain_y(px, pz);
+                        pts.push(Vec3::new(px, py + 0.05, pz));
+                    }
+                    (pts, rng.random_range(0.32..0.52))
+                }
+                _ => {
+                    // Standing / observing / resting spot facing a random street direction.
+                    (vec![new_pos], 0.0)
+                }
+            };
+            let yaw = rng.random_range(0.0..std::f32::consts::TAU);
+            let bot = &mut self.bots[i];
+            bot.respawn(&mut self.physics, new_pos);
+            bot.hp = 100.0;
+            bot.max_hp = 100.0;
+            bot.neutral_until_attacked = true;
+            bot.hide_weapon_until_attacked = true;
+            bot.yaw = yaw;
+            bot.patrol_route = route;
+            bot.patrol_speed_scale = speed_scale;
+            bot.waypoint_idx = 1 % bot.patrol_route.len().max(1);
+            bot.sync_colliders(&mut self.physics);
+            recycled += 1;
+        }
+        if recycled > 0 {
+            println!("[crowd] recycled {recycled} distant NPC(s) into player radius (22-56 m)");
+        }
     }
 
     /// Samples the generated lane route against the live map and logs the
@@ -2534,8 +2677,8 @@ impl GameApp {
             return Some(model.transform_point3(local));
         }
         let rig = rig?;
-        let char_world =
-            Mat4::from_translation(player.controller.pos) * Mat4::from_rotation_y(player.body_yaw);
+        let char_world = Mat4::from_translation(player.controller.visual_feet_pos())
+            * Mat4::from_rotation_y(player.body_yaw);
         let weapon = rig.weapon_hand_matrix(
             char_world,
             kind == WeaponKind::Knife,
@@ -6517,12 +6660,19 @@ impl GameApp {
         match action {
             hud_view::MapAction::OpenMap => {
                 self.minimap_full = true;
+                self.map_pan_offset = glam::Vec2::ZERO;
+                self.map_dragging = false;
                 self.lobby_open = false;
                 self.match_state.buy_menu_open = false;
                 self.gta_journal_open = false;
                 self.pause_open = false;
+                self.toggle_cursor_lock(false);
             }
-            hud_view::MapAction::CloseMap => self.minimap_full = false,
+            hud_view::MapAction::CloseMap => {
+                self.minimap_full = false;
+                self.map_dragging = false;
+                self.toggle_cursor_lock(true);
+            }
             hud_view::MapAction::OpenLobby => {
                 self.lobby_open = true;
                 self.minimap_full = false;
@@ -6637,6 +6787,42 @@ impl GameApp {
             return;
         }
         if self.minimap_full {
+            let pan_step = 75.0 / self.map_zoom.max(1.0);
+            if self.input.was_key_pressed(KeyCode::Equal)
+                || self.input.was_key_pressed(KeyCode::NumpadAdd)
+            {
+                self.map_zoom = (self.map_zoom * 1.25).clamp(1.0, 10.0);
+            }
+            if self.input.was_key_pressed(KeyCode::Minus)
+                || self.input.was_key_pressed(KeyCode::NumpadSubtract)
+            {
+                self.map_zoom = (self.map_zoom / 1.25).clamp(1.0, 10.0);
+            }
+            if self.input.was_key_pressed(KeyCode::KeyC)
+                || self.input.was_key_pressed(KeyCode::Space)
+            {
+                self.map_pan_offset = glam::Vec2::ZERO;
+            }
+            if self.input.was_key_pressed(KeyCode::KeyW)
+                || self.input.was_key_pressed(KeyCode::ArrowUp)
+            {
+                self.map_pan_offset.y -= pan_step;
+            }
+            if self.input.was_key_pressed(KeyCode::KeyS)
+                || self.input.was_key_pressed(KeyCode::ArrowDown)
+            {
+                self.map_pan_offset.y += pan_step;
+            }
+            if self.input.was_key_pressed(KeyCode::KeyA)
+                || self.input.was_key_pressed(KeyCode::ArrowLeft)
+            {
+                self.map_pan_offset.x -= pan_step;
+            }
+            if self.input.was_key_pressed(KeyCode::KeyD)
+                || self.input.was_key_pressed(KeyCode::ArrowRight)
+            {
+                self.map_pan_offset.x += pan_step;
+            }
             return;
         }
         if self.lobby_open {
@@ -6797,6 +6983,16 @@ impl GameApp {
                 return;
             }
             if self.input.was_key_pressed(KeyCode::KeyE) {
+                // Board or exit a stopped Line 1 subway train when on a platform / riding.
+                if let Some(subway) = self.subway.as_mut()
+                    && let Some((new_pos, msg)) = subway.try_toggle_ride(self.player.controller.pos)
+                {
+                    self.player.controller.pos = new_pos;
+                    self.player.controller.vel = Vec3::ZERO;
+                    self.player.controller.grounded = true;
+                    println!("[subway-line1] {msg}");
+                    return;
+                }
                 // E is the interact key, but a car within reach wins so the
                 // GTA prompt never swallows the drive action. F stays an alias.
                 if self.try_vehicle_toggle() {
@@ -7543,7 +7739,15 @@ impl GameApp {
         // sitting in. `CsPlayerController::occupied_vehicle` is the only
         // exception in the move_shape filter and the hull pass.
         self.player.controller.occupied_vehicle = self.vehicles.driven;
-        let stepped = self.player.controller.step(&self.physics, move_in, sim_dt);
+        let riding_subway = self
+            .subway
+            .as_ref()
+            .is_some_and(|s| s.riding_train.is_some());
+        let stepped = if riding_subway {
+            false
+        } else {
+            self.player.controller.step(&self.physics, move_in, sim_dt)
+        };
         // Record the direction the player is steering with input for the GTA
         // transport ambush: the van driving past a player who is standing still
         // (or being shoved) must not raise their wanted heat.
@@ -8432,6 +8636,34 @@ impl GameApp {
                 self.step_gta_rules(dt);
             }
         }
+        self.step_cq_crowd_streaming(dt);
+        if let Some(subway) = self.subway.as_mut() {
+            let outcome = subway.step(dt, self.player.controller.pos);
+            if let Some(ride_pos) = outcome.ride_player_pos {
+                self.player.controller.pos = ride_pos;
+                self.player.controller.vel = Vec3::ZERO;
+                self.player.controller.grounded = true;
+            } else if let Some(floor_y) = outcome.car_floor_support_y
+                && self.player.controller.pos.y <= floor_y + 0.08
+            {
+                self.player.controller.pos.y = floor_y;
+                if self.player.controller.vel.y < 0.0 {
+                    self.player.controller.vel.y = 0.0;
+                }
+                self.player.controller.grounded = true;
+            }
+            if let Some(exit_pos) = outcome.forced_exit_pos {
+                self.player.controller.pos = exit_pos;
+                self.player.controller.vel = Vec3::ZERO;
+                self.player.controller.grounded = true;
+            }
+            if let Some(prompt) = outcome.prompt {
+                self.gta_prompt = Some(prompt);
+            }
+            if let Some(toast) = outcome.toast {
+                println!("[subway-line1] {toast}");
+            }
+        }
     }
 
     fn draw_frame(&mut self, frame_dt: f32) -> bool {
@@ -8778,6 +9010,9 @@ impl GameApp {
         }
         if let Some(cyber) = self.cyber_vehicles.as_ref() {
             cyber.append_draws(cam_pos, &mut world_draws);
+        }
+        if let Some(subway) = self.subway.as_ref() {
+            subway.append_draws(&mut world_draws);
         }
         let vehicle_draws = world_draws.len() - hero_draws - city_draws;
         // Phase 4b armoured van actor: body, cab, wheels and rear doors.
@@ -9221,6 +9456,9 @@ impl GameApp {
         lights.extend(raid_lights);
         lights.extend(police_lights);
         lights.extend(vehicle_lights);
+        if let Some(subway) = self.subway.as_ref() {
+            subway.append_lights(cam_pos, &mut lights);
+        }
         self.ballistics.append_lights(&mut lights);
         self.explosives.append_lights(&mut lights);
 
@@ -9458,7 +9696,28 @@ impl GameApp {
             yaw: self.player.body_yaw,
         };
         let minimap_view = if self.minimap_full {
-            engine_render::MinimapView::Fixed(crate::minimap_data::city_bounds())
+            let full = crate::minimap_data::city_bounds();
+            let zoom = self.map_zoom.clamp(1.0, 10.0);
+            let half = glam::Vec2::new(full.width(), full.height()) * (0.5 / zoom);
+            let player_xz =
+                glam::Vec2::new(self.player.controller.pos.x, self.player.controller.pos.z);
+            let mut center = player_xz + self.map_pan_offset;
+            let min_c = full.min + half;
+            let max_c = full.max - half;
+            if min_c.x <= max_c.x {
+                center.x = center.x.clamp(min_c.x, max_c.x);
+            } else {
+                center.x = (full.min.x + full.max.x) * 0.5;
+            }
+            if min_c.y <= max_c.y {
+                center.y = center.y.clamp(min_c.y, max_c.y);
+            } else {
+                center.y = (full.min.y + full.max.y) * 0.5;
+            }
+            engine_render::MinimapView::Fixed(engine_render::MinimapBounds::new(
+                center - half,
+                center + half,
+            ))
         } else {
             engine_render::MinimapView::Follow
         };
@@ -10463,6 +10722,12 @@ impl ApplicationHandler for GameApp {
         // v0.2.3 phase G: city expansion, traffic, civilian fleet, minimap and
         // character customisation all hang off the live renderer.
         self.init_v023_city(&mut renderer);
+        if crate::city_chunks::geography_cq::active() {
+            self.subway = Some(crate::subway_line1::SubwayLine1::load(
+                &mut renderer,
+                &mut self.physics,
+            ));
+        }
         if self.match_state.map_name == "HK CYBERPUNK" {
             self.audio.play_2d(SoundId::CityAmbience, -26.0);
         }
@@ -10752,9 +11017,45 @@ impl ApplicationHandler for GameApp {
             WindowEvent::CursorMoved { position, .. } => {
                 // Physical pixels; the inventory row hit test uses the same
                 // `UiLayout` the panel was drawn with.
-                self.cursor_px = (position.x as f32, position.y as f32);
+                let new_px = (position.x as f32, position.y as f32);
+                if self.minimap_full && self.map_dragging {
+                    let dx = new_px.0 - self.map_last_drag_px.0;
+                    let dy = new_px.1 - self.map_last_drag_px.1;
+                    let full = crate::minimap_data::city_bounds();
+                    let zoom = self.map_zoom.clamp(1.0, 10.0);
+                    let panel_w = self
+                        .renderer
+                        .as_ref()
+                        .map(|r| (r.ctx.size.0 as f32 * 0.72).max(200.0))
+                        .unwrap_or(900.0);
+                    let metres_per_px = (full.width() / zoom) / panel_w;
+                    self.map_pan_offset.x -= dx * metres_per_px;
+                    self.map_pan_offset.y -= dy * metres_per_px;
+                }
+                self.map_last_drag_px = new_px;
+                self.cursor_px = new_px;
+            }
+            WindowEvent::MouseWheel { delta, .. } => {
+                if self.minimap_full {
+                    let scroll = match delta {
+                        winit::event::MouseScrollDelta::LineDelta(_, y) => y,
+                        winit::event::MouseScrollDelta::PixelDelta(p) => (p.y as f32) / 36.0,
+                    };
+                    if scroll.abs() > 0.001 {
+                        let factor = (1.16_f32).powf(scroll);
+                        self.map_zoom = (self.map_zoom * factor).clamp(1.0, 10.0);
+                    }
+                }
             }
             WindowEvent::MouseInput { state, button, .. } => {
+                if self.minimap_full {
+                    if button == MouseButton::Left {
+                        self.map_dragging = state == ElementState::Pressed;
+                        self.map_last_drag_px = self.cursor_px;
+                    }
+                    self.input.on_mouse_button(button, state);
+                    return;
+                }
                 if self.inventory.is_open() {
                     // v0.2.13 item 3: clicking a row selects and equips it.
                     if state == ElementState::Pressed && button == MouseButton::Left {

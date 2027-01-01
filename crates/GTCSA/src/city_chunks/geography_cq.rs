@@ -1136,7 +1136,7 @@ pub const ROAD_EDGE_SNAP_M: f32 = 6.0;
 /// Blend distance from that band back into the measured field (m).
 pub const ROAD_EDGE_BLEND_M: f32 = 18.0;
 /// Depth of the field under a carriageway so the asphalt always wins (m).
-pub const ROAD_BED_DROP_M: f32 = 0.30;
+pub const ROAD_BED_DROP_M: f32 = 0.65;
 /// Station spacing of the compiled ground-grade samples (m).
 const ROAD_GRADE_SAMPLE_M: f32 = 3.0;
 /// Spatial-hash cell of the ground-grade lookup (m).
@@ -2207,7 +2207,20 @@ pub fn terrain_mesh() -> CpuMesh {
                 let cz = APPLE_Z.clamp(z0, z1) - APPLE_Z;
                 cx * cx + cz * cz < (APPLE_WELL_R_M + 1.5) * (APPLE_WELL_R_M + 1.5)
             };
-            if in_pit || near_apple_well {
+            let in_subway_well = [
+                (x0, z0),
+                (x1, z0),
+                (x1, z1),
+                (x0, z1),
+                ((x0 + x1) * 0.5, z0),
+                ((x0 + x1) * 0.5, z1),
+                (x0, (z0 + z1) * 0.5),
+                (x1, (z0 + z1) * 0.5),
+                ((x0 + x1) * 0.5, (z0 + z1) * 0.5),
+            ]
+            .into_iter()
+            .any(|(px, pz)| crate::subway_line1::inside_entrance_well(px, pz, 0.35));
+            if in_pit || near_apple_well || in_subway_well {
                 continue;
             }
             let a = (iz * TERRAIN_NX + ix) as u32;
@@ -2353,21 +2366,39 @@ pub fn ground_mesh() -> CpuMesh {
     // Three plain strips around the GuoTai Mall opening (`PIT_*`), plus a
     // ray-cast ring for the west strip so the above-ground Apple Store open
     // circular stairwell well (`APPLE_WELL_R_M`) stays 100% open!
-    for (x0, x1, z0, z1) in [
+    for (sx0, sx1, sz0, sz1) in [
         (px0, px1, pz0, PIT_Z0),
         (px0, px1, PIT_Z1, pz1),
         (PIT_X1, px1, PIT_Z0, PIT_Z1),
     ] {
-        push_quad(
-            &mut *verts,
-            &mut *indices,
-            [
-                [x0, deck_y, z0],
-                [x1, deck_y, z0],
-                [x1, deck_y, z1],
-                [x0, deck_y, z1],
-            ],
-        );
+        // Subdivide into ~2 m tiles so Line 1 MTR stairwell openings are carved
+        // cleanly out of the plaza deck (both visual and physics collider).
+        let nx = ((sx1 - sx0) / 2.0).ceil().max(1.0) as usize;
+        let nz = ((sz1 - sz0) / 2.0).ceil().max(1.0) as usize;
+        let dx = (sx1 - sx0) / nx as f32;
+        let dz = (sz1 - sz0) / nz as f32;
+        for iz in 0..nz {
+            let z0 = sz0 + iz as f32 * dz;
+            let z1 = z0 + dz;
+            for ix in 0..nx {
+                let x0 = sx0 + ix as f32 * dx;
+                let x1 = x0 + dx;
+                if crate::subway_line1::inside_entrance_well((x0 + x1) * 0.5, (z0 + z1) * 0.5, 0.35)
+                {
+                    continue;
+                }
+                push_quad(
+                    &mut *verts,
+                    &mut *indices,
+                    [
+                        [x0, deck_y, z0],
+                        [x1, deck_y, z0],
+                        [x1, deck_y, z1],
+                        [x0, deck_y, z1],
+                    ],
+                );
+            }
+        }
     }
     let ray_to_west = |dx: f32, dz: f32| -> (f32, f32) {
         let tx = if dx > 1e-5 {
@@ -2564,12 +2595,43 @@ pub fn lot_aabbs() -> Vec<engine_core::Aabb> {
     let mut out = Vec::new();
     for chunk in &lots().chunks {
         for row in &chunk.lots {
+            if row.osm_id == Some(939_578_294) {
+                continue;
+            }
             let height = lot_height(row).max(3.0);
             let base = lot_base_y(row);
             out.push(engine_core::Aabb::from_center_half(
                 Vec3::new(row.center[0], base + height * 0.5, row.center[1]),
                 Vec3::new(row.size[0] * 0.5, height * 0.5, row.size[1] * 0.5),
             ));
+        }
+    }
+    out
+}
+
+/// Exact yaw-rotated XZ footprint polygon and height for every CQ building lot,
+/// matching the live rendered 3D towers and podiums on the M-key map.
+/// Uses the exact inverse of `local_point`: `(cx + lx*cos - lz*sin, cz + lx*sin + lz*cos)`.
+pub fn lot_footprints() -> Vec<(Vec<Vec2>, f32)> {
+    let mut out = Vec::new();
+    for chunk in &lots().chunks {
+        for row in &chunk.lots {
+            if row.osm_id == Some(939_578_294) {
+                continue;
+            }
+            let height = lot_height(row).max(3.0);
+            let cx = row.center[0];
+            let cz = row.center[1];
+            let hx = row.size[0] * 0.5;
+            let hz = row.size[1] * 0.5;
+            let (sin_y, cos_y) = row.yaw_rad.sin_cos();
+            let corners = [(-hx, -hz), (hx, -hz), (hx, hz), (-hx, hz)]
+                .into_iter()
+                .map(|(lx, lz)| {
+                    Vec2::new(cx + lx * cos_y - lz * sin_y, cz + lx * sin_y + lz * cos_y)
+                })
+                .collect();
+            out.push((corners, height));
         }
     }
     out
@@ -5488,6 +5550,10 @@ pub fn paving_parts(ground: f32) -> Vec<PropMesh> {
             if c.distance(Vec2::new(APPLE_X, APPLE_Z)) < APPLE_WELL_R_M + 1.4 {
                 continue;
             }
+            // Skip granite paver slabs over any Line 1 MTR subway stairwell opening.
+            if crate::subway_line1::inside_entrance_well(c.x, c.y, 2.2) {
+                continue;
+            }
             // The monument's granite base covers its own footprint; no point
             // laying slabs under it.
             if c.distance(centre) < 4.4 {
@@ -7593,6 +7659,8 @@ pub fn landmark_props() -> Vec<PropMesh> {
     out.extend(plaza_props(deck));
     out.extend(facade_dressing());
     out.extend(cbd_four_landmarks(deck));
+    out.extend(chongqing_art_museum(deck));
+    out.extend(hongyadong_complex());
     out.extend(steep_alley_stairs());
     out.extend(v0220_realism_props(deck));
     out
@@ -9543,6 +9611,927 @@ fn steep_alley_stairs() -> Vec<PropMesh> {
 /// 2. 金鹰财富中心 (Eagle Fortune Mall) — East
 /// 3. SE Corner Mall (Rolex / ABC Bank / Colorful Glass / Corner LED) — South/SE
 /// 4. 重百大楼 (Chongqing Department Store) — West/SW
+/// Iconic Chongqing Art Museum / Guotai Arts Center (重庆美术馆 / 国泰艺术中心).
+///
+/// Positioned behind Times Square / Apple Store next to the Metropolitan Plaza
+/// twin semicircular hotel towers (`262, 598`). Features both signature sides
+/// from the reference photographs:
+/// - Entrance facade (`+fwd`): grand stepped vermilion red portal arch with a
+///   broad stone staircase, flanking staggered hollow red picture-frame cubes
+///   enclosing dark reflective glass windows, and raised white roofline signage.
+/// - Cantilevered wing (`-fwd` / sides / crown): dramatic 10-layer interlocking
+///   red & charcoal-black *ticou* ("crisscrossed chopsticks") cantilevered steel
+///   beam lattice flaring outward toward the roof, with rooftop mechanical
+///   penthouses and tall dark steel support columns.
+fn chongqing_art_museum(deck: f32) -> Vec<PropMesh> {
+    let center = Vec2::new(268.0, 746.0);
+    let monument = Vec2::new(MONUMENT_X, MONUMENT_Z);
+    // Face north-east toward the Monument / open plaza with zero clipping against
+    // Times Square or Metropolitan Plaza. Ground on the lowest corner with a deep
+    // foundation skirt so the museum never floats above sloping terrain.
+    let fwd = (monument - center).normalize();
+    let right = Vec2::new(fwd.y, -fwd.x);
+    let mut y0 = deck;
+    for &(cr, cf) in &[
+        (-16.0, -13.0),
+        (16.0, -13.0),
+        (16.0, 13.0),
+        (-16.0, 13.0),
+        (0.0, 0.0),
+    ] {
+        let wx = center.x + right.x * cr + fwd.x * cf;
+        let wz = center.y + right.y * cr + fwd.y * cf;
+        y0 = y0.min(terrain_y(wx, wz));
+    }
+
+    let mut red = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut red_cap = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut black = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut glass = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut stone = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut sign_white = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+
+    // 1. Dark granite podium plinth (deep 10 m foundation skirt so no corner floats)
+    push_local_box(
+        &mut stone,
+        center,
+        right,
+        fwd,
+        -17.0,
+        17.0,
+        -13.5,
+        12.5,
+        y0 - 10.0,
+        y0 + 2.2,
+        3.0,
+    );
+
+    // 2. Broad grand stone entrance staircase (`+fwd`, 12 crisp steps)
+    let steps = 12usize;
+    let step_run = 0.45f32;
+    let step_rise = 2.2 / steps as f32;
+    for k in 0..steps {
+        let f_back = 12.5 + k as f32 * step_run;
+        let f_front = f_back + step_run + 0.02;
+        let top_y = y0 + 2.2 - k as f32 * step_rise;
+        push_local_box(
+            &mut stone,
+            center,
+            right,
+            fwd,
+            -5.6,
+            5.6,
+            f_back,
+            f_front,
+            y0 - 0.8,
+            top_y,
+            2.0,
+        );
+    }
+    // Dark steel stair cheek balustrades
+    for side in [-1.0f32, 1.0] {
+        let r0 = if side > 0.0 { 5.6 } else { -6.1 };
+        let r1 = r0 + 0.5;
+        push_local_box(
+            &mut black,
+            center,
+            right,
+            fwd,
+            r0,
+            r1,
+            12.3,
+            18.0,
+            y0 - 0.5,
+            y0 + 2.9,
+            2.0,
+        );
+    }
+
+    // 3. Central dark obsidian structural core & recessed reflective glass lobby
+    push_local_box(
+        &mut black,
+        center,
+        right,
+        fwd,
+        -13.2,
+        13.2,
+        -10.0,
+        10.2,
+        y0 + 2.2,
+        y0 + 18.8,
+        4.0,
+    );
+    // Tall dark glass curtain wall inside the grand entrance portal
+    push_local_box(
+        &mut glass,
+        center,
+        right,
+        fwd,
+        -5.1,
+        5.1,
+        10.25,
+        10.65,
+        y0 + 2.2,
+        y0 + 13.8,
+        2.5,
+    );
+    // Subtle dark steel glass mullions across the lobby wall
+    for mr in [-3.4f32, -1.7, 0.0, 1.7, 3.4] {
+        push_local_box(
+            &mut black,
+            center,
+            right,
+            fwd,
+            mr - 0.06,
+            mr + 0.06,
+            10.6,
+            10.75,
+            y0 + 2.2,
+            y0 + 13.8,
+            1.0,
+        );
+    }
+
+    // 4. Tall dark charcoal steel support columns under the cantilevered wings
+    for &cr in &[-15.0f32, -10.5, 10.5, 15.0] {
+        for &cf in &[-11.5f32, -5.0, 2.0, 8.5] {
+            push_local_box(
+                &mut black,
+                center,
+                right,
+                fwd,
+                cr - 0.45,
+                cr + 0.45,
+                cf - 0.45,
+                cf + 0.45,
+                y0 - 2.0,
+                y0 + 16.5,
+                2.0,
+            );
+        }
+    }
+
+    // 5. SIDE 1 (`+fwd`): Stepped Vermilion Red Cubes Entrance Facade (Photo 3)
+    //    Grand central recessed portal arch (3 concentric stepped red frames)
+    for step in 0..3 {
+        let s = step as f32;
+        let thick = 0.82;
+        let f_front = 14.8 - s * 1.15;
+        let f_back = f_front - 1.35;
+        let r_outer = 6.9 - s * 0.65;
+        let y_top = 18.2 - s * 0.72;
+        // Left jamb
+        push_local_box(
+            &mut red,
+            center,
+            right,
+            fwd,
+            -r_outer,
+            -r_outer + thick,
+            f_back,
+            f_front,
+            y0 + 2.0,
+            y0 + y_top,
+            2.5,
+        );
+        // Right jamb
+        push_local_box(
+            &mut red,
+            center,
+            right,
+            fwd,
+            r_outer - thick,
+            r_outer,
+            f_back,
+            f_front,
+            y0 + 2.0,
+            y0 + y_top,
+            2.5,
+        );
+        // Top header lintel
+        push_local_box(
+            &mut red,
+            center,
+            right,
+            fwd,
+            -r_outer,
+            r_outer,
+            f_back,
+            f_front,
+            y0 + y_top - thick,
+            y0 + y_top,
+            2.5,
+        );
+    }
+
+    // Helper: emit a hollow cantilevered vermilion red picture-frame cube
+    // enclosing a recessed dark reflective glass window pane.
+    let mut push_red_cube = |r0: f32, r1: f32, f_back: f32, f_front: f32, y_b: f32, y_t: f32| {
+        let wt = 0.56f32;
+        // Top & bottom slabs
+        push_local_box(
+            &mut red,
+            center,
+            right,
+            fwd,
+            r0,
+            r1,
+            f_back,
+            f_front,
+            y_t - wt,
+            y_t,
+            2.5,
+        );
+        push_local_box(
+            &mut red,
+            center,
+            right,
+            fwd,
+            r0,
+            r1,
+            f_back,
+            f_front,
+            y_b,
+            y_b + wt,
+            2.5,
+        );
+        // Left & right walls
+        push_local_box(
+            &mut red,
+            center,
+            right,
+            fwd,
+            r0,
+            r0 + wt,
+            f_back,
+            f_front,
+            y_b + wt,
+            y_t - wt,
+            2.5,
+        );
+        push_local_box(
+            &mut red,
+            center,
+            right,
+            fwd,
+            r1 - wt,
+            r1,
+            f_back,
+            f_front,
+            y_b + wt,
+            y_t - wt,
+            2.5,
+        );
+        // Recessed dark reflective glass window inside the cube frame
+        let gf = f_back + 0.65;
+        push_local_box(
+            &mut glass,
+            center,
+            right,
+            fwd,
+            r0 + wt,
+            r1 - wt,
+            gf,
+            gf + 0.25,
+            y_b + wt,
+            y_t - wt,
+            2.5,
+        );
+    };
+
+    // Flanking staggered hollow red cubes (left & right wings, 3 rows high)
+    // Bottom row
+    push_red_cube(-16.4, -7.2, 8.8, 14.3, y0 + 2.4, y0 + 8.1);
+    push_red_cube(7.2, 13.8, 9.0, 14.9, y0 + 2.4, y0 + 8.3);
+    push_red_cube(13.6, 17.6, 8.4, 13.6, y0 + 2.4, y0 + 7.9);
+    // Middle row (staggered outward/inward)
+    push_red_cube(-14.2, -7.0, 9.2, 13.4, y0 + 8.3, y0 + 13.6);
+    push_red_cube(7.0, 12.6, 9.2, 14.2, y0 + 8.5, y0 + 13.8);
+    push_red_cube(12.8, 18.2, 8.6, 14.6, y0 + 8.1, y0 + 13.4);
+    // Top row
+    push_red_cube(-12.2, -6.8, 9.4, 12.8, y0 + 13.8, y0 + 18.4);
+    push_red_cube(6.8, 11.4, 9.4, 13.5, y0 + 14.0, y0 + 18.5);
+    push_red_cube(11.6, 16.8, 9.0, 13.8, y0 + 13.6, y0 + 18.3);
+
+    // Raised white/silver roofline signage bars ("重庆美术馆 / Chongqing Art Museum")
+    for k in 0..5 {
+        let rr = -4.2 + k as f32 * 2.1;
+        push_local_box(
+            &mut sign_white,
+            center,
+            right,
+            fwd,
+            rr - 0.68,
+            rr + 0.68,
+            13.6,
+            14.1,
+            y0 + 19.3,
+            y0 + 21.1,
+            1.0,
+        );
+    }
+    // Lower subtitle bar
+    push_local_box(
+        &mut sign_white,
+        center,
+        right,
+        fwd,
+        -4.9,
+        4.9,
+        13.65,
+        14.05,
+        y0 + 18.55,
+        y0 + 19.1,
+        1.0,
+    );
+
+    // 6. SIDE 2 (`-fwd`, sides & crown): Dramatic Stacked Crisscrossed "Chopsticks"
+    //    (10 interlocking cantilevered red & charcoal-black steel beam layers
+    //    flaring outward as they rise — traditional *ticou* lattice, Photos 1 & 2!)
+    let layers = 10usize;
+    let base_y = y0 + 7.2;
+    let layer_h = 1.68f32;
+    let beam_h = 0.78f32;
+    let beam_w = 0.86f32;
+    for l in 0..layers {
+        let t = l as f32 / (layers - 1) as f32;
+        let ly0 = base_y + l as f32 * layer_h;
+        let ly1 = ly0 + beam_h;
+        // Flare dramatically wider toward the top (inverted-pyramid silhouette!)
+        let flare = 10.5 + t * 13.0;
+        let is_red = l >= layers - 3 || l % 2 == 0;
+        let target = if is_red { &mut red } else { &mut black };
+
+        // Beams running along `fwd` (extending far out the `-fwd` chopsticks facade)
+        let n_r = 9usize;
+        for i in 0..n_r {
+            let frac = (i as f32 / (n_r - 1) as f32) * 2.0 - 1.0;
+            let br = frac * (11.8 + t * 6.5);
+            // Deterministic staggered cantilever tips so it reads organic like Photos 1 & 2
+            let wave = ((l * 7 + i * 13) % 5) as f32 * 0.95;
+            let f_back = -(flare + wave);
+            let f_front = 7.8 + ((l + i) % 3) as f32 * 0.4;
+            push_local_box(
+                target,
+                center,
+                right,
+                fwd,
+                br - beam_w * 0.5,
+                br + beam_w * 0.5,
+                f_back,
+                f_front,
+                ly0,
+                ly1,
+                2.5,
+            );
+            // Recessed bright crimson end-cap accent on protruding red cantilevers
+            if is_red {
+                push_local_box(
+                    &mut red_cap,
+                    center,
+                    right,
+                    fwd,
+                    br - beam_w * 0.34,
+                    br + beam_w * 0.34,
+                    f_back - 0.14,
+                    f_back + 0.02,
+                    ly0 + 0.14,
+                    ly1 - 0.14,
+                    1.0,
+                );
+            }
+        }
+
+        // Beams running orthogonally along `right` (criss-crossing the layer below/above)
+        let n_f = 7usize;
+        let cross_y0 = ly0 + beam_h + 0.04;
+        let cross_y1 = cross_y0 + beam_h * 0.92;
+        let cross_target = if !is_red { &mut red } else { &mut black };
+        for j in 0..n_f {
+            let frac = j as f32 / (n_f - 1) as f32;
+            let bf = -(flare * 0.85) + frac * (flare * 0.85 + 7.2);
+            let wave = ((l * 11 + j * 5) % 4) as f32 * 1.1;
+            let r_len = 13.5 + t * 8.5 + wave;
+            push_local_box(
+                cross_target,
+                center,
+                right,
+                fwd,
+                -r_len,
+                r_len,
+                bf - beam_w * 0.5,
+                bf + beam_w * 0.5,
+                cross_y0,
+                cross_y1,
+                2.5,
+            );
+            if !is_red {
+                for end_r in [-r_len, r_len] {
+                    let er0 = if end_r < 0.0 {
+                        end_r - 0.14
+                    } else {
+                        end_r - 0.02
+                    };
+                    let er1 = er0 + 0.16;
+                    push_local_box(
+                        &mut red_cap,
+                        center,
+                        right,
+                        fwd,
+                        er0,
+                        er1,
+                        bf - beam_w * 0.34,
+                        bf + beam_w * 0.34,
+                        cross_y0 + 0.14,
+                        cross_y1 - 0.14,
+                        1.0,
+                    );
+                }
+            }
+        }
+    }
+
+    // 7. Rooftop dark-slate concrete mechanical penthouses nestled inside the lattice (Photo 1)
+    let roof_y = base_y + layers as f32 * layer_h;
+    push_local_box(
+        &mut stone,
+        center,
+        right,
+        fwd,
+        -6.5,
+        -1.5,
+        -4.5,
+        1.5,
+        roof_y - 2.0,
+        roof_y + 2.6,
+        2.5,
+    );
+    push_local_box(
+        &mut black,
+        center,
+        right,
+        fwd,
+        1.2,
+        6.8,
+        -6.0,
+        0.2,
+        roof_y - 2.0,
+        roof_y + 3.2,
+        2.5,
+    );
+
+    // Note: pass `destructible: false` and explicit solid red/charcoal tints
+    // so every face renders crisp and vermilion red with zero unintended culling.
+    vec![
+        // Iconic saturated vermilion red exterior frames & cantilevered chopsticks beams
+        PropMesh::textured(
+            red,
+            "cq_stone_cladding_red",
+            0.44,
+            0.08,
+            Vec3::new(0.95, 0.14, 0.10),
+            false,
+        ),
+        // Slightly brighter recessed red cantilever end-caps for strong rim definition
+        PropMesh::textured(
+            red_cap,
+            "cq_stone_cladding_red",
+            0.36,
+            0.12,
+            Vec3::new(1.05, 0.24, 0.15),
+            false,
+        ),
+        // Deep charcoal-black steel beams, columns & stair balustrades
+        PropMesh::textured(
+            black,
+            "cq_lamp_enamel",
+            0.42,
+            0.65,
+            Vec3::new(0.08, 0.09, 0.10),
+            false,
+        ),
+        // Dark reflective curtain glass inside lobby & cube windows
+        PropMesh::textured(
+            glass,
+            "cq_glass_tower_blue",
+            0.09,
+            0.38,
+            Vec3::new(0.14, 0.22, 0.28),
+            false,
+        ),
+        // Weathered dark-grey granite plinth, staircase & rooftop penthouse
+        PropMesh::textured(
+            stone,
+            "cq_plaza_granite",
+            0.84,
+            0.0,
+            Vec3::new(0.48, 0.46, 0.44),
+            false,
+        ),
+        // Crisp brushed white roofline signage ("重庆美术馆 / Chongqing Art Museum")
+        PropMesh::textured(
+            sign_white,
+            "cq_lamp_enamel",
+            0.25,
+            0.2,
+            Vec3::new(1.18, 1.18, 1.20),
+            false,
+        ),
+    ]
+}
+
+/// Authentic 12-story Hongyadong (洪崖洞) cliffside 吊脚楼 stilt-house complex.
+///
+/// Replaces the generic OSM massing block #139 (`osm_id = 939578294`) at
+/// `(544.84, 147.37)`. Spans 12 cascading stories from the lower Jiabin Rd
+/// (嘉滨路) riverfront up to the upper cliffside road (沧白路), featuring:
+/// - Staggered Bayu timber stilt-house (*diaojiaolou*) pavilions & galleries.
+/// - Pitched overhanging dark-slate tiled eaves & ridge gables.
+/// - Warm golden-amber backlit carved wooden windows.
+/// - Signature glowing neon **red-orange roof-edge outline lighting**.
+/// - Rows of glowing crimson lanterns beneath every gallery eave.
+fn hongyadong_complex() -> Vec<PropMesh> {
+    let center = Vec2::new(544.84, 147.37);
+    let yaw = -0.351_f32;
+    let (sy, cy) = yaw.sin_cos();
+    // Point `fwd` NORTH (negative Z) outward toward Jiabin Rd / Jialing River!
+    let fwd = Vec2::new(sy, -cy);
+    let right = Vec2::new(-fwd.y, fwd.x);
+
+    let low_pt = center + fwd * 28.0;
+    let high_pt = center - fwd * 28.0;
+    let y_low = terrain_y(low_pt.x, low_pt.y).min(34.0);
+    let y_high = terrain_y(high_pt.x, high_pt.y).max(y_low + 42.0);
+    let total_h = (y_high - y_low).clamp(40.0, 62.0);
+    let floors = 12usize;
+    let fh = total_h / floors as f32;
+
+    let mut timber = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut roof = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut warm_win = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut neon_edge = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut lanterns = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+
+    // Helper: emit a pitched tiled roof cap with glowing red-orange neon eave strips
+    // around all 4 overhanging edges + ridge line.
+    let mut push_pavilion_roof = |r0: f32, r1: f32, f0: f32, f1: f32, y_eave: f32, peak_h: f32| {
+        let ov = 1.25f32;
+        let rr0 = r0 - ov;
+        let rr1 = r1 + ov;
+        let ff0 = f0 - ov;
+        let ff1 = f1 + ov;
+        // Tiered dark-slate roof body
+        let tiers = 3usize;
+        for t in 0..tiers {
+            let frac = t as f32 / tiers as f32;
+            let inset_f = frac * ((ff1 - ff0) * 0.34);
+            let inset_r = frac * 0.55;
+            let yt0 = y_eave + frac * peak_h;
+            let yt1 = yt0 + (peak_h / tiers as f32) * 1.15;
+            push_local_box(
+                &mut roof,
+                center,
+                right,
+                fwd,
+                rr0 + inset_r,
+                rr1 - inset_r,
+                ff0 + inset_f,
+                ff1 - inset_f,
+                yt0,
+                yt1,
+                2.5,
+            );
+        }
+        // Signature glowing NEON RED-ORANGE roof-edge outline strips (front, sides & ridge)
+        push_local_box(
+            &mut neon_edge,
+            center,
+            right,
+            fwd,
+            rr0 - 0.08,
+            rr1 + 0.08,
+            ff1 - 0.14,
+            ff1 + 0.12,
+            y_eave - 0.04,
+            y_eave + 0.22,
+            2.0,
+        );
+        push_local_box(
+            &mut neon_edge,
+            center,
+            right,
+            fwd,
+            rr0 - 0.08,
+            rr1 + 0.08,
+            ff0 - 0.12,
+            ff0 + 0.14,
+            y_eave - 0.04,
+            y_eave + 0.22,
+            2.0,
+        );
+        for side_r in [rr0, rr1] {
+            push_local_box(
+                &mut neon_edge,
+                center,
+                right,
+                fwd,
+                side_r - 0.10,
+                side_r + 0.10,
+                ff0,
+                ff1,
+                y_eave - 0.04,
+                y_eave + 0.22,
+                2.0,
+            );
+        }
+        // Ridge glow strip
+        let fm = (ff0 + ff1) * 0.5;
+        push_local_box(
+            &mut neon_edge,
+            center,
+            right,
+            fwd,
+            rr0 + 0.55,
+            rr1 - 0.55,
+            fm - 0.12,
+            fm + 0.12,
+            y_eave + peak_h,
+            y_eave + peak_h + 0.24,
+            2.0,
+        );
+        // Hanging glowing crimson lanterns along the front gallery eave
+        let span = (r1 - r0).max(4.0);
+        let count = ((span / 3.2).round() as usize).clamp(2, 12);
+        for i in 0..count {
+            let lr = r0 + (i as f32 + 0.5) * (span / count as f32);
+            push_local_box(
+                &mut lanterns,
+                center,
+                right,
+                fwd,
+                lr - 0.24,
+                lr + 0.24,
+                ff1 - 0.55,
+                ff1 - 0.08,
+                y_eave - 0.78,
+                y_eave - 0.12,
+                1.0,
+            );
+        }
+    };
+
+    // Solid cliffside core backing connecting Jiabin Rd to the upper road
+    push_local_box(
+        &mut timber,
+        center,
+        right,
+        fwd,
+        -86.0,
+        86.0,
+        -32.0,
+        -2.0,
+        y_low - 6.0,
+        y_high + 1.5,
+        4.0,
+    );
+
+    // 7 staggered vertical bay clusters spanning ~168 m along Jiabin Rd,
+    // each stacked into 3–4 stepped 吊脚楼 pavilion tiers across all 12 stories!
+    let bay_defs: &[(f32, f32, f32, usize)] = &[
+        (-84.0, -58.0, 26.0, 0),
+        (-60.0, -34.0, 30.0, 1),
+        (-36.0, -10.0, 28.0, 2),
+        (-12.0, 14.0, 32.0, 0),
+        (12.0, 38.0, 27.0, 1),
+        (36.0, 62.0, 31.0, 2),
+        (60.0, 84.0, 26.0, 0),
+    ];
+
+    let mut balcony_neon: Vec<(f32, f32, f32, f32, f32, f32)> = Vec::new();
+    for (bi, &(r0, r1, base_front, phase)) in bay_defs.iter().enumerate() {
+        // 4 stacked cascading tiers of 3 floors each = 12 full stories!
+        for tier in 0..4usize {
+            let f_bot = tier * 3;
+            let f_top = (tier + 1) * 3;
+            let yt0 = y_low + f_bot as f32 * fh;
+            let yt1 = y_low + f_top as f32 * fh;
+            // Upper tiers step slightly back into the cliff face like real Hongyadong!
+            let f_front = base_front - tier as f32 * 5.8 + ((bi + tier + phase) % 2) as f32 * 2.2;
+            let f_back = f_front - 19.0;
+            let tr0 = r0 + (tier % 2) as f32 * 1.4;
+            let tr1 = r1 - ((tier + bi) % 2) as f32 * 1.4;
+
+            // Main dark-brown timber bay structure
+            push_local_box(
+                &mut timber,
+                center,
+                right,
+                fwd,
+                tr0,
+                tr1,
+                f_back,
+                f_front,
+                if tier == 0 { y_low - 6.0 } else { yt0 - 0.3 },
+                yt1,
+                3.0,
+            );
+
+            // Warm golden-amber backlit carved wooden windows on every floor of this tier
+            for f in f_bot..f_top {
+                let wy0 = y_low + f as f32 * fh + 0.55;
+                let wy1 = y_low + (f + 1) as f32 * fh - 0.45;
+                let n_win = (((tr1 - tr0) / 3.8).floor() as usize).clamp(2, 8);
+                let step_w = (tr1 - tr0) / n_win as f32;
+                for w in 0..n_win {
+                    let wr0 = tr0 + w as f32 * step_w + 0.42;
+                    let wr1 = tr0 + (w + 1) as f32 * step_w - 0.42;
+                    push_local_box(
+                        &mut warm_win,
+                        center,
+                        right,
+                        fwd,
+                        wr0,
+                        wr1,
+                        f_front - 0.08,
+                        f_front + 0.14,
+                        wy0,
+                        wy1,
+                        1.5,
+                    );
+                }
+                // Projecting wooden balcony gallery rail + subtle red-orange edge strip
+                push_local_box(
+                    &mut timber,
+                    center,
+                    right,
+                    fwd,
+                    tr0 - 0.35,
+                    tr1 + 0.35,
+                    f_front,
+                    f_front + 0.95,
+                    wy0 - 0.55,
+                    wy0 - 0.25,
+                    2.0,
+                );
+                if f % 2 == 1 {
+                    balcony_neon.push((
+                        tr0 - 0.38,
+                        tr1 + 0.38,
+                        f_front + 0.90,
+                        f_front + 1.06,
+                        wy0 - 0.52,
+                        wy0 - 0.30,
+                    ));
+                }
+            }
+
+            // Signature upturned pitched roof + glowing neon red-orange eaves + lanterns
+            push_pavilion_roof(
+                tr0,
+                tr1,
+                f_back,
+                f_front + 0.5,
+                yt1 - 0.1,
+                2.3 + (tier % 2) as f32 * 0.6,
+            );
+
+            // Tall timber support stilts anchoring lower riverfront bays down to Jiabin Rd
+            if tier == 0 {
+                let n_stilt = 4usize;
+                for s in 0..n_stilt {
+                    let sr = tr0 + 1.0 + s as f32 * ((tr1 - tr0 - 2.0) / (n_stilt - 1) as f32);
+                    push_local_box(
+                        &mut timber,
+                        center,
+                        right,
+                        fwd,
+                        sr - 0.35,
+                        sr + 0.35,
+                        f_front + 0.1,
+                        f_front + 0.85,
+                        y_low - 6.0,
+                        yt1,
+                        2.0,
+                    );
+                }
+            }
+        }
+    }
+
+    drop(push_pavilion_roof);
+    for (r0, r1, f0, f1, y0, y1) in balcony_neon {
+        push_local_box(
+            &mut neon_edge,
+            center,
+            right,
+            fwd,
+            r0,
+            r1,
+            f0,
+            f1,
+            y0,
+            y1,
+            2.0,
+        );
+    }
+
+    // Upper Floor-12 rooftop terrace neon promenade connecting to the upper cliff road
+    push_local_box(
+        &mut neon_edge,
+        center,
+        right,
+        fwd,
+        -84.0,
+        84.0,
+        12.0,
+        12.35,
+        y_high + 0.1,
+        y_high + 0.52,
+        2.0,
+    );
+
+    vec![
+        // Deep weathered dark-brown Bayu timber stilt-house structures
+        PropMesh::textured(
+            timber,
+            "cq_board_concrete",
+            0.78,
+            0.05,
+            Vec3::new(0.24, 0.14, 0.08),
+            false,
+        ),
+        // Dark-slate traditional pitched clay-tile roofs
+        PropMesh::textured(
+            roof,
+            "cq_plaza_granite",
+            0.72,
+            0.08,
+            Vec3::new(0.16, 0.14, 0.13),
+            false,
+        ),
+        // Warm golden-amber backlit carved wooden windows
+        PropMesh::textured(
+            warm_win,
+            "cq_lamp_enamel",
+            0.22,
+            0.0,
+            Vec3::new(1.55, 0.94, 0.34),
+            false,
+        ),
+        // Iconic glowing NEON RED-ORANGE roof-edge & eave outline lighting
+        PropMesh::textured(
+            neon_edge,
+            "cq_lamp_enamel",
+            0.18,
+            0.0,
+            Vec3::new(2.25, 0.52, 0.10),
+            false,
+        ),
+        // Glowing crimson hanging lanterns beneath every pavilion gallery
+        PropMesh::textured(
+            lanterns,
+            "cq_stone_cladding_red",
+            0.22,
+            0.0,
+            Vec3::new(2.05, 0.24, 0.12),
+            false,
+        ),
+    ]
+}
+
 fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
     let mut out = Vec::new();
     let monument = Vec2::new(MONUMENT_X, MONUMENT_Z);
@@ -12502,6 +13491,11 @@ pub fn chunk_plans() -> Vec<CityChunkPlan> {
                 indices: Vec::new(),
             };
             for row in &chunk.lots {
+                // Skip generic OSM box #139 (Hongyadong): replaced by our custom
+                // 12-story neon-lit 吊脚楼 cliffside complex (`hongyadong_complex`).
+                if row.osm_id == Some(939_578_294) {
+                    continue;
+                }
                 // Per-lot base on the shared height field, not the chunk plate:
                 // this is what removes both the hover and the buried façade.
                 let base = lot_base_y(row);
