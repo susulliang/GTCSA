@@ -1,0 +1,286 @@
+{
+  "schema_version": 1,
+  "contract": "v0.3.1-wave0-visual-contract",
+  "owner": "W0-C",
+  "frozen": true,
+  "notes": "Frozen Wave 0 contract consumed by W1 (P0D/P0E/P0F) and W2 (P1A-P1E) agents. Do not rename fields; additive changes only.",
+  "ground": {
+    "root": "assets/textures/ground",
+    "manifest": "tools/fixtures/ground_textures.json",
+    "generator": "tools/bake_ground_textures.py",
+    "naming": "<root>/<set_name>/<map_file>",
+    "sets": [
+      "granite_pavers_running_bond",
+      "granite_pavers_herringbone",
+      "granite_slabs",
+      "concrete_pavers",
+      "brick_herringbone",
+      "curb_granite",
+      "tactile_yellow",
+      "asphalt_fine",
+      "asphalt_coarse",
+      "terrazzo_interior",
+      "soil_mulch",
+      "roof_gravel"
+    ],
+    "tile_metres": {
+      "granite_pavers_running_bond": 2.4,
+      "granite_pavers_herringbone": 2.4,
+      "granite_slabs": 2.4,
+      "concrete_pavers": 1.6,
+      "brick_herringbone": 1.6,
+      "curb_granite": 2.0,
+      "tactile_yellow": 0.6,
+      "asphalt_fine": 2.4,
+      "asphalt_coarse": 2.4,
+      "terrazzo_interior": 2.4,
+      "soil_mulch": 2.0,
+      "roof_gravel": 2.0
+    },
+    "intended_use": {
+      "granite_pavers_running_bond": [
+        "sidewalk",
+        "plaza"
+      ],
+      "granite_pavers_herringbone": [
+        "sidewalk",
+        "plaza"
+      ],
+      "granite_slabs": [
+        "plaza",
+        "sidewalk"
+      ],
+      "concrete_pavers": [
+        "sidewalk",
+        "plaza"
+      ],
+      "brick_herringbone": [
+        "sidewalk",
+        "plaza"
+      ],
+      "curb_granite": [
+        "road",
+        "sidewalk"
+      ],
+      "tactile_yellow": [
+        "sidewalk"
+      ],
+      "asphalt_fine": [
+        "road"
+      ],
+      "asphalt_coarse": [
+        "road"
+      ],
+      "terrazzo_interior": [
+        "interior"
+      ],
+      "soil_mulch": [
+        "planter"
+      ],
+      "roof_gravel": [
+        "roof"
+      ]
+    },
+    "files": {
+      "albedo.jpg": {
+        "size": [
+          512,
+          512
+        ],
+        "format": "jpeg",
+        "channels": "RGB",
+        "color_space": "sRGB",
+        "wrap": "repeat",
+        "filter": "linear+mipmap",
+        "content": "base colour with per-stone tone variation, aggregate speckle, joint darkening and subtle grime; no baked lighting"
+      },
+      "normal.jpg": {
+        "size": [
+          512,
+          512
+        ],
+        "format": "jpeg",
+        "channels": "RGB",
+        "color_space": "linear",
+        "convention": "tangent-space, OpenGL +Y up (green up), matches existing packs and pbr.wgsl",
+        "wrap": "repeat",
+        "derived_from": "height.png"
+      },
+      "rough.jpg": {
+        "size": [
+          512,
+          512
+        ],
+        "format": "jpeg",
+        "channels": "RGB greyscale-packed (R=G=B=roughness)",
+        "color_space": "linear",
+        "range": "0=glossy, 255=fully rough",
+        "wrap": "repeat"
+      },
+      "macro.png": {
+        "size": [
+          256,
+          256
+        ],
+        "format": "png",
+        "channels": "RGBA",
+        "color_space": "linear",
+        "wrap": "repeat",
+        "packing": {
+          "R": "value drift, 128 = neutral",
+          "G": "hue drift (warm/cool), 128 = neutral",
+          "B": "wear/dirt accumulation, 0 = clean, 255 = dirty",
+          "A": "255"
+        },
+        "world_scale_m": "8-32 m per macro tile (sample at 1/4..1/12 of ground UV density)"
+      },
+      "seams.png": {
+        "size": [
+          512,
+          512
+        ],
+        "format": "png",
+        "channels": "RGBA",
+        "color_space": "linear",
+        "wrap": "repeat",
+        "packing": {
+          "R": "joint line mask (1 = joint/mortar/divider, 0 = open face)",
+          "G": "per-brick/stone hash value (stable 0..1 per brick; constant per brick)",
+          "B": "height/bevel (same field as height.png)",
+          "A": "255"
+        }
+      },
+      "height.png": {
+        "size": [
+          512,
+          512
+        ],
+        "format": "png",
+        "channels": "L (8-bit greyscale)",
+        "color_space": "linear",
+        "range": "0 = lowest (joint floor), 255 = highest (stone crown)",
+        "wrap": "repeat",
+        "use": "POM / parallax offset"
+      }
+    },
+    "uv_conventions": {
+      "projection": "world-space top-down planar projection onto the ground plane (XZ)",
+      "axes": "U = world +X, V = world +Z; uv = world_xz / tile_metres",
+      "tile_scale": "one texture tile covers tile_metres x tile_metres in world metres (from manifest)",
+      "tile_bombing": "stochastic per-cell hash rotation (0/90/180/270) and offset over world cells of tile_metres to break tiling",
+      "macro_sampling": "macro.png sampled in world XZ at 1 / (8 * tile_metres) so one macro tile spans 8-12 ground tiles",
+      "normal_convention": "OpenGL +Y up; tangent frame derived from the XZ projection"
+    },
+    "shader_chunk": "assets/shaders/inc/ground_detail.wgsl",
+    "shader_prefix": "gd_",
+    "material_descriptor_fields": [
+      "albedo",
+      "normal",
+      "rough",
+      "height",
+      "macro",
+      "seams"
+    ]
+  },
+  "decals": {
+    "root": "assets/textures/decals",
+    "manifest": "tools/fixtures/decal_atlas.json",
+    "atlas": {
+      "albedo": "decal_atlas_albedo.png",
+      "normal": "decal_atlas_normal.png",
+      "size": [
+        2048,
+        2048
+      ],
+      "grid": [
+        8,
+        8
+      ],
+      "cell_px": 256,
+      "cell_index": "row-major, index = row * 8 + col; (col, row) with row 0 at the top of the atlas",
+      "cell_uv": "u = (col + u_local) / 8, v = (row + v_local) / 8; v=0 at top of cell (image space)",
+      "albedo_format": "PNG RGBA, sRGB, alpha = coverage mask; colour bled to cell edge (no gutter)",
+      "normal_format": "PNG RGB, linear, OpenGL +Y up; flat (128,128,255) for cells without authored normal detail",
+      "optional_normal": "normal atlas may be omitted per-decal; cells without detail stay flat"
+    },
+    "manifest_fields": {
+      "name": "unique decal id (snake_case)",
+      "cell": "[col, row] integer cell coordinates in the 8x8 grid",
+      "world_size_m": "projected decal extent in world metres (square footprint)",
+      "opacity": "0..1 alpha multiplier",
+      "roughness": "0..1 target roughness written by the decal",
+      "category": "one of the categories list"
+    },
+    "categories": [
+      "poster",
+      "sign",
+      "stain",
+      "oil",
+      "tire",
+      "crack",
+      "road_paint",
+      "manhole",
+      "graffiti"
+    ]
+  },
+  "shader_chunks": {
+    "include_order": [
+      "common.wgsl",
+      "inc/emissive.wgsl",
+      "inc/ground_detail.wgsl",
+      "inc/surface_layers.wgsl",
+      "inc/detail_maps.wgsl",
+      "inc/wetness.wgsl",
+      "inc/foliage.wgsl",
+      "inc/clearcoat.wgsl"
+    ],
+    "hook_prefixes": {
+      "inc/emissive.wgsl": "em_",
+      "inc/ground_detail.wgsl": "gd_",
+      "inc/surface_layers.wgsl": "sl_",
+      "inc/detail_maps.wgsl": "dm_",
+      "inc/wetness.wgsl": "wet_",
+      "inc/foliage.wgsl": "fol_",
+      "inc/clearcoat.wgsl": "cc_"
+    },
+    "hook_points": [
+      "albedo",
+      "roughness",
+      "normal",
+      "emissive",
+      "clearcoat"
+    ]
+  },
+  "shared_structs": [
+    "SsrParams",
+    "PlanarParams",
+    "TaaParams",
+    "DecalInstance",
+    "ExposureState",
+    "DofParams",
+    "MotionBlurParams",
+    "LutParams",
+    "RenderFeatureFlags"
+  ],
+  "quality_settings_fields": [
+    "ssr_enabled",
+    "ssr_half_res",
+    "ssr_steps",
+    "ssr_max_dist",
+    "planar_reflections",
+    "planar_res_scale",
+    "taa_enabled",
+    "taa_blend",
+    "decal_enabled",
+    "decal_capacity",
+    "auto_exposure",
+    "exposure_bias",
+    "dof_enabled",
+    "motion_blur_enabled",
+    "motion_blur_shutter",
+    "bloom_physical",
+    "halation",
+    "lens_dirt",
+    "chromatic_aberration"
+  ]
+}

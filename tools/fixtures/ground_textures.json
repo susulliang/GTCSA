@@ -1,0 +1,585 @@
+{
+  "schema_version": 1,
+  "generator": "tools/bake_ground_textures.py",
+  "seed": 20270102,
+  "resolution": {
+    "albedo.jpg": 512,
+    "normal.jpg": 512,
+    "rough.jpg": 512,
+    "macro.png": 256,
+    "seams.png": 512,
+    "height.png": 512
+  },
+  "sets": [
+    {
+      "name": "granite_pavers_running_bond",
+      "dir": "assets/textures/ground/granite_pavers_running_bond",
+      "tile_metres": 2.4,
+      "intended_use": [
+        "sidewalk",
+        "plaza"
+      ],
+      "notes": "Grey granite setts 0.6x0.3 m, running bond, flamed face, dark fine joints.",
+      "files": {
+        "albedo.jpg": {
+          "sha256": "644ede31f5dc48153d8111f2444a2947272c5b777b63b7162cfc9954bf3de7be",
+          "width": 512,
+          "height": 512,
+          "bytes": 120036
+        },
+        "normal.jpg": {
+          "sha256": "8a857b1ac8314ccbb3485d0f363e0b7e76df0aff71704a2264449ef46d60515e",
+          "width": 512,
+          "height": 512,
+          "bytes": 181074
+        },
+        "rough.jpg": {
+          "sha256": "9306607b2c05dc06abec7ef6aa33883adb3b0f59e1aa106d663d5f6348963166",
+          "width": 512,
+          "height": 512,
+          "bytes": 68692
+        },
+        "macro.png": {
+          "sha256": "49f7631ef19f276bf58718c95395f8375d4520bbd90ffccf602d231603efc1a0",
+          "width": 256,
+          "height": 256,
+          "bytes": 61771
+        },
+        "seams.png": {
+          "sha256": "88cb174f57a2f964fb592796cfffa3a6b30ef6fa00f2d61649eadaa87bbddfb2",
+          "width": 512,
+          "height": 512,
+          "bytes": 121224
+        },
+        "height.png": {
+          "sha256": "192ab6dfa205ca30b9ca0a26e082286a429940b7a4896d31530674203a1723e0",
+          "width": 512,
+          "height": 512,
+          "bytes": 86443
+        }
+      }
+    },
+    {
+      "name": "granite_pavers_herringbone",
+      "dir": "assets/textures/ground/granite_pavers_herringbone",
+      "tile_metres": 2.4,
+      "intended_use": [
+        "sidewalk",
+        "plaza"
+      ],
+      "notes": "Grey granite pavers 0.3x0.15 m laid 90-degree herringbone, flamed face.",
+      "files": {
+        "albedo.jpg": {
+          "sha256": "e899b16a43ecdd6c1f6d28b0c0e567fbdf8b328b54ea8cefabc280afa2f8ef87",
+          "width": 512,
+          "height": 512,
+          "bytes": 124917
+        },
+        "normal.jpg": {
+          "sha256": "2f7e994ffd142a14c651bf64dfa6c40bdce94ed4987d74309a7d024ef1908e4e",
+          "width": 512,
+          "height": 512,
+          "bytes": 205224
+        },
+        "rough.jpg": {
+          "sha256": "e066e968474bbcb881905bdec42f55024d5c8edcf413a60aea2a0eea696f8299",
+          "width": 512,
+          "height": 512,
+          "bytes": 78563
+        },
+        "macro.png": {
+          "sha256": "89d07c40dfc63975db5ac3454a63f30faf65f1885e1c9af7090ec84fce0adfd3",
+          "width": 256,
+          "height": 256,
+          "bytes": 53955
+        },
+        "seams.png": {
+          "sha256": "4ed758df87ea0ee569520a2a1b9cbf2862c4e5917dced06aea564f32141d7d78",
+          "width": 512,
+          "height": 512,
+          "bytes": 128919
+        },
+        "height.png": {
+          "sha256": "9c901c2c3730abf356e0f2e0675d64cbc3e16dbc3fc6527babbaa11b26e022b8",
+          "width": 512,
+          "height": 512,
+          "bytes": 91307
+        }
+      }
+    },
+    {
+      "name": "granite_slabs",
+      "dir": "assets/textures/ground/granite_slabs",
+      "tile_metres": 2.4,
+      "intended_use": [
+        "plaza",
+        "sidewalk"
+      ],
+      "notes": "Honed light-grey granite slabs 1.2x1.2 m, wide bevels, thin joints, subtle saw cut.",
+      "files": {
+        "albedo.jpg": {
+          "sha256": "fd5f7654d4d512fc5578f9d9ab83c2b3d033629cef5e960269ae2541bb2d1ad8",
+          "width": 512,
+          "height": 512,
+          "bytes": 102782
+        },
+        "normal.jpg": {
+          "sha256": "ece821e26749b7a66f8b947c35e0091a36f6d5dc0eb918044594ba5a53033fba",
+          "width": 512,
+          "height": 512,
+          "bytes": 178595
+        },
+        "rough.jpg": {
+          "sha256": "099c3b71854867ea0e2f03ff793c36865fad879d2099e1b57a692bd343a6883a",
+          "width": 512,
+          "height": 512,
+          "bytes": 68921
+        },
+        "macro.png": {
+          "sha256": "127b726c858765fbf107c53ea8f1b8d25b4db46f9b3597c29c5f878ac0db2a0c",
+          "width": 256,
+          "height": 256,
+          "bytes": 60689
+        },
+        "seams.png": {
+          "sha256": "7a7e5406298203ecb1806e9bdedab402e6af4acab64ebab1c3c3e0aae880efbb",
+          "width": 512,
+          "height": 512,
+          "bytes": 125955
+        },
+        "height.png": {
+          "sha256": "2e1f2fdffdd4cc21e01e05c61c07fb7e00b44aa97d852aa722f51106d2de830b",
+          "width": 512,
+          "height": 512,
+          "bytes": 89839
+        }
+      }
+    },
+    {
+      "name": "concrete_pavers",
+      "dir": "assets/textures/ground/concrete_pavers",
+      "tile_metres": 1.6,
+      "intended_use": [
+        "sidewalk",
+        "plaza"
+      ],
+      "notes": "Warm grey concrete pavers 0.4x0.2 m, running bond, chamfered edges, stained units.",
+      "files": {
+        "albedo.jpg": {
+          "sha256": "0891410bf4f085fcf55078b20cb57e214d668d7d8125ae332be839f5ad2a3086",
+          "width": 512,
+          "height": 512,
+          "bytes": 60984
+        },
+        "normal.jpg": {
+          "sha256": "942d321479fc594325bc344020d8b9bb936891b66f7fe6436a366e7f69b28ea6",
+          "width": 512,
+          "height": 512,
+          "bytes": 178950
+        },
+        "rough.jpg": {
+          "sha256": "9aed6a5a5fac50cd4c106ed7304bdb4b99a721054130069ccf8a0ae867f6f8a3",
+          "width": 512,
+          "height": 512,
+          "bytes": 65690
+        },
+        "macro.png": {
+          "sha256": "d50e5e5455b05108a564734f19bf4a3f18b156312bfa11f31af303ee385eb473",
+          "width": 256,
+          "height": 256,
+          "bytes": 56178
+        },
+        "seams.png": {
+          "sha256": "eec23741d421ef6bb7a04d48d49c6b1cc75af2a3bd857dd2d2f5a4a21ab4aeea",
+          "width": 512,
+          "height": 512,
+          "bytes": 119967
+        },
+        "height.png": {
+          "sha256": "6b0b483d5eb55da3bc205dd6c533e9d2a09477e903b8029fd971f2a54902413a",
+          "width": 512,
+          "height": 512,
+          "bytes": 85165
+        }
+      }
+    },
+    {
+      "name": "brick_herringbone",
+      "dir": "assets/textures/ground/brick_herringbone",
+      "tile_metres": 1.6,
+      "intended_use": [
+        "sidewalk",
+        "plaza"
+      ],
+      "notes": "Clay brick pavers 0.2x0.1 m in 90-degree herringbone, grey mortar joints.",
+      "files": {
+        "albedo.jpg": {
+          "sha256": "29478fc709e5bb91d8b1e1f2a07dec991cbc4401a713cfb42762ed6ef5fac6ff",
+          "width": 512,
+          "height": 512,
+          "bytes": 78719
+        },
+        "normal.jpg": {
+          "sha256": "6ecbac570d4298022549dbd605212466e7407565cfcedfc4831f15d1957f9880",
+          "width": 512,
+          "height": 512,
+          "bytes": 199835
+        },
+        "rough.jpg": {
+          "sha256": "e674625e7949f2ea9c199d652318964c2e80b297f656d3ce7c02c12f9ca34871",
+          "width": 512,
+          "height": 512,
+          "bytes": 61768
+        },
+        "macro.png": {
+          "sha256": "b859c003ecc3274d383d3443dbb968b3a071324c78ca12ab4944eb5c4d88428d",
+          "width": 256,
+          "height": 256,
+          "bytes": 56045
+        },
+        "seams.png": {
+          "sha256": "b2a3f466c5a1257c84a590694c8194948088a893dbb8991d7ded47f099a02557",
+          "width": 512,
+          "height": 512,
+          "bytes": 112843
+        },
+        "height.png": {
+          "sha256": "ac3dc5bd86a6c199c940659e8b666ec73e058e02dd6b141e454957813e321631",
+          "width": 512,
+          "height": 512,
+          "bytes": 79282
+        }
+      }
+    },
+    {
+      "name": "curb_granite",
+      "dir": "assets/textures/ground/curb_granite",
+      "tile_metres": 2.0,
+      "intended_use": [
+        "road",
+        "sidewalk"
+      ],
+      "notes": "Long granite kerb stones 1.0x0.5 m, running bond, deep bevels, wet-cut joints.",
+      "files": {
+        "albedo.jpg": {
+          "sha256": "9f2fdd7b6bd1b7e030abbd7add612abd60b1bda1eae966b81722ec23aaf44d27",
+          "width": 512,
+          "height": 512,
+          "bytes": 112167
+        },
+        "normal.jpg": {
+          "sha256": "1c2b09b466a2e71669326518276e1aafa939f53610e6a6000d9cfd44cabb8c1c",
+          "width": 512,
+          "height": 512,
+          "bytes": 167621
+        },
+        "rough.jpg": {
+          "sha256": "1d656ba54c67cc26c7c08a800a58e19b0d1630a7e5a466bdd7aca93d31ed73c2",
+          "width": 512,
+          "height": 512,
+          "bytes": 64071
+        },
+        "macro.png": {
+          "sha256": "ca8b170a18198a23a45e9b1a3f906bc673c82981481c89d7ea1eab9cafda33a5",
+          "width": 256,
+          "height": 256,
+          "bytes": 58215
+        },
+        "seams.png": {
+          "sha256": "f0f3b6236996799eae468e2d50bb05d5923df17865cc9d6336129697a44d3229",
+          "width": 512,
+          "height": 512,
+          "bytes": 106339
+        },
+        "height.png": {
+          "sha256": "5f12edd16050db6738d8541445a59f70f9fc5c738f5dbda586bf28c7b00e5c83",
+          "width": 512,
+          "height": 512,
+          "bytes": 76617
+        }
+      }
+    },
+    {
+      "name": "tactile_yellow",
+      "dir": "assets/textures/ground/tactile_yellow",
+      "tile_metres": 0.6,
+      "intended_use": [
+        "sidewalk"
+      ],
+      "notes": "Yellow tactile warning paving, 2x2 tiles of 0.3 m with 6x6 truncated domes each.",
+      "files": {
+        "albedo.jpg": {
+          "sha256": "98e544c20bb40cc3b57b9655b25f278657cf42a6c27291511f511331b768075e",
+          "width": 512,
+          "height": 512,
+          "bytes": 67272
+        },
+        "normal.jpg": {
+          "sha256": "e37320e35440ced6fbead16e9ca8e7d3219f08f95e1c6819c462b90753e93ca5",
+          "width": 512,
+          "height": 512,
+          "bytes": 233857
+        },
+        "rough.jpg": {
+          "sha256": "bf0d6ce3b60910254d8108c519361def6840c9d80bc97b35f8fec763526b69f6",
+          "width": 512,
+          "height": 512,
+          "bytes": 55506
+        },
+        "macro.png": {
+          "sha256": "8450ed33a746abd63142611a07621137d82aac6f6e80ff357cfc8d7fe327754d",
+          "width": 256,
+          "height": 256,
+          "bytes": 58767
+        },
+        "seams.png": {
+          "sha256": "e62a51a71a2dd5732230257a9cca72c2d0aa6caf9368ed4e48021d3c2be5b50e",
+          "width": 512,
+          "height": 512,
+          "bytes": 124682
+        },
+        "height.png": {
+          "sha256": "e7dc9c73d1eb0337eaf456570954bacf2a3a13c328fc34798f2e783ae96edd21",
+          "width": 512,
+          "height": 512,
+          "bytes": 93655
+        }
+      }
+    },
+    {
+      "name": "asphalt_fine",
+      "dir": "assets/textures/ground/asphalt_fine",
+      "tile_metres": 2.4,
+      "intended_use": [
+        "road"
+      ],
+      "notes": "Fine dense-graded asphalt, dark binder, light aggregate speckle, hairline cracks.",
+      "files": {
+        "albedo.jpg": {
+          "sha256": "066cb820a8ca217324ab2bb3cbbba7d938e3396914dbf519d30c22f9c08be2f0",
+          "width": 512,
+          "height": 512,
+          "bytes": 78510
+        },
+        "normal.jpg": {
+          "sha256": "00c9b2e607e2faba7ecd9e1b6abc3c4bd2b94d34c8b455779d56092fd7f096d9",
+          "width": 512,
+          "height": 512,
+          "bytes": 439359
+        },
+        "rough.jpg": {
+          "sha256": "7da716913caa7c2de454aae9cdcb201323be46914f5065a4a9505f9c3ba29e46",
+          "width": 512,
+          "height": 512,
+          "bytes": 76303
+        },
+        "macro.png": {
+          "sha256": "43f87533cb8f2c8180c0c32f24e89fee1c2ebcd048e74be39c6a22a9e8820408",
+          "width": 256,
+          "height": 256,
+          "bytes": 57768
+        },
+        "seams.png": {
+          "sha256": "2925f05f23808ea2be03bf6ff0e14ce871aec7d0518035fb17a6b84722bfc602",
+          "width": 512,
+          "height": 512,
+          "bytes": 577785
+        },
+        "height.png": {
+          "sha256": "a201944356c87d2916ea78b64072c8265df0f7c8cf91b11b06e34ccd40982249",
+          "width": 512,
+          "height": 512,
+          "bytes": 164334
+        }
+      }
+    },
+    {
+      "name": "asphalt_coarse",
+      "dir": "assets/textures/ground/asphalt_coarse",
+      "tile_metres": 2.4,
+      "intended_use": [
+        "road"
+      ],
+      "notes": "Coarse asphalt with exposed aggregate stones, tar-rich binder, hairline cracks.",
+      "files": {
+        "albedo.jpg": {
+          "sha256": "255806b2ccf6c54fad09f348a71ce5a458eca3246692408e4deeba352c793971",
+          "width": 512,
+          "height": 512,
+          "bytes": 99452
+        },
+        "normal.jpg": {
+          "sha256": "5a11ccbceae6069c359c17f9be45fa896721ca31caa261ed9bca40574da3d080",
+          "width": 512,
+          "height": 512,
+          "bytes": 438196
+        },
+        "rough.jpg": {
+          "sha256": "fd7208864119f7d7ff4d8b2a6f49ebdf18662fce9c41e3d31dd6e18e57227dee",
+          "width": 512,
+          "height": 512,
+          "bytes": 79961
+        },
+        "macro.png": {
+          "sha256": "6ea4f6828cbc43011e09ec2546e02b664281de77a355e47f8d0b7fddba7e2b43",
+          "width": 256,
+          "height": 256,
+          "bytes": 57859
+        },
+        "seams.png": {
+          "sha256": "6ba4cae5739c75e88e8cd3e0ff372f65ab4fc4fb92382ebadac133484c806e5c",
+          "width": 512,
+          "height": 512,
+          "bytes": 557805
+        },
+        "height.png": {
+          "sha256": "997dd75756baf818faa515c6f6e8b936aeea4545329dfca95123e1d6e554d65a",
+          "width": 512,
+          "height": 512,
+          "bytes": 165133
+        }
+      }
+    },
+    {
+      "name": "terrazzo_interior",
+      "dir": "assets/textures/ground/terrazzo_interior",
+      "tile_metres": 2.4,
+      "intended_use": [
+        "interior"
+      ],
+      "notes": "Polished terrazzo, cream-grey binder with marble chips, 1.2 m brass divider strips.",
+      "files": {
+        "albedo.jpg": {
+          "sha256": "298d243e9124d096a62ce5484be37d935c3edee369cf1353b068afed8e54a010",
+          "width": 512,
+          "height": 512,
+          "bytes": 175212
+        },
+        "normal.jpg": {
+          "sha256": "38acb6ce1c2abf0ef9d1f6db7ae53c8558a55ff149367ec961869f8b5030853e",
+          "width": 512,
+          "height": 512,
+          "bytes": 143690
+        },
+        "rough.jpg": {
+          "sha256": "d1787909762463ce708f39cb41a82fb092eacd477dea24e8f5902f0c1a016bc3",
+          "width": 512,
+          "height": 512,
+          "bytes": 79798
+        },
+        "macro.png": {
+          "sha256": "3b20f4e75313e488eb6cd48207bc1384b627f3dedb0d9e61fc973bf42c20fccc",
+          "width": 256,
+          "height": 256,
+          "bytes": 63878
+        },
+        "seams.png": {
+          "sha256": "617e31b60e5492fcea125dfb82d604293a37427223f9e46678b9936e636b339b",
+          "width": 512,
+          "height": 512,
+          "bytes": 103836
+        },
+        "height.png": {
+          "sha256": "635e6be3723bcaf4662b0d26aac664f669b61968cf2e4f1ccd186126d1c4b8fd",
+          "width": 512,
+          "height": 512,
+          "bytes": 78663
+        }
+      }
+    },
+    {
+      "name": "soil_mulch",
+      "dir": "assets/textures/ground/soil_mulch",
+      "tile_metres": 2.0,
+      "intended_use": [
+        "planter"
+      ],
+      "notes": "Dark planting soil with bark mulch chips and scattered small pebbles.",
+      "files": {
+        "albedo.jpg": {
+          "sha256": "7875f993e2ed598394060cf164ab067bc252e39a4b55813a7f4b95e325a95ecf",
+          "width": 512,
+          "height": 512,
+          "bytes": 94636
+        },
+        "normal.jpg": {
+          "sha256": "a913954aa8750c832dc2328f56aa728f9cc87ef8f93d34a552d741acb456e5d8",
+          "width": 512,
+          "height": 512,
+          "bytes": 389670
+        },
+        "rough.jpg": {
+          "sha256": "5eb2d6193221beeeb14d3fb5c514510d3b4961bac79b9cfce6d3f4586aa7f575",
+          "width": 512,
+          "height": 512,
+          "bytes": 64891
+        },
+        "macro.png": {
+          "sha256": "62a33f18ba2ff009912e2e372d389924914fef968778fc933a060211c584a6bc",
+          "width": 256,
+          "height": 256,
+          "bytes": 61260
+        },
+        "seams.png": {
+          "sha256": "e9a80c20b6a9f8a6310bd9f6dc2417e213ee00e25badca0962c0b4ee52a207e8",
+          "width": 512,
+          "height": 512,
+          "bytes": 485131
+        },
+        "height.png": {
+          "sha256": "f93c18094b0e7a5732be9750de142bcae2249a39a8a132ac219776abf1efc568",
+          "width": 512,
+          "height": 512,
+          "bytes": 139128
+        }
+      }
+    },
+    {
+      "name": "roof_gravel",
+      "dir": "assets/textures/ground/roof_gravel",
+      "tile_metres": 2.0,
+      "intended_use": [
+        "roof"
+      ],
+      "notes": "Loose roof-ballast gravel, rounded grey/beige stones over dark membrane.",
+      "files": {
+        "albedo.jpg": {
+          "sha256": "f3865465568d1bded30d99fd9d7c0326c69a8bf1638bb5b2786067caf8db55e5",
+          "width": 512,
+          "height": 512,
+          "bytes": 151091
+        },
+        "normal.jpg": {
+          "sha256": "59b50abfcf309c858b9d67d7dd10c6e6a8dfeae0ebc5697c299f415d9f91f8eb",
+          "width": 512,
+          "height": 512,
+          "bytes": 495270
+        },
+        "rough.jpg": {
+          "sha256": "310089a357371f30da0860ccc31de8f8f2ae1d12e1f6bbe3290363e5294f2400",
+          "width": 512,
+          "height": 512,
+          "bytes": 78111
+        },
+        "macro.png": {
+          "sha256": "3a6f69f3ea63c29354c5bcf4fdb591e32c3bfc22c4f8ccde80aac45f347b71ed",
+          "width": 256,
+          "height": 256,
+          "bytes": 60465
+        },
+        "seams.png": {
+          "sha256": "0fbd84e1ce3faa8e09ab386adf647a0aa6f7168deebd05a29b10d51ba96604c0",
+          "width": 512,
+          "height": 512,
+          "bytes": 458857
+        },
+        "height.png": {
+          "sha256": "d3b675df9ef6290d26cbc74f25cca82edf5afebe44c36f7638b6a5facecae041",
+          "width": 512,
+          "height": 512,
+          "bytes": 169884
+        }
+      }
+    }
+  ]
+}

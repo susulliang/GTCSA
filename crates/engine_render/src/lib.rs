@@ -1,5 +1,6 @@
 pub mod context;
 pub mod culling;
+pub mod features;
 pub mod flat;
 pub mod fx;
 pub mod gi;
@@ -24,6 +25,10 @@ pub use culling::{
     BUILDING_MAX_DIST, CHUNK_HLOD_DIST, DistanceTier, DrawVisibility, Frustum, InstanceDedup,
     MEDIUM_PROP_MAX_DIST, SMALL_PROP_MAX_DIST, casts_shadow_in_cascade, distance_allows,
     resolve_world_draw,
+};
+pub use features::{
+    DecalInstance, DofParams, ExposureState, LutParams, MotionBlurParams, PlanarParams,
+    RenderFeatureFlags, SsrParams, TaaParams,
 };
 pub use flat::{
     AxisGizmo, FLAT_BINDING_PLAN, FLAT_DEPTH_FORMAT, FLAT_GRID_SPACING_M, FLAT_SHADER_SRC,

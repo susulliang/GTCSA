@@ -1,6 +1,63 @@
 use std::sync::Arc;
 use winit::window::Window;
 
+/// v0.3.1 Wave 0 PBR shader include chain. Chunks are prepended in this exact
+/// order after `common.wgsl` and before the PBR body. Each chunk is owned by a
+/// single workstream and namespaces every function (`em_`, `gd_`, `sl_`, `dm_`,
+/// `wet_`, `fol_`, `cc_`), so parallel agents can edit chunks without ever
+/// touching `pbr.wgsl`.
+const PBR_CHUNK_ORDER: &[(&str, &str)] = &[
+    (
+        "inc/emissive.wgsl",
+        include_str!("../../../assets/shaders/inc/emissive.wgsl"),
+    ),
+    (
+        "inc/ground_detail.wgsl",
+        include_str!("../../../assets/shaders/inc/ground_detail.wgsl"),
+    ),
+    (
+        "inc/surface_layers.wgsl",
+        include_str!("../../../assets/shaders/inc/surface_layers.wgsl"),
+    ),
+    (
+        "inc/detail_maps.wgsl",
+        include_str!("../../../assets/shaders/inc/detail_maps.wgsl"),
+    ),
+    (
+        "inc/wetness.wgsl",
+        include_str!("../../../assets/shaders/inc/wetness.wgsl"),
+    ),
+    (
+        "inc/foliage.wgsl",
+        include_str!("../../../assets/shaders/inc/foliage.wgsl"),
+    ),
+    (
+        "inc/clearcoat.wgsl",
+        include_str!("../../../assets/shaders/inc/clearcoat.wgsl"),
+    ),
+];
+
+/// The PBR body, kept so `load_shader_with_common` can recognise it even when
+/// the caller passes a custom label (e.g. `"pbr_shader"`).
+const PBR_BODY: &str = include_str!("../../../assets/shaders/pbr.wgsl");
+
+/// Builds `common.wgsl` + every ordered PBR chunk + `wgsl_body`. Non-PBR
+/// shaders never go through this path.
+fn pbr_shader_source(wgsl_body: &str) -> String {
+    let common = include_str!("../../../assets/shaders/common.wgsl");
+    let mut full = String::with_capacity(common.len() + wgsl_body.len() + 8192);
+    full.push_str(common);
+    for (name, chunk) in PBR_CHUNK_ORDER {
+        full.push_str("\n// ---- v0.3.1 chunk: ");
+        full.push_str(name);
+        full.push_str(" ----\n");
+        full.push_str(chunk);
+    }
+    full.push('\n');
+    full.push_str(wgsl_body);
+    full
+}
+
 /// How the swapchain should present frames. `Mailbox`/`Immediate` trade tearing or
 /// power for lower input-to-photon latency (useful for a tactical shooter).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -181,8 +238,23 @@ impl RenderContext {
     }
 
     pub fn load_shader_with_common(&self, label: &str, wgsl_body: &str) -> wgpu::ShaderModule {
+        // The PBR shader (and only it) receives the ordered chunk prelude.
+        if label == "pbr.wgsl" || label == "pbr_shader" || wgsl_body == PBR_BODY {
+            return self.load_pbr_shader(label, wgsl_body);
+        }
         let common = include_str!("../../../assets/shaders/common.wgsl");
         let full = format!("{common}\n{wgsl_body}");
+        self.device
+            .create_shader_module(wgpu::ShaderModuleDescriptor {
+                label: Some(label),
+                source: wgpu::ShaderSource::Wgsl(full.into()),
+            })
+    }
+
+    /// Loads the PBR shader with `common.wgsl`, then every ordered chunk from
+    /// [`PBR_CHUNK_ORDER`], then `wgsl_body`.
+    pub fn load_pbr_shader(&self, label: &str, wgsl_body: &str) -> wgpu::ShaderModule {
+        let full = pbr_shader_source(wgsl_body);
         self.device
             .create_shader_module(wgpu::ShaderModuleDescriptor {
                 label: Some(label),
@@ -216,8 +288,13 @@ mod tests {
     #[test]
     fn all_wgsl_shaders_parse_and_validate() {
         let common = include_str!("../../../assets/shaders/common.wgsl");
+        // PBR gets common + the ordered chunk prelude; every other shader gets
+        // common.wgsl only, byte-for-byte as before.
+        assert_wgsl_valid(
+            "pbr.wgsl",
+            &super::pbr_shader_source(include_str!("../../../assets/shaders/pbr.wgsl")),
+        );
         let with_common = [
-            ("pbr.wgsl", include_str!("../../../assets/shaders/pbr.wgsl")),
             ("sky.wgsl", include_str!("../../../assets/shaders/sky.wgsl")),
             (
                 "froxel_volumetrics.wgsl",
@@ -277,5 +354,29 @@ mod tests {
             "flat.wgsl",
             include_str!("../../../assets/shaders/flat.wgsl"),
         );
+    }
+
+    #[test]
+    fn pbr_chunks_parse_and_validate_with_common() {
+        let common = include_str!("../../../assets/shaders/common.wgsl");
+        assert_eq!(
+            super::PBR_CHUNK_ORDER
+                .iter()
+                .map(|(name, _)| *name)
+                .collect::<Vec<_>>(),
+            vec![
+                "inc/emissive.wgsl",
+                "inc/ground_detail.wgsl",
+                "inc/surface_layers.wgsl",
+                "inc/detail_maps.wgsl",
+                "inc/wetness.wgsl",
+                "inc/foliage.wgsl",
+                "inc/clearcoat.wgsl",
+            ],
+            "PBR chunk order is part of the Wave 0 contract"
+        );
+        for (name, chunk) in super::PBR_CHUNK_ORDER {
+            assert_wgsl_valid(name, &format!("{common}\n{chunk}"));
+        }
     }
 }

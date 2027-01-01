@@ -92,6 +92,25 @@ impl QualityPreset {
                 rcas: true,
                 lod_bias: 0.70,
                 high_res_tex_radius: 55.0,
+                ssr_enabled: false,
+                ssr_half_res: true,
+                ssr_steps: 16,
+                ssr_max_dist: 24.0,
+                planar_reflections: false,
+                planar_res_scale: 0.5,
+                taa_enabled: false,
+                taa_blend: 0.1,
+                decal_enabled: false,
+                decal_capacity: 256,
+                auto_exposure: false,
+                exposure_bias: 0.0,
+                dof_enabled: false,
+                motion_blur_enabled: false,
+                motion_blur_shutter: 0.5,
+                bloom_physical: false,
+                halation: 0.0,
+                lens_dirt: false,
+                chromatic_aberration: 0.0,
             },
             Self::Standard => QualitySettings {
                 render_scale: 1.0,
@@ -115,6 +134,25 @@ impl QualityPreset {
                 rcas: true,
                 lod_bias: 1.0,
                 high_res_tex_radius: 95.0,
+                ssr_enabled: false,
+                ssr_half_res: true,
+                ssr_steps: 16,
+                ssr_max_dist: 24.0,
+                planar_reflections: false,
+                planar_res_scale: 0.5,
+                taa_enabled: false,
+                taa_blend: 0.1,
+                decal_enabled: false,
+                decal_capacity: 256,
+                auto_exposure: false,
+                exposure_bias: 0.0,
+                dof_enabled: false,
+                motion_blur_enabled: false,
+                motion_blur_shutter: 0.5,
+                bloom_physical: false,
+                halation: 0.0,
+                lens_dirt: false,
+                chromatic_aberration: 0.0,
             },
             Self::Ultra => QualitySettings {
                 render_scale: 1.0,
@@ -138,6 +176,25 @@ impl QualityPreset {
                 rcas: true,
                 lod_bias: 1.35,
                 high_res_tex_radius: 150.0,
+                ssr_enabled: false,
+                ssr_half_res: true,
+                ssr_steps: 16,
+                ssr_max_dist: 24.0,
+                planar_reflections: false,
+                planar_res_scale: 0.5,
+                taa_enabled: false,
+                taa_blend: 0.1,
+                decal_enabled: false,
+                decal_capacity: 256,
+                auto_exposure: false,
+                exposure_bias: 0.0,
+                dof_enabled: false,
+                motion_blur_enabled: false,
+                motion_blur_shutter: 0.5,
+                bloom_physical: false,
+                halation: 0.0,
+                lens_dirt: false,
+                chromatic_aberration: 0.0,
             },
         }
     }
@@ -164,6 +221,22 @@ impl QualityPreset {
 /// - `high_res_tex_radius`: proximity radius (metres) inside which a streamable
 ///   material is promoted from its always-resident `128 x 128` mips to the
 ///   streamed high-resolution channel set.
+/// - `ssr_*`: screen-space reflection toggle, half-res toggle, ray-march step
+///   budget and maximum ray distance (metres).
+/// - `planar_reflections` / `planar_res_scale`: mirrored-camera planar fallback
+///   toggle and its resolution multiplier.
+/// - `taa_enabled` / `taa_blend`: temporal AA toggle and history blend weight.
+/// - `decal_enabled` / `decal_capacity`: projected decal layer toggle and
+///   per-frame instance budget.
+/// - `auto_exposure` / `exposure_bias`: GPU luminance adaptation toggle and EV
+///   bias in stops.
+/// - `dof_enabled`: depth-of-field toggle (focus range/aperture live in
+///   [`crate::features::DofParams`]).
+/// - `motion_blur_enabled` / `motion_blur_shutter`: camera/object motion blur
+///   toggle and shutter fraction (0.5 = 180 degrees).
+/// - `bloom_physical` / `halation` / `lens_dirt`: physical energy-conserving
+///   bloom toggle, halation strength and lens-dirt toggle.
+/// - `chromatic_aberration`: edge-weighted chromatic aberration strength.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct QualitySettings {
     pub render_scale: f32,
@@ -189,6 +262,44 @@ pub struct QualitySettings {
     pub rcas: bool,
     pub lod_bias: f32,
     pub high_res_tex_radius: f32,
+    /// Screen-space reflections (Wave 2+; off in Wave 0 preserves the old look).
+    pub ssr_enabled: bool,
+    /// Trace SSR at half resolution (full-res upsample).
+    pub ssr_half_res: bool,
+    /// SSR ray-march step budget (`0..=64`).
+    pub ssr_steps: u32,
+    /// Maximum SSR ray distance in metres.
+    pub ssr_max_dist: f32,
+    /// Mirrored-camera planar reflection fallback for hero ground/glass planes.
+    pub planar_reflections: bool,
+    /// Planar reflection target resolution multiplier (`0.25..=1.0`).
+    pub planar_res_scale: f32,
+    /// Temporal anti-aliasing (perf-gated in Wave 2).
+    pub taa_enabled: bool,
+    /// TAA history blend weight (`0..=1`; higher = more responsive, less stable).
+    pub taa_blend: f32,
+    /// Projected decal layer toggle.
+    pub decal_enabled: bool,
+    /// Per-frame decal instance budget.
+    pub decal_capacity: u32,
+    /// GPU luminance histogram auto-exposure toggle.
+    pub auto_exposure: bool,
+    /// Exposure compensation in EV stops.
+    pub exposure_bias: f32,
+    /// Depth-of-field toggle.
+    pub dof_enabled: bool,
+    /// Camera/object motion blur toggle.
+    pub motion_blur_enabled: bool,
+    /// Motion blur shutter fraction (`0.5` = 180-degree shutter).
+    pub motion_blur_shutter: f32,
+    /// Physical energy-conserving bloom toggle.
+    pub bloom_physical: bool,
+    /// Halation (red-orange highlight fringe) strength.
+    pub halation: f32,
+    /// Lens-dirt bloom-mask overlay toggle.
+    pub lens_dirt: bool,
+    /// Edge-weighted chromatic aberration strength.
+    pub chromatic_aberration: f32,
 }
 
 impl Default for QualitySettings {
@@ -226,6 +337,25 @@ impl QualitySettings {
             rcas: self.rcas,
             lod_bias: finite(self.lod_bias, 1.0).clamp(0.5, 2.0),
             high_res_tex_radius: finite(self.high_res_tex_radius, 95.0).clamp(0.0, 400.0),
+            ssr_enabled: self.ssr_enabled,
+            ssr_half_res: self.ssr_half_res,
+            ssr_steps: self.ssr_steps.min(64),
+            ssr_max_dist: finite(self.ssr_max_dist, 24.0).clamp(1.0, 200.0),
+            planar_reflections: self.planar_reflections,
+            planar_res_scale: finite(self.planar_res_scale, 0.5).clamp(0.25, 1.0),
+            taa_enabled: self.taa_enabled,
+            taa_blend: finite(self.taa_blend, 0.1).clamp(0.0, 1.0),
+            decal_enabled: self.decal_enabled,
+            decal_capacity: self.decal_capacity.min(4096),
+            auto_exposure: self.auto_exposure,
+            exposure_bias: finite(self.exposure_bias, 0.0).clamp(-8.0, 8.0),
+            dof_enabled: self.dof_enabled,
+            motion_blur_enabled: self.motion_blur_enabled,
+            motion_blur_shutter: finite(self.motion_blur_shutter, 0.5).clamp(0.0, 1.0),
+            bloom_physical: self.bloom_physical,
+            halation: finite(self.halation, 0.0).clamp(0.0, 2.0),
+            lens_dirt: self.lens_dirt,
+            chromatic_aberration: finite(self.chromatic_aberration, 0.0).clamp(0.0, 1.0),
         }
     }
 
@@ -245,11 +375,30 @@ impl QualitySettings {
                 || self.bloom_mips != next.bloom_mips
                 || self.bloom_scatter != next.bloom_scatter
                 || self.fxaa != next.fxaa
-                || self.rcas != next.rcas,
+                || self.rcas != next.rcas
+                || self.bloom_physical != next.bloom_physical
+                || self.halation != next.halation
+                || self.lens_dirt != next.lens_dirt
+                || self.chromatic_aberration != next.chromatic_aberration
+                || self.auto_exposure != next.auto_exposure
+                || self.exposure_bias != next.exposure_bias
+                || self.dof_enabled != next.dof_enabled
+                || self.motion_blur_enabled != next.motion_blur_enabled
+                || self.motion_blur_shutter != next.motion_blur_shutter
+                || self.taa_enabled != next.taa_enabled
+                || self.taa_blend != next.taa_blend,
             volumetrics: self.volumetric_steps != next.volumetric_steps
                 || self.volumetric_local_lights != next.volumetric_local_lights,
             weather: self.particle_fraction != next.particle_fraction,
             debris: self.debris_cap != next.debris_cap,
+            features: self.ssr_enabled != next.ssr_enabled
+                || self.ssr_half_res != next.ssr_half_res
+                || self.ssr_steps != next.ssr_steps
+                || self.ssr_max_dist != next.ssr_max_dist
+                || self.planar_reflections != next.planar_reflections
+                || self.planar_res_scale != next.planar_res_scale
+                || self.decal_enabled != next.decal_enabled
+                || self.decal_capacity != next.decal_capacity,
         }
     }
 
@@ -272,11 +421,18 @@ pub struct QualityChange {
     pub volumetrics: bool,
     pub weather: bool,
     pub debris: bool,
+    /// SSR / planar / decal pass toggles or budgets changed.
+    pub features: bool,
 }
 
 impl QualityChange {
     pub fn any(self) -> bool {
-        self.shadows || self.post || self.volumetrics || self.weather || self.debris
+        self.shadows
+            || self.post
+            || self.volumetrics
+            || self.weather
+            || self.debris
+            || self.features
     }
 }
 
@@ -521,5 +677,128 @@ mod tests {
             ..std
         };
         assert!(!std.change_to(&tighter).any());
+    }
+
+    #[test]
+    fn wave0_feature_defaults_preserve_current_behaviour() {
+        for preset in QualityPreset::ALL {
+            let s = preset.settings();
+            assert!(!s.ssr_enabled, "{preset:?}");
+            assert!(s.ssr_half_res, "{preset:?}");
+            assert_eq!(s.ssr_steps, 16, "{preset:?}");
+            assert_eq!(s.ssr_max_dist, 24.0, "{preset:?}");
+            assert!(!s.planar_reflections, "{preset:?}");
+            assert_eq!(s.planar_res_scale, 0.5, "{preset:?}");
+            assert!(!s.taa_enabled, "{preset:?}");
+            assert_eq!(s.taa_blend, 0.1, "{preset:?}");
+            assert!(!s.decal_enabled, "{preset:?}");
+            assert_eq!(s.decal_capacity, 256, "{preset:?}");
+            assert!(!s.auto_exposure, "{preset:?}");
+            assert_eq!(s.exposure_bias, 0.0, "{preset:?}");
+            assert!(!s.dof_enabled, "{preset:?}");
+            assert!(!s.motion_blur_enabled, "{preset:?}");
+            assert_eq!(s.motion_blur_shutter, 0.5, "{preset:?}");
+            assert!(!s.bloom_physical, "{preset:?}");
+            assert_eq!(s.halation, 0.0, "{preset:?}");
+            assert!(!s.lens_dirt, "{preset:?}");
+            assert_eq!(s.chromatic_aberration, 0.0, "{preset:?}");
+        }
+    }
+
+    #[test]
+    fn presets_are_sanitized_stable() {
+        for preset in QualityPreset::ALL {
+            let s = preset.settings();
+            assert_eq!(s.clamped(), s, "{preset:?} changed under clamped()");
+        }
+    }
+
+    #[test]
+    fn wave0_feature_clamping_rejects_out_of_range_values() {
+        let wild = QualitySettings {
+            ssr_enabled: true,
+            ssr_half_res: false,
+            ssr_steps: 9_999,
+            ssr_max_dist: f32::INFINITY,
+            planar_reflections: true,
+            planar_res_scale: f32::NAN,
+            taa_enabled: true,
+            taa_blend: 9.0,
+            decal_enabled: true,
+            decal_capacity: u32::MAX,
+            auto_exposure: true,
+            exposure_bias: f32::NEG_INFINITY,
+            dof_enabled: true,
+            motion_blur_enabled: true,
+            motion_blur_shutter: -3.0,
+            bloom_physical: true,
+            halation: f32::NAN,
+            lens_dirt: true,
+            chromatic_aberration: 7.0,
+            ..QualityPreset::Ultra.settings()
+        }
+        .clamped();
+
+        assert!(wild.ssr_enabled && !wild.ssr_half_res && wild.planar_reflections);
+        assert!(wild.taa_enabled && wild.decal_enabled && wild.auto_exposure);
+        assert!(wild.dof_enabled && wild.motion_blur_enabled);
+        assert!(wild.bloom_physical && wild.lens_dirt);
+        assert_eq!(wild.ssr_steps, 64);
+        assert_eq!(wild.ssr_max_dist, 24.0);
+        assert_eq!(wild.planar_res_scale, 0.5);
+        assert_eq!(wild.taa_blend, 1.0);
+        assert_eq!(wild.decal_capacity, 4096);
+        assert_eq!(wild.exposure_bias, 0.0);
+        assert_eq!(wild.motion_blur_shutter, 0.0);
+        assert_eq!(wild.halation, 0.0);
+        assert_eq!(wild.chromatic_aberration, 1.0);
+
+        let low = QualitySettings {
+            ssr_steps: 0,
+            ssr_max_dist: -5.0,
+            planar_res_scale: 0.01,
+            taa_blend: -1.0,
+            exposure_bias: -100.0,
+            halation: -1.0,
+            chromatic_aberration: -1.0,
+            ..QualityPreset::Performance.settings()
+        }
+        .clamped();
+        assert_eq!(low.ssr_steps, 0);
+        assert_eq!(low.ssr_max_dist, 1.0);
+        assert_eq!(low.planar_res_scale, 0.25);
+        assert_eq!(low.taa_blend, 0.0);
+        assert_eq!(low.exposure_bias, -8.0);
+        assert_eq!(low.halation, 0.0);
+        assert_eq!(low.chromatic_aberration, 0.0);
+    }
+
+    #[test]
+    fn wave0_feature_changes_route_to_the_right_buckets() {
+        let base = QualityPreset::Standard.settings();
+
+        let ssr = QualitySettings {
+            ssr_enabled: true,
+            ..base
+        };
+        let c = base.change_to(&ssr);
+        assert!(c.features && c.any());
+        assert!(!c.shadows && !c.post && !c.volumetrics && !c.weather && !c.debris);
+
+        let taa = QualitySettings {
+            taa_enabled: true,
+            ..base
+        };
+        let c = base.change_to(&taa);
+        assert!(c.post);
+        assert!(!c.features);
+
+        let decal = QualitySettings {
+            decal_capacity: 512,
+            ..base
+        };
+        assert!(base.change_to(&decal).features);
+
+        assert!(!base.change_to(&base).any());
     }
 }

@@ -627,7 +627,9 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     if (has_mask) {
         pool_w = smoothstep(0.72, 0.98, geo_up) * smoothstep(0.35, 0.80, basin) * (1.0 - cover);
     }
-    let wet_up = wet * pool_w;
+    // v0.3.1 hook: inc/wetness.wgsl (puddle mask; neutral stub)
+    let wet_puddle = wet_puddle_mask(wp, wet);
+    let wet_up = clamp(wet * pool_w + wet_puddle * 0.0, 0.0, 1.0);
     if (wet_up > 0.02) {
         albedo *= 1.0 - 0.16 * wet_up;
         // Keep wet stone/plazas reading as damp rough stone rather than mirror glass
@@ -660,6 +662,22 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
         sheen_w = smoothstep(0.60, 0.74, sheen_n) * (1.0 - cover);
         rough = mix(rough, 0.45, sheen_w);
     }
+
+    // ---- v0.3.1 material chunk hook chain (all stubs neutral) ----------------
+    // v0.3.1 hook: inc/ground_detail.wgsl
+    let seam = gd_seam_factor(in.uv, wp);
+    albedo = gd_macro_albedo(albedo, wp, in.uv) * seam;
+    rough = gd_macro_roughness(rough, wp);
+    // v0.3.1 hook: inc/surface_layers.wgsl
+    albedo = sl_albedo(albedo, wp);
+    rough = sl_roughness(rough, wp);
+    n = sl_normal(n, wp);
+    // v0.3.1 hook: inc/detail_maps.wgsl
+    albedo = dm_albedo(albedo, in.uv);
+    n = dm_normal(n, in.uv);
+    // v0.3.1 hook: inc/wetness.wgsl (surface response; neutral stubs)
+    albedo = wet_surface_albedo(albedo, wet);
+    rough = wet_surface_roughness(rough, wet);
 
     // Geometric normal-variance specular AA (Toksvig-style) to prevent shimmering
     // on thin metallic pinstripes, window mullions, and bevelled wet granite.
@@ -798,6 +816,9 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     // actually catch the bright midday dome. Skyline mirroring stays off: the
     // patches keep rough >= 0.45, so `gloss`/`skyline_mask` remain zero.
     spec_env = spec_env * (1.0 + sheen_w * 1.2);
+    // v0.3.1 hook: inc/clearcoat.wgsl (neutral stub; call stays live)
+    let cc_w = cc_weight(in.tint_snow);
+    spec_env = spec_env * (1.0 + 0.0 * cc_w);
     let env_strength = clamp(u_frame.debug_params.z, 0.0, 1.0);
     if (env_strength > 0.001) {
         let card = eval_street_env(refl_dir);
@@ -837,7 +858,14 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     let tint_min = min(in.tint_snow.r, min(in.tint_snow.g, in.tint_snow.b));
     let is_practical_bulb = tint_min > 1.4;
     let day_emissive_scale = select(mix(1.0, 0.50, day_fac), mix(1.0, 0.11, day_fac), is_practical_bulb);
-    let emissive = max(in.tint_snow.rgb - vec3<f32>(1.4), vec3<f32>(0.0)) * alb_s.rgb * letter * day_emissive_scale;
+    var emissive = max(in.tint_snow.rgb - vec3<f32>(1.4), vec3<f32>(0.0)) * alb_s.rgb * letter * day_emissive_scale;
+    // v0.3.1 hook: inc/emissive.wgsl (neutral stub)
+    emissive = em_clamp_radiance(emissive);
+
+    // v0.3.1 hook: inc/foliage.wgsl (translucency + wind; neutral stubs)
+    let fol_trans = fol_translucency(albedo, n_dot_l);
+    let fol_wind = fol_wind_offset(wp, t_now, 0.0);
+    lo += fol_trans * 0.0 + fol_wind * 0.0;
 
     var final_col = clamp(lo + ambient + emissive, vec3<f32>(0.0), vec3<f32>(12.0));
     let fog_t = mist_weight(in.view_z);
