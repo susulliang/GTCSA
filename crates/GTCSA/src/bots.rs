@@ -1977,9 +1977,9 @@ pub fn sample_cq_corridor_spawn(
         let spawn = Vec3::new(p.x, 0.0, p.y);
         let look = glam::Vec2::new(zone.look_target_xz.0, zone.look_target_xz.1) - p;
         let yaw = if look.length_squared() > 1e-3 {
-            look.x.atan2(look.y)
+            (-look.x).atan2(-look.y)
         } else {
-            axis.x.atan2(axis.y)
+            (-axis.x).atan2(-axis.y)
         };
 
         let (lo, hi) = zone.recommended_speed_range;
@@ -2679,6 +2679,19 @@ mod tests {
         let s2 = sample_cq_corridor_spawn(42, |_x, _z| false).expect("spawn expected");
         assert_eq!(s1.0, s2.0);
         assert_eq!(s1.4.id, s2.4.id);
+
+        // Verify returned yaw follows Bot's (-x).atan2(-z) forward convention.
+        let forward = glam::Vec2::new(-s1.3.sin(), -s1.3.cos());
+        let to_target = (glam::Vec2::new(s1.4.look_target_xz.0, s1.4.look_target_xz.1)
+            - glam::Vec2::new(s1.0.x, s1.0.z))
+        .normalize_or_zero();
+        if to_target.length_squared() > 0.5 {
+            assert!(
+                forward.dot(to_target) > 0.99,
+                "spawn yaw should face look_target_xz (dot={:.3})",
+                forward.dot(to_target)
+            );
+        }
 
         // When everything is blocked, gracefully returns None.
         assert!(sample_cq_corridor_spawn(7, |_x, _z| true).is_none());
