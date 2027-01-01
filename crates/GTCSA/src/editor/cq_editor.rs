@@ -198,6 +198,16 @@ pub struct CqOverrideEntry {
     pub lot_key: Option<String>,
 }
 
+/// Active gizmo handle being hovered or dragged with LMB.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GizmoHandle {
+    MoveX,
+    MoveY,
+    MoveZ,
+    RotX,
+    RotY,
+}
+
 /// Live editable entity in the CQ map editor.
 #[derive(Clone, Debug)]
 pub struct CqEntity {
@@ -208,6 +218,10 @@ pub struct CqEntity {
     pub yaw: f32,
     /// Building/hero `(width, height, depth)`; ground sculpt `(radius, delta_y, 0)`.
     pub size: Vec3,
+    /// Original baked transform so live world_draws can translate/rotate in real time!
+    pub orig_pos: Vec3,
+    pub orig_yaw: f32,
+    pub orig_size: Vec3,
     pub lot_key: Option<String>,
     pub dirty: bool,
 }
@@ -353,6 +367,9 @@ impl CqEditorRuntime {
                         pos: Vec3::new(row.center[0], base_y, row.center[1]),
                         yaw: row.yaw_rad,
                         size: Vec3::new(row.size[0], height, row.size[1]),
+                        orig_pos: Vec3::new(row.center[0], base_y, row.center[1]),
+                        orig_yaw: row.yaw_rad,
+                        orig_size: Vec3::new(row.size[0], height, row.size[1]),
                         lot_key: Some(format!("{},{},{idx}", coord.cx, coord.cz)),
                         dirty: false,
                     },
@@ -404,6 +421,9 @@ impl CqEditorRuntime {
                         pos,
                         yaw,
                         size,
+                        orig_pos: pos,
+                        orig_yaw: yaw,
+                        orig_size: size,
                         lot_key: None,
                         dirty: false,
                     },
@@ -421,6 +441,14 @@ impl CqEditorRuntime {
                         deleted_lots.insert(del);
                     }
                     for entry in ov.entries {
+                        let orig = entities.get(&entry.id);
+                        let orig_pos = orig
+                            .map(|e| e.orig_pos)
+                            .unwrap_or(Vec3::from_array(entry.pos));
+                        let orig_yaw = orig.map(|e| e.orig_yaw).unwrap_or(entry.yaw_rad);
+                        let orig_size = orig
+                            .map(|e| e.orig_size)
+                            .unwrap_or(Vec3::from_array(entry.size));
                         entities.insert(
                             entry.id.clone(),
                             CqEntity {
@@ -430,6 +458,9 @@ impl CqEditorRuntime {
                                 pos: Vec3::from_array(entry.pos),
                                 yaw: entry.yaw_rad,
                                 size: Vec3::from_array(entry.size),
+                                orig_pos,
+                                orig_yaw,
+                                orig_size,
                                 lot_key: entry.lot_key,
                                 dirty: false,
                             },
@@ -452,6 +483,9 @@ impl CqEditorRuntime {
                     pos: Vec3::new(352.8, if py.is_finite() { py } else { 81.2 }, 708.8),
                     yaw: 0.0,
                     size: Vec3::new(0.8, 1.9, 0.8),
+                    orig_pos: Vec3::new(352.8, if py.is_finite() { py } else { 81.2 }, 708.8),
+                    orig_yaw: 0.0,
+                    orig_size: Vec3::new(0.8, 1.9, 0.8),
                     lot_key: None,
                     dirty: false,
                 },
@@ -617,6 +651,142 @@ impl CqEditorRuntime {
         }
     }
 
+    /// Commits a single undo snapshot at the start of a mouse gizmo drag.
+    pub fn begin_drag_undo(&mut self) {
+        self.push_undo();
+    }
+
+    /// Screen-space hit test against the selected entity's RGB 3-axis arrows and X/Y rotator rings.
+    pub fn hit_gizmo_handle(&self, cursor_px: (f32, f32), w: f32, h: f32) -> Option<GizmoHandle> {
+        let ent = self.selected()?;
+        let aspect = (w / h.max(1.0)).max(0.01);
+        let (view, proj) = self.camera.view_proj(aspect);
+        let vp = proj * view;
+        let project = |wp: Vec3| -> Option<(f32, f32)> {
+            let clip = vp * glam::Vec4::new(wp.x, wp.y, wp.z, 1.0);
+            if clip.w <= 0.1 {
+                return None;
+            }
+            let ndc = clip.truncate() / clip.w;
+            Some(((ndc.x * 0.5 + 0.5) * w, (0.5 - ndc.y * 0.5) * h))
+        };
+        let c = Self::obb_corners(ent);
+        let origin = (c[0] + c[6]) * 0.5;
+        let dist = (origin - self.camera.pos).length().max(10.0);
+        let axis_len = (dist * 0.18).clamp(8.0, 32.0);
+        let ring_r = axis_len * 0.72;
+        let (mx, my) = cursor_px;
+
+        let mut best: Option<(f32, GizmoHandle)> = None;
+        let mut consider = |d: f32, handle: GizmoHandle| {
+            if d < 18.0 && best.as_ref().is_none_or(|(bd, _)| d < *bd) {
+                best = Some((d, handle));
+            }
+        };
+
+        // 3 RGB mover arrows (check tip-heavy segment first so arrows win near center).
+        for (dir, handle) in [
+            (Vec3::X, GizmoHandle::MoveX),
+            (Vec3::Y, GizmoHandle::MoveY),
+            (Vec3::Z, GizmoHandle::MoveZ),
+        ] {
+            if let (Some((x0, y0)), Some((x1, y1))) = (
+                project(origin + dir * (axis_len * 0.2)),
+                project(origin + dir * axis_len),
+            ) {
+                consider(point_to_seg_dist(mx, my, x0, y0, x1, y1), handle);
+            }
+        }
+
+        // X (YZ plane) and Y (XZ plane) circular rotator rings.
+        let segs = 36usize;
+        for i in 0..segs {
+            let a0 = (i as f32 / segs as f32) * std::f32::consts::TAU;
+            let a1 = ((i + 1) as f32 / segs as f32) * std::f32::consts::TAU;
+            let (s0, c0) = a0.sin_cos();
+            let (s1, c1) = a1.sin_cos();
+            if let (Some((x0, y0)), Some((x1, y1))) = (
+                project(origin + Vec3::new(0.0, s0 * ring_r, c0 * ring_r)),
+                project(origin + Vec3::new(0.0, s1 * ring_r, c1 * ring_r)),
+            ) {
+                consider(point_to_seg_dist(mx, my, x0, y0, x1, y1), GizmoHandle::RotX);
+            }
+            if let (Some((x0, y0)), Some((x1, y1))) = (
+                project(origin + Vec3::new(c0 * ring_r, 0.0, s0 * ring_r)),
+                project(origin + Vec3::new(c1 * ring_r, 0.0, s1 * ring_r)),
+            ) {
+                consider(point_to_seg_dist(mx, my, x0, y0, x1, y1), GizmoHandle::RotY);
+            }
+        }
+
+        best.map(|(_, h)| h)
+    }
+
+    /// Applies one frame of mouse dragging to the active gizmo handle.
+    pub fn drag_gizmo(&mut self, handle: GizmoHandle, dx_px: f32, dy_px: f32, w: f32, h: f32) {
+        let Some(id) = self.selection.clone() else {
+            return;
+        };
+        let aspect = (w / h.max(1.0)).max(0.01);
+        let (view, proj) = self.camera.view_proj(aspect);
+        let vp = proj * view;
+        let project = |wp: Vec3| -> Option<(f32, f32)> {
+            let clip = vp * glam::Vec4::new(wp.x, wp.y, wp.z, 1.0);
+            if clip.w <= 0.1 {
+                return None;
+            }
+            let ndc = clip.truncate() / clip.w;
+            Some(((ndc.x * 0.5 + 0.5) * w, (0.5 - ndc.y * 0.5) * h))
+        };
+        let Some(ent) = self.entities.get_mut(&id) else {
+            return;
+        };
+        let c = Self::obb_corners(ent);
+        let origin = (c[0] + c[6]) * 0.5;
+        let dist = (origin - self.camera.pos).length().max(10.0);
+
+        match handle {
+            GizmoHandle::MoveX | GizmoHandle::MoveY | GizmoHandle::MoveZ => {
+                let axis = match handle {
+                    GizmoHandle::MoveX => Vec3::X,
+                    GizmoHandle::MoveY => Vec3::Y,
+                    _ => Vec3::Z,
+                };
+                if let (Some((x0, y0)), Some((x1, y1))) =
+                    (project(origin), project(origin + axis * 5.0))
+                {
+                    let sx = x1 - x0;
+                    let sy = y1 - y0;
+                    let slen2 = (sx * sx + sy * sy).max(1.0);
+                    // Exact metres-per-pixel along this axis direction on screen.
+                    let amount = ((dx_px * sx + dy_px * sy) / slen2) * 5.0;
+                    if ent.kind == CqEditKind::GroundHeight && handle == GizmoHandle::MoveY {
+                        ent.size.y += amount;
+                    } else {
+                        ent.pos += axis * amount;
+                    }
+                    ent.dirty = true;
+                    self.dirty = true;
+                    self.status = format!(
+                        "drag {id} -> ({:.1}, {:.1}, {:.1})",
+                        ent.pos.x, ent.pos.y, ent.pos.z
+                    );
+                } else {
+                    let scale = dist * 0.0025;
+                    ent.pos += axis * (dx_px * scale);
+                    ent.dirty = true;
+                    self.dirty = true;
+                }
+            }
+            GizmoHandle::RotX | GizmoHandle::RotY => {
+                ent.yaw += dx_px * 0.01;
+                ent.dirty = true;
+                self.dirty = true;
+                self.status = format!("rotate {id} -> {:.1} deg", ent.yaw.to_degrees());
+            }
+        }
+    }
+
     /// World-space 8 oriented box corners for the selection wireframe.
     pub fn obb_corners(ent: &CqEntity) -> [Vec3; 8] {
         let (hx, hy, hz) = match ent.kind {
@@ -712,6 +882,9 @@ impl CqEditorRuntime {
                 pos,
                 yaw: self.snap_angle(self.camera.yaw),
                 size,
+                orig_pos: pos,
+                orig_yaw: self.snap_angle(self.camera.yaw),
+                orig_size: size,
                 lot_key: None,
                 dirty: true,
             },
@@ -827,6 +1000,9 @@ impl CqEditorRuntime {
                 pos,
                 yaw: self.snap_angle(self.camera.yaw),
                 size,
+                orig_pos: pos,
+                orig_yaw: self.snap_angle(self.camera.yaw),
+                orig_size: size,
                 lot_key: None,
                 dirty: true,
             },
@@ -1258,6 +1434,19 @@ impl CqEditorRuntime {
         );
         lines
     }
+}
+
+fn point_to_seg_dist(px: f32, py: f32, x0: f32, y0: f32, x1: f32, y1: f32) -> f32 {
+    let vx = x1 - x0;
+    let vy = y1 - y0;
+    let len2 = vx * vx + vy * vy;
+    if len2 < 1e-4 {
+        return ((px - x0) * (px - x0) + (py - y0) * (py - y0)).sqrt();
+    }
+    let t = (((px - x0) * vx + (py - y0) * vy) / len2).clamp(0.0, 1.0);
+    let cx = x0 + t * vx;
+    let cy = y0 + t * vy;
+    ((px - cx) * (px - cx) + (py - cy) * (py - cy)).sqrt()
 }
 
 fn ray_obb(origin: Vec3, dir: Vec3, ent: &CqEntity) -> Option<f32> {

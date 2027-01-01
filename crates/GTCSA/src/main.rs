@@ -491,6 +491,12 @@ struct GameApp {
     cq_editor_requested: bool,
     /// True while RMB is held in the CQ editor for Hammer-style mouselook.
     cq_editor_rmb: bool,
+    /// True while MMB (or Shift/Space+LMB) is held in the CQ editor to pan camera.
+    cq_editor_pan: bool,
+    /// Active RGB mover/rotator gizmo handle currently being dragged.
+    cq_drag_handle: Option<crate::editor::cq_editor::GizmoHandle>,
+    /// Previous cursor position in physical pixels for smooth gizmo dragging & panning.
+    cq_last_cursor_px: (f32, f32),
     /// `--editor` launched this process straight into the flat editor.
     editor_requested: bool,
     /// `--editor-output` overrides the canonical patch path.
@@ -1446,6 +1452,9 @@ impl GameApp {
             cq_editor: None,
             cq_editor_requested,
             cq_editor_rmb: false,
+            cq_editor_pan: false,
+            cq_drag_handle: None,
+            cq_last_cursor_px: (0.0, 0.0),
             editor_requested: editor_requested || editor_focus.is_some(),
             editor_output,
             editor_focus,
@@ -10284,6 +10293,8 @@ impl GameApp {
             editor.active = false;
         }
         self.cq_editor_rmb = false;
+        self.cq_editor_pan = false;
+        self.cq_drag_handle = None;
         self.toggle_cursor_lock(true);
         println!("[editor] closed (HDR game path restored)");
     }
@@ -10610,8 +10621,56 @@ impl GameApp {
         if let Some(city) = &self.city_map {
             city.append_world_draws(&mut world_draws);
         }
-        // Layer crisp colored marker overlays for placed props, spawns, ground sculpts, heroes & selection
+        // Layer crisp colored marker overlays for placed props, spawns, ground sculpts, heroes
         world_draws.extend(editor.textured_overlay_draws(self.editor_mesh, self.editor_material));
+
+        // Transform the REAL textured 3D building/landmark meshes LIVE when an entity moves/rotates!
+        let moved: Vec<(Vec3, f32, Vec3, Vec3, f32, Mat4)> = editor
+            .entities
+            .values()
+            .filter(|e| {
+                (e.pos - e.orig_pos).length_squared() > 1e-4 || (e.yaw - e.orig_yaw).abs() > 1e-4
+            })
+            .map(|e| {
+                let d_yaw = e.yaw - e.orig_yaw;
+                let t_delta = Mat4::from_translation(e.pos)
+                    * Mat4::from_rotation_y(d_yaw)
+                    * Mat4::from_translation(-e.orig_pos);
+                (e.orig_pos, e.orig_yaw, e.orig_size, e.pos, e.yaw, t_delta)
+            })
+            .collect();
+        if !moved.is_empty() {
+            for draw in &mut world_draws {
+                if draw.mesh_id == self.editor_mesh {
+                    continue;
+                }
+                let Some(mesh) = renderer.meshes.get(draw.mesh_id) else {
+                    continue;
+                };
+                // Skip huge city ground/road slabs — only move actual building & landmark pieces.
+                if mesh.bound_radius > 95.0 {
+                    continue;
+                }
+                let bc = mesh.bound_center;
+                for (orig_pos, orig_yaw, orig_size, _, _, t_delta) in &moved {
+                    let (sy, cy) = orig_yaw.sin_cos();
+                    let rx = Vec3::new(cy, 0.0, sy);
+                    let rz = Vec3::new(-sy, 0.0, cy);
+                    let rel = bc - *orig_pos;
+                    let lx = rel.dot(rx).abs();
+                    let lz = rel.dot(rz).abs();
+                    let pad = 6.0;
+                    if lx <= orig_size.x.max(4.0) * 0.5 + pad
+                        && lz <= orig_size.z.max(4.0) * 0.5 + pad
+                        && rel.y >= -12.0
+                        && rel.y <= orig_size.y.max(8.0) + 18.0
+                    {
+                        draw.model = *t_delta * draw.model;
+                        break;
+                    }
+                }
+            }
+        }
 
         // Build Hammer-style clickable top toolbar & bottom inspector bar
         renderer.hud.clear();
@@ -10621,6 +10680,11 @@ impl GameApp {
         let sx = w as f32 / renderer.ctx.size.0.max(1) as f32;
         let sy = h as f32 / renderer.ctx.size.1.max(1) as f32;
         let (mx, my) = (self.cursor_px.0 * sx, self.cursor_px.1 * sy);
+
+        // Highlight hovered or actively dragged gizmo handle!
+        let active_handle = self
+            .cq_drag_handle
+            .or_else(|| editor.hit_gizmo_handle((mx, my), w as f32, h as f32));
 
         // Draw crisp 3D selection gizmo (outer wireframe box + RGB 3-axis mover + X/Y circular rotators)
         // FIRST so top/bottom toolbar panels stay cleanly layered on top of it!
@@ -10674,17 +10738,39 @@ impl GameApp {
             let axis_len = (dist * 0.18).clamp(8.0, 32.0);
             let head_len = axis_len * 0.22;
             let head_w = axis_len * 0.08;
+            let hi = [1.0, 0.96, 0.42, 1.0];
             let axes = [
-                (Vec3::X, Vec3::Y, [1.0, 0.22, 0.20, 1.0], "X"),
-                (Vec3::Y, Vec3::X, [0.22, 0.96, 0.36, 1.0], "Y"),
-                (Vec3::Z, Vec3::Y, [0.24, 0.58, 1.0, 1.0], "Z"),
+                (
+                    Vec3::X,
+                    Vec3::Y,
+                    [1.0, 0.22, 0.20, 1.0],
+                    "X",
+                    crate::editor::cq_editor::GizmoHandle::MoveX,
+                ),
+                (
+                    Vec3::Y,
+                    Vec3::X,
+                    [0.22, 0.96, 0.36, 1.0],
+                    "Y",
+                    crate::editor::cq_editor::GizmoHandle::MoveY,
+                ),
+                (
+                    Vec3::Z,
+                    Vec3::Y,
+                    [0.24, 0.58, 1.0, 1.0],
+                    "Z",
+                    crate::editor::cq_editor::GizmoHandle::MoveZ,
+                ),
             ];
-            for (dir, perp, col, lbl) in axes {
+            for (dir, perp, base_col, lbl, handle) in axes {
+                let hot = active_handle == Some(handle);
+                let col = if hot { hi } else { base_col };
+                let th = if hot { px(5.0) } else { px(3.4) };
                 let tip = gizmo_origin + dir * axis_len;
-                draw_seg(&mut renderer.hud, gizmo_origin, tip, px(3.4), col);
+                draw_seg(&mut renderer.hud, gizmo_origin, tip, th, col);
                 let back = tip - dir * head_len;
-                draw_seg(&mut renderer.hud, tip, back + perp * head_w, px(2.6), col);
-                draw_seg(&mut renderer.hud, tip, back - perp * head_w, px(2.6), col);
+                draw_seg(&mut renderer.hud, tip, back + perp * head_w, th * 0.8, col);
+                draw_seg(&mut renderer.hud, tip, back - perp * head_w, th * 0.8, col);
                 if let Some((lx, ly)) = project(tip + dir * (axis_len * 0.14)) {
                     renderer
                         .hud
@@ -10695,6 +10781,12 @@ impl GameApp {
             // 3. Circular rotator rings on X (YZ plane, red) and Y (XZ plane, green) axes only
             let ring_r = axis_len * 0.72;
             let segs = 36usize;
+            let rx_hot = active_handle == Some(crate::editor::cq_editor::GizmoHandle::RotX);
+            let ry_hot = active_handle == Some(crate::editor::cq_editor::GizmoHandle::RotY);
+            let rx_col = if rx_hot { hi } else { [1.0, 0.25, 0.22, 0.85] };
+            let ry_col = if ry_hot { hi } else { [0.22, 0.96, 0.36, 0.95] };
+            let rx_th = if rx_hot { px(4.0) } else { px(2.2) };
+            let ry_th = if ry_hot { px(4.4) } else { px(2.6) };
             for i in 0..segs {
                 let a0 = (i as f32 / segs as f32) * std::f32::consts::TAU;
                 let a1 = ((i + 1) as f32 / segs as f32) * std::f32::consts::TAU;
@@ -10703,11 +10795,11 @@ impl GameApp {
                 // X-axis circular rotator (YZ plane)
                 let x0 = gizmo_origin + Vec3::new(0.0, s0 * ring_r, c0 * ring_r);
                 let x1 = gizmo_origin + Vec3::new(0.0, s1 * ring_r, c1 * ring_r);
-                draw_seg(&mut renderer.hud, x0, x1, px(2.2), [1.0, 0.25, 0.22, 0.85]);
+                draw_seg(&mut renderer.hud, x0, x1, rx_th, rx_col);
                 // Y-axis circular rotator (XZ plane / yaw)
                 let y0 = gizmo_origin + Vec3::new(c0 * ring_r, 0.0, s0 * ring_r);
                 let y1 = gizmo_origin + Vec3::new(c1 * ring_r, 0.0, s1 * ring_r);
-                draw_seg(&mut renderer.hud, y0, y1, px(2.6), [0.22, 0.96, 0.36, 0.95]);
+                draw_seg(&mut renderer.hud, y0, y1, ry_th, ry_col);
             }
         }
 
@@ -10742,12 +10834,8 @@ impl GameApp {
         }
         // Preset readout right below the top bar
         let preset_txt = format!(
-            "preset: {} | RMB+WASD fly | Scroll zoom | LMB {} | Arrows nudge | [/] rot | PgUp/PgDn Y | F5 save | F1 play",
+            "preset: {} | RMB look | MMB/Space+LMB pan | Scroll zoom | Drag RGB arrows/rings | F5 save | F1 play",
             editor.current_preset(),
-            match editor.tool {
-                crate::editor::cq_editor::CqTool::Select => "select",
-                crate::editor::cq_editor::CqTool::Place(_) => "place on map",
-            }
         );
         renderer
             .hud
@@ -11628,6 +11716,37 @@ impl ApplicationHandler for GameApp {
                 // Physical pixels; the inventory row hit test uses the same
                 // `UiLayout` the panel was drawn with.
                 let new_px = (position.x as f32, position.y as f32);
+                if self.cq_editor.as_ref().is_some_and(|e| e.active) {
+                    let dx = new_px.0 - self.cq_last_cursor_px.0;
+                    let dy = new_px.1 - self.cq_last_cursor_px.1;
+                    self.cq_last_cursor_px = new_px;
+                    let (w, h, sx, sy) = self
+                        .renderer
+                        .as_ref()
+                        .map(|r| {
+                            let (rw, rh) = r.render_size();
+                            let (sw, sh) = (r.ctx.size.0.max(1) as f32, r.ctx.size.1.max(1) as f32);
+                            (rw as f32, rh as f32, rw as f32 / sw, rh as f32 / sh)
+                        })
+                        .unwrap_or((1280.0, 720.0, 1.0, 1.0));
+                    if self.cq_editor_pan {
+                        if let Some(ed) = self.cq_editor.as_mut() {
+                            let right = ed.camera.right();
+                            let up = Vec3::Y;
+                            let pan_scale = if ed.camera.ortho {
+                                ed.camera.ortho_height * 0.0025
+                            } else {
+                                0.25
+                            };
+                            ed.camera.pos -= right * dx * pan_scale;
+                            ed.camera.pos += up * dy * pan_scale;
+                        }
+                    } else if let Some(handle) = self.cq_drag_handle {
+                        if let Some(ed) = self.cq_editor.as_mut() {
+                            ed.drag_gizmo(handle, dx * sx, dy * sy, w, h);
+                        }
+                    }
+                }
                 if self.minimap_full && self.map_dragging {
                     let dx = new_px.0 - self.map_last_drag_px.0;
                     let dy = new_px.1 - self.map_last_drag_px.1;
@@ -11697,13 +11816,35 @@ impl ApplicationHandler for GameApp {
                 }
                 if self.editor_is_active() {
                     if self.cq_editor.as_ref().is_some_and(|e| e.active) {
+                        if button == MouseButton::Middle {
+                            self.cq_editor_pan = state == ElementState::Pressed;
+                            self.cq_last_cursor_px = self.cursor_px;
+                            self.input.on_mouse_button(button, state);
+                            return;
+                        }
                         if button == MouseButton::Right {
                             self.cq_editor_rmb = state == ElementState::Pressed;
                             self.toggle_cursor_lock(self.cq_editor_rmb);
                             self.input.on_mouse_button(button, state);
                             return;
                         }
+                        if button == MouseButton::Left && state == ElementState::Released {
+                            self.cq_drag_handle = None;
+                            self.cq_editor_pan = false;
+                            self.input.on_mouse_button(button, state);
+                            return;
+                        }
                         if state == ElementState::Pressed && button == MouseButton::Left {
+                            self.cq_last_cursor_px = self.cursor_px;
+                            // Hammer/trackpad convenience: Space+LMB or Shift+LMB pans camera!
+                            if self.input.is_key_down(KeyCode::Space)
+                                || self.input.is_key_down(KeyCode::ShiftLeft)
+                                || self.input.is_key_down(KeyCode::ShiftRight)
+                            {
+                                self.cq_editor_pan = true;
+                                self.input.on_mouse_button(button, state);
+                                return;
+                            }
                             let (raw_mx, raw_my) = self.cursor_px;
                             let (w, h, dpi, sx, sy) = self
                                 .renderer
@@ -11735,19 +11876,22 @@ impl ApplicationHandler for GameApp {
                             if let Some(action) = clicked_action {
                                 self.apply_cq_toolbar_action(action);
                             } else if my <= px(66.0) || my >= h - px(66.0) {
-                                // Ignore clicks on the toolbar/inspector background strips so they
-                                // never accidentally place a building behind the UI.
+                                // Ignore clicks on the toolbar/inspector background strips.
                             } else if let Some(ed) = self.cq_editor.as_mut() {
-                                match ed.tool {
-                                    crate::editor::cq_editor::CqTool::Select => {
-                                        ed.select_at_cursor((mx, my), w, h);
-                                    }
-                                    crate::editor::cq_editor::CqTool::Place(_) => {
-                                        // Only place on empty ground; clicking directly on an
-                                        // existing building selects it instead of stacking duplicates.
-                                        let hit_existing = ed.select_at_cursor((mx, my), w, h);
-                                        if hit_existing.is_none() {
-                                            ed.place_at_cursor((mx, my), w, h);
+                                // Grab RGB mover arrow or X/Y rotator ring FIRST!
+                                if let Some(handle) = ed.hit_gizmo_handle((mx, my), w, h) {
+                                    ed.begin_drag_undo();
+                                    self.cq_drag_handle = Some(handle);
+                                } else {
+                                    match ed.tool {
+                                        crate::editor::cq_editor::CqTool::Select => {
+                                            ed.select_at_cursor((mx, my), w, h);
+                                        }
+                                        crate::editor::cq_editor::CqTool::Place(_) => {
+                                            let hit_existing = ed.select_at_cursor((mx, my), w, h);
+                                            if hit_existing.is_none() {
+                                                ed.place_at_cursor((mx, my), w, h);
+                                            }
                                         }
                                     }
                                 }
