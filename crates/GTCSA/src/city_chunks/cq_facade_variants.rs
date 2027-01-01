@@ -2378,7 +2378,9 @@ fn uv_pair(station: f32, y: f32, y0: f32, tile: (f32, f32), phase: f32) -> [f32;
 }
 
 /// The recipe skin: a rounded wall offset [`SKIN_PROUD_M`] outside the massing,
-/// split into bays that alternate value tone.
+/// split into bays that alternate value tone.  Tier 0 extends down to
+/// `lot_foot_bottom(row)` so sloped Chongqing hillsides never show a floating
+/// skin edge at the downhill corner.
 fn push_skin(
     out: &mut CpuMesh,
     row: &LotRow,
@@ -2389,9 +2391,11 @@ fn push_skin(
     tone: usize,
     phase_flip: bool,
 ) -> bool {
+    let foot = geography_cq::lot_foot_bottom(row).min(base);
     let mut wrote = false;
-    for (y0, y1, scale) in tier_bounds(row, base, height) {
-        wrote |= push_skin_tier(out, row, y0, y1, scale, bay_m, tile, tone, phase_flip);
+    for (idx, (y0, y1, scale)) in tier_bounds(row, base, height).into_iter().enumerate() {
+        let bottom = if idx == 0 { foot } else { y0 };
+        wrote |= push_skin_tier(out, row, bottom, y1, scale, bay_m, tile, tone, phase_flip);
     }
     wrote
 }
@@ -2512,6 +2516,18 @@ fn push_collar(
             normal,
             [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]],
         );
+        // Top rim back to the skin so collars never read as hollow from above.
+        push_quad(
+            out,
+            [
+                Vec3::new(a.x, y1, a.z),
+                Vec3::new(b.x, y1, b.z),
+                Vec3::new(ib.x, y1, ib.z),
+                Vec3::new(ia.x, y1, ia.z),
+            ],
+            Vec3::Y,
+            [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]],
+        );
         if bottom {
             push_quad(
                 out,
@@ -2528,7 +2544,13 @@ fn push_collar(
     }
 }
 
-/// One projecting box on a wall plane: fins, awning slabs and entrance portals.
+/// Depth every wall-mounted projection embeds inside the wall plane, metres.
+/// Prevents hairline air gaps on rounded corners or sloped streets.
+pub const WALL_EMBED_M: f32 = 0.06;
+
+/// One projecting box on a wall plane: fins, awning slabs, AC racks, and
+/// entrance portals.  Rear embeds [`WALL_EMBED_M`] into `wall` and emits all
+/// visible faces including the top cap so nothing looks hollow or floating.
 #[allow(clippy::too_many_arguments)]
 fn push_projection(
     out: &mut CpuMesh,
@@ -2542,10 +2564,10 @@ fn push_projection(
     tile: (f32, f32),
 ) {
     let half = width * 0.5;
-    let a = wall - tangent * half;
-    let b = wall + tangent * half;
-    let af = a + normal * depth;
-    let bf = b + normal * depth;
+    let a = wall - tangent * half - normal * WALL_EMBED_M;
+    let b = wall + tangent * half - normal * WALL_EMBED_M;
+    let af = wall - tangent * half + normal * depth;
+    let bf = wall + tangent * half + normal * depth;
     let (a0, b0) = (Vec3::new(a.x, y0, a.z), Vec3::new(b.x, y0, b.z));
     let (a1, b1) = (Vec3::new(a.x, y1, a.z), Vec3::new(b.x, y1, b.z));
     let (af0, bf0) = (Vec3::new(af.x, y0, af.z), Vec3::new(bf.x, y0, bf.z));
@@ -2555,6 +2577,42 @@ fn push_projection(
     push_quad(out, [a0, af0, af1, a1], -tangent, uv);
     push_quad(out, [b0, bf0, bf1, b1], tangent, uv);
     push_quad(out, [af0, bf0, b0, a0], Vec3::NEG_Y, uv);
+    push_quad(out, [a1, b1, bf1, af1], Vec3::Y, uv);
+    let _ = tile;
+}
+
+/// Emits a closed 3D projecting box starting at `z_back` (signed offset along
+/// `normal` from `wall`) and ending at `z_front`.  Used for mounting brackets
+/// and cantilevered blade-sign cabinets so every sign has a physical, closed
+/// steel support reaching straight into the wall.
+#[allow(clippy::too_many_arguments)]
+fn push_offset_box(
+    out: &mut CpuMesh,
+    wall: Vec3,
+    tangent: Vec3,
+    normal: Vec3,
+    width: f32,
+    z_back: f32,
+    z_front: f32,
+    y0: f32,
+    y1: f32,
+) {
+    let half = width * 0.5;
+    let ab = wall - tangent * half + normal * z_back;
+    let bb = wall + tangent * half + normal * z_back;
+    let af = wall - tangent * half + normal * z_front;
+    let bf = wall + tangent * half + normal * z_front;
+    let (ab0, bb0) = (Vec3::new(ab.x, y0, ab.z), Vec3::new(bb.x, y0, bb.z));
+    let (ab1, bb1) = (Vec3::new(ab.x, y1, ab.z), Vec3::new(bb.x, y1, bb.z));
+    let (af0, bf0) = (Vec3::new(af.x, y0, af.z), Vec3::new(bf.x, y0, bf.z));
+    let (af1, bf1) = (Vec3::new(af.x, y1, af.z), Vec3::new(bf.x, y1, bf.z));
+    let uv = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
+    push_quad(out, [af0, bf0, bf1, af1], normal, uv);
+    push_quad(out, [bb0, ab0, ab1, bb1], -normal, uv);
+    push_quad(out, [ab0, af0, af1, ab1], -tangent, uv);
+    push_quad(out, [bf0, bb0, bb1, bf1], tangent, uv);
+    push_quad(out, [af0, bf0, bb0, ab0], Vec3::NEG_Y, uv);
+    push_quad(out, [ab1, bb1, bf1, af1], Vec3::Y, uv);
 }
 
 /// The four wall planes of a parcel: `(mid point, outward normal, tangent, half
@@ -2575,8 +2633,9 @@ fn wall_planes(row: &LotRow, y: f32, base: f32, height: f32) -> [(Vec3, Vec3, Ve
     ]
 }
 
-/// Emits stacked AC condenser / louver box dressing on mid-rise corridor
-/// parcels (Zones 2-4), zero collision, strictly inside `MAX_ACCENT_PROUD_M`.
+/// Emits stacked AC condenser / louver box dressing on corridor parcels
+/// (Zones 1-4), zero collision, strictly inside `MAX_ACCENT_PROUD_M`, with
+/// rear steel mounting frames embedded into the wall plane.
 fn push_ac_condensers(
     out: &mut CpuMesh,
     row: &LotRow,
@@ -2585,13 +2644,13 @@ fn push_ac_condensers(
     rhythm: &BuildingRhythm,
     hash: u32,
 ) -> bool {
-    if height < 9.0 {
+    if height < 8.0 {
         return false;
     }
-    let top_y = (base + height - rhythm.parapet_m.max(1.2) - 1.2)
-        .min(first_tier_top(row, base, height) - 1.2);
-    let start_y = base + rhythm.awning_y_m.max(3.6) + 1.8;
-    if top_y <= start_y + 0.9 {
+    let top_y = (base + height - rhythm.parapet_m.max(1.2) - 1.0)
+        .min(first_tier_top(row, base, height) - 1.0);
+    let start_y = base + rhythm.awning_y_m.max(3.6) + 1.6;
+    if top_y <= start_y + 0.8 {
         return false;
     }
     let planes = wall_planes(row, base, base, height);
@@ -2605,17 +2664,17 @@ fn push_ac_condensers(
     let unit_d = 0.42; // well inside MAX_ACCENT_PROUD_M (SKIN_PROUD_M + 1.01)
     let tile = (1.6, 1.6);
     let mut wrote = false;
-    let floors = ((top_y - start_y) / 3.4).floor().clamp(1.0, 3.0) as usize;
+    let floors = ((top_y - start_y) / 3.4).floor().clamp(1.0, 4.0) as usize;
     for (plane_idx, (wall, normal, tangent, half)) in planes.into_iter().enumerate() {
         // Place primarily on side/secondary walls and occasional front bays.
         if half >= longest - 1e-3 && (hash.wrapping_add(plane_idx as u32) & 1) == 0 {
             continue;
         }
         let usable = (half - radius - 0.6).max(0.0) * 2.0;
-        if usable < 2.2 {
+        if usable < 2.0 {
             continue;
         }
-        let slots = ((usable / 4.2).floor() as usize).clamp(1, 3);
+        let slots = ((usable / 4.0).floor() as usize).clamp(1, 3);
         let step = usable / slots as f32;
         let wall = wall + normal * SKIN_PROUD_M;
         for slot in 0..slots {
@@ -2628,9 +2687,22 @@ fn push_ac_condensers(
                 if y0 + unit_h > top_y {
                     break;
                 }
+                let anchor = wall + tangent * offset;
+                // Rear steel mounting rail anchored flush into the wall.
+                push_offset_box(
+                    out,
+                    anchor,
+                    tangent,
+                    normal,
+                    unit_w + 0.08,
+                    -WALL_EMBED_M,
+                    0.06,
+                    y0 - 0.04,
+                    y0 + 0.05,
+                );
                 push_projection(
                     out,
-                    wall + tangent * offset,
+                    anchor,
                     tangent,
                     normal,
                     unit_w,
@@ -2639,6 +2711,134 @@ fn push_ac_condensers(
                     y0 + unit_h,
                     tile,
                 );
+                wrote = true;
+            }
+        }
+    }
+    wrote
+}
+
+/// Emits unmistakably Chongqing CBD layered vertical blade signs and horizontal
+/// fascia signboards on corridor buildings (Zones 1-4).
+///
+/// Every sign is a closed 3D cabinet with physical steel mounting brackets
+/// spanning from `-WALL_EMBED_M` inside the wall plane out to the sign body —
+/// zero air gap from any camera angle — and stays strictly inside
+/// `MAX_ACCENT_PROUD_M`.
+fn push_corridor_signage(
+    sign_out: &mut CpuMesh,
+    bracket_out: &mut CpuMesh,
+    row: &LotRow,
+    base: f32,
+    height: f32,
+    rhythm: &BuildingRhythm,
+    hash: u32,
+) -> bool {
+    if height < 7.0 {
+        return false;
+    }
+    let tier_top = first_tier_top(row, base, height);
+    let planes = wall_planes(row, base, base, height);
+    let radius = corner_radius_m(Vec2::new(row.size[0], row.size[1]) * 0.5);
+    let mut wrote = false;
+
+    for (plane_idx, (wall_raw, normal, tangent, half)) in planes.into_iter().enumerate() {
+        let usable = (half - radius - 0.5).max(0.0) * 2.0;
+        if usable < 3.6 {
+            continue;
+        }
+        let wall = wall_raw + normal * SKIN_PROUD_M;
+
+        // 1. Horizontal fascia signboard above the ground-floor retail band.
+        let fascia_y0 = base + rhythm.awning_y_m.max(3.6) + 0.14;
+        let fascia_y1 = (fascia_y0 + 1.15).min(tier_top - 0.8);
+        if fascia_y1 > fascia_y0 + 0.55 {
+            let fascia_w = (usable * 0.72).clamp(3.2, 11.5);
+            let fascia_depth = 0.28; // well inside MAX_ACCENT_PROUD_M
+            push_offset_box(
+                sign_out,
+                wall,
+                tangent,
+                normal,
+                fascia_w,
+                0.04,
+                fascia_depth,
+                fascia_y0,
+                fascia_y1,
+            );
+            // Solid steel mounting brackets tying the fascia back into the wall.
+            let bracket_count = ((fascia_w / 3.2).round() as usize).clamp(2, 4);
+            for bi in 0..bracket_count {
+                let frac = if bracket_count == 1 {
+                    0.5
+                } else {
+                    bi as f32 / (bracket_count - 1) as f32
+                };
+                let bx = (frac - 0.5) * (fascia_w - 0.5);
+                push_offset_box(
+                    bracket_out,
+                    wall + tangent * bx,
+                    tangent,
+                    normal,
+                    0.10,
+                    -WALL_EMBED_M,
+                    fascia_depth - 0.04,
+                    fascia_y0 + 0.08,
+                    fascia_y1 - 0.08,
+                );
+            }
+            wrote = true;
+        }
+
+        // 2. Layered vertical projecting neon blade signs on street-facing bays.
+        let blade_min_y = base + rhythm.awning_y_m.max(3.8) + 0.9;
+        let blade_max_y = (base + 15.5).min(tier_top - 1.2);
+        if blade_max_y > blade_min_y + 2.4 {
+            let slots = ((usable / 5.4).floor() as usize).clamp(1, 3);
+            let step = usable / slots as f32;
+            let blade_w = 0.24;
+            let blade_z0 = 0.14;
+            let blade_z1 = 0.76; // 0.76 m proud of skin <= MAX_ACCENT_PROUD_M
+            for slot in 0..slots {
+                // Alternate placement so signage feels organic, not uniform wallpaper.
+                if (hash.wrapping_add((plane_idx * 3 + slot * 5) as u32) % 3) == 2 && slots > 1 {
+                    continue;
+                }
+                let offset = -half + radius + 0.5 + step * (slot as f32 + 0.5);
+                let h_var = 2.6 + ((hash.wrapping_add((plane_idx + slot) as u32) % 4) as f32) * 0.95;
+                let y_off = ((hash.wrapping_add((plane_idx * 7 + slot) as u32) % 3) as f32) * 0.65;
+                let y0 = (blade_min_y + y_off).min(blade_max_y - 2.2);
+                let y1 = (y0 + h_var).min(blade_max_y);
+                if y1 <= y0 + 1.8 {
+                    continue;
+                }
+                let anchor = wall + tangent * offset;
+                push_offset_box(
+                    sign_out,
+                    anchor,
+                    tangent,
+                    normal,
+                    blade_w,
+                    blade_z0,
+                    blade_z1,
+                    y0,
+                    y1,
+                );
+                // Upper and lower steel mounting brackets embedded into the wall.
+                for frac in [0.16_f32, 0.84_f32] {
+                    let by = y0 + (y1 - y0) * frac;
+                    push_offset_box(
+                        bracket_out,
+                        anchor,
+                        tangent,
+                        normal,
+                        0.08,
+                        -WALL_EMBED_M,
+                        blade_z0 + 0.06,
+                        by - 0.06,
+                        by + 0.06,
+                    );
+                }
                 wrote = true;
             }
         }
@@ -2820,6 +3020,7 @@ fn push_entrance(
         .max_by(|a, b| a.3.total_cmp(&b.3))
         .expect("four wall planes");
     let width = (half * 0.8).clamp(4.0, 14.0);
+    let foot = geography_cq::lot_foot_bottom(row).min(base);
     push_projection(
         out,
         wall + normal * SKIN_PROUD_M,
@@ -2827,7 +3028,7 @@ fn push_entrance(
         normal,
         width,
         0.30,
-        base,
+        foot,
         base + rhythm.plinth_m.min(height * 0.4),
         tile,
     );
@@ -2992,11 +3193,12 @@ fn push_plinth(
     if rhythm.plinth_m <= 0.0 {
         return false;
     }
+    let foot = geography_cq::lot_foot_bottom(row).min(base - 0.04);
     push_collar(
         out,
         row,
         (base, height),
-        base - 0.04,
+        foot,
         base + rhythm.plinth_m,
         SKIN_PROUD_M + 0.11,
         true,
@@ -3349,21 +3551,81 @@ pub fn build_variants(
                 report.buildings += 1;
                 report.per_recipe[recipe.slot()] += 1;
             }
-            // Stacked AC condenser louver boxes on corridor mid-rise parcels
-            // (Zones 2-4) using the existing mechanical band material slot.
-            if matches!(
-                corridor_zone(row.center[0], row.center[1]),
-                Some(
-                    CorridorZone::LinjiangPlaza
-                        | CorridorZone::DaijiaxiangWest
-                        | CorridorZone::CangbaiHongyadong
+            // Corridor Chongqing CBD signage (fascia boards + vertical blade
+            // signs with steel wall brackets) across all 4 corridor zones.
+            if let Some(zone) = corridor_zone(row.center[0], row.center[1]) {
+                let facts = lot_facts(row);
+                let sign_id = match zone {
+                    CorridorZone::MinzuCbd => {
+                        if (facts.hash & 1) == 0 {
+                            "cq_fv_crown_bronze_lit"
+                        } else {
+                            "cq_fv_sign_frame_red"
+                        }
+                    }
+                    CorridorZone::LinjiangPlaza | CorridorZone::CangbaiHongyadong => {
+                        "cq_fv_sign_frame_red"
+                    }
+                    CorridorZone::DaijiaxiangWest => "cq_fv_crown_bronze_lit",
+                };
+                if let (Some(sign_slot), Some(bracket_slot)) =
+                    (asset_slot(sign_id), asset_slot("cq_fv_mullion_fin_silver"))
+                {
+                    let mut sign_mesh = CpuMesh {
+                        verts: Vec::new(),
+                        indices: Vec::new(),
+                    };
+                    let mut bracket_mesh = CpuMesh {
+                        verts: Vec::new(),
+                        indices: Vec::new(),
+                    };
+                    if push_corridor_signage(
+                        &mut sign_mesh,
+                        &mut bracket_mesh,
+                        row,
+                        base,
+                        height,
+                        &building.rhythm,
+                        facts.hash,
+                    ) {
+                        let sign_entry = meshes
+                            .entry((sign_slot, 0, era, false))
+                            .or_insert_with(|| CpuMesh {
+                                verts: Vec::new(),
+                                indices: Vec::new(),
+                            });
+                        let base_v = sign_entry.verts.len() as u32;
+                        sign_entry.verts.extend(sign_mesh.verts);
+                        sign_entry
+                            .indices
+                            .extend(sign_mesh.indices.into_iter().map(|i| i + base_v));
+
+                        let br_entry = meshes
+                            .entry((bracket_slot, 0, era, false))
+                            .or_insert_with(|| CpuMesh {
+                                verts: Vec::new(),
+                                indices: Vec::new(),
+                            });
+                        let br_base = br_entry.verts.len() as u32;
+                        br_entry.verts.extend(bracket_mesh.verts);
+                        br_entry
+                            .indices
+                            .extend(bracket_mesh.indices.into_iter().map(|i| i + br_base));
+                    }
+                }
+            }
+            // Stacked AC condenser louver boxes on corridor parcels (Zones 1-4)
+            // using the existing mechanical band material slot.
+            if corridor_zone(row.center[0], row.center[1]).is_some()
+                && matches!(
+                    recipe,
+                    FrontageRecipe::OlderMixedUse
+                        | FrontageRecipe::TiledShopRow
+                        | FrontageRecipe::CivicHillside
+                        | FrontageRecipe::DepartmentStone
+                        | FrontageRecipe::RetailHighRise
                 )
-            ) && matches!(
-                recipe,
-                FrontageRecipe::OlderMixedUse
-                    | FrontageRecipe::TiledShopRow
-                    | FrontageRecipe::CivicHillside
-            ) {
+            {
                 if let Some(mech_slot) = asset_slot("cq_fv_office_mech_band") {
                     let entry = meshes
                         .entry((mech_slot, 0, era, false))
@@ -4531,5 +4793,142 @@ mod tests {
             }
         }
         assert!(emitted > 0, "expected AC condenser accents in corridor Zones 2-4");
+    }
+
+    #[test]
+    fn corridor_signage_and_ac_units_attach_flush_to_walls() {
+        let mut signed_by_zone = [0usize; 4];
+        let mut checked_brackets = 0usize;
+        let mut checked_ac = 0usize;
+        let mut checked_skirts = 0usize;
+
+        for chunk in &geography_cq::lots().chunks {
+            for row in &chunk.lots {
+                let Some(zone) = corridor_zone(row.center[0], row.center[1]) else {
+                    continue;
+                };
+                let Some(plan) = plan_for(row) else { continue };
+                let Some(_recipe) = plan.recipe else { continue };
+                let base = geography_cq::lot_base_y(row);
+                let foot = geography_cq::lot_foot_bottom(row).min(base - 0.04);
+                let height = geography_cq::lot_height(row).max(3.0);
+                let facts = lot_facts(row);
+                let (sin, cos) = row.yaw_rad.sin_cos();
+                let half = Vec2::new(row.size[0], row.size[1]) * 0.5;
+                let skin_half = half + Vec2::splat(SKIN_PROUD_M);
+
+                // (a) Verify signage brackets embed flush into the wall plane
+                // (at least one vertex inside skin_half + 0.02 m).
+                let mut sign_mesh = CpuMesh {
+                    verts: Vec::new(),
+                    indices: Vec::new(),
+                };
+                let mut bracket_mesh = CpuMesh {
+                    verts: Vec::new(),
+                    indices: Vec::new(),
+                };
+                if push_corridor_signage(
+                    &mut sign_mesh,
+                    &mut bracket_mesh,
+                    row,
+                    base,
+                    height,
+                    &plan.rhythm,
+                    facts.hash,
+                ) {
+                    let zi = match zone {
+                        CorridorZone::MinzuCbd => 0,
+                        CorridorZone::LinjiangPlaza => 1,
+                        CorridorZone::DaijiaxiangWest => 2,
+                        CorridorZone::CangbaiHongyadong => 3,
+                    };
+                    signed_by_zone[zi] += 1;
+                    assert!(
+                        !bracket_mesh.verts.is_empty(),
+                        "corridor signage on {} must emit steel mounting brackets",
+                        row.name
+                    );
+                    let mut min_proud = f32::MAX;
+                    let mut max_outside = f32::NEG_INFINITY;
+                    for vertex in bracket_mesh.verts.iter().chain(sign_mesh.verts.iter()) {
+                        let dx = vertex.pos[0] - row.center[0];
+                        let dz = vertex.pos[2] - row.center[1];
+                        let local = Vec2::new(dx * cos + dz * sin, -dx * sin + dz * cos);
+                        let outside = (local.x.abs() - half.x).max(local.y.abs() - half.y);
+                        max_outside = max_outside.max(outside);
+                    }
+                    for vertex in &bracket_mesh.verts {
+                        let dx = vertex.pos[0] - row.center[0];
+                        let dz = vertex.pos[2] - row.center[1];
+                        let local = Vec2::new(dx * cos + dz * sin, -dx * sin + dz * cos);
+                        let proud_of_skin =
+                            (local.x.abs() - skin_half.x).max(local.y.abs() - skin_half.y);
+                        min_proud = min_proud.min(proud_of_skin);
+                    }
+                    assert!(
+                        min_proud <= 0.02,
+                        "sign bracket on {} floats {min_proud:.3} m from skin wall",
+                        row.name
+                    );
+                    assert!(
+                        max_outside <= MAX_ACCENT_PROUD_M + 0.01,
+                        "signage on {} exceeds MAX_ACCENT_PROUD_M ({max_outside:.3})",
+                        row.name
+                    );
+                    checked_brackets += 1;
+                }
+
+                // (b) Verify AC condenser rear rails embed into the wall plane.
+                let mut ac_mesh = CpuMesh {
+                    verts: Vec::new(),
+                    indices: Vec::new(),
+                };
+                if push_ac_condensers(&mut ac_mesh, row, base, height, &plan.rhythm, facts.hash) {
+                    let mut min_proud = f32::MAX;
+                    for vertex in &ac_mesh.verts {
+                        let dx = vertex.pos[0] - row.center[0];
+                        let dz = vertex.pos[2] - row.center[1];
+                        let local = Vec2::new(dx * cos + dz * sin, -dx * sin + dz * cos);
+                        let proud_of_skin =
+                            (local.x.abs() - skin_half.x).max(local.y.abs() - skin_half.y);
+                        min_proud = min_proud.min(proud_of_skin);
+                    }
+                    assert!(
+                        min_proud <= 0.02,
+                        "AC unit on {} floats {min_proud:.3} m from skin wall",
+                        row.name
+                    );
+                    checked_ac += 1;
+                }
+
+                // (c) Verify skin & plinth skirt reach down to lot_foot_bottom.
+                let mut skin_mesh = CpuMesh {
+                    verts: Vec::new(),
+                    indices: Vec::new(),
+                };
+                if push_skin(&mut skin_mesh, row, base, height, plan.rhythm.bay_m, (3.0, 3.0), 0, false)
+                    || push_skin(&mut skin_mesh, row, base, height, plan.rhythm.bay_m, (3.0, 3.0), 1, false)
+                {
+                    let min_y = skin_mesh
+                        .verts
+                        .iter()
+                        .map(|v| v.pos[1])
+                        .fold(f32::INFINITY, f32::min);
+                    assert!(
+                        min_y <= foot + 0.02,
+                        "skin skirt on {} stops at {min_y:.3}, above foot_bottom {foot:.3}",
+                        row.name
+                    );
+                    checked_skirts += 1;
+                }
+            }
+        }
+        assert!(
+            signed_by_zone.iter().all(|&c| c > 0),
+            "every corridor zone must receive signage, got {signed_by_zone:?}"
+        );
+        assert!(checked_brackets > 10, "expected >=10 corridor buildings with brackets");
+        assert!(checked_ac > 0, "expected AC units on corridor buildings");
+        assert!(checked_skirts > 10, "expected grounded skin skirts on corridor buildings");
     }
 }

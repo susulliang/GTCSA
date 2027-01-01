@@ -84,6 +84,9 @@ pub const PLINTH_STEP_MIN_M: f32 = 0.02;
 pub const PLINTH_STEP_MAX_M: f32 = 0.18;
 /// Height of the kick plate above the threshold.
 pub const KICK_PLATE_M: f32 = 0.26;
+/// Downward foundation skirt drop below `deck_rel` on sloped streets so no
+/// shopfront plinth, pier, or corner return ever shows air underneath.
+pub const PLINTH_SKIRT_DROP_M: f32 = 0.45;
 /// Glazing plane setback behind the front plane.
 pub const GLAZING_RECESS_M: f32 = 0.30;
 /// Side reveal depth at a bay jamb.
@@ -1575,22 +1578,25 @@ fn emit_bay(batches: &mut BatchMap, signs: &mut Vec<SignSocket>, section: &Secti
         emit_pier(batches, &frame, len, band_top - frame.deck_rel(len));
     }
 
-    // Kick plate: a wedge whose bottom follows the pavement grade.
+    // Kick plate: a wedge whose bottom drops `PLINTH_SKIRT_DROP_M` below the
+    // pavement grade so sloped streets never expose air under the shop base.
+    let kick_b0 = frame.deck_rel(0.0) - PLINTH_SKIRT_DROP_M;
+    let kick_b1 = frame.deck_rel(len) - PLINTH_SKIRT_DROP_M;
     emit_tiled(
         batches,
         &frame,
         ShopSurface::KICK_PLATE,
         [
-            frame.p(0.0, frame.deck_rel(0.0), 0.0),
-            frame.p(len, frame.deck_rel(len), 0.0),
+            frame.p(0.0, kick_b0, 0.0),
+            frame.p(len, kick_b1, 0.0),
             frame.p(len, sill, 0.0),
             frame.p(0.0, sill, 0.0),
         ],
         [
             Vec2::new(0.0, 0.0),
             Vec2::new(len, 0.0),
-            Vec2::new(len, sill),
-            Vec2::new(0.0, sill),
+            Vec2::new(len, sill - kick_b0.min(kick_b1)),
+            Vec2::new(0.0, sill - kick_b0.min(kick_b1)),
         ],
         frame.n,
     );
@@ -2027,18 +2033,18 @@ fn emit_bay(batches: &mut BatchMap, signs: &mut Vec<SignSocket>, section: &Secti
             &frame,
             awning_surface,
             [
-                frame.p(x0, high, 0.04),
-                frame.p(x1, high, 0.04),
+                frame.p(x0, high, -0.12),
+                frame.p(x1, high, -0.12),
                 frame.p(x1, low, proj),
                 frame.p(x0, low, proj),
             ],
             [
                 Vec2::new(x0, 0.0),
                 Vec2::new(x1, 0.0),
-                Vec2::new(x1, proj),
-                Vec2::new(x0, proj),
+                Vec2::new(x1, proj + 0.12),
+                Vec2::new(x0, proj + 0.12),
             ],
-            (frame.u.cross(Vec3::new(0.0, low - high, proj))).normalize_or_zero(),
+            (frame.u.cross(Vec3::new(0.0, low - high, proj + 0.12))).normalize_or_zero(),
         );
         emit_tiled(
             batches,
@@ -2063,20 +2069,20 @@ fn emit_bay(batches: &mut BatchMap, signs: &mut Vec<SignSocket>, section: &Secti
             &frame,
             ShopSurface::SOFFIT,
             [
-                frame.p(x0, high, 0.04),
+                frame.p(x0, high, -0.12),
                 frame.p(x0, low, proj),
                 frame.p(x1, low, proj),
-                frame.p(x1, high, 0.04),
+                frame.p(x1, high, -0.12),
             ],
             [
                 Vec2::new(x0, 0.0),
-                Vec2::new(x0, proj),
-                Vec2::new(x1, proj),
+                Vec2::new(x0, proj + 0.12),
+                Vec2::new(x1, proj + 0.12),
                 Vec2::new(x1, 0.0),
             ],
             down,
         );
-        // Side steel support struts connecting the canopy back to the pier line.
+        // Side steel support struts connecting the canopy back into the pier line.
         for (sx, sign) in [(x0 + 0.06, 1.0_f32), (x1 - 0.06, -1.0_f32)] {
             emit_tiled(
                 batches,
@@ -2085,14 +2091,14 @@ fn emit_bay(batches: &mut BatchMap, signs: &mut Vec<SignSocket>, section: &Secti
                 [
                     frame.p(sx, low - 0.03, proj * 0.88),
                     frame.p(sx, low + 0.02, proj * 0.88),
-                    frame.p(sx, high - 0.22, 0.04),
-                    frame.p(sx, high - 0.27, 0.04),
+                    frame.p(sx, high - 0.22, -0.12),
+                    frame.p(sx, high - 0.27, -0.12),
                 ],
                 [
                     Vec2::new(0.0, 0.0),
                     Vec2::new(0.05, 0.0),
-                    Vec2::new(0.05, proj),
-                    Vec2::new(0.0, proj),
+                    Vec2::new(0.05, proj + 0.12),
+                    Vec2::new(0.0, proj + 0.12),
                 ],
                 frame.u * sign,
             );
@@ -2113,16 +2119,18 @@ fn emit_bay(batches: &mut BatchMap, signs: &mut Vec<SignSocket>, section: &Secti
         let y1 = y0 + BLADE_HEIGHT_M;
         let xa = -BLADE_WIDTH_M * 0.5;
         let xb = BLADE_WIDTH_M * 0.5;
+        let z0 = 0.10;
+        let z1 = z0 + blade_proj;
         for (x, sign) in [(xa, -1.0_f32), (xb, 1.0_f32)] {
             emit_fitted(
                 batches,
                 &frame,
                 blade,
                 [
-                    frame.p(x, y0, 0.10),
-                    frame.p(x, y0, 0.10 + blade_proj),
-                    frame.p(x, y1, 0.10 + blade_proj),
-                    frame.p(x, y1, 0.10),
+                    frame.p(x, y0, z0),
+                    frame.p(x, y0, z1),
+                    frame.p(x, y1, z1),
+                    frame.p(x, y1, z0),
                 ],
                 [
                     Vec2::new(0.0, 0.0),
@@ -2133,26 +2141,94 @@ fn emit_bay(batches: &mut BatchMap, signs: &mut Vec<SignSocket>, section: &Secti
                 frame.u * sign,
             );
         }
-        // Two slim steel mounting brackets attaching the blade to the pier.
+        // Closed blade-sign cabinet edges (front, back, top, bottom) so it never
+        // reads as two floating paper-thin quads.
+        emit_tiled(
+            batches,
+            &frame,
+            ShopSurface::SIGN_EDGE,
+            [
+                frame.p(xa, y0, z1),
+                frame.p(xb, y0, z1),
+                frame.p(xb, y1, z1),
+                frame.p(xa, y1, z1),
+            ],
+            [
+                Vec2::new(0.0, 0.0),
+                Vec2::new(BLADE_WIDTH_M, 0.0),
+                Vec2::new(BLADE_WIDTH_M, BLADE_HEIGHT_M),
+                Vec2::new(0.0, BLADE_HEIGHT_M),
+            ],
+            frame.n,
+        );
+        emit_tiled(
+            batches,
+            &frame,
+            ShopSurface::SIGN_EDGE,
+            [
+                frame.p(xb, y0, z0),
+                frame.p(xa, y0, z0),
+                frame.p(xa, y1, z0),
+                frame.p(xb, y1, z0),
+            ],
+            [
+                Vec2::new(0.0, 0.0),
+                Vec2::new(BLADE_WIDTH_M, 0.0),
+                Vec2::new(BLADE_WIDTH_M, BLADE_HEIGHT_M),
+                Vec2::new(0.0, BLADE_HEIGHT_M),
+            ],
+            -frame.n,
+        );
+        emit_tiled(
+            batches,
+            &frame,
+            ShopSurface::SIGN_EDGE,
+            [
+                frame.p(xa, y1, z0),
+                frame.p(xb, y1, z0),
+                frame.p(xb, y1, z1),
+                frame.p(xa, y1, z1),
+            ],
+            [
+                Vec2::new(0.0, 0.0),
+                Vec2::new(BLADE_WIDTH_M, 0.0),
+                Vec2::new(BLADE_WIDTH_M, blade_proj),
+                Vec2::new(0.0, blade_proj),
+            ],
+            Vec3::Y,
+        );
+        emit_tiled(
+            batches,
+            &frame,
+            ShopSurface::SIGN_EDGE,
+            [
+                frame.p(xa, y0, z1),
+                frame.p(xb, y0, z1),
+                frame.p(xb, y0, z0),
+                frame.p(xa, y0, z0),
+            ],
+            [
+                Vec2::new(0.0, 0.0),
+                Vec2::new(BLADE_WIDTH_M, 0.0),
+                Vec2::new(BLADE_WIDTH_M, blade_proj),
+                Vec2::new(0.0, blade_proj),
+            ],
+            down,
+        );
+        // Two solid 3D steel mounting arms spanning from z = -0.12 (embedded in
+        // the pier) out to z = 0.14 (clamped firmly into the blade cabinet).
         for frac in [0.18_f32, 0.82_f32] {
             let by = y0 + BLADE_HEIGHT_M * frac;
-            emit_tiled(
+            emit_solid_box(
                 batches,
                 &frame,
                 ShopSurface::MULLION,
-                [
-                    frame.p(-0.025, by - 0.025, 0.04),
-                    frame.p(0.025, by - 0.025, 0.04),
-                    frame.p(0.025, by + 0.025, 0.12),
-                    frame.p(-0.025, by + 0.025, 0.12),
-                ],
-                [
-                    Vec2::new(0.0, 0.0),
-                    Vec2::new(0.05, 0.0),
-                    Vec2::new(0.05, 0.08),
-                    Vec2::new(0.0, 0.08),
-                ],
-                Vec3::Y,
+                -0.04,
+                0.04,
+                by - 0.04,
+                by + 0.04,
+                -0.12,
+                0.14,
             );
         }
         let centre = frame.p(0.0, (y0 + y1) * 0.5, 0.10 + blade_proj * 0.5);
@@ -2176,14 +2252,15 @@ fn emit_bay(batches: &mut BatchMap, signs: &mut Vec<SignSocket>, section: &Secti
     }
 }
 
-/// Shared pier, with a front face proud of the glass line.
+/// Shared pier, with a front face proud of the glass line and a downward
+/// foundation skirt below the sloped pavement.
 fn emit_pier(batches: &mut BatchMap, frame: &BayGeom, x: f32, height: f32) {
     let half = PIER_M * 0.5;
     let (x0, x1) = (x - half, x + half);
     let front = 0.05;
     let back = -PIER_DEPTH_M;
-    let base = frame.deck_rel(x);
-    let top = base + height.max(0.4);
+    let base = frame.deck_rel(x) - PLINTH_SKIRT_DROP_M;
+    let top = frame.deck_rel(x) + height.max(0.4);
     emit_tiled(
         batches,
         frame,
@@ -2243,8 +2320,8 @@ fn emit_pier(batches: &mut BatchMap, frame: &BayGeom, x: f32, height: f32) {
 }
 
 fn emit_corner_pier(batches: &mut BatchMap, frame: &BayGeom, x: f32, height: f32) {
-    let base = frame.deck_rel(x);
-    let top = base + height.max(0.4);
+    let base = frame.deck_rel(x) - PLINTH_SKIRT_DROP_M;
+    let top = frame.deck_rel(x) + height.max(0.4);
     let (za, zb) = (0.07_f32, -CORNER_RETURN_M);
     emit_tiled(
         batches,
@@ -2307,9 +2384,154 @@ fn emit_mullion(batches: &mut BatchMap, frame: &BayGeom, x: f32, sill: f32, head
     );
 }
 
-/// Board surround: top, bottom and two ends, so a sign reads as a built object.
+/// Closed 3D box in bay-local coordinates, used for mounting brackets and
+/// backing cabinets so no sign or bracket looks paper-thin or detached.
+#[allow(clippy::too_many_arguments)]
+fn emit_solid_box(
+    batches: &mut BatchMap,
+    frame: &BayGeom,
+    surface: ShopSurface,
+    x0: f32,
+    x1: f32,
+    y0: f32,
+    y1: f32,
+    z0: f32,
+    z1: f32,
+) {
+    let dx = (x1 - x0).abs();
+    let dy = (y1 - y0).abs();
+    let dz = (z1 - z0).abs();
+    // Front (+n) and back (-n).
+    emit_tiled(
+        batches,
+        frame,
+        surface,
+        [
+            frame.p(x0, y0, z1),
+            frame.p(x1, y0, z1),
+            frame.p(x1, y1, z1),
+            frame.p(x0, y1, z1),
+        ],
+        [
+            Vec2::new(0.0, 0.0),
+            Vec2::new(dx, 0.0),
+            Vec2::new(dx, dy),
+            Vec2::new(0.0, dy),
+        ],
+        frame.n,
+    );
+    emit_tiled(
+        batches,
+        frame,
+        surface,
+        [
+            frame.p(x1, y0, z0),
+            frame.p(x0, y0, z0),
+            frame.p(x0, y1, z0),
+            frame.p(x1, y1, z0),
+        ],
+        [
+            Vec2::new(0.0, 0.0),
+            Vec2::new(dx, 0.0),
+            Vec2::new(dx, dy),
+            Vec2::new(0.0, dy),
+        ],
+        -frame.n,
+    );
+    // Left (-u) and right (+u).
+    emit_tiled(
+        batches,
+        frame,
+        surface,
+        [
+            frame.p(x0, y0, z0),
+            frame.p(x0, y0, z1),
+            frame.p(x0, y1, z1),
+            frame.p(x0, y1, z0),
+        ],
+        [
+            Vec2::new(0.0, 0.0),
+            Vec2::new(dz, 0.0),
+            Vec2::new(dz, dy),
+            Vec2::new(0.0, dy),
+        ],
+        -frame.u,
+    );
+    emit_tiled(
+        batches,
+        frame,
+        surface,
+        [
+            frame.p(x1, y0, z1),
+            frame.p(x1, y0, z0),
+            frame.p(x1, y1, z0),
+            frame.p(x1, y1, z1),
+        ],
+        [
+            Vec2::new(0.0, 0.0),
+            Vec2::new(dz, 0.0),
+            Vec2::new(dz, dy),
+            Vec2::new(0.0, dy),
+        ],
+        frame.u,
+    );
+    // Top (+Y) and bottom (-Y).
+    emit_tiled(
+        batches,
+        frame,
+        surface,
+        [
+            frame.p(x0, y1, z0),
+            frame.p(x1, y1, z0),
+            frame.p(x1, y1, z1),
+            frame.p(x0, y1, z1),
+        ],
+        [
+            Vec2::new(0.0, 0.0),
+            Vec2::new(dx, 0.0),
+            Vec2::new(dx, dz),
+            Vec2::new(0.0, dz),
+        ],
+        Vec3::Y,
+    );
+    emit_tiled(
+        batches,
+        frame,
+        surface,
+        [
+            frame.p(x0, y0, z1),
+            frame.p(x1, y0, z1),
+            frame.p(x1, y0, z0),
+            frame.p(x0, y0, z0),
+        ],
+        [
+            Vec2::new(0.0, 0.0),
+            Vec2::new(dx, 0.0),
+            Vec2::new(dx, dz),
+            Vec2::new(0.0, dz),
+        ],
+        -Vec3::Y,
+    );
+}
+
+/// Board surround: closed backing cabinet spanning into the pier/lintel line
+/// (`z = -0.10`) plus a crisp front lip so no fascia sign ever hovers in air.
 fn emit_band_edges(batches: &mut BatchMap, frame: &BayGeom, x0: f32, x1: f32, y0: f32, y1: f32) {
     let z = 0.07;
+    let z_back = -0.10;
+    // Closed cabinet box behind the board artwork.
+    emit_solid_box(
+        batches,
+        frame,
+        ShopSurface::SIGN_EDGE,
+        x0,
+        x1,
+        y0,
+        y1,
+        z_back,
+        z - 0.005,
+    );
+    // Subtle proud top & bottom lip rails framing the lit board face.
     emit_tiled(
         batches,
         frame,
@@ -2323,8 +2545,8 @@ fn emit_band_edges(batches: &mut BatchMap, frame: &BayGeom, x0: f32, x1: f32, y0
         [
             Vec2::new(x0, z),
             Vec2::new(x1, z),
-            Vec2::new(x1, z),
-            Vec2::new(x0, z),
+            Vec2::new(x1, z + 0.05),
+            Vec2::new(x0, z + 0.05),
         ],
         Vec3::Y,
     );
@@ -2341,8 +2563,8 @@ fn emit_band_edges(batches: &mut BatchMap, frame: &BayGeom, x0: f32, x1: f32, y0
         [
             Vec2::new(x0, z),
             Vec2::new(x1, z),
-            Vec2::new(x1, z),
-            Vec2::new(x0, z),
+            Vec2::new(x1, z + 0.05),
+            Vec2::new(x0, z + 0.05),
         ],
         -Vec3::Y,
     );
@@ -3802,6 +4024,95 @@ mod tests {
             plan.bays.iter().any(|bay| bay.s0_m < 3.0 && bay.s1_m > 3.3),
             "a narrow pole must be absorbed, not turn into a gap"
         );
+    }
+
+    #[test]
+    fn shopfront_plinths_ground_below_deck_and_signs_attach_flush() {
+        let doc = document(
+            vec![section(
+                "s:slope-ground",
+                None,
+                None,
+                0,
+                vec![
+                    [600.0, 240.0, 0.0],
+                    [600.0, 240.6, 12.0],
+                    [600.0, 241.2, 24.0],
+                ],
+                Some(7.0),
+            )],
+            vec![frontage(
+                "lot:slope-ground",
+                "s:slope-ground",
+                Side::Right,
+                0.0,
+                24.0,
+                240.65,
+            )],
+            Vec::new(),
+        );
+        let plan = plan_shopfronts(&doc, &ShopOptions::default());
+        assert!(!plan.bays.is_empty(), "sloped frontage must produce bays");
+        let sec = doc.section("s:slope-ground").expect("section");
+
+        // (a) Every bay's kick plate and piers reach at or below deck_low_m + 0.02
+        // (and with PLINTH_SKIRT_DROP_M well below the lowest pavement edge).
+        let kick_min_y = plan
+            .batches
+            .iter()
+            .filter(|b| b.surface == ShopSurface::KICK_PLATE)
+            .flat_map(|b| b.mesh.verts.iter().map(|v| v.pos[1]))
+            .fold(f32::INFINITY, f32::min);
+        let pier_min_y = plan
+            .batches
+            .iter()
+            .filter(|b| b.surface == ShopSurface::PIER_STONE)
+            .flat_map(|b| b.mesh.verts.iter().map(|v| v.pos[1]))
+            .fold(f32::INFINITY, f32::min);
+        let min_deck = plan
+            .bays
+            .iter()
+            .map(|bay| bay.deck_low_m)
+            .fold(f32::INFINITY, f32::min);
+        assert!(
+            kick_min_y <= min_deck - PLINTH_SKIRT_DROP_M + 0.02,
+            "kick plate min_y {kick_min_y:.3} did not extend below deck {min_deck:.3}"
+        );
+        assert!(
+            pier_min_y <= min_deck - PLINTH_SKIRT_DROP_M + 0.02,
+            "pier min_y {pier_min_y:.3} did not extend below deck {min_deck:.3}"
+        );
+
+        // (b) Every sign band cabinet and blade-sign bracket reaches back
+        // into or past the pier/wall plane (signed offset <= 0.02 m).
+        let origin = front_point(sec, Side::Right, 0.0).expect("origin");
+        let normal = outward_normal(sec, Side::Right, 0.0).expect("normal");
+        let edge_min_z = plan
+            .batches
+            .iter()
+            .filter(|b| b.surface == ShopSurface::SIGN_EDGE)
+            .flat_map(|b| b.mesh.verts.iter())
+            .map(|v| (Vec3::from(v.pos) - origin).dot(normal))
+            .fold(f32::INFINITY, f32::min);
+        assert!(
+            edge_min_z <= 0.02,
+            "sign cabinet rear {edge_min_z:.3} floats off the wall plane"
+        );
+        let bracket_min_z = plan
+            .batches
+            .iter()
+            .filter(|b| b.surface == ShopSurface::MULLION)
+            .flat_map(|b| b.mesh.verts.iter())
+            .map(|v| (Vec3::from(v.pos) - origin).dot(normal))
+            .fold(f32::INFINITY, f32::min);
+        assert!(
+            bracket_min_z <= 0.02,
+            "mullion/bracket rear {bracket_min_z:.3} floats off the pier wall plane"
+        );
+        assert!(!plan.signs.is_empty(), "expected sign sockets to be emitted");
+        for sign in &plan.signs {
+            assert!(sign.no_collision, "signs must never collide");
+        }
     }
 }
 
