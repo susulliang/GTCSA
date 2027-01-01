@@ -1028,51 +1028,52 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
     };
 
     // Helper: timber-slat street bench with individually grounded steel legs.
-    let push_bench = |metal: &mut MeshBuilder, wood: &mut MeshBuilder, pos: Vec2, yaw: f32, y: f32| {
-        for sx in [-0.72f32, 0.72] {
-            let leg_wp = local_to_world(pos, yaw, Vec2::new(sx, 0.0));
-            let leg_y = terrain_y(leg_wp.x, leg_wp.y);
-            let y0 = y.min(leg_y) - 0.14;
+    let push_bench =
+        |metal: &mut MeshBuilder, wood: &mut MeshBuilder, pos: Vec2, yaw: f32, y: f32| {
+            for sx in [-0.72f32, 0.72] {
+                let leg_wp = local_to_world(pos, yaw, Vec2::new(sx, 0.0));
+                let leg_y = terrain_y(leg_wp.x, leg_wp.y);
+                let y0 = y.min(leg_y) - 0.14;
+                push_box(
+                    metal,
+                    pos,
+                    yaw,
+                    Vec2::new(sx, 0.0),
+                    Vec2::new(0.05, 0.24),
+                    y0,
+                    y + 0.42,
+                );
+                push_box(
+                    metal,
+                    pos,
+                    yaw,
+                    Vec2::new(sx, 0.22),
+                    Vec2::new(0.05, 0.04),
+                    y + 0.42,
+                    y + 0.84,
+                );
+            }
+            // Seat slats.
             push_box(
-                metal,
+                wood,
                 pos,
                 yaw,
-                Vec2::new(sx, 0.0),
-                Vec2::new(0.05, 0.24),
-                y0,
+                Vec2::new(0.0, -0.02),
+                Vec2::new(0.92, 0.24),
                 y + 0.42,
+                y + 0.48,
             );
+            // Backrest.
             push_box(
-                metal,
+                wood,
                 pos,
                 yaw,
-                Vec2::new(sx, 0.22),
-                Vec2::new(0.05, 0.04),
-                y + 0.42,
-                y + 0.84,
+                Vec2::new(0.0, 0.20),
+                Vec2::new(0.92, 0.04),
+                y + 0.62,
+                y + 0.82,
             );
-        }
-        // Seat slats.
-        push_box(
-            wood,
-            pos,
-            yaw,
-            Vec2::new(0.0, -0.02),
-            Vec2::new(0.92, 0.24),
-            y + 0.42,
-            y + 0.48,
-        );
-        // Backrest.
-        push_box(
-            wood,
-            pos,
-            yaw,
-            Vec2::new(0.0, 0.20),
-            Vec2::new(0.92, 0.04),
-            y + 0.62,
-            y + 0.82,
-        );
-    };
+        };
 
     // Helper: stepped concrete Jersey barrier with red/amber top reflector.
     let push_barrier =
@@ -1531,7 +1532,14 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                                 let kp = p + right * (side * 1.25);
                                 if side > 0.0 && corridor_prop_clear(kp.x, kp.y, 0.8) {
                                     if let Some(ky) = ground_surface_y(kp.x, kp.y) {
-                                        push_kiosk(&mut steel, &mut awning, &mut amber_glow, kp, face_in, ky);
+                                        push_kiosk(
+                                            &mut steel,
+                                            &mut awning,
+                                            &mut amber_glow,
+                                            kp,
+                                            face_in,
+                                            ky,
+                                        );
                                     }
                                 }
                             }
@@ -1610,7 +1618,14 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                                 let up = p - fwd * 1.35 + right * (side * 0.65);
                                 if corridor_prop_clear(up.x, up.y, 0.5) {
                                     if let Some(uy) = ground_surface_y(up.x, up.y) {
-                                        push_umbrella(&mut steel, &mut concrete, &mut awning, up, face_in, uy);
+                                        push_umbrella(
+                                            &mut steel,
+                                            &mut concrete,
+                                            &mut awning,
+                                            up,
+                                            face_in,
+                                            uy,
+                                        );
                                     }
                                 }
                             }
@@ -1634,14 +1649,27 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                                     let up = p - fwd * 1.5;
                                     if corridor_prop_clear(up.x, up.y, 0.5) {
                                         if let Some(uy) = ground_surface_y(up.x, up.y) {
-                                            push_umbrella(&mut steel, &mut concrete, &mut awning, up, face_in, uy);
+                                            push_umbrella(
+                                                &mut steel,
+                                                &mut concrete,
+                                                &mut awning,
+                                                up,
+                                                face_in,
+                                                uy,
+                                            );
                                         }
                                     }
                                 }
                             }
                             1 => {
                                 push_bollard(&mut steel, p, gy);
-                                push_lamp_bracket(&mut steel, &mut amber_glow, p + fwd * 0.9, face_in, gy);
+                                push_lamp_bracket(
+                                    &mut steel,
+                                    &mut amber_glow,
+                                    p + fwd * 0.9,
+                                    face_in,
+                                    gy,
+                                );
                             }
                             2 => {
                                 let half = Vec2::new(1.15, 0.48);
@@ -1696,7 +1724,14 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                             }
                             0 => {
                                 // River-side café umbrella / stall shelter.
-                                push_umbrella(&mut steel, &mut concrete, &mut awning, p, face_in, gy);
+                                push_umbrella(
+                                    &mut steel,
+                                    &mut concrete,
+                                    &mut awning,
+                                    p,
+                                    face_in,
+                                    gy,
+                                );
                             }
                             1 => {
                                 push_bollard(&mut steel, p - fwd * 0.8, gy);

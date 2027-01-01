@@ -1568,8 +1568,8 @@ fn emit_bay(batches: &mut BatchMap, signs: &mut Vec<SignSocket>, section: &Secti
         ),
         0x51C3,
     );
-    let in_corridor = (260.0..=660.0).contains(&frame.origin.x)
-        && (60.0..=690.0).contains(&frame.origin.z);
+    let in_corridor =
+        (260.0..=660.0).contains(&frame.origin.x) && (60.0..=690.0).contains(&frame.origin.z);
 
     // Pier at the bay start (and a closing pier on the last bay of a run).
     let pier_height = band_top - frame.deck_rel(0.0).min(frame.deck_rel(len));
@@ -2240,11 +2240,7 @@ fn emit_bay(batches: &mut BatchMap, signs: &mut Vec<SignSocket>, section: &Secti
             kind: SignKind::Blade,
             surface: blade,
             center_m: [centre.x, centre.y, centre.z],
-            half_m: [
-                BLADE_WIDTH_M * 0.5,
-                BLADE_HEIGHT_M * 0.5,
-                blade_proj * 0.5,
-            ],
+            half_m: [BLADE_WIDTH_M * 0.5, BLADE_HEIGHT_M * 0.5, blade_proj * 0.5],
             yaw_rad: frame.n.z.atan2(frame.n.x),
             no_collision: true,
             min_clearance_m: y0 + frame.deck0 - bay.deck_low_m,
@@ -4109,7 +4105,10 @@ mod tests {
             bracket_min_z <= 0.02,
             "mullion/bracket rear {bracket_min_z:.3} floats off the pier wall plane"
         );
-        assert!(!plan.signs.is_empty(), "expected sign sockets to be emitted");
+        assert!(
+            !plan.signs.is_empty(),
+            "expected sign sockets to be emitted"
+        );
         for sign in &plan.signs {
             assert!(sign.no_collision, "signs must never collide");
         }

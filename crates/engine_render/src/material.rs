@@ -1473,7 +1473,8 @@ fn upload_rgba_capped(
         let nw = ((w as f32 * scale).round() as u32).clamp(1, max_dim);
         let nh = ((h as f32 * scale).round() as u32).clamp(1, max_dim);
         if let Some(src) = image::RgbaImage::from_raw(w, h, data.to_vec()) {
-            let resized = image::imageops::resize(&src, nw, nh, image::imageops::FilterType::Triangle);
+            let resized =
+                image::imageops::resize(&src, nw, nh, image::imageops::FilterType::Triangle);
             return upload_rgba(device, queue, label, nw, nh, resized.as_raw(), srgb);
         }
     }

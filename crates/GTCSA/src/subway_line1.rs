@@ -1674,13 +1674,7 @@ impl SubwayLine1 {
             Vec3::ONE,
             true,
         );
-        push_batch(
-            g_aqua,
-            "raffles_entrance_glass",
-            mat_aqua,
-            Vec3::ONE,
-            false,
-        );
+        push_batch(g_aqua, "raffles_entrance_glass", mat_aqua, Vec3::ONE, false);
         push_batch(
             g_cyan,
             "raffles_entrance_cyan",
