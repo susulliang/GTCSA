@@ -216,7 +216,117 @@ pub fn tree_placements() -> Vec<TreePlacement> {
             t += step;
         }
     }
+    // North of Jiefangbei -> Hongyadong corridor street trees (Zone 1 Minzu Rd
+    // outer curbs, sparse Zone 3/4 Daijiaxiang & Cangbai Rd cliff-edge trees).
+    for &(a, b, half_w, zone) in CORRIDOR_SEGS {
+        let p0 = Vec2::from(a);
+        let p1 = Vec2::from(b);
+        let d = p1 - p0;
+        let len = d.length();
+        if len < 12.0 {
+            continue;
+        }
+        let (off, step, sides): (f32, f32, &[f32]) = match zone {
+            1 => (half_w + 1.8, 22.0, &[-1.0, 1.0]),
+            3 => (half_w + 2.2, 26.0, &[-1.0, 1.0]),
+            4 => (half_w + 2.3, 28.0, &[1.0]),
+            _ => continue,
+        };
+        let u = d / len;
+        let n = Vec2::new(-u.y, u.x);
+        let mut t = 5.0f32;
+        while t < len - 4.0 {
+            for &side in sides {
+                let p = p0 + u * t + n * (off * side);
+                if corridor_prop_clear(p.x, p.y, 1.4) && chunk_ground_y(p.x, p.y).is_some() {
+                    let species = match (zone, idx % 3) {
+                        (1, 0) => Species::Plane,
+                        (1, 1) => Species::Camphor,
+                        (1, _) => Species::Ginkgo,
+                        (3, 0) => Species::Ginkgo,
+                        (3, _) => Species::Camphor,
+                        _ => Species::Ginkgo,
+                    };
+                    out.push(TreePlacement {
+                        x: p.x,
+                        z: p.y,
+                        species,
+                    });
+                    idx += 1;
+                }
+            }
+            t += step;
+        }
+    }
     out
+}
+
+/// Centerlines, road half-widths, and district zones for the north-of-Jiefangbei
+/// -> Hongyadong corridor (matched to `streets_v012.json` and the design brief).
+const CORRIDOR_SEGS: &[([f32; 2], [f32; 2], f32, u8)] = &[
+    // Zone 1: Minzu Rd (民族路, 30 m wide)
+    ([371.0, 671.7], [388.1, 647.6], 15.0, 1),
+    ([388.1, 647.6], [398.7, 632.5], 15.0, 1),
+    ([398.7, 632.5], [440.5, 571.0], 15.0, 1),
+    ([440.5, 571.0], [499.9, 492.4], 15.0, 1),
+    ([499.9, 492.4], [555.2, 418.4], 15.0, 1),
+    // Zone 2: Linjiang Branch Rd (临江支路)
+    ([555.2, 418.4], [564.7, 378.1], 5.0, 2),
+    ([564.7, 378.1], [550.1, 352.8], 7.0, 2),
+    ([550.1, 352.8], [540.8, 336.4], 7.0, 2),
+    ([540.8, 336.4], [523.3, 317.4], 7.0, 2),
+    ([523.3, 317.4], [501.0, 305.7], 7.0, 2),
+    ([501.0, 305.7], [467.4, 297.7], 7.0, 2),
+    ([467.4, 297.7], [444.3, 297.7], 7.0, 2),
+    ([444.3, 297.7], [424.5, 280.7], 7.0, 2),
+    // Zone 3: Cangbai Rd West / Daijiaxiang (沧白路/戴家巷)
+    ([424.5, 280.7], [449.0, 255.5], 7.0, 3),
+    ([449.0, 255.5], [474.2, 233.6], 7.0, 3),
+    ([474.2, 233.6], [508.2, 213.6], 7.0, 3),
+    // Zone 4: Cangbai Rd -> Hongyadong 11F (沧白路)
+    ([508.2, 213.6], [544.8, 198.0], 7.0, 4),
+    ([544.8, 198.0], [597.2, 180.0], 7.0, 4),
+];
+
+fn point_to_seg_dist(p: Vec2, a: Vec2, b: Vec2) -> f32 {
+    let ab = b - a;
+    let len_sq = ab.length_squared();
+    if len_sq < 1e-4 {
+        return p.distance(a);
+    }
+    let t = ((p - a).dot(ab) / len_sq).clamp(0.0, 1.0);
+    p.distance(a + ab * t)
+}
+
+/// Checks hero buildings, monument ring, Art Museum sightline, Hongyadong 12F,
+/// Bayu entrance gate, and every corridor carriageway centerline.
+fn corridor_prop_clear(x: f32, z: f32, pad: f32) -> bool {
+    let excl: &[(f32, f32, f32)] = &[
+        (MONUMENT_X, MONUMENT_Z, 26.0),
+        (APPLE_X, APPLE_Z, 15.0),
+        (341.0, 667.0, 10.0),   // GuoTai Mall entrance
+        (324.5, 644.8, 22.5),   // Times Square
+        (412.0, 688.0, 26.5),   // GUCCI / Golden Eagle
+        (368.0, 758.0, 27.5),   // SE Corner Mall
+        (298.0, 712.0, 27.0),   // Chongbai Mall
+        (262.0, 598.0, 32.5),   // Metropolitan Plaza
+        (307.0, 539.4, 27.0),   // Chongqing Art Museum footprint & core sightline
+        (544.84, 147.37, 35.0), // Hongyadong 12F hero
+        (544.8, 190.5, 13.0),   // Bayu entrance gate
+    ];
+    let p = Vec2::new(x, z);
+    if excl.iter().any(|&(cx, cz, r)| {
+        let rr = r + pad;
+        (x - cx) * (x - cx) + (z - cz) * (z - cz) < rr * rr
+    }) {
+        return false;
+    }
+    for &(a, b, half_w, _) in CORRIDOR_SEGS {
+        if point_to_seg_dist(p, Vec2::from(a), Vec2::from(b)) < half_w + 0.55 {
+            return false;
+        }
+    }
+    true
 }
 
 /// The two long rows and the east row of the existing square layout.
@@ -471,8 +581,17 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
                     beds: &mut MeshBuilder,
                     bed_base: &mut MeshBuilder,
                     leaf_props: &mut Vec<PropMesh>| {
+        // Keep Jiefangbei plaza trees locked to the flat plaza deck; ground
+        // north-of-Jiefangbei corridor trees directly to the sloped terrain.
+        let dist_mon =
+            ((tree.x - MONUMENT_X).powi(2) + (tree.z - MONUMENT_Z).powi(2)).sqrt();
+        let tree_deck = if dist_mon < 95.0 {
+            deck
+        } else {
+            chunk_ground_y(tree.x, tree.z).unwrap_or(deck)
+        };
         let seed = tree_seed(tree.x, tree.z, tree.species);
-        let crown = build_tree(tree.species, seed, Vec3::new(tree.x, deck, tree.z));
+        let crown = build_tree(tree.species, seed, Vec3::new(tree.x, tree_deck, tree.z));
         bark[tree.species.leaf_row()].append(&crown.bark);
         leaf_props.push(leaf_prop(crown, tree.species));
 
@@ -488,12 +607,15 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
                 Vec2::new(1.45, 1.45),
                 0.48,
                 0.18,
-                deck,
+                tree_deck,
             );
-            push_grate(grates, centre, 0.0, 0.40, 0.52, deck + 0.44);
+            push_grate(grates, centre, 0.0, 0.40, 0.52, tree_deck + 0.44);
             // Clipped creeping bed inside the planter: four low runs with a
             // small opening for the trunk keep the soil covered without ever
             // growing tree cards through the grate.
+            // Keep corridor low shrub cards in `corridor_story_props()` so the
+            // Jiefangbei plaza `beds` mesh stays bounded to the plaza deck.
+            let emit_plaza_bed = dist_mon < 95.0;
             for (index, (local_centre, half)) in [
                 (Vec2::new(0.0, 0.84), Vec2::new(1.06, 0.26)),
                 (Vec2::new(0.0, -0.84), Vec2::new(1.06, 0.26)),
@@ -509,19 +631,21 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
                     0.0,
                     local_centre,
                     half,
-                    deck + 0.40,
-                    deck + 0.66,
+                    tree_deck + 0.40,
+                    tree_deck + 0.66,
                 );
-                push_bed_run(
-                    beds,
-                    centre,
-                    0.0,
-                    local_centre,
-                    half,
-                    deck + 0.48,
-                    seed ^ (index as u32).wrapping_mul(977),
-                    (half.x * 2.0).ceil() as usize * 2,
-                );
+                if emit_plaza_bed {
+                    push_bed_run(
+                        beds,
+                        centre,
+                        0.0,
+                        local_centre,
+                        half,
+                        tree_deck + 0.48,
+                        seed ^ (index as u32).wrapping_mul(977),
+                        (half.x * 2.0).ceil() as usize * 2,
+                    );
+                }
             }
         }
     };
@@ -705,10 +829,889 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
         alpha_test: true,
         lods: None,
     });
+    // Dense, grounded storytelling props & urban clutter along the corridor
+    // north of Jiefangbei -> Hongyadong (kept in separate meshes so plaza bed
+    // bounds remain strictly anchored to `deck`).
+    props.extend(corridor_story_props());
     props
         .into_iter()
         .filter(|prop| !prop.mesh.indices.is_empty())
         .collect()
+}
+
+/// Builds grounded, batched sidewalk storytelling props, architectural clutter,
+/// and low planters along the north-of-Jiefangbei -> Hongyadong corridor
+/// (inspired by Hitman 3's Chongqing and The Division's NYC).
+pub fn corridor_story_props() -> Vec<PropMesh> {
+    let mut steel = MeshBuilder::new();
+    let mut stone = MeshBuilder::new();
+    let mut soil = MeshBuilder::new();
+    let mut concrete = MeshBuilder::new();
+    let mut timber = MeshBuilder::new();
+    let mut awning = MeshBuilder::new();
+    let mut red_safety = MeshBuilder::new();
+    let mut amber_glow = MeshBuilder::new();
+    let mut cyan_glow = MeshBuilder::new();
+    let mut hedge_base = MeshBuilder::new();
+    let mut hedge_cards = MeshBuilder::new();
+
+    // Helper: grounded bollard with base flange.
+    let push_bollard = |out: &mut MeshBuilder, pos: Vec2, y: f32| {
+        push_box(
+            out,
+            pos,
+            0.0,
+            Vec2::ZERO,
+            Vec2::new(0.11, 0.11),
+            y - 0.08,
+            y + 0.08,
+        );
+        push_box(
+            out,
+            pos,
+            0.0,
+            Vec2::ZERO,
+            Vec2::new(0.068, 0.068),
+            y + 0.08,
+            y + 0.86,
+        );
+        push_box(
+            out,
+            pos,
+            0.0,
+            Vec2::ZERO,
+            Vec2::new(0.075, 0.075),
+            y + 0.78,
+            y + 0.84,
+        );
+    };
+
+    // Helper: dark-enamel litter bin with hood.
+    let push_trash_bin = |out: &mut MeshBuilder, pos: Vec2, yaw: f32, y: f32| {
+        push_box(
+            out,
+            pos,
+            yaw,
+            Vec2::ZERO,
+            Vec2::new(0.22, 0.22),
+            y - 0.08,
+            y + 0.68,
+        );
+        push_box(
+            out,
+            pos,
+            yaw,
+            Vec2::ZERO,
+            Vec2::new(0.25, 0.25),
+            y + 0.68,
+            y + 0.76,
+        );
+        push_box(
+            out,
+            pos,
+            yaw,
+            Vec2::new(0.0, 0.18),
+            Vec2::new(0.24, 0.04),
+            y + 0.76,
+            y + 0.90,
+        );
+        push_box(
+            out,
+            pos,
+            yaw,
+            Vec2::ZERO,
+            Vec2::new(0.25, 0.25),
+            y + 0.90,
+            y + 0.95,
+        );
+    };
+
+    // Helper: utility / traffic control junction cabinet (The Division NYC).
+    let push_utility_box = |metal: &mut MeshBuilder,
+                            beacon: &mut MeshBuilder,
+                            pos: Vec2,
+                            yaw: f32,
+                            y: f32,
+                            lit: bool| {
+        // Concrete plinth skirt grounded into sloped sidewalk.
+        push_box(
+            metal,
+            pos,
+            yaw,
+            Vec2::ZERO,
+            Vec2::new(0.42, 0.27),
+            y - 0.14,
+            y + 0.14,
+        );
+        // Cabinet body.
+        push_box(
+            metal,
+            pos,
+            yaw,
+            Vec2::ZERO,
+            Vec2::new(0.39, 0.24),
+            y + 0.14,
+            y + 1.34,
+        );
+        // Sloped/overhanging rain cap.
+        push_box(
+            metal,
+            pos,
+            yaw,
+            Vec2::ZERO,
+            Vec2::new(0.43, 0.28),
+            y + 1.34,
+            y + 1.42,
+        );
+        // Cool status indicator strip on front face for Hitman 3 contrast.
+        if lit {
+            push_box(
+                beacon,
+                pos,
+                yaw,
+                Vec2::new(0.0, -0.255),
+                Vec2::new(0.11, 0.015),
+                y + 1.08,
+                y + 1.15,
+            );
+        }
+    };
+
+    // Helper: timber-slat street bench with steel legs and backrest.
+    let push_bench = |metal: &mut MeshBuilder, wood: &mut MeshBuilder, pos: Vec2, yaw: f32, y: f32| {
+        for sx in [-0.72f32, 0.72] {
+            push_box(
+                metal,
+                pos,
+                yaw,
+                Vec2::new(sx, 0.0),
+                Vec2::new(0.05, 0.24),
+                y - 0.08,
+                y + 0.42,
+            );
+            push_box(
+                metal,
+                pos,
+                yaw,
+                Vec2::new(sx, 0.22),
+                Vec2::new(0.05, 0.04),
+                y + 0.42,
+                y + 0.84,
+            );
+        }
+        // Seat slats.
+        push_box(
+            wood,
+            pos,
+            yaw,
+            Vec2::new(0.0, -0.02),
+            Vec2::new(0.92, 0.24),
+            y + 0.42,
+            y + 0.48,
+        );
+        // Backrest.
+        push_box(
+            wood,
+            pos,
+            yaw,
+            Vec2::new(0.0, 0.20),
+            Vec2::new(0.92, 0.04),
+            y + 0.62,
+            y + 0.82,
+        );
+    };
+
+    // Helper: stepped concrete Jersey barrier with red/amber top reflector.
+    let push_barrier =
+        |conc: &mut MeshBuilder, red: &mut MeshBuilder, pos: Vec2, yaw: f32, y: f32| {
+            push_box(
+                conc,
+                pos,
+                yaw,
+                Vec2::ZERO,
+                Vec2::new(0.82, 0.29),
+                y - 0.08,
+                y + 0.24,
+            );
+            push_box(
+                conc,
+                pos,
+                yaw,
+                Vec2::ZERO,
+                Vec2::new(0.80, 0.16),
+                y + 0.24,
+                y + 0.82,
+            );
+            push_box(
+                red,
+                pos,
+                yaw,
+                Vec2::ZERO,
+                Vec2::new(0.76, 0.05),
+                y + 0.82,
+                y + 0.90,
+            );
+        };
+
+    // Helper: traffic cone (base + tapered square tiers).
+    let push_cone = |red: &mut MeshBuilder, conc: &mut MeshBuilder, pos: Vec2, y: f32| {
+        push_box(
+            conc,
+            pos,
+            0.0,
+            Vec2::ZERO,
+            Vec2::new(0.19, 0.19),
+            y - 0.04,
+            y + 0.05,
+        );
+        push_box(
+            red,
+            pos,
+            0.0,
+            Vec2::ZERO,
+            Vec2::new(0.14, 0.14),
+            y + 0.05,
+            y + 0.30,
+        );
+        push_box(
+            conc,
+            pos,
+            0.0,
+            Vec2::ZERO,
+            Vec2::new(0.10, 0.10),
+            y + 0.30,
+            y + 0.42,
+        );
+        push_box(
+            red,
+            pos,
+            0.0,
+            Vec2::ZERO,
+            Vec2::new(0.065, 0.065),
+            y + 0.42,
+            y + 0.68,
+        );
+    };
+
+    // Helper: noodle-stall / snack-stand micro-cluster (Hitman 3 Chongqing).
+    let push_noodle_stall = |metal: &mut MeshBuilder,
+                             wood: &mut MeshBuilder,
+                             canvas: &mut MeshBuilder,
+                             glow: &mut MeshBuilder,
+                             red: &mut MeshBuilder,
+                             pos: Vec2,
+                             yaw: f32,
+                             y: f32| {
+        // Cart base & warm counter top.
+        push_box(
+            metal,
+            pos,
+            yaw,
+            Vec2::ZERO,
+            Vec2::new(0.84, 0.36),
+            y - 0.08,
+            y + 0.82,
+        );
+        push_box(
+            wood,
+            pos,
+            yaw,
+            Vec2::ZERO,
+            Vec2::new(0.90, 0.42),
+            y + 0.82,
+            y + 0.90,
+        );
+        // Canopy posts.
+        for sx in [-0.82f32, 0.82] {
+            for sz in [-0.36f32, 0.36] {
+                push_box(
+                    metal,
+                    pos,
+                    yaw,
+                    Vec2::new(sx, sz),
+                    Vec2::new(0.03, 0.03),
+                    y + 0.88,
+                    y + 2.38,
+                );
+            }
+        }
+        // Overhead awning canopy.
+        push_box(
+            canvas,
+            pos,
+            yaw,
+            Vec2::ZERO,
+            Vec2::new(1.02, 0.58),
+            y + 2.34,
+            y + 2.46,
+        );
+        // Two warm hanging lanterns under the canopy.
+        for lx in [-0.52f32, 0.52] {
+            push_box(
+                glow,
+                pos,
+                yaw,
+                Vec2::new(lx, -0.44),
+                Vec2::new(0.11, 0.11),
+                y + 1.98,
+                y + 2.26,
+            );
+            push_box(
+                red,
+                pos,
+                yaw,
+                Vec2::new(lx, -0.44),
+                Vec2::new(0.07, 0.07),
+                y + 2.26,
+                y + 2.32,
+            );
+        }
+        // Low folding stools & blue/red storage crate beside the cart.
+        for (ox, oz) in [(-0.52f32, -0.78f32), (0.42, -0.74), (1.18, 0.05)] {
+            let wp = local_to_world(pos, yaw, Vec2::new(ox, oz));
+            let sy = chunk_ground_y(wp.x, wp.y).unwrap_or(y);
+            if ox < 1.0 {
+                push_box(
+                    metal,
+                    wp,
+                    yaw,
+                    Vec2::ZERO,
+                    Vec2::new(0.14, 0.14),
+                    sy - 0.04,
+                    sy + 0.38,
+                );
+                push_box(
+                    red,
+                    wp,
+                    yaw,
+                    Vec2::ZERO,
+                    Vec2::new(0.16, 0.16),
+                    sy + 0.38,
+                    sy + 0.44,
+                );
+            } else {
+                // Side storage crate.
+                push_box(
+                    wood,
+                    wp,
+                    yaw,
+                    Vec2::ZERO,
+                    Vec2::new(0.24, 0.18),
+                    sy - 0.04,
+                    sy + 0.32,
+                );
+            }
+        }
+    };
+
+    // Helper: corridor lamp bracket pole (single-arm mast overhanging sidewalk edge).
+    let push_lamp_bracket =
+        |metal: &mut MeshBuilder, glow: &mut MeshBuilder, pos: Vec2, yaw: f32, y: f32| {
+            push_box(
+                metal,
+                pos,
+                yaw,
+                Vec2::ZERO,
+                Vec2::new(0.09, 0.09),
+                y - 0.12,
+                y + 4.85,
+            );
+            push_box(
+                metal,
+                pos,
+                yaw,
+                Vec2::new(0.0, 0.65),
+                Vec2::new(0.045, 0.68),
+                y + 4.72,
+                y + 4.82,
+            );
+            push_box(
+                glow,
+                pos,
+                yaw,
+                Vec2::new(0.0, 1.24),
+                Vec2::new(0.14, 0.22),
+                y + 4.60,
+                y + 4.72,
+            );
+        };
+
+    // Helper: cliffside steel guardrail segment between two world points.
+    let push_rail_span = |metal: &mut MeshBuilder, a: Vec2, b: Vec2| {
+        let delta = b - a;
+        let len = delta.length();
+        if len < 0.8 {
+            return;
+        }
+        let yaw = delta.y.atan2(delta.x);
+        let posts = ((len / 2.2).ceil() as usize).max(2);
+        let mut prev: Option<(Vec2, f32)> = None;
+        for i in 0..=posts {
+            let t = i as f32 / posts as f32;
+            let p = a + delta * t;
+            let Some(gy) = chunk_ground_y(p.x, p.y) else {
+                prev = None;
+                continue;
+            };
+            push_box(
+                metal,
+                p,
+                yaw,
+                Vec2::ZERO,
+                Vec2::new(0.045, 0.045),
+                gy - 0.18,
+                gy + 1.06,
+            );
+            if let Some((pa, ay)) = prev {
+                let mid = (pa + p) * 0.5;
+                let my = (ay + gy) * 0.5;
+                let span_half = pa.distance(p) * 0.5;
+                let seg_yaw = (p.y - pa.y).atan2(p.x - pa.x);
+                push_box(
+                    metal,
+                    mid,
+                    seg_yaw,
+                    Vec2::ZERO,
+                    Vec2::new(span_half, 0.038),
+                    my + 0.98,
+                    my + 1.06,
+                );
+                push_box(
+                    metal,
+                    mid,
+                    seg_yaw,
+                    Vec2::ZERO,
+                    Vec2::new(span_half, 0.028),
+                    my + 0.50,
+                    my + 0.56,
+                );
+            }
+            prev = Some((p, gy));
+        }
+    };
+
+    // Walk corridor segments using staggered stations so we enrich — never
+    // overlap — the midpoint props emitted by `jiefangbei_hongyadong_corridor()`.
+    let mut seq = 0u32;
+    for &(a_arr, b_arr, half_w, zone) in CORRIDOR_SEGS {
+        let a = Vec2::from(a_arr);
+        let b = Vec2::from(b_arr);
+        let delta = b - a;
+        let len = delta.length();
+        if len < 4.0 {
+            continue;
+        }
+        let fwd = delta / len;
+        let right = Vec2::new(-fwd.y, fwd.x);
+        let yaw = fwd.y.atan2(fwd.x);
+        let step = match zone {
+            1 => 14.0,
+            2 => 11.5,
+            3 => 12.5,
+            _ => 11.0,
+        };
+        let mut s = 3.5f32;
+        while s < len - 2.5 {
+            seq = seq.wrapping_add(1);
+            for side in [-1.0f32, 1.0] {
+                let curb_off = half_w + if zone == 1 { 1.15 } else { 1.35 };
+                let p = a + fwd * s + right * (side * curb_off);
+                if !corridor_prop_clear(p.x, p.y, 0.6) {
+                    continue;
+                }
+                let Some(gy) = chunk_ground_y(p.x, p.y) else {
+                    continue;
+                };
+                let face_in = if side > 0.0 {
+                    yaw + std::f32::consts::PI
+                } else {
+                    yaw
+                };
+                match zone {
+                    1 => {
+                        match seq % 5 {
+                            0 => {
+                                // Paired curb bollards + litter bin.
+                                push_bollard(&mut steel, p - fwd * 0.9, gy);
+                                push_bollard(&mut steel, p + fwd * 0.9, gy);
+                                let bp = p + fwd * 1.9;
+                                if let Some(by) = chunk_ground_y(bp.x, bp.y) {
+                                    push_trash_bin(&mut steel, bp, face_in, by);
+                                }
+                            }
+                            1 => {
+                                // Utility/traffic junction cabinet with cool cyan LED.
+                                push_utility_box(&mut steel, &mut cyan_glow, p, face_in, gy, true);
+                            }
+                            2 => {
+                                // Street bench + flanking low granite planter.
+                                push_bench(&mut steel, &mut timber, p, face_in, gy);
+                            }
+                            3 => {
+                                // Low granite planter with clipped creeping shrub.
+                                let half = Vec2::new(1.30, 0.52);
+                                push_planter(&mut stone, &mut soil, p, yaw, half, 0.48, 0.14, gy);
+                                let hedge_half = Vec2::new(1.06, 0.34);
+                                push_box(
+                                    &mut hedge_base,
+                                    p,
+                                    yaw,
+                                    Vec2::ZERO,
+                                    hedge_half,
+                                    gy + 0.42,
+                                    gy + 0.68,
+                                );
+                                push_bed_run(
+                                    &mut hedge_cards,
+                                    p,
+                                    yaw,
+                                    Vec2::ZERO,
+                                    hedge_half,
+                                    gy + 0.48,
+                                    tree_seed(p.x, p.y, Species::Camphor) ^ seq,
+                                    6,
+                                );
+                            }
+                            _ => {
+                                // Overhead lamp bracket facing the carriageway.
+                                push_lamp_bracket(&mut steel, &mut amber_glow, p, face_in, gy);
+                            }
+                        }
+                    }
+                    2 => {
+                        match seq % 4 {
+                            0 => {
+                                // Hitman 3 CQ noodle-stall micro-cluster (outer shop edge).
+                                let sp = a + fwd * s + right * (side * (half_w + 1.85));
+                                if corridor_prop_clear(sp.x, sp.y, 0.5) {
+                                    if let Some(sy) = chunk_ground_y(sp.x, sp.y) {
+                                        push_noodle_stall(
+                                            &mut steel,
+                                            &mut timber,
+                                            &mut awning,
+                                            &mut amber_glow,
+                                            &mut red_safety,
+                                            sp,
+                                            face_in,
+                                            sy,
+                                        );
+                                    }
+                                }
+                            }
+                            1 => {
+                                // Concrete Jersey barrier + twin traffic cones at bend.
+                                push_barrier(&mut concrete, &mut red_safety, p, yaw, gy);
+                                let c1 = p + fwd * 1.15;
+                                let c2 = p - fwd * 1.15;
+                                if let Some(cy) = chunk_ground_y(c1.x, c1.y) {
+                                    push_cone(&mut red_safety, &mut concrete, c1, cy);
+                                }
+                                if let Some(cy) = chunk_ground_y(c2.x, c2.y) {
+                                    push_cone(&mut red_safety, &mut concrete, c2, cy);
+                                }
+                            }
+                            2 => {
+                                // Utility junction box + litter bin cluster.
+                                push_utility_box(&mut steel, &mut cyan_glow, p, face_in, gy, false);
+                                let bp = p + fwd * 1.05;
+                                if let Some(by) = chunk_ground_y(bp.x, bp.y) {
+                                    push_trash_bin(&mut steel, bp, face_in, by);
+                                }
+                            }
+                            _ => {
+                                push_bollard(&mut steel, p - fwd * 0.75, gy);
+                                push_bollard(&mut steel, p + fwd * 0.75, gy);
+                                push_lamp_bracket(&mut steel, &mut amber_glow, p, face_in, gy);
+                            }
+                        }
+                    }
+                    3 => {
+                        match seq % 4 {
+                            0 => {
+                                // Cliffside Daijiaxiang viewing bench + bin.
+                                push_bench(&mut steel, &mut timber, p, face_in, gy);
+                                let bp = p + fwd * 1.4;
+                                if let Some(by) = chunk_ground_y(bp.x, bp.y) {
+                                    push_trash_bin(&mut steel, bp, face_in, by);
+                                }
+                            }
+                            1 => {
+                                push_bollard(&mut steel, p, gy);
+                                push_lamp_bracket(&mut steel, &mut amber_glow, p + fwd * 0.9, face_in, gy);
+                            }
+                            2 => {
+                                let half = Vec2::new(1.15, 0.48);
+                                push_planter(&mut stone, &mut soil, p, yaw, half, 0.46, 0.14, gy);
+                                let hedge_half = Vec2::new(0.92, 0.30);
+                                push_box(
+                                    &mut hedge_base,
+                                    p,
+                                    yaw,
+                                    Vec2::ZERO,
+                                    hedge_half,
+                                    gy + 0.40,
+                                    gy + 0.65,
+                                );
+                                push_bed_run(
+                                    &mut hedge_cards,
+                                    p,
+                                    yaw,
+                                    Vec2::ZERO,
+                                    hedge_half,
+                                    gy + 0.46,
+                                    tree_seed(p.x, p.y, Species::Ginkgo) ^ seq,
+                                    5,
+                                );
+                            }
+                            _ => {
+                                push_utility_box(&mut steel, &mut cyan_glow, p, face_in, gy, true);
+                            }
+                        }
+                    }
+                    _ => {
+                        // Zone 4: Cangbai Rd -> Hongyadong 11F night-market approach.
+                        match seq % 3 {
+                            0 if side > 0.0 => {
+                                let sp = a + fwd * s + right * (side * (half_w + 1.85));
+                                if corridor_prop_clear(sp.x, sp.y, 0.5) {
+                                    if let Some(sy) = chunk_ground_y(sp.x, sp.y) {
+                                        push_noodle_stall(
+                                            &mut steel,
+                                            &mut timber,
+                                            &mut awning,
+                                            &mut amber_glow,
+                                            &mut red_safety,
+                                            sp,
+                                            face_in,
+                                            sy,
+                                        );
+                                    }
+                                }
+                            }
+                            1 => {
+                                push_bollard(&mut steel, p - fwd * 0.8, gy);
+                                push_bollard(&mut steel, p + fwd * 0.8, gy);
+                                push_trash_bin(&mut steel, p, face_in, gy);
+                            }
+                            _ => {
+                                push_lamp_bracket(&mut steel, &mut amber_glow, p, face_in, gy);
+                            }
+                        }
+                    }
+                }
+            }
+            s += step;
+        }
+
+        // Cliffside guardrails along the north (river-facing, side = -1) edge of
+        // Zone 3 Daijiaxiang & Zone 4 Cangbai Rd (skipping Bayu gate opening).
+        if zone == 3 || zone == 4 {
+            let rail_off = -(half_w + 1.55);
+            let r0 = a + right * rail_off;
+            let r1 = b + right * rail_off;
+            let mid = (r0 + r1) * 0.5;
+            if corridor_prop_clear(mid.x, mid.y, 0.0) {
+                push_rail_span(&mut steel, r0, r1);
+            }
+        }
+    }
+
+    // Art Museum forecourt edge planters (east/NE edge facing Minzu Rd — keeps
+    // the building itself and central sightline completely open).
+    for (px, pz, yaw) in [
+        (334.5, 545.0, -0.58f32),
+        (338.2, 536.0, -0.58),
+        (331.0, 553.5, -0.58),
+        (325.0, 514.0, 0.98),
+    ] {
+        if let Some(gy) = chunk_ground_y(px, pz) {
+            let p = Vec2::new(px, pz);
+            let half = Vec2::new(1.85, 0.62);
+            push_planter(&mut stone, &mut soil, p, yaw, half, 0.50, 0.16, gy);
+            let hedge_half = Vec2::new(1.56, 0.42);
+            push_box(
+                &mut hedge_base,
+                p,
+                yaw,
+                Vec2::ZERO,
+                hedge_half,
+                gy + 0.44,
+                gy + 0.72,
+            );
+            push_bed_run(
+                &mut hedge_cards,
+                p,
+                yaw,
+                Vec2::ZERO,
+                hedge_half,
+                gy + 0.50,
+                tree_seed(px, pz, Species::Camphor),
+                8,
+            );
+            push_bench(&mut steel, &mut timber, p + Vec2::new(2.2, 1.4), yaw, gy);
+        }
+    }
+
+    steel.finish(1.1);
+    stone.finish(PLANTER_TILE_M);
+    soil.finish(SOIL_TILE_M);
+    concrete.finish(1.2);
+    timber.finish(1.0);
+    awning.finish(1.2);
+    red_safety.finish(0.9);
+    amber_glow.finish(0.5);
+    cyan_glow.finish(0.5);
+    hedge_base.finish(SOIL_TILE_M);
+    hedge_cards.finish_leaf();
+
+    vec![
+        PropMesh {
+            mesh: steel.into_mesh(),
+            texture: Some("cq_painted_metal"),
+            colour: [1.0, 1.0, 1.0],
+            rough: 0.52,
+            metallic: 0.72,
+            tint: Vec3::new(0.24, 0.27, 0.30),
+            alpha_blend: false,
+            cast_shadow: true,
+            double_sided: false,
+            alpha_test: false,
+            lods: None,
+        },
+        PropMesh {
+            mesh: stone.into_mesh(),
+            texture: Some("cq_planter_stone"),
+            colour: [1.0, 1.0, 1.0],
+            rough: 0.80,
+            metallic: 0.0,
+            tint: Vec3::new(0.68, 0.66, 0.62),
+            alpha_blend: false,
+            cast_shadow: true,
+            double_sided: false,
+            alpha_test: false,
+            lods: None,
+        },
+        PropMesh {
+            mesh: soil.into_mesh(),
+            texture: Some("cq_plaza_terracotta"),
+            colour: [1.0, 1.0, 1.0],
+            rough: 0.95,
+            metallic: 0.0,
+            tint: Vec3::new(0.36, 0.28, 0.21),
+            alpha_blend: false,
+            cast_shadow: false,
+            double_sided: false,
+            alpha_test: false,
+            lods: None,
+        },
+        PropMesh {
+            mesh: concrete.into_mesh(),
+            texture: Some("cq_board_concrete"),
+            colour: [1.0, 1.0, 1.0],
+            rough: 0.86,
+            metallic: 0.0,
+            tint: Vec3::new(0.62, 0.62, 0.60),
+            alpha_blend: false,
+            cast_shadow: true,
+            double_sided: false,
+            alpha_test: false,
+            lods: None,
+        },
+        PropMesh {
+            mesh: timber.into_mesh(),
+            texture: Some("cq_fv_mixed_brick_warm"),
+            colour: [1.0, 1.0, 1.0],
+            rough: 0.78,
+            metallic: 0.0,
+            tint: Vec3::new(0.72, 0.50, 0.34),
+            alpha_blend: false,
+            cast_shadow: true,
+            double_sided: false,
+            alpha_test: false,
+            lods: None,
+        },
+        PropMesh {
+            mesh: awning.into_mesh(),
+            texture: Some("cq_fv_mixed_awning_canvas"),
+            colour: [1.0, 1.0, 1.0],
+            rough: 0.88,
+            metallic: 0.0,
+            tint: Vec3::new(0.24, 0.44, 0.46),
+            alpha_blend: false,
+            cast_shadow: true,
+            double_sided: false,
+            alpha_test: false,
+            lods: None,
+        },
+        PropMesh {
+            mesh: red_safety.into_mesh(),
+            texture: Some("cq_sign_frame_red"),
+            colour: [1.0, 1.0, 1.0],
+            rough: 0.48,
+            metallic: 0.15,
+            tint: Vec3::new(0.86, 0.24, 0.18),
+            alpha_blend: false,
+            cast_shadow: true,
+            double_sided: false,
+            alpha_test: false,
+            lods: None,
+        },
+        PropMesh {
+            mesh: amber_glow.into_mesh(),
+            texture: Some("cq_led_amber"),
+            colour: [1.0, 1.0, 1.0],
+            rough: 0.32,
+            metallic: 0.0,
+            tint: Vec3::new(1.15, 0.76, 0.34),
+            alpha_blend: false,
+            cast_shadow: false,
+            double_sided: false,
+            alpha_test: false,
+            lods: None,
+        },
+        PropMesh {
+            mesh: cyan_glow.into_mesh(),
+            texture: Some("cq_led_cyan"),
+            colour: [1.0, 1.0, 1.0],
+            rough: 0.30,
+            metallic: 0.0,
+            tint: Vec3::new(0.32, 0.88, 0.96),
+            alpha_blend: false,
+            cast_shadow: false,
+            double_sided: false,
+            alpha_test: false,
+            lods: None,
+        },
+        PropMesh {
+            mesh: hedge_base.into_mesh(),
+            texture: Some("cq_plaza_hedge"),
+            colour: [1.0, 1.0, 1.0],
+            rough: 0.90,
+            metallic: 0.0,
+            tint: Vec3::new(0.30, 0.42, 0.26),
+            alpha_blend: false,
+            cast_shadow: true,
+            double_sided: false,
+            alpha_test: false,
+            lods: None,
+        },
+        PropMesh {
+            mesh: hedge_cards.into_mesh(),
+            texture: Some("cq_leaf_atlas"),
+            colour: [1.0, 1.0, 1.0],
+            rough: 0.72,
+            metallic: 0.0,
+            tint: Vec3::new(0.62, 0.84, 0.48),
+            alpha_blend: false,
+            cast_shadow: true,
+            double_sided: true,
+            alpha_test: true,
+            lods: None,
+        },
+    ]
+    .into_iter()
+    .filter(|prop| !prop.mesh.indices.is_empty())
+    .collect()
 }
 
 fn leaf_prop(crown: Crown, species: Species) -> PropMesh {
@@ -2545,5 +3548,36 @@ mod tests {
             "silhouette aspects {:?} do not separate the species",
             aspect
         );
+    }
+
+    #[test]
+    fn corridor_story_props_are_non_empty_and_grounded() {
+        let props = corridor_story_props();
+        assert!(
+            !props.is_empty(),
+            "corridor storytelling props should not be empty"
+        );
+        for prop in &props {
+            assert!(!prop.mesh.indices.is_empty());
+            assert!(prop.mesh.verts.len() > 0);
+            for v in &prop.mesh.verts {
+                assert!(v.pos[0].is_finite() && v.pos[1].is_finite() && v.pos[2].is_finite());
+            }
+        }
+        // Verify key corridor prop families are emitted.
+        for expected in [
+            "cq_painted_metal",
+            "cq_planter_stone",
+            "cq_board_concrete",
+            "cq_fv_mixed_brick_warm",
+            "cq_sign_frame_red",
+            "cq_led_amber",
+            "cq_led_cyan",
+        ] {
+            assert!(
+                props.iter().any(|p| p.texture == Some(expected)),
+                "missing corridor prop family {expected}"
+            );
+        }
     }
 }
