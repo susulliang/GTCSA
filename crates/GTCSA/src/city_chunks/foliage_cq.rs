@@ -55,8 +55,46 @@ use glam::{Vec2, Vec3};
 use crate::city_chunks::geography_cq::{
     APPLE_PLATFORM_R_M, APPLE_X, APPLE_Z, MONUMENT_X, MONUMENT_Z, PIT_X0, PIT_X1, PIT_Z0, PIT_Z1,
     PLAZA_DECK_Y, PLAZA_PAVEMENT_LIFT_M, PLAZA_SIZE_X_M, PLAZA_SIZE_Z_M, PropLods, PropMesh,
-    chunk_ground_y,
+    chunk_ground_y, terrain_y,
 };
+
+/// Actual rendered ground/sidewalk surface height at `(x, z)`, or `None`
+/// outside the active Chongqing slice's playable bounds.
+///
+/// Uses [`terrain_y`] (which blends directly to the reconciled
+/// `streets_v012.json` road grade at the kerb), NOT [`chunk_ground_y`] (which
+/// returns the minimum OSM node elevation across an entire 128 m chunk — and
+/// returns `None` on chunks without road nodes — causing corridor treebeds and
+/// props to float, sink, or silently vanish on Chongqing's slopes).
+pub fn ground_surface_y(x: f32, z: f32) -> Option<f32> {
+    let (lo, hi) = crate::city_chunks::geography_cq::playable_bounds();
+    if x < lo.x || x > hi.x || z < lo.z || z > hi.z {
+        return None;
+    }
+    Some(terrain_y(x, z))
+}
+
+/// True when `(x, z)` lies on the flat Jiefangbei Monument plaza deck.
+fn inside_plaza_deck(x: f32, z: f32) -> bool {
+    (x - MONUMENT_X).abs() <= PLAZA_SIZE_X_M * 0.5 && (z - MONUMENT_Z).abs() <= PLAZA_SIZE_Z_M * 0.5
+}
+
+/// Samples the rendered ground surface at the centre and all four rotated
+/// footprint corners. Returns `(center_y, min_corner_y, max_corner_y)`.
+fn footprint_ground_range(centre: Vec2, yaw: f32, half: Vec2) -> (f32, f32, f32) {
+    let cy = terrain_y(centre.x, centre.y);
+    let mut lo = cy;
+    let mut hi = cy;
+    for sx in [-half.x, half.x] {
+        for sz in [-half.y, half.y] {
+            let wp = local_to_world(centre, yaw, Vec2::new(sx, sz));
+            let gy = terrain_y(wp.x, wp.y);
+            lo = lo.min(gy);
+            hi = hi.max(gy);
+        }
+    }
+    (cy, lo, hi)
+}
 
 /// UV metres per texture tile for the bark this module emits.
 const BARK_TILE_M: f32 = 1.10;
@@ -227,18 +265,18 @@ pub fn tree_placements() -> Vec<TreePlacement> {
             continue;
         }
         let (off, step, sides): (f32, f32, &[f32]) = match zone {
-            1 => (half_w + 1.8, 22.0, &[-1.0, 1.0]),
-            3 => (half_w + 2.2, 26.0, &[-1.0, 1.0]),
-            4 => (half_w + 2.3, 28.0, &[1.0]),
+            1 => (half_w + 1.85, 16.0, &[-1.0, 1.0]),
+            3 => (half_w + 2.15, 20.0, &[-1.0, 1.0]),
+            4 => (half_w + 2.25, 22.0, &[1.0]),
             _ => continue,
         };
         let u = d / len;
         let n = Vec2::new(-u.y, u.x);
-        let mut t = 5.0f32;
-        while t < len - 4.0 {
+        let mut t = 4.5f32;
+        while t < len - 3.5 {
             for &side in sides {
                 let p = p0 + u * t + n * (off * side);
-                if corridor_prop_clear(p.x, p.y, 1.4) && chunk_ground_y(p.x, p.y).is_some() {
+                if corridor_prop_clear(p.x, p.y, 1.2) && ground_surface_y(p.x, p.y).is_some() {
                     let species = match (zone, idx % 3) {
                         (1, 0) => Species::Plane,
                         (1, 1) => Species::Camphor,
@@ -581,14 +619,14 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
                     beds: &mut MeshBuilder,
                     bed_base: &mut MeshBuilder,
                     leaf_props: &mut Vec<PropMesh>| {
-        // Keep Jiefangbei plaza trees locked to the flat plaza deck; ground
-        // north-of-Jiefangbei corridor trees directly to the sloped terrain.
-        let dist_mon =
-            ((tree.x - MONUMENT_X).powi(2) + (tree.z - MONUMENT_Z).powi(2)).sqrt();
-        let tree_deck = if dist_mon < 95.0 {
+        // Keep Jiefangbei plaza-square trees locked to the flat plaza deck;
+        // ground outer boulevard arms and all north-of-Jiefangbei corridor
+        // trees directly to the rendered `terrain_y` surface.
+        let in_plaza = inside_plaza_deck(tree.x, tree.z);
+        let tree_deck = if in_plaza {
             deck
         } else {
-            chunk_ground_y(tree.x, tree.z).unwrap_or(deck)
+            ground_surface_y(tree.x, tree.z).unwrap_or(deck)
         };
         let seed = tree_seed(tree.x, tree.z, tree.species);
         let crown = build_tree(tree.species, seed, Vec3::new(tree.x, tree_deck, tree.z));
@@ -609,13 +647,19 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
                 0.18,
                 tree_deck,
             );
-            push_grate(grates, centre, 0.0, 0.40, 0.52, tree_deck + 0.44);
+            let (_, _, hi_y) = footprint_ground_range(centre, 0.0, Vec2::new(1.45, 1.45));
+            let rim_base = if in_plaza {
+                tree_deck
+            } else {
+                tree_deck.max(hi_y - 0.14)
+            };
+            push_grate(grates, centre, 0.0, 0.40, 0.52, rim_base + 0.44);
             // Clipped creeping bed inside the planter: four low runs with a
             // small opening for the trunk keep the soil covered without ever
             // growing tree cards through the grate.
             // Keep corridor low shrub cards in `corridor_story_props()` so the
             // Jiefangbei plaza `beds` mesh stays bounded to the plaza deck.
-            let emit_plaza_bed = dist_mon < 95.0;
+            let emit_plaza_bed = in_plaza;
             for (index, (local_centre, half)) in [
                 (Vec2::new(0.0, 0.84), Vec2::new(1.06, 0.26)),
                 (Vec2::new(0.0, -0.84), Vec2::new(1.06, 0.26)),
@@ -631,8 +675,8 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
                     0.0,
                     local_centre,
                     half,
-                    tree_deck + 0.40,
-                    tree_deck + 0.66,
+                    rim_base + 0.40,
+                    rim_base + 0.66,
                 );
                 if emit_plaza_bed {
                     push_bed_run(
@@ -641,7 +685,7 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
                         0.0,
                         local_centre,
                         half,
-                        tree_deck + 0.48,
+                        rim_base + 0.48,
                         seed ^ (index as u32).wrapping_mul(977),
                         (half.x * 2.0).ceil() as usize * 2,
                     );
@@ -855,15 +899,17 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
     let mut hedge_base = MeshBuilder::new();
     let mut hedge_cards = MeshBuilder::new();
 
-    // Helper: grounded bollard with base flange.
+    // Helper: grounded bollard with base flange and downward skirt.
     let push_bollard = |out: &mut MeshBuilder, pos: Vec2, y: f32| {
+        let (_, lo, _) = footprint_ground_range(pos, 0.0, Vec2::new(0.11, 0.11));
+        let y0 = y.min(lo) - 0.12;
         push_box(
             out,
             pos,
             0.0,
             Vec2::ZERO,
             Vec2::new(0.11, 0.11),
-            y - 0.08,
+            y0,
             y + 0.08,
         );
         push_box(
@@ -886,15 +932,17 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
         );
     };
 
-    // Helper: dark-enamel litter bin with hood.
+    // Helper: dark-enamel litter bin with hood and foundation skirt.
     let push_trash_bin = |out: &mut MeshBuilder, pos: Vec2, yaw: f32, y: f32| {
+        let (_, lo, _) = footprint_ground_range(pos, yaw, Vec2::new(0.25, 0.25));
+        let y0 = y.min(lo) - 0.14;
         push_box(
             out,
             pos,
             yaw,
             Vec2::ZERO,
             Vec2::new(0.22, 0.22),
-            y - 0.08,
+            y0,
             y + 0.68,
         );
         push_box(
@@ -933,6 +981,8 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                             yaw: f32,
                             y: f32,
                             lit: bool| {
+        let (_, lo, _) = footprint_ground_range(pos, yaw, Vec2::new(0.42, 0.27));
+        let y0 = y.min(lo) - 0.20;
         // Concrete plinth skirt grounded into sloped sidewalk.
         push_box(
             metal,
@@ -940,7 +990,7 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
             yaw,
             Vec2::ZERO,
             Vec2::new(0.42, 0.27),
-            y - 0.14,
+            y0,
             y + 0.14,
         );
         // Cabinet body.
@@ -977,16 +1027,19 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
         }
     };
 
-    // Helper: timber-slat street bench with steel legs and backrest.
+    // Helper: timber-slat street bench with individually grounded steel legs.
     let push_bench = |metal: &mut MeshBuilder, wood: &mut MeshBuilder, pos: Vec2, yaw: f32, y: f32| {
         for sx in [-0.72f32, 0.72] {
+            let leg_wp = local_to_world(pos, yaw, Vec2::new(sx, 0.0));
+            let leg_y = terrain_y(leg_wp.x, leg_wp.y);
+            let y0 = y.min(leg_y) - 0.14;
             push_box(
                 metal,
                 pos,
                 yaw,
                 Vec2::new(sx, 0.0),
                 Vec2::new(0.05, 0.24),
-                y - 0.08,
+                y0,
                 y + 0.42,
             );
             push_box(
@@ -1024,13 +1077,15 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
     // Helper: stepped concrete Jersey barrier with red/amber top reflector.
     let push_barrier =
         |conc: &mut MeshBuilder, red: &mut MeshBuilder, pos: Vec2, yaw: f32, y: f32| {
+            let (_, lo, _) = footprint_ground_range(pos, yaw, Vec2::new(0.82, 0.29));
+            let y0 = y.min(lo) - 0.18;
             push_box(
                 conc,
                 pos,
                 yaw,
                 Vec2::ZERO,
                 Vec2::new(0.82, 0.29),
-                y - 0.08,
+                y0,
                 y + 0.24,
             );
             push_box(
@@ -1055,13 +1110,15 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
 
     // Helper: traffic cone (base + tapered square tiers).
     let push_cone = |red: &mut MeshBuilder, conc: &mut MeshBuilder, pos: Vec2, y: f32| {
+        let (_, lo, _) = footprint_ground_range(pos, 0.0, Vec2::new(0.19, 0.19));
+        let y0 = y.min(lo) - 0.08;
         push_box(
             conc,
             pos,
             0.0,
             Vec2::ZERO,
             Vec2::new(0.19, 0.19),
-            y - 0.04,
+            y0,
             y + 0.05,
         );
         push_box(
@@ -1102,6 +1159,8 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                              pos: Vec2,
                              yaw: f32,
                              y: f32| {
+        let (_, lo, _) = footprint_ground_range(pos, yaw, Vec2::new(0.90, 0.42));
+        let y0 = y.min(lo) - 0.20;
         // Cart base & warm counter top.
         push_box(
             metal,
@@ -1109,7 +1168,7 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
             yaw,
             Vec2::ZERO,
             Vec2::new(0.84, 0.36),
-            y - 0.08,
+            y0,
             y + 0.82,
         );
         push_box(
@@ -1169,7 +1228,9 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
         // Low folding stools & blue/red storage crate beside the cart.
         for (ox, oz) in [(-0.52f32, -0.78f32), (0.42, -0.74), (1.18, 0.05)] {
             let wp = local_to_world(pos, yaw, Vec2::new(ox, oz));
-            let sy = chunk_ground_y(wp.x, wp.y).unwrap_or(y);
+            let sy = ground_surface_y(wp.x, wp.y).unwrap_or(y);
+            let (_, slo, _) = footprint_ground_range(wp, yaw, Vec2::new(0.18, 0.18));
+            let sy0 = sy.min(slo) - 0.08;
             if ox < 1.0 {
                 push_box(
                     metal,
@@ -1177,7 +1238,7 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                     yaw,
                     Vec2::ZERO,
                     Vec2::new(0.14, 0.14),
-                    sy - 0.04,
+                    sy0,
                     sy + 0.38,
                 );
                 push_box(
@@ -1197,23 +1258,113 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                     yaw,
                     Vec2::ZERO,
                     Vec2::new(0.24, 0.18),
-                    sy - 0.04,
+                    sy0,
                     sy + 0.32,
                 );
             }
         }
     };
 
+    // Helper: café / night-market patio umbrella with grounded base weight.
+    let push_umbrella = |metal: &mut MeshBuilder,
+                         conc: &mut MeshBuilder,
+                         canvas: &mut MeshBuilder,
+                         pos: Vec2,
+                         yaw: f32,
+                         y: f32| {
+        let (_, lo, _) = footprint_ground_range(pos, yaw, Vec2::new(0.24, 0.24));
+        let y0 = y.min(lo) - 0.14;
+        push_box(
+            conc,
+            pos,
+            yaw,
+            Vec2::ZERO,
+            Vec2::new(0.22, 0.22),
+            y0,
+            y + 0.12,
+        );
+        push_box(
+            metal,
+            pos,
+            yaw,
+            Vec2::ZERO,
+            Vec2::new(0.035, 0.035),
+            y + 0.10,
+            y + 2.38,
+        );
+        // Lean crossed canopy silhouette.
+        push_box(
+            canvas,
+            pos,
+            yaw,
+            Vec2::ZERO,
+            Vec2::new(1.05, 1.05),
+            y + 2.26,
+            y + 2.36,
+        );
+        push_box(
+            canvas,
+            pos,
+            yaw + std::f32::consts::FRAC_PI_4,
+            Vec2::ZERO,
+            Vec2::new(0.78, 0.78),
+            y + 2.36,
+            y + 2.46,
+        );
+    };
+
+    // Helper: compact Chongqing CBD news/drink kiosk grounded with skirt.
+    let push_kiosk = |metal: &mut MeshBuilder,
+                      canvas: &mut MeshBuilder,
+                      glow: &mut MeshBuilder,
+                      pos: Vec2,
+                      yaw: f32,
+                      y: f32| {
+        let (_, lo, _) = footprint_ground_range(pos, yaw, Vec2::new(1.05, 0.68));
+        let y0 = y.min(lo) - 0.20;
+        push_box(
+            metal,
+            pos,
+            yaw,
+            Vec2::ZERO,
+            Vec2::new(1.00, 0.62),
+            y0,
+            y + 2.42,
+        );
+        // Warm illuminated counter window facing the street.
+        push_box(
+            glow,
+            pos,
+            yaw,
+            Vec2::new(0.0, -0.635),
+            Vec2::new(0.76, 0.02),
+            y + 1.04,
+            y + 1.92,
+        );
+        // Overhanging rain awning.
+        push_box(
+            canvas,
+            pos,
+            yaw,
+            Vec2::new(0.0, -0.18),
+            Vec2::new(1.16, 0.84),
+            y + 2.38,
+            y + 2.50,
+        );
+    };
+
     // Helper: corridor lamp bracket pole (single-arm mast overhanging sidewalk edge).
     let push_lamp_bracket =
         |metal: &mut MeshBuilder, glow: &mut MeshBuilder, pos: Vec2, yaw: f32, y: f32| {
+            let (_, lo, _) = footprint_ground_range(pos, yaw, Vec2::new(0.12, 0.12));
+            let y0 = y.min(lo) - 0.22;
             push_box(
                 metal,
                 pos,
                 yaw,
                 Vec2::ZERO,
                 Vec2::new(0.09, 0.09),
-                y - 0.12,
+                y0,
                 y + 4.85,
             );
             push_box(
@@ -1249,7 +1400,7 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
         for i in 0..=posts {
             let t = i as f32 / posts as f32;
             let p = a + delta * t;
-            let Some(gy) = chunk_ground_y(p.x, p.y) else {
+            let Some(gy) = ground_surface_y(p.x, p.y) else {
                 prev = None;
                 continue;
             };
@@ -1259,7 +1410,7 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                 yaw,
                 Vec2::ZERO,
                 Vec2::new(0.045, 0.045),
-                gy - 0.18,
+                gy - 0.22,
                 gy + 1.06,
             );
             if let Some((pa, ay)) = prev {
@@ -1305,13 +1456,13 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
         let right = Vec2::new(-fwd.y, fwd.x);
         let yaw = fwd.y.atan2(fwd.x);
         let step = match zone {
-            1 => 14.0,
-            2 => 11.5,
-            3 => 12.5,
-            _ => 11.0,
+            1 => 8.5,
+            2 => 8.0,
+            3 => 8.5,
+            _ => 8.0,
         };
-        let mut s = 3.5f32;
-        while s < len - 2.5 {
+        let mut s = 3.0f32;
+        while s < len - 2.0 {
             seq = seq.wrapping_add(1);
             for side in [-1.0f32, 1.0] {
                 let curb_off = half_w + if zone == 1 { 1.15 } else { 1.35 };
@@ -1319,7 +1470,7 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                 if !corridor_prop_clear(p.x, p.y, 0.6) {
                     continue;
                 }
-                let Some(gy) = chunk_ground_y(p.x, p.y) else {
+                let Some(gy) = ground_surface_y(p.x, p.y) else {
                     continue;
                 };
                 let face_in = if side > 0.0 {
@@ -1329,37 +1480,31 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                 };
                 match zone {
                     1 => {
-                        match seq % 5 {
+                        match seq % 6 {
                             0 => {
                                 // Paired curb bollards + litter bin.
                                 push_bollard(&mut steel, p - fwd * 0.9, gy);
                                 push_bollard(&mut steel, p + fwd * 0.9, gy);
                                 let bp = p + fwd * 1.9;
-                                if let Some(by) = chunk_ground_y(bp.x, bp.y) {
+                                if let Some(by) = ground_surface_y(bp.x, bp.y) {
                                     push_trash_bin(&mut steel, bp, face_in, by);
                                 }
                             }
                             1 => {
-                                // Utility/traffic junction cabinet with cool cyan LED.
-                                push_utility_box(&mut steel, &mut cyan_glow, p, face_in, gy, true);
-                            }
-                            2 => {
-                                // Street bench + flanking low granite planter.
-                                push_bench(&mut steel, &mut timber, p, face_in, gy);
-                            }
-                            3 => {
                                 // Low granite planter with clipped creeping shrub.
-                                let half = Vec2::new(1.30, 0.52);
+                                let half = Vec2::new(1.55, 0.56);
                                 push_planter(&mut stone, &mut soil, p, yaw, half, 0.48, 0.14, gy);
-                                let hedge_half = Vec2::new(1.06, 0.34);
+                                let (_, _, hi) = footprint_ground_range(p, yaw, half);
+                                let rim_base = gy.max(hi - 0.14);
+                                let hedge_half = Vec2::new(1.30, 0.36);
                                 push_box(
                                     &mut hedge_base,
                                     p,
                                     yaw,
                                     Vec2::ZERO,
                                     hedge_half,
-                                    gy + 0.42,
-                                    gy + 0.68,
+                                    rim_base + 0.42,
+                                    rim_base + 0.68,
                                 );
                                 push_bed_run(
                                     &mut hedge_cards,
@@ -1367,14 +1512,59 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                                     yaw,
                                     Vec2::ZERO,
                                     hedge_half,
-                                    gy + 0.48,
+                                    rim_base + 0.48,
                                     tree_seed(p.x, p.y, Species::Camphor) ^ seq,
-                                    6,
+                                    7,
                                 );
                             }
-                            _ => {
+                            2 => {
+                                // Street bench + flanking litter bin.
+                                push_bench(&mut steel, &mut timber, p, face_in, gy);
+                                let bp = p + fwd * 1.5;
+                                if let Some(by) = ground_surface_y(bp.x, bp.y) {
+                                    push_trash_bin(&mut steel, bp, face_in, by);
+                                }
+                            }
+                            3 => {
+                                // Utility/traffic junction cabinet with cool cyan LED.
+                                push_utility_box(&mut steel, &mut cyan_glow, p, face_in, gy, true);
+                                let kp = p + right * (side * 1.25);
+                                if side > 0.0 && corridor_prop_clear(kp.x, kp.y, 0.8) {
+                                    if let Some(ky) = ground_surface_y(kp.x, kp.y) {
+                                        push_kiosk(&mut steel, &mut awning, &mut amber_glow, kp, face_in, ky);
+                                    }
+                                }
+                            }
+                            4 => {
                                 // Overhead lamp bracket facing the carriageway.
                                 push_lamp_bracket(&mut steel, &mut amber_glow, p, face_in, gy);
+                            }
+                            _ => {
+                                // Secondary Minzu Rd planter bed for lush CBD rhythm.
+                                let half = Vec2::new(1.35, 0.52);
+                                push_planter(&mut stone, &mut soil, p, yaw, half, 0.46, 0.14, gy);
+                                let (_, _, hi) = footprint_ground_range(p, yaw, half);
+                                let rim_base = gy.max(hi - 0.14);
+                                let hedge_half = Vec2::new(1.10, 0.34);
+                                push_box(
+                                    &mut hedge_base,
+                                    p,
+                                    yaw,
+                                    Vec2::ZERO,
+                                    hedge_half,
+                                    rim_base + 0.40,
+                                    rim_base + 0.66,
+                                );
+                                push_bed_run(
+                                    &mut hedge_cards,
+                                    p,
+                                    yaw,
+                                    Vec2::ZERO,
+                                    hedge_half,
+                                    rim_base + 0.46,
+                                    tree_seed(p.x, p.y, Species::Plane) ^ seq,
+                                    6,
+                                );
                             }
                         }
                     }
@@ -1384,7 +1574,7 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                                 // Hitman 3 CQ noodle-stall micro-cluster (outer shop edge).
                                 let sp = a + fwd * s + right * (side * (half_w + 1.85));
                                 if corridor_prop_clear(sp.x, sp.y, 0.5) {
-                                    if let Some(sy) = chunk_ground_y(sp.x, sp.y) {
+                                    if let Some(sy) = ground_surface_y(sp.x, sp.y) {
                                         push_noodle_stall(
                                             &mut steel,
                                             &mut timber,
@@ -1403,19 +1593,25 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                                 push_barrier(&mut concrete, &mut red_safety, p, yaw, gy);
                                 let c1 = p + fwd * 1.15;
                                 let c2 = p - fwd * 1.15;
-                                if let Some(cy) = chunk_ground_y(c1.x, c1.y) {
+                                if let Some(cy) = ground_surface_y(c1.x, c1.y) {
                                     push_cone(&mut red_safety, &mut concrete, c1, cy);
                                 }
-                                if let Some(cy) = chunk_ground_y(c2.x, c2.y) {
+                                if let Some(cy) = ground_surface_y(c2.x, c2.y) {
                                     push_cone(&mut red_safety, &mut concrete, c2, cy);
                                 }
                             }
                             2 => {
-                                // Utility junction box + litter bin cluster.
+                                // Utility junction box + litter bin + umbrella cluster.
                                 push_utility_box(&mut steel, &mut cyan_glow, p, face_in, gy, false);
                                 let bp = p + fwd * 1.05;
-                                if let Some(by) = chunk_ground_y(bp.x, bp.y) {
+                                if let Some(by) = ground_surface_y(bp.x, bp.y) {
                                     push_trash_bin(&mut steel, bp, face_in, by);
+                                }
+                                let up = p - fwd * 1.35 + right * (side * 0.65);
+                                if corridor_prop_clear(up.x, up.y, 0.5) {
+                                    if let Some(uy) = ground_surface_y(up.x, up.y) {
+                                        push_umbrella(&mut steel, &mut concrete, &mut awning, up, face_in, uy);
+                                    }
                                 }
                             }
                             _ => {
@@ -1428,11 +1624,19 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                     3 => {
                         match seq % 4 {
                             0 => {
-                                // Cliffside Daijiaxiang viewing bench + bin.
+                                // Cliffside Daijiaxiang viewing bench + café umbrella + bin.
                                 push_bench(&mut steel, &mut timber, p, face_in, gy);
                                 let bp = p + fwd * 1.4;
-                                if let Some(by) = chunk_ground_y(bp.x, bp.y) {
+                                if let Some(by) = ground_surface_y(bp.x, bp.y) {
                                     push_trash_bin(&mut steel, bp, face_in, by);
+                                }
+                                if side > 0.0 {
+                                    let up = p - fwd * 1.5;
+                                    if corridor_prop_clear(up.x, up.y, 0.5) {
+                                        if let Some(uy) = ground_surface_y(up.x, up.y) {
+                                            push_umbrella(&mut steel, &mut concrete, &mut awning, up, face_in, uy);
+                                        }
+                                    }
                                 }
                             }
                             1 => {
@@ -1442,6 +1646,8 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                             2 => {
                                 let half = Vec2::new(1.15, 0.48);
                                 push_planter(&mut stone, &mut soil, p, yaw, half, 0.46, 0.14, gy);
+                                let (_, _, hi) = footprint_ground_range(p, yaw, half);
+                                let rim_base = gy.max(hi - 0.14);
                                 let hedge_half = Vec2::new(0.92, 0.30);
                                 push_box(
                                     &mut hedge_base,
@@ -1449,8 +1655,8 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                                     yaw,
                                     Vec2::ZERO,
                                     hedge_half,
-                                    gy + 0.40,
-                                    gy + 0.65,
+                                    rim_base + 0.40,
+                                    rim_base + 0.65,
                                 );
                                 push_bed_run(
                                     &mut hedge_cards,
@@ -1458,7 +1664,7 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                                     yaw,
                                     Vec2::ZERO,
                                     hedge_half,
-                                    gy + 0.46,
+                                    rim_base + 0.46,
                                     tree_seed(p.x, p.y, Species::Ginkgo) ^ seq,
                                     5,
                                 );
@@ -1474,7 +1680,7 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                             0 if side > 0.0 => {
                                 let sp = a + fwd * s + right * (side * (half_w + 1.85));
                                 if corridor_prop_clear(sp.x, sp.y, 0.5) {
-                                    if let Some(sy) = chunk_ground_y(sp.x, sp.y) {
+                                    if let Some(sy) = ground_surface_y(sp.x, sp.y) {
                                         push_noodle_stall(
                                             &mut steel,
                                             &mut timber,
@@ -1487,6 +1693,10 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                                         );
                                     }
                                 }
+                            }
+                            0 => {
+                                // River-side café umbrella / stall shelter.
+                                push_umbrella(&mut steel, &mut concrete, &mut awning, p, face_in, gy);
                             }
                             1 => {
                                 push_bollard(&mut steel, p - fwd * 0.8, gy);
@@ -1524,10 +1734,12 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
         (331.0, 553.5, -0.58),
         (325.0, 514.0, 0.98),
     ] {
-        if let Some(gy) = chunk_ground_y(px, pz) {
+        if let Some(gy) = ground_surface_y(px, pz) {
             let p = Vec2::new(px, pz);
             let half = Vec2::new(1.85, 0.62);
             push_planter(&mut stone, &mut soil, p, yaw, half, 0.50, 0.16, gy);
+            let (_, _, hi) = footprint_ground_range(p, yaw, half);
+            let rim_base = gy.max(hi - 0.14);
             let hedge_half = Vec2::new(1.56, 0.42);
             push_box(
                 &mut hedge_base,
@@ -1535,8 +1747,8 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                 yaw,
                 Vec2::ZERO,
                 hedge_half,
-                gy + 0.44,
-                gy + 0.72,
+                rim_base + 0.44,
+                rim_base + 0.72,
             );
             push_bed_run(
                 &mut hedge_cards,
@@ -1544,11 +1756,14 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                 yaw,
                 Vec2::ZERO,
                 hedge_half,
-                gy + 0.50,
+                rim_base + 0.50,
                 tree_seed(px, pz, Species::Camphor),
                 8,
             );
-            push_bench(&mut steel, &mut timber, p + Vec2::new(2.2, 1.4), yaw, gy);
+            let bp = p + Vec2::new(2.2, 1.4);
+            if let Some(by) = ground_surface_y(bp.x, bp.y) {
+                push_bench(&mut steel, &mut timber, bp, yaw, by);
+            }
         }
     }
 
@@ -2373,16 +2588,19 @@ fn push_planter(
     wall: f32,
     deck: f32,
 ) {
-    let y1 = deck + height;
-    // Four wall boxes; the short sides are shortened so the corners do not
-    // double up.
+    let y1 = deck.max(footprint_ground_range(centre, yaw, half).2 - 0.14) + height;
+    let lo_y = footprint_ground_range(centre, yaw, half).1;
+    let y0 = deck.min(lo_y) - 0.18;
+    // Four wall boxes with a downward stone foundation skirt so sloped
+    // Chongqing sidewalks never reveal air underneath any planter corner.
+    // The short sides are shortened so the corners do not double up.
     push_box(
         stone,
         centre,
         yaw,
         Vec2::new(0.0, half.y - wall * 0.5),
         Vec2::new(half.x, wall * 0.5),
-        deck,
+        y0,
         y1,
     );
     push_box(
@@ -2391,7 +2609,7 @@ fn push_planter(
         yaw,
         Vec2::new(0.0, -(half.y - wall * 0.5)),
         Vec2::new(half.x, wall * 0.5),
-        deck,
+        y0,
         y1,
     );
     push_box(
@@ -2400,7 +2618,7 @@ fn push_planter(
         yaw,
         Vec2::new(half.x - wall * 0.5, 0.0),
         Vec2::new(wall * 0.5, half.y - wall),
-        deck,
+        y0,
         y1,
     );
     push_box(
@@ -2409,7 +2627,7 @@ fn push_planter(
         yaw,
         Vec2::new(-(half.x - wall * 0.5), 0.0),
         Vec2::new(wall * 0.5, half.y - wall),
-        deck,
+        y0,
         y1,
     );
     // Dark soil plane just below the rim.
@@ -3570,14 +3788,143 @@ mod tests {
             "cq_planter_stone",
             "cq_board_concrete",
             "cq_fv_mixed_brick_warm",
+            "cq_fv_mixed_awning_canvas",
             "cq_sign_frame_red",
             "cq_led_amber",
             "cq_led_cyan",
+            "cq_plaza_hedge",
+            "cq_leaf_atlas",
         ] {
             assert!(
                 props.iter().any(|p| p.texture == Some(expected)),
                 "missing corridor prop family {expected}"
             );
         }
+    }
+
+    /// Verifies that every generated tree, treebed/planter, and corridor prop
+    /// station sits flush on `terrain_y` (or `deck` inside the flat Jiefangbei
+    /// plaza) with a downward skirt below the lowest sloped footprint corner,
+    /// and that the corridor is richly populated (not barren).
+    #[test]
+    fn corridor_trees_and_props_are_flush_and_non_barren() {
+        let deck = plaza_deck();
+        let trees = tree_placements();
+        let mut zone_tree_counts = [0usize; 5];
+        for tree in &trees {
+            let expected_y = if inside_plaza_deck(tree.x, tree.z) {
+                deck
+            } else {
+                ground_surface_y(tree.x, tree.z)
+                    .unwrap_or_else(|| panic!("tree outside slice at ({}, {})", tree.x, tree.z))
+            };
+            let crown = build_tree(
+                tree.species,
+                tree_seed(tree.x, tree.z, tree.species),
+                Vec3::new(tree.x, expected_y, tree.z),
+            );
+            let (bark_lo, _) = bounds(&crown.bark);
+            assert!(
+                bark_lo.y - expected_y <= 0.08,
+                "floating tree at ({:.1}, {:.1}): min_y={:.3} vs surface={:.3}",
+                tree.x,
+                tree.z,
+                bark_lo.y,
+                expected_y
+            );
+            // Verify planter skirt extends below the lowest sloped corner.
+            let centre = Vec2::new(tree.x, tree.z);
+            if planter_clear(centre, Vec2::new(1.45, 1.45), 0.0) {
+                let mut stone = MeshBuilder::new();
+                let mut soil = MeshBuilder::new();
+                push_planter(
+                    &mut stone,
+                    &mut soil,
+                    centre,
+                    0.0,
+                    Vec2::new(1.45, 1.45),
+                    0.48,
+                    0.18,
+                    expected_y,
+                );
+                let stone_mesh = stone.into_mesh();
+                let (planter_lo, planter_hi) = bounds(&stone_mesh);
+                let (_, min_corner_y, _) =
+                    footprint_ground_range(centre, 0.0, Vec2::new(1.45, 1.45));
+                assert!(
+                    planter_lo.y - min_corner_y <= 0.08,
+                    "floating planter at ({:.1}, {:.1}): min_y={:.3} vs min_corner_y={:.3}",
+                    tree.x,
+                    tree.z,
+                    planter_lo.y,
+                    min_corner_y
+                );
+                assert!(
+                    planter_lo.y <= min_corner_y - 0.12,
+                    "planter skirt too shallow at ({:.1}, {:.1}): min_y={:.3} vs min_corner_y={:.3}",
+                    tree.x,
+                    tree.z,
+                    planter_lo.y,
+                    min_corner_y
+                );
+                assert!(planter_hi.y > min_corner_y + 0.30);
+            }
+            // Count corridor trees by zone.
+            let p = Vec2::new(tree.x, tree.z);
+            for &(a, b, half_w, zone) in CORRIDOR_SEGS {
+                if point_to_seg_dist(p, Vec2::from(a), Vec2::from(b)) <= half_w + 4.0 {
+                    zone_tree_counts[zone as usize] += 1;
+                    break;
+                }
+            }
+        }
+        assert!(
+            zone_tree_counts[1] >= 20,
+            "Zone 1 Minzu Rd looks barren: only {} trees",
+            zone_tree_counts[1]
+        );
+        assert!(
+            zone_tree_counts[3] + zone_tree_counts[4] >= 6,
+            "Zones 3/4 Daijiaxiang+Cangbai look barren: only {} trees",
+            zone_tree_counts[3] + zone_tree_counts[4]
+        );
+
+        // Verify corridor_story_props() contains rich geometry across the
+        // entire corridor and that every vertex of grounded meshes sits near
+        // or above a valid terrain band (no chunk_ground_y 10-40 m drops!).
+        let props = corridor_story_props();
+        let total_tris: usize = props.iter().map(|p| tri_count(&p.mesh)).sum();
+        assert!(
+            total_tris >= 2500,
+            "corridor props look barren: only {total_tris} triangles"
+        );
+        let stone_mesh = props
+            .iter()
+            .find(|p| p.texture == Some("cq_planter_stone"))
+            .expect("missing corridor stone planters");
+        let mut max_planter_float = f32::NEG_INFINITY;
+        for tri in stone_mesh.mesh.indices.chunks_exact(3) {
+            let v0 = Vec3::from(stone_mesh.mesh.verts[tri[0] as usize].pos);
+            let v1 = Vec3::from(stone_mesh.mesh.verts[tri[1] as usize].pos);
+            let v2 = Vec3::from(stone_mesh.mesh.verts[tri[2] as usize].pos);
+            let n = Vec3::from(stone_mesh.mesh.verts[tri[0] as usize].normal);
+            // Bottom caps of every stone planter wall must sit below terrain_y.
+            if n.y < -0.9 {
+                let cx = (v0.x + v1.x + v2.x) / 3.0;
+                let cz = (v0.z + v1.z + v2.z) / 3.0;
+                let min_y = v0.y.min(v1.y).min(v2.y);
+                let sy = terrain_y(cx, cz);
+                let delta = min_y - sy;
+                max_planter_float = max_planter_float.max(delta);
+                assert!(
+                    delta <= 0.08,
+                    "floating corridor planter bottom at ({cx:.1}, {cz:.1}): min_y={min_y:.3} vs terrain_y={sy:.3} (delta={delta:.3})"
+                );
+            }
+        }
+        assert!(
+            max_planter_float <= 0.08,
+            "worst corridor planter float {max_planter_float:.3} m > 0.08 m"
+        );
     }
 }
