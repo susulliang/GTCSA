@@ -448,7 +448,7 @@ impl Renderer {
 
         let pbr_shader = ctx.load_shader_with_common(
             "pbr_shader",
-            include_str!("../../../assets/shaders/pbr.wgsl"),
+            include_str!("../../../../assets/shaders/pbr.wgsl"),
         );
         let pbr_pl = ctx
             .device
@@ -587,7 +587,7 @@ impl Renderer {
         });
         let sky_shader = ctx.load_shader_with_common(
             "sky_shader",
-            include_str!("../../../assets/shaders/sky.wgsl"),
+            include_str!("../../../../assets/shaders/sky.wgsl"),
         );
         let sky_pl = ctx
             .device
@@ -648,7 +648,7 @@ impl Renderer {
         });
         let laser_shader = ctx.load_shader_with_common(
             "laser_beam",
-            include_str!("../../../assets/shaders/laser_beam.wgsl"),
+            include_str!("../../../../assets/shaders/laser_beam.wgsl"),
         );
         let laser_pl = ctx
             .device
@@ -735,7 +735,7 @@ impl Renderer {
         });
         let steam_shader = ctx.load_shader_with_common(
             "steam_plumes",
-            include_str!("../../../assets/shaders/steam_plumes.wgsl"),
+            include_str!("../../../../assets/shaders/steam_plumes.wgsl"),
         );
         let steam_pl = ctx
             .device
@@ -2431,17 +2431,4 @@ pub(crate) fn world_sphere(cmd: &DrawCmd, mesh: &GpuMesh) -> (Vec3, f32) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::RenderPath;
-
-    #[test]
-    fn default_render_path_is_hdr_pbr() {
-        assert_eq!(RenderPath::default(), RenderPath::HdrPbr);
-    }
-
-    #[test]
-    fn both_render_path_variants_construct() {
-        let paths = [RenderPath::HdrPbr, RenderPath::FlatEditor];
-        assert_ne!(paths[0], paths[1]);
-    }
-}
+mod tests;
