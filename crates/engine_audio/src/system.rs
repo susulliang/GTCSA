@@ -358,6 +358,16 @@ impl AudioSystem {
         self.radio_next();
     }
 
+    /// Pauses radio playback only if a track is currently active (never starts one).
+    pub fn radio_pause(&mut self) {
+        if let Some(handle) = self.radio_handle.as_mut() {
+            if !self.radio_paused {
+                handle.pause();
+                self.radio_paused = true;
+            }
+        }
+    }
+
     /// Toggles radio playback, starting a random song when the station is idle.
     pub fn radio_toggle_pause(&mut self) {
         if self

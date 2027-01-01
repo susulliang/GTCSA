@@ -52,6 +52,54 @@ pub enum CqEditKind {
     CustomHero,
 }
 
+/// Active tool in the Hammer-style top toolbar.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CqTool {
+    Select,
+    Place(CqEditKind),
+}
+
+/// Clickable button actions for the Hammer-style top toolbar & bottom inspector bar.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ToolbarAction {
+    ToolSelect,
+    ToolKind(CqEditKind),
+    PrevPreset,
+    NextPreset,
+    ToggleSnap,
+    ToggleOrtho,
+    Undo,
+    Redo,
+    Save,
+    ExitToGame,
+    NudgeXNeg,
+    NudgeXPos,
+    NudgeYUp,
+    NudgeYDown,
+    RotNeg,
+    RotPos,
+    ScaleUp,
+    ScaleDown,
+    Delete,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct ToolbarButton {
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+    pub label: &'static str,
+    pub action: ToolbarAction,
+    pub active: bool,
+}
+
+impl ToolbarButton {
+    pub fn hit(&self, px: f32, py: f32) -> bool {
+        px >= self.x && px <= self.x + self.w && py >= self.y && py <= self.y + self.h
+    }
+}
+
 impl CqEditKind {
     pub fn label(self) -> &'static str {
         match self {
@@ -261,6 +309,7 @@ pub struct CqEditorRuntime {
     pub snap_meters: f32,
     pub snap_yaw: f32,
     pub selection: Option<String>,
+    pub tool: CqTool,
     pub place_kind: CqEditKind,
     pub palette_index: usize,
     pub dirty: bool,
@@ -376,6 +425,7 @@ impl CqEditorRuntime {
             snap_meters: SNAP_METERS,
             snap_yaw: SNAP_YAW,
             selection: None,
+            tool: CqTool::Select,
             place_kind: CqEditKind::Building,
             palette_index: 0,
             dirty: false,
@@ -444,15 +494,137 @@ impl CqEditorRuntime {
     }
 
     pub fn set_place_kind(&mut self, kind: CqEditKind) {
+        self.tool = CqTool::Place(kind);
         self.place_kind = kind;
         self.palette_index = 0;
-        self.status = format!("mode: {} ({})", kind.label(), kind.palette()[0]);
+        self.status = format!(
+            "place tool: {} ({}) — LMB on map to place",
+            kind.label(),
+            kind.palette()[0]
+        );
+    }
+
+    pub fn set_select_tool(&mut self) {
+        self.tool = CqTool::Select;
+        self.status = "select tool — LMB on any building/prop/spawn to select".into();
     }
 
     pub fn cycle_palette(&mut self) {
         let pal = self.place_kind.palette();
         self.palette_index = (self.palette_index + 1) % pal.len();
         self.status = format!("preset: {}", pal[self.palette_index]);
+    }
+
+    pub fn cycle_palette_prev(&mut self) {
+        let pal = self.place_kind.palette();
+        self.palette_index = (self.palette_index + pal.len() - 1) % pal.len();
+        self.status = format!("preset: {}", pal[self.palette_index]);
+    }
+
+    pub fn current_preset(&self) -> &'static str {
+        let pal = self.place_kind.palette();
+        pal[self.palette_index % pal.len()]
+    }
+
+    /// World-space ray passing through physical pixel `(cursor_px.0, cursor_px.1)`.
+    pub fn cursor_ray(&self, cursor_px: (f32, f32), w: f32, h: f32) -> (Vec3, Vec3) {
+        let aspect = (w / h.max(1.0)).max(0.01);
+        let (view, proj) = self.camera.view_proj(aspect);
+        let inv = (proj * view).inverse();
+        let ndc_x = (cursor_px.0 / w.max(1.0)) * 2.0 - 1.0;
+        let ndc_y = 1.0 - (cursor_px.1 / h.max(1.0)) * 2.0;
+        let unproject = |z: f32| {
+            let p = inv * glam::Vec4::new(ndc_x, ndc_y, z, 1.0);
+            p.truncate() / p.w
+        };
+        let near = unproject(0.0);
+        let far = unproject(1.0);
+        (near, (far - near).normalize_or_zero())
+    }
+
+    /// Selects the entity hit by a ray through the mouse cursor.
+    pub fn select_at_cursor(&mut self, cursor_px: (f32, f32), w: f32, h: f32) -> Option<String> {
+        let (origin, dir) = self.cursor_ray(cursor_px, w, h);
+        let mut best: Option<(f32, String)> = None;
+        for (id, ent) in &self.entities {
+            if let Some(t) = ray_aabb(origin, dir, ent.aabb()) {
+                if best.as_ref().is_none_or(|(bt, _)| t < *bt) {
+                    best = Some((t, id.clone()));
+                }
+            }
+        }
+        if let Some((_, id)) = best {
+            self.selection = Some(id.clone());
+            self.status = format!("selected {id}");
+            Some(id)
+        } else {
+            self.selection = None;
+            self.status = "no entity under cursor".into();
+            None
+        }
+    }
+
+    /// Places the active preset directly where the mouse cursor meets the ground.
+    pub fn place_at_cursor(&mut self, cursor_px: (f32, f32), w: f32, h: f32) -> Option<String> {
+        let (origin, dir) = self.cursor_ray(cursor_px, w, h);
+        let hit = if dir.y.abs() > 1e-4 {
+            let t = (self.ground_y_ref - origin.y) / dir.y;
+            if t > 0.0 && t < 2000.0 {
+                origin + dir * t
+            } else {
+                origin + dir * 40.0
+            }
+        } else {
+            origin + dir * 40.0
+        };
+        let gy = crate::city_chunks::geography_cq::terrain_y(hit.x, hit.z);
+        let y = if gy.is_finite() { gy } else { hit.y };
+        let pos = self.snap_pos(Vec3::new(hit.x, y, hit.z));
+        self.ground_y_ref = y;
+        self.place_at_world_pos(pos)
+    }
+
+    fn place_at_world_pos(&mut self, pos: Vec3) -> Option<String> {
+        let kind = self.place_kind;
+        let preset = self.current_preset().to_string();
+        let id = format!("cq_{}_{:04}", kind.label(), self.next_seq);
+        self.next_seq += 1;
+        let size = match kind {
+            CqEditKind::Building => Vec3::new(22.0, 48.0, 22.0),
+            CqEditKind::GroundHeight => Vec3::new(14.0, 3.0, 0.0),
+            CqEditKind::Prop => match preset.as_str() {
+                "lantern_arch" => Vec3::new(14.0, 6.2, 0.8),
+                "street_kiosk" => Vec3::new(3.2, 3.1, 4.4),
+                "digital_ad_totem" => Vec3::new(1.2, 3.2, 1.8),
+                "granite_planter" => Vec3::new(2.2, 0.8, 3.4),
+                "neon_blade_sign" => Vec3::new(0.8, 5.2, 1.4),
+                _ => Vec3::new(1.6, 2.4, 1.6),
+            },
+            CqEditKind::VehicleSpawn => Vec3::new(4.4, 1.5, 2.0),
+            CqEditKind::CharacterSpawn => Vec3::new(0.8, 1.9, 0.8),
+            CqEditKind::CustomHero => Vec3::new(28.0, 36.0, 24.0),
+        };
+        self.push_undo();
+        self.entities.insert(
+            id.clone(),
+            CqEntity {
+                id: id.clone(),
+                kind,
+                preset: preset.clone(),
+                pos,
+                yaw: self.snap_angle(self.camera.yaw),
+                size,
+                lot_key: None,
+                dirty: true,
+            },
+        );
+        self.selection = Some(id.clone());
+        self.dirty = true;
+        self.status = format!(
+            "placed {} ({preset}) at ({:.1}, {:.1}, {:.1})",
+            id, pos.x, pos.y, pos.z
+        );
+        Some(id)
     }
 
     fn snap_pos(&self, p: Vec3) -> Vec3 {
@@ -723,6 +895,172 @@ impl CqEditorRuntime {
         );
         self.status = msg.clone();
         Ok(msg)
+    }
+
+    /// Marker draws layered on top of the **real textured CQ world**:
+    /// keeps baked buildings visually intact (only shows colored overlays for
+    /// selected/dirty buildings, ground sculpts, props, spawns, and custom heroes).
+    pub fn textured_overlay_draws(&self, mesh_id: usize, material_id: usize) -> Vec<DrawCmd> {
+        let mut draws = Vec::with_capacity(self.entities.len() / 2 + 16);
+        for (id, ent) in &self.entities {
+            let selected = self.selection.as_deref() == Some(id.as_str());
+            let show =
+                selected || ent.dirty || ent.lot_key.is_none() || ent.kind != CqEditKind::Building;
+            if !show {
+                continue;
+            }
+            let tint = if selected {
+                Vec3::new(1.0, 0.88, 0.18)
+            } else if ent.dirty {
+                ent.kind.tint().lerp(Vec3::new(0.22, 0.98, 0.72), 0.45)
+            } else {
+                ent.kind.tint()
+            };
+            draws.push(DrawCmd {
+                mesh_id,
+                material_id,
+                model: ent.proxy_model(),
+                tint,
+                snow_weight: 0.0,
+                cast_shadow: false,
+            });
+        }
+        draws
+    }
+
+    /// Clickable top Hammer toolbar buttons laid out in physical pixels.
+    pub fn toolbar_buttons(&self, _w: f32, px: impl Fn(f32) -> f32) -> Vec<ToolbarButton> {
+        let mut out = Vec::new();
+        let mut x = px(10.0);
+        let y = px(8.0);
+        let h = px(28.0);
+        let gap = px(4.0);
+        let defs: [(&'static str, f32, ToolbarAction, bool, f32); 15] = [
+            (
+                "Select",
+                58.0,
+                ToolbarAction::ToolSelect,
+                self.tool == CqTool::Select,
+                0.0,
+            ),
+            (
+                "Build",
+                50.0,
+                ToolbarAction::ToolKind(CqEditKind::Building),
+                self.tool == CqTool::Place(CqEditKind::Building),
+                0.0,
+            ),
+            (
+                "Ground",
+                58.0,
+                ToolbarAction::ToolKind(CqEditKind::GroundHeight),
+                self.tool == CqTool::Place(CqEditKind::GroundHeight),
+                0.0,
+            ),
+            (
+                "Prop",
+                46.0,
+                ToolbarAction::ToolKind(CqEditKind::Prop),
+                self.tool == CqTool::Place(CqEditKind::Prop),
+                0.0,
+            ),
+            (
+                "Vehicle",
+                58.0,
+                ToolbarAction::ToolKind(CqEditKind::VehicleSpawn),
+                self.tool == CqTool::Place(CqEditKind::VehicleSpawn),
+                0.0,
+            ),
+            (
+                "Char",
+                46.0,
+                ToolbarAction::ToolKind(CqEditKind::CharacterSpawn),
+                self.tool == CqTool::Place(CqEditKind::CharacterSpawn),
+                0.0,
+            ),
+            (
+                "Hero",
+                46.0,
+                ToolbarAction::ToolKind(CqEditKind::CustomHero),
+                self.tool == CqTool::Place(CqEditKind::CustomHero),
+                10.0,
+            ),
+            ("<", 24.0, ToolbarAction::PrevPreset, false, 0.0),
+            (">", 24.0, ToolbarAction::NextPreset, false, 10.0),
+            (
+                "Snap",
+                46.0,
+                ToolbarAction::ToggleSnap,
+                self.snap_meters > 0.0,
+                0.0,
+            ),
+            (
+                "Ortho",
+                50.0,
+                ToolbarAction::ToggleOrtho,
+                self.camera.ortho,
+                0.0,
+            ),
+            ("Undo", 46.0, ToolbarAction::Undo, false, 0.0),
+            ("Redo", 46.0, ToolbarAction::Redo, false, 0.0),
+            (
+                if self.dirty { "Save*" } else { "Save" },
+                52.0,
+                ToolbarAction::Save,
+                self.dirty,
+                0.0,
+            ),
+            ("Play", 46.0, ToolbarAction::ExitToGame, false, 0.0),
+        ];
+        for (label, bw, action, active, extra_gap) in defs {
+            let w = px(bw);
+            out.push(ToolbarButton {
+                x,
+                y,
+                w,
+                h,
+                label,
+                action,
+                active,
+            });
+            x += w + gap + px(extra_gap);
+        }
+        out
+    }
+
+    /// Clickable bottom inspector action buttons.
+    pub fn inspector_buttons(&self, h_screen: f32, px: impl Fn(f32) -> f32) -> Vec<ToolbarButton> {
+        let mut out = Vec::new();
+        if self.selected().is_none() {
+            return out;
+        }
+        let mut x = px(10.0);
+        let y = h_screen - px(38.0);
+        let h = px(26.0);
+        let gap = px(4.0);
+        let mut push = |label: &'static str, bw: f32, action: ToolbarAction| {
+            let w = px(bw);
+            out.push(ToolbarButton {
+                x,
+                y,
+                w,
+                h,
+                label,
+                action,
+                active: false,
+            });
+            x += w + gap;
+        };
+        push("<- X", 44.0, ToolbarAction::NudgeXNeg);
+        push("X ->", 44.0, ToolbarAction::NudgeXPos);
+        push("Up +Y", 50.0, ToolbarAction::NudgeYUp);
+        push("Dn -Y", 50.0, ToolbarAction::NudgeYDown);
+        push("Rot-", 44.0, ToolbarAction::RotNeg);
+        push("Rot+", 44.0, ToolbarAction::RotPos);
+        push("Size+", 48.0, ToolbarAction::ScaleUp);
+        push("Size-", 48.0, ToolbarAction::ScaleDown);
+        push("Delete", 56.0, ToolbarAction::Delete);
+        out
     }
 
     pub fn draws(&self, mesh_id: usize, material_id: usize) -> Vec<DrawCmd> {
