@@ -2018,7 +2018,12 @@ impl GameApp {
     }
 
     fn spawn_cq_ronan_civilian(&mut self) {
-        let route = crate::city_chunks::geography_cq::ronan_monument_walk_route();
+        use crate::city_chunks::geography_cq as cq;
+        let mut route = cq::ronan_monument_walk_route();
+        for p in &mut route {
+            let hint_y = cq::terrain_y(p.x, p.z);
+            p.y = Bot::resolve_spawn_ground_y(&self.physics, p.x, p.z, hint_y);
+        }
         let spawn = route[0];
         let index = if let Some(index) = self.bots.iter().position(|bot| bot.name == "RONAN") {
             self.bots[index].respawn(&mut self.physics, spawn);
@@ -2079,117 +2084,160 @@ impl GameApp {
     /// alongside the existing CBD characters, assigning walking, standing,
     /// talking-pair, and crouched/seated-rest behaviors.
     fn spawn_cq_ambient_npcs(&mut self) {
+        use crate::city_chunks::geography_cq as cq;
         use rand::seq::SliceRandom;
         let mut roster = [
             (
-                "CROWD_BOXER",
                 "assets/characters/crowd/boxer.glb",
                 BotProfile::CyberRunner,
             ),
             (
-                "CROWD_BIZWOMAN",
                 "assets/characters/crowd/business_woman.glb",
                 BotProfile::SilverFox,
             ),
             (
-                "CROWD_HIKER",
                 "assets/characters/crowd/hiker.glb",
                 BotProfile::CyberRunner,
             ),
             (
-                "CROWD_TSHIRT",
                 "assets/characters/crowd/man_tshirt.glb",
                 BotProfile::CyberRunner,
             ),
             (
-                "CROWD_NINJA",
                 "assets/characters/crowd/ninja.glb",
                 BotProfile::CyberRunner,
             ),
             (
-                "CROWD_SILVERFOX",
                 "assets/characters/silver_fox/silver_fox.glb",
                 BotProfile::SilverFox,
             ),
             (
-                "CROWD_RUNNER",
                 "assets/characters/cyber_runner/cyber_runner.glb",
                 BotProfile::CyberRunner,
             ),
             (
-                "CROWD_MEI",
                 "assets/characters/auntie_mei/auntie_mei.glb",
                 BotProfile::CyberRunner,
             ),
             (
-                "CROWD_KIERAN",
                 "assets/characters/kieran_vance/kieran_vance.glb",
                 BotProfile::CyberRunner,
             ),
             (
-                "CROWD_ZERONINE",
                 "assets/characters/zero_nine/zero_nine.glb",
                 BotProfile::CyberRunner,
             ),
             (
-                "CROWD_BIGFAI",
                 "assets/characters/big_fai/big_fai.glb",
                 BotProfile::CyberRunner,
             ),
         ];
         let mut rng = rand::rng();
         roster.shuffle(&mut rng);
-        let ring = crate::city_chunks::geography_cq::ronan_monument_walk_route();
+
+        // Load each GLB once so we never duplicate texture VRAM on 16 GB machines;
+        // extra corridor NPCs instantiate lightweight dynamic vertex buffers.
+        let mut templates: Vec<Option<RiggedCharacter>> = Vec::with_capacity(roster.len());
+        if let Some(renderer) = self.renderer.as_mut() {
+            for &(glb_path, _) in &roster {
+                templates.push(RiggedCharacter::load(renderer, std::path::Path::new(glb_path)));
+            }
+        } else {
+            templates.resize_with(roster.len(), || None);
+        }
+
+        let mut ring = cq::ronan_monument_walk_route();
+        for p in &mut ring {
+            let hint_y = cq::terrain_y(p.x, p.z);
+            p.y = Bot::resolve_spawn_ground_y(&self.physics, p.x, p.z, hint_y);
+        }
         let center_y = ring[0].y;
         let plaza_center = Vec3::new(
             ring.iter().map(|p| p.x).sum::<f32>() / ring.len() as f32,
             center_y,
             ring.iter().map(|p| p.z).sum::<f32>() / ring.len() as f32,
         );
+        let lots = cq::lot_aabbs();
+        let (bmin, bmax) = cq::playable_bounds();
+        let is_blocked_xz = |x: f32, z: f32| -> bool {
+            if x < bmin.x + 12.0 || x > bmax.x - 12.0 || z < bmin.z + 12.0 || z > bmax.z - 12.0 {
+                return true;
+            }
+            lots.iter().any(|a| {
+                x >= a.min.x - 1.5
+                    && x <= a.max.x + 1.5
+                    && z >= a.min.z - 1.5
+                    && z <= a.max.z + 1.5
+            })
+        };
+        let ground_point = |physics: &engine_physics::HybridPhysicsWorld, x: f32, z: f32| -> Vec3 {
+            let hint_y = cq::terrain_y(x, z);
+            let y = Bot::resolve_spawn_ground_y(physics, x, z, hint_y);
+            Vec3::new(x, y, z)
+        };
 
         let talk_a = ring[2];
         let talk_dir = (plaza_center - talk_a).normalize_or_zero();
         let talk_side = Vec3::new(-talk_dir.z, 0.0, talk_dir.x);
-        let talk_b = Vec3::new(
+        let talk_b = ground_point(
+            &self.physics,
             talk_a.x + talk_side.x * 1.45,
-            talk_a.y,
             talk_a.z + talk_side.z * 1.45,
         );
 
+        // 5 plaza residents + 16 corridor NPCs north of Jiefangbei -> Hongyadong.
+        const PLAZA_SLOTS: usize = 5;
+        const CORRIDOR_SLOTS: usize = 16;
+        let total_slots = PLAZA_SLOTS + CORRIDOR_SLOTS;
         let mut spawned = 0usize;
-        for (slot, &(name, glb_path, profile)) in roster.iter().enumerate() {
-            let (spawn, route, speed_scale, yaw) = match slot {
-                0 => {
-                    let d = talk_b - talk_a;
-                    (talk_a, vec![talk_a], 0.0, d.x.atan2(d.z))
+        for slot in 0..total_slots {
+            let roster_idx = slot % roster.len();
+            let profile = roster[roster_idx].1;
+            let name = format!("CROWD_{slot:02}");
+
+            let (spawn, route, speed_scale, yaw) = if slot < PLAZA_SLOTS {
+                match slot {
+                    0 => {
+                        let d = talk_b - talk_a;
+                        (talk_a, vec![talk_a], 0.0, (-d.x).atan2(-d.z))
+                    }
+                    1 => {
+                        let d = talk_a - talk_b;
+                        (talk_b, vec![talk_b], 0.0, (-d.x).atan2(-d.z))
+                    }
+                    2 => {
+                        let mut loop_pts: Vec<Vec3> = ring.iter().rev().copied().collect();
+                        loop_pts.rotate_left(3);
+                        (loop_pts[0], loop_pts, 0.36, 0.0)
+                    }
+                    3 => {
+                        let mut loop_pts: Vec<Vec3> = ring.to_vec();
+                        loop_pts.rotate_left(7);
+                        (loop_pts[0], loop_pts, 0.44, 0.0)
+                    }
+                    _ => {
+                        let pos = ring[9 % ring.len()];
+                        let d = plaza_center - pos;
+                        (pos, vec![pos], 0.0, (-d.x).atan2(-d.z))
+                    }
                 }
-                1 => {
-                    let d = talk_a - talk_b;
-                    (talk_b, vec![talk_b], 0.0, d.x.atan2(d.z))
-                }
-                2 | 5 | 8 => {
-                    let mut loop_pts: Vec<Vec3> = ring.iter().rev().copied().collect();
-                    let n = loop_pts.len();
-                    loop_pts.rotate_left((slot * 3) % n);
-                    (loop_pts[0], loop_pts, 0.34 + (slot % 3) as f32 * 0.06, 0.0)
-                }
-                3 | 6 | 9 => {
-                    let mut loop_pts: Vec<Vec3> = ring.to_vec();
-                    let n = loop_pts.len();
-                    loop_pts.rotate_left((slot * 2 + 1) % n);
-                    (loop_pts[0], loop_pts, 0.44 + (slot % 2) as f32 * 0.08, 0.0)
-                }
-                4 | 7 => {
-                    // Standing observers around the plaza looking toward the monument.
+            } else {
+                let seed = ((slot - PLAZA_SLOTS) as u32)
+                    .wrapping_mul(37)
+                    .wrapping_add(13);
+                if let Some((raw_spawn, raw_route, spd, face_yaw, _zone)) =
+                    bots::sample_cq_corridor_spawn(seed, is_blocked_xz)
+                {
+                    let grounded_spawn = ground_point(&self.physics, raw_spawn.x, raw_spawn.z);
+                    let grounded_route: Vec<Vec3> = raw_route
+                        .into_iter()
+                        .map(|p| ground_point(&self.physics, p.x, p.z))
+                        .collect();
+                    (grounded_spawn, grounded_route, spd, face_yaw)
+                } else {
                     let pos = ring[(slot * 2 + 1) % ring.len()];
                     let d = plaza_center - pos;
-                    (pos, vec![pos], 0.0, d.x.atan2(d.z))
-                }
-                _ => {
-                    // Resting / seated-area bystander along the outer plaza edge.
-                    let pos = ring[slot % ring.len()];
-                    let d = plaza_center - pos;
-                    (pos, vec![pos], 0.0, d.x.atan2(d.z))
+                    (pos, vec![pos], 0.0, (-d.x).atan2(-d.z))
                 }
             };
 
@@ -2201,7 +2249,7 @@ impl GameApp {
                 self.bots.push(Bot::spawn_with_profile(
                     &mut self.physics,
                     idx as u32,
-                    String::from(name),
+                    name,
                     Team::T,
                     spawn,
                     1,
@@ -2228,24 +2276,26 @@ impl GameApp {
 
             if bot.rig.is_none()
                 && let Some(renderer) = self.renderer.as_mut()
-                && let Some(rig) = RiggedCharacter::load(renderer, std::path::Path::new(glb_path))
+                && let Some(tpl) = templates[roster_idx].as_ref()
             {
-                bot.set_rig(rig);
+                bot.set_rig(tpl.instantiate(renderer));
                 bot.sync_colliders(&mut self.physics);
             }
             spawned += 1;
         }
         println!(
-            "[gta] spawned {spawned} CQ crowd NPCs (5 new dropbox rigs + 6 CBD residents, GTA proximity streaming active)"
+            "[gta] spawned {spawned} CQ crowd NPCs ({PLAZA_SLOTS} plaza + {CORRIDOR_SLOTS} Jiefangbei->Hongyadong corridor, shared 11 GLB materials)"
         );
     }
 
     /// GTA-style proximity crowd streaming: every 0.75 s, any `CROWD_*` NPC that
     /// falls more than `95 m` behind the player (or dies and lies far away) is
-    /// seamlessly recycled onto clear ground `22..56 m` around the player with a
-    /// new walking, standing, or resting behavior.
+    /// seamlessly recycled onto a nearby corridor spawn zone (preferring
+    /// `bots::sample_cq_corridor_spawn` within `22..90 m`) or clear sidewalk
+    /// ground `22..56 m` around the player, grounded via physics raycast.
     fn step_cq_crowd_streaming(&mut self, dt: f32) {
-        if !crate::city_chunks::geography_cq::active() {
+        use crate::city_chunks::geography_cq as cq;
+        if !cq::active() {
             return;
         }
         self.cq_crowd_timer += dt;
@@ -2255,25 +2305,53 @@ impl GameApp {
         self.cq_crowd_timer = 0.0;
 
         let player_pos = self.player.controller.pos;
-        let lots = crate::city_chunks::geography_cq::lot_aabbs();
-        let (bmin, bmax) = crate::city_chunks::geography_cq::playable_bounds();
+        let lots = cq::lot_aabbs();
+        let (bmin, bmax) = cq::playable_bounds();
         let mut rng = rand::rng();
 
-        let pick_clear_ground = |rng: &mut rand::rngs::ThreadRng| -> Option<Vec3> {
+        let is_blocked_xz = |x: f32, z: f32| -> bool {
+            if x < bmin.x + 12.0 || x > bmax.x - 12.0 || z < bmin.z + 12.0 || z > bmax.z - 12.0 {
+                return true;
+            }
+            lots.iter().any(|a| {
+                x >= a.min.x - 1.5
+                    && x <= a.max.x + 1.5
+                    && z >= a.min.z - 1.5
+                    && z <= a.max.z + 1.5
+            })
+        };
+        let ground_point = |physics: &engine_physics::HybridPhysicsWorld, x: f32, z: f32| -> Vec3 {
+            let hint_y = cq::terrain_y(x, z);
+            let y = Bot::resolve_spawn_ground_y(physics, x, z, hint_y);
+            Vec3::new(x, y, z)
+        };
+
+        let pick_corridor_near_player = |seed_base: u32| -> Option<(Vec3, Vec<Vec3>, f32, f32)> {
+            for attempt in 0..10u32 {
+                let seed = seed_base.wrapping_add(attempt.wrapping_mul(19));
+                let Some((raw_pos, raw_route, spd, yaw, _zone)) =
+                    bots::sample_cq_corridor_spawn(seed, is_blocked_xz)
+                else {
+                    continue;
+                };
+                let d_xz = ((raw_pos.x - player_pos.x).powi(2)
+                    + (raw_pos.z - player_pos.z).powi(2))
+                .sqrt();
+                if (22.0..=90.0).contains(&d_xz) {
+                    return Some((raw_pos, raw_route, spd, yaw));
+                }
+            }
+            None
+        };
+
+        let pick_clear_ground = |rng: &mut rand::rngs::ThreadRng| -> Option<(f32, f32)> {
             for _ in 0..12 {
                 let angle = rng.random_range(0.0..std::f32::consts::TAU);
                 let dist = rng.random_range(22.0..56.0);
                 let x = (player_pos.x + angle.cos() * dist).clamp(bmin.x + 12.0, bmax.x - 12.0);
                 let z = (player_pos.z + angle.sin() * dist).clamp(bmin.z + 12.0, bmax.z - 12.0);
-                let inside_building = lots.iter().any(|a| {
-                    x >= a.min.x - 1.5
-                        && x <= a.max.x + 1.5
-                        && z >= a.min.z - 1.5
-                        && z <= a.max.z + 1.5
-                });
-                if !inside_building {
-                    let y = crate::city_chunks::geography_cq::terrain_y(x, z);
-                    return Some(Vec3::new(x, y + 0.05, z));
+                if !is_blocked_xz(x, z) {
+                    return Some((x, z));
                 }
             }
             None
@@ -2293,31 +2371,44 @@ impl GameApp {
             if dist_xz <= 95.0 && self.bots[i].alive {
                 continue;
             }
-            let Some(new_pos) = pick_clear_ground(&mut rng) else {
-                continue;
-            };
-            let behavior = rng.random_range(0u8..4);
-            let (route, speed_scale) = match behavior {
-                0 | 1 => {
-                    // Strolling along a local 4-point sidewalk loop around spawn.
-                    let dir_a = rng.random_range(0.0..std::f32::consts::TAU);
-                    let r = rng.random_range(10.0..18.0);
-                    let mut pts = Vec::with_capacity(4);
-                    for k in 0..4 {
-                        let a = dir_a + k as f32 * std::f32::consts::FRAC_PI_2;
-                        let px = (new_pos.x + a.cos() * r).clamp(bmin.x + 10.0, bmax.x - 10.0);
-                        let pz = (new_pos.z + a.sin() * r).clamp(bmin.z + 10.0, bmax.z - 10.0);
-                        let py = crate::city_chunks::geography_cq::terrain_y(px, pz);
-                        pts.push(Vec3::new(px, py + 0.05, pz));
-                    }
-                    (pts, rng.random_range(0.32..0.52))
-                }
-                _ => {
-                    // Standing / observing / resting spot facing a random street direction.
-                    (vec![new_pos], 0.0)
-                }
-            };
-            let yaw = rng.random_range(0.0..std::f32::consts::TAU);
+            let seed = rng.random_range(0u32..100_000).wrapping_add(i as u32 * 13);
+            let (new_pos, route, speed_scale, yaw) =
+                if let Some((raw_pos, raw_route, spd, face_yaw)) = pick_corridor_near_player(seed) {
+                    let pos = ground_point(&self.physics, raw_pos.x, raw_pos.z);
+                    let pts: Vec<Vec3> = raw_route
+                        .into_iter()
+                        .map(|p| ground_point(&self.physics, p.x, p.z))
+                        .collect();
+                    (pos, pts, spd, face_yaw)
+                } else {
+                    let Some((sx, sz)) = pick_clear_ground(&mut rng) else {
+                        continue;
+                    };
+                    let pos = ground_point(&self.physics, sx, sz);
+                    let behavior = rng.random_range(0u8..4);
+                    let (pts, spd) = match behavior {
+                        0 | 1 => {
+                            let dir_a = rng.random_range(0.0..std::f32::consts::TAU);
+                            let r = rng.random_range(10.0..18.0);
+                            let mut pts = Vec::with_capacity(4);
+                            for k in 0..4 {
+                                let a = dir_a + k as f32 * std::f32::consts::FRAC_PI_2;
+                                let px = (pos.x + a.cos() * r).clamp(bmin.x + 12.0, bmax.x - 12.0);
+                                let pz = (pos.z + a.sin() * r).clamp(bmin.z + 12.0, bmax.z - 12.0);
+                                if !is_blocked_xz(px, pz) {
+                                    pts.push(ground_point(&self.physics, px, pz));
+                                }
+                            }
+                            if pts.is_empty() {
+                                pts.push(pos);
+                            }
+                            (pts, rng.random_range(0.32..0.52))
+                        }
+                        _ => (vec![pos], 0.0),
+                    };
+                    (pos, pts, spd, rng.random_range(0.0..std::f32::consts::TAU))
+                };
+
             let bot = &mut self.bots[i];
             bot.respawn(&mut self.physics, new_pos);
             bot.hp = 100.0;
@@ -2332,7 +2423,7 @@ impl GameApp {
             recycled += 1;
         }
         if recycled > 0 {
-            println!("[crowd] recycled {recycled} distant NPC(s) into player radius (22-56 m)");
+            println!("[crowd] recycled {recycled} distant NPC(s) into player radius (corridor/22-56 m)");
         }
     }
 
@@ -8198,6 +8289,9 @@ impl GameApp {
             let mut frags: Vec<(Vec3, Vec3)> = Vec::new();
             let runner_demo = self.character_demo == Some(CharacterDemo::Runner);
             let demo_freeze = self.character_demo.is_some();
+            if !demo_freeze {
+                bots::apply_ambient_crowd_separation(&mut self.bots, 1.4);
+            }
             for bot in &mut self.bots {
                 let shot = if demo_freeze {
                     None

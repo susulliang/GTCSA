@@ -557,6 +557,9 @@ impl Bot {
 
     pub fn respawn(&mut self, world: &mut HybridPhysicsWorld, spawn_pos: Vec3) {
         self.pos = spawn_pos;
+        self.prev_pos = spawn_pos;
+        self.vel = Vec3::ZERO;
+        self.blocked_timer = 0.0;
         self.vertical_velocity = 0.0;
         self.knockdown_timer = 0.0;
         self.knockdown_vel = Vec3::ZERO;
@@ -577,8 +580,12 @@ impl Bot {
         self.profile = BotProfile::Assault;
         self.weapon = BotProfile::Assault.default_weapon();
         self.body_scale = 1.0;
-        self.height_m = DEFAULT_CHARACTER_HEIGHT_M;
-        self.metrics = CharacterMetrics::new(DEFAULT_CHARACTER_HEIGHT_M);
+        let height_m = self
+            .rig
+            .as_ref()
+            .map_or(DEFAULT_CHARACTER_HEIGHT_M, |r| r.height_m);
+        self.height_m = height_m;
+        self.metrics = CharacterMetrics::new(height_m);
         self.tint = Vec3::ONE;
         self.flinch_timer = 0.0;
         self.alert = AlertState::Patrol;
@@ -1291,14 +1298,66 @@ impl Bot {
         shot_out
     }
 
-    /// Highest ledge a walking bot steps up onto instead of walking into it.
+    /// Minimum surface normal Y accepted as walkable ground (rejects walls/curb sides).
+    pub const WALKABLE_NORMAL_MIN_Y: f32 = 0.45;
+    /// Highest ledge/stair/ramp rise a walking bot steps up onto in one tick.
+    pub const STEP_UP_M: f32 = 0.45;
+    /// Largest drop a grounded bot snaps down onto to hug stairs/downward slopes.
+    pub const STEP_DOWN_M: f32 = 0.65;
+
+    /// Pure foot-grounding helper shared by walking physics and unit tests.
     ///
-    /// Kerbs, tram platforms and sidewalk slabs are 0.15-0.3 m; [`Self::try_step`]
-    /// already clears anything below head height, and the player controller steps
-    /// up the same ledges. Without this the ground probe rejects the ledge (it
-    /// used to only accept surfaces within 8 cm of the previous feet) and the bot
-    /// sinks straight through the world at the first kerb.
-    const STEP_UP_M: f32 = 0.35;
+    /// Returns `Some((snapped_y, new_vertical_velocity))` when a ray hit is a
+    /// valid walkable surface within `[candidate_y - step_down_m, previous_y + step_up_m]`,
+    /// rejecting overhead roofs/awnings and near-vertical wall hits.
+    pub fn snap_foot_to_surface(
+        previous_y: f32,
+        candidate_y: f32,
+        vertical_velocity: f32,
+        hit_y: f32,
+        hit_normal_y: f32,
+        step_up_m: f32,
+        step_down_m: f32,
+    ) -> Option<(f32, f32)> {
+        if vertical_velocity > 0.0 {
+            return None;
+        }
+        if hit_normal_y < Self::WALKABLE_NORMAL_MIN_Y {
+            return None;
+        }
+        if hit_y > previous_y + step_up_m {
+            return None;
+        }
+        if hit_y < candidate_y - step_down_m {
+            return None;
+        }
+        Some((hit_y, 0.0))
+    }
+
+    /// Resolves a flush spawn/waypoint ground elevation from `(x, z)` and a
+    /// terrain height hint.
+    ///
+    /// Probes downward from `hint_y + 2.0 m` (safely beneath 2.6–3.5 m awnings,
+    /// bridges, and roofs) and accepts only walkable surfaces within
+    /// `[hint_y - 3.5, hint_y + 1.2]`, falling back to `hint_y` with no floating
+    /// lift when no physics slab is hit.
+    pub fn resolve_spawn_ground_y(
+        world: &HybridPhysicsWorld,
+        x: f32,
+        z: f32,
+        hint_y: f32,
+    ) -> f32 {
+        let probe_origin = Vec3::new(x, hint_y + 2.0, z);
+        if let Some(hit) = cast_ray_world(world, probe_origin, -Vec3::Y, 5.5)
+            && hit.normal.y >= Self::WALKABLE_NORMAL_MIN_Y
+            && hit.pos.y >= hint_y - 3.5
+            && hit.pos.y <= hint_y + 1.2
+        {
+            hit.pos.y
+        } else {
+            hint_y
+        }
+    }
 
     fn apply_gravity_and_ground(&mut self, world: &mut HybridPhysicsWorld, dt: f32) {
         let previous_y = self.pos.y;
@@ -1306,15 +1365,22 @@ impl Bot {
         self.pos.y += self.vertical_velocity * dt;
 
         let fall_distance = (previous_y - self.pos.y).max(0.0);
-        let probe_origin = self.pos + Vec3::Y * 0.45;
-        let probe_distance = 0.65 + fall_distance;
-        if self.vertical_velocity <= 0.0
-            && let Some(hit) = cast_ray_world(world, probe_origin, -Vec3::Y, probe_distance)
-            && hit.pos.y <= previous_y + Self::STEP_UP_M
-            && hit.pos.y >= self.pos.y - 0.55
+        let probe_top = previous_y.max(self.pos.y) + 0.85;
+        let probe_origin = Vec3::new(self.pos.x, probe_top, self.pos.z);
+        let probe_distance = 0.85 + fall_distance + Self::STEP_DOWN_M + 0.15;
+        if let Some(hit) = cast_ray_world(world, probe_origin, -Vec3::Y, probe_distance)
+            && let Some((snapped_y, new_vy)) = Self::snap_foot_to_surface(
+                previous_y,
+                self.pos.y,
+                self.vertical_velocity,
+                hit.pos.y,
+                hit.normal.y,
+                Self::STEP_UP_M,
+                Self::STEP_DOWN_M,
+            )
         {
-            self.pos.y = hit.pos.y;
-            self.vertical_velocity = 0.0;
+            self.pos.y = snapped_y;
+            self.vertical_velocity = new_vy;
         }
         self.sync_colliders(world);
     }
@@ -2695,5 +2761,162 @@ mod tests {
 
         // When everything is blocked, gracefully returns None.
         assert!(sample_cq_corridor_spawn(7, |_x, _z| true).is_none());
+    }
+
+    #[test]
+    fn foot_grounding_tracks_flat_sloped_and_stair_surfaces_within_8cm() {
+        let mut world = world();
+        let tag = |id| ColliderTag {
+            kind: ColliderKind::StaticWorld,
+            id,
+            material: MaterialKind::Concrete,
+        };
+        // Flat plaza segment (x = -4..4, y = 0.0)
+        world.add_static_box(Vec3::new(0.0, -0.25, 0.0), Vec3::new(4.0, 0.25, 6.0), tag(1));
+        // Upward stair flight (x = 4..10, 0.18 m risers every 1.0 m)
+        for step in 0..6 {
+            let sy = (step + 1) as f32 * 0.18;
+            let sx = 4.5 + step as f32;
+            world.add_static_box(Vec3::new(sx, sy - 0.25, 0.0), Vec3::new(0.5, 0.25, 6.0), tag(10 + step));
+        }
+        // Downward stair flight (x = 10..16, 0.18 m drops every 1.0 m)
+        for step in 0..6 {
+            let sy = (5 - step) as f32 * 0.18;
+            let sx = 10.5 + step as f32;
+            world.add_static_box(Vec3::new(sx, sy - 0.25, 0.0), Vec3::new(0.5, 0.25, 6.0), tag(20 + step));
+        }
+        world.step();
+
+        let expected_y = |x: f32| -> f32 {
+            if x < 4.0 {
+                0.0
+            } else if x < 10.0 {
+                let step = (x - 4.0).floor().clamp(0.0, 5.0);
+                (step + 1.0) * 0.18
+            } else {
+                let step = (x - 10.0).floor().clamp(0.0, 5.0);
+                (5.0 - step) * 0.18
+            }
+        };
+
+        // 1. Spawn grounding across flat and stair-stepped samples
+        for i in 0..15 {
+            let x = i as f32 + 0.5;
+            let surf = expected_y(x);
+            let resolved = Bot::resolve_spawn_ground_y(&world, x, 0.0, surf - 0.12);
+            assert!(
+                (resolved - surf).abs() <= 0.08,
+                "spawn at x={x} resolved={resolved:.3} expected={surf:.3}"
+            );
+        }
+
+        // 2. Walking bot stays within 0.08 m of flat, ascending, and descending stairs
+        let mut bot = Bot::spawn(&mut world, 77, String::from("STAIRS"), Team::T, Vec3::new(1.0, 0.0, 0.0), 0);
+        let dt = 1.0 / 60.0;
+        let speed = 1.8;
+        for _ in 0..480 {
+            bot.pos.x += speed * dt;
+            bot.apply_gravity_and_ground(&mut world, dt);
+            let surf = expected_y(bot.pos.x);
+            let err = (bot.pos.y - surf).abs();
+            assert!(
+                err <= 0.08,
+                "foot error too large at x={:.2}: foot_y={:.3} surf_y={:.3} err={:.3}",
+                bot.pos.x,
+                bot.pos.y,
+                surf,
+                err
+            );
+            if bot.pos.x >= 15.2 {
+                break;
+            }
+        }
+
+        // 3. Sloped ground samples via pure snap_foot_to_surface helper
+        let mut prev_y = 10.0;
+        for i in 1..=20 {
+            let surf = 10.0 + i as f32 * 0.08; // ~16% uphill Chongqing grade
+            let (y, vy) = Bot::snap_foot_to_surface(prev_y, prev_y, 0.0, surf, 0.92, Bot::STEP_UP_M, Bot::STEP_DOWN_M)
+                .expect("uphill slope should snap");
+            assert!((y - surf).abs() <= 0.08 && vy == 0.0);
+            prev_y = y;
+        }
+        for i in 1..=20 {
+            let surf = prev_y - 0.10; // ~20% downhill grade
+            let (y, vy) = Bot::snap_foot_to_surface(prev_y, prev_y, -0.3, surf, 0.90, Bot::STEP_UP_M, Bot::STEP_DOWN_M)
+                .expect("downhill slope should snap");
+            assert!((y - surf).abs() <= 0.08 && vy == 0.0);
+            prev_y = y;
+        }
+    }
+
+    #[test]
+    fn foot_grounding_rejects_overhead_awnings_and_steep_walls() {
+        let mut world = world();
+        let tag = |id| ColliderTag {
+            kind: ColliderKind::StaticWorld,
+            id,
+            material: MaterialKind::Concrete,
+        };
+        // Sidewalk floor at y = 2.0
+        world.add_static_box(Vec3::new(0.0, 1.75, 0.0), Vec3::new(6.0, 0.25, 6.0), tag(1));
+        // Overhead awning at y = 4.6 (2.6 m above sidewalk)
+        world.add_static_box(Vec3::new(0.0, 4.70, 0.0), Vec3::new(3.0, 0.10, 3.0), tag(2));
+        world.step();
+
+        let y = Bot::resolve_spawn_ground_y(&world, 0.0, 0.0, 2.0);
+        assert!((y - 2.0).abs() <= 0.02, "should land on sidewalk below awning, got {y:.3}");
+
+        // Pure helper rejects overhead hits & near-vertical walls
+        assert!(Bot::snap_foot_to_surface(2.0, 2.0, -0.1, 4.6, 1.0, Bot::STEP_UP_M, Bot::STEP_DOWN_M).is_none());
+        assert!(Bot::snap_foot_to_surface(2.0, 2.0, -0.1, 2.0, 0.1, Bot::STEP_UP_M, Bot::STEP_DOWN_M).is_none());
+        assert!(Bot::snap_foot_to_surface(2.0, 2.0, 2.5, 2.0, 1.0, Bot::STEP_UP_M, Bot::STEP_DOWN_M).is_none());
+    }
+
+    #[test]
+    fn respawn_resets_velocity_and_prev_pos_without_spike() {
+        let mut world = world();
+        world.add_static_box(
+            Vec3::new(100.0, 11.75, 100.0),
+            Vec3::new(8.0, 0.25, 8.0),
+            ColliderTag {
+                kind: ColliderKind::StaticWorld,
+                id: 1,
+                material: MaterialKind::Concrete,
+            },
+        );
+        world.step();
+        let mut bot = Bot::spawn(&mut world, 88, String::from("RECYCLE"), Team::T, Vec3::ZERO, 0);
+        bot.vel = Vec3::new(5.0, 0.0, -3.0);
+        bot.respawn(&mut world, Vec3::new(100.0, 12.0, 100.0));
+        assert_eq!(bot.vel, Vec3::ZERO);
+        bot.update(&mut world, &[], Vec3::ZERO, Vec3::ZERO, false, 1.0 / 60.0);
+        assert!(
+            bot.vel.length() < 5.0,
+            "respawn must not spike velocity from stale prev_pos: vel={:?}",
+            bot.vel
+        );
+    }
+
+    #[test]
+    fn corridor_spawn_samples_populate_north_of_jiefangbei() {
+        let mut north_hits = 0usize;
+        let mut unique_zones = std::collections::HashSet::new();
+        for seed in 0..48u32 {
+            let (pos, route, _spd, _yaw, zone) =
+                sample_cq_corridor_spawn(seed * 31 + 7, |x, z| {
+                    // Reject a synthetic building block in Minzu Rd
+                    (400.0..=408.0).contains(&x) && (600.0..=608.0).contains(&z)
+                })
+                .expect("should find clear corridor spawn");
+            assert!(!route.is_empty());
+            assert!(!((400.0..=408.0).contains(&pos.x) && (600.0..=608.0).contains(&pos.z)));
+            if pos.z < 640.0 {
+                north_hits += 1;
+            }
+            unique_zones.insert(zone.id);
+        }
+        assert!(north_hits >= 40, "expected dense spawns north of Jiefangbei, got {north_hits}/48");
+        assert!(unique_zones.len() >= 6, "expected diverse corridor zones, got {}", unique_zones.len());
     }
 }
