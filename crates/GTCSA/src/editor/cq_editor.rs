@@ -27,7 +27,6 @@ use std::path::{Path, PathBuf};
 use glam::{Mat4, Vec3};
 use serde::{Deserialize, Serialize};
 
-use crate::city_chunks::BuildingLotsDocument;
 use crate::editor::atomic_write;
 use crate::editor::runtime::{FLY_SPEED, FreeCamera, SNAP_METERS, SNAP_YAW, UNDO_DEPTH};
 use engine_core::Aabb;
@@ -330,19 +329,21 @@ impl CqEditorRuntime {
         let mut entities = BTreeMap::new();
         let mut deleted_lots = BTreeSet::new();
 
-        // Load live Chongqing building lots
-        let lots_text = std::fs::read_to_string(&lots_path)
-            .map_err(|e| format!("cannot read {}: {e}", lots_path.display()))?;
-        let lots_doc: BuildingLotsDocument = serde_json::from_str(&lots_text)
-            .map_err(|e| format!("cannot parse {}: {e}", lots_path.display()))?;
+        // Load the LIVE reconciled Chongqing building lots (matches the actual
+        // rendered 3D buildings on screen — NOT the raw un-reconciled OSM file!).
+        let lots_doc = crate::city_chunks::geography_cq::lots();
 
         let mut lot_count = 0usize;
         for chunk in &lots_doc.chunks {
             let coord = chunk.coord();
             for (idx, row) in chunk.lots.iter().enumerate() {
+                // Skip removed/replaced ghost block #139 (Hongyadong 12F replaces it).
+                if row.osm_id == Some(939_578_294) {
+                    continue;
+                }
                 let id = format!("cq_lot:{}:{}:{idx}", coord.cx, coord.cz);
-                let gy = crate::city_chunks::geography_cq::terrain_y(row.center[0], row.center[1]);
-                let base_y = if gy.is_finite() { gy } else { 81.0 };
+                let base_y = crate::city_chunks::geography_cq::lot_base_y(row);
+                let height = crate::city_chunks::geography_cq::lot_height(row).max(4.0);
                 entities.insert(
                     id.clone(),
                     CqEntity {
@@ -351,12 +352,62 @@ impl CqEditorRuntime {
                         preset: row.archetype.clone(),
                         pos: Vec3::new(row.center[0], base_y, row.center[1]),
                         yaw: row.yaw_rad,
-                        size: Vec3::new(row.size[0], row.height_m.max(4.0), row.size[1]),
+                        size: Vec3::new(row.size[0], height, row.size[1]),
                         lot_key: Some(format!("{},{},{idx}", coord.cx, coord.cz)),
                         dirty: false,
                     },
                 );
                 lot_count += 1;
+            }
+        }
+
+        // Seed selectable entries for the real custom landmarks rendered in-world.
+        let landmark_seeds: [(&str, &str, Vec3, f32, Vec3); 3] = [
+            (
+                "cq_hero:jiefangbei_monument",
+                "granite_podium",
+                Vec3::new(
+                    352.8,
+                    crate::city_chunks::geography_cq::terrain_y(352.8, 696.7),
+                    696.7,
+                ),
+                0.0,
+                Vec3::new(14.0, 27.5, 14.0),
+            ),
+            (
+                "cq_hero:hongyadong_12f",
+                "bayu_timber",
+                Vec3::new(544.84, 24.0, 147.37),
+                0.0,
+                Vec3::new(62.0, 44.0, 32.0),
+            ),
+            (
+                "cq_hero:chongqing_art_museum",
+                "vermilion_cube",
+                Vec3::new(
+                    268.0,
+                    crate::city_chunks::geography_cq::terrain_y(268.0, 746.0),
+                    746.0,
+                ),
+                0.0,
+                Vec3::new(42.0, 24.0, 36.0),
+            ),
+        ];
+        for (id, style, pos, yaw, size) in landmark_seeds {
+            if !entities.contains_key(id) {
+                entities.insert(
+                    id.into(),
+                    CqEntity {
+                        id: id.into(),
+                        kind: CqEditKind::CustomHero,
+                        preset: style.into(),
+                        pos,
+                        yaw,
+                        size,
+                        lot_key: None,
+                        dirty: false,
+                    },
+                );
             }
         }
 
@@ -542,13 +593,14 @@ impl CqEditorRuntime {
         (near, (far - near).normalize_or_zero())
     }
 
-    /// Selects the entity hit by a ray through the mouse cursor.
+    /// Selects the entity hit by a ray through the mouse cursor using exact
+    /// oriented bounding box (OBB) intersection matching `geography_cq::lot_footprints`.
     /// Returns `Some(id)` when hit; never creates or modifies entities.
     pub fn select_at_cursor(&mut self, cursor_px: (f32, f32), w: f32, h: f32) -> Option<String> {
         let (origin, dir) = self.cursor_ray(cursor_px, w, h);
         let mut best: Option<(f32, String)> = None;
         for (id, ent) in &self.entities {
-            if let Some(t) = ray_aabb(origin, dir, ent.aabb()) {
+            if let Some(t) = ray_obb(origin, dir, ent) {
                 if best.as_ref().is_none_or(|(bt, _)| t < *bt) {
                     best = Some((t, id.clone()));
                 }
@@ -592,9 +644,11 @@ impl CqEditorRuntime {
             }
             _ => Vec3::new(ent.pos.x, ent.pos.y + hy, ent.pos.z),
         };
+        // Exact inverse of `geography_cq::local_point`:
+        // `(cx + lx*cos_y - lz*sin_y, cz + lx*sin_y + lz*cos_y)`
         let (sy, cy) = ent.yaw.sin_cos();
-        let rx = Vec3::new(cy, 0.0, -sy);
-        let rz = Vec3::new(sy, 0.0, cy);
+        let rx = Vec3::new(cy, 0.0, sy);
+        let rz = Vec3::new(-sy, 0.0, cy);
         let ry = Vec3::Y;
         [
             center - rx * hx - ry * hy - rz * hz,
@@ -942,20 +996,26 @@ impl CqEditorRuntime {
     }
 
     /// Marker draws layered on top of the **real textured CQ world**:
-    /// keeps baked buildings visually intact (only shows colored overlays for
-    /// selected/dirty buildings, ground sculpts, props, spawns, and custom heroes).
+    /// keeps baked buildings and real landmarks visually intact (selected
+    /// entities use the crisp wireframe + RGB 3-axis mover + X/Y rotator gizmo
+    /// instead of covering the building with an opaque box).
     pub fn textured_overlay_draws(&self, mesh_id: usize, material_id: usize) -> Vec<DrawCmd> {
         let mut draws = Vec::with_capacity(self.entities.len() / 2 + 16);
         for (id, ent) in &self.entities {
-            let selected = self.selection.as_deref() == Some(id.as_str());
-            let show =
-                selected || ent.dirty || ent.lot_key.is_none() || ent.kind != CqEditKind::Building;
+            // Never draw an opaque box over the real 3D Monument / Hongyadong / Art Museum.
+            if matches!(
+                id.as_str(),
+                "cq_hero:jiefangbei_monument"
+                    | "cq_hero:hongyadong_12f"
+                    | "cq_hero:chongqing_art_museum"
+            ) {
+                continue;
+            }
+            let show = ent.dirty || ent.lot_key.is_none() || ent.kind != CqEditKind::Building;
             if !show {
                 continue;
             }
-            let tint = if selected {
-                Vec3::new(1.0, 0.88, 0.18)
-            } else if ent.dirty {
+            let tint = if ent.dirty {
                 ent.kind.tint().lerp(Vec3::new(0.22, 0.98, 0.72), 0.45)
             } else {
                 ent.kind.tint()
@@ -1198,6 +1258,40 @@ impl CqEditorRuntime {
         );
         lines
     }
+}
+
+fn ray_obb(origin: Vec3, dir: Vec3, ent: &CqEntity) -> Option<f32> {
+    let (hx, hy, hz) = match ent.kind {
+        CqEditKind::Building | CqEditKind::CustomHero => (
+            ent.size.x.max(1.0) * 0.5,
+            ent.size.y.max(2.0) * 0.5,
+            ent.size.z.max(1.0) * 0.5,
+        ),
+        CqEditKind::GroundHeight => (
+            ent.size.x.max(2.0),
+            ent.size.y.abs().max(0.8) * 0.5,
+            ent.size.x.max(2.0),
+        ),
+        CqEditKind::Prop => (
+            ent.size.x.max(0.8) * 0.5,
+            ent.size.y.max(1.0) * 0.5,
+            ent.size.z.max(0.8) * 0.5,
+        ),
+        CqEditKind::VehicleSpawn => (2.2, 0.75, 1.0),
+        CqEditKind::CharacterSpawn => (0.4, 0.95, 0.4),
+    };
+    let center = match ent.kind {
+        CqEditKind::GroundHeight => Vec3::new(ent.pos.x, ent.pos.y + ent.size.y * 0.5, ent.pos.z),
+        _ => Vec3::new(ent.pos.x, ent.pos.y + hy, ent.pos.z),
+    };
+    let (sy, cy) = ent.yaw.sin_cos();
+    let rx = Vec3::new(cy, 0.0, sy);
+    let rz = Vec3::new(-sy, 0.0, cy);
+    let rel = origin - center;
+    let lo = Vec3::new(rel.dot(rx), rel.y, rel.dot(rz));
+    let ld = Vec3::new(dir.dot(rx), dir.y, dir.dot(rz));
+    let local_aabb = Aabb::from_center_half(Vec3::ZERO, Vec3::new(hx, hy, hz));
+    ray_aabb(lo, ld, local_aabb)
 }
 
 fn ray_aabb(origin: Vec3, dir: Vec3, aabb: Aabb) -> Option<f32> {
