@@ -485,6 +485,10 @@ struct GameApp {
     // ------------------------------------------------------------------
     /// Live editor session; `None` until `--editor` (or `F1`) opens one.
     editor: Option<crate::editor::runtime::EditorRuntime>,
+    /// Live Chongqing map editor session (`--editor-cq`).
+    cq_editor: Option<crate::editor::cq_editor::CqEditorRuntime>,
+    /// `--editor-cq` launched this process straight into the CQ map editor.
+    cq_editor_requested: bool,
     /// `--editor` launched this process straight into the flat editor.
     editor_requested: bool,
     /// `--editor-output` overrides the canonical patch path.
@@ -653,6 +657,7 @@ impl GameApp {
         let mut menu_debug: Option<MenuScreenDebug> = None;
         let mut require_assets = false;
         let mut editor_requested = false;
+        let mut cq_editor_requested = false;
         let mut editor_output: Option<std::path::PathBuf> = None;
         let mut editor_focus: Option<String> = None;
         let mut ai = 1;
@@ -1033,6 +1038,12 @@ impl GameApp {
                 // v0.2.4 E: flat-lit Hammer-style level editor.
                 "--editor" => {
                     editor_requested = true;
+                    mode = GameMode::Gta;
+                    ai += 1;
+                }
+                // Chongqing CBD map editor (buildings, ground heights, props, vehicle/char spawns, custom heroes).
+                "--editor-cq" | "--cq-editor" => {
+                    cq_editor_requested = true;
                     mode = GameMode::Gta;
                     ai += 1;
                 }
@@ -1430,6 +1441,8 @@ impl GameApp {
             attachments: None,
             vehicle_locks: HashMap::new(),
             editor: None,
+            cq_editor: None,
+            cq_editor_requested,
             editor_requested: editor_requested || editor_focus.is_some(),
             editor_output,
             editor_focus,
@@ -10218,11 +10231,47 @@ impl GameApp {
     }
 
     /// Leaves the editor without discarding unsaved in-memory edits.
+    /// Opens the Chongqing CBD flat editor against live `chongqing_cbd` map files.
+    fn open_cq_editor(&mut self) -> Result<(), String> {
+        let Some(renderer) = self.renderer.as_mut() else {
+            return Err("renderer is not ready".into());
+        };
+        let mut editor = crate::editor::cq_editor::CqEditorRuntime::load()?;
+        if self.editor_mesh == usize::MAX {
+            let device = &renderer.ctx.device;
+            if let Some(flat) = renderer.flat.as_mut() {
+                self.editor_material =
+                    flat.add_material(device, engine_render::FlatMaterial::default());
+            }
+            let mesh = engine_render::GpuMesh::unit_box(device, glam::Vec2::splat(2.0));
+            self.editor_mesh = renderer.add_mesh(mesh);
+        }
+        renderer.request_flat_editor(true);
+        if let Some((pos, yaw, pitch)) = self.cam_override {
+            editor.camera.pos = pos;
+            editor.camera.yaw = yaw;
+            editor.camera.pitch = pitch;
+        }
+        println!(
+            "[editor-cq] opened {} entities overrides={} lots={} gen_rs={}",
+            editor.entities.len(),
+            editor.overrides_path.display(),
+            editor.lots_path.display(),
+            editor.gen_rs_path.display(),
+        );
+        self.cq_editor = Some(editor);
+        self.toggle_cursor_lock(true);
+        Ok(())
+    }
+
     fn close_editor(&mut self) {
         if let Some(renderer) = self.renderer.as_mut() {
             renderer.request_flat_editor(false);
         }
         if let Some(editor) = self.editor.as_mut() {
+            editor.active = false;
+        }
+        if let Some(editor) = self.cq_editor.as_mut() {
             editor.active = false;
         }
         self.toggle_cursor_lock(true);
@@ -10231,6 +10280,7 @@ impl GameApp {
 
     fn editor_is_active(&self) -> bool {
         self.editor.as_ref().is_some_and(|editor| editor.active)
+            || self.cq_editor.as_ref().is_some_and(|editor| editor.active)
     }
 
     /// F1: enters the editor when `--editor` launched the process, otherwise
@@ -10238,6 +10288,22 @@ impl GameApp {
     fn editor_toggle(&mut self) {
         if self.editor_is_active() {
             self.close_editor();
+            return;
+        }
+        if self.cq_editor.is_some() {
+            if let Some(editor) = self.cq_editor.as_mut() {
+                editor.active = true;
+            }
+            if let Some(renderer) = self.renderer.as_mut() {
+                renderer.request_flat_editor(true);
+            }
+            self.toggle_cursor_lock(true);
+            return;
+        }
+        if self.cq_editor_requested {
+            if let Err(err) = self.open_cq_editor() {
+                eprintln!("[editor-cq] cannot open: {err}");
+            }
             return;
         }
         if self.editor.is_some() {
@@ -10259,6 +10325,9 @@ impl GameApp {
     }
 
     fn draw_editor_frame(&mut self, frame_dt: f32) -> bool {
+        if self.cq_editor.as_ref().is_some_and(|e| e.active) {
+            return self.draw_cq_editor_frame(frame_dt);
+        }
         let (Some(renderer), Some(editor)) = (self.renderer.as_mut(), self.editor.as_mut()) else {
             return false;
         };
@@ -10389,7 +10458,261 @@ impl GameApp {
         false
     }
 
+    fn draw_cq_editor_frame(&mut self, frame_dt: f32) -> bool {
+        let (Some(renderer), Some(editor)) = (self.renderer.as_mut(), self.cq_editor.as_mut())
+        else {
+            return false;
+        };
+        if !editor.active {
+            return false;
+        }
+        let dt = frame_dt.clamp(0.0, 0.1);
+        let (dx, dy) = self.input.mouse_delta;
+        if dx != 0.0 || dy != 0.0 {
+            editor.camera.look(dx, dy);
+        }
+        let axis = |positive: bool, negative: bool| {
+            if positive {
+                1.0
+            } else if negative {
+                -1.0
+            } else {
+                0.0
+            }
+        };
+        let forward = axis(
+            self.input.is_key_down(KeyCode::KeyW),
+            self.input.is_key_down(KeyCode::KeyS),
+        );
+        let right = axis(
+            self.input.is_key_down(KeyCode::KeyD),
+            self.input.is_key_down(KeyCode::KeyA),
+        );
+        let up = axis(
+            self.input.is_key_down(KeyCode::Space),
+            self.input.is_key_down(KeyCode::KeyC),
+        );
+        let fast = self.input.is_key_down(KeyCode::ShiftLeft)
+            || self.input.is_key_down(KeyCode::ShiftRight);
+        editor.camera.fly(forward, right, up, dt, fast);
+
+        let (w, h) = renderer.render_size();
+        let aspect = w as f32 / h.max(1) as f32;
+        let (view, proj) = editor.camera.view_proj(aspect);
+        let cam = CameraParams {
+            pos: editor.camera.pos,
+            view,
+            proj,
+        };
+        let draws = editor.draws(self.editor_mesh, self.editor_material);
+        renderer.set_flat_overlays(editor.overlays());
+
+        renderer.hud.clear();
+        let layout = UiLayout::new(w, h, renderer.ctx.dpi_scale, self.settings.ui_scale);
+        let lines = editor.hud_lines();
+        let px = layout.px(13.0);
+        let line_h = (px * 1.45).round();
+        let panel_x = layout.px(10.0);
+        let panel_y = layout.px(10.0);
+        let padding = layout.px(10.0);
+        let panel_w = (w as f32 - panel_x * 2.0).min(layout.px(980.0));
+        let max_chars = (((panel_w - padding * 2.0) / (px * 0.62)).floor() as usize).max(32);
+        let mut wrapped: Vec<String> = Vec::new();
+        for line in &lines {
+            wrapped.extend(wrap_editor_line(line, max_chars));
+        }
+        let panel_h = line_h * wrapped.len() as f32 + layout.px(16.0);
+        renderer
+            .hud
+            .push_rect(panel_x, panel_y, panel_w, panel_h, [0.03, 0.04, 0.05, 0.85]);
+        for (index, line) in wrapped.iter().enumerate() {
+            let color = if index == 0 {
+                [1.0, 0.82, 0.35, 1.0]
+            } else if line.starts_with("status:") {
+                [0.45, 0.95, 0.78, 1.0]
+            } else if line.starts_with("sel:") {
+                [1.0, 0.92, 0.55, 1.0]
+            } else {
+                [0.86, 0.9, 0.94, 1.0]
+            };
+            renderer.hud.push_text(
+                panel_x + padding,
+                panel_y + layout.px(8.0) + index as f32 * line_h,
+                px,
+                line,
+                color,
+            );
+        }
+        let (cx, cy) = (w as f32 * 0.5, h as f32 * 0.5);
+        renderer
+            .hud
+            .push_rect(cx - 6.0, cy - 0.75, 12.0, 1.5, [1.0, 0.85, 0.3, 0.9]);
+        renderer
+            .hud
+            .push_rect(cx - 0.75, cy - 6.0, 1.5, 12.0, [1.0, 0.85, 0.3, 0.9]);
+
+        let frame = FrameParams {
+            time: self.timestep.total_sim_time,
+            dt: frame_dt,
+            flash_alpha: 0.0,
+            damage_vignette: 0.0,
+            indoor_factor: 0.0,
+            bullet_time: 0.0,
+            player_shadow: None,
+            fx: FrameFx::default(),
+        };
+        if let Some(path) = self.screenshot_path.clone() {
+            self.warmup_frames += 1;
+            if self.warmup_frames >= 3 {
+                renderer.capture_frame_png(
+                    &cam,
+                    &frame,
+                    &[],
+                    &[],
+                    &draws,
+                    &[],
+                    std::path::Path::new(&path),
+                );
+                println!(
+                    "[editor-cq-capture] entities={} draws={} sel={:?}",
+                    editor.entities.len(),
+                    draws.len(),
+                    editor.selection,
+                );
+                return true;
+            }
+        }
+        renderer.render_frame(&cam, &frame, &[], &[], &draws, &[]);
+        self.last_draw_counts = (renderer.stats.world_draws, renderer.stats.visible_draws);
+        false
+    }
+
+    fn handle_cq_editor_key(&mut self, code: KeyCode) {
+        if matches!(code, KeyCode::F1 | KeyCode::Escape) && self.cq_editor_requested {
+            self.close_editor();
+            return;
+        }
+        let aspect = self
+            .renderer
+            .as_ref()
+            .map(|renderer| {
+                let (w, h) = renderer.render_size();
+                w as f32 / h.max(1) as f32
+            })
+            .unwrap_or(1.0);
+        let ctrl = self.input.is_key_down(KeyCode::ControlLeft)
+            || self.input.is_key_down(KeyCode::ControlRight);
+        let Some(editor) = self.cq_editor.as_mut() else {
+            return;
+        };
+        match code {
+            KeyCode::KeyG => {
+                if editor.snap_meters > 0.0 {
+                    editor.snap_meters = 0.0;
+                    editor.snap_yaw = 0.0;
+                } else {
+                    editor.snap_meters = crate::editor::runtime::SNAP_METERS;
+                    editor.snap_yaw = crate::editor::runtime::SNAP_YAW;
+                }
+                editor.poke_status("grid snap toggled");
+            }
+            KeyCode::KeyO => {
+                editor.camera.ortho = !editor.camera.ortho;
+                editor.poke_status(if editor.camera.ortho {
+                    "top-down orthographic"
+                } else {
+                    "perspective fly"
+                });
+            }
+            KeyCode::Tab => {
+                editor.select_next();
+            }
+            KeyCode::KeyP => {
+                editor.place_under_crosshair(aspect);
+            }
+            KeyCode::Delete | KeyCode::Backspace => {
+                editor.delete_selected();
+            }
+            KeyCode::KeyX => editor.cycle_palette(),
+            KeyCode::Digit1 => {
+                editor.set_place_kind(crate::editor::cq_editor::CqEditKind::Building)
+            }
+            KeyCode::Digit2 => {
+                editor.set_place_kind(crate::editor::cq_editor::CqEditKind::GroundHeight)
+            }
+            KeyCode::Digit3 => editor.set_place_kind(crate::editor::cq_editor::CqEditKind::Prop),
+            KeyCode::Digit4 => {
+                editor.set_place_kind(crate::editor::cq_editor::CqEditKind::VehicleSpawn)
+            }
+            KeyCode::Digit5 => {
+                editor.set_place_kind(crate::editor::cq_editor::CqEditKind::CharacterSpawn)
+            }
+            KeyCode::Digit6 => {
+                editor.set_place_kind(crate::editor::cq_editor::CqEditKind::CustomHero)
+            }
+            KeyCode::F5 => match editor.save_all() {
+                Ok(msg) => println!("[editor-cq] {msg}"),
+                Err(err) => {
+                    eprintln!("[editor-cq] save failed: {err}");
+                    editor.poke_status(format!("save FAILED: {err}"));
+                }
+            },
+            KeyCode::F6 => match crate::editor::cq_editor::CqEditorRuntime::load() {
+                Ok(fresh) => {
+                    *editor = fresh;
+                    editor.poke_status("reloaded from disk");
+                }
+                Err(err) => editor.poke_status(format!("reload FAILED: {err}")),
+            },
+            KeyCode::KeyZ if ctrl => {
+                editor.undo();
+            }
+            KeyCode::KeyY if ctrl => {
+                editor.redo();
+            }
+            KeyCode::KeyW if ctrl => {
+                let forward = Vec3::new(-editor.camera.yaw.sin(), 0.0, -editor.camera.yaw.cos());
+                editor.nudge_selected(forward * editor.snap_meters.max(1.0));
+            }
+            KeyCode::KeyS if ctrl => {
+                let forward = Vec3::new(-editor.camera.yaw.sin(), 0.0, -editor.camera.yaw.cos());
+                editor.nudge_selected(-forward * editor.snap_meters.max(1.0));
+            }
+            KeyCode::KeyD if ctrl => {
+                let right = Vec3::new(editor.camera.yaw.cos(), 0.0, -editor.camera.yaw.sin());
+                editor.nudge_selected(right * editor.snap_meters.max(1.0));
+            }
+            KeyCode::KeyA if ctrl => {
+                let right = Vec3::new(editor.camera.yaw.cos(), 0.0, -editor.camera.yaw.sin());
+                editor.nudge_selected(-right * editor.snap_meters.max(1.0));
+            }
+            KeyCode::KeyE if ctrl => {
+                editor.nudge_selected(Vec3::Y * editor.snap_meters.max(1.0));
+            }
+            KeyCode::KeyQ if ctrl => {
+                editor.nudge_selected(Vec3::NEG_Y * editor.snap_meters.max(1.0));
+            }
+            KeyCode::KeyR if ctrl => {
+                editor.rotate_selected(crate::editor::runtime::SNAP_YAW);
+            }
+            KeyCode::KeyF if ctrl => {
+                editor.rotate_selected(-crate::editor::runtime::SNAP_YAW);
+            }
+            KeyCode::Equal if ctrl => {
+                editor.scale_selected(1.15);
+            }
+            KeyCode::Minus if ctrl => {
+                editor.scale_selected(1.0 / 1.15);
+            }
+            _ => {}
+        }
+    }
+
     fn handle_editor_key(&mut self, code: KeyCode) {
+        if self.cq_editor.as_ref().is_some_and(|e| e.active) {
+            self.handle_cq_editor_key(code);
+            return;
+        }
         if matches!(code, KeyCode::F1 | KeyCode::Escape) && self.editor_requested {
             self.close_editor();
             return;
@@ -10569,7 +10892,7 @@ impl ApplicationHandler for GameApp {
         // Workstream I capture hooks. They are capture-only, so the shipped
         // adaptive exposure, district grade and analytic sky reflection stay
         // untouched during play, and they never reach the flat editor path.
-        if self.screenshot_path.is_some() && !self.editor_requested {
+        if self.screenshot_path.is_some() && !self.editor_requested && !self.cq_editor_requested {
             if let Some(exposure) = self.exposure_lock_debug {
                 renderer.set_exposure_lock(Some(exposure));
                 println!("[capture] exposure lock {exposure:.2}");
@@ -10755,7 +11078,12 @@ impl ApplicationHandler for GameApp {
         // v0.2.4 E: `--editor` launches the flat-lit level editor instead of the
         // HDR game frame; the world above stays loaded so F1 can hand control
         // back to the game without rebuilding anything.
-        if self.editor_requested {
+        if self.cq_editor_requested {
+            if let Err(err) = self.open_cq_editor() {
+                eprintln!("[editor-cq] FATAL cannot open CQ editor: {err}");
+                std::process::exit(1);
+            }
+        } else if self.editor_requested {
             if let Err(err) = self.open_editor() {
                 eprintln!("[editor] FATAL cannot open the editor: {err}");
                 std::process::exit(1);
@@ -10843,7 +11171,7 @@ impl ApplicationHandler for GameApp {
                     // documented in-game sky hotkey.
                     if code == KeyCode::F1
                         && event.state == ElementState::Pressed
-                        && self.editor_requested
+                        && (self.editor_requested || self.cq_editor_requested)
                     {
                         self.editor_toggle();
                         return;
@@ -11086,7 +11414,9 @@ impl ApplicationHandler for GameApp {
                                 w as f32 / h.max(1) as f32
                             })
                             .unwrap_or(1.0);
-                        if let Some(editor) = self.editor.as_mut() {
+                        if let Some(editor) = self.cq_editor.as_mut() {
+                            editor.select_under_crosshair(aspect);
+                        } else if let Some(editor) = self.editor.as_mut() {
                             editor.select_under_crosshair(aspect);
                         }
                     }

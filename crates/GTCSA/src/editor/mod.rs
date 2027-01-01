@@ -11,6 +11,7 @@
 //! `-0.0` written as `0.0`; absent optional members omitted.
 #![allow(dead_code)] // consumers land with the E (editor) and D (compiler) merges
 
+pub mod cq_editor;
 pub mod regen;
 pub mod runtime;
 pub mod world;
