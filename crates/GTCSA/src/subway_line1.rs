@@ -112,7 +112,9 @@ pub const STATIONS: [StationSpec; STATION_COUNT] = [
         index: 3,
         zh: "朝天门",
         en: "Chaotianmen",
-        entrance_xz: [692.0, 352.0],
+        // Open south arrival plaza directly in front of the Raffles City
+        // podium & 8-tower sail crescent at the tip of the Yuzhong peninsula.
+        entrance_xz: [1262.0, -124.0],
     },
 ];
 
@@ -129,8 +131,9 @@ pub fn station_forward_xz(i: usize) -> Vec2 {
     if n.length_squared() > 0.0 { n } else { Vec2::X }
 }
 
-/// Returns `true` if `(x, z)` falls inside any of the 4 MTR-style subway
-/// entrance stairwell openings (`along in [0.0, WELL_LEN]`, `|lat| <= WELL_HALF_W`).
+/// Returns `true` if `(x, z)` falls inside any of the 4 subway entrance
+/// stairwell openings (`along in [0.0, WELL_LEN]`, `|lat| <= well_half_w`).
+/// Station 3 (Chaotianmen / Raffles City) uses a wider grand atrium opening.
 pub fn inside_entrance_well(x: f32, z: f32, margin: f32) -> bool {
     let pt = Vec2::new(x, z);
     for (i, st) in STATIONS.iter().enumerate() {
@@ -140,7 +143,9 @@ pub fn inside_entrance_well(x: f32, z: f32, margin: f32) -> bool {
         let rel = pt - c;
         let along = rel.dot(fwd);
         let lat = rel.dot(right);
-        if along >= -margin && along <= WELL_LEN + margin && lat.abs() <= WELL_HALF_W + margin {
+        let well_hw = if i == 3 { 2.8 } else { WELL_HALF_W };
+        let well_len = if i == 3 { 14.0 } else { WELL_LEN };
+        if along >= -margin && along <= well_len + margin && lat.abs() <= well_hw + margin {
             return true;
         }
     }
@@ -531,7 +536,13 @@ impl SubwayLine1 {
 
         for i in 0..STATION_COUNT {
             let spec = STATIONS[i];
-            let mut sy = geography_cq::terrain_y(spec.entrance_xz[0], spec.entrance_xz[1]);
+            let mut sy = if i == 3 {
+                // Outside the 768x896 m inner slice: sample the walled-city DEM
+                // so Chaotianmen sits flush on the Raffles City peninsula plaza.
+                crate::city_chunks::walled_city::terrain_y(spec.entrance_xz[0], spec.entrance_xz[1])
+            } else {
+                geography_cq::terrain_y(spec.entrance_xz[0], spec.entrance_xz[1])
+            };
             // Keep 解放碑 MTR entrance flush with the Jiefangbei plaza deck (81.02 m).
             if i == 1 {
                 sy = sy.max(81.02);
@@ -649,6 +660,33 @@ impl SubwayLine1 {
             0.0,
         ));
 
+        let mat_pearl = renderer.add_material(PbrMaterial::from_dir_or_solid(
+            &renderer.ctx.device,
+            &renderer.ctx.queue,
+            &renderer.mat_layout,
+            None,
+            Vec3::new(0.84, 0.85, 0.87),
+            0.34,
+            0.62,
+        ));
+        let mat_aqua = renderer.add_material(PbrMaterial::from_dir_or_solid(
+            &renderer.ctx.device,
+            &renderer.ctx.queue,
+            &renderer.mat_layout,
+            None,
+            Vec3::new(0.32, 0.62, 0.72),
+            0.10,
+            0.22,
+        ));
+        let mat_cyan = renderer.add_material(PbrMaterial::from_dir_or_solid(
+            &renderer.ctx.device,
+            &renderer.ctx.queue,
+            &renderer.mat_layout,
+            None,
+            Vec3::new(0.28, 0.86, 0.96),
+            0.18,
+            0.05,
+        ));
         let mut g_concrete = GeoBuilder::new();
         let mut g_grime = GeoBuilder::new();
         let mut g_tile = GeoBuilder::new();
@@ -659,6 +697,9 @@ impl SubwayLine1 {
         let mut g_glass = GeoBuilder::new();
         let mut g_fluor = GeoBuilder::new();
         let mut g_led = GeoBuilder::new();
+        let mut g_pearl = GeoBuilder::new();
+        let mut g_aqua = GeoBuilder::new();
+        let mut g_cyan = GeoBuilder::new();
         let mut col_data: (Vec<Vec3>, Vec<[u32; 3]>) = (Vec::new(), Vec::new());
         let mut station_lights: Vec<(Vec3, [f32; 4], f32)> = Vec::new();
 
@@ -795,9 +836,13 @@ impl SubwayLine1 {
                 4.0,
                 None,
             );
+            let is_raffles = st.spec.index == 3;
+            let well_hw = if is_raffles { 2.8 } else { WELL_HALF_W };
+            let well_len = if is_raffles { 14.0 } else { WELL_LEN };
+
             // 2) Side ceiling strips beside the descending stair shaft (`along in [-32.0 .. -12.5]`)
             for side in [-1.0f32, 1.0] {
-                let inner = WELL_HALF_W + 0.18;
+                let inner = well_hw + 0.18;
                 let outer = OUTER_WALL_LAT_M + 0.4;
                 g_concrete.push_box(
                     st.platform_pt(-22.25, side * ((inner + outer) * 0.5), CEIL_HEIGHT_M + 0.35),
@@ -981,31 +1026,32 @@ impl SubwayLine1 {
                 station_lights.push((st.platform_pt(la, 0.0, CEIL_HEIGHT_M - 0.7), color, 17.5));
             }
 
-            // --- 2. Straight Continuous MTR Entrance & Stairway (`along 0.0 -> 35.0`) ---
+            // --- 2. Entrance & Stairway (`along 0.0 -> 35.0`) ---
             let h_drop = st.surface_y - st.platform_y; // ~20.0 m
             let mid_y_rel = h_drop * 0.5;
 
-            // Paved concrete sidewalk collar apron sealing around the carved 8 m terrain cutout
-            let apron_ext = 9.0f32;
-            let apron_t = 0.22f32;
+            // Paved sidewalk/plaza collar apron sealing around the carved terrain cutout
+            // (wider pearl-concrete plaza apron at Raffles City to seal the 32 m DEM cutout)
+            let apron_ext = if is_raffles { 24.0f32 } else { 9.0f32 };
+            let apron_t = 0.24f32;
             g_concrete.push_box(
                 st.entrance_pt(-apron_ext * 0.5, 0.0, h_drop - apron_t * 0.5),
                 fwd,
                 right,
                 up,
                 apron_ext * 0.5,
-                WELL_HALF_W + apron_ext,
+                well_hw + apron_ext,
                 apron_t * 0.5,
                 3.0,
                 Some(&mut col_data),
             );
             g_concrete.push_box(
-                st.entrance_pt(WELL_LEN + apron_ext * 0.5, 0.0, h_drop - apron_t * 0.5),
+                st.entrance_pt(well_len + apron_ext * 0.5, 0.0, h_drop - apron_t * 0.5),
                 fwd,
                 right,
                 up,
                 apron_ext * 0.5,
-                WELL_HALF_W + apron_ext,
+                well_hw + apron_ext,
                 apron_t * 0.5,
                 3.0,
                 Some(&mut col_data),
@@ -1013,14 +1059,14 @@ impl SubwayLine1 {
             for side in [-1.0f32, 1.0] {
                 g_concrete.push_box(
                     st.entrance_pt(
-                        WELL_LEN * 0.5,
-                        side * (WELL_HALF_W + apron_ext * 0.5),
+                        well_len * 0.5,
+                        side * (well_hw + apron_ext * 0.5),
                         h_drop - apron_t * 0.5,
                     ),
                     fwd,
                     right,
                     up,
-                    WELL_LEN * 0.5,
+                    well_len * 0.5,
                     apron_ext * 0.5,
                     apron_t * 0.5,
                     3.0,
@@ -1028,91 +1074,235 @@ impl SubwayLine1 {
                 );
             }
 
-            // Street-level MTR Covered Glass & Steel Canopy (`along in [0.0 .. WELL_LEN]`)
-            let canopy_h = 3.2;
-            for side in [-1.0f32, 1.0] {
-                let sl = side * (WELL_HALF_W + 0.10);
-                g_glass.push_box(
-                    st.entrance_pt(WELL_LEN * 0.5, sl, h_drop + canopy_h * 0.5),
-                    fwd,
-                    right,
-                    up,
-                    WELL_LEN * 0.5 - 0.15,
-                    0.04,
-                    canopy_h * 0.45,
-                    2.0,
-                    Some(&mut col_data),
-                );
-                for &pa in &[0.0f32, 4.0, 8.0, WELL_LEN] {
-                    g_steel.push_box(
-                        st.entrance_pt(pa, sl, h_drop + canopy_h * 0.5),
+            if is_raffles {
+                // === Chaotianmen (Raffles City) Sail-Arch Glass Pavilion ===
+                // Distinct curved champagne-steel ribs, overhanging crystal prow,
+                // cool cyan LED arch spine, and slim crimson Line 1 wayfinding blade.
+                let rib_stations = [0.0f32, 3.5, 7.0, 10.5, well_len];
+                let rib_heights = [5.1f32, 4.65, 4.2, 3.75, 3.35];
+                for (&ra, &rh) in rib_stations.iter().zip(rib_heights.iter()) {
+                    let spread = well_hw + 0.35;
+                    // Slanted sail side legs rising slightly inward to an arched crown
+                    for side in [-1.0f32, 1.0] {
+                        let base = st.entrance_pt(ra, side * (spread + 0.25), h_drop);
+                        let crown = st.entrance_pt(ra - 0.55, side * (spread * 0.55), h_drop + rh);
+                        let dir = (crown - base).normalize_or_zero();
+                        let len = (crown - base).length();
+                        let r_orth = dir.cross(fwd).normalize_or_zero();
+                        g_pearl.push_box(
+                            (base + crown) * 0.5,
+                            dir,
+                            r_orth,
+                            fwd,
+                            len * 0.52,
+                            0.18,
+                            0.16,
+                            1.5,
+                            Some(&mut col_data),
+                        );
+                    }
+                    // Arched transverse sail rib spanning the crown
+                    g_pearl.push_box(
+                        st.entrance_pt(ra - 0.55, 0.0, h_drop + rh),
                         fwd,
                         right,
                         up,
-                        0.12,
-                        0.12,
-                        canopy_h * 0.5,
-                        1.0,
+                        0.18,
+                        spread * 0.58 + 0.16,
+                        0.18,
+                        1.5,
+                        None,
+                    );
+                }
+                // Sweeping sloped crystal canopy roof panels + cyan spine cove LED
+                let p_front = st.entrance_pt(-1.6, 0.0, h_drop + 5.30);
+                let p_rear = st.entrance_pt(well_len + 0.4, 0.0, h_drop + 3.45);
+                g_aqua.push_sloped_slab(p_front, p_rear, right, well_hw + 0.45, 0.09, 2.0, None);
+                let s_dir = (p_rear - p_front).normalize_or_zero();
+                let s_len = (p_rear - p_front).length();
+                g_cyan.push_box(
+                    (p_front + p_rear) * 0.5 - up * 0.16,
+                    s_dir,
+                    right,
+                    up,
+                    s_len * 0.48,
+                    0.18,
+                    0.06,
+                    2.0,
+                    None,
+                );
+                // Side aqua-glass curtain walls & rear crystal bulkhead
+                for side in [-1.0f32, 1.0] {
+                    let sl = side * (well_hw + 0.22);
+                    g_aqua.push_box(
+                        st.entrance_pt(well_len * 0.5, sl, h_drop + 1.85),
+                        fwd,
+                        right,
+                        up,
+                        well_len * 0.5 - 0.2,
+                        0.05,
+                        1.75,
+                        2.0,
+                        Some(&mut col_data),
+                    );
+                    // Low terrazzo parapet kerb flanking the sunken mouth
+                    g_pearl.push_box(
+                        st.entrance_pt(well_len * 0.5, side * (well_hw + 0.35), h_drop + 0.38),
+                        fwd,
+                        right,
+                        up,
+                        well_len * 0.5 + 0.2,
+                        0.22,
+                        0.42,
+                        2.0,
                         Some(&mut col_data),
                     );
                 }
+                g_aqua.push_box(
+                    st.entrance_pt(well_len, 0.0, h_drop + 1.7),
+                    fwd,
+                    right,
+                    up,
+                    0.08,
+                    well_hw + 0.32,
+                    1.7,
+                    2.0,
+                    Some(&mut col_data),
+                );
+                // Slim refined crimson Line 1 wayfinding blade suspended below the front prow
+                g_red.push_box(
+                    st.entrance_pt(-1.35, 0.0, h_drop + 4.45),
+                    fwd,
+                    right,
+                    up,
+                    0.10,
+                    well_hw * 0.85,
+                    0.22,
+                    2.0,
+                    None,
+                );
+                // Twin warm architectural uplight bollards flanking the entrance mouth
+                for side in [-1.0f32, 1.0] {
+                    g_pearl.push_box(
+                        st.entrance_pt(-1.2, side * (well_hw + 1.25), h_drop + 0.55),
+                        fwd,
+                        right,
+                        up,
+                        0.16,
+                        0.16,
+                        0.55,
+                        1.0,
+                        Some(&mut col_data),
+                    );
+                    g_cyan.push_box(
+                        st.entrance_pt(-1.2, side * (well_hw + 1.25), h_drop + 1.12),
+                        fwd,
+                        right,
+                        up,
+                        0.17,
+                        0.17,
+                        0.06,
+                        1.0,
+                        None,
+                    );
+                }
+                station_lights.push((
+                    st.entrance_pt(1.5, 0.0, h_drop + 4.1),
+                    [0.72, 0.92, 1.0, 4.0],
+                    16.0,
+                ));
+                station_lights.push((
+                    st.entrance_pt(8.5, 0.0, h_drop + 3.0),
+                    [1.0, 0.90, 0.72, 3.2],
+                    14.0,
+                ));
+            } else {
+                // Street-level MTR Covered Glass & Steel Canopy (`along in [0.0 .. WELL_LEN]`)
+                let canopy_h = 3.2;
+                for side in [-1.0f32, 1.0] {
+                    let sl = side * (well_hw + 0.10);
+                    g_glass.push_box(
+                        st.entrance_pt(well_len * 0.5, sl, h_drop + canopy_h * 0.5),
+                        fwd,
+                        right,
+                        up,
+                        well_len * 0.5 - 0.15,
+                        0.04,
+                        canopy_h * 0.45,
+                        2.0,
+                        Some(&mut col_data),
+                    );
+                    for &pa in &[0.0f32, 4.0, 8.0, well_len] {
+                        g_steel.push_box(
+                            st.entrance_pt(pa, sl, h_drop + canopy_h * 0.5),
+                            fwd,
+                            right,
+                            up,
+                            0.12,
+                            0.12,
+                            canopy_h * 0.5,
+                            1.0,
+                            Some(&mut col_data),
+                        );
+                    }
+                }
+                // Rear glass wall closing the far end of the street canopy (`along = well_len`)
+                g_glass.push_box(
+                    st.entrance_pt(well_len, 0.0, h_drop + canopy_h * 0.5),
+                    fwd,
+                    right,
+                    up,
+                    0.08,
+                    well_hw + 0.14,
+                    canopy_h * 0.5,
+                    2.0,
+                    Some(&mut col_data),
+                );
+                // Canopy roof + crimson Line 1 MTR fascia header at street mouth (`along = 0.0`)
+                g_steel.push_box(
+                    st.entrance_pt(well_len * 0.5, 0.0, h_drop + canopy_h + 0.14),
+                    fwd,
+                    right,
+                    up,
+                    well_len * 0.5 + 0.35,
+                    well_hw + 0.35,
+                    0.14,
+                    2.0,
+                    None,
+                );
+                g_red.push_box(
+                    st.entrance_pt(-0.22, 0.0, h_drop + canopy_h - 0.18),
+                    fwd,
+                    right,
+                    up,
+                    0.14,
+                    well_hw + 0.32,
+                    0.32,
+                    2.0,
+                    None,
+                );
+                g_fluor.push_box(
+                    st.entrance_pt(well_len * 0.5, 0.0, h_drop + canopy_h - 0.05),
+                    fwd,
+                    right,
+                    up,
+                    well_len * 0.42,
+                    0.65,
+                    0.04,
+                    2.0,
+                    None,
+                );
+                station_lights.push((
+                    st.entrance_pt(2.0, 0.0, h_drop + canopy_h - 0.4),
+                    [1.0, 0.94, 0.85, 3.2],
+                    12.0,
+                ));
             }
-            // Rear glass wall closing the far end of the street canopy (`along = WELL_LEN`)
-            g_glass.push_box(
-                st.entrance_pt(WELL_LEN, 0.0, h_drop + canopy_h * 0.5),
-                fwd,
-                right,
-                up,
-                0.08,
-                WELL_HALF_W + 0.14,
-                canopy_h * 0.5,
-                2.0,
-                Some(&mut col_data),
-            );
-            // Canopy roof + crimson Line 1 MTR fascia header at street mouth (`along = 0.0`)
-            g_steel.push_box(
-                st.entrance_pt(WELL_LEN * 0.5, 0.0, h_drop + canopy_h + 0.14),
-                fwd,
-                right,
-                up,
-                WELL_LEN * 0.5 + 0.35,
-                WELL_HALF_W + 0.35,
-                0.14,
-                2.0,
-                None,
-            );
-            g_red.push_box(
-                st.entrance_pt(-0.22, 0.0, h_drop + canopy_h - 0.18),
-                fwd,
-                right,
-                up,
-                0.14,
-                WELL_HALF_W + 0.32,
-                0.32,
-                2.0,
-                None,
-            );
-            g_fluor.push_box(
-                st.entrance_pt(WELL_LEN * 0.5, 0.0, h_drop + canopy_h - 0.05),
-                fwd,
-                right,
-                up,
-                WELL_LEN * 0.42,
-                0.65,
-                0.04,
-                2.0,
-                None,
-            );
-            station_lights.push((
-                st.entrance_pt(2.0, 0.0, h_drop + canopy_h - 0.4),
-                [1.0, 0.94, 0.85, 3.2],
-                12.0,
-            ));
 
             // Helper: emit visual steps (no jagged per-step collider) + one smooth sloped
             // concrete ramp collider so walking up/down is 100% butter-smooth!
-            let stair_hw = WELL_HALF_W - 0.08;
-            let n_upper = 45usize;
+            let stair_hw = well_hw - 0.08;
+            let n_upper = if is_raffles { 36usize } else { 45usize };
             let upper_step_run = UPPER_RUN_M / n_upper as f32;
             let upper_step_rise = (h_drop - mid_y_rel) / n_upper as f32;
             for k in 0..n_upper {
@@ -1153,6 +1343,38 @@ impl SubwayLine1 {
                 2.0,
                 Some(&mut col_data),
             );
+            // Center brushed-steel divider handrail on the wide Raffles City grand staircase
+            if is_raffles {
+                let h0 = st.entrance_pt(0.4, 0.0, h_drop + 1.0);
+                let h1 = st.entrance_pt(UPPER_RUN_M - 0.2, 0.0, mid_y_rel + 1.0);
+                let hd = (h1 - h0).normalize_or_zero();
+                g_steel.push_box(
+                    (h0 + h1) * 0.5,
+                    hd,
+                    right,
+                    up,
+                    (h1 - h0).length() * 0.5,
+                    0.045,
+                    0.045,
+                    1.0,
+                    None,
+                );
+                for &pa in &[0.6f32, 5.5, 10.5, UPPER_RUN_M - 0.4] {
+                    let t = pa / UPPER_RUN_M;
+                    let py_rel = h_drop + (mid_y_rel - h_drop) * t;
+                    g_steel.push_box(
+                        st.entrance_pt(pa, 0.0, py_rel + 0.5),
+                        fwd,
+                        right,
+                        up,
+                        0.045,
+                        0.045,
+                        0.5,
+                        1.0,
+                        None,
+                    );
+                }
+            }
 
             // Mid-Level Concourse Landing (`UPPER_RUN_M -> UPPER_RUN_M + MID_LANDING_M`)
             let mid_a0 = UPPER_RUN_M;
@@ -1175,7 +1397,7 @@ impl SubwayLine1 {
             ));
 
             // Lower Flight: continues STRAIGHT FORWARD (`mid_a1 -> STAIR_END_ALONG = 35.0 m`)
-            let n_lower = 45usize;
+            let n_lower = if is_raffles { 36usize } else { 45usize };
             let lower_step_run = LOWER_RUN_M / n_lower as f32;
             let lower_step_rise = mid_y_rel / n_lower as f32;
             for k in 0..n_lower {
@@ -1238,7 +1460,7 @@ impl SubwayLine1 {
                 let top1 = (y1 + 3.85).min(h_drop);
                 // Left & right tiled stairwell walls (solid collider so player stays inside shaft)
                 for side in [-1.0f32, 1.0] {
-                    let lat = side * (WELL_HALF_W + 0.06);
+                    let lat = side * (well_hw + 0.06);
                     let p00 = st.entrance_pt(a0, lat, y0 - 0.3);
                     let p10 = st.entrance_pt(a1, lat, y1 - 0.3);
                     let p11 = st.entrance_pt(a1, lat, top1);
@@ -1248,12 +1470,13 @@ impl SubwayLine1 {
                     } else {
                         g_tile.push_quad(p00, p10, p11, p01, 2.5, Some(&mut col_data));
                     }
-                    // Crimson Line 1 handrail / wall stripe running down both sides of stairs
-                    let h0 = st.entrance_pt(a0, side * (WELL_HALF_W - 0.04), y0 + 1.1);
-                    let h1 = st.entrance_pt(a1, side * (WELL_HALF_W - 0.04), y1 + 1.1);
+                    // Handrail / accent stripe (crimson Line 1 on MTR stations, brushed steel at Raffles City)
+                    let h0 = st.entrance_pt(a0, side * (well_hw - 0.04), y0 + 1.1);
+                    let h1 = st.entrance_pt(a1, side * (well_hw - 0.04), y1 + 1.1);
                     let sdir = (h1 - h0).normalize_or_zero();
                     let slen = (h1 - h0).length();
-                    g_red.push_box(
+                    let rail_geom = if is_raffles { &mut g_steel } else { &mut g_red };
+                    rail_geom.push_box(
                         (h0 + h1) * 0.5,
                         sdir,
                         right,
@@ -1265,13 +1488,13 @@ impl SubwayLine1 {
                         None,
                     );
                 }
-                // Enclosed concrete ceiling + fluorescent tube over the underground portion (`a0 >= WELL_LEN - 1.0`)
-                if a0 >= WELL_LEN - 1.0 {
+                // Enclosed concrete ceiling + fluorescent tube over the underground portion (`a0 >= well_len - 1.0`)
+                if a0 >= well_len - 1.0 {
                     g_concrete.push_sloped_slab(
                         st.entrance_pt(a0, 0.0, top0 + 0.2),
                         st.entrance_pt(a1, 0.0, top1 + 0.2),
                         right,
-                        WELL_HALF_W + 0.15,
+                        well_hw + 0.15,
                         0.22,
                         3.0,
                         None,
@@ -1442,6 +1665,27 @@ impl SubwayLine1 {
             "subway_led",
             mat_led_blue,
             Vec3::new(0.4, 1.5, 2.6),
+            false,
+        );
+        push_batch(
+            g_pearl,
+            "raffles_entrance_pearl",
+            mat_pearl,
+            Vec3::ONE,
+            true,
+        );
+        push_batch(
+            g_aqua,
+            "raffles_entrance_glass",
+            mat_aqua,
+            Vec3::ONE,
+            false,
+        );
+        push_batch(
+            g_cyan,
+            "raffles_entrance_cyan",
+            mat_cyan,
+            Vec3::new(1.4, 2.2, 2.6),
             false,
         );
 
@@ -1932,5 +2176,30 @@ mod tests {
             "Player must be forced onto platform upon reaching 朝天门 terminus"
         );
         assert_eq!(sub.riding_train, None);
+    }
+
+    #[test]
+    fn chaotianmen_sits_under_raffles_city_with_wider_entrance_well() {
+        let ctm = STATIONS[3];
+        assert_eq!(ctm.zh, "朝天门");
+        assert!(
+            ctm.entrance_xz[0] > 1150.0 && ctm.entrance_xz[1] < -100.0,
+            "Chaotianmen must sit at the Raffles City peninsula tip, got {:?}",
+            ctm.entrance_xz
+        );
+        let fwd = station_forward_xz(3);
+        let right = Vec2::new(-fwd.y, fwd.x);
+        let c = Vec2::from_array(ctm.entrance_xz);
+        // Inside the wider 5.6 m × 14 m Raffles City well
+        let wide_pt = c + fwd * 13.0 + right * 2.4;
+        assert!(
+            inside_entrance_well(wide_pt.x, wide_pt.y, 0.0),
+            "wider Raffles City well must include (along=13, lat=2.4)"
+        );
+        // Old Chaotianmen spot must no longer carve a hole
+        assert!(
+            !inside_entrance_well(692.0, 352.0, 0.0),
+            "old Chaotianmen coordinates must be released"
+        );
     }
 }
