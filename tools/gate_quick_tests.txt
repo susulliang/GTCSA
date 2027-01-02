@@ -30,13 +30,18 @@
 # away from the suite again. Rationale and the deferred list live in
 # docs/gate-test-selection.md.
 #
-# Curation budget: the rows below select 246 tests, 22.3% of the 1105-test live
-# suite. The `city_chunks::district_plan::tests::` row carries the four W1
-# district-compilation tests (28 + 4 = 32), so it was lifted from 28 to 32, and
+# Curation budget: the rows below select 254 tests, 18.8% of the 1349-test live
+# suite. v0.4.1 re-pinned every row against the merged tree (district_plan
+# 32 -> 31, pilot 8 -> 7, kit_w3 6 -> 7, metamap 57 -> 59, engine_render
+# context 1 -> 2, character_rig 11 -> 13, vehicles 21 -> 24, gunship 6 -> 7) and
+# moved SELECTION_TOTAL 246 -> 254 in tools/gate_quick.sh; no row was added or
+# removed and no test was touched. The pins had been stale
+# since the v0.2.14 tree, which is why tools/gate_full.sh was red at `68d226d`.
+# The `city_chunks::district_plan::tests::` row carries the four W1
+# district-compilation tests, and
 # `gta_persist::tests::` carries the W4 save-id migration test plus the two
-# v0.2.13 legacy-wearable migration tests (2 + 1 + 2 = 5); SELECTION_TOTAL moved
-# 231 -> 235 -> 236 -> 237 -> 239 -> 246 in tools/gate_quick.sh; no row was added or
-# removed and no test was touched. The kept groups are the ones
+# v0.2.13 legacy-wearable migration tests (2 + 1 + 2 = 5).
+# The kept groups are the ones
 # that regress silently: asset loading, character rigs, vehicles, GTA vitals,
 # map seams/anchors plus the plan filters, editor overrides and render paths.
 # Deferred to tools/gate_full.sh (never dropped from the suite): network
@@ -66,7 +71,7 @@ GTCSA | bin:GTCSA | player_rig_is_never_none_with_shipped_assets | 1 | player ri
 # --- 2. Character rig + material + attachment scale ------------------------
 # Rig contract breakage (bone count/order) and attachment scaling are the two
 # character regressions that are invisible until a model looks wrong in game.
-GTCSA | bin:GTCSA | character_rig::tests:: | 11 | 1.80 m rig height, 17-bone contract for every character, anim LOD bands, walk keys
+GTCSA | bin:GTCSA | character_rig::tests:: | 13 | 1.80 m rig height, 17-bone contract for every character, anim LOD bands, walk keys
 GTCSA | bin:GTCSA | character_custom::attachments::tests:: | 7 | attachment manifest/budget, socket indices, socket scale about the bone origin, world boxes
 GTCSA | bin:GTCSA | bake_is_deterministic_per_appearance | 1 | palette bake determinism
 GTCSA | bin:GTCSA | orm_channels_stay_in_range_and_follow_the_material_family | 1 | material family -> ORM channel packing
@@ -81,7 +86,7 @@ GTCSA | bin:GTCSA | authored_glb_heights_and_17_bone_contract_are_unchanged | 1 
 # move. The census regeneration ignore lives in `city_chunks::slice_build` and is
 # not part of this selection.
 GTCSA | bin:GTCSA | vehicles::registry::tests:: | 22 | every kind drivable, parked/police anchors enterable, GLBs load, slot budget, streaming/despawn/return, deck support; the former V repro harness asserts its structural invariants
-GTCSA | bin:GTCSA | vehicles::tests:: | 21 | suspension clamp/travel, static contact, drive prompt, GLB contact patch, driving, carjack heat, scrape/explosion damage, render pose
+GTCSA | bin:GTCSA | vehicles::tests:: | 24 | suspension clamp/travel, static contact, drive prompt, GLB contact patch, driving, carjack heat, scrape/explosion damage, render pose
 
 # --- 4. GTA vitals: 420 HP / 420 armor and respawn -------------------------
 # The 420/420 contract is a gameplay rule that has already regressed once, and
@@ -98,7 +103,7 @@ GTCSA | bin:GTCSA | test_health_override_scales_body_and_survives_respawn | 1 | 
 # The drone camera/settle/cooldown rules are pure and deterministic; the
 # calibre ladder is asserted against the real gold-route shop mesh and the
 # registered CBD/city-wall DemolitionProfiles, not a mock.
-GTCSA | bin:GTCSA | gunship:: | 6 | drone altitude/ahead anchor and blend, settle gate, cooldown ladder, blast start, mode/death exit
+GTCSA | bin:GTCSA | gunship:: | 7 | drone altitude/ahead anchor and blend, settle gate, cooldown ladder, blast start, mode/death exit
 GTCSA | bin:GTCSA | gunship_calibres_open_the_registered_cbd_surfaces | 1 | 7.62 carves without opening stone; 20/40 mm open registered shop/stone/podium surfaces; 105 mm breaches walled-city stone
 
 # --- 5. Map seams, colliders, anchors and the Wave 2 plan modules ---------
@@ -106,10 +111,10 @@ GTCSA | bin:GTCSA | gunship_calibres_open_the_registered_cbd_surfaces | 1 | 7.62
 # traversal. The Wave 2 modules (district plan, pilot block, W3 kit) carry the
 # new seams and anchors, so they replace the blanket `city_chunks::` row; the
 # `metamap::` and `lane_graph::` rows are the plan's section 7 filters.
-GTCSA | bin:GTCSA | city_chunks::district_plan::tests:: | 32 | D1-D5 district contract, seams, route and port reconciliation
-GTCSA | bin:GTCSA | city_chunks::pilot::tests:: | 8 | W1 pilot block, X1 crossing and the compiled pilot geometry
-GTCSA | bin:GTCSA | city_chunks::kit_w3::tests:: | 6 | W3 building kit, four façades and sign ownership
-GTCSA | bin:GTCSA | metamap:: | 57 | section 7 filter: spatial index, traffic AI, walk graph, schema
+GTCSA | bin:GTCSA | city_chunks::district_plan::tests:: | 31 | D1-D5 district contract, seams, route and port reconciliation
+GTCSA | bin:GTCSA | city_chunks::pilot::tests:: | 7 | W1 pilot block, X1 crossing and the compiled pilot geometry
+GTCSA | bin:GTCSA | city_chunks::kit_w3::tests:: | 7 | W3 building kit, four façades and sign ownership
+GTCSA | bin:GTCSA | metamap:: | 59 | section 7 filter: spatial index, traffic AI, walk graph, schema
 GTCSA | bin:GTCSA | lane_graph:: | 11 | section 7 filter: lane graph, deck-aware routing and surface sampling
 GTCSA | bin:GTCSA | city_document_is_a_contiguous_ten_by_six_chunk_grid | 1 | 10x6 chunk grid with no gaps
 GTCSA | bin:GTCSA | hero_block_rows_are_byte_identical_to_the_shipped_fixture | 1 | hero rows byte-identical to the committed fixture
@@ -142,7 +147,7 @@ engine_render | lib | quality::tests::default_preset_is_standard | 1 | default q
 engine_render | lib | quality::tests::preset_table_matches_design_spec | 1 | preset ladder matches the design spec
 engine_render | lib | quality::tests::clamping_rejects_out_of_range_values | 1 | out-of-range preset values are clamped
 engine_render | lib | quality::tests::hot_swap_diff_targets_the_right_subsystems | 1 | preset hot-swap targets the right subsystems
-engine_render | lib | context::tests:: | 1 | every WGSL shader parses and validates
+engine_render | lib | context::tests:: | 2 | every WGSL shader parses and validates
 engine_render | test:flat | | 3 | flat pipeline on a software adapter, no shadow/GI bindings, lavapipe capture
 
 # --- Deferred to tools/gate_full.sh ---------------------------------------

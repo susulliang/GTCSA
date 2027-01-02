@@ -67,10 +67,16 @@ PYTHON="${PYTHON:-python3}"
 OUT_DIR="${GTCSA_GATE_OUT:-${TMPDIR:-/tmp}/gtcsa-gate-full}"
 
 # The live suite on this tree, measured with `cargo test --workspace` on the
-# v0.2.14 release tree: 1105 pass, 2 are `#[ignore]`d, 1107 are discovered. The
-# v0.2.13 baseline was 1098/2/1100; the +7 passing are the gunship drone rules
-# (6) and the live-batch calibre ladder (1).
-# The v0.2.12 baseline was 1074/1/1075; the +24 passing and +1 ignored come from the
+# v0.4.1 release tree: 1349 pass, 9 are `#[ignore]`d (2 in the GTCSA bin, 7
+# `ignore` doctests in engine_render), 1358 are discovered.
+#
+# The pins were red before this: they claimed 1105/2/1107 from the v0.2.14 tree
+# while the tree at 68d226d already ran 1345/9/1354, so the gate could not pass
+# for reasons that had nothing to do with a regression. Re-pinning is part of
+# the v0.4.1 release, in the same commit as the version bump: 1105 -> 1345 ->
+# 1349 (the v0.4.1 integration adds four). No test was removed, renamed or
+# newly `#[ignore]`d to reach these numbers.
+# The v0.2.12 baseline was 1074/1/1075; the +24 passing and +1 ignored came from the
 # four v0.2.13 workstreams: the CBD deck and street/footprint reconciliation
 # tests (floating-deck inventory, carriageway clearance, the reference-landmark
 # footprint), the facade library and landmark-face gates, the boot/inventory
@@ -80,9 +86,9 @@ OUT_DIR="${GTCSA_GATE_OUT:-${TMPDIR:-/tmp}/gtcsa-gate-full}"
 # renamed. The assertion below is exact in both directions: a smaller suite means
 # tests were deleted, a larger one means this baseline and the denominator in
 # tools/gate_quick_tests.txt must be raised in the same commit.
-BASE_PASSING=1105
-BASE_IGNORED=2
-BASE_DISCOVERED=1107
+BASE_PASSING=1349
+BASE_IGNORED=9
+BASE_DISCOVERED=1358
 
 KEEP_GOING=0
 LIST_ONLY=0
