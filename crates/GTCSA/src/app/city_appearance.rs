@@ -40,6 +40,7 @@ impl GameApp {
         let mut ground_colliders = 0usize;
         let mut building_colliders = 0usize;
         let mut backstop_colliders = 0usize;
+        let mut walkway_colliders = 0usize;
         for collider in &colliders {
             let _ = self.physics.add_static_box(
                 collider.center,
@@ -53,11 +54,12 @@ impl GameApp {
             match collider.kind {
                 crate::city_chunks::ExpansionColliderKind::Ground => ground_colliders += 1,
                 crate::city_chunks::ExpansionColliderKind::Building => building_colliders += 1,
+                crate::city_chunks::ExpansionColliderKind::Walkway => walkway_colliders += 1,
                 crate::city_chunks::ExpansionColliderKind::Backstop => backstop_colliders += 1,
             }
         }
         println!(
-            "[city] ground colliders ground={ground_colliders} backstop={backstop_colliders} buildings={building_colliders} total={}",
+            "[city] ground colliders ground={ground_colliders} backstop={backstop_colliders} buildings={building_colliders} walkways={walkway_colliders} total={}",
             colliders.len()
         );
 

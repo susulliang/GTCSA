@@ -579,6 +579,23 @@ pub fn smooth_drivable_network(document: &mut StreetDocument) -> SmoothReport {
         }
     }
 
+    // Reseat every authored flight on the weld it just took. A flight is a
+    // uniform run of risers, so moving one end by the weld has to move the whole
+    // run; otherwise the first tread absorbs the shift and grade_spans reads a
+    // 200 % step at the throat.
+    for &si in &preserved_secs {
+        let section = &mut document.sections[si];
+        let last = section.xyz_m.len() - 1;
+        if last < 2 {
+            continue;
+        }
+        let y0 = section.xyz_m[0][1];
+        let y1 = section.xyz_m[last][1];
+        for (index, point) in section.xyz_m.iter_mut().enumerate().take(last).skip(1) {
+            point[1] = y0 + (y1 - y0) * index as f32 / last as f32;
+        }
+    }
+
     // Measure post-solve metrics.
     for &si in &active_secs {
         if is_drivable_surface(&document.sections[si]) {
