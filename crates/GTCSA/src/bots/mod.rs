@@ -1,6 +1,5 @@
 use crate::character_custom::cq_pedestrian::{
-    CqAccessoryMeshes, CqPedestrianVariant, CqPosture, append_cq_accessory_draws,
-    posture_pitch_offset,
+    CqAccessoryMeshes, CqPedestrianVariant, append_cq_accessory_draws, posture_pitch_offset,
 };
 use crate::character_rig::{
     BONE_CHEST, BONE_FOOT_L, BONE_FOOT_R, BONE_FORE_ARM_L, BONE_FORE_ARM_R, BONE_HEAD, BONE_HIPS,
@@ -1880,9 +1879,11 @@ pub fn apply_ambient_crowd_separation(bots: &mut [Bot], min_dist: f32) {
 mod corridor;
 pub use corridor::{
     CQ_CROWD_CAP, CQ_CROWD_TARGET_PERFORMANCE, CQ_CROWD_TARGET_STANDARD, CQ_CROWD_TARGET_ULTRA,
-    CqCrowdBand, HeroCrowdSpawn, cq_corridor_spawn_zones, cq_hero_crowd_zones, cq_plaza_ring_route,
     sample_cq_corridor_spawn, sample_cq_hero_crowd_spawn,
 };
+// Test-only helpers (the crowd tests reach them through `use super::*`).
+#[cfg(test)]
+pub use corridor::{cq_corridor_spawn_zones, cq_plaza_ring_route};
 
 #[cfg(test)]
 mod tests;

@@ -2719,13 +2719,13 @@ pub use realism_props::*;
 mod mall_lobbies;
 pub use mall_lobbies::*;
 mod art_museum;
-pub use art_museum::*;
+use art_museum::*;
 mod hongyadong;
-pub use hongyadong::*;
+use hongyadong::*;
 mod corridor;
-pub use corridor::*;
+use corridor::*;
 mod cbd_landmarks;
-pub use cbd_landmarks::*;
+use cbd_landmarks::*;
 
 /// Closed axis box around a parcel footprint (walls only, roof cap included),
 /// wound outward so the opaque pass keeps every face.
@@ -2738,7 +2738,7 @@ fn push_shell(out: &mut CpuMesh, center: (f32, f32), half: (f32, f32), yaw: f32,
             center.1 + sx * sin + sz * cos,
         )
     };
-    let mut quad = |a: Vec3, b: Vec3, c: Vec3, d: Vec3, n: Vec3, out: &mut CpuMesh| {
+    let quad = |a: Vec3, b: Vec3, c: Vec3, d: Vec3, n: Vec3, out: &mut CpuMesh| {
         let base = out.verts.len() as u32;
         let geo = (b - a).cross(d - a);
         let flip = geo.dot(n) < 0.0;

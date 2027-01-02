@@ -4013,9 +4013,9 @@ pub fn build_network_with_ground(
     let coarse = assemble(document, &support_tuning, &trims, &plazas, &mut ignored)?;
 
     // Junction caps: one per junction, built from the trimmed mouths.
-    let (mut caps, cap_pieces) = junction_caps(document, &render, &trims, tuning);
+    let (caps, cap_pieces) = junction_caps(document, &render, &trims, tuning);
 
-    /// Emit the batches.
+    // Emit the batches.
     let mut asphalt_ = MeshBuilder::new();
     let mut gutters = MeshBuilder::new();
     let mut pavement = MeshBuilder::new();

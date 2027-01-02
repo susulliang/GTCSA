@@ -124,7 +124,7 @@ pub const FACADE_LABEL_BAND_M: f32 = 28.0;
 /// Roof and facade anchors for one plan row. Chongqing bases the building on the
 /// measured terrain under its footprint; Hong Kong keeps the chunk plate at
 /// y = 0.
-fn roof_anchor(chunk: (i16, i16), row: &LotRow, cq: bool) -> (Vec3, Vec3, f32) {
+fn roof_anchor(_chunk: (i16, i16), row: &LotRow, cq: bool) -> (Vec3, Vec3, f32) {
     let (base, height) = if cq {
         (
             geography_cq::lot_base_y(row),

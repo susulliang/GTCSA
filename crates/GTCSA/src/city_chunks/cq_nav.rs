@@ -29,7 +29,6 @@
 //! drivable connectivity floor.
 #![allow(dead_code)]
 
-use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
 use serde::Deserialize;

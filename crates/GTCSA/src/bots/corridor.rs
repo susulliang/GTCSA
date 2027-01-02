@@ -233,15 +233,6 @@ const CQ_HONGYADONG_CROWD_ZONES: &[CorridorSpawnZone] = &[CorridorSpawnZone {
     recommended_speed_range: (0.0, 0.38),
 }];
 
-/// Authored hero-zone sidewalk anchors (Minquan corridor + Hongyadong approach).
-pub fn cq_hero_crowd_zones() -> [&'static CorridorSpawnZone; 3] {
-    [
-        &CQ_MINQUAN_CROWD_ZONES[0],
-        &CQ_MINQUAN_CROWD_ZONES[1],
-        &CQ_HONGYADONG_CROWD_ZONES[0],
-    ]
-}
-
 /// Which crowd band produced a sampled hero spawn (diagnostics and tests).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum CqCrowdBand {

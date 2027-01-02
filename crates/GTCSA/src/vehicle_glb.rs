@@ -1350,7 +1350,6 @@ struct DetailLayout {
     half_w: f32,
     len: f32,
     height: f32,
-    glass_front_z: Option<f32>,
     /// Front edge of the cabin (windscreen base) used to place the dashboard,
     /// seats and mirrors. Derived from the wheelbase for the sedan kit (whose
     /// merged glazing primitive spans the whole body) and from the glazing for
@@ -1422,7 +1421,6 @@ impl DetailLayout {
             half_w: (max.x - min.x) * 0.5,
             len: max.z - min.z,
             height: max.y - min.y,
-            glass_front_z,
             cabin_front_z,
             driver_side,
             primitive,

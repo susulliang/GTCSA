@@ -45,12 +45,16 @@ impl HudOwner {
     }
 
     /// Whether active gameplay HUD panels (vitals, radar, weapon) should draw.
+    /// Reserved for the HUD compositor; exercised by the ownership tests today.
+    #[allow(dead_code)]
     pub const fn shows_play_hud(self) -> bool {
         matches!(self, Self::Play | Self::FullMap)
     }
 }
 
-/// Priority class for transient HUD alerts and toasts.
+/// Priority class for transient HUD alerts and toasts (reserved for the toast
+/// queue; kept as part of the presentation contract).
+#[allow(dead_code)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum AlertPriority {
     Ambient = 0,

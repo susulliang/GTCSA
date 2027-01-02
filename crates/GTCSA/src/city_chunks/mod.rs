@@ -2536,7 +2536,7 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
     // keeps the v0.2.7 per-span strip until the playable gate has passed.
     let mut road_support: Option<cq_roads::SupportMesh> = None;
     let mut catalog_draws: Vec<LandmarkDraw> = Vec::new();
-    let mut street_draws = if geography_cq::active() {
+    let street_draws = if geography_cq::active() {
         let mut draws: Vec<(usize, usize)> = Vec::new();
         let mut compiled = false;
         if !cq_streets_use_legacy() {

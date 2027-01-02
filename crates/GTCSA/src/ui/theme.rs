@@ -1,5 +1,10 @@
 //! Chongqing wayfinding color, spacing, and typography tokens (v0.2.19).
 //!
+//! Design-token palette: several tokens are consumed only by the WCAG contrast
+//! tests or reserved for upcoming HUD panels, so dead-code lints are allowed
+//! module-wide.
+#![allow(dead_code)]
+//!
 //! All color constants are final-display sRGB `[r, g, b, a]` swatches matching
 //! the `Hud2d` 2D batch format.
 

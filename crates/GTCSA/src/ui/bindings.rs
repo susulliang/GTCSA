@@ -6,12 +6,8 @@
 
 use crate::menu::SplashScreen;
 
-pub const KEY_MAP: &str = "M";
 pub const KEY_LOBBY: &str = "Z";
-pub const KEY_INVENTORY: &str = "I";
-pub const KEY_JOURNAL: &str = "J";
 pub const KEY_ESCAPE: &str = "Esc";
-pub const KEY_CONFIRM: &str = "Enter";
 
 /// Contextual city/district subtitle for the boot splash menu.
 pub fn city_subtitle(map_label: &str) -> &'static str {

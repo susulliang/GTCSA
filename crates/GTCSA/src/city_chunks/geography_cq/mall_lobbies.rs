@@ -2598,14 +2598,14 @@ pub(super) fn steep_alley_stairs() -> Vec<PropMesh> {
     // carried 1.5 m further up-hill) down to the riverside walk.
     let lane_dir = Vec2::new(FOOT.x - LANE_HEAD.x, FOOT.z - LANE_HEAD.z).normalize_or_zero();
     let climb = -lane_dir; // up-hill unit vector (toward the deck edge)
-    let HEAD = Vec3::new(
+    let head = Vec3::new(
         414.0,
         LANE_HEAD.y,
         LANE_HEAD.z + (414.0 - LANE_HEAD.x) * (climb.y / climb.x),
     );
-    let flat = Vec2::new(FOOT.x - HEAD.x, FOOT.z - HEAD.z);
+    let flat = Vec2::new(FOOT.x - head.x, FOOT.z - head.z);
     let run = flat.length();
-    let rise = FOOT.y - HEAD.y;
+    let rise = FOOT.y - head.y;
     if run < 1.0 || rise.abs() < 1.0 {
         return Vec::new();
     }
@@ -2628,13 +2628,13 @@ pub(super) fn steep_alley_stairs() -> Vec<PropMesh> {
     // its own terraced retaining wall instead of floating over the ground.
     let mass_base = 2.8f32;
     for step in 0..count {
-        let top = HEAD.y - (HEAD.y - FOOT.y) * (step + 1) as f32 / count as f32;
+        let top = head.y - (head.y - FOOT.y) * (step + 1) as f32 / count as f32;
         let f0 = tread * step as f32;
         let f1 = tread * (step + 1) as f32;
         // Stepped mass across the full alley width, kerb strips included.
         push_local_box(
             &mut flight,
-            Vec2::new(HEAD.x, HEAD.z),
+            Vec2::new(head.x, head.z),
             right,
             fwd,
             -half - 0.35,
@@ -2654,7 +2654,7 @@ pub(super) fn steep_alley_stairs() -> Vec<PropMesh> {
             };
             push_local_box(
                 &mut flight,
-                Vec2::new(HEAD.x, HEAD.z),
+                Vec2::new(head.x, head.z),
                 right,
                 fwd,
                 c0,

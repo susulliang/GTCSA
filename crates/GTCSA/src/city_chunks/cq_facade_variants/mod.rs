@@ -2487,7 +2487,7 @@ fn push_collar(
     y1: f32,
     proud: f32,
     bottom: bool,
-    tile: (f32, f32),
+    _tile: (f32, f32),
 ) {
     if y1 <= y0 + 0.01 {
         return;
