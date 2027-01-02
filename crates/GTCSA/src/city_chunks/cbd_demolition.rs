@@ -443,6 +443,35 @@ pub fn for_prop_texture(family: &str) -> Option<CbdDemolition> {
             0.38,
             15.0,
         )),
+        // v0.4.1 corridor frontage cladding (`corridor_frontage`). The
+        // `cq_fv_*` family library is already on disk for the facade variants;
+        // these are the three material kinds the frontage recipes use, so a
+        // cladding panel chips, dents or shatters by what it is made of instead
+        // of falling through to "not destructible".
+        "cq_fv_retail_stone_limestone"
+        | "cq_fv_retail_stone_grey"
+        | "cq_fv_dept_stone_ash"
+        | "cq_fv_mixed_render_warm"
+        | "cq_fv_mixed_brick_warm" => Some(tuned(
+            "frontage_stone_cladding",
+            MaterialKind::Stone,
+            SurfaceDamageStyle::ChipAndBreach,
+            0.60,
+            44.0,
+        )),
+        "cq_fv_retail_fin_bronze"
+        | "cq_fv_retail_fin_champagne"
+        | "cq_fv_mullion_fin_silver"
+        | "cq_fv_sign_frame_red" => Some(tuned(
+            "frontage_metal_fin",
+            MaterialKind::Metal,
+            SurfaceDamageStyle::DentAndSpark,
+            0.58,
+            26.0,
+        )),
+        "cq_fv_office_curtain_teal"
+        | "cq_fv_office_curtain_graphite"
+        | "cq_fv_glass_spandrel_pale" => Some(curtain_glass("frontage_curtain_glass", 0.18, 9.0)),
         "cq_hero_times_square"
         | "cq_hero_eagle_fortune"
         | "cq_hero_rolex_mall"

@@ -730,6 +730,9 @@ pub fn landmark_props() -> Vec<PropMesh> {
     // 千厮门大桥 south approach bore that finally ties the deck to 沧白路.
     out.extend(super::hyd_vertical::vertical_props());
     out.extend(super::qiansimen_approach::approach_props());
+    // v0.4.1: the 解放碑 -> 洪崖洞 corridor frontage is a real building row, not
+    // a placeholder block; its cladding is authored by `corridor_frontage`.
+    out.extend(corridor_frontage_facades());
     out.extend(jiefangbei_hongyadong_corridor());
     out.extend(steep_alley_stairs());
     out.extend(v0220_realism_props(deck));

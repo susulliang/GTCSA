@@ -201,6 +201,15 @@ const CORRIDOR_SEGS: &[Seg] = &[
 /// of the 洪崖洞 stack (`HONGYADONG_CENTER` is 59.1 m away).
 pub(super) const CORRIDOR_END: Vec2 = Vec2::new(528.47, 204.18);
 
+/// Centreline segments of the dressed corridor, in world XZ.
+///
+/// Exposed read-only so the frontage census (`corridor_frontage`) can measure
+/// "which parcels front this corridor" against the same 25 segments the dressing
+/// uses, instead of keeping a second copy of the polyline.
+pub(super) fn corridor_route() -> Vec<(Vec2, Vec2)> {
+    CORRIDOR_SEGS.iter().map(|seg| (seg.a, seg.b)).collect()
+}
+
 /// One dressed corridor station: world centre, tangent, right vector, road
 /// half-width, zone and running station index.
 struct CorridorStation {
