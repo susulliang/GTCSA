@@ -1160,14 +1160,15 @@ pub enum ExpansionColliderKind {
     Ground,
     /// Building envelope box.
     Building,
-    /// Walkable slab that is not street: gallery floors, aprons, landings and
-    /// the exterior stair flights of the 洪崖洞 stack.
-    ///
-    /// v0.4.1: these were shipped to the player only, so a bot had no floor on a
-    /// gallery landing that the player could stand on.
-    Walkway,
     /// Envelope-wide catch floor below the street, so nothing can fall forever.
     Backstop,
+    /// Authored walking/driving surface: an apron, gallery, landing, flight or
+    /// ramp deck.  Unlike [`ExpansionColliderKind::Building`] this is the
+    /// surface itself, so the top face is the floor the player stands on.
+    Deck,
+    /// Authored parapet, kerb, wall or tunnel cheek: structure beside a `Deck`
+    /// that stops the player walking off it.
+    Parapet,
 }
 
 /// One static box the expansion city needs so the player and vehicles stand on
@@ -1179,7 +1180,81 @@ pub enum ExpansionColliderKind {
 pub struct ExpansionCollider {
     pub center: Vec3,
     pub half: Vec3,
+    /// Turn about `+Y` (radians).  Zero for every envelope box; an authored
+    /// gallery, flight or ramp runs at its own bearing.
+    pub yaw_rad: f32,
+    /// Pitch about the box's own `+X` after the yaw (radians, positive lifts
+    /// `+Z`).  Zero for a level surface; a ramp deck carries its own grade.
+    pub pitch_rad: f32,
     pub kind: ExpansionColliderKind,
+}
+
+impl ExpansionCollider {
+    /// Axis-aligned envelope box: the shape every parcel and plate uses.
+    pub fn axis(center: Vec3, half: Vec3, kind: ExpansionColliderKind) -> Self {
+        Self {
+            center,
+            half,
+            yaw_rad: 0.0,
+            pitch_rad: 0.0,
+            kind,
+        }
+    }
+
+    /// Oriented surface at its own bearing, level along that bearing.
+    pub fn yawed(center: Vec3, half: Vec3, yaw_rad: f32, kind: ExpansionColliderKind) -> Self {
+        Self {
+            center,
+            half,
+            yaw_rad,
+            pitch_rad: 0.0,
+            kind,
+        }
+    }
+
+    /// Oriented surface at its own bearing and grade.
+    pub fn tilted(
+        center: Vec3,
+        half: Vec3,
+        yaw_rad: f32,
+        pitch_rad: f32,
+        kind: ExpansionColliderKind,
+    ) -> Self {
+        Self {
+            center,
+            half,
+            yaw_rad,
+            pitch_rad,
+            kind,
+        }
+    }
+
+    /// Height of the box's top face at `(x, z)`, or `None` where the footprint
+    /// does not cover the point.
+    ///
+    /// The top face is a plane: with the box turned by the yaw and pitched
+    /// about its own `+X`, its height is `center.y + half.y·cos(p) + lz·sin(p)`
+    /// over the local `lz` axis.  This is the query the route tests read, so a
+    /// ramp deck and the boxes the physics engine installs cannot disagree
+    /// about where the floor is.
+    pub fn top_at(&self, x: f32, z: f32) -> Option<f32> {
+        let (sin, cos) = self.yaw_rad.sin_cos();
+        let dx = x - self.center.x;
+        let dz = z - self.center.z;
+        // Local frame of a box turned about +Y by `yaw_rad`: the local +Z axis
+        // is `(sin yaw, cos yaw)` and the local +X axis is `(cos yaw, -sin yaw)`,
+        // exactly what `add_static_box_tilted` installs in rapier.
+        let lx = dx * cos - dz * sin;
+        let lz = dx * sin + dz * cos;
+        // 3 cm of slack: adjacent surfaces meet edge to edge, and a route
+        // sample that lands exactly on the seam must not fall between two
+        // boxes that both claim it.
+        if lx.abs() > self.half.x + 0.03 || lz.abs() > self.half.z + 0.03 {
+            return None;
+        }
+        let (pitch_sin, pitch_cos) = self.pitch_rad.sin_cos();
+        Some(self.center.y + self.half.y * pitch_cos + lz * pitch_sin)
+    }
 }
 
 /// Static collision for the generated city: the four stitched ground plates,
@@ -1205,11 +1280,11 @@ pub fn hk_expansion_colliders() -> Vec<ExpansionCollider> {
     let slice = slice_build::compile_city();
     let mut out = Vec::new();
     for (center, half) in geography::city_ground_rects() {
-        out.push(ExpansionCollider {
+        out.push(ExpansionCollider::axis(
             center,
             half,
-            kind: ExpansionColliderKind::Ground,
-        });
+            ExpansionColliderKind::Ground,
+        ));
     }
     // Catch floor: 60 cm below the street, covering the whole city envelope.
     // The authored playable block owns its own ground, so anything that slips
@@ -1217,11 +1292,11 @@ pub fn hk_expansion_colliders() -> Vec<ExpansionCollider> {
     // out of the world.
     let city_center = (geography::CITY_BOUNDS_MIN + geography::CITY_BOUNDS_MAX) * 0.5;
     let city_half = (geography::CITY_BOUNDS_MAX - geography::CITY_BOUNDS_MIN) * 0.5;
-    out.push(ExpansionCollider {
-        center: Vec3::new(city_center.x, -3.0, city_center.z),
-        half: Vec3::new(city_half.x, 2.4, city_half.z),
-        kind: ExpansionColliderKind::Backstop,
-    });
+    out.push(ExpansionCollider::axis(
+        Vec3::new(city_center.x, -3.0, city_center.z),
+        Vec3::new(city_half.x, 2.4, city_half.z),
+        ExpansionColliderKind::Backstop,
+    ));
     // Street surfaces from the v0.2.4 ribbon: their top face is sampled from the
     // same grade function as the ground query, so a tyre and a foot share one
     // surface.  Bridge decks and piers stay structural colliders on their own
@@ -1231,11 +1306,11 @@ pub fn hk_expansion_colliders() -> Vec<ExpansionCollider> {
             "carriageway" | "walk" => ExpansionColliderKind::Ground,
             _ => ExpansionColliderKind::Building,
         };
-        out.push(ExpansionCollider {
-            center: collider.center,
-            half: collider.half,
+        out.push(ExpansionCollider::axis(
+            collider.center,
+            collider.half,
             kind,
-        });
+        ));
     }
     for chunk in building_lots().generated_chunks() {
         for lot in world.buildings_of((chunk.cx, chunk.cz)) {
@@ -1251,11 +1326,11 @@ pub fn hk_expansion_colliders() -> Vec<ExpansionCollider> {
                 (lot.height_m.max(1.0) * 0.5).max(0.5),
                 (hx * sin.abs() + hz * cos.abs()).max(0.25),
             );
-            out.push(ExpansionCollider {
-                center: Vec3::new(lot.center.x, half.y, lot.center.y),
+            out.push(ExpansionCollider::axis(
+                Vec3::new(lot.center.x, half.y, lot.center.y),
                 half,
-                kind: ExpansionColliderKind::Building,
-            });
+                ExpansionColliderKind::Building,
+            ));
         }
     }
     // Collision massing of the two frozen slice owners.

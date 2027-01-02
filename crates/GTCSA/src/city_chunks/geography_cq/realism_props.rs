@@ -726,6 +726,10 @@ pub fn landmark_props() -> Vec<PropMesh> {
     out.extend(cbd_four_landmarks(deck));
     out.extend(chongqing_art_museum(deck));
     out.extend(hongyadong_complex());
+    // v0.4.1 vertical stream: the river-landing lift core under the stack and the
+    // 千厮门大桥 south approach bore that finally ties the deck to 沧白路.
+    out.extend(super::hyd_vertical::vertical_props());
+    out.extend(super::qiansimen_approach::approach_props());
     out.extend(jiefangbei_hongyadong_corridor());
     out.extend(steep_alley_stairs());
     out.extend(v0220_realism_props(deck));

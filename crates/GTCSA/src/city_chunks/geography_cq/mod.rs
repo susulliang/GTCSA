@@ -2625,36 +2625,41 @@ pub fn expansion_colliders() -> Vec<ExpansionCollider> {
                 sin.abs() * hx + cos.abs() * hz,
             );
             let base = lot_base_y(row);
-            out.push(ExpansionCollider {
-                center: Vec3::new(row.center[0], base + half.y, row.center[1]),
+            out.push(ExpansionCollider::axis(
+                Vec3::new(row.center[0], base + half.y, row.center[1]),
                 half,
-                kind: ExpansionColliderKind::Building,
-            });
+                ExpansionColliderKind::Building,
+            ));
         }
     }
     // 洪崖洞's galleries, aprons, landings and exterior stair flights are
-    // walkable, but they only existed in the player's collider set, so a bot had
-    // nothing to stand on where the player had a landing. Publish every oriented
-    // walk box as a support box: the AABB envelope matches how the parcel and
-    // building fallbacks here already trade yaw for an axis-aligned volume.
-    for (center, half, yaw) in hongyadong_walk_colliders() {
-        let (sin, cos) = yaw.sin_cos();
-        out.push(ExpansionCollider {
-            center,
-            half: Vec3::new(
-                cos.abs() * half.x + sin.abs() * half.z,
-                half.y,
-                sin.abs() * half.x + cos.abs() * half.z,
-            ),
-            kind: ExpansionColliderKind::Walkway,
-        });
-    }
+    // walkable and used to exist in the player's collider set only, so a bot had
+    // nothing to stand on where the player had a landing.  They are published
+    // once, below, as `Deck` boxes that keep their authored yaw (and pitch), so
+    // no axis-aligned duplicate of the same surface is emitted here: the yaw
+    // envelope would be a second, wider floor over every gallery.
     // Last-resort floor under the terrain trimesh.
-    out.push(ExpansionCollider {
-        center: Vec3::new(CQ_SIZE_X_M * 0.5, CQ_BOUNDS_MIN.y - 2.4, CQ_SIZE_Z_M * 0.5),
-        half: Vec3::new(CQ_SIZE_X_M * 0.5, 2.4, CQ_SIZE_Z_M * 0.5),
-        kind: ExpansionColliderKind::Backstop,
-    });
+    out.push(ExpansionCollider::axis(
+        Vec3::new(CQ_SIZE_X_M * 0.5, CQ_BOUNDS_MIN.y - 2.4, CQ_SIZE_Z_M * 0.5),
+        Vec3::new(CQ_SIZE_X_M * 0.5, 2.4, CQ_SIZE_Z_M * 0.5),
+        ExpansionColliderKind::Backstop,
+    ));
+
+    // Authored walking surfaces (v0.4.1 vertical stream).  These used to live
+    // only in `city_appearance`'s own install list, so no tool, nav bake or
+    // test could see the terraces the player actually walks on.  They are
+    // published here now: the 洪崖洞 galleries, aprons and exterior flights,
+    // the river-landing lift core, and the 千厮门大桥 south approach.
+    for (center, half, yaw) in hongyadong_walk_colliders() {
+        out.push(ExpansionCollider::yawed(
+            center,
+            half,
+            yaw,
+            ExpansionColliderKind::Deck,
+        ));
+    }
+    out.extend(hyd_vertical::vertical_colliders());
+    out.extend(qiansimen_approach::approach_colliders());
     out
 }
 
@@ -2748,6 +2753,8 @@ mod hongyadong;
 pub use hongyadong::hongyadong_walk_colliders;
 use hongyadong::*;
 mod corridor;
+mod hyd_vertical;
+mod qiansimen_approach;
 use corridor::*;
 mod cbd_landmarks;
 use cbd_landmarks::*;
@@ -3844,3 +3851,5 @@ pub fn smoke() -> i32 {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod vertical_tests;
