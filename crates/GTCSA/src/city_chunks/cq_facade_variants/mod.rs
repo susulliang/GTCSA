@@ -2761,7 +2761,7 @@ fn push_corridor_signage(
                 tangent,
                 normal,
                 fascia_w,
-                0.04,
+                -WALL_EMBED_M,
                 fascia_depth,
                 fascia_y0,
                 fascia_y1,
@@ -2797,7 +2797,7 @@ fn push_corridor_signage(
             let slots = ((usable / 5.4).floor() as usize).clamp(1, 3);
             let step = usable / slots as f32;
             let blade_w = 0.24;
-            let blade_z0 = 0.14;
+            let blade_z0 = -WALL_EMBED_M;
             let blade_z1 = 0.76; // 0.76 m proud of skin <= MAX_ACCENT_PROUD_M
             for slot in 0..slots {
                 // Alternate placement so signage feels organic, not uniform wallpaper.
@@ -4469,6 +4469,7 @@ pub fn build_variants(
             let height = geography_cq::lot_height(row).max(3.0);
             let era = era_slot(building.palette.era);
             let mut wrote = false;
+            let mut has_skin = false;
             for layer in AccentLayer::ALL {
                 let Some(slot) = accent_slot(recipe, layer, building.finish) else {
                     continue;
@@ -4482,6 +4483,9 @@ pub fn build_variants(
                         });
                     if push_layer(entry, row, &building, base, height, layer, tone) {
                         wrote = true;
+                        if layer == AccentLayer::Skin {
+                            has_skin = true;
+                        }
                     }
                 }
             }
@@ -4531,7 +4535,8 @@ pub fn build_variants(
             }
             // v0.3.1 3D emissive sign boxes with extruded frames on core
             // parcels (corridor parcels already carry their own signage).
-            if corridor_zone(row.center[0], row.center[1]).is_none() {
+            // Never emit orphaned signage without a real backing facade skin.
+            if has_skin && corridor_zone(row.center[0], row.center[1]).is_none() {
                 let facts = lot_facts(row);
                 if let (Some(sign_slot), Some(frame_slot)) = (
                     asset_slot("cq_fv_sign_frame_red"),
@@ -4576,72 +4581,74 @@ pub fn build_variants(
             }
             // Corridor Chongqing CBD signage (fascia boards + vertical blade
             // signs with steel wall brackets) across all 4 corridor zones.
-            if let Some(zone) = corridor_zone(row.center[0], row.center[1]) {
-                let facts = lot_facts(row);
-                let sign_id = match zone {
-                    CorridorZone::MinzuCbd => {
-                        if (facts.hash & 1) == 0 {
-                            "cq_fv_crown_bronze_lit"
-                        } else {
+            // Never emit orphaned signage without a real backing facade skin.
+            if has_skin {
+                if let Some(zone) = corridor_zone(row.center[0], row.center[1]) {
+                    let facts = lot_facts(row);
+                    let sign_id = match zone {
+                        CorridorZone::MinzuCbd => {
+                            if (facts.hash & 1) == 0 {
+                                "cq_fv_crown_bronze_lit"
+                            } else {
+                                "cq_fv_sign_frame_red"
+                            }
+                        }
+                        CorridorZone::LinjiangPlaza | CorridorZone::CangbaiHongyadong => {
                             "cq_fv_sign_frame_red"
                         }
-                    }
-                    CorridorZone::LinjiangPlaza | CorridorZone::CangbaiHongyadong => {
-                        "cq_fv_sign_frame_red"
-                    }
-                    CorridorZone::DaijiaxiangWest => "cq_fv_crown_bronze_lit",
-                };
-                if let (Some(sign_slot), Some(bracket_slot)) =
-                    (asset_slot(sign_id), asset_slot("cq_fv_mullion_fin_silver"))
-                {
-                    let mut sign_mesh = CpuMesh {
-                        verts: Vec::new(),
-                        indices: Vec::new(),
+                        CorridorZone::DaijiaxiangWest => "cq_fv_crown_bronze_lit",
                     };
-                    let mut bracket_mesh = CpuMesh {
-                        verts: Vec::new(),
-                        indices: Vec::new(),
-                    };
-                    if push_corridor_signage(
-                        &mut sign_mesh,
-                        &mut bracket_mesh,
-                        row,
-                        base,
-                        height,
-                        &building.rhythm,
-                        facts.hash,
-                    ) {
-                        let sign_entry =
-                            meshes
+                    if let (Some(sign_slot), Some(bracket_slot)) =
+                        (asset_slot(sign_id), asset_slot("cq_fv_mullion_fin_silver"))
+                    {
+                        let mut sign_mesh = CpuMesh {
+                            verts: Vec::new(),
+                            indices: Vec::new(),
+                        };
+                        let mut bracket_mesh = CpuMesh {
+                            verts: Vec::new(),
+                            indices: Vec::new(),
+                        };
+                        if push_corridor_signage(
+                            &mut sign_mesh,
+                            &mut bracket_mesh,
+                            row,
+                            base,
+                            height,
+                            &building.rhythm,
+                            facts.hash,
+                        ) {
+                            let sign_entry = meshes
                                 .entry((sign_slot, 0, era, false))
                                 .or_insert_with(|| CpuMesh {
                                     verts: Vec::new(),
                                     indices: Vec::new(),
                                 });
-                        let base_v = sign_entry.verts.len() as u32;
-                        sign_entry.verts.extend(sign_mesh.verts);
-                        sign_entry
-                            .indices
-                            .extend(sign_mesh.indices.into_iter().map(|i| i + base_v));
+                            let base_v = sign_entry.verts.len() as u32;
+                            sign_entry.verts.extend(sign_mesh.verts);
+                            sign_entry
+                                .indices
+                                .extend(sign_mesh.indices.into_iter().map(|i| i + base_v));
 
-                        let br_entry =
-                            meshes
+                            let br_entry = meshes
                                 .entry((bracket_slot, 0, era, false))
                                 .or_insert_with(|| CpuMesh {
                                     verts: Vec::new(),
                                     indices: Vec::new(),
                                 });
-                        let br_base = br_entry.verts.len() as u32;
-                        br_entry.verts.extend(bracket_mesh.verts);
-                        br_entry
-                            .indices
-                            .extend(bracket_mesh.indices.into_iter().map(|i| i + br_base));
+                            let br_base = br_entry.verts.len() as u32;
+                            br_entry.verts.extend(bracket_mesh.verts);
+                            br_entry
+                                .indices
+                                .extend(bracket_mesh.indices.into_iter().map(|i| i + br_base));
+                        }
                     }
                 }
             }
             // Stacked AC condenser louver boxes on corridor parcels (Zones 1-4)
             // using the existing mechanical band material slot.
-            if corridor_zone(row.center[0], row.center[1]).is_some()
+            if has_skin
+                && corridor_zone(row.center[0], row.center[1]).is_some()
                 && matches!(
                     recipe,
                     FrontageRecipe::OlderMixedUse

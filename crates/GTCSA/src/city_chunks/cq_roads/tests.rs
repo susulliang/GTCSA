@@ -1665,3 +1665,53 @@ fn capture_v0213_evidence() {
     println!("[v0213] before stats {:?}", before_network.stats);
     println!("[v0213] after stats {:?}", after_network.stats);
 }
+
+#[test]
+fn v043_road_triangle_budget() {
+    let document = super::super::cq_street_document().expect("packaged streets_v012.json");
+    let network = build_network(&document, &RoadTuning::default()).expect("cq road network");
+    let s = &network.stats;
+    let draw_tris: usize = network
+        .draws()
+        .iter()
+        .map(|d| d.mesh.indices.len() / 3)
+        .sum();
+    let kerb_joint_tris = network.kerb_joints.indices.len() / 3;
+    let tactile_tris = network.tactile.indices.len() / 3;
+    let drain_tris = network.drains.indices.len() / 3;
+    println!("=== v0.4.3 cq_roads triangle breakdown ===");
+    println!(
+        "sections={} stations={} spans={} max_step_m={:.2} max_chord_err_m={:.4}",
+        s.sections, s.stations, s.spans, s.max_step_m, s.max_chord_error_m
+    );
+    println!("asphalt_tris     = {:>8}", s.asphalt_tris);
+    println!("cap_tris         = {:>8}", s.cap_tris);
+    println!("gutter_tris      = {:>8}", s.gutter_tris);
+    println!("patch_tris       = {:>8}", s.patch_tris);
+    println!("pavement_tris    = {:>8}", s.pavement_tris);
+    println!("curb_tris        = {:>8}", s.curb_tris);
+    println!(
+        "structure_tris   = {:>8} (deck_sections={} deck_spans={} piers={} retaining_walls={})",
+        s.deck_structure_tris, s.deck_sections, s.deck_spans, s.deck_piers, s.deck_retaining_walls
+    );
+    println!(
+        "tactile_tris     = {:>8} (pads={})",
+        tactile_tris, s.tactile_pads
+    );
+    println!("brick_tris       = {:>8}", s.brick_tris);
+    println!("drain_tris       = {:>8} (drains={})", drain_tris, s.drains);
+    println!(
+        "kerb_joint_tris  = {:>8} (joints={})",
+        kerb_joint_tris, s.kerb_joints
+    );
+    println!("TOTAL draw_tris  = {:>8}", draw_tris);
+    println!(
+        "support_tris     = {:>8} (exact={} dev={:.5} cand_dev={:.5} cand_uncovered={})",
+        s.support_tris,
+        s.support_exact,
+        s.support_deviation_m,
+        s.support_candidate_deviation_m,
+        s.support_candidate_uncovered
+    );
+    println!("bevels={} stairs={}", s.bevels, s.stairs);
+}

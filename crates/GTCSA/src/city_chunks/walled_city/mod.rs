@@ -908,13 +908,32 @@ fn inside_opening(frame: &WalledFrame, s: f32, length: f32, gates: &[(usize, f32
     })
 }
 
+/// True when a wall station lies inside the 12-storey Hongyadong parcel so the
+/// historic city wall yields to the diaojiaolou stack instead of slicing across
+/// floors 5–7.
+fn inside_hongyadong_footprint(x: f32, z: f32) -> bool {
+    const CENTER_X: f32 = 544.84;
+    const CENTER_Z: f32 = 147.37;
+    const YAW: f32 = -0.351;
+    let (sy, cy) = YAW.sin_cos();
+    let fwd = Vec2::new(sy, -cy);
+    let right = Vec2::new(-fwd.y, fwd.x);
+    let off = Vec2::new(x - CENTER_X, z - CENTER_Z);
+    let lat = off.dot(right);
+    let dep = off.dot(fwd);
+    lat.abs() <= 106.0 && (-42.0..=38.0).contains(&dep)
+}
+
 /// Splits the circuit at the 17 gate openings and meshes each remaining run.
 fn build_wall(frame: &WalledFrame, stations: &[Station]) -> (Vec<WallRun>, Vec<GateDoor>) {
     let length = stations.last().map(|s| s.s).unwrap_or(1.0);
     let gates = gate_stations(frame, stations);
     let open: Vec<bool> = stations
         .iter()
-        .map(|station| inside_opening(frame, station.s, length, &gates))
+        .map(|station| {
+            inside_opening(frame, station.s, length, &gates)
+                || inside_hongyadong_footprint(station.p.x, station.p.y)
+        })
         .collect();
 
     // Rotate so the walk starts outside every opening (the ring is closed).
@@ -971,6 +990,9 @@ fn build_wall(frame: &WalledFrame, stations: &[Station]) -> (Vec<WallRun>, Vec<G
         let mut gates_in_run = 0;
         for (gate_index, station) in &gates {
             if gate_owner[*gate_index] != index {
+                continue;
+            }
+            if frame.gates[*gate_index].id == "hongyamen" {
                 continue;
             }
             gates_in_run += 1;

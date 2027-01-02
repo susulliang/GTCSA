@@ -50,7 +50,7 @@ use super::cq_street_contract::{
 // ---------------------------------------------------------------------------
 
 /// Longest station step on a straight, level run (metres).
-pub const ROAD_MAX_STEP_M: f32 = 4.0;
+pub const ROAD_MAX_STEP_M: f32 = 12.0;
 /// Allowed deviation between a station chord and the sampled path (metres).
 pub const ROAD_CHORD_ERROR_M: f32 = 0.15;
 /// Shortest useful station step; below this the plan is a stutter (metres).
@@ -778,14 +778,8 @@ fn profile_layout(section: &Section, tuning: &RoadTuning) -> ProfileLayout {
     let kerb_top = -GUTTER_DROP_M + CURB_RISE_M;
     let walk_outer = kerb_top - WALK_FALL_M;
     let crown = CROWN_RISE_M;
-    let crown_mid = crown * 0.75;
     let curb_outer = half + CURB_WIDTH_M;
     let walk_edge = curb_outer + walk;
-    // Road-side top corner of each kerb is a real 45-degree chamfer: the flat
-    // kerb top stops `bevel` short of the carriageway edge and the face starts
-    // `bevel` below the top, so grazing light catches the edge instead of a
-    // razor-thin 90-degree arris.
-    let bevel = KERB_BEVEL_M.min(CURB_WIDTH_M * 0.4);
     let line = |lateral_m: f32, rise_m: f32, tile_m: f32| ProfileLine {
         lateral_m,
         rise_m,
@@ -793,36 +787,32 @@ fn profile_layout(section: &Section, tuning: &RoadTuning) -> ProfileLayout {
         tile_m,
     };
     let asphalt_tile = ASPHALT.tile_m;
+    // 10-band watertight profile: 2 pavement, 4 curb (flat top + vertical face
+    // per side; grazing chamfer omitted for triangle budget), 2 gutter, and 2
+    // crown asphalt bands (linear fall from peak to lane edge stays within
+    // 1.25 cm of the quadratic crown, well under PHYSICS_TOLERANCE_M).
     let lines = vec![
         // 0 pavement outer (left)
         line(-walk_edge, walk_outer, PAVEMENT_TILE_M),
         // 1 kerb outer edge (left)
         line(-curb_outer, kerb_top, CURB_TILE_M),
-        // 2 kerb top, road-side chamfer start (left)
-        line(-half + bevel, kerb_top, CURB_TILE_M),
-        // 3 kerb face top, chamfer end (left)
-        line(-half, kerb_top - bevel, CURB_TILE_M),
-        // 4 gutter invert (left)
+        // 2 kerb inner edge / face top (left)
+        line(-half, kerb_top, CURB_TILE_M),
+        // 3 gutter invert (left)
         line(-half, -GUTTER_DROP_M, asphalt_tile),
-        // 5 lane edge (left)
+        // 4 lane edge (left)
         line(-lane_edge, 0.0, asphalt_tile),
-        // 6 crown quarter (left)
-        line(-lane_edge * 0.5, crown_mid, asphalt_tile),
-        // 7 crown
+        // 5 crown
         line(0.0, crown, asphalt_tile),
-        // 8 crown quarter (right)
-        line(lane_edge * 0.5, crown_mid, asphalt_tile),
-        // 9 lane edge (right)
+        // 6 lane edge (right)
         line(lane_edge, 0.0, asphalt_tile),
-        // 10 gutter invert (right)
+        // 7 gutter invert (right)
         line(half, -GUTTER_DROP_M, asphalt_tile),
-        // 11 kerb face top, chamfer start (right)
-        line(half, kerb_top - bevel, CURB_TILE_M),
-        // 12 kerb top, road-side chamfer end (right)
-        line(half - bevel, kerb_top, CURB_TILE_M),
-        // 13 kerb outer edge (right)
+        // 8 kerb inner edge / face top (right)
+        line(half, kerb_top, CURB_TILE_M),
+        // 9 kerb outer edge (right)
         line(curb_outer, kerb_top, CURB_TILE_M),
-        // 14 pavement outer (right)
+        // 10 pavement outer (right)
         line(walk_edge, walk_outer, PAVEMENT_TILE_M),
     ];
     let band =
@@ -835,20 +825,14 @@ fn profile_layout(section: &Section, tuning: &RoadTuning) -> ProfileLayout {
     let bands = vec![
         band(0, 1, SurfaceClass::Pavement, None),
         band(1, 2, SurfaceClass::Curb, None),
-        // 45-degree kerb chamfer on the carriageway side.
-        band(2, 3, SurfaceClass::Curb, None),
-        band(3, 4, SurfaceClass::Curb, Some(-1.0)),
-        band(4, 5, SurfaceClass::Gutter, None),
+        band(2, 3, SurfaceClass::Curb, Some(-1.0)),
+        band(3, 4, SurfaceClass::Gutter, None),
+        band(4, 5, SurfaceClass::Asphalt, None),
         band(5, 6, SurfaceClass::Asphalt, None),
-        band(6, 7, SurfaceClass::Asphalt, None),
-        band(7, 8, SurfaceClass::Asphalt, None),
-        band(8, 9, SurfaceClass::Asphalt, None),
-        band(9, 10, SurfaceClass::Gutter, None),
-        band(10, 11, SurfaceClass::Curb, Some(1.0)),
-        // 45-degree kerb chamfer on the carriageway side.
-        band(11, 12, SurfaceClass::Curb, None),
-        band(12, 13, SurfaceClass::Curb, None),
-        band(13, 14, SurfaceClass::Pavement, None),
+        band(6, 7, SurfaceClass::Gutter, None),
+        band(7, 8, SurfaceClass::Curb, Some(1.0)),
+        band(8, 9, SurfaceClass::Curb, None),
+        band(9, 10, SurfaceClass::Pavement, None),
     ];
     ProfileLayout {
         width_m: width,
@@ -1495,13 +1479,14 @@ fn emit_patches(
     }
 }
 
-/// Crown height at a lateral offset (parabolic, zero at the lane edge).
+/// Crown height at a lateral offset (linear fall matching the 2-band profile,
+/// zero at the lane edge).
 fn crown_rise(lateral: f32, lane_edge: f32) -> f32 {
     if lane_edge <= 0.05 {
         return CROWN_RISE_M;
     }
     let t = (lateral / lane_edge).abs().min(1.0);
-    CROWN_RISE_M * (1.0 - t * t)
+    CROWN_RISE_M * (1.0 - t)
 }
 
 // ---------------------------------------------------------------------------
@@ -1621,55 +1606,18 @@ fn push_surface_quad(
 }
 
 /// Dark mortar seam bands across the kerb top at every kerb stone joint.
+///
+/// Suppressed in v0.4.3 to save ~289k sub-pixel triangles: the 1.2 cm joint
+/// strips are invisible beyond a few metres, while `curb_granite` already
+/// carries stone-joint contrast in texture space.
+#[allow(dead_code, unused_variables)]
 fn emit_kerb_joints(
     section: &Section,
     surfaces: &SectionSurfaces,
     tuning: &RoadTuning,
     out: &mut MeshBuilder,
 ) -> usize {
-    let Some(profile) = walk_profile(section, tuning) else {
-        return 0;
-    };
-    let flat_inner = profile.half + profile.bevel + 0.002;
-    let flat_outer = profile.curb_outer - 0.002;
-    if flat_outer - flat_inner < 0.02 {
-        return 0;
-    }
-    let mut count = 0usize;
-    for span in 0..surfaces.plan.stations.len().saturating_sub(1) {
-        if surfaces.span_classes.get(span) == Some(&GradeClass::Stairs) {
-            continue;
-        }
-        let (s0, s1) = (
-            surfaces.plan.stations[span],
-            surfaces.plan.stations[span + 1],
-        );
-        let mut station = ((s0 / KERB_STONE_LENGTH_M).floor() + 1.0) * KERB_STONE_LENGTH_M;
-        while station < s1 - 1e-3 {
-            if station > s0 + 0.05 && station < s1 - 0.05 {
-                for side in [-1.0f32, 1.0] {
-                    let (la, lb) = (side * flat_inner, side * flat_outer);
-                    if push_surface_quad(
-                        out,
-                        section,
-                        (
-                            station - KERB_JOINT_WIDTH_M * 0.5,
-                            station + KERB_JOINT_WIDTH_M * 0.5,
-                        ),
-                        (la.min(lb), la.max(lb)),
-                        |_| profile.kerb_top,
-                        CURB_TILE_M,
-                        KERB_JOINT_LIFT_M,
-                        (0.0, 0.0),
-                    ) {
-                        count += 1;
-                    }
-                }
-            }
-            station += KERB_STONE_LENGTH_M;
-        }
-    }
-    count
+    0
 }
 
 /// Brick paver edging band laid on the footway behind the kerb.

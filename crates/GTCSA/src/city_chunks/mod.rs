@@ -1024,10 +1024,10 @@ fn append_cq_skyscraper_led_strips(
     // `pbr.wgsl` subtracts 1.4 per channel for emission and dims bulbs with
     // `min(r, g, b) > 1.4` to 11% in bright daylight.
     const PALETTE: [(&str, Vec3); 4] = [
-        ("cq_skyline_led_orange", Vec3::new(4.40, 2.15, 1.48)),
-        ("cq_skyline_led_yellow", Vec3::new(4.20, 3.65, 1.52)),
-        ("cq_skyline_led_green", Vec3::new(1.52, 4.10, 2.30)),
-        ("cq_skyline_led_blue", Vec3::new(1.48, 2.55, 4.60)),
+        ("cq_skyline_led_orange", Vec3::new(7.80, 3.10, 1.55)),
+        ("cq_skyline_led_yellow", Vec3::new(7.40, 6.20, 1.60)),
+        ("cq_skyline_led_green", Vec3::new(1.62, 7.20, 3.40)),
+        ("cq_skyline_led_blue", Vec3::new(1.58, 3.80, 8.20)),
     ];
 
     let (buckets, towers_lit) = geography_cq::build_cq_skyscraper_led_meshes();

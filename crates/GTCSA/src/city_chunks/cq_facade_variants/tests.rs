@@ -1072,6 +1072,20 @@ fn corridor_signage_and_ac_units_attach_flush_to_walls() {
                     "sign bracket on {} floats {min_proud:.3} m from skin wall",
                     row.name
                 );
+                let mut min_proud_sign = f32::MAX;
+                for vertex in &sign_mesh.verts {
+                    let dx = vertex.pos[0] - row.center[0];
+                    let dz = vertex.pos[2] - row.center[1];
+                    let local = Vec2::new(dx * cos + dz * sin, -dx * sin + dz * cos);
+                    let proud_of_skin =
+                        (local.x.abs() - skin_half.x).max(local.y.abs() - skin_half.y);
+                    min_proud_sign = min_proud_sign.min(proud_of_skin);
+                }
+                assert!(
+                    min_proud_sign <= 0.02,
+                    "sign body on {} floats {min_proud_sign:.3} m from skin wall",
+                    row.name
+                );
                 assert!(
                     max_outside <= MAX_ACCENT_PROUD_M + 0.01,
                     "signage on {} exceeds MAX_ACCENT_PROUD_M ({max_outside:.3})",

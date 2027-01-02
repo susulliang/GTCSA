@@ -198,23 +198,23 @@ pub struct PlatformLightAnchor {
 }
 
 /// Local-light anchors for one island platform's ceiling: five pooled lights
-/// alternating cool fluorescent and warm fill. Pure so tests can check
-/// calibration and grounding without a GPU.
+/// alternating warm golden-amber task pools and cool slate-blue architectural
+/// wash. Pure so tests can check calibration and grounding without a GPU.
 pub fn platform_light_anchors(st: &StationRuntime) -> Vec<PlatformLightAnchor> {
     [-20.0f32, -8.0, 4.0, 16.0, 26.0]
         .iter()
         .enumerate()
         .map(|(li, &la)| {
             let (color, intensity) = if li % 2 == 0 {
-                ([0.84, 0.92, 1.0], 3.6)
+                ([1.0, 0.78, 0.48], 1.55)
             } else {
-                ([1.0, 0.86, 0.66], 2.8)
+                ([0.42, 0.68, 0.92], 1.15)
             };
             PlatformLightAnchor {
                 position: st.platform_pt(la, 0.0, CEIL_HEIGHT_M - 0.7),
                 color,
                 intensity,
-                radius: 17.5,
+                radius: 12.5,
             }
         })
         .collect()
@@ -630,41 +630,41 @@ impl SubwayLine1 {
             stations[i].spine_s = spine.station_s[i];
         }
 
-        // Register grungy underground PBR materials
+        // Register rich, low-glare MTR underground PBR materials
         let mat_concrete = renderer.add_material(PbrMaterial::from_dir_or_solid(
             &renderer.ctx.device,
             &renderer.ctx.queue,
             &renderer.mat_layout,
             None,
-            Vec3::new(0.32, 0.31, 0.29),
-            0.88,
-            0.0,
+            Vec3::new(0.14, 0.15, 0.165),
+            0.78,
+            0.04,
         ));
         let mat_grime = renderer.add_material(PbrMaterial::from_dir_or_solid(
             &renderer.ctx.device,
             &renderer.ctx.queue,
             &renderer.mat_layout,
             None,
-            Vec3::new(0.14, 0.14, 0.13),
-            0.92,
-            0.05,
+            Vec3::new(0.085, 0.085, 0.09),
+            0.86,
+            0.06,
         ));
         let mat_tile = renderer.add_material(PbrMaterial::from_dir_or_solid(
             &renderer.ctx.device,
             &renderer.ctx.queue,
             &renderer.mat_layout,
             None,
-            Vec3::new(0.74, 0.73, 0.70),
-            0.42,
-            0.04,
+            Vec3::new(0.26, 0.25, 0.235),
+            0.54,
+            0.06,
         ));
         let mat_yellow_tactile = renderer.add_material(PbrMaterial::from_dir_or_solid(
             &renderer.ctx.device,
             &renderer.ctx.queue,
             &renderer.mat_layout,
             None,
-            Vec3::new(0.96, 0.76, 0.08),
-            0.55,
+            Vec3::new(0.82, 0.60, 0.06),
+            0.52,
             0.0,
         ));
         let mat_line1_red = renderer.add_material(PbrMaterial::from_dir_or_solid(
@@ -672,35 +672,35 @@ impl SubwayLine1 {
             &renderer.ctx.queue,
             &renderer.mat_layout,
             None,
-            Vec3::new(0.78, 0.11, 0.13),
-            0.38,
-            0.08,
+            Vec3::new(0.66, 0.085, 0.095),
+            0.40,
+            0.10,
         ));
         let mat_dark_steel = renderer.add_material(PbrMaterial::from_dir_or_solid(
             &renderer.ctx.device,
             &renderer.ctx.queue,
             &renderer.mat_layout,
             None,
-            Vec3::new(0.10, 0.12, 0.14),
-            0.40,
-            0.78,
+            Vec3::new(0.08, 0.095, 0.115),
+            0.38,
+            0.80,
         ));
         let mat_rail_steel = renderer.add_material(PbrMaterial::from_dir_or_solid(
             &renderer.ctx.device,
             &renderer.ctx.queue,
             &renderer.mat_layout,
             None,
-            Vec3::new(0.56, 0.58, 0.60),
-            0.28,
-            0.92,
+            Vec3::new(0.46, 0.48, 0.50),
+            0.30,
+            0.90,
         ));
         let mat_glass = renderer.add_material(PbrMaterial::from_dir_or_solid(
             &renderer.ctx.device,
             &renderer.ctx.queue,
             &renderer.mat_layout,
             None,
-            Vec3::new(0.24, 0.34, 0.40),
-            0.12,
+            Vec3::new(0.18, 0.26, 0.32),
+            0.14,
             0.18,
         ));
         let mat_fluorescent = renderer.add_material(PbrMaterial::from_dir_or_solid(
@@ -708,8 +708,8 @@ impl SubwayLine1 {
             &renderer.ctx.queue,
             &renderer.mat_layout,
             None,
-            Vec3::new(0.96, 0.99, 1.0),
-            0.15,
+            Vec3::new(0.92, 0.76, 0.52),
+            0.32,
             0.0,
         ));
         let mat_led_blue = renderer.add_material(PbrMaterial::from_dir_or_solid(
@@ -717,8 +717,8 @@ impl SubwayLine1 {
             &renderer.ctx.queue,
             &renderer.mat_layout,
             None,
-            Vec3::new(0.14, 0.58, 0.96),
-            0.18,
+            Vec3::new(0.10, 0.46, 0.82),
+            0.24,
             0.0,
         ));
 
@@ -727,17 +727,17 @@ impl SubwayLine1 {
             &renderer.ctx.queue,
             &renderer.mat_layout,
             None,
-            Vec3::new(0.84, 0.85, 0.87),
-            0.34,
-            0.62,
+            Vec3::new(0.46, 0.45, 0.43),
+            0.46,
+            0.35,
         ));
         let mat_aqua = renderer.add_material(PbrMaterial::from_dir_or_solid(
             &renderer.ctx.device,
             &renderer.ctx.queue,
             &renderer.mat_layout,
             None,
-            Vec3::new(0.32, 0.62, 0.72),
-            0.10,
+            Vec3::new(0.20, 0.44, 0.54),
+            0.14,
             0.22,
         ));
         let mat_cyan = renderer.add_material(PbrMaterial::from_dir_or_solid(
@@ -745,9 +745,9 @@ impl SubwayLine1 {
             &renderer.ctx.queue,
             &renderer.mat_layout,
             None,
-            Vec3::new(0.28, 0.86, 0.96),
-            0.18,
-            0.05,
+            Vec3::new(0.18, 0.62, 0.78),
+            0.24,
+            0.06,
         ));
         let mut g_concrete = GeoBuilder::new();
         let mut g_grime = GeoBuilder::new();
@@ -1078,7 +1078,7 @@ impl SubwayLine1 {
                 );
             }
 
-            // Grungy moody point lights along platform (cool/warm alternation)
+            // Moody alternating MTR point lights along platform (warm amber / cool slate-blue)
             for anchor in platform_light_anchors(st) {
                 station_lights.push((
                     anchor.position,
@@ -1089,6 +1089,15 @@ impl SubwayLine1 {
                         anchor.intensity,
                     ],
                     anchor.radius,
+                ));
+            }
+            // Subtle cool slate-blue wall-wash accents along outer tiled bays so the
+            // crimson Line 1 stripe and name boards have sculpted architectural depth.
+            for &(wa, side) in &[(-14.0f32, -1.0f32), (0.0, 1.0), (16.0, -1.0)] {
+                station_lights.push((
+                    st.platform_pt(wa, side * 5.2, CEIL_HEIGHT_M - 0.65),
+                    [0.42, 0.68, 0.92, 0.75],
+                    10.5,
                 ));
             }
 
@@ -1392,13 +1401,13 @@ impl SubwayLine1 {
                 }
                 station_lights.push((
                     st.entrance_pt(1.5, 0.0, h_drop + 4.1),
-                    [0.72, 0.92, 1.0, 4.0],
-                    16.0,
+                    [0.42, 0.68, 0.92, 1.65],
+                    12.5,
                 ));
                 station_lights.push((
                     st.entrance_pt(8.5, 0.0, h_drop + 3.0),
-                    [1.0, 0.90, 0.72, 3.2],
-                    14.0,
+                    [1.0, 0.78, 0.48, 1.85],
+                    11.5,
                 ));
             } else {
                 // Street-level MTR Covered Glass & Steel Canopy (`along in [0.0 .. WELL_LEN]`)
@@ -1639,18 +1648,18 @@ impl SubwayLine1 {
                 // Warm interior stairwell down-light pool so stairs visibly glow from street level
                 station_lights.push((
                     st.entrance_pt(1.6, 0.0, h_drop + canopy_h - 0.35),
-                    [1.0, 0.85, 0.62, 5.2],
-                    14.0,
+                    [1.0, 0.78, 0.48, 2.1],
+                    11.0,
                 ));
                 station_lights.push((
                     st.entrance_pt(4.8, 0.0, h_drop + canopy_h - 0.75),
-                    [1.0, 0.84, 0.60, 4.4],
-                    14.0,
+                    [1.0, 0.76, 0.46, 1.65],
+                    10.5,
                 ));
                 station_lights.push((
                     st.entrance_pt(9.0, 0.0, h_drop - 1.2),
-                    [1.0, 0.82, 0.58, 3.8],
-                    13.0,
+                    [1.0, 0.74, 0.44, 1.35],
+                    10.0,
                 ));
             }
 
@@ -1747,8 +1756,8 @@ impl SubwayLine1 {
             );
             station_lights.push((
                 st.entrance_pt((mid_a0 + mid_a1) * 0.5, 0.0, mid_y_rel + 2.9),
-                [0.86, 0.94, 1.0, 3.4],
-                14.0,
+                [0.42, 0.68, 0.92, 1.3],
+                11.0,
             ));
 
             // Lower Flight: continues STRAIGHT FORWARD (`mid_a1 -> STAIR_END_ALONG = 35.0 m`)
@@ -1873,13 +1882,13 @@ impl SubwayLine1 {
             // Extra stairwell lights halfway down Upper & Lower flights
             station_lights.push((
                 st.entrance_pt(8.0, 0.0, stair_y_at(8.0) + 2.8),
-                [1.0, 0.88, 0.70, 3.6],
-                14.0,
+                [1.0, 0.78, 0.48, 1.45],
+                10.0,
             ));
             station_lights.push((
                 st.entrance_pt(27.0, 0.0, stair_y_at(27.0) + 2.8),
-                [0.88, 0.94, 1.0, 3.2],
-                13.0,
+                [0.42, 0.68, 0.92, 1.15],
+                10.0,
             ));
         }
 
@@ -2012,14 +2021,14 @@ impl SubwayLine1 {
             g_fluor,
             "subway_fluor",
             mat_fluorescent,
-            Vec3::new(2.2, 2.35, 2.5),
+            Vec3::new(1.05, 0.82, 0.50),
             false,
         );
         push_batch(
             g_led,
             "subway_led",
             mat_led_blue,
-            Vec3::new(0.4, 1.5, 2.6),
+            Vec3::new(0.28, 0.72, 1.15),
             false,
         );
         push_batch(
@@ -2034,7 +2043,7 @@ impl SubwayLine1 {
             g_cyan,
             "raffles_entrance_cyan",
             mat_cyan,
-            Vec3::new(1.4, 2.2, 2.6),
+            Vec3::new(0.38, 0.82, 1.08),
             false,
         );
 
@@ -2416,15 +2425,15 @@ impl SubwayLine1 {
             if head_pos.distance_squared(cam_pos) <= 95.0 * 95.0 {
                 let lamp = head_pos + Vec3::Y * 1.4 + fwd * (train.dir as f32 * 1.5);
                 lights.push(LocalLightGpu {
-                    pos_radius: [lamp.x, lamp.y, lamp.z, 26.0],
-                    color_int: [1.0, 0.96, 0.86, 5.2],
+                    pos_radius: [lamp.x, lamp.y, lamp.z, 22.0],
+                    color_int: [1.0, 0.88, 0.68, 2.4],
                 });
             }
             let (mid_pos, _, _) = self.spine.sample(train.s, train.track_lat());
             if mid_pos.distance_squared(cam_pos) <= 75.0 * 75.0 {
                 lights.push(LocalLightGpu {
-                    pos_radius: [mid_pos.x, mid_pos.y + 2.4, mid_pos.z, 14.0],
-                    color_int: [0.90, 0.95, 1.0, 3.0],
+                    pos_radius: [mid_pos.x, mid_pos.y + 2.4, mid_pos.z, 11.0],
+                    color_int: [1.0, 0.84, 0.60, 1.15],
                 });
             }
         }

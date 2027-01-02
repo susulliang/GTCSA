@@ -852,17 +852,26 @@ impl GameApp {
                 lamp.color_int[3] *= plaza_lamp_scale;
                 lights.push(lamp);
             }
-            // 4 warm architectural uplights around the Jiefangbei Monument base
-            // (r ≈ 5.5 m) aiming slightly up toward the shaft and clock face.
+            // 4 external ground-mounted side spotlights placed around the
+            // Jiefangbei Monument ring rim (r = 12.2 m) aiming inward onto the
+            // tower shaft and clock crown so the monument reads as side-lit
+            // rather than glowing from within.
             let mx = crate::city_chunks::geography_cq::MONUMENT_X;
             let mz = crate::city_chunks::geography_cq::MONUMENT_Z;
             let mg = crate::city_chunks::geography_cq::chunk_ground_y(mx, mz)
                 .unwrap_or(crate::city_chunks::geography_cq::PLAZA_DECK_Y);
             for k in 0..4 {
                 let a = std::f32::consts::FRAC_PI_4 + std::f32::consts::FRAC_PI_2 * k as f32;
+                let (sa, ca) = a.sin_cos();
+                // Visible warm fixture pool at the outer rim housing.
                 lights.push(LocalLightGpu {
-                    pos_radius: [mx + a.cos() * 5.5, mg + 4.8, mz + a.sin() * 5.5, 22.0],
-                    color_int: [1.0, 0.80, 0.48, 7.5 * plaza_lamp_scale],
+                    pos_radius: [mx + ca * 12.2, mg + 0.9, mz + sa * 12.2, 11.0],
+                    color_int: [1.0, 0.84, 0.56, 3.8 * plaza_lamp_scale],
+                });
+                // Inward side-grazing beam hitting the shaft & clock face.
+                lights.push(LocalLightGpu {
+                    pos_radius: [mx + ca * 8.2, mg + 12.5, mz + sa * 8.2, 24.0],
+                    color_int: [1.0, 0.82, 0.52, 6.2 * plaza_lamp_scale],
                 });
             }
             // 6 warm exterior uplights around Chongqing Art Museum
