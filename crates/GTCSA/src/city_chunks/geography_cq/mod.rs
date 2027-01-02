@@ -1347,6 +1347,52 @@ pub fn terrain_y(x: f32, z: f32) -> f32 {
             y = grade.edge_y + (base - grade.edge_y) * t;
         }
     }
+    // Carve the hillside under Hongyadong so terrain never slices across L1-L12
+    // or rises into a hill between the riverfront camera and Jiabin Rd.
+    static HYD_EXCAV: OnceLock<Option<(f32, f32, f32, f32, f32)>> = OnceLock::new();
+    if let Some(&(half_w, back_high, front_low, y_low, y_high)) = HYD_EXCAV
+        .get_or_init(|| {
+            hongyadong_layout().map(|l| {
+                (
+                    l.bands[0].width() * 0.5 + 4.0,
+                    l.back_high,
+                    l.front_low,
+                    l.y_low,
+                    l.y_high,
+                )
+            })
+        })
+        .as_ref()
+    {
+        let (sy, cy) = HONGYADONG_YAW.sin_cos();
+        let fwd = Vec2::new(sy, -cy);
+        let right = Vec2::new(-fwd.y, fwd.x);
+        let offset = Vec2::new(x, z) - HONGYADONG_CENTER;
+        let lat = offset.dot(right);
+        let dep = offset.dot(fwd);
+        let lat_blend = 14.0_f32;
+        if lat.abs() < half_w + lat_blend && dep >= back_high - 6.0 && dep <= 85.0 {
+            let lat_w = if lat.abs() <= half_w {
+                1.0
+            } else {
+                smoothstep(1.0 - (lat.abs() - half_w) / lat_blend)
+            };
+            let dep_w = if dep >= back_high && dep <= 65.0 {
+                1.0
+            } else if dep < back_high {
+                smoothstep(1.0 - (back_high - dep) / 6.0)
+            } else {
+                smoothstep(1.0 - (dep - 65.0) / 20.0)
+            };
+            let denom = (front_low - back_high).max(1.0);
+            let t = ((front_low - dep) / denom).clamp(0.0, 1.0);
+            let target_y = y_low - 0.55 + (y_high - 0.35 - (y_low - 0.55)) * t;
+            let w = lat_w * dep_w;
+            if y > target_y {
+                y += (target_y - y) * w;
+            }
+        }
+    }
     // Apply any saved Chongqing editor ground-height sculpt nodes.
     let sculpts = super::cq_editor_gen::GROUND_SCULPTS;
     if !sculpts.is_empty() {

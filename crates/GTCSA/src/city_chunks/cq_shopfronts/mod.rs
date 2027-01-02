@@ -729,6 +729,9 @@ pub struct ShopOptions {
     /// Whether the Apple Store platform reservation is applied.  On by default;
     /// a fixture that does not contain the plaza can switch it off.
     pub apple_reservation: bool,
+    /// Whether live-slice frontages must be backed by a real building parcel in
+    /// `geography_cq::lots()` before emitting bays and signs.
+    pub require_backing_lot: bool,
     /// Site-plan obstacles for this coverage.
     pub features: Vec<SiteFeature>,
 }
@@ -739,6 +742,7 @@ impl Default for ShopOptions {
             reserved_hero_lots: Vec::new(),
             reserved_hero_names: vec!["n:apple".to_string(), "n:shop:apple".to_string()],
             apple_reservation: true,
+            require_backing_lot: true,
             features: Vec::new(),
         }
     }
@@ -774,6 +778,8 @@ pub enum SkipReason {
     ThresholdTooHigh,
     /// The frontage interval lies outside the section's own stations.
     StationOutOfRange,
+    /// No real building parcel backs this frontage, so signs would float.
+    NoBackingWall,
 }
 
 impl SkipReason {
@@ -790,6 +796,7 @@ impl SkipReason {
             Self::MissingSignName => "missing_sign_name",
             Self::ThresholdTooHigh => "threshold_too_high",
             Self::StationOutOfRange => "station_out_of_range",
+            Self::NoBackingWall => "no_backing_wall",
         }
     }
 }
@@ -3018,6 +3025,44 @@ fn band_polygon(section: &Section, side: Side, s0: f32, s1: f32, depth: f32) -> 
     vec![[a.x, a.z], [b.x, b.z], inner(b), inner(a)]
 }
 
+fn point_inside_any_lot(x: f32, z: f32) -> bool {
+    crate::city_chunks::geography_cq::lots()
+        .chunks
+        .iter()
+        .flat_map(|chunk| chunk.lots.iter())
+        .any(|row| {
+            let dx = x - row.center[0];
+            let dz = z - row.center[1];
+            let (s, c) = (-row.yaw_rad).sin_cos();
+            let lx = dx * c - dz * s;
+            let lz = dx * s + dz * c;
+            lx.abs() < row.size[0] * 0.5 && lz.abs() < row.size[1] * 0.5
+        })
+}
+
+/// True when at least one sample behind the frontage plane (along
+/// `-outward_normal`, into the parcel) lands inside a real building lot.
+fn has_backing_lot(section: &Section, frontage: &Frontage) -> bool {
+    for frac in [0.25_f32, 0.5, 0.75] {
+        let local = frontage.s0_m + (frontage.s1_m - frontage.s0_m) * frac;
+        let station = abs_station(section, local);
+        let (Some(front), Some(normal)) = (
+            front_point(section, frontage.side, station),
+            outward_normal(section, frontage.side, station),
+        ) else {
+            continue;
+        };
+        let inward = -normal;
+        for depth in [1.5_f32, 3.5, 6.0] {
+            let probe = front + inward * depth;
+            if point_inside_any_lot(probe.x, probe.z) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 /// Plan the shopfronts of one street document.
 pub fn plan_shopfronts(document: &StreetDocument, options: &ShopOptions) -> ShopfrontPlan {
     let sections: BTreeMap<&str, &Section> = document
@@ -3144,6 +3189,21 @@ pub fn plan_shopfronts(document: &StreetDocument, options: &ShopOptions) -> Shop
                     continue;
                 }
             }
+        }
+
+        // Skip orphaned live-slice frontages that lack a real backing building
+        // wall/lot so fascia and blade signs never float over open terrain.
+        if options.require_backing_lot
+            && document.source_manifest != "test"
+            && document.source_manifest != "fixture-v1"
+            && !has_backing_lot(section, frontage)
+        {
+            plan.skips.push(skip_for(
+                frontage,
+                SkipReason::NoBackingWall,
+                "no building parcel backs this frontage interval",
+            ));
+            continue;
         }
 
         // Obstacles: site-plan features plus the contract's reservations.

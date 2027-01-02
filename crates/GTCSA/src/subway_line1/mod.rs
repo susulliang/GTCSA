@@ -1402,84 +1402,255 @@ impl SubwayLine1 {
                 ));
             } else {
                 // Street-level MTR Covered Glass & Steel Canopy (`along in [0.0 .. WELL_LEN]`)
+                // Solid opaque roof trim/frame with recessed glazing and warm interior stairwell glow.
                 let canopy_h = 3.2;
+                let frame_lat = well_hw + 0.14;
                 for side in [-1.0f32, 1.0] {
-                    let sl = side * (well_hw + 0.10);
+                    let sl = side * frame_lat;
+                    let glass_lat = side * (frame_lat + 0.02);
+                    // Recessed glass curtain wall tucked inside the mullion frame
                     g_glass.push_box(
-                        st.entrance_pt(well_len * 0.5, sl, h_drop + canopy_h * 0.5),
+                        st.entrance_pt(
+                            well_len * 0.5,
+                            glass_lat,
+                            h_drop + 0.36 + (canopy_h - 0.54) * 0.5,
+                        ),
                         fwd,
                         right,
                         up,
-                        well_len * 0.5 - 0.15,
-                        0.04,
-                        canopy_h * 0.45,
+                        well_len * 0.5 - 0.18,
+                        0.03,
+                        (canopy_h - 0.54) * 0.5,
                         2.0,
                         Some(&mut col_data),
                     );
-                    for &pa in &[0.0f32, 4.0, 8.0, well_len] {
+                    // Solid steel lower sill curb (seals glass-to-plaza seam cleanly)
+                    g_steel.push_box(
+                        st.entrance_pt(well_len * 0.5, sl, h_drop + 0.18),
+                        fwd,
+                        right,
+                        up,
+                        well_len * 0.5 + 0.12,
+                        0.15,
+                        0.18,
+                        2.0,
+                        Some(&mut col_data),
+                    );
+                    // Mid-height horizontal transom rail
+                    g_steel.push_box(
+                        st.entrance_pt(well_len * 0.5, sl, h_drop + 1.55),
+                        fwd,
+                        right,
+                        up,
+                        well_len * 0.5 + 0.08,
+                        0.11,
+                        0.055,
+                        2.0,
+                        None,
+                    );
+                    // Upper horizontal header rail beneath roof fascia
+                    g_steel.push_box(
+                        st.entrance_pt(well_len * 0.5, sl, h_drop + canopy_h - 0.09),
+                        fwd,
+                        right,
+                        up,
+                        well_len * 0.5 + 0.12,
+                        0.14,
+                        0.09,
+                        2.0,
+                        None,
+                    );
+                    // Vertical steel structural columns framing each glazing bay
+                    for &pa in &[0.0f32, 3.0, 6.0, 9.0, well_len] {
                         g_steel.push_box(
                             st.entrance_pt(pa, sl, h_drop + canopy_h * 0.5),
                             fwd,
                             right,
                             up,
-                            0.12,
-                            0.12,
+                            0.13,
+                            0.14,
                             canopy_h * 0.5,
                             1.0,
                             Some(&mut col_data),
                         );
                     }
+                    // Opaque outer roof fascia / drip-edge trim along each side
+                    g_steel.push_box(
+                        st.entrance_pt(
+                            well_len * 0.5,
+                            side * (well_hw + 0.36),
+                            h_drop + canopy_h + 0.18,
+                        ),
+                        fwd,
+                        right,
+                        up,
+                        well_len * 0.5 + 0.44,
+                        0.12,
+                        0.26,
+                        2.0,
+                        None,
+                    );
                 }
-                // Rear glass wall closing the far end of the street canopy (`along = well_len`)
+                // Rear glass wall recessed inside solid steel sill, transom & cornice
                 g_glass.push_box(
-                    st.entrance_pt(well_len, 0.0, h_drop + canopy_h * 0.5),
+                    st.entrance_pt(
+                        well_len + 0.02,
+                        0.0,
+                        h_drop + 0.36 + (canopy_h - 0.54) * 0.5,
+                    ),
                     fwd,
                     right,
                     up,
-                    0.08,
-                    well_hw + 0.14,
-                    canopy_h * 0.5,
+                    0.04,
+                    well_hw + 0.06,
+                    (canopy_h - 0.54) * 0.5,
                     2.0,
                     Some(&mut col_data),
                 );
-                // Canopy roof + crimson Line 1 MTR fascia header at street mouth (`along = 0.0`)
                 g_steel.push_box(
-                    st.entrance_pt(well_len * 0.5, 0.0, h_drop + canopy_h + 0.14),
+                    st.entrance_pt(well_len, 0.0, h_drop + 0.18),
                     fwd,
                     right,
                     up,
-                    well_len * 0.5 + 0.35,
-                    well_hw + 0.35,
-                    0.14,
+                    0.15,
+                    well_hw + 0.28,
+                    0.18,
+                    2.0,
+                    Some(&mut col_data),
+                );
+                g_steel.push_box(
+                    st.entrance_pt(well_len, 0.0, h_drop + 1.55),
+                    fwd,
+                    right,
+                    up,
+                    0.11,
+                    well_hw + 0.22,
+                    0.055,
                     2.0,
                     None,
                 );
+                g_steel.push_box(
+                    st.entrance_pt(well_len + 0.26, 0.0, h_drop + canopy_h + 0.18),
+                    fwd,
+                    right,
+                    up,
+                    0.14,
+                    well_hw + 0.48,
+                    0.26,
+                    2.0,
+                    None,
+                );
+                // Solid opaque canopy roof deck + recessed soffit ceiling
+                g_steel.push_box(
+                    st.entrance_pt(well_len * 0.5, 0.0, h_drop + canopy_h + 0.24),
+                    fwd,
+                    right,
+                    up,
+                    well_len * 0.5 + 0.38,
+                    well_hw + 0.36,
+                    0.16,
+                    2.0,
+                    None,
+                );
+                g_concrete.push_box(
+                    st.entrance_pt(well_len * 0.5, 0.0, h_drop + canopy_h + 0.02),
+                    fwd,
+                    right,
+                    up,
+                    well_len * 0.5 + 0.18,
+                    well_hw + 0.14,
+                    0.06,
+                    2.0,
+                    None,
+                );
+                // Framed front Line 1 crimson fascia sign band inside dark-steel top/bottom/side channels
+                g_steel.push_box(
+                    st.entrance_pt(-0.34, 0.0, h_drop + canopy_h + 0.18),
+                    fwd,
+                    right,
+                    up,
+                    0.18,
+                    well_hw + 0.48,
+                    0.26,
+                    2.0,
+                    None,
+                );
+                g_steel.push_box(
+                    st.entrance_pt(-0.34, 0.0, h_drop + canopy_h - 0.16),
+                    fwd,
+                    right,
+                    up,
+                    0.18,
+                    well_hw + 0.48,
+                    0.09,
+                    2.0,
+                    None,
+                );
+                for side in [-1.0f32, 1.0] {
+                    g_steel.push_box(
+                        st.entrance_pt(-0.34, side * (well_hw + 0.38), h_drop + canopy_h - 0.01),
+                        fwd,
+                        right,
+                        up,
+                        0.18,
+                        0.10,
+                        0.26,
+                        1.0,
+                        None,
+                    );
+                }
                 g_red.push_box(
-                    st.entrance_pt(-0.22, 0.0, h_drop + canopy_h - 0.18),
+                    st.entrance_pt(-0.46, 0.0, h_drop + canopy_h + 0.02),
                     fwd,
                     right,
                     up,
-                    0.14,
-                    well_hw + 0.32,
-                    0.32,
+                    0.07,
+                    well_hw + 0.28,
+                    0.16,
                     2.0,
                     None,
                 );
-                g_fluor.push_box(
-                    st.entrance_pt(well_len * 0.5, 0.0, h_drop + canopy_h - 0.05),
+                // Threshold coping lip at street mouth (`along = -0.22`) to seat flush against paving
+                g_concrete.push_box(
+                    st.entrance_pt(-0.22, 0.0, h_drop + 0.01),
                     fwd,
                     right,
                     up,
-                    well_len * 0.42,
-                    0.65,
+                    0.24,
+                    well_hw + 0.28,
                     0.04,
                     2.0,
                     None,
                 );
+                // Recessed overhead light troughs along canopy ceiling
+                for &side in &[-0.55f32, 0.55] {
+                    g_fluor.push_box(
+                        st.entrance_pt(well_len * 0.46, side, h_drop + canopy_h - 0.05),
+                        fwd,
+                        right,
+                        up,
+                        well_len * 0.40,
+                        0.16,
+                        0.035,
+                        2.0,
+                        None,
+                    );
+                }
+                // Warm interior stairwell down-light pool so stairs visibly glow from street level
                 station_lights.push((
-                    st.entrance_pt(2.0, 0.0, h_drop + canopy_h - 0.4),
-                    [1.0, 0.94, 0.85, 3.2],
-                    12.0,
+                    st.entrance_pt(1.6, 0.0, h_drop + canopy_h - 0.35),
+                    [1.0, 0.85, 0.62, 5.2],
+                    14.0,
+                ));
+                station_lights.push((
+                    st.entrance_pt(4.8, 0.0, h_drop + canopy_h - 0.75),
+                    [1.0, 0.84, 0.60, 4.4],
+                    14.0,
+                ));
+                station_lights.push((
+                    st.entrance_pt(9.0, 0.0, h_drop - 1.2),
+                    [1.0, 0.82, 0.58, 3.8],
+                    13.0,
                 ));
             }
 
@@ -1702,8 +1873,8 @@ impl SubwayLine1 {
             // Extra stairwell lights halfway down Upper & Lower flights
             station_lights.push((
                 st.entrance_pt(8.0, 0.0, stair_y_at(8.0) + 2.8),
-                [0.92, 0.96, 1.0, 3.0],
-                12.0,
+                [1.0, 0.88, 0.70, 3.6],
+                14.0,
             ));
             station_lights.push((
                 st.entrance_pt(27.0, 0.0, stair_y_at(27.0) + 2.8),

@@ -126,7 +126,7 @@ pub fn paving_parts(ground: f32) -> Vec<PropMesh> {
                 continue;
             }
             // Skip granite paver slabs over any Line 1 MTR subway stairwell opening.
-            if crate::subway_line1::inside_entrance_well(c.x, c.y, 2.2) {
+            if crate::subway_line1::inside_entrance_well(c.x, c.y, 3.4) {
                 continue;
             }
             // The monument's granite base covers its own footprint; no point
@@ -780,20 +780,21 @@ pub(super) fn street_accents(ground: f32) -> Vec<PropMesh> {
         prop_bar(&mut crimson, p0_in, p1_in, 0.10, Vec3::Z);
         prop_bar(&mut crimson, p0, p0_in, 0.06, Vec3::Z);
     }
-    // Tall vertical crimson architectural banner on the east plaza edge
-    // (west banner removed so it never blocks Chongbai's `重百大楼` sign).
+    // Modest vertical crimson architectural banner on the east plaza edge
+    // (west banner removed so it never blocks Chongbai's `重百大楼` sign;
+    // scaled down so it frames the street without towering beside GUCCI).
     for &(bx, bz) in &[(38.0f32, 18.0f32)] {
         let wx = MONUMENT_X + bx;
         let wz = MONUMENT_Z + bz;
         axis_box(
             &mut iron,
-            Vec3::new(wx - 0.12, ground, wz - 0.12),
-            Vec3::new(wx + 0.12, ground + 15.5, wz + 0.12),
+            Vec3::new(wx - 0.09, ground, wz - 0.09),
+            Vec3::new(wx + 0.09, ground + 8.6, wz + 0.09),
         );
         axis_box(
             &mut crimson,
-            Vec3::new(wx - 1.15, ground + 4.5, wz - 0.06),
-            Vec3::new(wx + 1.15, ground + 15.2, wz + 0.06),
+            Vec3::new(wx - 0.48, ground + 3.6, wz - 0.04),
+            Vec3::new(wx + 0.48, ground + 7.2, wz + 0.04),
         );
     }
     // Pastel-pink pitched canopy roof accent for the east snack cart.
@@ -826,9 +827,9 @@ pub(super) fn street_accents(ground: f32) -> Vec<PropMesh> {
         (
             crimson,
             1.0,
-            0.48,
-            0.25,
-            Vec3::new(0.76, 0.18, 0.16),
+            0.62,
+            0.10,
+            Vec3::new(0.58, 0.14, 0.13),
             "cq_painted_metal",
         ),
         (

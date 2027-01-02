@@ -1022,9 +1022,9 @@ fn build_stall(b: &mut Buckets, c: Vec2, yaw: f32, ground: f32, variant: u32) {
 fn build_umbrella(b: &mut Buckets, c: Vec2, _yaw: f32, ground: f32, variant: u32) {
     let base = ground - SCATTER_SKIRT_M;
     let canopy = if variant % 2 == 0 {
-        Bucket::EnamelCream
-    } else {
         Bucket::EnamelTeal
+    } else {
+        Bucket::EnamelRed
     };
     cyl_y(
         b.bucket(Bucket::Stone),
@@ -1632,6 +1632,25 @@ fn build_overhead_cable(b: &mut Buckets, c: Vec2, yaw: f32, ground: f32, variant
         let v = (cable as f32 - 1.0) * 0.42;
         let h = base_h + cable as f32 * 0.18;
         let sag = 0.35 + hash01(variant, cable, 7) * 0.25;
+        // Wall anchor brackets embedded at both opposing lot endpoints.
+        for end_u in [-span * 0.5, span * 0.5] {
+            let ap = Vec2::new(
+                c.x + right.x * end_u + fwd.x * v,
+                c.y + right.y * end_u + fwd.y * v,
+            );
+            box_local(
+                b.bucket(Bucket::MetalDark),
+                ap,
+                right,
+                fwd,
+                -0.06,
+                0.06,
+                -0.06,
+                0.06,
+                ground + h - 0.08,
+                ground + h + 0.08,
+            );
+        }
         let mut prev: Option<Vec3> = None;
         for i in 0..=8 {
             let t = i as f32 / 8.0;

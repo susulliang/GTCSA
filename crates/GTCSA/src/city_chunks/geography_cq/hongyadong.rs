@@ -1073,10 +1073,9 @@ pub(super) fn hongyadong_complex() -> Vec<PropMesh> {
         );
 
         // Uphill face of the bank: one mass per station spanning the deck plane
-        // and the sampled ground plane.  Where the terrace is cut into the cliff
-        // the rock rises above the deck and covers the cut; where the bank falls
-        // away it is carried down as a pier.  A level can therefore never float
-        // and never bury itself.
+        // and the sampled ground plane, capped at `y1 + 0.45` so a steep raw
+        // terrain sample never pushes a retaining block far above this terrace
+        // into the storeys overhead.
         let rock_segments = ((width / 22.0).round() as usize).clamp(3, 9);
         let seg_width = width / rock_segments as f32;
         for seg in 0..rock_segments {
@@ -1095,7 +1094,7 @@ pub(super) fn hongyadong_complex() -> Vec<PropMesh> {
                 (back - 2.10 - jut).max(layout.parcel_back),
                 back + 0.10,
                 ground.min(y0) - 0.55,
-                ground.max(y0) + 0.45,
+                (ground.max(y0) + 0.45).min(y1 + 0.45),
                 3.4,
             );
         }
@@ -1554,13 +1553,30 @@ pub(super) fn hongyadong_complex() -> Vec<PropMesh> {
                         fwd,
                         sa,
                         sb,
-                        roof_front + 0.68,
-                        roof_front + 0.84,
-                        ty - 0.13,
-                        ty + 0.03,
+                        roof_front + 0.66,
+                        roof_front + 0.85,
+                        ty - 0.14,
+                        ty + 0.06,
                         1.0,
                     );
                 }
+                // Flush ridge-line neon accent so stacked pavilion tiers read
+                // crisply across all 12 storeys from the riverfront.
+                let ridge_f = (back + 0.13 + roof_front + 0.80) * 0.5;
+                let ridge_h = 3.15 + (group % 2) as f32 * 0.35;
+                push_local_box(
+                    &mut neon_trim,
+                    center,
+                    right,
+                    fwd,
+                    trim_r0 + 0.45,
+                    trim_r1 - 0.45,
+                    ridge_f - 0.10,
+                    ridge_f + 0.10,
+                    eave_y + ridge_h - 0.06,
+                    eave_y + ridge_h + 0.12,
+                    1.0,
+                );
                 // Flush side eave trim along left and right roof edges.
                 for (sr0, sr1) in [(trim_r0, trim_r0 + 0.16), (trim_r1 - 0.16, trim_r1)] {
                     push_local_box(
@@ -1660,6 +1676,60 @@ pub(super) fn hongyadong_complex() -> Vec<PropMesh> {
         y_low + 0.08,
         2.0,
     );
+    // Warm kerb edge-trim & rhythmic promenade bollards along the L1 riverfront
+    // apron edge (kept strictly inside `layout.low_apron` / `low_apron_half` so
+    // the parcel footprint stays clean and the foreground apron reads as lit).
+    let apron_outer = layout.low_apron.1;
+    push_local_box(
+        &mut neon_trim,
+        center,
+        right,
+        fwd,
+        -low_apron_half + 0.15,
+        low_apron_half - 0.15,
+        apron_outer - 0.18,
+        apron_outer - 0.02,
+        y_low + 0.08,
+        y_low + 0.20,
+        1.5,
+    );
+    let bollard_span = (low_apron_half * 2.0 - 4.0).max(0.0);
+    let bollard_count = (bollard_span / 8.0).floor() as usize;
+    for i in 0..=bollard_count {
+        let br = -low_apron_half
+            + 2.0
+            + if bollard_count > 0 {
+                bollard_span * i as f32 / bollard_count as f32
+            } else {
+                0.0
+            };
+        push_local_box(
+            &mut timber,
+            center,
+            right,
+            fwd,
+            br - 0.12,
+            br + 0.12,
+            apron_outer - 0.42,
+            apron_outer - 0.18,
+            y_low + 0.08,
+            y_low + 0.92,
+            1.0,
+        );
+        push_local_box(
+            &mut lanterns,
+            center,
+            right,
+            fwd,
+            br - 0.14,
+            br + 0.14,
+            apron_outer - 0.44,
+            apron_outer - 0.16,
+            y_low + 0.88,
+            y_low + 1.12,
+            1.0,
+        );
+    }
     push_local_box(
         &mut stone,
         center,

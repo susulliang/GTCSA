@@ -234,3 +234,50 @@ fn landmark_props_includes_scatter_output() {
         "landmark_props() did not include scattered_props()"
     );
 }
+
+#[test]
+fn overhead_cables_are_anchored_to_opposing_lots() {
+    let build = build_scatter();
+    let document = crate::city_chunks::cq_street_document().expect("street document required");
+    let tuning = cq_roads::RoadTuning::default();
+    let cables: Vec<&PlacedProp> = build
+        .placed
+        .iter()
+        .filter(|prop| prop.category == PropCategory::OverheadCable)
+        .collect();
+    assert!(
+        !cables.is_empty(),
+        "expected at least one wall-anchored overhead cable"
+    );
+    for cable in cables {
+        let index = cable
+            .section_index
+            .expect("overhead cable carries its section index");
+        let section = &document.sections[index];
+        let sample = section
+            .sample(cable.station_m)
+            .expect("cable station stays inside section");
+        let center = Vec2::new(sample.xyz[0], sample.xyz[2]);
+        let side = Vec2::new(sample.side[0], sample.side[2]).normalize_or_zero();
+        let corridor_half = cq_roads::corridor_half_m(section, &tuning);
+        let span = super::placement::find_opposing_lot_span(center, side, corridor_half);
+        assert!(
+            span.is_some(),
+            "overhead cable at ({:.1}, {:.1}) lacks two valid opposing building lots",
+            cable.pos.x,
+            cable.pos.z
+        );
+        let (anchor, total_span) = span.unwrap();
+        let half = total_span * 0.5;
+        let p_pos = anchor + side * half;
+        let p_neg = anchor - side * half;
+        assert!(
+            inside_lot(p_pos.x, p_pos.y, 0.0) && inside_lot(p_neg.x, p_neg.y, 0.0),
+            "overhead cable endpoints ({:.1}, {:.1}) / ({:.1}, {:.1}) are not both embedded in lots",
+            p_pos.x,
+            p_pos.y,
+            p_neg.x,
+            p_neg.y
+        );
+    }
+}

@@ -710,6 +710,7 @@ fn pick_kerb_category(
     corridor_half: f32,
     drive: bool,
     variant: u32,
+    has_lot: bool,
 ) -> PropCategory {
     use crate::metamap::schema::DistrictId;
     let jiefangbei = district == DistrictId::Jiefangbei;
@@ -725,8 +726,10 @@ fn pick_kerb_category(
             600..=739 => PropCategory::UtilityBox,
             740..=779 => PropCategory::Cone,
             780..=819 => PropCategory::Barrier,
-            820..=869 => PropCategory::NeonBoard,
-            870..=929 => PropCategory::SignStand,
+            820..=869 if has_lot => PropCategory::NeonBoard,
+            820..=869 => PropCategory::Planter,
+            870..=929 if has_lot => PropCategory::SignStand,
+            870..=929 => PropCategory::Bollard,
             _ => {
                 if drive && variant % 2 == 0 {
                     PropCategory::Bollard
@@ -743,9 +746,11 @@ fn pick_kerb_category(
             260..=339 => PropCategory::Barrier,
             340..=439 if corridor_half >= 4.0 => PropCategory::Stall,
             340..=539 => PropCategory::Umbrella,
-            540..=639 => PropCategory::NeonBoard,
+            540..=639 if has_lot => PropCategory::NeonBoard,
+            540..=639 => PropCategory::Planter,
             640..=719 => PropCategory::EbikeCluster,
-            720..=779 => PropCategory::SignStand,
+            720..=779 if has_lot => PropCategory::SignStand,
+            720..=779 => PropCategory::Bollard,
             780..=839 => PropCategory::Planter,
             840..=899 if corridor_half >= 3.2 => PropCategory::VendingMachine,
             _ => PropCategory::Bench,
@@ -775,6 +780,48 @@ fn pick_threshold_category(roll: u32, corridor_half: f32) -> PropCategory {
     } else {
         PropCategory::Bench
     }
+}
+
+/// Maximum lateral search past the corridor kerb edge for an opposing wall (m).
+pub(super) const MAX_CABLE_WALL_SEARCH_M: f32 = 6.0;
+/// Cable embed depth into each opposing building lot footprint (m).
+pub(super) const CABLE_WALL_EMBED_M: f32 = 0.30;
+/// Shortest and longest valid overhead cable span between opposing walls (m).
+pub(super) const MIN_CABLE_SPAN_M: f32 = 3.6;
+pub(super) const MAX_CABLE_SPAN_M: f32 = 18.0;
+
+/// Searches outward along `+dir` from `corridor_half` to find the nearest
+/// building lot edge within `MAX_CABLE_WALL_SEARCH_M`.
+fn nearest_lot_edge(center: Vec2, dir: Vec2, corridor_half: f32) -> Option<f32> {
+    let mut d = (corridor_half + 0.2).max(0.5);
+    let max_d = corridor_half + MAX_CABLE_WALL_SEARCH_M;
+    while d <= max_d {
+        let p = center + dir * d;
+        if inside_lot(p.x, p.y, 0.0) {
+            return Some(d);
+        }
+        d += 0.4;
+    }
+    None
+}
+
+/// Finds a valid opposing-wall anchor pair for an overhead cable at `center`.
+/// Returns `Some((midpoint, span))` only when both `+side` and `-side` hit a
+/// real building lot within range and the resulting span stays within
+/// `[MIN_CABLE_SPAN_M, MAX_CABLE_SPAN_M]`.
+pub(super) fn find_opposing_lot_span(
+    center: Vec2,
+    side: Vec2,
+    corridor_half: f32,
+) -> Option<(Vec2, f32)> {
+    let d_pos = nearest_lot_edge(center, side, corridor_half)?;
+    let d_neg = nearest_lot_edge(center, -side, corridor_half)?;
+    let span = d_pos + d_neg + CABLE_WALL_EMBED_M * 2.0;
+    if !(MIN_CABLE_SPAN_M..=MAX_CABLE_SPAN_M).contains(&span) {
+        return None;
+    }
+    let anchor = center + side * ((d_pos - d_neg) * 0.5);
+    Some((anchor, span))
 }
 
 fn section_station_plans(
@@ -831,7 +878,7 @@ fn section_station_plans(
                 continue;
             }
             let probe = center + outward * (corridor_half + 2.2);
-            let probe_far = center + outward * (corridor_half + 5.0);
+            let probe_far = center + outward * (corridor_half + 4.5);
             let has_lot =
                 inside_lot(probe.x, probe.y, 0.0) || inside_lot(probe_far.x, probe_far.y, 0.0);
             if has_lot && roll < 600 {
@@ -853,7 +900,8 @@ fn section_station_plans(
                 expand_category(&mut cands, category, tp, outward, tangent, ground, variant);
             } else if roll < 940 {
                 let district = geography_cq::district_of(p.x, p.y);
-                let category = pick_kerb_category(district, roll, corridor_half, drive, variant);
+                let category =
+                    pick_kerb_category(district, roll, corridor_half, drive, variant, has_lot);
                 let kp = if category == PropCategory::Bollard && drive {
                     center + outward * (half_cw + 0.55)
                 } else {
@@ -866,28 +914,26 @@ fn section_station_plans(
                 expand_category(&mut cands, category, kp, outward, tangent, ground, variant);
             }
         }
-        // Overhead cable / laundry runs on narrow streets between the lots.
+        // Overhead cable / laundry runs on narrow streets strictly between two
+        // opposing building lots — never floating over open terrain.
         if corridor_half <= 8.5 && geography_cq::plaza_outside_m(center.x, center.y) >= 1.0 {
             let oh_roll = ihash(sh, k, 977) % 1000;
             if oh_roll < 190
                 && !cands
                     .iter()
                     .any(|c| c.category == PropCategory::OverheadCable)
+                && let Some((anchor, span)) = find_opposing_lot_span(center, side, corridor_half)
+                && !site_blocked(anchor.x, anchor.y, 0.2)
             {
-                let a = center + side * (corridor_half + 2.2);
-                let b = center - side * (corridor_half + 2.2);
-                let lots_both = inside_lot(a.x, a.y, 0.0) && inside_lot(b.x, b.y, 0.0);
-                if (lots_both || corridor_half <= 5.2) && !site_blocked(center.x, center.y, 0.2) {
-                    cands.push(Cand {
-                        category: PropCategory::OverheadCable,
-                        p: center,
-                        yaw: yaw_of(tangent),
-                        ground,
-                        spacing: 2.4,
-                        variant: ihash(sh, k, 978),
-                        span: 2.0 * corridor_half + 1.4,
-                    });
-                }
+                cands.push(Cand {
+                    category: PropCategory::OverheadCable,
+                    p: anchor,
+                    yaw: yaw_of(tangent),
+                    ground,
+                    spacing: 2.4,
+                    variant: ihash(sh, k, 978),
+                    span,
+                });
             }
         }
         if !cands.is_empty() {
