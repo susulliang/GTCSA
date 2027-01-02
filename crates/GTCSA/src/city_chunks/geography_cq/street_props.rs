@@ -68,7 +68,11 @@ pub(super) fn push_poly_xz(out: &mut CpuMesh, poly: &[Vec2], y: f32) {
 /// band every fifth course and a border course at the square edge. The sunken
 /// 国泰 court opening is skipped so no slab floats over the -6 m pit.
 pub fn paving_parts(ground: f32) -> Vec<PropMesh> {
-    let deck = ground + PAVING_LIFT_M;
+    // Lift cleanly above `plaza_zone_parts`'s uniform field (`+0.034`) while
+    // staying below the monument planted ring (`+0.076`) so the patterned
+    // Jiefangbei ceramic tile grid covers the entire walkable plaza out to the
+    // surrounding roads.
+    let deck = ground + PLAZA_PAVEMENT_LIFT_M + 0.046;
     let mut light = CpuMesh {
         verts: Vec::new(),
         indices: Vec::new(),
@@ -89,8 +93,8 @@ pub fn paving_parts(ground: f32) -> Vec<PropMesh> {
         MONUMENT_Z - PLAZA_SIZE_Z_M * 0.5,
         MONUMENT_Z + PLAZA_SIZE_Z_M * 0.5,
     );
-    // One slab inside the deck edge, so the paving lip never overhangs the kerb.
-    let inset = 0.60;
+    // Extend the patterned ceramic floor right out to the perimeter road curbs.
+    let inset = 0.04;
     let (ix0, ix1, iz0, iz1) = (x0 + inset, x1 - inset, z0 + inset, z1 - inset);
     let angle = STREET_CROSS_ROTATION_DEG.to_radians();
     let u = Vec2::new(angle.cos(), angle.sin());
@@ -146,10 +150,12 @@ pub fn paving_parts(ground: f32) -> Vec<PropMesh> {
             let ring_cheb = iu.abs().max(iv.abs());
             let on_concentric_band =
                 ring_cheb == 13 || ring_cheb == 23 || ring_cheb == 33 || ring_cheb == 43;
-            let target = if on_border || on_concentric_band {
+            let on_u_band = iu.rem_euclid(PAVING_BAND_EVERY) == 0;
+            let on_v_band = iv.rem_euclid(PAVING_BAND_EVERY) == 0;
+            let on_corner_node = on_u_band && on_v_band;
+            let target = if on_border || on_concentric_band || on_corner_node {
                 &mut border
-            } else if iv.rem_euclid(PAVING_BAND_EVERY) == 0 || iu.rem_euclid(PAVING_BAND_EVERY) == 0
-            {
+            } else if on_u_band || on_v_band {
                 &mut course
             } else {
                 &mut light
@@ -158,20 +164,18 @@ pub fn paving_parts(ground: f32) -> Vec<PropMesh> {
         }
     }
     let mut out = Vec::new();
-    for (mut mesh, tint) in [
-        (light, Vec3::new(0.32, 0.33, 0.34)),
-        (course, Vec3::new(0.21, 0.22, 0.23)),
-        (border, Vec3::new(0.13, 0.14, 0.15)),
+    // Rustic glazed ceramic tile calibration: semi-gloss satin roughness
+    // (0.20–0.28) catches warm streetlight pools and screen-space reflections
+    // without turning into a wet mirror.
+    for (mut mesh, tint, rough, metal) in [
+        (light, Vec3::new(0.44, 0.45, 0.46), 0.28f32, 0.04f32),
+        (course, Vec3::new(0.18, 0.21, 0.23), 0.22, 0.06),
+        (border, Vec3::new(0.11, 0.13, 0.15), 0.20, 0.08),
     ] {
         repair_winding(&mut mesh);
-        // The plain speckled granite, not the paving family: `cq_plaza_granite`
-        // carries its own 4 x 4 baked tile grid, which at any UV scale draws a
-        // second, finer joint pattern across these slabs.
-        // v0.2.20: finer grain projection so slab granite averages cleanly under
-        // mips instead of shimmering as coarse salt-and-pepper speckle.
         reproject_uvs(&mut mesh, 0.85);
         out.push(
-            PropMesh::textured(mesh, "cq_monument_granite", 0.96, 0.0, tint, false).no_shadow(),
+            PropMesh::textured(mesh, "cq_monument_granite", rough, metal, tint, false).no_shadow(),
         );
     }
     out
