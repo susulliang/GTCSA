@@ -37,6 +37,8 @@ struct FrameUniforms {
     grade_params: vec4<f32>,    // x = saturation, y = contrast, z = split-tone strength, w = black lift
     grade_shadows: vec4<f32>,   // rgb = shadow tint, w = bloom gain
     grade_highlights: vec4<f32>,// rgb = highlight tint, w = sun disk gain
+    sky_cloud_a: vec4<f32>,     // x = coverage, y = softness, z = altitude scale, w = opacity
+    sky_cloud_b: vec4<f32>,     // x = wind.x, y = wind.y, z = edge warmth, w = haze band
 };
 
 struct LocalLight {

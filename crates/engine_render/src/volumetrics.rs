@@ -5,6 +5,21 @@ use glam::{Vec2, Vec3};
 pub const SMOKE_DIMS: [u32; 3] = [32, 16, 32];
 pub const SMOKE_WORLD_SIZE: Vec3 = Vec3::new(24.0, 14.0, 24.0);
 
+/// Remap of the weather-preset Henyey-Greenstein anisotropy to the effective
+/// lobe used by the froxel pass. The presets keep a sharp forward lobe (sunset
+/// 0.84); the shader scales it into the 0.5..0.6 band so sunset shafts stay
+/// broad and readable instead of collapsing into a hot spot around the sun disc.
+/// Mirrored by `FOG_PHASE_G_SCALE` / `FOG_PHASE_G_MAX` in
+/// `assets/shaders/froxel_volumetrics.wgsl`.
+pub const FOG_PHASE_G_SCALE: f32 = 0.66;
+pub const FOG_PHASE_G_MAX: f32 = 0.62;
+
+/// CPU mirror of the froxel shader's `phase_g` remap.
+pub fn effective_phase_g(raw: f32) -> f32 {
+    let raw = if raw.is_finite() { raw } else { 0.0 };
+    (raw * FOG_PHASE_G_SCALE).clamp(0.0, FOG_PHASE_G_MAX)
+}
+
 #[derive(Clone, Copy, Debug)]
 struct BlastCloud {
     radius: f32,
@@ -564,6 +579,22 @@ mod tests {
         assert!(early_edge < 0.05, "early edge density={early_edge}");
         assert!(late_edge > 0.2, "late edge density={late_edge}");
         assert!(lifted_cap > 0.5, "lifted plume density={lifted_cap}");
+    }
+
+    #[test]
+    fn sunset_fog_phase_lands_in_the_readable_band() {
+        // Mirrors FogLook::SUNSET.phase_g (0.84) and the other preset values.
+        let sunset = effective_phase_g(0.84);
+        assert!(
+            (0.50..=0.60).contains(&sunset),
+            "sunset effective g={sunset}"
+        );
+        for raw in [0.0, 0.52, 0.60, 0.68, 0.84, 0.95, 2.0, -1.0, f32::NAN] {
+            let g = effective_phase_g(raw);
+            assert!(g.is_finite() && (0.0..=FOG_PHASE_G_MAX).contains(&g));
+        }
+        // Higher preset anisotropy still yields a higher effective lobe.
+        assert!(effective_phase_g(0.84) > effective_phase_g(0.52));
     }
 
     #[test]

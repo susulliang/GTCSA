@@ -13,13 +13,15 @@
 /// Pass boundaries, in recording order. Halves index into a single query set:
 /// boundary `i` opens interval `i` and boundary `i + 1` closes it, so the last
 /// name needs no closing boundary of its own.
-pub const PASS_NAMES: [&str; 12] = [
+pub const PASS_NAMES: [&str; 14] = [
     "shadow",
     "world",
     "ssr",
     "planar",
     "decals",
     "taa",
+    "motion_blur",
+    "dof",
     "volumetric",
     "sun_shafts",
     "viewmodel",

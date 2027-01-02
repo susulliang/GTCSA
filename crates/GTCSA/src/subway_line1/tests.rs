@@ -116,3 +116,72 @@ fn chaotianmen_sits_under_raffles_city_with_wider_entrance_well() {
         "old Chaotianmen coordinates must be released"
     );
 }
+
+/// v0.3.1 WS-P3C: platform ceiling light anchors, backlit station name boards
+/// and the mid-platform ticket-gate bank are grounded and finite.
+#[test]
+fn platform_lights_boards_and_gates_are_grounded_and_finite() {
+    let sub = mock_subway();
+    for st in &sub.stations {
+        // Five ceiling light anchors alternating cool/warm, inside the station.
+        let lights = platform_light_anchors(st);
+        assert_eq!(lights.len(), 5, "station {} light count", st.spec.index);
+        for (i, l) in lights.iter().enumerate() {
+            assert!(l.position.is_finite());
+            assert!(
+                l.position.y > st.platform_y + 2.0 && l.position.y < st.platform_y + CEIL_HEIGHT_M,
+                "light {} at y {:.2} outside platform headroom",
+                i,
+                l.position.y
+            );
+            assert!(l.radius > 5.0 && l.radius <= 24.0);
+            assert!(l.intensity > 0.5 && l.intensity <= 6.0);
+            assert!(l.color.iter().all(|c| c.is_finite() && *c > 0.0));
+            // Horizontally within the island platform footprint.
+            let rel = Vec2::new(
+                l.position.x - st.platform_center_xz.x,
+                l.position.z - st.platform_center_xz.y,
+            );
+            let along = rel.dot(st.fwd_xz);
+            let lat = rel.dot(st.right_xz);
+            assert!(
+                along.abs() <= PLATFORM_HALF_LEN && lat.abs() <= PLATFORM_HALF_W,
+                "light {i} outside platform (along {along:.1}, lat {lat:.1})"
+            );
+        }
+        // Six station name boards, three per wall, above the red stripe.
+        let boards = station_name_board_centers(st);
+        assert_eq!(boards.len(), 6);
+        for b in &boards {
+            assert!(b.is_finite());
+            assert!(
+                b.y > st.platform_y + 2.0 && b.y < st.platform_y + CEIL_HEIGHT_M,
+                "name board at y {:.2} outside headroom",
+                b.y
+            );
+            let rel = Vec2::new(b.x - st.platform_center_xz.x, b.z - st.platform_center_xz.y);
+            let along = rel.dot(st.fwd_xz);
+            let lat = rel.dot(st.right_xz);
+            assert!(
+                along.abs() < PLATFORM_HALF_LEN && lat.abs() > 6.0 && lat.abs() < OUTER_WALL_LAT_M,
+                "name board not on an outer wall (along {along:.1}, lat {lat:.1})"
+            );
+        }
+        // Six ticket-gate pods in two groups leaving a clear centre aisle.
+        let gates = ticket_gate_pod_centers(st);
+        assert_eq!(gates.len(), 6);
+        for g in &gates {
+            assert!(g.is_finite());
+            assert!(
+                (g.y - (st.platform_y + 0.52)).abs() < 1e-3,
+                "gate pod must stand on the platform deck"
+            );
+            let rel = Vec2::new(g.x - st.platform_center_xz.x, g.z - st.platform_center_xz.y);
+            let lat = rel.dot(st.right_xz);
+            assert!(
+                lat.abs() >= 1.0 && lat.abs() < PLATFORM_HALF_W,
+                "gate pod {lat:.2} blocks the centre aisle or leaves the platform"
+            );
+        }
+    }
+}

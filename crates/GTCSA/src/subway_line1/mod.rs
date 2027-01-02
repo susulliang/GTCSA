@@ -181,6 +181,68 @@ impl StationRuntime {
     }
 }
 
+/// Along-platform positions of the backlit station name boards (three per wall).
+const NAME_BOARD_ALONGS: [f32; 3] = [-18.0, 0.0, 18.0];
+/// Height of the station name board centre above the platform deck (m).
+const NAME_BOARD_Y_REL: f32 = 3.02;
+/// Along-platform station of the ticket-gate bank (mid-platform).
+const GATE_BANK_ALONG: f32 = 10.5;
+
+/// One platform ceiling light anchor (position, linear RGB, intensity, radius).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PlatformLightAnchor {
+    pub position: Vec3,
+    pub color: [f32; 3],
+    pub intensity: f32,
+    pub radius: f32,
+}
+
+/// Local-light anchors for one island platform's ceiling: five pooled lights
+/// alternating cool fluorescent and warm fill. Pure so tests can check
+/// calibration and grounding without a GPU.
+pub fn platform_light_anchors(st: &StationRuntime) -> Vec<PlatformLightAnchor> {
+    [-20.0f32, -8.0, 4.0, 16.0, 26.0]
+        .iter()
+        .enumerate()
+        .map(|(li, &la)| {
+            let (color, intensity) = if li % 2 == 0 {
+                ([0.84, 0.92, 1.0], 3.6)
+            } else {
+                ([1.0, 0.86, 0.66], 2.8)
+            };
+            PlatformLightAnchor {
+                position: st.platform_pt(la, 0.0, CEIL_HEIGHT_M - 0.7),
+                color,
+                intensity,
+                radius: 17.5,
+            }
+        })
+        .collect()
+}
+
+/// World-space centres of the six backlit station name boards (three along
+/// each outer tiled wall, above the crimson Line 1 stripe).
+#[allow(dead_code)]
+pub fn station_name_board_centers(st: &StationRuntime) -> Vec<Vec3> {
+    let mut out = Vec::with_capacity(NAME_BOARD_ALONGS.len() * 2);
+    for &a in &NAME_BOARD_ALONGS {
+        for side in [-1.0f32, 1.0] {
+            out.push(st.platform_pt(a, side * (OUTER_WALL_LAT_M - 0.06), NAME_BOARD_Y_REL));
+        }
+    }
+    out
+}
+
+/// World-space centres of the six ticket-gate pods in the mid-platform bank
+/// (two symmetric groups of three leaving a 2 m centre aisle).
+#[allow(dead_code)]
+pub fn ticket_gate_pod_centers(st: &StationRuntime) -> Vec<Vec3> {
+    [-2.55f32, -1.85, -1.15, 1.15, 1.85, 2.55]
+        .iter()
+        .map(|&lat| st.platform_pt(GATE_BANK_ALONG, lat, 0.52))
+        .collect()
+}
+
 /// Piecewise-linear 3D spine along Line 1 (including 44 m tail tunnels at both ends).
 struct LineSpine {
     pts: Vec<Vec3>,
@@ -1016,14 +1078,136 @@ impl SubwayLine1 {
                 );
             }
 
-            // Grungy moody point lights along platform
-            for (li, &la) in [-20.0f32, -8.0, 4.0, 16.0, 26.0].iter().enumerate() {
-                let color = if li % 2 == 0 {
-                    [0.84, 0.92, 1.0, 3.6]
-                } else {
-                    [1.0, 0.86, 0.66, 2.8]
-                };
-                station_lights.push((st.platform_pt(la, 0.0, CEIL_HEIGHT_M - 0.7), color, 17.5));
+            // Grungy moody point lights along platform (cool/warm alternation)
+            for anchor in platform_light_anchors(st) {
+                station_lights.push((
+                    anchor.position,
+                    [
+                        anchor.color[0],
+                        anchor.color[1],
+                        anchor.color[2],
+                        anchor.intensity,
+                    ],
+                    anchor.radius,
+                ));
+            }
+
+            // v0.3.1 WS-P3C: backlit station name boards on both tiled walls
+            // (porcelain panel + crimson Line 1 stripe + white light strip).
+            for &a in &NAME_BOARD_ALONGS {
+                for side in [-1.0f32, 1.0] {
+                    let lat = side * (OUTER_WALL_LAT_M - 0.06);
+                    g_pearl.push_box(
+                        st.platform_pt(a, lat, NAME_BOARD_Y_REL),
+                        fwd,
+                        right,
+                        up,
+                        2.6,
+                        0.06,
+                        0.40,
+                        2.0,
+                        None,
+                    );
+                    g_red.push_box(
+                        st.platform_pt(a, lat - side * 0.065, NAME_BOARD_Y_REL),
+                        fwd,
+                        right,
+                        up,
+                        2.5,
+                        0.015,
+                        0.07,
+                        1.0,
+                        None,
+                    );
+                    g_fluor.push_box(
+                        st.platform_pt(a, lat - side * 0.085, NAME_BOARD_Y_REL + 0.22),
+                        fwd,
+                        right,
+                        up,
+                        2.3,
+                        0.012,
+                        0.06,
+                        1.0,
+                        None,
+                    );
+                }
+            }
+
+            // Ticket gate bank on the mid-platform (decorative pods with glass
+            // paddle flaps and blue LED indicators, leaving a clear centre aisle).
+            for lat in [-2.55f32, -1.85, -1.15, 1.15, 1.85, 2.55] {
+                g_steel.push_box(
+                    st.platform_pt(GATE_BANK_ALONG, lat, 0.52),
+                    fwd,
+                    right,
+                    up,
+                    0.46,
+                    0.17,
+                    0.52,
+                    1.0,
+                    None,
+                );
+                g_steel.push_box(
+                    st.platform_pt(GATE_BANK_ALONG, lat, 1.06),
+                    fwd,
+                    right,
+                    up,
+                    0.30,
+                    0.12,
+                    0.04,
+                    1.0,
+                    None,
+                );
+                g_led.push_box(
+                    st.platform_pt(GATE_BANK_ALONG, lat, 1.11),
+                    fwd,
+                    right,
+                    up,
+                    0.24,
+                    0.07,
+                    0.015,
+                    1.0,
+                    None,
+                );
+            }
+            for lat in [-2.2f32, -1.5, 1.5, 2.2] {
+                g_glass.push_box(
+                    st.platform_pt(GATE_BANK_ALONG, lat, 0.70),
+                    fwd,
+                    right,
+                    up,
+                    0.30,
+                    0.04,
+                    0.18,
+                    1.0,
+                    None,
+                );
+            }
+            // Two ticket vending machines flanking the stair landing.
+            for side in [-1.0f32, 1.0] {
+                let vm_lat = side * (PLATFORM_HALF_W - 0.42);
+                g_steel.push_box(
+                    st.platform_pt(-9.6, vm_lat, 0.50),
+                    fwd,
+                    right,
+                    up,
+                    0.42,
+                    0.26,
+                    0.50,
+                    1.0,
+                    None,
+                );
+                g_led.push_box(
+                    st.platform_pt(-9.6, vm_lat - side * 0.27, 0.86),
+                    fwd,
+                    right,
+                    up,
+                    0.30,
+                    0.012,
+                    0.14,
+                    1.0,
+                    None,
+                );
             }
 
             // --- 2. Entrance & Stairway (`along 0.0 -> 35.0`) ---

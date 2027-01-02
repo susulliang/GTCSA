@@ -189,14 +189,14 @@
       "albedo": "decal_atlas_albedo.png",
       "normal": "decal_atlas_normal.png",
       "size": [
-        2048,
-        2048
+        1024,
+        1024
       ],
       "grid": [
         8,
         8
       ],
-      "cell_px": 256,
+      "cell_px": 128,
       "cell_index": "row-major, index = row * 8 + col; (col, row) with row 0 at the top of the atlas",
       "cell_uv": "u = (col + u_local) / 8, v = (row + v_local) / 8; v=0 at top of cell (image space)",
       "albedo_format": "PNG RGBA, sRGB, alpha = coverage mask; colour bled to cell edge (no gutter)",

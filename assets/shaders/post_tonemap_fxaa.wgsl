@@ -7,6 +7,20 @@
 @group(0) @binding(6) var s_linear: sampler;
 @group(0) @binding(7) var t_streak: texture_2d<f32>;
 @group(0) @binding(8) var t_shafts: texture_2d<f32>;
+@group(0) @binding(9) var t_bloom_wide: texture_2d<f32>;
+@group(0) @binding(10) var t_exposure: texture_2d<f32>;
+@group(0) @binding(11) var<uniform> u_post: PostParams;
+
+// Must match `PostParams` in crates/engine_render/src/post.rs (64 bytes).
+struct PostParams {
+    // x = lut_strength (0..1), y = lut_index, z = lut_rows, w = lut_size
+    params0: vec4<f32>,
+    // x = auto_exposure, y = exposure_bias, z = halation, w = lens_dirt
+    params1: vec4<f32>,
+    // x = chromatic_aberration, y = bloom_physical, z = grain_seed, w = vignette
+    params2: vec4<f32>,
+    params3: vec4<f32>,
+};
 
 struct VsOut {
     @builtin(position) clip_pos: vec4<f32>,
@@ -26,23 +40,27 @@ fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
     return out;
 }
 
-// ACES fit with the white point normalized by the curve's asymptote (a / c)
-// so the shoulder approaches 1.0 smoothly instead of hard-clipping around HDR
-// ~7.2. The input gain keeps mid-tones calibrated to the previous fit while
-// giving HDR values up to ~16 a clean roll-off (HDR 16 -> ~0.987 linear).
+// Filmic tonemap — v0.3.1 WS-P3D AgX-style hue-preserving shoulder.
+//
+// Calibration (kept from W1): neutral HDR 1.0 -> 0.8126 linear (~0.8 linear,
+// 0.91 display after gamma), HDR 16 -> ~0.99 linear, no hard clip.
+//
+// Curve:
+//   1. Luminance `l = luma(x)` goes through the asymptote-normalised ACES
+//      filmic curve (same fit + gain as W1), then a 10 % smoothstep S-curve
+//      for mid-tone punch: `lt`.
+//   2. Hue-preserving scaling: the chroma `x - l` is scaled by `lt / l`, so
+//      colour ratios (hue) are preserved instead of per-channel clipping.
+//   3. AgX-style inset: as `lt` rises into the shoulder the chroma is pulled
+//      toward neutral (`inset` 0.22 -> 0.77), desaturating highlights smoothly.
+//   4. Per-channel asymptotic soft shoulder (knee 0.86 -> 1.0) guarantees the
+//      output never exceeds 1.0; saturated highlights roll toward white.
 const TONEMAP_GAIN: f32 = 1.13;
 const ACES_A: f32 = 2.51;
 const ACES_B: f32 = 0.03;
 const ACES_C: f32 = 2.43;
 const ACES_D: f32 = 0.59;
 const ACES_E: f32 = 0.14;
-
-fn aces_filmic(x: vec3<f32>) -> vec3<f32> {
-    let v = max(x, vec3<f32>(0.0));
-    let n = v * (ACES_A * v + ACES_B);
-    let d = v * (ACES_C * v + ACES_D) + ACES_E;
-    return (n / d) * (ACES_C / ACES_A);
-}
 
 fn luma(c: vec3<f32>) -> f32 {
     return dot(c, vec3<f32>(0.2126, 0.7152, 0.0722));
@@ -54,21 +72,62 @@ fn hash12(p: vec2<f32>) -> f32 {
     return fract((p3.x + p3.y) * p3.z);
 }
 
-/// ACES base curve (asymptote-normalized, no hard clip) + a gentle S-curve for
-/// mid-tone punch, then a hue-preserving highlight rolloff so saturated neon
-/// does not clip to flat white.
+/// Scalar asymptote-normalised ACES filmic curve.
+fn filmic_curve(x: f32) -> f32 {
+    let v = max(x, 0.0) * TONEMAP_GAIN;
+    let n = v * (ACES_A * v + ACES_B);
+    let d = v * (ACES_C * v + ACES_D) + ACES_E;
+    return (n / d) * (ACES_C / ACES_A);
+}
+
+fn soft_clip(c: vec3<f32>) -> vec3<f32> {
+    let knee = 0.86;
+    let span = 1.0 - knee;
+    let over = max(c - vec3<f32>(knee), vec3<f32>(0.0));
+    let rolled = vec3<f32>(knee) + vec3<f32>(span) * (vec3<f32>(1.0) - exp(-over / span));
+    return select(c, rolled, c > vec3<f32>(knee));
+}
+
 fn tonemap(x: vec3<f32>) -> vec3<f32> {
-    let t = aces_filmic(max(x, vec3<f32>(0.0)) * TONEMAP_GAIN);
-    let s = smoothstep(vec3<f32>(0.0), vec3<f32>(1.0), t);
-    var c = mix(t, s, 0.10);
-    let l = luma(c);
-    let hi = smoothstep(0.55, 1.0, l) * 0.22;
-    c = mix(c, vec3<f32>(l), hi);
+    let v = max(x, vec3<f32>(0.0));
+    let l = luma(v);
+    let lt = filmic_curve(l);
+    let s = smoothstep(0.0, 1.0, lt);
+    let lt2 = mix(lt, s, 0.10);
+    // Hue-preserving chroma scale, then AgX-style highlight inset.
+    let chroma = v - vec3<f32>(l);
+    let inset = 0.22 + 0.55 * smoothstep(0.55, 1.0, lt2);
+    let scale = lt2 / max(l, 1e-4);
+    var c = vec3<f32>(lt2) + chroma * scale * (1.0 - inset);
+    c = soft_clip(c);
     return clamp(c, vec3<f32>(0.0), vec3<f32>(1.0));
 }
 
-/// Stage 1: HDR scene + volumetrics + bloom + anamorphic streak + GTAO/contact
-/// shadows, tonemapped once into a display-referred LDR buffer.
+// Procedural lens dirt: low-frequency value-noise blobs biased toward the
+// frame edges, masked by bloom in the composite. Deterministic, no texture.
+fn value_noise(p: vec2<f32>) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    let u = f * f * (3.0 - 2.0 * f);
+    let a = hash12(i);
+    let b = hash12(i + vec2<f32>(1.0, 0.0));
+    let c = hash12(i + vec2<f32>(0.0, 1.0));
+    let d = hash12(i + vec2<f32>(1.0, 1.0));
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+fn lens_dirt_pattern(uv: vec2<f32>) -> f32 {
+    let p = uv * vec2<f32>(1.78, 1.0) * 3.2;
+    let n = value_noise(p) * 0.55
+        + value_noise(p * 2.1 + vec2<f32>(7.3, 1.7)) * 0.30
+        + value_noise(p * 4.7 + vec2<f32>(13.1, 5.9)) * 0.15;
+    let spots = smoothstep(0.50, 0.80, n);
+    let edge = smoothstep(0.12, 0.75, length(uv - vec2<f32>(0.5)));
+    return spots * (0.35 + 0.65 * edge);
+}
+
+/// Stage 1: HDR scene + volumetrics + bloom + halation + lens dirt + streak +
+/// GTAO/contact shadows, exposure, tonemap into a display-referred LDR buffer.
 @fragment
 fn fs_composite(in: VsOut) -> @location(0) vec4<f32> {
     let suv = clamp(in.uv, vec2<f32>(0.001), vec2<f32>(0.999));
@@ -92,10 +151,34 @@ fn fs_composite(in: VsOut) -> @location(0) vec4<f32> {
     }
 
     let bloom = textureSampleLevel(t_bloom, s_linear, suv, 0.0).rgb;
+    let bloom_wide = textureSampleLevel(t_bloom_wide, s_linear, suv, 0.0).rgb;
     let vol = textureSampleLevel(t_vol, s_linear, suv, 0.0);
     // The bloom weight is part of the time-of-day grade preset (a little stronger
     // at sunset so the low sun and the neon read as one glow).
-    var col = (hdr + bloom * 0.52 * max(u_frame.grade_shadows.w, 0.0)) * (1.0 - vol.a) + vol.rgb;
+    let bloom_gain = max(u_frame.grade_shadows.w, 0.0);
+    var bloom_term = bloom * 0.52 * bloom_gain;
+    if (u_post.params2.y > 0.5) {
+        // Physical energy-conserving composite: normalise by the bloom energy so
+        // a very hot frame does not blow out as the glow accumulates.
+        let e = luma(bloom);
+        bloom_term = bloom * 0.44 * bloom_gain / (1.0 + e * 0.30);
+    }
+    var col = (hdr + bloom_term) * (1.0 - vol.a) + vol.rgb;
+
+    // Halation: red-orange fringe from the wider bloom mip, low strength.
+    let halation = clamp(u_post.params1.z, 0.0, 2.0);
+    if (halation > 0.001) {
+        let warm = vec3<f32>(1.0, 0.30, 0.09);
+        let lw = luma(bloom_wide);
+        let mask = 0.35 + 0.65 * smoothstep(0.05, 0.90, lw);
+        col += bloom_wide * warm * halation * 0.28 * mask;
+    }
+
+    // Lens dirt: procedural dust pattern masked by the wide bloom.
+    let dirt_amt = clamp(u_post.params1.w, 0.0, 1.0);
+    if (dirt_amt > 0.001) {
+        col += bloom_wide * lens_dirt_pattern(suv) * dirt_amt * 0.85;
+    }
 
     // Anamorphic neon streak: cool-tinted, energy-limited horizontal smear.
     let streak = min(textureSampleLevel(t_streak, s_linear, suv, 0.0).rgb, vec3<f32>(3.0));
@@ -106,9 +189,12 @@ fn fs_composite(in: VsOut) -> @location(0) vec4<f32> {
     let shafts = textureSampleLevel(t_shafts, s_linear, suv, 0.0);
     col += shafts.rgb;
 
-    // Eye adaptation. Clamped so a capture-time exposure lock, a bad dt or a NaN
-    // cannot drive the whole frame to black or white.
-    col *= clamp(u_frame.sky_horizon.w, 0.05, 8.0);
+    // Eye adaptation: GPU auto-exposure target when enabled, otherwise the CPU
+    // iris value in `sky_horizon.w`. Clamped so a capture-time exposure lock, a
+    // bad dt or a NaN cannot drive the whole frame to black or white.
+    let gpu_exposure = textureLoad(t_exposure, vec2<i32>(0, 0), 0).r;
+    let exposure = select(u_frame.sky_horizon.w, gpu_exposure, u_post.params1.x > 0.5);
+    col *= clamp(exposure, 0.05, 8.0);
 
     var ldr = tonemap(col);
 
@@ -146,10 +232,10 @@ fn fs_composite(in: VsOut) -> @location(0) vec4<f32> {
     ldr = mix(ldr, vec3<f32>(1.0), clamp(u_frame.flash_params.x, 0.0, 1.0));
 
     // ---- Night-ops display overlays (display-referred approximations) --------
-    // post_params.w: 0 = normal, 1 = NVG, 2 = thermal. Applied after ACES so the
-    // phosphor / heat ramp maps a stable display-referred image. There is no second
-    // scene pass and no G-buffer, so thermal is a luminance ramp rather than a real
-    // emissivity simulation.
+    // post_params.w: 0 = normal, 1 = NVG, 2 = thermal. Applied after the tonemap
+    // so the phosphor / heat ramp maps a stable display-referred image. There is
+    // no second scene pass and no G-buffer, so thermal is a luminance ramp rather
+    // than a real emissivity simulation.
     let view_mode = u_frame.post_params.w;
     if (view_mode > 0.5 && view_mode < 1.5) {
         let l = luma(ldr);

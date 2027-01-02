@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Open-world third-person tactical shooter & sandbox set in Chongqing Jiefangbei CBD and Cyberpunk Hong Kong.</strong><br>
-  Built from scratch in <strong>Rust</strong> and <strong>wgpu</strong> on the CS3 engine (v0.3.0).
+  Built from scratch in <strong>Rust</strong> and <strong>wgpu</strong> on the CS3 engine (v0.3.1).
 </p>
 
 ---
@@ -44,7 +44,8 @@
 - **Tactical Combat & Bullet Time** — Full arsenal including an **AK-47**, **M4**, **AWP**, **MP9**, **Shotgun**, a **silenced pistol** (unlimited 18-round mags with suppressed audio and toned-down tracers), **Rocket Launcher**, and grenades. Hold `Tab` to trigger **Bullet Time** (`0.1×` speed).
 - **Dynamic Police & Crowd AI** — Pedestrians stroll, talk, and react with physics-driven bump and ragdoll recovery. Escalating wanted heat dispatches patrolling police units.
 - **Multiple Modes** — Free-roam **GTA Sandbox**, **Hunt**, **Gunrace**, **Co-op Siege**, **Raid (extraction)**, and a built-in **Level Editor** (`--editor`).
-- **Atmosphere & Weather** — Golden sunset god-rays by default, height fog, dynamic time-of-day, weather regimes (`Clear` / `Snow` / `Monsoon`), and spatial 3D audio.
+- **Atmosphere & Weather** — Golden sunset god-rays by default, layered clouds and height fog, dynamic time-of-day, weather regimes (`Clear` / `Snow` / `Monsoon` with wetness/puddle reflections), and spatial 3D audio.
+- **v0.3.1 Sunset Render Overhaul** — Ground paving overhaul (macro variation, seams, height, stochastic tiling across 12 texture sets and rebuilt roads/kerbs/tactile paving), half-res SSR with planar fallback, decals (projected atlas, ~3.4k placements), clearcoat and reflection probes, TAA (opt-in, perf-gated), reworked facades/landmarks/props/foliage/vehicles, populated crowds and traffic, interior GI, and a cinematic post stack (auto-exposure, AgX tonemap, 32³ LUTs, physical bloom/halation/lens dirt, DOF, motion blur, CA/vignette/grain).
 
 ---
 
@@ -91,7 +92,7 @@ The workspace (`CS3`) is split into five focused Rust crates:
 
 - **`engine_core`** — Math, timing, input, networking protocol, and shared types.
 - **`engine_physics`** — Hybrid `rapier3d` world, raycasts, vehicle hulls, and mesh destruction.
-- **`engine_render`** — `wgpu` HDR PBR pipeline (4-cascade CSM shadows, Dual-Kawase bloom, GTAO, ACES tonemapping, FXAA, volumetric fog, L1 SH GI, and parallax occlusion mapping).
+- **`engine_render`** — `wgpu` HDR PBR pipeline (4-cascade CSM shadows, layered ground/material stack with POM, half-res SSR + planar reflections, decals, clearcoat, reflection probes, GTAO, Dual-Kawase bloom + anamorphic streak, volumetric fog, L1 SH GI, and a cinematic post stack: auto-exposure, AgX tonemap, 32³ LUT grade, physical bloom/halation/lens dirt, DOF, motion blur, CA/vignette/grain, FXAA/RCAS, with perf-gated opt-in TAA).
 - **`engine_audio`** — `kira` 3D spatial sound engine and procedural weapon/impact synthesis.
 - **`GTCSA`** — Game loop, city/facade generators, rigged 17-bone procedural characters, vehicles + soft-body deformation solver, AI, HUD, and modes.
 

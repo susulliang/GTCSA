@@ -146,15 +146,15 @@ impl QualityPreset {
                 taa_blend: 0.1,
                 decal_enabled: true,
                 decal_capacity: 256,
-                auto_exposure: false,
+                auto_exposure: true,
                 exposure_bias: 0.0,
                 dof_enabled: false,
                 motion_blur_enabled: false,
                 motion_blur_shutter: 0.5,
-                bloom_physical: false,
+                bloom_physical: true,
                 halation: 0.0,
                 lens_dirt: false,
-                chromatic_aberration: 0.0,
+                chromatic_aberration: 0.15,
             },
             Self::Ultra => QualitySettings {
                 render_scale: 1.0,
@@ -188,15 +188,15 @@ impl QualityPreset {
                 taa_blend: 0.1,
                 decal_enabled: true,
                 decal_capacity: 512,
-                auto_exposure: false,
+                auto_exposure: true,
                 exposure_bias: 0.0,
-                dof_enabled: false,
-                motion_blur_enabled: false,
+                dof_enabled: true,
+                motion_blur_enabled: true,
                 motion_blur_shutter: 0.5,
-                bloom_physical: false,
-                halation: 0.0,
-                lens_dirt: false,
-                chromatic_aberration: 0.0,
+                bloom_physical: true,
+                halation: 0.35,
+                lens_dirt: true,
+                chromatic_aberration: 0.15,
             },
         }
     }
@@ -552,6 +552,16 @@ mod tests {
         assert!(!p.fxaa && p.rcas);
         // P1 features stay off on Performance.
         assert!(!p.ssr_enabled && !p.planar_reflections && !p.decal_enabled && !p.taa_enabled);
+        // v0.3.1 P3D post stack: all cinematic extras off on Performance.
+        assert!(
+            !p.auto_exposure
+                && !p.dof_enabled
+                && !p.motion_blur_enabled
+                && !p.bloom_physical
+                && !p.lens_dirt
+        );
+        assert_eq!(p.halation, 0.0);
+        assert_eq!(p.chromatic_aberration, 0.0);
 
         let s = QualityPreset::Standard.settings();
         assert_eq!(s.render_scale, 1.0);
@@ -575,6 +585,12 @@ mod tests {
         assert!(s.decal_enabled);
         assert_eq!(s.decal_capacity, 256);
         assert!(!s.taa_enabled);
+        // v0.3.1 P3D: Standard gets auto-exposure, physical bloom and subtle CA.
+        assert!(s.auto_exposure && s.bloom_physical);
+        assert_eq!(s.exposure_bias, 0.0);
+        assert_eq!(s.chromatic_aberration, 0.15);
+        assert!(!s.dof_enabled && !s.motion_blur_enabled && !s.lens_dirt);
+        assert_eq!(s.halation, 0.0);
 
         let u = QualityPreset::Ultra.settings();
         assert_eq!(u.render_scale, 1.0);
@@ -600,6 +616,13 @@ mod tests {
         assert!(u.decal_enabled);
         assert_eq!(u.decal_capacity, 512);
         assert!(!u.taa_enabled);
+        // Ultra adds DOF, motion blur, halation and lens dirt on top of Standard.
+        assert!(u.auto_exposure && u.bloom_physical);
+        assert_eq!(u.chromatic_aberration, 0.15);
+        assert!(u.dof_enabled && u.motion_blur_enabled);
+        assert_eq!(u.motion_blur_shutter, 0.5);
+        assert_eq!(u.halation, 0.35);
+        assert!(u.lens_dirt);
     }
 
     #[test]
@@ -797,17 +820,27 @@ mod tests {
             let s = preset.settings();
             assert!(!s.taa_enabled, "{preset:?}");
             assert_eq!(s.taa_blend, 0.1, "{preset:?}");
-            // Post-stack features from Wave 4 are still untouched.
-            assert!(!s.auto_exposure, "{preset:?}");
-            assert_eq!(s.exposure_bias, 0.0, "{preset:?}");
-            assert!(!s.dof_enabled, "{preset:?}");
-            assert!(!s.motion_blur_enabled, "{preset:?}");
-            assert_eq!(s.motion_blur_shutter, 0.5, "{preset:?}");
-            assert!(!s.bloom_physical, "{preset:?}");
-            assert_eq!(s.halation, 0.0, "{preset:?}");
-            assert!(!s.lens_dirt, "{preset:?}");
-            assert_eq!(s.chromatic_aberration, 0.0, "{preset:?}");
         }
+        // v0.3.1 P3D post-stack ladder: Performance off, Standard gets the
+        // subtle cinematic base, Ultra adds DOF/motion blur/halation/lens dirt.
+        assert!(!perf.auto_exposure && !perf.bloom_physical && !perf.dof_enabled);
+        assert!(!perf.motion_blur_enabled && !perf.lens_dirt);
+        assert_eq!(perf.halation, 0.0);
+        assert_eq!(perf.chromatic_aberration, 0.0);
+
+        assert!(std.auto_exposure && std.bloom_physical);
+        assert_eq!(std.exposure_bias, 0.0);
+        assert_eq!(std.chromatic_aberration, 0.15);
+        assert!(!std.dof_enabled && !std.motion_blur_enabled && !std.lens_dirt);
+        assert_eq!(std.halation, 0.0);
+        assert_eq!(std.motion_blur_shutter, 0.5);
+
+        assert!(ultra.auto_exposure && ultra.bloom_physical);
+        assert_eq!(ultra.exposure_bias, 0.0);
+        assert_eq!(ultra.chromatic_aberration, 0.15);
+        assert!(ultra.dof_enabled && ultra.motion_blur_enabled && ultra.lens_dirt);
+        assert_eq!(ultra.motion_blur_shutter, 0.5);
+        assert_eq!(ultra.halation, 0.35);
     }
 
     #[test]

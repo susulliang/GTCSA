@@ -56,6 +56,10 @@ pub const MAX_AMBIENT_SPEED_MPS: f32 = 30.0;
 /// Largest distance from a lane centre at which a physical hull is projected
 /// onto that lane for slot ownership.
 pub const TRAFFIC_LANE_PROBE_M: f32 = 3.2;
+/// Maximum absolute lane grade (rise / horizontal run) a car-capable lane may
+/// have. Chongqing's hillside streets sit well under this; stair ways and
+/// near-vertical pedestrian alleys sit far above it.
+pub const CAR_MAX_GRADE: f32 = 0.35;
 
 // --- Occupancy model tuning (W2) -------------------------------------------
 
@@ -395,6 +399,27 @@ impl LaneRun {
                 .any(|b| a.surface.same_surface(b.surface) && a.height.overlaps(b.height))
         })
     }
+
+    /// Steepest absolute grade (rise over horizontal run) across the run's
+    /// segments. A zero-length horizontal segment is treated as vertical.
+    pub fn max_abs_grade(&self) -> f32 {
+        let mut max_grade = 0.0f32;
+        for seg in &self.segments {
+            let dx = seg.end.x - seg.start.x;
+            let dz = seg.end.z - seg.start.z;
+            let horizontal = (dx * dx + dz * dz).sqrt();
+            let rise = (seg.end.y - seg.start.y).abs();
+            let grade = if horizontal <= 0.05 {
+                if rise > 0.05 { f32::INFINITY } else { 0.0 }
+            } else {
+                rise / horizontal
+            };
+            if grade > max_grade {
+                max_grade = grade;
+            }
+        }
+        max_grade
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -476,10 +501,24 @@ pub struct LaneNetwork {
     signals: Vec<MetaIntersection>,
     lane_signal: Vec<Option<usize>>,
     inferred_links: usize,
+    /// Vehicle-capability grade filter, parallel to `lanes`: true only for
+    /// car-capable lanes (never stair alleys, service-only ways or lanes
+    /// steeper than [`CAR_MAX_GRADE`]).
+    car_eligible: Vec<bool>,
 }
 
 impl LaneNetwork {
     pub fn from_metamap(map: &CityMetaMap) -> Self {
+        Self::from_metamap_filtered(map, |_| true)
+    }
+
+    /// Builds the network with the car filter additionally restricted to the
+    /// listed road classes (the CQ hero map uses `UrbanMain` + `SideStreet`).
+    pub fn from_metamap_for_road_classes(map: &CityMetaMap, allowed: &[RoadClass]) -> Self {
+        Self::from_metamap_filtered(map, |class| allowed.contains(&class))
+    }
+
+    fn from_metamap_filtered(map: &CityMetaMap, class_allowed: impl Fn(RoadClass) -> bool) -> Self {
         let mut network = Self {
             nodes: map.nodes.iter().map(|node| node.position()).collect(),
             outgoing: vec![Vec::new(); map.nodes.len()],
@@ -530,6 +569,14 @@ impl LaneNetwork {
         for (index, lane) in network.lanes.iter().enumerate() {
             network.slot[lane.id as usize] = Some(index);
         }
+        // Vehicle-capability grade filter: cars never take stair alleys,
+        // service-only ways or lanes steeper than CAR_MAX_GRADE.
+        network.car_eligible = network
+            .lanes
+            .iter()
+            .zip(network.runs.iter())
+            .map(|(lane, run)| class_allowed(lane.class) && lane_is_car_capable(lane, run))
+            .collect();
         network.infer_missing_adjacency();
         network.mark_gates();
         for list in network
@@ -1075,6 +1122,42 @@ impl LaneNetwork {
         let current = self.lane(lane)?;
         self.onward(&current, blocked).first().map(|(id, _)| *id)
     }
+
+    /// Deterministic next car-eligible lane: straightest unblocked continuation
+    /// that also passes the vehicle-capability grade filter.
+    pub fn next_lane_car(&self, lane: u32, blocked: &BTreeSet<u32>) -> Option<u32> {
+        let current = self.lane(lane)?;
+        self.onward(&current, blocked)
+            .into_iter()
+            .find(|(id, _)| self.lane_car_eligible(*id))
+            .map(|(id, _)| id)
+    }
+
+    /// True when `id` passes the vehicle-capability grade filter.
+    pub fn lane_car_eligible(&self, id: u32) -> bool {
+        self.slot
+            .get(id as usize)
+            .and_then(|slot| *slot)
+            .and_then(|index| self.car_eligible.get(index).copied())
+            .unwrap_or(false)
+    }
+
+    /// Number of lanes a car may spawn and drive on.
+    pub fn car_eligible_lane_count(&self) -> usize {
+        self.car_eligible
+            .iter()
+            .filter(|eligible| **eligible)
+            .count()
+    }
+}
+
+/// Vehicle-capability grade filter for one lane: cars never take stair alleys,
+/// service-only ways or lanes steeper than [`CAR_MAX_GRADE`].
+fn lane_is_car_capable(lane: &NetLane, run: &LaneRun) -> bool {
+    !matches!(lane.class, RoadClass::SteepAlley)
+        && !matches!(lane.lane_kind, LaneKindTag::Service | LaneKindTag::Tram)
+        && !lane.is_tram_track
+        && run.max_abs_grade() <= CAR_MAX_GRADE
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -1740,7 +1823,7 @@ fn advance(
             return (lane, distance + travel, false);
         }
         travel -= remaining.max(0.0);
-        match net.next_lane(lane, blocked) {
+        match net.next_lane_car(lane, blocked) {
             Some(next) => {
                 lane = next;
                 distance = 0.0;
@@ -2007,6 +2090,18 @@ impl AmbientTrafficPool {
 
     pub fn capacity(&self) -> usize {
         self.capacity
+    }
+
+    /// Caps the live pool below the quality tier's default budget (the CQ
+    /// hero map runs 8 / 12 / 16 to stay conservative on 16 GB machines).
+    pub fn set_capacity_cap(&mut self, cap: usize) {
+        self.capacity = cap.clamp(1, self.quality.pool_size());
+    }
+
+    /// Builder form of [`Self::set_capacity_cap`].
+    pub fn with_capacity_cap(mut self, cap: usize) -> Self {
+        self.set_capacity_cap(cap);
+        self
     }
 
     pub fn vehicles(&self) -> &[AmbientVehicle] {
@@ -2767,7 +2862,7 @@ impl AmbientTrafficPool {
             let Some(next) = net.lane(adjacent) else {
                 continue;
             };
-            if next.is_tram_track || blocked.contains(&next.id) {
+            if next.is_tram_track || blocked.contains(&next.id) || !net.lane_car_eligible(next.id) {
                 continue;
             }
             let next_dir = net
@@ -2786,7 +2881,10 @@ impl AmbientTrafficPool {
                 let Some(next_lane) = net.lane(next) else {
                     continue;
                 };
-                if next_lane.is_tram_track || blocked.contains(&next) {
+                if next_lane.is_tram_track
+                    || blocked.contains(&next)
+                    || !net.lane_car_eligible(next)
+                {
                     continue;
                 }
                 candidates.push((next, 0.0));
@@ -2843,7 +2941,7 @@ impl AmbientTrafficPool {
             if travelled > ESCAPE_LOOKAHEAD_M {
                 return true;
             }
-            match net.next_lane(lane, &empty) {
+            match net.next_lane_car(lane, &empty) {
                 Some(next) => {
                     lane = next;
                     distance = 0.0;
@@ -2862,7 +2960,7 @@ impl AmbientTrafficPool {
     ) -> Option<AmbientVehicle> {
         let mut candidates: Vec<u32> = Vec::new();
         for lane in net.lanes() {
-            if blocked.contains(&lane.id) || lane.is_tram_track {
+            if blocked.contains(&lane.id) || lane.is_tram_track || !net.lane_car_eligible(lane.id) {
                 continue;
             }
             let Some(center) = net.lane_center(lane.id) else {
@@ -4266,6 +4364,156 @@ mod tests {
                 pool.vehicles().len()
             );
         }
+    }
+
+    #[test]
+    fn car_eligibility_excludes_stair_alleys_service_and_steep_lanes() {
+        let nodes = vec![
+            node(0, "a", [0.0, 0.0, 0.0]),
+            node(1, "b", [20.0, 0.0, 0.0]),
+            node(2, "c", [0.0, 0.0, 20.0]),
+            node(3, "d", [20.0, 0.0, 20.0]),
+            node(4, "e", [0.0, 0.0, 40.0]),
+            node(5, "f", [10.0, 8.0, 40.0]),
+            node(6, "g", [0.0, 0.0, 60.0]),
+            node(7, "h", [20.0, 0.0, 60.0]),
+        ];
+        let mut stair = lane(0, 0, 1, RoadClass::SteepAlley, None, None);
+        stair.street_name = String::from("Stair Alley");
+        let mut steep = lane(1, 4, 5, RoadClass::SideStreet, None, None);
+        steep.street_name = String::from("Steep Street");
+        let mut service = lane(2, 2, 3, RoadClass::SideStreet, None, None);
+        service.lane_kind = LaneKindTag::Service;
+        let road = lane(3, 6, 7, RoadClass::SideStreet, None, None);
+        let main = lane(4, 6, 7, RoadClass::UrbanMain, None, None);
+        let network =
+            LaneNetwork::from_metamap(&map(nodes, vec![stair, steep, service, road, main]));
+        assert!(
+            !network.lane_car_eligible(0),
+            "stair alley must reject cars"
+        );
+        assert!(!network.lane_car_eligible(1), ">35% grade must reject cars");
+        assert!(
+            !network.lane_car_eligible(2),
+            "service-only lane must reject cars"
+        );
+        assert!(
+            network.lane_car_eligible(3),
+            "flat side_street road is car-capable"
+        );
+        assert!(
+            network.lane_car_eligible(4),
+            "flat urban_main is car-capable"
+        );
+        assert_eq!(network.car_eligible_lane_count(), 2);
+    }
+
+    #[test]
+    fn ambient_pool_never_spawns_on_or_transitions_into_ineligible_lanes() {
+        // 300 m chain: lanes 0..4 are flat urban_main, lane 4 is a steep alley
+        // spur off the end of lane 3. Cars must stop at the alley mouth.
+        let xs = [0.0f32, 60.0, 120.0, 180.0, 240.0, 300.0];
+        let nodes: Vec<MetaRoadNode> = xs
+            .iter()
+            .enumerate()
+            .map(|(i, x)| node(i as u32, &format!("n{i}"), [*x, 0.0, 0.0]))
+            .collect();
+        let mut lanes: Vec<MetaLaneSegment> = (0..4)
+            .map(|i| lane(i, i, i + 1, RoadClass::UrbanMain, None, None))
+            .collect();
+        lanes.push(lane(4, 4, 5, RoadClass::SteepAlley, None, None));
+        let network = LaneNetwork::from_metamap(&map(nodes, lanes));
+        assert!(!network.lane_car_eligible(4));
+        let mut pool = AmbientTrafficPool::new(TrafficQuality::Performance, 17);
+        let player = Vec3::new(150.0, 0.0, 0.0);
+        let forward = Vec3::X;
+        let dt = 1.0 / 30.0;
+        let mut saw_car = false;
+        for step in 0..1800 {
+            let ctx = AmbientContext::new(player, forward, step as f32 * dt, dt);
+            pool.update(&network, ctx, &[]);
+            for car in pool.vehicles() {
+                saw_car = true;
+                assert_ne!(car.lane, 4, "car entered the steep alley spur");
+                assert!(network.lane_car_eligible(car.lane));
+            }
+        }
+        assert!(saw_car, "pool should spawn on the eligible chain");
+        // A network with only ineligible lanes spawns nothing.
+        let nodes = vec![
+            node(0, "a", [0.0, 0.0, 0.0]),
+            node(1, "b", [60.0, 0.0, 0.0]),
+        ];
+        let only_stairs = LaneNetwork::from_metamap(&map(
+            nodes,
+            vec![lane(0, 0, 1, RoadClass::SteepAlley, None, None)],
+        ));
+        let mut empty = AmbientTrafficPool::new(TrafficQuality::Performance, 3);
+        for step in 0..300 {
+            let ctx = AmbientContext::new(Vec3::new(30.0, 0.0, 0.0), Vec3::X, step as f32 * dt, dt);
+            empty.update(&only_stairs, ctx, &[]);
+        }
+        assert!(empty.vehicles().is_empty());
+    }
+
+    #[test]
+    fn cq_metamap_car_eligible_lanes_are_only_urban_and_side_streets() {
+        let meta = crate::city_chunks::geography_cq::metamap();
+        let network = LaneNetwork::from_metamap_for_road_classes(
+            meta,
+            &[RoadClass::UrbanMain, RoadClass::SideStreet],
+        );
+        let eligible = network.car_eligible_lane_count();
+        assert!(
+            eligible >= 100,
+            "expected a drivable CQ network, got {eligible}"
+        );
+        let mut main = 0usize;
+        let mut side = 0usize;
+        for lane in network.lanes() {
+            if !network.lane_car_eligible(lane.id) {
+                continue;
+            }
+            assert!(
+                !matches!(lane.class, RoadClass::SteepAlley),
+                "stair alley eligible"
+            );
+            assert!(!matches!(
+                lane.lane_kind,
+                LaneKindTag::Service | LaneKindTag::Tram
+            ));
+            assert!(
+                network
+                    .run(lane.id)
+                    .is_some_and(|run| run.max_abs_grade() <= CAR_MAX_GRADE),
+                "lane {} exceeds the car grade cap",
+                lane.id
+            );
+            match lane.class {
+                RoadClass::UrbanMain => main += 1,
+                RoadClass::SideStreet => side += 1,
+                other => panic!("unexpected CQ car class {other:?}"),
+            }
+        }
+        assert!(main > 0 && side > 0, "urban_main={main} side_street={side}");
+    }
+
+    #[test]
+    fn pool_capacity_cap_bounds_live_vehicles() {
+        let network = long_avenue();
+        let player = Vec3::new(490.0, 0.0, 3.5);
+        let forward = Vec3::X;
+        let dt = 1.0 / 30.0;
+        let mut pool = AmbientTrafficPool::new(TrafficQuality::Ultra, 23).with_capacity_cap(12);
+        assert_eq!(pool.capacity(), 12);
+        let mut peak = 0usize;
+        for step in 0..600 {
+            let ctx = AmbientContext::new(player, forward, step as f32 * dt, dt);
+            pool.update(&network, ctx, &[]);
+            peak = peak.max(pool.vehicles().len());
+        }
+        assert!(peak > 0, "pool should fill");
+        assert!(peak <= 12, "capacity cap exceeded: {peak}");
     }
 
     impl NetLane {

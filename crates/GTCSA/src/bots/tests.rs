@@ -925,3 +925,139 @@ fn corridor_spawn_samples_populate_north_of_jiefangbei() {
         unique_zones.len()
     );
 }
+
+#[test]
+fn cq_pedestrian_variants_are_deterministic_and_umbrella_only_in_rain() {
+    use crate::character_custom::cq_pedestrian::{
+        CqAccessory, CqPedestrianKind, cq_pedestrian_variants, variant_for_seed,
+    };
+    let variants = cq_pedestrian_variants();
+    assert_eq!(variants.len(), CqPedestrianKind::ALL.len());
+    let mut glbs = std::collections::HashSet::new();
+    let mut tints = std::collections::HashSet::new();
+    for variant in variants {
+        assert!(glbs.insert(variant.glb), "variants must share no new GLB");
+        assert!(tints.insert((
+            (variant.tint.x * 100.0) as i32,
+            (variant.tint.y * 100.0) as i32,
+            (variant.tint.z * 100.0) as i32
+        )));
+        assert!(variant.height_scale.is_finite() && variant.width_scale.is_finite());
+    }
+    for seed in 0..200u32 {
+        let a = variant_for_seed(seed, false);
+        let b = variant_for_seed(seed, false);
+        assert_eq!(a.kind, b.kind, "dry selection must be deterministic");
+        assert!(!a.umbrella, "umbrella only allowed in rain");
+        assert_ne!(a.accessory, CqAccessory::Umbrella);
+        let c = variant_for_seed(seed, true);
+        let d = variant_for_seed(seed, true);
+        assert_eq!(c.kind, d.kind, "rain selection must be deterministic");
+    }
+    let umbrellas = (0..500u32)
+        .filter(|seed| variant_for_seed(*seed, true).umbrella)
+        .count();
+    assert!(
+        umbrellas > 150,
+        "rain should spawn umbrella carriers: {umbrellas}/500"
+    );
+}
+
+#[test]
+fn cq_crowd_cap_is_respected_across_quality_presets() {
+    assert_eq!(CQ_CROWD_CAP, 48);
+    assert!((20..=50).contains(&CQ_CROWD_TARGET_PERFORMANCE));
+    assert!((20..=50).contains(&CQ_CROWD_TARGET_STANDARD));
+    assert!((20..=50).contains(&CQ_CROWD_TARGET_ULTRA));
+    assert!(CQ_CROWD_TARGET_PERFORMANCE <= CQ_CROWD_TARGET_STANDARD);
+    assert!(CQ_CROWD_TARGET_STANDARD <= CQ_CROWD_TARGET_ULTRA);
+    assert!(CQ_CROWD_TARGET_ULTRA <= CQ_CROWD_CAP);
+}
+
+#[test]
+fn hero_crowd_spawns_are_finite_deterministic_and_avoid_lots_and_stair_alleys() {
+    // Synthetic lot + Minquan stair-alley rectangle that the sampler must avoid.
+    let stair_alley = (250.0f32..340.0, 700.0f32..870.0);
+    let lot = (300.0f32..420.0, 630.0f32..660.0);
+    let blocked = |x: f32, z: f32| -> bool {
+        (stair_alley.0.contains(&x) && stair_alley.1.contains(&z))
+            || (lot.0.contains(&x) && lot.1.contains(&z))
+            || x < 12.0
+            || x > 756.0
+            || z < 12.0
+            || z > 884.0
+    };
+    let mut bands = std::collections::HashSet::new();
+    for seed in 0..80u32 {
+        let a = sample_cq_hero_crowd_spawn(seed * 37 + 3, blocked)
+            .expect("hero sampler should find clear ground");
+        let b = sample_cq_hero_crowd_spawn(seed * 37 + 3, blocked)
+            .expect("hero sampler should find clear ground");
+        assert_eq!(a.spawn, b.spawn);
+        assert_eq!(a.band, b.band);
+        assert!(a.spawn.is_finite() && a.speed_scale.is_finite() && a.yaw.is_finite());
+        assert!(!a.route.is_empty());
+        for point in &a.route {
+            assert!(point.is_finite(), "route point not finite: {point:?}");
+            assert!(
+                !blocked(point.x, point.z),
+                "spawn/route point inside a lot or stair alley: {point:?}"
+            );
+        }
+        assert!(!blocked(a.spawn.x, a.spawn.z));
+        bands.insert(a.band);
+    }
+    assert!(
+        bands.len() >= 2,
+        "expected multiple hero bands, got {bands:?}"
+    );
+    // Every band is blocked: gracefully returns None.
+    assert!(sample_cq_hero_crowd_spawn(9, |_, _| true).is_none());
+}
+
+#[test]
+fn plaza_ring_routes_sit_inside_the_plaza_outside_the_monument_core() {
+    let (x0, x1, z0, z1) = crate::city_chunks::geography_cq::plaza_rect_m();
+    let cx = crate::city_chunks::geography_cq::MONUMENT_X;
+    let cz = crate::city_chunks::geography_cq::MONUMENT_Z;
+    for seed in 0..32u32 {
+        let route = cq_plaza_ring_route(seed);
+        assert_eq!(route.len(), 8);
+        for point in route {
+            assert!(point.is_finite());
+            assert!((point.x - cx).hypot(point.z - cz) >= 19.0);
+            assert!(point.x >= x0 && point.x <= x1 && point.z >= z0 && point.z <= z1);
+        }
+    }
+}
+
+#[test]
+fn cq_variant_bot_draws_are_finite_and_bounded() {
+    // Minimal MapAssets is not constructible here; verify Bot variant state and
+    // that accessories only open in rain.
+    let mut world = world();
+    let mut bot = Bot::spawn(
+        &mut world,
+        3,
+        String::from("CROWD_V"),
+        Team::T,
+        Vec3::ZERO,
+        0,
+    );
+    let variant = crate::character_custom::cq_pedestrian::variant_by_kind(
+        crate::character_custom::cq_pedestrian::CqPedestrianKind::UmbrellaCarrier,
+    );
+    bot.set_cq_pedestrian(variant, false);
+    assert!(!bot.cq_umbrella_open);
+    bot.set_cq_pedestrian(variant, true);
+    assert!(bot.cq_umbrella_open);
+    assert_eq!(bot.tint, variant.tint);
+    let vendor = crate::character_custom::cq_pedestrian::variant_by_kind(
+        crate::character_custom::cq_pedestrian::CqPedestrianKind::StreetVendor,
+    );
+    bot.set_cq_pedestrian(vendor, true);
+    assert!(
+        !bot.cq_umbrella_open,
+        "non-umbrella variant never opens one"
+    );
+}

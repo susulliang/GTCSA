@@ -31,6 +31,23 @@ fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
     return out;
 }
 
+fn shaft_hash(p: vec2<f32>) -> f32 {
+    var p3 = fract(vec3<f32>(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+
+fn shaft_noise(p: vec2<f32>) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    let u = f * f * (3.0 - 2.0 * f);
+    return mix(
+        mix(shaft_hash(i), shaft_hash(i + vec2<f32>(1.0, 0.0)), u.x),
+        mix(shaft_hash(i + vec2<f32>(0.0, 1.0)), shaft_hash(i + vec2<f32>(1.0, 1.0)), u.x),
+        u.y
+    );
+}
+
 /// World-space distance from the camera to the scene surface under `uv`.
 fn surface_distance(uv: vec2<f32>, depth: f32) -> f32 {
     let ndc = vec2<f32>(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
@@ -59,8 +76,10 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         return vec4<f32>(0.0);
     }
     let sun_uv = vec2<f32>(0.5 * clip.x / clip.w + 0.5, 0.5 - 0.5 * clip.y / clip.w);
-    // Nothing to scatter when the sun itself is off screen.
-    if (sun_uv.x < 0.0 || sun_uv.x > 1.0 || sun_uv.y < 0.0 || sun_uv.y > 1.0) {
+    // Allow a margin around the frame so a sun just above the skyline still
+    // throws readable shafts down the street; the radial falloff takes care of
+    // the fade when the disc is far off screen.
+    if (sun_uv.x < -0.35 || sun_uv.x > 1.35 || sun_uv.y < -0.35 || sun_uv.y > 1.35) {
         return vec4<f32>(0.0);
     }
 
@@ -75,24 +94,27 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     // the streaks themselves live close to the disc.
     let aspect = dims.x / max(dims.y, 1.0);
     let radial = length((uv - sun_uv) * vec2<f32>(aspect, 1.0));
-    let halo = exp(-radial * 4.5);
+    let halo = exp(-radial * 3.6);
     if (halo < 0.004) {
         return vec4<f32>(0.0);
     }
 
     // March toward the sun. Each tap asks whether the path there still sees sky:
-    // a tower that crosses it cuts the streak behind, which is the shaft read. Using
-    // the sky test instead of a depth comparison keeps the result stable at the
-    // silhouettes, where a per-pixel depth reference would band.
+    // a tower that crosses it cuts the streak behind, which is the shaft read.
+    // A per-pixel jitter turns the quarter-res taps into a smooth gradient after
+    // the composite's bilinear fetch instead of stair-stepped bands.
+    let jitter = shaft_hash(in.clip_pos.xy * 0.5 + vec2<f32>(u_frame.cam_pos.w * 17.3, 0.0));
     var open = 0.0;
     for (var i = 0u; i < steps; i++) {
-        let t = (f32(i) + 0.5) / f32(steps);
-        let suv = clamp(mix(uv, sun_uv, t * 0.75), vec2<f32>(0.0), vec2<f32>(1.0));
+        let t = (f32(i) + jitter) / f32(steps);
+        let suv = clamp(mix(uv, sun_uv, t), vec2<f32>(0.0), vec2<f32>(1.0));
         // Depth textures cannot be sampled with a level, so this is a nearest load;
         // the shafts are quarter-res and soft, so nearest costs nothing visible.
         let sp = clamp(vec2<i32>(suv * dims), vec2<i32>(0), vec2<i32>(dims) - 1);
         let sd = textureLoad(t_depth, sp, 0);
-        open += select(0.0, 1.0, sd >= 0.9995);
+        // Depth-aware soft silhouette: sky taps stay open, geometry blocks, and
+        // the smooth threshold keeps tower edges from banding.
+        open += smoothstep(0.9993, 0.99985, sd);
     }
     let visible = open / f32(steps);
 
@@ -100,15 +122,23 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     // carries the streak. `fog_params.x` is the time-of-day extinction. The far-air
     // gate keeps the shaft off the foreground pavement and off nearby walls, which
     // is what made the first version read as a milk veil.
-    let haze = 1.0 - exp(-z_p * u_frame.fog_params.x * 1.6);
-    let far_air = smoothstep(60.0, 220.0, z_p);
-    let mask = min(pow(visible, 2.2) * halo * haze * far_air * gain, 0.18);
+    let haze = 1.0 - exp(-z_p * u_frame.fog_params.x * 1.9);
+    let far_air = smoothstep(45.0, 190.0, z_p);
+    // Subtle drifting dust: two value-noise octaves at quarter res break the
+    // shafts into volumetric streaks instead of flat cones.
+    let dust_uv = uv * vec2<f32>(aspect, 1.0) * vec2<f32>(4.5, 3.5)
+        + vec2<f32>(u_frame.cam_pos.w * 0.012, u_frame.cam_pos.w * 0.005);
+    let dust = 0.74 + 0.26 * (
+        shaft_noise(dust_uv) * 0.62 + shaft_noise(dust_uv * 2.17 + vec2<f32>(5.3, 1.7)) * 0.38
+    );
+    let mask = min(pow(visible, 1.7) * halo * haze * far_air * dust * gain, 0.30);
     if (mask < 0.001) {
         return vec4<f32>(0.0);
     }
 
-    // Warm shaft near the sun, cool once it has fanned out across the frame.
-    let tint = mix(u_frame.fog_color.rgb, u_frame.sun_color.rgb, halo);
-    let strength = 1.1 * clamp(u_frame.sun_dir.w, 0.0, 4.0);
+    // Warm sunset tint near the disc, fanning out into the cool shadow haze.
+    let warm_sun = mix(u_frame.fog_color.rgb, u_frame.sun_color.rgb, 0.55);
+    let tint = mix(u_frame.fog_shadow.rgb, warm_sun, 0.30 + 0.70 * halo);
+    let strength = 1.55 * clamp(u_frame.sun_dir.w, 0.0, 4.0);
     return vec4<f32>(tint * mask * strength, mask);
 }

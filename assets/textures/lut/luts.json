@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "size": 32,
+  "count": 4,
+  "names": [
+    "day",
+    "sunset",
+    "night",
+    "rain"
+  ],
+  "file": "gtcsa_luts.png",
+  "layout": "strip_horizontal",
+  "strip_width": 1024,
+  "strip_height": 128,
+  "format": "rgba8unorm",
+  "display_gamma": 2.2,
+  "saturation_pin": 0.94,
+  "saturation_note": "GRADE_SATURATION 0.94 is baked into every LUT; lut_grade replaces the parametric saturation/contrast/split grade at strength 1."
+}

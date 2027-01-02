@@ -4,13 +4,13 @@
 Generates the decal atlas defined by `tools/fixtures/v031_visual_contract.json`
 (`decals` section):
 
-    assets/textures/decals/decal_atlas_albedo.png   2048x2048 RGBA, sRGB,
+    assets/textures/decals/decal_atlas_albedo.png   1024x1024 RGBA, sRGB,
                                                     alpha = coverage mask
-    assets/textures/decals/decal_atlas_normal.png   2048x2048 RGB, linear,
+    assets/textures/decals/decal_atlas_normal.png   1024x1024 RGB, linear,
                                                     OpenGL +Y up (green up)
     tools/fixtures/decal_atlas.json                 manifest with sha256
 
-The atlas is an 8x8 grid of 256 px cells, row-major, index = row * 8 + col,
+The atlas is an 8x8 grid of 128 px cells, row-major, index = row * 8 + col,
 row 0 at the top. Cell UV convention: `u = (col + u_local) / 8`,
 `v = (row + v_local) / 8`, `v = 0` at the top of the cell (image space).
 
@@ -43,10 +43,13 @@ CONTRACT_PATH = ROOT / "tools" / "fixtures" / "v031_visual_contract.json"
 SCHEMA_VERSION = 1
 GENERATOR = "tools/build_decal_atlas.py"
 SEED = 20270103
-ATLAS = 2048
+ATLAS = 1024
 GRID = 8
-CELL = 256
-SS = 2  # vector cells are drawn at 2x and downsampled
+CELL = 128
+# Cells are authored on a fixed 512 px canvas (4x supersampling of the 128 px
+# cell) and downsampled with Lanczos, so the artwork layout is resolution
+# independent and only the final cell size changed (256 -> 128 px, F1).
+SS = 4
 CANVAS = CELL * SS
 
 CATEGORIES = [
@@ -237,7 +240,7 @@ def finalize(
     height: Image.Image | None = None,
     normal_strength: float = 8.0,
 ) -> tuple[Image.Image, Image.Image]:
-    """Downsample a 2x cell to 256 px and derive its normal map."""
+    """Downsample a supersampled cell to `CELL` px and derive its normal map."""
     rgb = rgb.convert("RGB").resize((CELL, CELL), Image.Resampling.LANCZOS)
     a = alpha.convert("L").resize((CELL, CELL), Image.Resampling.LANCZOS)
     albedo = Image.merge("RGBA", (*rgb.split(), a))
@@ -245,7 +248,10 @@ def finalize(
         normal = Image.new("RGB", (CELL, CELL), FLAT_NORMAL)
     else:
         h = height.convert("L").resize((CELL, CELL), Image.Resampling.LANCZOS)
-        normal = normal_from_height(h.tobytes(), CELL, normal_strength)
+        # Height gradients are per-pixel; scale strength with the cell size so
+        # a 128 px cell keeps the same normal slope as the old 256 px cell.
+        strength = normal_strength * (CELL / 256.0)
+        normal = normal_from_height(h.tobytes(), CELL, strength)
     return albedo, normal
 
 

@@ -613,6 +613,11 @@ impl GameApp {
         if self.mode_state.mode() != GameMode::Gta {
             return;
         }
+        // v0.3.1 WS-P3B: the CQ slice boots entity-free (no lane graph or pool
+        // from `init_v023_city`), so build them lazily on the first GTA tick.
+        if crate::city_chunks::geography_cq::active() {
+            self.ensure_cq_ambient_traffic();
+        }
         let player = self.player.controller.pos;
         // V: the parked budget follows the player. Activation happens on
         // approach, before the interaction key is pressed, so `enter_nearest`
@@ -656,6 +661,77 @@ impl GameApp {
             // handed to the physical hull on carjack and released on stream-out.
             self.vehicles
                 .sync_ambient_proxies(&mut self.physics, net, pool, player);
+        }
+    }
+
+    /// Builds the CQ lane graph and bounded ambient traffic pool once. The
+    /// pool only spawns / transitions on lanes that pass the vehicle-capability
+    /// grade filter (urban_main / side_street roads; never stair alleys).
+    fn ensure_cq_ambient_traffic(&mut self) {
+        if self.lane_network.is_some() && self.ambient_traffic.is_some() {
+            return;
+        }
+        let meta = crate::city_chunks::active_metamap();
+        self.lane_index = Some(LaneSpatialIndex::build(meta));
+        // Only urban_main / side_street lanes are car-eligible on the CQ map;
+        // the grade filter inside the network also rejects steep lanes.
+        let network = LaneNetwork::from_metamap_for_road_classes(
+            meta,
+            &[
+                crate::metamap::schema::RoadClass::UrbanMain,
+                crate::metamap::schema::RoadClass::SideStreet,
+            ],
+        );
+        let eligible = network.car_eligible_lane_count();
+        let quality = match self.quality_preset {
+            QualityPreset::Performance => TrafficQuality::Performance,
+            QualityPreset::Standard => TrafficQuality::Standard,
+            QualityPreset::Ultra => TrafficQuality::Ultra,
+        };
+        let cap = cq_ambient_traffic_cap(self.quality_preset);
+        let mut pool = AmbientTrafficPool::new(quality, 0xC0_5EED_2023);
+        pool.set_capacity_cap(cap);
+        self.lane_network = Some(network);
+        self.ambient_traffic = Some(pool);
+        println!(
+            "[traffic] CQ lanes={} car_eligible={} pool={} quality={} grade_filter={:.0}%",
+            meta.lanes.len(),
+            eligible,
+            cap,
+            quality.label(),
+            crate::metamap::traffic_ai::CAR_MAX_GRADE * 100.0
+        );
+    }
+}
+
+/// Conservative CQ ambient traffic budget for the 16 GB target: 8 / 12 / 16
+/// vehicles on Performance / Standard / Ultra (below the HK 8 / 16 / 24 pool).
+pub(crate) fn cq_ambient_traffic_cap(preset: QualityPreset) -> usize {
+    match preset {
+        QualityPreset::Performance => 8,
+        QualityPreset::Standard => 12,
+        QualityPreset::Ultra => 16,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cq_traffic_caps_are_conservative_per_preset() {
+        assert_eq!(cq_ambient_traffic_cap(QualityPreset::Performance), 8);
+        assert_eq!(cq_ambient_traffic_cap(QualityPreset::Standard), 12);
+        assert_eq!(cq_ambient_traffic_cap(QualityPreset::Ultra), 16);
+        for (preset, quality) in [
+            (QualityPreset::Performance, TrafficQuality::Performance),
+            (QualityPreset::Standard, TrafficQuality::Standard),
+            (QualityPreset::Ultra, TrafficQuality::Ultra),
+        ] {
+            let cap = cq_ambient_traffic_cap(preset);
+            assert!(cap <= quality.pool_size());
+            let pool = AmbientTrafficPool::new(quality, 7).with_capacity_cap(cap);
+            assert_eq!(pool.capacity(), cap);
         }
     }
 }

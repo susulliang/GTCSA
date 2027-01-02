@@ -2492,3 +2492,298 @@ fn chongqing_is_entity_free() {
     assert!(!metamap().nodes.is_empty());
     assert!(!waypoints().is_empty());
 }
+
+/// v0.3.1 WS-P3C: synthetic Times-Square-like lobby used by the interior tests
+/// (far from the real landmark anchors so its light registration never
+/// collides with the built landmark lobbies).
+fn p3c_test_lobby() -> MallLobby {
+    MallLobby {
+        center: Vec2::new(900.0, 900.0),
+        right: Vec2::new(0.835, 0.550),
+        fwd: Vec2::new(-0.550, 0.835),
+        y0: 81.06,
+        r0: 2.5,
+        r1: 26.5,
+        f0: -18.2,
+        f1: -2.5,
+        door_r0: 12.0,
+        door_r1: 16.8,
+        door_h: 4.4,
+        front_f: 4.5,
+        tunnel_f1: None,
+        tunnel_patch: None,
+        sign_tint: Vec3::new(1.65, 1.35, 0.92),
+        sign_y: 4.44,
+        sign_f0: 5.2,
+        line_front: false,
+        skirt: 6.2,
+        add_jambs: false,
+        cover: None,
+    }
+}
+
+fn p3c_assert_family_on_disk(family: &str) {
+    let dir = crate::runtime_paths::asset_path(archetypes::prop_texture_dir(family));
+    for (kind, names) in [
+        ("albedo", &["albedo.jpg", "albedo.png"][..]),
+        ("normal", &["normal.jpg", "normal.png"][..]),
+        (
+            "roughness",
+            &["rough.jpg", "rough.png", "roughness.jpg"][..],
+        ),
+    ] {
+        assert!(
+            names.iter().any(|name| dir.join(name).is_file()),
+            "{family} is missing its {kind} map"
+        );
+    }
+}
+
+#[test]
+fn mall_lobby_builds_retail_set_pieces_and_resolves_materials() {
+    let lobby = p3c_test_lobby();
+    let mut parts = Vec::new();
+    push_mall_lobby(&mut parts, &lobby);
+    assert!(parts.len() >= 18, "lobby only draws {} parts", parts.len());
+    for part in &parts {
+        let family = part.texture.expect("lobby part has a family");
+        p3c_assert_family_on_disk(family);
+    }
+    let family = |name: &str| {
+        parts
+            .iter()
+            .find(|p| p.texture == Some(name))
+            .unwrap_or_else(|| panic!("lobby has no {name} part"))
+    };
+    // Polished terrazzo floor (WS-P0F) is still the lobby floor family.
+    let floor = parts
+        .iter()
+        .find(|p| p.texture == Some(archetypes::GROUND_TERRAZZO_INTERIOR))
+        .expect("lobby floor must stay terrazzo_interior");
+    assert!(!floor.mesh.indices.is_empty());
+    // Escalator: proper treads at 16 distinct step heights.
+    let esc = family("cq_apple_metal");
+    let mut tread_levels: Vec<i32> = esc
+        .mesh
+        .verts
+        .iter()
+        .filter(|v| v.normal[1] > 0.9)
+        .map(|v| (v.pos[1] * 50.0).round() as i32)
+        .collect();
+    tread_levels.sort_unstable();
+    tread_levels.dedup();
+    let mezz_y = lobby.y0 + 2.85;
+    let step_levels = tread_levels
+        .iter()
+        .filter(|&&y| {
+            let y = y as f32 / 50.0;
+            y > lobby.y0 + 0.1 && y <= mezz_y + 0.05
+        })
+        .count();
+    assert!(
+        step_levels >= 12,
+        "escalator needs real tread/riser steps, found {step_levels} height levels"
+    );
+    // Continuous glass balustrades (tall, not per-step cubes).
+    let glass = family("cq_apple_glass");
+    assert!(glass.alpha_blend, "escalator balustrades must blend");
+    let glass_top = glass
+        .mesh
+        .verts
+        .iter()
+        .map(|v| v.pos[1])
+        .fold(f32::NEG_INFINITY, f32::max);
+    assert!(
+        glass_top > mezz_y + 0.8,
+        "escalator glass balustrades reach only {glass_top:.2} m"
+    );
+    // Sloped truss / handrail bars in the dark shell metal.
+    let sloped = parts
+        .iter()
+        .filter(|p| p.texture == Some("cq_painted_metal"))
+        .flat_map(|p| &p.mesh.verts)
+        .filter(|v| {
+            let ny = v.normal[1].abs();
+            ny > 0.15 && ny < 0.95
+        })
+        .count();
+    assert!(
+        sloped >= 40,
+        "no sloped escalator truss/handrail faces ({sloped} verts)"
+    );
+}
+
+#[test]
+fn mall_lobby_light_anchors_are_grounded_and_finite() {
+    let lobby = p3c_test_lobby();
+    let anchors = mall_lobby_light_anchors(&lobby);
+    assert_eq!(anchors.len(), 3, "three anchors per lobby");
+    let ceil = lobby.y0 + 5.8;
+    for a in &anchors {
+        assert!(a.position.is_finite(), "non-finite anchor {:?}", a.position);
+        assert!(
+            a.position.y > lobby.y0 && a.position.y < ceil,
+            "anchor {} floats outside the room (y0 {:.2}, ceil {:.2})",
+            a.position.y,
+            lobby.y0,
+            ceil
+        );
+        assert!(a.radius > 3.0 && a.radius <= 16.0);
+        assert!(a.intensity > 0.5 && a.intensity <= 4.0);
+        assert!(a.color.is_finite() && a.color.min_element() >= 0.0);
+        // Inside the room footprint (r0..r1 x f0..f1).
+        let rel = Vec2::new(a.position.x - lobby.center.x, a.position.z - lobby.center.y);
+        let r = rel.dot(lobby.right);
+        let f = rel.dot(lobby.fwd);
+        assert!(
+            r > lobby.r0 && r < lobby.r1 && f > lobby.f0 && f < lobby.f1,
+            "anchor local ({r:.2}, {f:.2}) outside room"
+        );
+    }
+    // Registry is idempotent: building the same lobby twice keeps 3 anchors.
+    let mut parts = Vec::new();
+    push_mall_lobby(&mut parts, &lobby);
+    push_mall_lobby(&mut parts, &lobby);
+    let keyed = mall_interior_light_anchors()
+        .into_iter()
+        .filter(|a| {
+            let rel = Vec2::new(a.position.x - lobby.center.x, a.position.z - lobby.center.y);
+            rel.dot(lobby.right) > lobby.r0 && rel.dot(lobby.right) < lobby.r1
+        })
+        .count();
+    assert_eq!(keyed, 3, "duplicate lobby registration added lights");
+}
+
+#[test]
+fn interior_lights_helper_is_capped_finite_and_includes_all_zones() {
+    // Building the landmarks registers the four Jiefangbei lobby light sets.
+    let _ = landmark_props();
+    let mall_anchors = mall_interior_light_anchors();
+    assert!(
+        mall_anchors.len() >= 12,
+        "expected 4 lobbies x 3 anchors, got {}",
+        mall_anchors.len()
+    );
+    let lights = interior_lights();
+    assert!(
+        lights.len() >= 17,
+        "expected mall + Apple Store + art museum lights, got {}",
+        lights.len()
+    );
+    assert!(
+        lights.len() <= INTERIOR_LIGHT_BUDGET,
+        "interior lights exceed the {INTERIOR_LIGHT_BUDGET}-light budget: {}",
+        lights.len()
+    );
+    for l in &lights {
+        let p = l.pos_radius;
+        let c = l.color_int;
+        assert!(p.iter().all(|v| v.is_finite()), "non-finite light {p:?}");
+        assert!(c.iter().all(|v| v.is_finite()), "non-finite colour {c:?}");
+        assert!(p[3] > 2.0 && p[3] <= 20.0, "bad falloff radius {}", p[3]);
+        assert!(c[3] > 0.5 && c[3] <= 4.0, "bad intensity {}", c[3]);
+        assert!(
+            p[1] > 40.0 && p[1] < 140.0,
+            "light y {} not in CQ slice",
+            p[1]
+        );
+    }
+}
+
+#[test]
+fn apple_store_ceiling_light_strips_and_anchors() {
+    let deck = plaza_deck();
+    let floor = deck + APPLE_PLATFORM_RISE_M;
+    let top = floor + APPLE_GLASS_HEIGHT_M;
+    let parts = apple_store(deck);
+    let glow = parts
+        .iter()
+        .find(|p| p.texture == Some("cq_lamp_enamel") && p.tint.max_element() > 1.4)
+        .expect("Apple Store has no emissive enamel mesh");
+    assert!(glow.tint.max_element() > 1.4, "interior strips must emit");
+    let r = |v: &engine_render::mesh::Vertex| {
+        ((v.pos[0] - APPLE_X).powi(2) + (v.pos[2] - APPLE_Z).powi(2)).sqrt()
+    };
+    let ceiling_strip_verts = glow
+        .mesh
+        .verts
+        .iter()
+        .filter(|v| r(v) > 3.4 && r(v) < 7.0 && v.pos[1] > top - 0.8)
+        .count();
+    assert!(
+        ceiling_strip_verts > 200,
+        "no ceiling light rings under the glass roof ({ceiling_strip_verts} verts)"
+    );
+    let mezz_cove_verts = glow
+        .mesh
+        .verts
+        .iter()
+        .filter(|v| r(v) > 3.4 && r(v) < 7.0 && (v.pos[1] - (floor + 6.53)).abs() < 0.2)
+        .count();
+    assert!(
+        mezz_cove_verts > 100,
+        "no under-mezzanine cove strip ({mezz_cove_verts} verts)"
+    );
+    let anchors = apple_store_light_anchors(deck);
+    assert_eq!(anchors.len(), 3);
+    for a in &anchors {
+        assert!(a.position.is_finite());
+        assert!(a.radius > 5.0 && a.radius <= 20.0);
+        assert!(a.intensity > 0.5 && a.intensity <= 4.0);
+    }
+    // Main floor glow sits inside the cylinder; underground glow below deck.
+    assert!((anchors[0].position.y - (floor + 4.6)).abs() < 1e-3);
+    assert!(anchors[2].position.y < deck - 2.0);
+}
+
+#[test]
+fn art_museum_lobby_interior_and_light_anchors() {
+    let deck = plaza_deck();
+    let parts = chongqing_art_museum(deck);
+    let floor_part = parts
+        .iter()
+        .find(|p| p.texture == Some(archetypes::GROUND_TERRAZZO_INTERIOR))
+        .expect("art museum lobby has no terrazzo floor");
+    assert!(
+        floor_part.mesh.verts.len() >= 20,
+        "art museum lobby floor is empty"
+    );
+    let glow = parts
+        .iter()
+        .find(|p| p.texture == Some("cq_lamp_enamel") && p.tint.max_element() > 1.4)
+        .expect("art museum has no emissive lobby light mesh");
+    let (fwd, right) = art_museum_frame();
+    let center = ART_MUSEUM_CENTER;
+    let y0 = art_museum_base_y(deck);
+    let local = |v: &engine_render::mesh::Vertex| {
+        let rel = Vec2::new(v.pos[0] - center.x, v.pos[2] - center.y);
+        (rel.dot(right), rel.dot(fwd), v.pos[1])
+    };
+    let cove_verts = glow
+        .mesh
+        .verts
+        .iter()
+        .filter(|v| {
+            let (r, f, y) = local(v);
+            r.abs() < 4.5 && f > 10.2 && f < 12.5 && y > y0 + 2.2 && y < y0 + 5.9
+        })
+        .count();
+    assert!(
+        cove_verts > 40,
+        "art museum lobby light coves missing ({cove_verts} verts)"
+    );
+    for family in [
+        archetypes::GROUND_TERRAZZO_INTERIOR,
+        "cq_monument_granite",
+        "cq_lamp_enamel",
+    ] {
+        p3c_assert_family_on_disk(family);
+    }
+    let anchors = art_museum_light_anchors(deck);
+    assert_eq!(anchors.len(), 2);
+    for a in &anchors {
+        assert!(a.position.is_finite());
+        assert!(a.position.y > y0 + 2.2 && a.position.y < y0 + 8.0);
+        assert!(a.radius > 4.0 && a.intensity > 0.5);
+    }
+}

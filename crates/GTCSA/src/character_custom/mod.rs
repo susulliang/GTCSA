@@ -15,7 +15,15 @@
 #![allow(dead_code)] // consumers land with the Coordinator integration merge
 
 pub mod attachments;
+pub mod cq_pedestrian;
 pub mod palette_baker;
+
+#[allow(unused_imports)] // public surface consumed by the Coordinator merge
+pub use cq_pedestrian::{
+    CQ_PEDESTRIAN_VARIANTS, CqAccessory, CqAccessoryMeshes, CqPedestrianKind, CqPedestrianVariant,
+    CqPosture, append_cq_accessory_draws, cq_pedestrian_variants, posture_pitch_offset,
+    variant_by_kind, variant_for_seed,
+};
 
 #[allow(unused_imports)] // public surface consumed by the Coordinator merge
 pub use attachments::{

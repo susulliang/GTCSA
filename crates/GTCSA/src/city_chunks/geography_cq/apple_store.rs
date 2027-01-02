@@ -63,6 +63,34 @@ pub(super) const APPLE_LOGO_OUTLINE: [(f32, f32); 20] = [
     (0.45, -0.95),
 ];
 
+/// Local-light anchors for the Apple Store: ground-floor retail glow inside
+/// the glass cylinder, warm canopy spill facing the plaza, and the underground
+/// flagship hall under its LED strips. Engine-agnostic for tests.
+pub(super) fn apple_store_light_anchors(deck: f32) -> Vec<LampLightAnchor> {
+    let floor = deck + APPLE_PLATFORM_RISE_M;
+    let under_y = deck - PIT_DEPTH_M;
+    vec![
+        LampLightAnchor {
+            position: Vec3::new(APPLE_X, floor + 4.6, APPLE_Z),
+            color: Vec3::new(1.0, 0.96, 0.90),
+            radius: 14.0,
+            intensity: 2.4,
+        },
+        LampLightAnchor {
+            position: Vec3::new(APPLE_X, floor + 2.9, APPLE_Z + APPLE_RADIUS_M + 0.9),
+            color: Vec3::new(1.0, 0.94, 0.86),
+            radius: 10.0,
+            intensity: 1.7,
+        },
+        LampLightAnchor {
+            position: Vec3::new(APPLE_X, under_y + 3.1, APPLE_Z),
+            color: Vec3::new(0.95, 0.98, 1.0),
+            radius: 18.0,
+            intensity: 2.8,
+        },
+    ]
+}
+
 pub(super) fn apple_store(ground: f32) -> Vec<PropMesh> {
     use std::f32::consts::TAU;
     let mut stone = CpuMesh {
@@ -495,6 +523,74 @@ pub(super) fn apple_store(ground: f32) -> Vec<PropMesh> {
             a,
         );
     }
+    // v0.3.1 WS-P3C: emissive ceiling light strips visible through the glass —
+    // two concentric ring strips under the roof, eight radial blades, and an
+    // under-mezzanine cove strip that washes the display floor.
+    prop_annulus(
+        &mut logo,
+        APPLE_X,
+        APPLE_Z,
+        5.75,
+        6.55,
+        top - 0.52,
+        40,
+        false,
+    );
+    prop_annulus(
+        &mut logo,
+        APPLE_X,
+        APPLE_Z,
+        3.70,
+        4.15,
+        top - 0.52,
+        32,
+        false,
+    );
+    for k in 0..8 {
+        let a = TAU * k as f32 / 8.0 + 0.12;
+        let p0 = Vec3::new(
+            APPLE_X + a.cos() * 3.65,
+            top - 0.56,
+            APPLE_Z + a.sin() * 3.65,
+        );
+        let p1 = Vec3::new(
+            APPLE_X + a.cos() * 6.60,
+            top - 0.56,
+            APPLE_Z + a.sin() * 6.60,
+        );
+        prop_bar(&mut logo, p0, p1, 0.055, Vec3::Y);
+    }
+    prop_annulus(
+        &mut logo,
+        APPLE_X,
+        APPLE_Z,
+        3.68,
+        6.62,
+        mezz_y - 0.27,
+        40,
+        false,
+    );
+    // Slim dark trim rings framing the ceiling light strips.
+    prop_annulus(
+        &mut metal,
+        APPLE_X,
+        APPLE_Z,
+        6.58,
+        6.72,
+        top - 0.50,
+        40,
+        false,
+    );
+    prop_annulus(
+        &mut metal,
+        APPLE_X,
+        APPLE_Z,
+        3.55,
+        3.68,
+        top - 0.50,
+        32,
+        false,
+    );
 
     // -----------------------------------------------------------------------
     // Hero centerpiece: Glass Spiral Staircase (Photo 3!)

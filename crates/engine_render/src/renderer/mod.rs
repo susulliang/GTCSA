@@ -6,7 +6,10 @@ use std::path::Path;
 use crate::context::RenderContext;
 use crate::culling::{self, Frustum, InstanceDedup};
 use crate::decal::DecalPass;
-use crate::features::{DecalInstance, PlanarParams, SsrParams, TaaParams};
+use crate::dof::DofCamera;
+use crate::features::{
+    DecalInstance, DofParams, LutParams, MotionBlurParams, PlanarParams, SsrParams, TaaParams,
+};
 use crate::flat::{
     FlatFrame, FlatOverlays, FlatRenderer, FlatScene, FlatStats, supports_target_format,
 };
@@ -17,6 +20,7 @@ use crate::lighting::{AtmosphereSettings, DebugView, StreetEnvCard};
 use crate::lod::{LOD1_DIVISIONS, LOD2_DIVISIONS, LodGroup, LodRegistry, simplify_cpu_mesh};
 use crate::material::PbrMaterial;
 use crate::mesh::{CpuMesh, GpuMesh, Vertex};
+use crate::motion_blur::MotionBlurCamera;
 use crate::pass_timer::PassTimers;
 use crate::planar::{PlanarPass, mirror_camera, mirror_matrix};
 use crate::post::PostSystem;
@@ -89,6 +93,10 @@ pub struct FrameUniforms {
     pub grade_shadows: [f32; 4],
     /// Grade preset highlight tint rgb + sun disk gain.
     pub grade_highlights: [f32; 4],
+    /// Procedural cloud deck: coverage, softness, altitude scale, opacity.
+    pub sky_cloud_a: [f32; 4],
+    /// Cloud wind (xy), edge warmth, horizon haze band.
+    pub sky_cloud_b: [f32; 4],
 }
 
 /// One entry of the world/shadow instance storage buffer. Read in the vertex
@@ -332,9 +340,15 @@ pub struct Renderer {
     pub taa: TaaPass,
     /// v0.3.1 P1C: projected decal pass.
     pub decal: DecalPass,
-    /// Atlas textures kept alive for `decal`'s fixed bindings.
+    /// Atlas textures kept alive for `decal`'s fixed bindings. Placeholder
+    /// 1x1 textures until the decal layer is first enabled (F7).
     decal_atlas_albedo: wgpu::Texture,
     decal_atlas_normal: wgpu::Texture,
+    /// True once the PNG atlases have been uploaded (lazy, F7).
+    decal_atlas_loaded: bool,
+    /// Last capture-determinism state pushed to `PostSystem` (avoids resetting
+    /// the exposure pass every frame).
+    capture_deterministic: bool,
     /// Depth target for the mirrored planar scene render.
     planar_depth_tex: wgpu::Texture,
     planar_depth_view: wgpu::TextureView,
@@ -944,10 +958,13 @@ impl Renderer {
             quality.planar_res_scale,
         );
         let taa = TaaPass::new(&ctx.device, HDR_FORMAT, render_size.0, render_size.1);
+        // F7: decal atlases stay as 1x1 neutral placeholders until the decal
+        // layer is first enabled (`ensure_decal_atlas`), so Performance never
+        // decodes or uploads the two 1024+/2048 PNGs.
         let (decal_atlas_albedo, decal_albedo_view) =
-            load_decal_atlas(&ctx.device, &ctx.queue, "decal_atlas_albedo.png", true);
+            create_solid_texture(&ctx.device, &ctx.queue, "decal_atlas_placeholder", true);
         let (decal_atlas_normal, decal_normal_view) =
-            load_decal_atlas(&ctx.device, &ctx.queue, "decal_atlas_normal.png", false);
+            create_solid_texture(&ctx.device, &ctx.queue, "decal_atlas_placeholder", false);
         let decal = DecalPass::new(
             &ctx.device,
             HDR_FORMAT,
@@ -955,8 +972,13 @@ impl Renderer {
             decal_normal_view,
             quality.decal_capacity,
         );
+        let planar_depth_dims = if quality.planar_reflections {
+            planar.planar_size()
+        } else {
+            (1, 1)
+        };
         let (planar_depth_tex, planar_depth_view) =
-            create_planar_depth(&ctx.device, planar.planar_size());
+            create_planar_depth(&ctx.device, planar_depth_dims);
         let planar_frame_buf = ctx.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("planar_frame_u"),
             size: std::mem::size_of::<FrameUniforms>() as u64,
@@ -1018,7 +1040,7 @@ impl Renderer {
             quality_preset: preset,
             render_size,
             render_path: RenderPath::default(),
-            atmosphere: AtmosphereSettings::default(),
+            atmosphere: AtmosphereSettings::SUNSET_CBD,
             debug_view: DebugView::Off,
             scene_grading: true,
             street_env_sh: [[0.0; 4]; 4],
@@ -1041,6 +1063,8 @@ impl Renderer {
             decal,
             decal_atlas_albedo,
             decal_atlas_normal,
+            decal_atlas_loaded: false,
+            capture_deterministic: false,
             planar_depth_tex,
             planar_depth_view,
             planar_frame_buf,
@@ -1090,6 +1114,10 @@ impl Renderer {
         self.ssr.resize(&self.ctx.device, w, h);
         self.planar.resize(&self.ctx.device, w, h);
         self.taa.resize(&self.ctx.device, w, h);
+        // DOF / motion blur passes cache the scene view size; drop them so the
+        // next enabled frame rebuilds them at the new render size.
+        self.post.dof_pass = None;
+        self.post.motion_blur_pass = None;
         self.sync_planar_depth();
         self.taa_frame_index = 0;
     }
@@ -1121,12 +1149,17 @@ impl Renderer {
             self.ssr.resize(&self.ctx.device, w, h);
             self.planar.resize(&self.ctx.device, w, h);
             self.taa.resize(&self.ctx.device, w, h);
+            self.post.dof_pass = None;
+            self.post.motion_blur_pass = None;
             self.taa_frame_index = 0;
         }
         if change.features || self.render_size != old_render_size {
             self.ssr.set_half_res(&self.ctx.device, next.ssr_half_res);
+            self.ssr.set_enabled(&self.ctx.device, next.ssr_enabled);
             self.planar
                 .set_res_scale(&self.ctx.device, next.planar_res_scale);
+            self.planar
+                .set_enabled(&self.ctx.device, next.planar_reflections);
             self.sync_planar_depth();
         }
         if next.decal_capacity != old_quality.decal_capacity {
@@ -1145,6 +1178,21 @@ impl Renderer {
         if next.taa_enabled != old_quality.taa_enabled {
             self.taa.reset_history();
             self.taa_frame_index = 0;
+            if !next.taa_enabled {
+                // F2: free the 2x full-res history targets while TAA is off.
+                self.taa.release_history();
+            }
+        }
+        // F7: load the decal atlases lazily on the first preset that enables them.
+        if next.decal_enabled && !self.decal_atlas_loaded {
+            self.ensure_decal_atlas();
+        }
+        // F7: free the lazy DOF / motion-blur targets while their feature is off.
+        if !next.dof_enabled {
+            self.post.dof_pass = None;
+        }
+        if !next.motion_blur_enabled {
+            self.post.motion_blur_pass = None;
         }
         // TAA replaces FXAA; RCAS stays on in the grade pass.
         self.post.fxaa_enabled = next.fxaa && !next.taa_enabled;
@@ -1268,8 +1316,13 @@ impl Renderer {
     }
 
     /// Recreates the mirrored-render depth target to match the planar size.
+    /// F7: a 1x1 placeholder while planar reflections are disabled.
     fn sync_planar_depth(&mut self) {
-        let (w, h) = self.planar.planar_size();
+        let (w, h) = if self.quality.planar_reflections {
+            self.planar.planar_size()
+        } else {
+            (1, 1)
+        };
         let cur = self.planar_depth_tex.size();
         if cur.width == w && cur.height == h {
             return;
@@ -1277,6 +1330,38 @@ impl Renderer {
         let (tex, view) = create_planar_depth(&self.ctx.device, (w, h));
         self.planar_depth_tex = tex;
         self.planar_depth_view = view;
+    }
+
+    /// F7: uploads the decal atlas PNGs on first enable and rebinds the decal
+    /// pass. The game re-uploads its decal instances on the next frame because
+    /// the recreated pass starts empty.
+    fn ensure_decal_atlas(&mut self) {
+        if self.decal_atlas_loaded {
+            return;
+        }
+        let (albedo_tex, albedo_view) = load_decal_atlas(
+            &self.ctx.device,
+            &self.ctx.queue,
+            "decal_atlas_albedo.png",
+            true,
+        );
+        let (normal_tex, normal_view) = load_decal_atlas(
+            &self.ctx.device,
+            &self.ctx.queue,
+            "decal_atlas_normal.png",
+            false,
+        );
+        self.decal_atlas_albedo = albedo_tex;
+        self.decal_atlas_normal = normal_tex;
+        self.decal = DecalPass::new(
+            &self.ctx.device,
+            HDR_FORMAT,
+            albedo_view,
+            normal_view,
+            self.quality.decal_capacity,
+        );
+        self.decal_atlas_loaded = true;
+        self.decals_uploaded = false;
     }
 
     pub fn render_size(&self) -> (u32, u32) {
@@ -1738,6 +1823,39 @@ impl Renderer {
         let taa_active = self.quality.taa_enabled;
         self.post.fxaa_enabled = self.quality.fxaa && !taa_active;
 
+        // v0.3.1 P3D/I4: cinematic post per-frame setup. Capture runs pin grain
+        // and snap auto-exposure; Standard/Ultra pick the weather LUT band and
+        // vignette strength. Only uploads when a value actually changes.
+        let deterministic = capture_path.is_some() || self.post.exposure_lock.is_some();
+        if deterministic != self.capture_deterministic {
+            self.post.set_capture_deterministic(deterministic);
+            self.capture_deterministic = deterministic;
+        }
+        let (lut_strength, vignette) = match self.quality_preset {
+            QualityPreset::Performance => (0.0, 0.0),
+            QualityPreset::Standard => (0.85, 0.25),
+            QualityPreset::Ultra => (1.0, 0.30),
+        };
+        let rain = self.weather.mode == crate::weather::WeatherMode::Monsoon;
+        let desired_lut = if lut_strength > 0.0 {
+            crate::lut::lut_params_for_hour(self.weather.time_of_day, rain, lut_strength)
+        } else {
+            LutParams::default()
+        };
+        if self.post.lut_params != desired_lut || (self.post.vignette - vignette).abs() > 1e-6 {
+            self.post.set_lut_params(desired_lut);
+            self.post.set_vignette(vignette);
+        }
+        // F7: allocate reflection targets / decal atlases only while enabled.
+        self.ssr
+            .set_enabled(&self.ctx.device, self.quality.ssr_enabled);
+        self.planar
+            .set_enabled(&self.ctx.device, self.quality.planar_reflections);
+        self.sync_planar_depth();
+        if self.quality.decal_enabled && !self.decal_atlas_loaded {
+            self.ensure_decal_atlas();
+        }
+
         let (sun_dir, sun_color, sun_int, sky_zenith, sky_horizon) =
             self.weather.evaluate_daylight();
         self.post
@@ -1895,6 +2013,7 @@ impl Renderer {
         let grade_look = crate::post::grade_look(self.weather.time_of_day);
         let (grade_params, grade_shadows, grade_highlights) =
             crate::post::grade_uniforms(&grade_look);
+        let (sky_cloud_a, sky_cloud_b) = crate::lighting::CloudSettings::default().uniforms();
 
         let frame_u = FrameUniforms {
             view_proj: view_proj.to_cols_array_2d(),
@@ -2018,6 +2137,8 @@ impl Renderer {
             grade_params,
             grade_shadows,
             grade_highlights,
+            sky_cloud_a,
+            sky_cloud_b,
         };
         self.ctx
             .queue
@@ -2547,6 +2668,23 @@ impl Renderer {
         // 3.5e TAA resolve (disabled by default; gated on the perf probe). The
         // resolved history is blitted back into `post.hdr_view` so bloom, GTAO,
         // composite and grade all consume the anti-aliased image.
+        // Capture the previous view-projection before TAA updates it so camera
+        // motion blur reprojects against last frame. First frame / camera cuts
+        // fall back to the current view-projection (no smear).
+        let prev_vp_for_mb = if self.quality.motion_blur_enabled
+            && self.prev_view_proj != Mat4::IDENTITY
+            && self.prev_view_proj.is_finite()
+            && self
+                .prev_view_proj
+                .inverse()
+                .transform_point3(Vec3::ZERO)
+                .distance(cam.pos)
+                <= 25.0
+        {
+            self.prev_view_proj
+        } else {
+            view_proj
+        };
         self.pass_timers.mark(&mut encoder, 5);
         if taa_active {
             let prev_cam_pos = self.prev_view_proj.inverse().transform_point3(Vec3::ZERO);
@@ -2581,8 +2719,33 @@ impl Renderer {
             self.taa_frame_index = 0;
         }
 
-        // 4. Froxel Volumetric Lighting + 3D Smoke Pass
+        // 3.5f Cinematic post: camera motion blur then DOF, in place on
+        // `hdr_view`. Both read the scene depth before the viewmodel pass
+        // clears it, and both no-op when their preset flag is off.
         self.pass_timers.mark(&mut encoder, 6);
+        let mb_cam = MotionBlurCamera::from_ssr(&ssr_cam, prev_vp_for_mb);
+        self.post.render_motion_blur(
+            &mut encoder,
+            mb_cam,
+            &MotionBlurParams {
+                enabled: self.quality.motion_blur_enabled,
+                shutter: self.quality.motion_blur_shutter,
+                max_velocity: 64.0,
+            },
+        );
+        self.pass_timers.mark(&mut encoder, 7);
+        let dof_cam = DofCamera::from_ssr(&ssr_cam, 0.0);
+        self.post.render_dof(
+            &mut encoder,
+            dof_cam,
+            &DofParams {
+                enabled: self.quality.dof_enabled,
+                ..DofParams::default()
+            },
+        );
+
+        // 4. Froxel Volumetric Lighting + 3D Smoke Pass
+        self.pass_timers.mark(&mut encoder, 8);
         {
             let mut rpass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("vol_pass"),
@@ -2607,13 +2770,13 @@ impl Renderer {
 
         // 4b. Quarter-res screen-space sun shafts, while scene depth is intact.
         // The performance preset sets zero taps, so it records no pass at all.
-        self.pass_timers.mark(&mut encoder, 7);
+        self.pass_timers.mark(&mut encoder, 9);
         if self.quality.shaft_steps >= 2 {
             self.post.render_sun_shafts(&mut encoder);
         }
 
         // 5. Viewmodel Pass (depth cleared so gun never clips walls, rendered before tonemap)
-        self.pass_timers.mark(&mut encoder, 8);
+        self.pass_timers.mark(&mut encoder, 10);
         if !viewmodel_draws.is_empty() {
             let mut rpass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("viewmodel_pass"),
@@ -2653,12 +2816,12 @@ impl Renderer {
         }
 
         // 5.5. Half-Res GTAO + Contact Shadows + 5-Mip Dual-Kawase HDR Bloom
-        self.pass_timers.mark(&mut encoder, 9);
+        self.pass_timers.mark(&mut encoder, 11);
         self.post.render_pre_passes(&mut encoder);
 
         // 6. Post-Process (GTAO + Bloom + Volumetrics + ACES + FXAA + RCAS) + 2D HUD
         // 6a. HDR scene -> tonemapped display-referred LDR buffer
-        self.pass_timers.mark(&mut encoder, 10);
+        self.pass_timers.mark(&mut encoder, 12);
         self.post.render_composite(&mut encoder);
 
         // 6b. LDR grade (FXAA + RCAS + colour grade + grain) -> swapchain, HUD on top.
@@ -2669,7 +2832,7 @@ impl Renderer {
             // Glyphs rasterised while the HUD was built go to the atlas before
             // the pass samples it.
             self.hud.flush_text(&self.ctx.queue);
-            self.pass_timers.mark(&mut encoder, 11);
+            self.pass_timers.mark(&mut encoder, 13);
             if self.post.retro_enabled() {
                 self.post.render_retro(&mut encoder, &swap_view);
                 let mut rpass = self.post.begin_overlay_pass(&mut encoder, &swap_view);
@@ -2679,7 +2842,7 @@ impl Renderer {
                 self.hud.render(&self.ctx.queue, &mut rpass, self.ctx.size);
             }
         }
-        self.pass_timers.mark(&mut encoder, 12);
+        self.pass_timers.mark(&mut encoder, 14);
 
         if let (Some(ctex), Some(out_path)) = (capture_tex, capture_path) {
             let cw = w.max(1);
@@ -2841,6 +3004,62 @@ fn create_planar_depth(
         view_formats: &[],
         texture_binding_view_dimension: None,
     });
+    let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
+    (tex, view)
+}
+
+/// 1x1 solid placeholder texture used for the decal atlas before the decal
+/// layer is first enabled (`srgb`: opaque white albedo; else flat +Y normal).
+fn create_solid_texture(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    label: &'static str,
+    srgb: bool,
+) -> (wgpu::Texture, wgpu::TextureView) {
+    let format = if srgb {
+        wgpu::TextureFormat::Rgba8UnormSrgb
+    } else {
+        wgpu::TextureFormat::Rgba8Unorm
+    };
+    let pixel: [u8; 4] = if srgb {
+        [255, 255, 255, 255]
+    } else {
+        [128, 128, 255, 255]
+    };
+    let tex = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some(label),
+        size: wgpu::Extent3d {
+            width: 1,
+            height: 1,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    });
+    queue.write_texture(
+        wgpu::TexelCopyTextureInfo {
+            texture: &tex,
+            mip_level: 0,
+            origin: wgpu::Origin3d::ZERO,
+            aspect: wgpu::TextureAspect::All,
+        },
+        &pixel,
+        wgpu::TexelCopyBufferLayout {
+            offset: 0,
+            bytes_per_row: Some(4),
+            rows_per_image: Some(1),
+        },
+        wgpu::Extent3d {
+            width: 1,
+            height: 1,
+            depth_or_array_layers: 1,
+        },
+    );
     let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
     (tex, view)
 }

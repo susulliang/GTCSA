@@ -167,18 +167,24 @@ struct HistoryTarget {
 }
 
 /// Temporal anti-aliasing resolve pass with ping-pong HDR history.
+///
+/// F2 (v0.3.1 memory audit): the two full-res history targets are allocated
+/// lazily on the first [`Self::resolve`] and released by [`Self::release_history`]
+/// when TAA is switched off, so a preset with `taa_enabled == false` holds no
+/// history VRAM (33.18 MB at 1080p).
 pub struct TaaPass {
     bgl: wgpu::BindGroupLayout,
     pipeline: wgpu::RenderPipeline,
     sampler: wgpu::Sampler,
     uniform_buf: wgpu::Buffer,
-    history: [HistoryTarget; 2],
+    history: [Option<HistoryTarget>; 2],
     state: HistoryState,
     format: wgpu::TextureFormat,
 }
 
 impl TaaPass {
-    /// Creates the pass, its resolve pipeline and two history textures of
+    /// Creates the pass and its resolve pipeline. The two ping-pong history
+    /// textures are allocated lazily by the first [`Self::resolve`] at
     /// `width x height` in `format` (use the HDR scene format, `Rgba16Float`).
     pub fn new(
         device: &wgpu::Device,
@@ -187,10 +193,7 @@ impl TaaPass {
         height: u32,
     ) -> Self {
         let state = HistoryState::new(width, height);
-        let history = [
-            create_history_target(device, format, state.width, state.height, "taa_history_a"),
-            create_history_target(device, format, state.width, state.height, "taa_history_b"),
-        ];
+        let history = [None, None];
         let bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("taa_bgl"),
             entries: &[
@@ -264,18 +267,51 @@ impl TaaPass {
 
     /// Recreates the history targets at the new size and invalidates history.
     /// A no-op when the size is unchanged so redundant resize events keep the
-    /// accumulated history.
-    pub fn resize(&mut self, device: &wgpu::Device, width: u32, height: u32) {
+    /// accumulated history. When the history has not been allocated yet the
+    /// new size is only recorded; the next [`Self::resolve`] allocates there.
+    pub fn resize(&mut self, _device: &wgpu::Device, width: u32, height: u32) {
         let w = width.max(1);
         let h = height.max(1);
         if w == self.state.width && h == self.state.height {
             return;
         }
         self.state.resize(w, h);
-        self.history = [
-            create_history_target(device, self.format, w, h, "taa_history_a"),
-            create_history_target(device, self.format, w, h, "taa_history_b"),
-        ];
+        self.history = [None, None];
+    }
+
+    /// Frees both history targets (called when `taa_enabled` is switched off).
+    /// The next [`Self::resolve`] reallocates them and starts history fresh.
+    pub fn release_history(&mut self) {
+        self.history = [None, None];
+        self.state.reset();
+    }
+
+    /// Allocates the ping-pong history targets if they are not resident.
+    fn ensure_history(&mut self, device: &wgpu::Device) {
+        let allocated = self.history.iter().all(|h| {
+            h.as_ref().is_some_and(|t| {
+                let s = t.texture.size();
+                s.width == self.state.width && s.height == self.state.height
+            })
+        });
+        if !allocated {
+            self.history = [
+                Some(create_history_target(
+                    device,
+                    self.format,
+                    self.state.width,
+                    self.state.height,
+                    "taa_history_a",
+                )),
+                Some(create_history_target(
+                    device,
+                    self.format,
+                    self.state.width,
+                    self.state.height,
+                    "taa_history_b",
+                )),
+            ];
+        }
     }
 
     /// Halton(2, 3) sub-pixel jitter in `[-0.5, 0.5]` texel units (`+y` is down
@@ -352,6 +388,7 @@ impl TaaPass {
         params: &TaaParams,
     ) -> &wgpu::TextureView {
         let params = params.sanitized();
+        self.ensure_history(device);
         let history_valid =
             self.state.valid && cam.prev_view_proj.is_finite() && cam.inv_view_proj.is_finite();
         let uniforms = build_uniforms(
@@ -383,7 +420,12 @@ impl TaaPass {
                 },
                 wgpu::BindGroupEntry {
                     binding: 3,
-                    resource: wgpu::BindingResource::TextureView(&self.history[read_idx].view),
+                    resource: wgpu::BindingResource::TextureView(
+                        &self.history[read_idx]
+                            .as_ref()
+                            .expect("taa history allocated")
+                            .view,
+                    ),
                 },
                 wgpu::BindGroupEntry {
                     binding: 4,
@@ -395,7 +437,10 @@ impl TaaPass {
             let mut rpass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("taa_resolve_pass"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: &self.history[write_idx].view,
+                    view: &self.history[write_idx]
+                        .as_ref()
+                        .expect("taa history allocated")
+                        .view,
                     depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
@@ -414,7 +459,10 @@ impl TaaPass {
         }
         let written = self.state.commit();
         debug_assert_eq!(written, write_idx);
-        &self.history[written].view
+        &self.history[written]
+            .as_ref()
+            .expect("taa history allocated")
+            .view
     }
 }
 

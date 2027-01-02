@@ -1,6 +1,12 @@
 use crate::context::RenderContext;
+use crate::dof::{DofCamera, DofPass};
+use crate::exposure::{ExposurePass, exposure_linear_to_ev};
+use crate::features::{DofParams, ExposureState, LutParams, MotionBlurParams};
+use crate::lut::{LUT_COUNT, LUT_SIZE, LutTexture};
+use crate::motion_blur::{MotionBlurCamera, MotionBlurPass};
 use crate::quality::QualitySettings;
 use crate::weather::{FogLook, time_of_day_weights};
+use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
 
 /// Anamorphic streak buffer is sourced from bloom mip 2 (1/8 res) and blurred horizontally.
@@ -151,6 +157,81 @@ pub fn fog_uniforms(look: &FogLook, march_distance: f32) -> ([f32; 4], [f32; 4],
 pub const MIN_EXPOSURE: f32 = 0.05;
 pub const MAX_EXPOSURE: f32 = 8.0;
 
+/// Cinematic post uniform block shared by the composite and grade shaders.
+/// Must stay in sync with `PostParams` in `post_tonemap_fxaa.wgsl` and
+/// `post_grade.wgsl` (4 `vec4`s = 64 bytes).
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Pod, Zeroable)]
+pub struct PostParams {
+    /// `x = lut_strength` (0 = LUT off), `y = lut_index`, `z = lut_rows`, `w = lut_size`.
+    pub params0: [f32; 4],
+    /// `x = auto_exposure`, `y = exposure_bias`, `z = halation`, `w = lens_dirt`.
+    pub params1: [f32; 4],
+    /// `x = chromatic_aberration`, `y = bloom_physical`, `z = grain_seed`, `w = vignette`.
+    pub params2: [f32; 4],
+    /// Reserved (keeps the block 16-byte aligned).
+    pub params3: [f32; 4],
+}
+
+impl Default for PostParams {
+    fn default() -> Self {
+        Self {
+            params0: [0.0, 0.0, LUT_COUNT as f32, LUT_SIZE as f32],
+            params1: [0.0, 0.0, 0.0, 0.0],
+            params2: [0.0, 0.0, 0.0, 0.0],
+            params3: [0.0; 4],
+        }
+    }
+}
+
+impl PostParams {
+    /// Clamps every field into the ranges the shaders expect and replaces
+    /// non-finite values with the defaults. Pure data, unit-tested.
+    pub fn sanitized(self) -> Self {
+        let d = Self::default();
+        let finite = |v: f32, fallback: f32| if v.is_finite() { v } else { fallback };
+        let p = self;
+        Self {
+            params0: [
+                finite(p.params0[0], 0.0).clamp(0.0, 1.0),
+                finite(p.params0[1], 0.0).clamp(0.0, LUT_COUNT as f32 - 1.0),
+                finite(p.params0[2], d.params0[2]).clamp(1.0, LUT_COUNT as f32),
+                finite(p.params0[3], d.params0[3]).clamp(2.0, 64.0),
+            ],
+            params1: [
+                if finite(p.params1[0], 0.0) > 0.5 {
+                    1.0
+                } else {
+                    0.0
+                },
+                finite(p.params1[1], 0.0).clamp(-8.0, 8.0),
+                finite(p.params1[2], 0.0).clamp(0.0, 2.0),
+                finite(p.params1[3], 0.0).clamp(0.0, 1.0),
+            ],
+            params2: [
+                finite(p.params2[0], 0.0).clamp(0.0, 1.0),
+                if finite(p.params2[1], 0.0) > 0.5 {
+                    1.0
+                } else {
+                    0.0
+                },
+                if finite(p.params2[2], 0.0) > 0.0 {
+                    finite(p.params2[2], 0.0)
+                } else {
+                    0.0
+                },
+                finite(p.params2[3], 0.0).clamp(0.0, 1.0),
+            ],
+            params3: [
+                finite(p.params3[0], 0.0),
+                finite(p.params3[1], 0.0),
+                finite(p.params3[2], 0.0),
+                finite(p.params3[3], 0.0),
+            ],
+        }
+    }
+}
+
 /// HDR color/depth targets, Dual-Kawase Bloom + anamorphic streak,
 /// Half-Res GTAO + Contact Shadows, then a two-stage output chain:
 /// `composite` (HDR -> tonemapped display-referred LDR) and
@@ -244,6 +325,39 @@ pub struct PostSystem {
     /// 1x1 transparent placeholder bound when SSR or planar is inactive.
     pub clear_tex: wgpu::Texture,
     pub clear_view: wgpu::TextureView,
+
+    // ---- v0.3.1 WS-P3D cinematic post stack -------------------------------
+    /// Uniform block shared by the composite and grade shaders (64 bytes).
+    pub post_params: PostParams,
+    pub post_params_buf: wgpu::Buffer,
+    /// Embedded 32^3 LUT strip (4 looks, 512 KB VRAM) + sampler.
+    pub lut: LutTexture,
+    /// GPU auto-exposure reduction/adaptation pass (reads `hdr_view`).
+    pub exposure_pass: ExposurePass,
+    /// CPU-side exposure state (`exposure` in EV stops, mirroring `current_exposure`).
+    pub exposure_state: ExposureState,
+    /// LUT selection; defaults to disabled so the parametric grade is unchanged
+    /// until the integrator enables it (`set_lut_params` / `set_lut_for_hour`).
+    pub lut_params: LutParams,
+    /// Quality-driven post knobs mirrored from `QualitySettings`.
+    pub auto_exposure_enabled: bool,
+    pub exposure_bias: f32,
+    pub halation: f32,
+    pub lens_dirt_enabled: bool,
+    pub chromatic_aberration: f32,
+    pub bloom_physical: bool,
+    pub vignette: f32,
+    /// `> 0.5` pins the grain animation for deterministic captures.
+    pub grain_seed: f32,
+    /// Optional DOF pass, created lazily by [`Self::render_dof`].
+    pub dof_pass: Option<DofPass>,
+    /// Optional motion-blur pass, created lazily by [`Self::render_motion_blur`].
+    pub motion_blur_pass: Option<MotionBlurPass>,
+    /// Composite bind group for exposure ping-pong parity 1 (parity 0 is `composite_bg`).
+    composite_bg_alt: Option<wgpu::BindGroup>,
+    /// Frame dt (seconds) captured by [`Self::update_exposure`] for GPU adaptation.
+    exposure_dt: f32,
+    queue: wgpu::Queue,
     device: wgpu::Device,
 }
 
@@ -431,8 +545,11 @@ impl PostSystem {
                     tex2d_entry(4), // ao
                     depth_entry(5),
                     sampler_entry(6),
-                    tex2d_entry(7), // anamorphic streak
-                    tex2d_entry(8), // quarter-res sun shafts
+                    tex2d_entry(7),    // anamorphic streak
+                    tex2d_entry(8),    // quarter-res sun shafts
+                    tex2d_entry(9),    // wide bloom mip (halation / lens dirt)
+                    tex2d_entry(10),   // 1x1 auto-exposure result
+                    uniform_entry(11), // PostParams
                 ],
             });
 
@@ -441,7 +558,14 @@ impl PostSystem {
             .device
             .create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
                 label: Some("post_grade_bgl"),
-                entries: &[uniform_entry(0), tex2d_entry(1), sampler_entry(2)],
+                entries: &[
+                    uniform_entry(0),
+                    tex2d_entry(1),
+                    sampler_entry(2),
+                    uniform_entry(3), // PostParams
+                    tex2d_entry(4),   // LUT strip
+                    sampler_entry(5), // LUT sampler
+                ],
             });
 
         let composite_shader = ctx.load_shader_with_common(
@@ -604,6 +728,18 @@ impl PostSystem {
             None,
         );
         let (clear_tex, clear_view) = create_clear_target(&ctx.device, &ctx.queue);
+
+        // v0.3.1 WS-P3D: cinematic post resources (all tiny: 64 B uniform,
+        // 512 KB LUT strip, ~33 KB exposure targets).
+        let post_params = PostParams::default();
+        let post_params_buf = ctx.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("post_params"),
+            size: std::mem::size_of::<PostParams>() as u64,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let lut = LutTexture::new(&ctx.device, &ctx.queue);
+        let exposure_pass = ExposurePass::new(&ctx.device, &hdr_view);
         let mut post = Self {
             hdr_tex,
             hdr_view,
@@ -670,8 +806,32 @@ impl PostSystem {
             refl_sampler,
             clear_tex,
             clear_view,
+            post_params,
+            post_params_buf,
+            lut,
+            exposure_pass,
+            exposure_state: ExposureState {
+                exposure: 0.0,
+                bias: quality.exposure_bias.clamp(-8.0, 8.0),
+                ..ExposureState::default()
+            },
+            lut_params: LutParams::default(),
+            auto_exposure_enabled: quality.auto_exposure,
+            exposure_bias: quality.exposure_bias.clamp(-8.0, 8.0),
+            halation: quality.halation.clamp(0.0, 2.0),
+            lens_dirt_enabled: quality.lens_dirt,
+            chromatic_aberration: quality.chromatic_aberration.clamp(0.0, 1.0),
+            bloom_physical: quality.bloom_physical,
+            vignette: 0.0,
+            grain_seed: 0.0,
+            dof_pass: None,
+            motion_blur_pass: None,
+            composite_bg_alt: None,
+            exposure_dt: 0.0,
+            queue: ctx.queue.clone(),
             device: ctx.device.clone(),
         };
+        post.sync_post_params();
         post.rebuild_bind_group(&ctx.device, frame_buf, vol_view, linear_sampler);
         post.rebuild_retro_bind_group(&ctx.device);
         post
@@ -730,6 +890,14 @@ impl PostSystem {
         let mips_changed = self.bloom_mips.len() != mip_count;
         self.fxaa_enabled = quality.fxaa;
         self.gtao_enabled = quality.gtao_enabled;
+        // v0.3.1 WS-P3D: mirror the cinematic post knobs from the preset.
+        self.auto_exposure_enabled = quality.auto_exposure;
+        self.exposure_bias = quality.exposure_bias.clamp(-8.0, 8.0);
+        self.exposure_state.bias = self.exposure_bias;
+        self.halation = quality.halation.clamp(0.0, 2.0);
+        self.lens_dirt_enabled = quality.lens_dirt;
+        self.chromatic_aberration = quality.chromatic_aberration.clamp(0.0, 1.0);
+        self.bloom_physical = quality.bloom_physical;
         if size_changed {
             let (ht, hv, dt, dv) = create_targets(device, w, h);
             self.hdr_tex = ht;
@@ -755,6 +923,7 @@ impl PostSystem {
         if size_changed || mips_changed {
             self.bloom_mips = create_bloom_mips(device, w, h, mip_count);
         }
+        self.sync_post_params();
         self.rebuild_bind_group(device, frame_buf, vol_view, linear_sampler);
         if size_changed {
             self.rebuild_retro_bind_group(device);
@@ -863,52 +1032,75 @@ impl PostSystem {
             ],
         }));
 
-        self.composite_bg = Some(device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("post_composite_bg"),
-            layout: &self.composite_bgl,
-            entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: frame_buf.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: wgpu::BindingResource::TextureView(&self.hdr_view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 2,
-                    resource: wgpu::BindingResource::TextureView(vol_view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 3,
-                    resource: wgpu::BindingResource::TextureView(&self.bloom_mips[0].1),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 4,
-                    resource: wgpu::BindingResource::TextureView(if self.gtao_enabled {
-                        &self.ao_blur_view
-                    } else {
-                        &self.white_view
-                    }),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 5,
-                    resource: wgpu::BindingResource::TextureView(&self.depth_view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 6,
-                    resource: wgpu::BindingResource::Sampler(linear_sampler),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 7,
-                    resource: wgpu::BindingResource::TextureView(&self.streak_view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 8,
-                    resource: wgpu::BindingResource::TextureView(&self.shaft_view),
-                },
-            ],
-        }));
+        let wide_bloom = &self.bloom_mips[1.min(mip_count - 1)].1;
+        let make_composite_bg = |label: &str, exposure: &wgpu::TextureView| {
+            device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some(label),
+                layout: &self.composite_bgl,
+                entries: &[
+                    wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: frame_buf.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 1,
+                        resource: wgpu::BindingResource::TextureView(&self.hdr_view),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 2,
+                        resource: wgpu::BindingResource::TextureView(vol_view),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 3,
+                        resource: wgpu::BindingResource::TextureView(&self.bloom_mips[0].1),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 4,
+                        resource: wgpu::BindingResource::TextureView(if self.gtao_enabled {
+                            &self.ao_blur_view
+                        } else {
+                            &self.white_view
+                        }),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 5,
+                        resource: wgpu::BindingResource::TextureView(&self.depth_view),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 6,
+                        resource: wgpu::BindingResource::Sampler(linear_sampler),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 7,
+                        resource: wgpu::BindingResource::TextureView(&self.streak_view),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 8,
+                        resource: wgpu::BindingResource::TextureView(&self.shaft_view),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 9,
+                        resource: wgpu::BindingResource::TextureView(wide_bloom),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 10,
+                        resource: wgpu::BindingResource::TextureView(exposure),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 11,
+                        resource: self.post_params_buf.as_entire_binding(),
+                    },
+                ],
+            })
+        };
+        self.composite_bg = Some(make_composite_bg(
+            "post_composite_bg",
+            self.exposure_pass.exposure_view_for(0),
+        ));
+        self.composite_bg_alt = Some(make_composite_bg(
+            "post_composite_bg_alt",
+            self.exposure_pass.exposure_view_for(1),
+        ));
         self.grade_bg = Some(device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("post_grade_bg"),
             layout: &self.grade_bgl,
@@ -925,8 +1117,31 @@ impl PostSystem {
                     binding: 2,
                     resource: wgpu::BindingResource::Sampler(linear_sampler),
                 },
+                wgpu::BindGroupEntry {
+                    binding: 3,
+                    resource: self.post_params_buf.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 4,
+                    resource: wgpu::BindingResource::TextureView(&self.lut.view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 5,
+                    resource: wgpu::BindingResource::Sampler(&self.lut.sampler),
+                },
             ],
         }));
+
+        // Rebind the auto-exposure luminance pass to the (possibly new) HDR view
+        // and resize any lazily created DOF / motion-blur passes.
+        self.exposure_pass.set_hdr_view(device, &self.hdr_view);
+        let (rw, rh) = self.render_size;
+        if let Some(pass) = self.dof_pass.as_mut() {
+            pass.resize(device, rw, rh, &self.hdr_view, &self.depth_view);
+        }
+        if let Some(pass) = self.motion_blur_pass.as_mut() {
+            pass.resize(device, rw, rh, &self.hdr_view, &self.depth_view);
+        }
     }
 
     /// Quarter-res screen-space sun shafts. Runs while the scene depth buffer is
@@ -945,9 +1160,23 @@ impl PostSystem {
         }
     }
 
-    /// Runs Half-Res GTAO + Contact Shadows, Bilateral Blur, Dual-Kawase HDR Bloom
-    /// and the anamorphic streak generated from the resolved bloom chain.
-    pub fn render_pre_passes(&self, encoder: &mut wgpu::CommandEncoder) {
+    /// Runs the GPU auto-exposure reduction/adaptation, Half-Res GTAO + Contact
+    /// Shadows, Bilateral Blur, Dual-Kawase HDR Bloom and the anamorphic streak
+    /// generated from the resolved bloom chain.
+    pub fn render_pre_passes(&mut self, encoder: &mut wgpu::CommandEncoder) {
+        // v0.3.1 WS-P3D: upload the cinematic post params and run auto-exposure
+        // (reads the final scene HDR before bloom/composite).
+        self.sync_post_params();
+        let exposure_state = self.exposure_state;
+        self.exposure_pass.prepare(
+            &self.queue,
+            &exposure_state,
+            self.exposure_dt,
+            self.exposure_lock,
+            self.auto_exposure_enabled,
+        );
+        self.exposure_pass
+            .encode(encoder, self.auto_exposure_enabled);
         if self.gtao_enabled {
             if let (Some(raw_bg), Some(blur_bg)) = (&self.ao_raw_bg, &self.ao_blur_bg) {
                 run_fs_pass(
@@ -1022,7 +1251,12 @@ impl PostSystem {
 
     /// HDR scene -> tonemapped, gamma-encoded LDR buffer.
     pub fn render_composite(&self, encoder: &mut wgpu::CommandEncoder) {
-        if let Some(bg) = &self.composite_bg {
+        let bg = if self.exposure_pass.parity() == 0 {
+            self.composite_bg.as_ref()
+        } else {
+            self.composite_bg_alt.as_ref()
+        };
+        if let Some(bg) = bg {
             run_fs_pass(
                 encoder,
                 "post_composite",
@@ -1243,19 +1477,28 @@ impl PostSystem {
     ///
     /// An exposure lock (see [`Self::exposure_lock`]) pins the value instead: a
     /// dry/rain or sign/doorway comparison must not change exposure between frames.
+    ///
+    /// v0.3.1 WS-P3D: this CPU iris stays the source of `current_exposure` (and
+    /// therefore `FrameUniforms::sky_horizon.w`). It also records `dt` and the
+    /// EV-domain mirror in [`Self::exposure_state`] for the GPU auto-exposure
+    /// pass, which takes over the composite exposure when
+    /// `QualitySettings::auto_exposure` is enabled.
     pub fn update_exposure(&mut self, indoor_factor: f32, sun_int: f32, dt: f32) {
+        self.exposure_dt = if dt.is_finite() && dt > 0.0 { dt } else { 0.0 };
         if let Some(locked) = self.exposure_lock {
             self.current_exposure = clamp_exposure(locked);
             self.exposure_initialized = true;
+            self.exposure_state.exposure = exposure_linear_to_ev(self.current_exposure);
             return;
         }
         let target = exposure_target(indoor_factor, sun_int);
         if !self.exposure_initialized {
             self.current_exposure = target;
             self.exposure_initialized = true;
-            return;
+        } else {
+            self.current_exposure = adapt_exposure(self.current_exposure, target, dt);
         }
-        self.current_exposure = adapt_exposure(self.current_exposure, target, dt);
+        self.exposure_state.exposure = exposure_linear_to_ev(self.current_exposure);
     }
 
     /// Pins the eye exposure for comparable captures, or `None` to resume the iris.
@@ -1264,6 +1507,156 @@ impl PostSystem {
         if let Some(locked) = self.exposure_lock {
             self.current_exposure = locked;
             self.exposure_initialized = true;
+            self.exposure_state.exposure = exposure_linear_to_ev(locked);
+        }
+        // Re-snap the GPU auto-exposure (to the lock or back to the scene target).
+        self.exposure_pass.reset();
+    }
+
+    // ---- v0.3.1 WS-P3D: cinematic post API ---------------------------------
+
+    /// Recomputes [`Self::post_params`] from the current knobs and uploads it.
+    pub fn sync_post_params(&mut self) {
+        let lut_enabled = self.lut_params.enabled;
+        let lut_strength = if lut_enabled {
+            self.lut_params.strength.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let p = PostParams {
+            params0: [
+                lut_strength,
+                self.lut_params.lut_index.min(LUT_COUNT - 1) as f32,
+                LUT_COUNT as f32,
+                LUT_SIZE as f32,
+            ],
+            params1: [
+                if self.auto_exposure_enabled { 1.0 } else { 0.0 },
+                self.exposure_bias.clamp(-8.0, 8.0),
+                self.halation.clamp(0.0, 2.0),
+                if self.lens_dirt_enabled { 1.0 } else { 0.0 },
+            ],
+            params2: [
+                self.chromatic_aberration.clamp(0.0, 1.0),
+                if self.bloom_physical { 1.0 } else { 0.0 },
+                self.grain_seed,
+                self.vignette.clamp(0.0, 1.0),
+            ],
+            params3: [0.0; 4],
+        }
+        .sanitized();
+        self.post_params = p;
+        self.queue
+            .write_buffer(&self.post_params_buf, 0, bytemuck::bytes_of(&p));
+    }
+
+    /// Selects the 3D LUT grade. Disabled (`LutParams::default()`) keeps the
+    /// parametric `GradeLook` unchanged.
+    pub fn set_lut_params(&mut self, params: LutParams) {
+        self.lut_params = params.sanitized();
+        self.sync_post_params();
+    }
+
+    /// Picks the time-of-day LUT band for `hour` and enables it at `strength`.
+    pub fn set_lut_for_hour(&mut self, hour: f32, strength: f32) {
+        self.lut_params = crate::lut::lut_params_for_hour(hour, false, strength);
+        self.sync_post_params();
+    }
+
+    /// Picks the LUT band for `hour`, overriding to the `rain` band when `rain`.
+    pub fn set_lut_for_weather(&mut self, hour: f32, rain: bool, strength: f32) {
+        self.lut_params = crate::lut::lut_params_for_hour(hour, rain, strength);
+        self.sync_post_params();
+    }
+
+    /// Sets the natural cos^4 vignette strength (`0` = off, presets use ~0.25).
+    pub fn set_vignette(&mut self, strength: f32) {
+        self.vignette = if strength.is_finite() {
+            strength.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        self.sync_post_params();
+    }
+
+    /// `Some(seed)` pins the grain pattern (deterministic captures); `None`
+    /// resumes the animated grain driven by `FrameUniforms::cam_pos.w`.
+    pub fn set_grain_seed(&mut self, seed: Option<f32>) {
+        self.grain_seed = match seed {
+            Some(s) if s.is_finite() && s > 0.0 => s,
+            _ => 0.0,
+        };
+        self.sync_post_params();
+    }
+
+    /// Capture-mode determinism: pins the grain seed and snaps the GPU
+    /// auto-exposure to its target (pair with [`Self::set_exposure_lock`] to
+    /// pin the exposure value itself).
+    pub fn set_capture_deterministic(&mut self, on: bool) {
+        self.grain_seed = if on { 1.0 } else { 0.0 };
+        if on {
+            self.exposure_pass.reset();
+        }
+        self.sync_post_params();
+    }
+
+    /// Applies camera motion blur in place to `hdr_view` (creates the pass on
+    /// first use). Call after the scene/reflections/TAA resolve and before DOF.
+    /// No-op when `params.enabled` is false or the effect strength is zero.
+    pub fn render_motion_blur(
+        &mut self,
+        encoder: &mut wgpu::CommandEncoder,
+        cam: MotionBlurCamera,
+        params: &MotionBlurParams,
+    ) {
+        let p = params.sanitized();
+        if !p.enabled || p.shutter <= 0.0 || p.max_velocity <= 0.0 {
+            return;
+        }
+        if self.motion_blur_pass.is_none() {
+            let mut pass = MotionBlurPass::new(
+                &self.device,
+                wgpu::TextureFormat::Rgba16Float,
+                self.render_size.0,
+                self.render_size.1,
+            );
+            pass.bind_scene(&self.device, &self.hdr_view, &self.depth_view);
+            self.motion_blur_pass = Some(pass);
+        }
+        let queue = self.queue.clone();
+        if let Some(pass) = self.motion_blur_pass.as_mut() {
+            pass.encode(encoder, &queue, &self.hdr_view, &self.depth_view, cam, &p);
+            pass.blit_to(encoder, &self.hdr_view);
+        }
+    }
+
+    /// Applies depth of field in place to `hdr_view` (creates the pass on first
+    /// use). Call after motion blur / TAA resolve and before bloom. No-op when
+    /// `params.enabled` is false or `max_coc == 0`.
+    pub fn render_dof(
+        &mut self,
+        encoder: &mut wgpu::CommandEncoder,
+        cam: DofCamera,
+        params: &DofParams,
+    ) {
+        let p = params.sanitized();
+        if !p.enabled || p.max_coc <= 0.0 {
+            return;
+        }
+        if self.dof_pass.is_none() {
+            let mut pass = DofPass::new(
+                &self.device,
+                wgpu::TextureFormat::Rgba16Float,
+                self.render_size.0,
+                self.render_size.1,
+            );
+            pass.bind_scene(&self.device, &self.hdr_view, &self.depth_view);
+            self.dof_pass = Some(pass);
+        }
+        let queue = self.queue.clone();
+        if let Some(pass) = self.dof_pass.as_mut() {
+            pass.encode(encoder, &queue, &self.hdr_view, &self.depth_view, cam, &p);
+            pass.blit_to(encoder, &self.hdr_view);
         }
     }
 }
@@ -1975,5 +2368,105 @@ mod tests {
         assert_eq!(params[3], look.sun_gain);
         assert_eq!(color[3], 180.0);
         assert_eq!(shadow[3], look.depth_bias);
+    }
+
+    #[test]
+    fn post_params_defaults_are_neutral_and_64_bytes() {
+        let d = PostParams::default();
+        assert_eq!(std::mem::size_of::<PostParams>(), 64);
+        assert_eq!(std::mem::size_of::<PostParams>() % 16, 0);
+        assert_eq!(d.params0, [0.0, 0.0, 4.0, 32.0]);
+        assert_eq!(d.params1, [0.0; 4]);
+        assert_eq!(d.params2, [0.0; 4]);
+        assert_eq!(d.params3, [0.0; 4]);
+        assert_eq!(d.sanitized(), d);
+        // Every cinematic effect is off in the default block.
+        assert_eq!(d.params0[0], 0.0, "LUT");
+        assert_eq!(d.params1[0], 0.0, "auto exposure");
+        assert_eq!(d.params1[2], 0.0, "halation");
+        assert_eq!(d.params1[3], 0.0, "lens dirt");
+        assert_eq!(d.params2[0], 0.0, "chromatic aberration");
+        assert_eq!(d.params2[1], 0.0, "physical bloom");
+        assert_eq!(d.params2[2], 0.0, "grain seed");
+        assert_eq!(d.params2[3], 0.0, "vignette");
+    }
+
+    #[test]
+    fn post_params_sanitised_clamps_every_range() {
+        let wild = PostParams {
+            params0: [9.0, 99.0, 0.0, f32::NAN],
+            params1: [2.0, -100.0, 50.0, -3.0],
+            params2: [7.0, f32::NAN, f32::NAN, 4.0],
+            params3: [f32::NAN, 1.0, f32::INFINITY, 0.0],
+        }
+        .sanitized();
+        assert_eq!(wild.params0, [1.0, 3.0, 1.0, 32.0]);
+        assert_eq!(wild.params1, [1.0, -8.0, 2.0, 0.0]);
+        assert_eq!(wild.params2, [1.0, 0.0, 0.0, 1.0]);
+        assert_eq!(wild.params3, [0.0, 1.0, 0.0, 0.0]);
+        for v in wild
+            .params0
+            .iter()
+            .chain(wild.params1.iter())
+            .chain(wild.params2.iter())
+            .chain(wild.params3.iter())
+        {
+            assert!(v.is_finite());
+        }
+
+        let neg = PostParams {
+            params0: [-1.0, -5.0, -2.0, 1.0],
+            params1: [-1.0, 0.0, -1.0, 5.0],
+            params2: [-1.0, 1.0, 0.37, -1.0],
+            params3: [0.0; 4],
+        }
+        .sanitized();
+        assert_eq!(neg.params0, [0.0, 0.0, 1.0, 2.0]);
+        assert_eq!(neg.params1, [0.0, 0.0, 0.0, 1.0]);
+        assert_eq!(neg.params2, [0.0, 1.0, 0.37, 0.0]);
+    }
+
+    #[test]
+    fn cinematic_shaders_validate_with_common() {
+        let common = include_str!("../../../assets/shaders/common.wgsl");
+        for (name, body) in [
+            (
+                "post_grade.wgsl",
+                include_str!("../../../assets/shaders/post_grade.wgsl"),
+            ),
+            (
+                "post_tonemap_fxaa.wgsl",
+                include_str!("../../../assets/shaders/post_tonemap_fxaa.wgsl"),
+            ),
+            (
+                "bloom.wgsl",
+                include_str!("../../../assets/shaders/bloom.wgsl"),
+            ),
+        ] {
+            let src = format!("{common}\n{body}");
+            let module = wgpu::naga::front::wgsl::parse_str(&src)
+                .unwrap_or_else(|e| panic!("{name} parse: {}", e.emit_to_string(&src)));
+            let mut validator = wgpu::naga::valid::Validator::new(
+                wgpu::naga::valid::ValidationFlags::all(),
+                wgpu::naga::valid::Capabilities::all(),
+            );
+            validator
+                .validate(&module)
+                .unwrap_or_else(|e| panic!("{name} validate: {e:?}"));
+        }
+    }
+
+    #[test]
+    fn grade_preset_label_matches_lut_band_order() {
+        for hour in [1.0f32, 7.0, 13.0, 17.8, 21.0] {
+            let label = grade_preset_label(hour);
+            let idx = crate::lut::lut_index_for_hour(hour);
+            let expected = match label {
+                "day" => 0,
+                "sunset" => 1,
+                _ => 2,
+            };
+            assert_eq!(idx, expected, "hour {hour} label {label}");
+        }
     }
 }

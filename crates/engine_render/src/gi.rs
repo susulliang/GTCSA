@@ -282,7 +282,7 @@ pub struct LocalLightGpu {
 /// The original origin-centered map keeps `PROBE_GRID_MIN` + `PROBE_CELL_SIZE`;
 /// large offset maps like Chongqing CBD call [`DynamicGiSystem::set_volume`] so
 /// the hero plaza, arcades, and underground levels sit inside live probes.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ProbeVolume {
     pub origin: Vec3,
     pub cell_size: f32,
@@ -322,6 +322,118 @@ impl ProbeVolume {
     }
 }
 
+/// Covered interior zones that get a tighter dedicated L1 SH probe volume so
+/// indoor indirect light stays readable instead of collapsing into the
+/// outdoor grid's occluded cells.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum InteriorZone {
+    Mall,
+    AppleStore,
+    ArtMuseum,
+    Subway,
+}
+
+impl InteriorZone {
+    /// Stable iteration order (matches [`interior_probe_volumes`]).
+    pub const ALL: [InteriorZone; 4] = [
+        InteriorZone::Mall,
+        InteriorZone::AppleStore,
+        InteriorZone::ArtMuseum,
+        InteriorZone::Subway,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            InteriorZone::Mall => "mall",
+            InteriorZone::AppleStore => "apple_store",
+            InteriorZone::ArtMuseum => "art_museum",
+            InteriorZone::Subway => "subway",
+        }
+    }
+}
+
+/// One interior probe volume anchored to a covered landmark.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct InteriorProbeVolume {
+    pub zone: InteriorZone,
+    pub volume: ProbeVolume,
+}
+
+/// Look-dev interior probe volumes (slice-frame world metres, +Z south).
+///
+/// Coordinates mirror the `geography_cq` / `subway_line1` landmark anchors so
+/// `engine_render` does not depend on the game crate:
+/// * mall: Times Square ground-floor lobby (`center` ~324,645, room y 81..87)
+/// * Apple Store: glass cylinder at 320/668, platform y ~81.9, mezzanine ~88.7
+/// * art museum: red-cube lobby at 307/539.4, floor ~y0+2.2
+/// * subway: Jiefangbei Line 1 island platform (64 m x 15 m, platform y ~61)
+const INTERIOR_PROBE_VOLUMES: [InteriorProbeVolume; 4] = [
+    InteriorProbeVolume {
+        zone: InteriorZone::Mall,
+        volume: ProbeVolume {
+            origin: Vec3::new(322.0, 80.0, 626.0),
+            cell_size: 2.25,
+        },
+    },
+    InteriorProbeVolume {
+        zone: InteriorZone::AppleStore,
+        volume: ProbeVolume {
+            origin: Vec3::new(310.0, 81.0, 658.0),
+            cell_size: 1.5,
+        },
+    },
+    InteriorProbeVolume {
+        zone: InteriorZone::ArtMuseum,
+        volume: ProbeVolume {
+            origin: Vec3::new(288.0, 80.0, 526.0),
+            cell_size: 2.0,
+        },
+    },
+    InteriorProbeVolume {
+        zone: InteriorZone::Subway,
+        volume: ProbeVolume {
+            origin: Vec3::new(400.0, 56.0, 658.0),
+            cell_size: 4.25,
+        },
+    },
+];
+
+/// The interior probe volumes, one per covered zone.
+pub fn interior_probe_volumes() -> Vec<InteriorProbeVolume> {
+    INTERIOR_PROBE_VOLUMES.to_vec()
+}
+
+/// Returns the interior zone whose probe volume contains `pos`, or `None` when
+/// `pos` is outdoors / outside every covered interior.
+pub fn interior_probe_zone_at(pos: Vec3) -> Option<InteriorZone> {
+    INTERIOR_PROBE_VOLUMES
+        .iter()
+        .find(|v| v.volume.contains(pos))
+        .map(|v| v.zone)
+}
+
+/// Look-dev volume for one interior zone (`None` for an unknown zone is
+/// impossible; every [`InteriorZone::ALL`] entry has a volume).
+pub fn interior_probe_volume(zone: InteriorZone) -> ProbeVolume {
+    INTERIOR_PROBE_VOLUMES
+        .iter()
+        .find(|v| v.zone == zone)
+        .map(|v| v.volume)
+        .unwrap_or_default()
+}
+
+/// Ambient ceiling-bounce floor (linear RGB radiance) added to probes inside a
+/// covered interior zone. Deliberately subtle so outdoor probes and the sunset
+/// key are unaffected while indoor shadows keep readable contrast.
+pub fn interior_zone_ambient(zone: InteriorZone) -> Vec3 {
+    match zone {
+        InteriorZone::Mall => Vec3::new(0.15, 0.125, 0.095),
+        InteriorZone::AppleStore => Vec3::new(0.20, 0.215, 0.235),
+        InteriorZone::ArtMuseum => Vec3::new(0.14, 0.115, 0.10),
+        InteriorZone::Subway => Vec3::new(0.11, 0.14, 0.17),
+    }
+}
+
 /// CPU-amortized + GPU-evaluated 3D dynamic irradiance probe grid (L1 Spherical Harmonics).
 pub struct DynamicGiSystem {
     pub volume: ProbeVolume,
@@ -331,6 +443,7 @@ pub struct DynamicGiSystem {
     pub lights_buf: wgpu::Buffer,
     cursor: usize,
     reflection_probes: Vec<ReflectionProbe>,
+    active_interior: Option<InteriorZone>,
 }
 
 impl DynamicGiSystem {
@@ -357,6 +470,7 @@ impl DynamicGiSystem {
             lights_buf,
             cursor: 0,
             reflection_probes: Vec::new(),
+            active_interior: None,
         }
     }
 
@@ -379,6 +493,36 @@ impl DynamicGiSystem {
     /// Ties keep the earlier probe in the list for deterministic selection.
     pub fn select_probe(&self, pos: Vec3) -> Option<&ReflectionProbe> {
         select_reflection_probe(&self.reflection_probes, pos)
+    }
+
+    /// The interior zone whose dedicated probe volume is currently installed,
+    /// or `None` when the grid covers the outdoor slice volume.
+    pub fn active_interior_zone(&self) -> Option<InteriorZone> {
+        self.active_interior
+    }
+
+    /// Selects the probe volume for the zone containing `pos` (allocation-free;
+    /// safe to call every frame). When `pos` enters a covered interior the grid
+    /// is re-anchored onto that zone's tighter volume via [`Self::set_volume`]
+    /// (which marks every probe dirty). Returns the active zone, or `None` when
+    /// `pos` is outside every covered interior (the caller decides whether to
+    /// restore the outdoor volume with [`Self::set_volume`]).
+    pub fn select_interior_volume(&mut self, pos: Vec3) -> Option<InteriorZone> {
+        let zone = interior_probe_zone_at(pos);
+        match zone {
+            Some(z) => {
+                if self.active_interior != Some(z) {
+                    let v = interior_probe_volume(z);
+                    self.set_volume(v.origin, v.cell_size);
+                    self.active_interior = Some(z);
+                }
+                Some(z)
+            }
+            None => {
+                self.active_interior = None;
+                None
+            }
+        }
     }
 
     /// Re-anchors the probe volume around the active map's hero route and marks
@@ -496,6 +640,16 @@ impl DynamicGiSystem {
         let mut cy = Vec3::ZERO;
         let mut cz = Vec3::ZERO;
 
+        let interior_ambient = self
+            .active_interior
+            .map(interior_zone_ambient)
+            .unwrap_or(Vec3::ZERO);
+        let light_bounce_gain = if self.active_interior.is_some() {
+            0.34
+        } else {
+            0.18
+        };
+
         let sun_vis = if is_ray_occluded(p, sun_dir.normalize_or_zero(), 32.0, occluders) {
             0.0
         } else {
@@ -528,6 +682,8 @@ impl DynamicGiSystem {
             if hit {
                 rad *= 0.45;
             }
+            // Covered-interior ceiling bounce floor keeps indoor probes readable.
+            rad += interior_ambient;
 
             // Local lights indirect contribution
             for lt in lights.iter().take(16) {
@@ -541,7 +697,7 @@ impl DynamicGiSystem {
                         (1.0 - dist / (rad_l * 1.35)).powi(2) * (d.dot(ldir).max(0.0) * 0.7 + 0.3);
                     if !is_ray_occluded(p, ldir, dist - 0.2, occluders) {
                         let col = Vec3::from_slice(&lt.color_int[..3]) * lt.color_int[3];
-                        rad += col * (w * 0.18);
+                        rad += col * (w * light_bounce_gain);
                     }
                 }
             }
@@ -824,6 +980,47 @@ mod tests {
         ] {
             let out = box_project_dir(&probe, Vec3::new(50.0, -40.0, 30.0), dir);
             assert_unit(out, "outside box");
+        }
+    }
+
+    #[test]
+    fn interior_probe_volumes_cover_each_zone_anchor() {
+        let vols = interior_probe_volumes();
+        assert_eq!(vols.len(), InteriorZone::ALL.len());
+        for (i, zone) in InteriorZone::ALL.iter().enumerate() {
+            assert_eq!(vols[i].zone, *zone);
+            assert_eq!(vols[i].volume, interior_probe_volume(*zone));
+            let v = vols[i].volume;
+            assert!(v.origin.is_finite() && v.cell_size.is_finite());
+            assert!(v.cell_size >= 1.0 && v.cell_size <= 8.0);
+            let max = v.max_bound();
+            assert!(max.x > v.origin.x && max.y > v.origin.y && max.z > v.origin.z);
+            assert!(!zone.label().is_empty());
+        }
+        // Documented landmark anchors land inside their own zone's volume.
+        let anchors = [
+            (InteriorZone::Mall, Vec3::new(341.6, 83.0, 645.1)),
+            (InteriorZone::AppleStore, Vec3::new(320.0, 84.0, 668.0)),
+            (InteriorZone::ArtMuseum, Vec3::new(295.9, 83.0, 537.2)),
+            (InteriorZone::Subway, Vec3::new(434.8, 62.0, 689.2)),
+        ];
+        for (zone, pos) in anchors {
+            assert_eq!(interior_probe_zone_at(pos), Some(zone), "{pos:?}");
+        }
+        // The Jiefangbei monument plaza stays outdoors.
+        assert_eq!(interior_probe_zone_at(Vec3::new(352.8, 85.0, 696.7)), None);
+    }
+
+    #[test]
+    fn interior_zone_ambient_is_finite_and_subtle() {
+        for zone in InteriorZone::ALL {
+            let a = interior_zone_ambient(zone);
+            assert!(a.is_finite(), "{zone:?} ambient non-finite");
+            assert!(a.min_element() > 0.0, "{zone:?} ambient too dark: {a:?}");
+            assert!(
+                a.max_element() < 0.30,
+                "{zone:?} ambient would wash out contrast: {a:?}"
+            );
         }
     }
 

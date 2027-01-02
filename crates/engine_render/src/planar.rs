@@ -174,6 +174,13 @@ impl PlanarUniforms {
 }
 
 /// Planar reflection fallback pass. See the module docs for integration steps.
+///
+/// F3/F7 (v0.3.1 memory audit): the mirrored-scene and result targets are both
+/// allocated at the mirror resolution (`planar_target_dims`, 0.5x/0.75x scene)
+/// instead of a full-res `out` target, and they are only allocated while
+/// [`Self::set_enabled`] has been called with `true` (1x1 placeholders
+/// otherwise). The additive composite pass samples the result with a linear
+/// sampler, so the lower-res result is upsampled for free.
 pub struct PlanarPass {
     device: wgpu::Device,
     pipeline: wgpu::RenderPipeline,
@@ -188,6 +195,7 @@ pub struct PlanarPass {
     width: u32,
     height: u32,
     res_scale: f32,
+    allocated: bool,
     planar_size: (u32, u32),
     config: PlanarConfig,
     frame: AtomicU32,
@@ -269,11 +277,12 @@ impl PlanarPass {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let out_size = out_dims(width, height);
         let planar_size = planar_target_dims(width, height, res_scale);
+        // 1x1 placeholders until `set_enabled(device, true)` allocates the
+        // mirror-resolution targets (F7 lazy allocation).
         let (planar_tex, planar_view) =
-            create_target(device, "planar_mirror_target", planar_size, format);
-        let (out_tex, out_view) = create_target(device, "planar_out_target", out_size, format);
+            create_target(device, "planar_mirror_target", (1, 1), format);
+        let (out_tex, out_view) = create_target(device, "planar_out_target", (1, 1), format);
 
         Self {
             device: device.clone(),
@@ -289,10 +298,26 @@ impl PlanarPass {
             width,
             height,
             res_scale,
+            allocated: false,
             planar_size,
             config: PlanarConfig::default(),
             frame: AtomicU32::new(0),
         }
+    }
+
+    /// Allocates the mirror and result targets when `enabled` and frees them
+    /// (back to 1x1 placeholders) when disabled. Safe to call every frame.
+    pub fn set_enabled(&mut self, device: &wgpu::Device, enabled: bool) {
+        if self.allocated == enabled {
+            return;
+        }
+        self.allocated = enabled;
+        self.recreate_targets(device);
+    }
+
+    /// `true` when the mirror/result targets are currently allocated.
+    pub fn is_allocated(&self) -> bool {
+        self.allocated
     }
 
     /// Recreates both targets for a new scene size, keeping `res_scale` and the
@@ -303,7 +328,11 @@ impl PlanarPass {
         }
         self.width = width;
         self.height = height;
-        self.recreate_targets(device);
+        if self.allocated {
+            self.recreate_targets(device);
+        } else {
+            self.planar_size = planar_target_dims(width, height, self.res_scale);
+        }
     }
 
     /// Replaces the planar render-target resolution scale (clamped to
@@ -314,24 +343,25 @@ impl PlanarPass {
             return;
         }
         self.res_scale = res_scale;
-        self.recreate_targets(device);
+        if self.allocated {
+            self.recreate_targets(device);
+        } else {
+            self.planar_size = planar_target_dims(self.width, self.height, res_scale);
+        }
     }
 
     fn recreate_targets(&mut self, device: &wgpu::Device) {
         let planar_size = planar_target_dims(self.width, self.height, self.res_scale);
-        if planar_size != self.planar_size {
-            let (tex, view) =
-                create_target(device, "planar_mirror_target", planar_size, self.format);
-            self.planar_tex = tex;
-            self.planar_view = view;
-            self.planar_size = planar_size;
-        }
-        let want_out = out_dims(self.width, self.height);
-        if want_out != self.out_size() {
-            let (tex, view) = create_target(device, "planar_out_target", want_out, self.format);
-            self.out_tex = tex;
-            self.out_view = view;
-        }
+        self.planar_size = planar_size;
+        let want = if self.allocated { planar_size } else { (1, 1) };
+        let (tex, view) = create_target(device, "planar_mirror_target", want, self.format);
+        self.planar_tex = tex;
+        self.planar_view = view;
+        // F3: the sampling output is produced at mirror resolution too; the
+        // composite pass upsamples it with its linear sampler.
+        let (tex, view) = create_target(device, "planar_out_target", want, self.format);
+        self.out_tex = tex;
+        self.out_view = view;
     }
 
     /// The mirrored-scene render target view (same format as the HDR scene).
@@ -356,10 +386,10 @@ impl PlanarPass {
         self.planar_size
     }
 
-    /// Output target size in pixels (always at least 1×1).
+    /// Output target size in pixels (always at least 1×1). F3: the result is
+    /// rendered at the mirror resolution and upsampled by the composite pass.
     pub fn out_size(&self) -> (u32, u32) {
-        let s = self.out_tex.size();
-        (s.width, s.height)
+        self.planar_size
     }
 
     pub fn res_scale(&self) -> f32 {
@@ -398,7 +428,7 @@ impl PlanarPass {
         params: &PlanarParams,
     ) -> Option<&wgpu::TextureView> {
         let params = params.sanitized();
-        if !pass_should_run(&params, self.width, self.height) {
+        if !pass_should_run(&params, self.width, self.height) || !self.allocated {
             return None;
         }
         let cfg = self.config.sanitized();

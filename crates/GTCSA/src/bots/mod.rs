@@ -1,3 +1,7 @@
+use crate::character_custom::cq_pedestrian::{
+    CqAccessoryMeshes, CqPedestrianVariant, CqPosture, append_cq_accessory_draws,
+    posture_pitch_offset,
+};
 use crate::character_rig::{
     BONE_CHEST, BONE_FOOT_L, BONE_FOOT_R, BONE_FORE_ARM_L, BONE_FORE_ARM_R, BONE_HEAD, BONE_HIPS,
     BONE_SHIN_L, BONE_SHIN_R, BONE_SPINE, BONE_THIGH_L, BONE_THIGH_R, BONE_UPPER_ARM_L,
@@ -381,6 +385,10 @@ pub struct Bot {
     pub aim_blend: f32,
     pub recoil_kick: f32,
     pub rig: Option<RiggedCharacter>,
+    /// v0.3.1 WS-P3B: ambient CQ pedestrian silhouette (colour, scale, accessory).
+    pub cq_pedestrian: Option<&'static CqPedestrianVariant>,
+    /// Umbrella open flag: only ever true while Monsoon rain is active.
+    pub cq_umbrella_open: bool,
     pub role: SquadRole,
     pub alert: AlertState,
     /// W1 fire discipline; `HoldFire` keeps a low-heat officer from shooting.
@@ -512,6 +520,8 @@ impl Bot {
             aim_blend: 0.0,
             recoil_kick: 0.0,
             rig: None,
+            cq_pedestrian: None,
+            cq_umbrella_open: false,
             role: SquadRole::Leader,
             alert: AlertState::Patrol,
             engagement: RulesOfEngagement::Lethal,
@@ -555,6 +565,21 @@ impl Bot {
         }
     }
 
+    /// Applies an ambient CQ pedestrian silhouette (colour, height scale and
+    /// accessory). Call after `set_rig` so the variant height wins over the
+    /// authored rig height; callers re-sync colliders afterwards.
+    pub fn set_cq_pedestrian(
+        &mut self,
+        variant: &'static CqPedestrianVariant,
+        umbrella_open: bool,
+    ) {
+        self.cq_pedestrian = Some(variant);
+        self.cq_umbrella_open = umbrella_open && variant.umbrella;
+        self.tint = variant.tint;
+        self.body_scale = 1.0;
+        self.set_height_m(DEFAULT_CHARACTER_HEIGHT_M * variant.height_scale);
+    }
+
     pub fn respawn(&mut self, world: &mut HybridPhysicsWorld, spawn_pos: Vec3) {
         self.pos = spawn_pos;
         self.prev_pos = spawn_pos;
@@ -587,6 +612,8 @@ impl Bot {
         self.height_m = height_m;
         self.metrics = CharacterMetrics::new(height_m);
         self.tint = Vec3::ONE;
+        self.cq_pedestrian = None;
+        self.cq_umbrella_open = false;
         self.flinch_timer = 0.0;
         self.alert = AlertState::Patrol;
         self.last_seen = None;
@@ -1573,6 +1600,9 @@ impl Bot {
                 -0.20 * (self.flinch_timer / 0.18)
             } else {
                 self.ambient_pitch_offset
+                    + self
+                        .cq_pedestrian
+                        .map_or(0.0, |variant| posture_pitch_offset(variant.posture))
             },
             aim_yaw_delta: self.ambient_gaze_offset,
             recoil_kick: self.recoil_kick,
@@ -1594,6 +1624,16 @@ impl Bot {
         if let Some(rig) = &self.rig {
             let body_yaw = self.yaw + std::f32::consts::PI;
             let ragdoll_active = self.knockdown_timer > 0.0 || self.standup_timer > 0.0;
+            // v0.3.1 WS-P3B: variants give distinct heights / widths via a
+            // non-uniform scale; everyone else keeps the uniform body scale.
+            let scale_vec = match self.cq_pedestrian {
+                Some(variant) => Vec3::new(
+                    scale * variant.width_scale,
+                    scale * variant.height_scale,
+                    scale * variant.width_scale,
+                ),
+                None => Vec3::splat(scale),
+            };
             let char_world = if ragdoll_active {
                 let tilt = self
                     .knockdown_rot
@@ -1605,7 +1645,7 @@ impl Bot {
                     * Mat4::from_rotation_y(body_yaw + self.knockdown_rot.y)
                     * Mat4::from_rotation_x(self.knockdown_rot.x)
                     * Mat4::from_rotation_z(self.knockdown_rot.z)
-                    * Mat4::from_scale(Vec3::splat(scale))
+                    * Mat4::from_scale(scale_vec)
             } else if self.bump_timer > 0.0 {
                 // Damped GTA-style stumble lean away from shoulder bump, then rebalance.
                 let t = (1.0 - self.bump_timer / 0.48).clamp(0.0, 1.0);
@@ -1617,11 +1657,11 @@ impl Bot {
                     * Mat4::from_rotation_z(
                         lean * 0.9 * if self.bump_dir.x >= 0.0 { -1.0 } else { 1.0 },
                     )
-                    * Mat4::from_scale(Vec3::splat(scale))
+                    * Mat4::from_scale(scale_vec)
             } else {
                 Mat4::from_translation(self.pos)
                     * Mat4::from_rotation_y(body_yaw)
-                    * Mat4::from_scale(Vec3::splat(scale))
+                    * Mat4::from_scale(scale_vec)
             };
             out.push(DrawCmd {
                 mesh_id: rig.mesh_id,
@@ -1631,6 +1671,23 @@ impl Bot {
                 snow_weight: target_snow,
                 cast_shadow: true,
             });
+            if let Some(variant) = self.cq_pedestrian {
+                let meshes = CqAccessoryMeshes {
+                    box_mesh: assets.box_mesh,
+                    sphere_mesh: assets.sphere_mesh,
+                    mat_cloth: assets.mat_ceramic,
+                    mat_metal: assets.mat_metal,
+                    mat_wood: assets.mat_wood,
+                };
+                append_cq_accessory_draws(
+                    variant,
+                    self.cq_umbrella_open,
+                    char_world,
+                    &meshes,
+                    target_snow,
+                    out,
+                );
+            }
             if self.weapon_visible() {
                 let w_model =
                     rig.weapon_hand_matrix(char_world, false, self.weapon == WeaponKind::Deagle);
@@ -1821,7 +1878,11 @@ pub fn apply_ambient_crowd_separation(bots: &mut [Bot], min_dist: f32) {
 }
 
 mod corridor;
-pub use corridor::{cq_corridor_spawn_zones, sample_cq_corridor_spawn};
+pub use corridor::{
+    CQ_CROWD_CAP, CQ_CROWD_TARGET_PERFORMANCE, CQ_CROWD_TARGET_STANDARD, CQ_CROWD_TARGET_ULTRA,
+    CqCrowdBand, HeroCrowdSpawn, cq_corridor_spawn_zones, cq_hero_crowd_zones, cq_plaza_ring_route,
+    sample_cq_corridor_spawn, sample_cq_hero_crowd_spawn,
+};
 
 #[cfg(test)]
 mod tests;

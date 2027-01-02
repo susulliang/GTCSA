@@ -21,12 +21,22 @@ use super::*;
 ///   red & charcoal-black *ticou* ("crisscrossed chopsticks") cantilevered steel
 ///   beam lattice flaring outward toward the roof, with rooftop mechanical
 ///   penthouses and tall dark steel support columns.
-pub(super) fn chongqing_art_museum(deck: f32) -> Vec<PropMesh> {
-    // Official placement saved from the Chongqing Map Editor (`--editor-cq`, v0.2.22).
-    let center = Vec2::new(307.0, 539.3962);
-    let (sy, cy) = (-1.768359f32).sin_cos();
+/// Official placement saved from the Chongqing Map Editor (`--editor-cq`, v0.2.22).
+pub(super) const ART_MUSEUM_CENTER: Vec2 = Vec2::new(307.0, 539.3962);
+/// Authored yaw of the red-cube landmark (radians).
+pub(super) const ART_MUSEUM_YAW_RAD: f32 = -1.768359;
+
+/// Local `(fwd, right)` horizontal frame of the art museum.
+pub(super) fn art_museum_frame() -> (Vec2, Vec2) {
+    let (sy, cy) = ART_MUSEUM_YAW_RAD.sin_cos();
     let fwd = Vec2::new(sy, cy);
-    let right = Vec2::new(fwd.y, -fwd.x);
+    (fwd, Vec2::new(fwd.y, -fwd.x))
+}
+
+/// Lowest terrain height under the art museum footprint (podium base level).
+pub(super) fn art_museum_base_y(deck: f32) -> f32 {
+    let (fwd, right) = art_museum_frame();
+    let center = ART_MUSEUM_CENTER;
     let mut y0 = deck;
     for &(cr, cf) in &[
         (-16.0, -13.0),
@@ -39,6 +49,43 @@ pub(super) fn chongqing_art_museum(deck: f32) -> Vec<PropMesh> {
         let wz = center.y + right.y * cr + fwd.y * cf;
         y0 = y0.min(terrain_y(wx, wz));
     }
+    y0
+}
+
+/// Local-light anchors for the art museum lobby behind the recessed glass
+/// curtain wall: a warm gallery glow at the lobby centre and a softer portal
+/// spill washing the top landing of the entrance staircase.
+pub(super) fn art_museum_light_anchors(deck: f32) -> Vec<LampLightAnchor> {
+    let (fwd, right) = art_museum_frame();
+    let center = ART_MUSEUM_CENTER;
+    let y0 = art_museum_base_y(deck);
+    let pt = |r: f32, f: f32, y: f32| {
+        Vec3::new(
+            center.x + right.x * r + fwd.x * f,
+            y,
+            center.y + right.y * r + fwd.y * f,
+        )
+    };
+    vec![
+        LampLightAnchor {
+            position: pt(0.0, 11.3, y0 + 4.1),
+            color: Vec3::new(1.0, 0.80, 0.56),
+            radius: 12.0,
+            intensity: 2.3,
+        },
+        LampLightAnchor {
+            position: pt(0.0, 14.2, y0 + 4.4),
+            color: Vec3::new(1.0, 0.86, 0.66),
+            radius: 10.0,
+            intensity: 1.6,
+        },
+    ]
+}
+
+pub(super) fn chongqing_art_museum(deck: f32) -> Vec<PropMesh> {
+    let center = ART_MUSEUM_CENTER;
+    let (fwd, right) = art_museum_frame();
+    let y0 = art_museum_base_y(deck);
 
     let mut red = CpuMesh {
         verts: Vec::new(),
@@ -67,6 +114,19 @@ pub(super) fn chongqing_art_museum(deck: f32) -> Vec<PropMesh> {
         indices: Vec::new(),
     };
     let mut sign_white = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    // v0.3.1 WS-P3C: recessed lobby behind the glass curtain wall.
+    let mut lobby_floor = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut lobby_wall = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut glow = CpuMesh {
         verts: Vec::new(),
         indices: Vec::new(),
     };
@@ -141,7 +201,8 @@ pub(super) fn chongqing_art_museum(deck: f32) -> Vec<PropMesh> {
         y0 + 18.8,
         4.0,
     );
-    // Tall dark glass curtain wall inside the grand entrance portal
+    // Tall dark glass curtain wall recessed 2 m behind the grand entrance
+    // portal, opening a shallow lobby behind it.
     push_local_box(
         &mut glass,
         center,
@@ -149,8 +210,8 @@ pub(super) fn chongqing_art_museum(deck: f32) -> Vec<PropMesh> {
         fwd,
         -5.1,
         5.1,
-        10.25,
-        10.65,
+        12.35,
+        12.45,
         y0 + 2.2,
         y0 + 13.8,
         2.5,
@@ -164,13 +225,168 @@ pub(super) fn chongqing_art_museum(deck: f32) -> Vec<PropMesh> {
             fwd,
             mr - 0.06,
             mr + 0.06,
-            10.6,
-            10.75,
+            12.45,
+            12.57,
             y0 + 2.2,
             y0 + 13.8,
             1.0,
         );
     }
+    // v0.3.1 WS-P3C: recessed gallery lobby behind the glass — polished
+    // terrazzo floor at the staircase landing, warm stone back/side lining,
+    // dark ceiling soffit with emissive light coves, info desk and a lit
+    // display plinth.
+    let lobby_ceil = y0 + 5.8;
+    push_local_box(
+        &mut lobby_floor,
+        center,
+        right,
+        fwd,
+        -5.2,
+        5.2,
+        10.15,
+        12.45,
+        y0 + 2.19,
+        y0 + 2.23,
+        2.4,
+    );
+    push_local_box(
+        &mut lobby_wall,
+        center,
+        right,
+        fwd,
+        -5.2,
+        5.2,
+        10.12,
+        10.24,
+        y0 + 2.23,
+        lobby_ceil,
+        2.5,
+    );
+    for side in [-1.0f32, 1.0] {
+        let wr0 = if side < 0.0 { -5.2 } else { 5.08 };
+        push_local_box(
+            &mut lobby_wall,
+            center,
+            right,
+            fwd,
+            wr0,
+            wr0 + 0.12,
+            10.24,
+            12.35,
+            y0 + 2.23,
+            lobby_ceil,
+            2.0,
+        );
+    }
+    push_local_box(
+        &mut black,
+        center,
+        right,
+        fwd,
+        -5.2,
+        5.2,
+        10.15,
+        12.45,
+        lobby_ceil,
+        lobby_ceil + 0.18,
+        2.0,
+    );
+    push_local_box(
+        &mut black,
+        center,
+        right,
+        fwd,
+        -5.2,
+        5.2,
+        10.2,
+        12.35,
+        lobby_ceil + 0.18,
+        y0 + 13.8,
+        3.0,
+    );
+    // Recessed ceiling light coves + backlit gallery wall wash.
+    for lr in [-3.4f32, -1.2, 1.2, 3.4] {
+        push_local_box(
+            &mut glow,
+            center,
+            right,
+            fwd,
+            lr - 0.14,
+            lr + 0.14,
+            10.5,
+            12.0,
+            lobby_ceil - 0.07,
+            lobby_ceil,
+            1.0,
+        );
+    }
+    push_local_box(
+        &mut glow,
+        center,
+        right,
+        fwd,
+        -4.4,
+        4.4,
+        10.24,
+        10.30,
+        y0 + 4.55,
+        y0 + 4.75,
+        1.5,
+    );
+    // Info desk (dark body, stone top) + low lit display plinth.
+    push_local_box(
+        &mut black,
+        center,
+        right,
+        fwd,
+        -2.6,
+        -0.6,
+        11.1,
+        11.7,
+        y0 + 2.23,
+        y0 + 3.32,
+        1.2,
+    );
+    push_local_box(
+        &mut stone,
+        center,
+        right,
+        fwd,
+        -2.68,
+        -0.52,
+        11.05,
+        11.75,
+        y0 + 3.32,
+        y0 + 3.40,
+        1.2,
+    );
+    push_local_box(
+        &mut stone,
+        center,
+        right,
+        fwd,
+        1.4,
+        2.6,
+        11.2,
+        11.8,
+        y0 + 2.23,
+        y0 + 3.05,
+        1.0,
+    );
+    push_local_box(
+        &mut glow,
+        center,
+        right,
+        fwd,
+        1.55,
+        2.45,
+        11.72,
+        11.78,
+        y0 + 2.5,
+        y0 + 2.95,
+        1.0,
+    );
 
     // 4. Tall dark charcoal steel support columns under the cantilevered wings
     for &cr in &[-15.0f32, -10.5, 10.5, 15.0] {
@@ -533,12 +749,22 @@ pub(super) fn chongqing_art_museum(deck: f32) -> Vec<PropMesh> {
     let mut steps_mesh = steps_mesh;
     let mut stone_deck = stone_deck;
     let mut stone_walls = stone_walls;
-    for part in [&mut steps_mesh, &mut stone_deck, &mut stone_walls] {
+    for part in [
+        &mut steps_mesh,
+        &mut stone_deck,
+        &mut stone_walls,
+        &mut lobby_floor,
+        &mut lobby_wall,
+        &mut glow,
+    ] {
         repair_winding(part);
     }
     reproject_uvs(&mut steps_mesh, 1.2);
     reproject_uvs(&mut stone_deck, 2.4);
     reproject_uvs(&mut stone_walls, 3.0);
+    reproject_uvs(&mut lobby_floor, 2.4);
+    reproject_uvs(&mut lobby_wall, 2.5);
+    reproject_uvs(&mut glow, 1.5);
 
     // Note: pass `destructible: false` and explicit solid red/charcoal tints
     // so every face renders crisp and vermilion red with zero unintended culling.
@@ -613,6 +839,31 @@ pub(super) fn chongqing_art_museum(deck: f32) -> Vec<PropMesh> {
             0.25,
             0.2,
             Vec3::new(1.18, 1.18, 1.20),
+            false,
+        ),
+        // v0.3.1 WS-P3C: lobby terrazzo floor, warm stone lining, emissive coves.
+        PropMesh::textured(
+            lobby_floor,
+            archetypes::GROUND_TERRAZZO_INTERIOR,
+            0.30,
+            0.05,
+            Vec3::new(0.36, 0.33, 0.30),
+            false,
+        ),
+        PropMesh::textured(
+            lobby_wall,
+            "cq_monument_granite",
+            0.56,
+            0.0,
+            Vec3::new(0.74, 0.63, 0.51),
+            false,
+        ),
+        PropMesh::textured(
+            glow,
+            "cq_lamp_enamel",
+            0.22,
+            0.0,
+            Vec3::new(2.00, 1.55, 1.05),
             false,
         ),
     ]

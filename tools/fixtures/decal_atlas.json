@@ -5,29 +5,29 @@
   "seed": 20270103,
   "atlas": {
     "size": [
-      2048,
-      2048
+      1024,
+      1024
     ],
     "grid": [
       8,
       8
     ],
-    "cell_px": 256,
+    "cell_px": 128,
     "cell_index": "row-major, index = row * 8 + col; (col, row) with row 0 at the top of the atlas",
     "cell_uv": "u = (col + u_local) / 8, v = (row + v_local) / 8; v=0 at top of cell (image space)",
     "albedo": {
       "path": "assets/textures/decals/decal_atlas_albedo.png",
       "format": "PNG RGBA, sRGB, alpha = coverage mask",
-      "width": 2048,
-      "height": 2048,
-      "sha256": "a4f02e3b23f271da6973e185316839a4a7985d8be7b565b94c8105a0b63244d4"
+      "width": 1024,
+      "height": 1024,
+      "sha256": "07dd48282568cc86bff6cdf99b531b76d8842ef9ec389778afdfc8cb68ad3154"
     },
     "normal": {
       "path": "assets/textures/decals/decal_atlas_normal.png",
       "format": "PNG RGB, linear, OpenGL +Y up",
-      "width": 2048,
-      "height": 2048,
-      "sha256": "a48676fba96796556a1ccef34a93c0eac3eb3fc4d81b6b4dd389cc2f549c9c9f"
+      "width": 1024,
+      "height": 1024,
+      "sha256": "e59a73e4455eec9254a6f8607dff9d573abe55a54bd192159b55e9730b07b0fd"
     }
   },
   "categories": [

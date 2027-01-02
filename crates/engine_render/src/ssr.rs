@@ -194,6 +194,10 @@ impl SsrUniforms {
 }
 
 /// Half-res SSR pass. See the module docs for integration steps.
+///
+/// F7 (v0.3.1 memory audit): the reflection target is allocated lazily when
+/// [`Self::set_enabled`] is called with `true` and replaced by a 1x1
+/// placeholder when disabled, so presets with SSR off hold no reflection VRAM.
 pub struct SsrPass {
     device: wgpu::Device,
     pipeline: wgpu::RenderPipeline,
@@ -206,6 +210,7 @@ pub struct SsrPass {
     width: u32,
     height: u32,
     half_res: bool,
+    allocated: bool,
     target_size: (u32, u32),
     config: SsrConfig,
     frame: AtomicU32,
@@ -283,7 +288,9 @@ impl SsrPass {
         });
         let half_res = true;
         let target_size = target_dims(width, height, half_res);
-        let (target_tex, target_view) = create_target(device, target_size, hdr_format);
+        // Placeholder only until `set_enabled(device, true)` allocates the
+        // real half-res target (F7 lazy allocation).
+        let (target_tex, target_view) = create_target(device, (1, 1), hdr_format);
 
         Self {
             device: device.clone(),
@@ -297,9 +304,31 @@ impl SsrPass {
             width,
             height,
             half_res,
+            allocated: false,
             target_size,
             config: SsrConfig::default(),
             frame: AtomicU32::new(0),
+        }
+    }
+
+    /// Allocates the reflection target when `enabled` and frees it (back to a
+    /// 1x1 placeholder) when disabled. Safe to call every frame; no-op when
+    /// the state already matches.
+    pub fn set_enabled(&mut self, device: &wgpu::Device, enabled: bool) {
+        if self.allocated == enabled {
+            return;
+        }
+        self.allocated = enabled;
+        let size = if enabled {
+            target_dims(self.width, self.height, self.half_res)
+        } else {
+            (1, 1)
+        };
+        let (tex, view) = create_target(device, size, self.hdr_format);
+        self.target_tex = tex;
+        self.target_view = view;
+        if enabled {
+            self.target_size = size;
         }
     }
 
@@ -312,26 +341,33 @@ impl SsrPass {
         self.width = width;
         self.height = height;
         let size = target_dims(width, height, self.half_res);
-        if size != self.target_size || self.target_tex.format() != self.hdr_format {
+        self.target_size = size;
+        if self.allocated {
             let (tex, view) = create_target(device, size, self.hdr_format);
             self.target_tex = tex;
             self.target_view = view;
-            self.target_size = size;
         }
     }
 
     /// Switches the reflection target between half and full resolution,
-    /// recreating it from the stored scene size.
+    /// recreating it from the stored scene size when allocated.
     pub fn set_half_res(&mut self, device: &wgpu::Device, half_res: bool) {
         if self.half_res == half_res {
             return;
         }
         self.half_res = half_res;
         let size = target_dims(self.width, self.height, self.half_res);
-        let (tex, view) = create_target(device, size, self.hdr_format);
-        self.target_tex = tex;
-        self.target_view = view;
         self.target_size = size;
+        if self.allocated {
+            let (tex, view) = create_target(device, size, self.hdr_format);
+            self.target_tex = tex;
+            self.target_view = view;
+        }
+    }
+
+    /// `true` when the GPU reflection target is currently allocated.
+    pub fn is_allocated(&self) -> bool {
+        self.allocated
     }
 
     /// `true` when the target resolution is half of the scene size.
@@ -387,7 +423,7 @@ impl SsrPass {
         params: &SsrParams,
     ) -> Option<&wgpu::TextureView> {
         let params = params.sanitized();
-        if !pass_should_run(&params, self.width, self.height) {
+        if !pass_should_run(&params, self.width, self.height) || !self.allocated {
             return None;
         }
         let cfg = self.config.sanitized();

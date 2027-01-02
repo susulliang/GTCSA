@@ -2,6 +2,136 @@
 
 All notable changes to GTCSA. Dates are the integration dates recorded in the repository.
 
+## v0.3.1 — Sunset render overhaul (W0–W5)
+
+The workspace crate versions are **0.3.1**. Default look stays the 17.8 h sunset
+(`SettingsValues::time_of_day = 17.8`, `GradeLook::SUNSET`); rain remains a
+`WeatherMode::Monsoon` regime. See `roadmaps/v0.3.1-visual-improvement-plan.md`,
+`roadmaps/v0.3.1-swarm-ledger.md`, `docs/v0.3.1-visual-evidence.md` and
+`docs/v0.3.1-memory-budget.md`.
+
+### W0 — Foundations and shared contracts
+
+- **Render contract (W0-A):** frozen `QualitySettings` fields (`ssr_*`,
+  `planar_*`, `taa_*`, `decal_*`, `auto_exposure`, `exposure_bias`, `dof_*`,
+  `motion_blur_*`, `bloom_physical`, `halation`, `lens_dirt`,
+  `chromatic_aberration`) and shared structs (`SsrParams`, `PlanarParams`,
+  `TaaParams`, `DecalInstance`, `ExposureState`, `DofParams`,
+  `MotionBlurParams`, `LutParams`, `RenderFeatureFlags`), with defaults that
+  preserve v0.3.0 behaviour and unit tests for sanitisation.
+- **Shader include chain (W0-B):** `context.rs` now prepends ordered chunks
+  (`inc/emissive`, `inc/ground_detail`, `inc/surface_layers`, `inc/detail_maps`,
+  `inc/wetness`, `inc/foliage`, `inc/clearcoat`) with namespaced prefixes and
+  neutral stubs; `pbr.wgsl` calls them at fixed hook points.
+- **Texture bake contract (W0-C):** `tools/fixtures/v031_visual_contract.json`
+  plus deterministic generators/manifests for ground sets
+  (`tools/fixtures/ground_textures.json`) and the decal atlas
+  (`tools/fixtures/decal_atlas.json`).
+
+### W1 — P0: sunset calibration, defects, ground paving overhaul
+
+- **Sunset exposure/bloom/tonemap calibration (P0A):** `GradeLook::SUNSET`
+  retuned (richer S-curve contrast, warm-highlight / cool-shadow split, deeper
+  toe, controlled bloom gain), soft-knee energy-conserving bloom and emissive
+  highlight rolloff; histogram gate documented for the capture set.
+- **Emissive and lamp fixtures (P0B):** emissive radiance math moved into
+  `inc/emissive.wgsl` with clamping/energy normalisation, lamp globe material
+  and lamp positions registered as local lights so pools land on the pavement.
+- **Prop defect fixes (P0C):** removed the floating brown arc prop and the
+  floating vertical white strip; corridor props audited for terrain grounding.
+- **Ground paving overhaul (P0D–P0F):** new ground material stack — macro
+  variation, brick/paver seam masks with per-brick hash, height/POM, aggregate
+  detail and stochastic tiling — backed by 12 baked texture sets
+  (`granite_pavers_running_bond`, `granite_pavers_herringbone`,
+  `granite_slabs`, `concrete_pavers`, `brick_herringbone`, `curb_granite`,
+  `tactile_yellow`, `asphalt_fine`, `asphalt_coarse`, `terrazzo_interior`,
+  `soil_mulch`, `roof_gravel`); roads, kerbs, gutters, tactile strips,
+  drains/grates and crosswalks rebuilt; plazas, landmarks, interior floors and
+  Hong Kong maps moved onto the stack.
+
+### W2 — P1: core rendering tech
+
+- **Half-res SSR + planar fallback (P1A):** new `ssr.rs`/`planar.rs` and
+  shaders; depth-derived normals with half-res ray march and blue-noise jitter,
+  mirrored-camera planar pass at 0.5× (Standard) / 0.75× (Ultra) for hero
+  ground/glass planes, additive reflection composite with env fallback on miss.
+- **TAA (P1B):** new `taa.rs` with Halton jitter, camera reprojection,
+  variance-clipped YCoCg neighbourhood clamp and ping-pong HDR history;
+  **perf-gated, disabled by default in all presets** (`--taa` opt-in), FXAA
+  kept as the default path.
+- **Decal system (P1C):** projected decal renderer (`decal.rs`) with albedo +
+  normal atlas, depth-tested fade, per-frame capacity budget and LOD/distance
+  fade; deterministic atlas bake (`tools/build_decal_atlas.py`) and placement
+  pass (`ground_decals.rs`) with 3,385 Chongqing CBD placements.
+- **Wetness / Monsoon regime (P1E):** puddle masks, ripple normals, rain
+  streaks/splashes and fog response wired to `WeatherMode::Monsoon`; Clear
+  sunset default unaffected.
+- **Reflection probes + clearcoat (P1D):** hero reflection-probe descriptors
+  and selection math in `gi.rs`, clearcoat lobe for vehicle paint and glass
+  presets for shopfronts/Apple Store.
+
+### W3 — P2: materials, geometry, props, heroes, vehicles, foliage
+
+- **Layered material upgrade (P2A):** base + detail normals/albedo at two
+  scales, macro variation, edge wear/roughness maps across opaque materials.
+- **Facade kit v2 (P2B):** recessed windows with reveals/mullions, cornices,
+  awnings, balconies, rooftop clutter, AC racks, pipes, 3D emissive sign boxes,
+  parallax interior windows and deeper ground-floor shopfronts.
+- **Hero landmarks (P2C):** Liberation Monument, GUCCI/Golden Eagle
+  storefront, Apple Store glass cylinder, Times Square/Metropolitan towers,
+  Hongyadong and Raffles City reworked.
+- **Prop scatter (P2D):** district scatter system with 1,165 placed props
+  (benches, bins, bollards, planters, e-bike clusters, stalls, utility boxes,
+  cones, barriers, cables, sign stands) with grounding/LOD/instancing.
+- **Foliage rework (P2E):** multi-layer leaf cards, translucency, bark
+  albedo/normal, colour/scale/rotation variation, wind sway and LODs.
+- **Vehicle rework (P2F):** beveled bodies, clearcoat paint, reflective glass,
+  interior silhouettes, wheel/rim detail, emissive light clusters and contact
+  shadows; soft-body deformation preserved.
+
+### W4 — P3: atmosphere, life, interiors, cinematic post, evidence
+
+- **Sky/clouds/atmosphere (P3A):** procedural cloud layer + horizon haze,
+  sunset-tuned height/density fog, froxel local-light scattering, god rays and
+  aerial-perspective colour shift.
+- **Crowds and traffic (P3B):** 6 pedestrian variants, crowd tiers of
+  20 / 32 / 48 and traffic pools of 8 / 12 / 16 vehicles with lights and
+  reflections.
+- **Interior GI pass (P3C):** real kiosk/counter/escalator/ceiling models,
+  emissive-driven local lights, reflective floors, interior probes and props in
+  mall, Apple Store, art museum and Line 1 subway interiors.
+- **Cinematic post stack (P3D):** GPU auto-exposure, AgX-style filmic tonemap,
+  32³ LUT strip grade (day/sunset/night/rain), physical bloom + halation +
+  lens dirt, DOF (half-res CoC/bokeh), camera motion blur, chromatic
+  aberration, vignette and luma-weighted grain.
+- **Capture gate + memory budget (P3E):** `tools/capture_v031.sh`,
+  `tools/perf_probe.sh`, `tools/visual_gate_metrics.py`,
+  `docs/v0.3.1-visual-evidence.md` and `docs/v0.3.1-memory-budget.md`.
+
+### W5 — Release
+
+- Workspace version bumped to **0.3.1**; README and architecture summary
+  updated; swarm ledger closed.
+- **Memory:** decal atlas downscaled to 1024² (8×8 cells of 128 px, saves
+  ~25.2 MB VRAM; re-baked deterministically); DOF output target halved
+  (24.9 → 12.4 MB at 1080p); SSR/planar/TAA/decal-atlas/DOF/motion-blur
+  targets are lazy and freed when their feature is off; planar output moved to
+  mirror resolution. Final memory state recorded in
+  `docs/v0.3.1-memory-budget.md`.
+
+### Known limitations
+
+- **TAA** ships disabled by default pending the GPU perf gate (≤ 0.6 ms at
+  1080p Standard) and ghosting review; `--taa` is the opt-in verification flag.
+- **SSR** uses depth-derived normals and a constant roughness fallback (no MRT
+  normal/roughness attachment).
+- **Motion blur** is camera-only (no per-object velocity buffer) and still uses
+  a full-res target (halving needs a shader-side depth-coordinate change).
+- **Reflection probe cubemaps** are descriptors/selection math only; capture is
+  not wired yet.
+- GPU capture frames and perf numbers in the visual-evidence doc are pending a
+  GPU machine; 22 pre-existing GTCSA test failures are unrelated to v0.3.1.
+
 ## v0.2.19 — Jiefangbei GI coverage, PBR grounding, and threshold readability
 
 The workspace crate versions are **0.2.19**.

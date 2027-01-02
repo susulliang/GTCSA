@@ -41,6 +41,18 @@ impl Default for AtmosphereSettings {
 }
 
 impl AtmosphereSettings {
+    /// Sunset CBD preset: the near street stays clear, the mid band is pushed
+    /// out to the mid-rise line and the far band reaches the skyline towers
+    /// (150-250 m), where a humid blue-slate veil separates the silhouettes
+    /// instead of washing the whole canyon with a uniform mix.
+    ///
+    /// Kept as a named preset so [`Self::default`] stays bit-identical to the
+    /// legacy ramp; the renderer can opt in through the integrator.
+    pub const SUNSET_CBD: Self = Self {
+        band_edges_m: [30.0, 95.0, 190.0],
+        max_mix: 0.58,
+    };
+
     /// Rejects NaN, unordered bands and out-of-range mixes. Bands keep at least a
     /// metre of separation so `smoothstep` never divides by zero.
     pub fn sanitized(self) -> Self {
@@ -80,6 +92,76 @@ fn smoothstep(edge0: f32, edge1: f32, x: f32) -> f32 {
     }
     let t = ((x - edge0) / (edge1 - edge0)).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
+}
+
+/// Procedural sky cloud-layer parameters.
+///
+/// Pure data mirroring the constants at the top of `assets/shaders/sky.wgsl`.
+/// The shader currently carries the same defaults as `const`s; [`Self::uniforms`]
+/// packs them into the two `vec4` slots a future `FrameUniforms` upload needs
+/// (see the WS-P3A I4 patch request).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CloudSettings {
+    /// FBM threshold where the cloud deck starts (0..1); higher is clearer sky.
+    pub coverage: f32,
+    /// Width of the coverage falloff; larger gives wispier, softer edges.
+    pub softness: f32,
+    /// Projection scale of the cloud plane; higher lifts the deck / finer cells.
+    pub altitude_scale: f32,
+    /// Maximum composite alpha of the deck.
+    pub opacity: f32,
+    /// Cloud-plane UV drift per second (slow wind).
+    pub wind: [f32; 2],
+    /// Gain on the warm sun-lit cloud rims.
+    pub edge_warmth: f32,
+    /// Strength of the horizon haze band.
+    pub haze_band: f32,
+}
+
+impl Default for CloudSettings {
+    fn default() -> Self {
+        Self {
+            coverage: 0.50,
+            softness: 0.26,
+            altitude_scale: 1.60,
+            opacity: 0.82,
+            wind: [0.0035, 0.0012],
+            edge_warmth: 0.90,
+            haze_band: 0.55,
+        }
+    }
+}
+
+impl CloudSettings {
+    /// Clamps every field into its usable range and replaces non-finite values
+    /// with the defaults, so a bad config can never blow up the cloud deck.
+    pub fn sanitized(self) -> Self {
+        let d = Self::default();
+        let finite = |v: f32, fallback: f32| if v.is_finite() { v } else { fallback };
+        Self {
+            coverage: finite(self.coverage, d.coverage).clamp(0.0, 1.0),
+            softness: finite(self.softness, d.softness).clamp(0.02, 0.60),
+            altitude_scale: finite(self.altitude_scale, d.altitude_scale).clamp(0.3, 6.0),
+            opacity: finite(self.opacity, d.opacity).clamp(0.0, 1.0),
+            wind: [
+                finite(self.wind[0], d.wind[0]).clamp(-0.5, 0.5),
+                finite(self.wind[1], d.wind[1]).clamp(-0.5, 0.5),
+            ],
+            edge_warmth: finite(self.edge_warmth, d.edge_warmth).clamp(0.0, 2.0),
+            haze_band: finite(self.haze_band, d.haze_band).clamp(0.0, 1.0),
+        }
+    }
+
+    /// Packs into two `vec4`s:
+    /// `[coverage, softness, altitude_scale, opacity]`,
+    /// `[wind.x, wind.y, edge_warmth, haze_band]`.
+    pub fn uniforms(self) -> ([f32; 4], [f32; 4]) {
+        let c = self.sanitized();
+        (
+            [c.coverage, c.softness, c.altitude_scale, c.opacity],
+            [c.wind[0], c.wind[1], c.edge_warmth, c.haze_band],
+        )
+    }
 }
 
 /// Face order used by [`StreetEnvCard::faces`].
@@ -303,6 +385,113 @@ mod tests {
         assert_eq!(DebugView::from_id(" 4 "), Some(DebugView::WetPool));
         assert_eq!(DebugView::from_id("street-env"), Some(DebugView::StreetEnv));
         assert_eq!(DebugView::from_id("bloom"), None);
+    }
+
+    #[test]
+    fn sunset_cbd_preset_keeps_clear_near_band_and_long_far_reach() {
+        let s = AtmosphereSettings::SUNSET_CBD.sanitized();
+        assert_eq!(s, AtmosphereSettings::SUNSET_CBD);
+        assert_eq!(s.weight(0.0), 0.0);
+        assert_eq!(s.weight(s.band_edges_m[0]), 0.0);
+        assert!(
+            s.band_edges_m[2] >= 150.0,
+            "far band must reach the tower line"
+        );
+        assert!(s.max_mix < AtmosphereSettings::default().max_mix);
+        assert!((s.mid_mix() - s.max_mix * MIST_MID_SHARE).abs() < 1e-6);
+        // Monotonic and bounded across the whole range.
+        let mut last = 0.0;
+        for i in 0..400 {
+            let w = s.weight(i as f32);
+            assert!(w >= last - 1e-6 && w <= s.max_mix + 1e-6);
+            last = w;
+        }
+        // A skyline tower at 180 m sits in the far band, a street prop at 10 m is clear.
+        assert!(s.weight(10.0) < 0.01);
+        assert!(s.weight(180.0) > s.max_mix * 0.8);
+    }
+
+    #[test]
+    fn cloud_settings_sanitise_and_pack_into_two_vec4s() {
+        let d = CloudSettings::default();
+        assert_eq!(d.sanitized(), d);
+        let (a, b) = d.uniforms();
+        assert_eq!(a, [d.coverage, d.softness, d.altitude_scale, d.opacity]);
+        assert_eq!(b, [d.wind[0], d.wind[1], d.edge_warmth, d.haze_band]);
+
+        let junk = CloudSettings {
+            coverage: f32::NAN,
+            softness: -3.0,
+            altitude_scale: f32::INFINITY,
+            opacity: 9.0,
+            wind: [f32::NAN, 100.0],
+            edge_warmth: -1.0,
+            haze_band: 4.0,
+        }
+        .sanitized();
+        assert_eq!(junk.coverage, d.coverage);
+        assert_eq!(junk.softness, 0.02);
+        assert_eq!(junk.altitude_scale, d.altitude_scale);
+        assert_eq!(junk.opacity, 1.0);
+        assert_eq!(junk.wind, [d.wind[0], 0.5]);
+        assert_eq!(junk.edge_warmth, 0.0);
+        assert_eq!(junk.haze_band, 1.0);
+    }
+
+    #[test]
+    fn sky_shader_matches_cloud_defaults_and_has_haze_band() {
+        let sky = include_str!("../../../assets/shaders/sky.wgsl");
+        let d = CloudSettings::default();
+        for (token, value) in [
+            ("CLOUD_COVERAGE", d.coverage),
+            ("CLOUD_SOFTNESS", d.softness),
+            ("CLOUD_ALTITUDE_SCALE", d.altitude_scale),
+            ("CLOUD_OPACITY", d.opacity),
+            ("CLOUD_EDGE_WARMTH", d.edge_warmth),
+            ("CLOUD_HAZE_BAND", d.haze_band),
+        ] {
+            let line = format!("const {token}: f32 = {value:.2};");
+            assert!(sky.contains(&line), "sky.wgsl missing `{line}`");
+        }
+        let wind = format!("time_s * {:.4}, time_s * {:.4}", d.wind[0], d.wind[1]);
+        assert!(sky.contains(&wind), "sky.wgsl wind drift missing `{wind}`");
+        for token in [
+            "sky_clouds(",
+            "sky_cloud_density(",
+            "dusk_sky",
+            "sun_side",
+            "haze_col",
+            "grade_highlights.w",
+        ] {
+            assert!(sky.contains(token), "sky.wgsl is missing {token}");
+        }
+    }
+
+    #[test]
+    fn fog_and_shaft_shaders_carry_the_sunset_tuning_tokens() {
+        let froxel = include_str!("../../../assets/shaders/froxel_volumetrics.wgsl");
+        for token in [
+            "FOG_PHASE_G_SCALE",
+            "FOG_PHASE_G_MAX",
+            "far_slate",
+            "canyon_haze",
+            "lamp_warm",
+        ] {
+            assert!(froxel.contains(token), "froxel shader is missing {token}");
+        }
+        let shafts = include_str!("../../../assets/shaders/sun_shafts.wgsl");
+        for token in [
+            "shaft_noise(",
+            "smoothstep(0.9993, 0.99985, sd)",
+            "csm_params.w",
+            "dust",
+            "warm_sun",
+        ] {
+            assert!(
+                shafts.contains(token),
+                "sun_shafts shader is missing {token}"
+            );
+        }
     }
 
     #[test]

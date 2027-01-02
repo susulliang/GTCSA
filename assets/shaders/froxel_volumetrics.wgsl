@@ -6,6 +6,13 @@
 @group(0) @binding(5) var t_smoke_vol: texture_3d<f32>;
 @group(0) @binding(6) var s_linear: sampler;
 
+// Effective phase-g remap. The weather presets store a sharp forward lobe
+// (sunset 0.84); scaling it into the 0.5..0.6 band keeps the sunset shafts broad
+// and readable instead of collapsing into a hot spot around the sun disc.
+// Mirrored by `effective_phase_g` in engine_render/src/volumetrics.rs.
+const FOG_PHASE_G_SCALE: f32 = 0.66;
+const FOG_PHASE_G_MAX: f32 = 0.62;
+
 struct VsOut {
     @builtin(position) clip_pos: vec4<f32>,
     @location(0) uv: vec2<f32>,
@@ -80,7 +87,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let step_len = ray_len / f32(steps);
     let jitter = hash12(in.clip_pos.xy + vec2<f32>(u_frame.cam_pos.w * 13.7));
     let sun_dir = normalize(u_frame.sun_dir.xyz);
-    let phase_g = clamp(fog.z, 0.0, 0.95);
+    let phase_g = clamp(fog.z * FOG_PHASE_G_SCALE, 0.0, FOG_PHASE_G_MAX);
     let cos_theta = dot(dir, sun_dir);
     let hg = (1.0 - phase_g * phase_g) / (4.0 * 3.14159 * pow(1.0 + phase_g * phase_g - 2.0 * phase_g * cos_theta, 1.5));
 
@@ -97,6 +104,9 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     // 180 m of fog over the sky dome and wash it flat. The sky already models its
     // own airlight, so only a fraction of the medium applies there.
     let sky_damp = select(1.0, 0.35, depth >= 0.9998);
+    // Humid blue-slate far band: far haze desaturates toward cool slate so the
+    // skyline separates from the warm near haze, consistent with the P0A grade.
+    let far_slate = vec3<f32>(0.28, 0.36, 0.50);
 
     var scatter = vec3<f32>(0.0);
     var transmittance = 1.0;
@@ -106,7 +116,14 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         let wp = u_frame.cam_pos.xyz + dir * t;
 
         let depth_gain = mix(1.0 - near_clear, 1.0 + 0.35 * near_clear, smoothstep(0.0, depth_far, t));
-        let height_falloff = exp(-max(wp.y - 0.5, 0.0) * fog.y);
+        // Sunset haze profile: a ground-hugging layer blended with a broader
+        // canyon haze, plus a slow vertical stratification so the air is not one
+        // uniform slab. No extra taps; two exps and one sin.
+        let h = max(wp.y - 0.5, 0.0);
+        let low_haze = exp(-h * fog.y * 1.65);
+        let canyon_haze = exp(-h * fog.y * 0.45);
+        let strata = 1.0 + 0.12 * sin(h * 0.17 + u_frame.cam_pos.w * 0.05);
+        let height_falloff = mix(low_haze, canyon_haze, 0.55) * strata;
         let fog_density = (fog.x + precip * 0.012) * height_falloff * depth_gain * sky_damp;
         let smoke_d = sample_smoke(wp);
 
@@ -127,21 +144,32 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
 
         if (density > 0.0005) {
             let sun_vis = sample_csm_vol(wp);
-            var light_in = u_frame.sun_color.rgb * u_frame.sun_dir.w * sun_vis * fog.w * (0.18 + hg * 2.2);
-            // Sky ambient split between the warm and the cool end of the look. Kept
-            // well below the sun term: the shafts are the contrast between lit and
-            // shadowed haze, so too much ambient flattens them away.
-            light_in += ambient_tint * 0.14;
+            let far_t = smoothstep(0.30, 1.0, t / max(ray_len, 1.0));
+            let sun_in = u_frame.sun_color.rgb * u_frame.sun_dir.w * sun_vis * fog.w * (0.18 + hg * 2.2);
+            // Far haze shifts the sun in-scatter slightly blue-slate as well.
+            let sun_far = mix(sun_in, sun_in * vec3<f32>(0.80, 0.90, 1.04), far_t * 0.45);
+            // Sky ambient split between the warm and the cool end of the look,
+            // then pulled toward the humid far band with distance. Kept well below
+            // the sun term: the shafts are the contrast between lit and shadowed
+            // haze, so too much ambient flattens them away.
+            let ambient_far = mix(ambient_tint, far_slate, far_t * 0.55);
+            var light_in = sun_far + ambient_far * (0.14 + 0.06 * far_t);
 
-            // Muzzle flashes & explosions illuminate volumetric smoke. The preset
-            // controls how many local lights contribute shafts (8 = full).
+            // Lamps and signs illuminate the haze. Warm scatter near the source
+            // with a soft falloff; unlit haze stays on the cool ambient side, so
+            // pools read as warm pockets against a cool medium. Same light loop,
+            // no extra taps.
             let n_l = min(u32(clamp(u_frame.quality1.z, 0.0, 8.0)), 8u);
             for (var li = 0u; li < n_l; li++) {
                 let lt = u_lights[li];
                 let d = length(lt.pos_radius.xyz - wp);
-                if (d < lt.pos_radius.w) {
-                    let att = pow(1.0 - d / lt.pos_radius.w, 2.0);
-                    light_in += lt.color_int.rgb * lt.color_int.w * att * 0.35;
+                let r = max(lt.pos_radius.w, 0.001);
+                if (d < r) {
+                    let nd = d / r;
+                    let inv = 1.0 - nd;
+                    let att = inv * inv * (1.0 + 0.6 * inv);
+                    let lamp_warm = lt.color_int.rgb * vec3<f32>(1.04, 0.99, 0.92);
+                    light_in += lamp_warm * lt.color_int.w * att * 0.42 * (1.0 - 0.35 * far_t);
                 }
             }
 

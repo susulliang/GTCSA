@@ -2,6 +2,13 @@
 
 use super::super::*;
 
+/// Cached CQ interior light pools (mall lobbies + Apple Store + art museum),
+/// built once on the first CQ frame to avoid a per-frame allocation/rebuild.
+fn cq_interior_lights() -> &'static [LocalLightGpu] {
+    static CACHE: std::sync::OnceLock<Vec<LocalLightGpu>> = std::sync::OnceLock::new();
+    CACHE.get_or_init(crate::city_chunks::geography_cq::interior_lights)
+}
+
 impl GameApp {
     pub(crate) fn draw_frame(&mut self, frame_dt: f32) -> bool {
         // v0.2.4 E: the editor owns its frame and the flat path replaces the HDR
@@ -372,6 +379,11 @@ impl GameApp {
                     door_open: 0.0,
                 };
                 set.append_draws(base, &pose, &mut world_draws);
+                // v0.3.1 P3B/D: near ambient cars contribute headlight/taillight
+                // pools within the shared vehicle light budget.
+                if distance <= 120.0 && vehicle_lights.len() < vehicle_light_budget {
+                    set.append_lights(base, &pose, &mut vehicle_lights);
+                }
             }
         }
         if let Some(cyber) = self.cyber_vehicles.as_ref() {
@@ -818,6 +830,9 @@ impl GameApp {
                 pos_radius: [341.0, deck - 3.0, 667.0, 14.0],
                 color_int: [1.0, 0.62, 0.20, 2.4],
             });
+            // v0.3.1 P3C: mall lobby, Apple Store and art museum interior pools
+            // (capped at 24 lights; cached across frames).
+            lights.extend_from_slice(cq_interior_lights());
         }
         lights.extend(raid_lights);
         lights.extend(police_lights);
@@ -838,6 +853,13 @@ impl GameApp {
             view: cam_view,
             proj,
         };
+        // v0.3.1 P3C: re-anchor the GI probe grid inside covered interiors and
+        // restore the outdoor CQ slice volume when outside every zone.
+        if crate::city_chunks::geography_cq::active() {
+            if renderer.gi.select_interior_volume(cam.pos).is_none() {
+                renderer.gi.set_volume(Vec3::new(292.0, 74.0, 650.0), 7.5);
+            }
+        }
         let indoor = map.is_indoor(cam.pos);
         // Tactical FX: the flashlight rides the camera; the laser endpoint comes from
         // the existing physics ray cast so the beam terminates on real geometry.

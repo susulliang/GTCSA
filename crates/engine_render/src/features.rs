@@ -601,22 +601,50 @@ mod tests {
 
     #[test]
     fn feature_flags_match_preset_defaults() {
-        // v0.3.1 Wave 2 (I2): Performance keeps every feature off; Standard and
-        // Ultra enable the safe P1 set (half-res SSR + planar + decals). TAA
-        // and the Wave-4 post features stay off until their perf gates pass.
+        // v0.3.1 Wave 2/4 (I2/I4): Performance keeps every feature off; Standard
+        // enables SSR + planar + decals + auto-exposure + physical bloom + CA;
+        // Ultra adds DOF + motion blur + halation + lens dirt. TAA stays off in
+        // every preset until its perf gate passes.
         let perf = RenderFeatureFlags::from_quality(&QualityPreset::Performance.settings());
         assert_eq!(perf, RenderFeatureFlags::NONE);
         assert!(perf.is_empty());
         assert_eq!(perf.bits(), 0);
         assert!(perf.contains(RenderFeatureFlags::NONE));
-        let safe = RenderFeatureFlags(1 | 2 | 8);
-        for preset in [QualityPreset::Standard, QualityPreset::Ultra] {
+        let standard_bits = 1 | 2 | 8 | 16 | 128 | 1024;
+        let standard = RenderFeatureFlags(standard_bits);
+        let ultra = RenderFeatureFlags(standard_bits | 32 | 64 | 256 | 512);
+        for (preset, expected) in [
+            (QualityPreset::Standard, standard),
+            (QualityPreset::Ultra, ultra),
+        ] {
             let flags = RenderFeatureFlags::from_quality(&preset.settings());
-            assert_eq!(flags, safe, "{preset:?}");
-            assert_eq!(flags.bits(), 1 | 2 | 8, "{preset:?}");
+            assert_eq!(flags, expected, "{preset:?}");
+            assert_eq!(flags.bits(), expected.bits(), "{preset:?}");
             assert!(!flags.contains(RenderFeatureFlags::TAA), "{preset:?}");
+            assert!(
+                flags.contains(RenderFeatureFlags::AUTO_EXPOSURE),
+                "{preset:?}"
+            );
+            assert!(
+                flags.contains(RenderFeatureFlags::PHYSICAL_BLOOM),
+                "{preset:?}"
+            );
+            assert!(
+                flags.contains(RenderFeatureFlags::CHROMATIC_ABERRATION),
+                "{preset:?}"
+            );
             assert!(flags.contains(RenderFeatureFlags::NONE));
         }
+        let ultra_flags = RenderFeatureFlags::from_quality(&QualityPreset::Ultra.settings());
+        assert!(ultra_flags.contains(RenderFeatureFlags::DOF));
+        assert!(ultra_flags.contains(RenderFeatureFlags::MOTION_BLUR));
+        assert!(ultra_flags.contains(RenderFeatureFlags::HALATION));
+        assert!(ultra_flags.contains(RenderFeatureFlags::LENS_DIRT));
+        let standard_flags = RenderFeatureFlags::from_quality(&QualityPreset::Standard.settings());
+        assert!(!standard_flags.contains(RenderFeatureFlags::DOF));
+        assert!(!standard_flags.contains(RenderFeatureFlags::MOTION_BLUR));
+        assert!(!standard_flags.contains(RenderFeatureFlags::HALATION));
+        assert!(!standard_flags.contains(RenderFeatureFlags::LENS_DIRT));
     }
 
     #[test]
@@ -734,14 +762,20 @@ mod tests {
             ..QualityPreset::Ultra.settings()
         };
         let flags = RenderFeatureFlags::from_quality(&q);
-        // Ultra enables SSR + planar + decals; TAA + halation are added on top.
-        assert_eq!(flags.bits(), 1 | 2 | 8 | 4 | 256);
+        // Ultra enables SSR + planar + decals + auto-exposure + physical bloom +
+        // CA + DOF + motion blur + halation + lens dirt; TAA is added on top.
+        assert_eq!(
+            flags.bits(),
+            1 | 2 | 8 | 16 | 32 | 64 | 128 | 256 | 512 | 1024 | 4
+        );
         assert!(flags.contains(RenderFeatureFlags::SSR));
         assert!(flags.contains(RenderFeatureFlags::TAA));
         assert!(flags.contains(RenderFeatureFlags::HALATION));
         assert!(flags.contains(RenderFeatureFlags::PLANAR));
         assert!(flags.contains(RenderFeatureFlags::DECALS));
-        assert!(!flags.contains(RenderFeatureFlags::DOF));
+        assert!(flags.contains(RenderFeatureFlags::DOF));
+        assert!(flags.contains(RenderFeatureFlags::MOTION_BLUR));
+        assert!(flags.contains(RenderFeatureFlags::LENS_DIRT));
         // Zero-strength strength features stay off.
         let zero = QualitySettings {
             halation: 0.0,
@@ -751,5 +785,6 @@ mod tests {
         let zf = RenderFeatureFlags::from_quality(&zero);
         assert!(!zf.contains(RenderFeatureFlags::HALATION));
         assert!(!zf.contains(RenderFeatureFlags::CHROMATIC_ABERRATION));
+        assert!(zf.contains(RenderFeatureFlags::DOF));
     }
 }
