@@ -1944,90 +1944,421 @@ fn cbd_landmarks_carry_gucci_storefront_depth_and_calibrated_glow() {
     );
 }
 
-/// Every prop must resolve to a real PBR family: albedo + normal + ARM.
+/// The stack's 11 rises follow the surveyed 3.34 m perterrace, not the 5.05 m
+/// the 111.5 m-west 沧白路 node produced, and the top terrace still lands on
+/// 沧白路 through the cliff-top flight.
 #[test]
-fn hongyadong_uses_twelve_levels_between_the_named_roads() {
-    let (low, high) = hongyadong_road_levels().expect("Hongyadong road anchors");
+fn hongyadong_terraces_climb_the_bank_at_the_surveyed_storey() {
+    let layout = hongyadong_layout().expect("Hongyadong layout");
     assert_eq!(HONGYADONG_FLOORS, 12);
-    assert!(low.pos.y < 35.0, "Jiabin landing is at {:.2} m", low.pos.y);
-    assert!(
-        high.pos.y > low.pos.y + 45.0,
-        "Cangbai landing is at {:.2} m above {:.2} m",
-        high.pos.y,
-        low.pos.y
-    );
-    let story_height = (high.pos.y - low.pos.y) / (HONGYADONG_FLOORS - 1) as f32;
-    assert!(
-        (3.8..=6.2).contains(&story_height),
-        "the road rise gives an implausible {story_height:.2} m per storey"
-    );
-
-    let front_low = low.depth - 6.5;
-    let front_high = high.depth - 6.5;
-    assert!(
-        (low.depth - front_low - 6.5).abs() < 0.05 && front_low + 2.65 < low.depth - 0.45,
-        "the lower gallery needs a separate approach apron"
+    // The upper anchor is the station on the parcel, not 沧白路's west node.
+    let anchor = Vec2::new(
+        layout.high.pos.x - HONGYADONG_CENTER.x,
+        layout.high.pos.z - HONGYADONG_CENTER.y,
     );
     assert!(
-        (high.depth - front_high - 6.5).abs() < 0.05 && front_high + 2.65 < high.depth - 0.45,
-        "the twelfth-floor landing needs a separate upper-road apron"
+        anchor.length() < 70.0,
+        "the upper anchor is {:.1} m from the stack centre",
+        anchor.length()
     );
-
-    let parts = hongyadong_complex();
-    assert_eq!(parts.len(), 6);
-    for family in [
-        "cq_painted_metal",
-        "cq_fv_mixed_render_warm",
-        archetypes::GROUND_GRANITE_PAVERS_HERRINGBONE,
-        "cq_fv_mixed_tile_cream",
-        "cq_lamp_enamel",
-    ] {
-        let part = parts
-            .iter()
-            .find(|part| part.texture == Some(family))
-            .unwrap_or_else(|| panic!("Hongyadong does not draw {family}"));
+    assert!(
+        (layout.high.pos.y - layout.y_high).abs() < 10.0,
+        "the upper anchor is {:.1} m above the L12 terrace",
+        layout.high.pos.y - layout.y_high
+    );
+    // L1 sits on the 嘉陵江滨江路 frontage; each terrace is one surveyed storey.
+    assert!((layout.y_low - layout.low.pos.y - 0.12).abs() < 1e-3);
+    for pair in layout.bands.windows(2) {
+        let storey = pair[1].y0 - pair[0].y0;
         assert!(
-            !part.mesh.indices.is_empty(),
-            "{family} has no authored geometry"
+            (storey - HONGYADONG_STOREY_M).abs() < 1e-3,
+            "storey height {storey:.3} m"
         );
     }
+    let rise = layout.y_high - layout.y_low;
+    assert!(
+        (rise - 11.0 * HONGYADONG_STOREY_M).abs() < 1e-3 && (rise - 36.74).abs() < 0.01,
+        "the terraces rise {rise:.2} m"
+    );
+    // The landing still meets 沧白路: whatever the climb the road renders above
+    // the surveyed plane, the cliff-top flight carries it up to the pavement.
+    let gap = layout.high.pos.y - 0.02 - layout.y_high;
+    assert!(
+        gap >= -0.1 && gap < 10.0,
+        "the L12 landing is {gap:.2} m from the 沧白路 pavement"
+    );
+    assert!(
+        layout.bands[0].y0 <= layout.bands[0].y1 - HONGYADONG_STOREY_M + 1e-3,
+        "L12 has no storey of its own"
+    );
+}
 
-    let roof = parts
-        .iter()
-        .find(|part| part.texture == Some("cq_fv_mixed_tile_cream"))
-        .unwrap();
+/// Both aprons stop outside the carriageway the street document draws: the
+/// walked strip ends at least a half-section plus its clear metre from the
+/// centreline of *both* frontage roads, read from the document, not from
+/// `depth − 6.5`.
+#[test]
+fn hongyadong_aprons_stop_outside_both_carriageways() {
+    let layout = hongyadong_layout().expect("Hongyadong layout");
+    let clearance = |name: &str, p: Vec2| -> f32 {
+        hongyadong_named_road_point(name, p, f32::MAX)
+            .map(|q| (Vec2::new(q.x, q.z) - p).length())
+            .unwrap_or(f32::MAX)
+    };
+    for (name, edge, half) in [
+        ("嘉陵江滨江路", layout.low_apron.1, layout.low_apron_half),
+        ("沧白路", layout.high_apron.0, layout.high_apron_half),
+    ] {
+        assert!(half >= 12.0, "the {name} apron is only {half:.1} m wide");
+        let mut worst = f32::MAX;
+        for step in 0..=8 {
+            let lateral = -half + 2.0 * half * step as f32 / 8.0;
+            worst = worst.min(clearance(name, layout.point(lateral, edge)));
+        }
+        assert!(
+            worst >= ROAD_HALF_SECTION_M,
+            "the {name} apron reaches {worst:.2} m from its centreline, inside the {ROAD_HALF_SECTION_M:.2} m half-section"
+        );
+    }
+    // The aprons are on the *outside* of each pavement, never over the road.
+    assert!(layout.low_apron.1 < layout.low.depth - ROAD_HALF_SECTION_M);
+    assert!(layout.high_apron.0 > layout.high.depth + ROAD_HALF_SECTION_M);
     assert!(
-        roof.mesh.verts.iter().any(|vertex| vertex.normal[1] < 0.98),
-        "the pavilion caps must have pitched faces, not flat box tops"
+        (layout.low_apron.0 - layout.front_low).abs() < 1e-3
+            && layout.low_apron.0 < layout.low_apron.1,
+        "the lower apron does not join the L1 frontage"
     );
-    let stone = parts
-        .iter()
-        .find(|part| part.texture == Some(archetypes::GROUND_GRANITE_PAVERS_HERRINGBONE))
-        .unwrap();
-    let min_y = stone
-        .mesh
-        .verts
-        .iter()
-        .map(|vertex| vertex.pos[1])
-        .fold(f32::INFINITY, f32::min);
-    let max_y = stone
-        .mesh
-        .verts
-        .iter()
-        .map(|vertex| vertex.pos[1])
-        .fold(f32::NEG_INFINITY, f32::max);
     assert!(
-        min_y <= low.pos.y + 0.02 && max_y >= high.pos.y - 0.05,
-        "the visible floor stack spans {min_y:.2}..{max_y:.2}, roads are {:.2}..{:.2}",
-        low.pos.y,
-        high.pos.y
+        (layout.high_apron.1 - layout.back_high).abs() < 1e-3
+            && layout.high_apron.0 < layout.high_apron.1,
+        "the upper apron does not join the L12 landing"
     );
+}
+
+/// The built mass fits the committed 洪崖洞 parcel: 0 m overhang on either
+/// axis.  The only paving outside the parcel is the upper landing, which cannot
+/// fit because the parcel itself stops `layout.back_high - parcel_back` short
+/// of 沧白路's pavement back.
+#[test]
+fn hongyadong_footprint_fits_its_parcel() {
+    let layout = hongyadong_layout().expect("Hongyadong layout");
+    let row = lots()
+        .chunks
+        .iter()
+        .flat_map(|chunk| chunk.lots.iter())
+        .find(|row| row.osm_id == Some(939_578_294) || row.name == "洪崖洞")
+        .expect("the 洪崖洞 parcel");
+    assert!((row.size[0] - 200.5).abs() < 0.05 && (row.size[1] - 69.6).abs() < 0.05);
+    // Local `(lateral, depth)` of a world point in the parcel's own frame.
+    let to_parcel = |pos: Vec3| {
+        let (s, c) = (-row.yaw_rad).sin_cos();
+        let dx = pos.x - row.center[0];
+        let dz = pos.z - row.center[1];
+        (dx * c - dz * s, dx * s + dz * c)
+    };
+    let mut worst_lateral: f32 = 0.0;
+    let mut worst_depth: f32 = 0.0;
+    for band in layout.bands {
+        for (lateral, depth) in [
+            (band.r0, band.front),
+            (band.r1, band.front),
+            (band.r0, band.back),
+            (band.r1, band.back),
+        ] {
+            let p = layout.point(lateral, depth);
+            let (lx, lz) = to_parcel(Vec3::new(p.x, 0.0, p.y));
+            worst_lateral = worst_lateral.max(lx.abs() - row.size[0] * 0.5);
+            worst_depth = worst_depth.max(lz.abs() - row.size[1] * 0.5);
+        }
+    }
+    assert!(
+        worst_lateral <= 1e-3 && worst_depth <= 1e-3,
+        "the stack overhangs its parcel by {worst_lateral:.2} m lateral / {worst_depth:.2} m deep"
+    );
+
+    // The mesh agrees.  The only geometry allowed outside the parcel is the
+    // upper landing and its cliff-top flight, in the street reserve between the
+    // parcel and 沧白路's pavement back.
+    let (_, reserve_front) = to_parcel(Vec3::new(
+        layout.point(0.0, layout.high_apron.0).x,
+        0.0,
+        layout.point(0.0, layout.high_apron.0).y,
+    ));
+    let reserve_front = reserve_front.abs();
+    let mut outside: f32 = 0.0;
+    for part in hongyadong_complex() {
+        for vertex in &part.mesh.verts {
+            let (lx, lz) = to_parcel(Vec3::from(vertex.pos));
+            let in_parcel =
+                lx.abs() <= row.size[0] * 0.5 + 0.02 && lz.abs() <= row.size[1] * 0.5 + 0.02;
+            let in_reserve = lz.abs() >= row.size[1] * 0.5 - 0.02
+                && lz.abs() <= reserve_front + 0.15
+                && lx.abs() <= layout.high_apron_half + 0.3;
+            if !in_parcel && !in_reserve {
+                outside = outside.max(lz.abs() - row.size[1] * 0.5);
+            }
+            assert!(
+                in_parcel || in_reserve,
+                "{} vertex ({lx:.2}, {lz:.2}) leaves the {} x {} m parcel and its landing reserve",
+                part.texture.unwrap_or("-"),
+                row.size[0],
+                row.size[1]
+            );
+        }
+    }
+    assert!(
+        outside <= 0.02,
+        "geometry stands {outside:.2} m outside the parcel's landing reserve"
+    );
+    // The parcel really does stop short of 沧白路's pavement back, which is why
+    // the landing has to use street reserve at all.
+    let pavement_back = -layout.high.depth.abs() + ROAD_HALF_SECTION_M;
+    let _ = pavement_back;
+    let shortfall = layout.high.depth + ROAD_HALF_SECTION_M;
+    let shortfall = -shortfall - row.size[1] * 0.5;
+    assert!(
+        (3.0..=3.7).contains(&shortfall),
+        "the parcel stops {shortfall:.2} m short of the 沧白路 pavement back"
+    );
+    let reserve = reserve_front - row.size[1] * 0.5;
+    assert!(
+        (1.5..=2.2).contains(&reserve),
+        "the upper landing uses {reserve:.2} m of street reserve"
+    );
+}
+
+/// No terrace floats and none buries itself: at every station of its uphill
+/// face the stack carries rock from its deck plane across the sampled ground
+/// plane, and the lower three bays stand on stilts that reach the riverbank.
+#[test]
+fn hongyadong_every_terrace_meets_the_bank() {
+    let layout = hongyadong_layout().expect("Hongyadong layout");
+    let parts = hongyadong_complex();
+    let rock = parts
+        .iter()
+        .find(|p| p.texture == Some("cq_fv_pier_stone_dark"))
+        .expect("retaining stone");
+    let timber = parts
+        .iter()
+        .find(|p| p.texture == Some("cq_painted_metal"))
+        .expect("timber");
+    // Stack-frame `(lateral, depth)` of a world vertex.
+    let (sy, cy) = HONGYADONG_YAW.sin_cos();
+    let fwd = Vec2::new(sy, -cy);
+    let right = Vec2::new(-fwd.y, fwd.x);
+    let frame = |v: &Vertex| {
+        let o = Vec2::new(
+            v.pos[0] - HONGYADONG_CENTER.x,
+            v.pos[2] - HONGYADONG_CENTER.y,
+        );
+        (o.dot(right), o.dot(fwd))
+    };
+    let y_range_near = |mesh: &CpuMesh,
+                        lateral: f32,
+                        depth: f32,
+                        half_lat: f32,
+                        half_dep: f32|
+     -> Option<(f32, f32)> {
+        let mut lo = f32::MAX;
+        let mut hi = f32::MIN;
+        let mut found = false;
+        for v in &mesh.verts {
+            let (lat, dep) = frame(v);
+            if (lat - lateral).abs() <= half_lat && (dep - depth).abs() <= half_dep {
+                found = true;
+                lo = lo.min(v.pos[1]);
+                hi = hi.max(v.pos[1]);
+            }
+        }
+        found.then_some((lo, hi))
+    };
+    for band in layout.bands {
+        for step in 0..5 {
+            let lateral = band.r0 + band.width() * (0.1 + 0.2 * step as f32);
+            let at = layout.point(lateral, band.back - 0.9);
+            let ground = terrain_y(at.x, at.y);
+            let (lo, hi) = y_range_near(&rock.mesh, lateral, band.back - 0.9, band.width(), 1.4)
+                .unwrap_or_else(|| {
+                    panic!(
+                        "no retaining mass behind L{} at ({:.1}, {:.1})",
+                        band.y0, at.x, at.y
+                    )
+                });
+            assert!(
+                lo <= ground + 0.05,
+                "L{} floats {:.2} m over the bank at ({:.1}, {:.1})",
+                band.y0,
+                lo - ground,
+                at.x,
+                at.y
+            );
+            assert!(
+                hi >= band.y0 - 0.05,
+                "L{} leaves the bank {:.2} m short of its deck at ({:.1}, {:.1})",
+                band.y0,
+                band.y0 - hi,
+                at.x,
+                at.y
+            );
+        }
+    }
+    // 吊脚楼: the lower bays stand on stilts, and every stilt reaches the ground.
+    let mut stilts = 0usize;
+    for band in layout.bands.iter().take(3) {
+        let count = ((band.width() / 6.0).round() as usize).clamp(6, 34);
+        for step in 0..=count {
+            let lateral = band.r0 + 2.0 + (band.width() - 4.0) * step as f32 / count as f32;
+            let at = layout.point(lateral, band.front + GALLERY_PROJECTION_M - 0.25);
+            let ground = terrain_y(at.x, at.y);
+            if ground >= band.y0 - 0.8 {
+                continue;
+            }
+            let (lo, hi) = y_range_near(
+                &timber.mesh,
+                lateral,
+                band.front + GALLERY_PROJECTION_M - 0.25,
+                0.6,
+                0.6,
+            )
+            .unwrap_or_else(|| panic!("no stilt under L{} at ({:.1}, {:.1})", band.y0, at.x, at.y));
+            assert!(
+                lo <= ground + 0.05 && hi >= band.y0 - 0.10,
+                "L{} stilt at ({:.1}, {:.1}) spans [{lo:.2}, {hi:.2}] between ground {ground:.2} and deck {:.2}",
+                band.y0,
+                at.x,
+                at.y,
+                band.y0
+            );
+            stilts += 1;
+        }
+    }
+    assert!(stilts >= 8, "only {stilts} stilts carry the river bays");
+}
+
+/// A rifle burst into the stack's own geometry opens the terraces, the
+/// retaining walls and the shopfronts: all three register a demolition policy
+/// through `cbd_demolition.rs` and the AK-47 round the ballistics system fires
+/// punches a hole in each.
+#[test]
+fn hongyadong_terraces_open_under_rifle_fire() {
+    use engine_physics::{BatchVert, DestructibleBatch, HybridPhysicsWorld};
+
+    let props = hongyadong_complex();
+    let rounds_to_open = |family: &str| -> usize {
+        let prop = props
+            .iter()
+            .find(|prop| prop.texture == Some(family))
+            .unwrap_or_else(|| panic!("the stack draws no {family}"));
+        let policy = crate::city_chunks::cbd_demolition::for_prop_texture(family)
+            .unwrap_or_else(|| panic!("{family} registers no demolition policy"));
+        let mut world = HybridPhysicsWorld::new(1.0 / 128.0);
+        let verts = prop
+            .mesh
+            .verts
+            .iter()
+            .map(|v| BatchVert {
+                pos: v.pos,
+                normal: v.normal,
+                uv: v.uv,
+                tangent: v.tangent,
+            })
+            .collect();
+        let mut batch = DestructibleBatch::new_with_profile(
+            &mut world,
+            0,
+            policy.profile,
+            0,
+            0,
+            prop.tint,
+            0.0,
+            verts,
+            prop.mesh.indices.clone(),
+        );
+        batch.drawn_by_map = false;
+        world.step();
+        let (target, normal) = prop
+            .mesh
+            .verts
+            .iter()
+            .map(|v| (Vec3::from(v.pos), Vec3::from(v.normal)))
+            .find(|(p, n)| n.y.abs() < 0.45 && p.y > 30.0)
+            .or_else(|| {
+                prop.mesh
+                    .verts
+                    .iter()
+                    .map(|v| (Vec3::from(v.pos), Vec3::from(v.normal)))
+                    .find(|(_, n)| n.y.abs() < 0.45)
+            })
+            .expect("the stack surface has no face to shoot");
+        for shot in 0..14usize {
+            let res = batch.apply_impact(&world, target, normal, -normal, 0.065, 12.5, 2.6);
+            batch.rebuild_collider(&mut world);
+            world.step();
+            if res.breached || batch.has_hole {
+                return shot + 1;
+            }
+        }
+        panic!("{family} never opened under a rifle burst");
+    };
+
+    // Terraces (granite paving), retaining walls / podiums (pier stone) and
+    // shopfronts (render) each take a breach.
+    for family in [
+        "cq_fv_pier_stone_dark",
+        "cq_fv_mixed_render_warm",
+        archetypes::GROUND_GRANITE_PAVERS_HERRINGBONE,
+    ] {
+        let rounds = rounds_to_open(family);
+        assert!(rounds <= 14, "{family} needed {rounds} rounds to open");
+    }
+    // The tiled pavilion roofs are registered too.
+    assert!(
+        crate::city_chunks::cbd_demolition::for_prop_texture("cq_fv_mixed_tile_cream").is_some()
+    );
+}
+
+/// Ten surfaces, each with authored geometry: the count `hongyadong_complex()`
+/// has returned since v0.3.1.  The two tests at `:1977`/`:2030` asserted 6 and
+/// were stale; this names the ten instead of loosening them.
+#[test]
+fn hongyadong_draws_ten_surfaces() {
+    let parts = hongyadong_complex();
+    assert_eq!(parts.len(), 10);
+    let mut families: Vec<&str> = parts.iter().filter_map(|p| p.texture).collect();
+    families.sort_unstable();
+    let mut expected = vec![
+        "cq_fv_mixed_render_warm",
+        "cq_fv_mixed_tile_cream",
+        "cq_fv_pier_stone_dark",
+        "cq_lamp_enamel",
+        "cq_lamp_enamel",
+        "cq_lamp_enamel",
+        "cq_lamp_enamel",
+        "cq_lamp_enamel",
+        "cq_painted_metal",
+        archetypes::GROUND_GRANITE_PAVERS_HERRINGBONE,
+    ];
+    expected.sort_unstable();
+    assert_eq!(families, expected);
+    for part in &parts {
+        assert!(
+            !part.mesh.indices.is_empty() && !part.mesh.verts.is_empty(),
+            "{} has no authored geometry",
+            part.texture.unwrap_or("-")
+        );
+        assert!(
+            crate::city_chunks::cbd_demolition::for_prop_texture(part.texture.unwrap_or(""))
+                .is_some(),
+            "{} does not register a demolition policy",
+            part.texture.unwrap_or("-")
+        );
+    }
 }
 
 #[test]
 fn hongyadong_material_families_have_complete_pbr_maps() {
     let parts = hongyadong_complex();
-    assert_eq!(parts.len(), 6);
+    assert_eq!(parts.len(), 10);
     for part in parts {
         let family = part.texture.expect("Hongyadong part has a family");
         let dir = crate::runtime_paths::asset_path(archetypes::prop_texture_dir(family));

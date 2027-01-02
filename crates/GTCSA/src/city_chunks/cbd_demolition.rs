@@ -333,6 +333,31 @@ pub fn for_prop_texture(family: &str) -> Option<CbdDemolition> {
             0.72,
             48.0,
         )),
+        // 洪崖洞 terracing (`geography_cq/hongyadong.rs`): the shop-bay plaster,
+        // the stepped pier-stone podium and retaining walls, and the tiled
+        // pavilion roofs.  These are the three families the stack draws that had
+        // no prop policy, so a burst into a terrace opened nothing.
+        "cq_fv_mixed_render_warm" => Some(tuned(
+            "hongyadong_plaster",
+            MaterialKind::Concrete,
+            SurfaceDamageStyle::Crumble,
+            0.62,
+            34.0,
+        )),
+        "cq_fv_pier_stone_dark" => Some(tuned(
+            "hongyadong_retaining_stone",
+            MaterialKind::Stone,
+            SurfaceDamageStyle::ChipAndBreach,
+            0.80,
+            52.0,
+        )),
+        "cq_fv_mixed_tile_cream" => Some(tuned(
+            "hongyadong_roof_tile",
+            MaterialKind::Stone,
+            SurfaceDamageStyle::ChipAndBreach,
+            0.58,
+            30.0,
+        )),
         // Metal rails, crowns, columns and lamp hardware dent first, then tear.
         "cq_apple_metal" => Some(tuned(
             "landmark_metal",

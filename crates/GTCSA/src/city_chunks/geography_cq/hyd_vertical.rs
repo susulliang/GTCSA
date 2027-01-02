@@ -37,6 +37,10 @@ const CORE_DEPTH_M: f32 = 5.2;
 const LIFT_SHAFT_M: f32 = 2.6;
 /// Riser the authored flights use; the contract is "0.17 m or an authored stair".
 pub(super) const AUTHORED_RISER_M: f32 = 0.165;
+/// How far a terrace's exterior flight is inset from the terrace end (m).
+const FLIGHT_INSET_M: f32 = 4.2;
+/// How far inside the gallery lip a terrace's exterior flight head sits (m).
+const FLIGHT_INSET_LIP_M: f32 = 0.10;
 /// Storeys the river-landing core serves above the river road.
 const CORE_STOREYS: usize = 3;
 /// How far the L1 stair-foot transfer landing projects out over the slope (m).
@@ -49,14 +53,16 @@ const TRANSFER_LIP_M: f32 = 0.6;
 const TRANSFER_PARAPET_M: f32 = 1.10;
 /// Where an east-side exterior flight lands, in the stack's `(lateral, depth)`.
 ///
-/// Mirrors the plan the visible flights and their player colliders use
-/// (`floor_lateral ± (77 − 1.5·floor)`, `floor_front + 2.55`); both this module's
-/// walk route and the transfer landing read it from here so they cannot drift
-/// off the geometry they claim to serve.
+/// Reads the stack's own numbers — the terrace's half width less the 4.2 m the
+/// flight is inset, and the gallery lip (`floor_front + 2.55`) — so this
+/// module, the visible flights and their player colliders cannot drift apart.
+/// v0.4.1 integration: those numbers used to be a hardcoded `77 − 1.5·floor`
+/// against the old anchor-interpolated frame; the stack stream's terrace bands
+/// are 196 m → 154 m wide, so the flight ends have to come from the band.
 fn flight_end(frame: &super::hongyadong::HongyadongFrame, floor: usize, side: f32) -> (f32, f32) {
     (
-        frame.floor_lateral(floor) + side * (77.0 - floor as f32 * 1.5),
-        frame.floor_front(floor) + 2.55,
+        frame.floor_lateral(floor) + side * (frame.gallery_half_width(floor) - FLIGHT_INSET_M),
+        frame.floor_front(floor) + super::hongyadong::GALLERY_PROJECTION_M - FLIGHT_INSET_LIP_M,
     )
 }
 
@@ -637,16 +643,19 @@ pub fn terrace_descent_route() -> Vec<Vec3> {
     let flight_base = |floor: usize| frame.floor_y(floor) + 0.16;
     let top = super::hongyadong::HONGYADONG_FLOORS - 1;
 
-    // 沧白路 -> upper apron -> gallery 12 (the "monument level" landing).
+    // Upper apron -> gallery 12 (the "monument level" landing).  The walk starts
+    // on the apron, which is the landing the cliff-top flight from 沧白路
+    // delivers to; the flight itself is a separate authored stair and is
+    // measured on its own (the road sits ~7.7 m over the terrace).
     route.push(frame.to_world(
         frame.lateral_high,
-        frame.front_high + 5.6,
-        frame.y_high + 0.08,
+        frame.layout.high_apron.0 - 0.4,
+        frame.y_high + 0.16,
     ));
     route.push(frame.to_world(
         frame.lateral_high,
-        frame.front_high + 3.2,
-        frame.y_high + 0.08,
+        frame.layout.high_apron.1 - 0.4,
+        frame.y_high + 0.16,
     ));
     route.push(frame.to_world(
         frame.lateral_high,

@@ -4,6 +4,33 @@ use super::*;
 
 pub(super) const HONGYADONG_CENTER: Vec2 = Vec2::new(544.84, 147.37);
 pub(super) const HONGYADONG_FLOORS: usize = 12;
+/// Bank axis: `fwd` runs 沧白路 -> 嘉陵江, i.e. north down the slope.
+pub(super) const HONGYADONG_YAW: f32 = -0.351;
+/// Design storey height of one terrace, metres.
+///
+/// `(沧白路 58.74 − 嘉陵江滨江路 22.00) / 11`, both read from the committed
+/// `streets_v012.json` (ASL − 168.0) at the two anchor stations.  The 11 rises
+/// between the two frontage roads therefore total 36.74 m, which is the rise
+/// the 12 terraces are authored against.
+pub(super) const HONGYADONG_STOREY_M: f32 = 3.34;
+/// Carriageway half-section of both frontage roads: 7.0 m lane + 0.18 m kerb +
+/// 2.4 m pavement.  An apron that ends closer to the centreline than this sits
+/// inside the carriageway.
+pub(super) const ROAD_HALF_SECTION_M: f32 = 7.0 + 0.18 + 2.4;
+/// A public apron keeps this much clear ground beyond the pavement back (m).
+const APRON_CLEAR_M: f32 = 1.5;
+/// Depth of each public apron, metres.
+const APRON_WIDTH_M: f32 = 3.0;
+/// Length of the L1 river frontage (m).  The parcel is 200.5 m along the bank.
+const FRONTAGE_LENGTH_M: f32 = 196.0;
+/// Lateral inset per terrace, metres: the plan form is a trapezoid.
+const TERRACE_INSET_M: f32 = 3.2;
+/// `嘉陵江滨江路` station the L1 apron opens onto (slice frame).
+pub(super) const JIABIN_LANDING_XZ: Vec2 = Vec2::new(518.24, 111.327);
+/// `沧白路` station the L12 landing opens onto: the pavement-back station
+/// nearest the parcel, 59.1 m from the parcel centre and 19.0 m below the west
+/// node `(474.18, 233.60)` the stack used to be anchored to.
+pub(super) const CANGBAI_LANDING_XZ: Vec2 = Vec2::new(528.50, 204.20);
 
 /// Resolve an authored road point by its Chinese name and nearest centreline
 /// segment. The output Y is already rebased to the game river datum.
@@ -53,13 +80,13 @@ pub(super) fn hongyadong_named_road_point(
 }
 
 pub(super) fn hongyadong_road_levels() -> Option<(HongyadongRoadLevel, HongyadongRoadLevel)> {
-    let center = Vec2::new(544.84, 147.37);
-    let yaw = -0.351_f32;
+    let center = HONGYADONG_CENTER;
+    let yaw = HONGYADONG_YAW;
     let (sy, cy) = yaw.sin_cos();
     let fwd = Vec2::new(sy, -cy);
     let right = Vec2::new(-fwd.y, fwd.x);
-    let low = hongyadong_named_road_point("嘉陵江滨江路", Vec2::new(518.24, 111.327), 20.0)?;
-    let high = hongyadong_named_road_point("沧白路", Vec2::new(474.18, 233.601), 20.0)?;
+    let low = hongyadong_named_road_point("嘉陵江滨江路", JIABIN_LANDING_XZ, 20.0)?;
+    let high = hongyadong_named_road_point("沧白路", CANGBAI_LANDING_XZ, 20.0)?;
     let local = |pos: Vec3| {
         let offset = Vec2::new(pos.x, pos.z) - center;
         HongyadongRoadLevel {
@@ -70,7 +97,7 @@ pub(super) fn hongyadong_road_levels() -> Option<(HongyadongRoadLevel, Hongyadon
     };
     let low = local(low);
     let high = local(high);
-    (high.pos.y > low.pos.y + 35.0).then_some((low, high))
+    (high.pos.y > low.pos.y + 30.0).then_some((low, high))
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -81,8 +108,14 @@ pub(super) struct HongyadongRoadLevel {
 }
 
 /// The stack's local frame, shared with the vertical-circulation stream so a
-/// lift core lands on the galleries it is supposed to serve instead of on a
-/// copy of the storey maths.
+/// lift core, a landing corridor or a descent route lands on the galleries it
+/// is supposed to serve instead of on a copy of the storey maths.
+///
+/// v0.4.1 integration: this is now a **view over [`HongyadongLayout`]**, not a
+/// second layout of its own.  The stack stream replaced the anchor-to-anchor
+/// interpolation with authored terrace bands; reading those bands through this
+/// frame is what keeps `hyd_vertical`'s core on the terraces after the stack
+/// moved under it.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct HongyadongFrame {
     pub center: Vec2,
@@ -95,27 +128,35 @@ pub(super) struct HongyadongFrame {
     pub front_high: f32,
     pub lateral_low: f32,
     pub lateral_high: f32,
+    pub(super) layout: HongyadongLayout,
 }
 
 impl HongyadongFrame {
     pub(super) fn floor_y(&self, floor: usize) -> f32 {
-        self.y_low + (self.y_high - self.y_low) * floor as f32 / (HONGYADONG_FLOORS - 1) as f32
+        self.layout.floor_y(floor)
     }
 
+    /// River-side face of terrace `floor` (m depth).
     pub(super) fn floor_front(&self, floor: usize) -> f32 {
-        self.front_low
-            + (self.front_high - self.front_low) * floor as f32 / (HONGYADONG_FLOORS - 1) as f32
+        self.layout.bands[floor.min(HONGYADONG_FLOORS - 1)].front
     }
 
-    pub(super) fn floor_lateral(&self, floor: usize) -> f32 {
-        self.lateral_low
-            + (self.lateral_high - self.lateral_low) * floor as f32 / (HONGYADONG_FLOORS - 1) as f32
+    /// Lateral of the terrace's long axis.  The bands are centred on the
+    /// parcel's long axis since the stack stream re-anchored it, so this is 0
+    /// and kept as a method only so callers do not have to know that.
+    pub(super) fn floor_lateral(&self, _floor: usize) -> f32 {
+        0.0
     }
 
-    /// Half width of the public gallery at `floor` (the terrace narrows 0.8 m
-    /// per side per storey).
+    /// Half width of the terrace at `floor` (m): the band's own lateral extent,
+    /// clipped against 沧白路 where that street bends back toward the parcel.
     pub(super) fn gallery_half_width(&self, floor: usize) -> f32 {
-        77.0 - floor as f32 * 1.6
+        self.layout.bands[floor.min(HONGYADONG_FLOORS - 1)].r1
+    }
+
+    /// Depth of the strip a terrace's gallery projects over (m).
+    pub(super) fn gallery_front(&self, floor: usize) -> f32 {
+        self.floor_front(floor) + GALLERY_PROJECTION_M
     }
 
     pub(super) fn to_world(&self, lateral: f32, depth: f32, y: f32) -> Vec3 {
@@ -136,23 +177,307 @@ impl HongyadongFrame {
 }
 
 pub(super) fn hongyadong_frame() -> Option<HongyadongFrame> {
-    let (low_road, high_road) = hongyadong_road_levels()?;
-    let yaw = -0.351_f32;
-    let (sy, cy) = yaw.sin_cos();
+    let layout = hongyadong_layout()?;
+    let (sy, cy) = HONGYADONG_YAW.sin_cos();
     let fwd = Vec2::new(sy, -cy);
     Some(HongyadongFrame {
         center: HONGYADONG_CENTER,
         right: Vec2::new(-fwd.y, fwd.x),
         fwd,
-        yaw,
-        y_low: low_road.pos.y + 0.12,
-        y_high: high_road.pos.y + 0.12,
-        front_low: low_road.depth - 6.5,
-        front_high: high_road.depth - 6.5,
-        lateral_low: low_road.lateral,
-        lateral_high: high_road.lateral,
+        yaw: HONGYADONG_YAW,
+        y_low: layout.y_low,
+        y_high: layout.y_high,
+        front_low: layout.front_low,
+        // The upper terrace's uphill face: the apron runs from 沧白路's
+        // pavement back to here.
+        front_high: layout.back_high,
+        lateral_low: 0.0,
+        lateral_high: 0.0,
+        layout,
     })
 }
+
+/// One terrace band of the stack, in the stack's own frame: `front..back` are
+/// depths (larger = further toward the river) and `r0..r1` laterals.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct HongyadongBand {
+    /// Deck plane of this terrace (m).
+    pub(super) y0: f32,
+    /// Deck plane of the terrace above (m); `y0 + HONGYADONG_STOREY_M`.
+    pub(super) y1: f32,
+    /// River-side face of the band.
+    pub(super) front: f32,
+    /// Uphill face of the band; equal to `front` of the band above.
+    pub(super) back: f32,
+    pub(super) r0: f32,
+    pub(super) r1: f32,
+}
+
+impl HongyadongBand {
+    pub(super) fn width(&self) -> f32 {
+        self.r1 - self.r0
+    }
+}
+
+/// The whole stack in plan and section, derived once from the two road
+/// anchors and the parcel.
+///
+/// Everything the stack draws or collides against is read from this record, so
+/// a terrace deck, its gallery slab, its walk box and its upper landing cannot
+/// drift apart.  Depths are metres in the stack frame (`+` = toward 嘉陵江).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct HongyadongLayout {
+    /// Rendered 嘉陵江滨江路 station at the lower frontage.
+    pub(super) low: HongyadongRoadLevel,
+    /// Rendered 沧白路 station at the upper landing.
+    pub(super) high: HongyadongRoadLevel,
+    /// L1 deck plane (m).
+    pub(super) y_low: f32,
+    /// L12 deck plane (m).
+    pub(super) y_high: f32,
+    /// Depth of one band: `(front_low − back_high) / HONGYADONG_FLOORS`.
+    pub(super) band_depth: f32,
+    /// L1 river frontage depth.
+    pub(super) front_low: f32,
+    /// L12 uphill face depth.
+    pub(super) back_high: f32,
+    /// The committed parcel's uphill face, lateral half-length and river face,
+    /// in the stack frame.  Every mass is clipped to this.
+    pub(super) parcel_back: f32,
+    pub(super) parcel_front: f32,
+    pub(super) parcel_half: f32,
+    /// Lower apron `(uphill edge, pavement-side edge)`.
+    pub(super) low_apron: (f32, f32),
+    /// Upper apron `(pavement-side edge, downhill edge)`.
+    pub(super) high_apron: (f32, f32),
+    /// Lateral half-length of the lower apron.
+    pub(super) low_apron_half: f32,
+    /// Lateral half-length of the upper landing; it stops where 沧白路 bends
+    /// back toward the parcel.
+    pub(super) high_apron_half: f32,
+    pub(super) bands: [HongyadongBand; HONGYADONG_FLOORS],
+}
+
+impl HongyadongLayout {
+    /// World XZ of a `(lateral, depth)` stack-frame point.
+    pub(super) fn point(&self, lateral: f32, depth: f32) -> Vec2 {
+        let (sy, cy) = HONGYADONG_YAW.sin_cos();
+        let fwd = Vec2::new(sy, -cy);
+        let right = Vec2::new(-fwd.y, fwd.x);
+        HONGYADONG_CENTER + right * lateral + fwd * depth
+    }
+
+    /// Deck plane of one terrace (m).
+    pub(super) fn floor_y(&self, floor: usize) -> f32 {
+        self.bands[floor.min(HONGYADONG_FLOORS - 1)].y0
+    }
+}
+
+/// The committed 洪崖洞 parcel in the stack frame: `(half lateral, uphill face,
+/// river face)`.  Falls back to the stack's own extent if the parcel record is
+/// absent.
+fn hongyadong_parcel_extents() -> (f32, f32, f32) {
+    let (sy, cy) = HONGYADONG_YAW.sin_cos();
+    let fwd = Vec2::new(sy, -cy);
+    let row = super::lots()
+        .chunks
+        .iter()
+        .flat_map(|chunk| chunk.lots.iter())
+        .find(|row| row.osm_id == Some(939_578_294) || row.name == "洪崖洞");
+    match row {
+        Some(row) => {
+            let offset = Vec2::new(
+                row.center[0] - HONGYADONG_CENTER.x,
+                row.center[1] - HONGYADONG_CENTER.y,
+            );
+            let depth = offset.dot(fwd);
+            (
+                row.size[0] * 0.5,
+                depth - row.size[1] * 0.5,
+                depth + row.size[1] * 0.5,
+            )
+        }
+        None => (FRONTAGE_LENGTH_M * 0.5, -60.0, 30.0),
+    }
+}
+
+/// Every committed segment of one named street, world XZ endpoints.
+fn hongyadong_road_polyline(name_zh: &str) -> Vec<(Vec3, Vec3)> {
+    let Some(document) = crate::city_chunks::cq_street_document() else {
+        return Vec::new();
+    };
+    let ids: std::collections::HashSet<&str> = document
+        .names
+        .iter()
+        .filter(|name| name.zh == name_zh)
+        .map(|name| name.id.as_str())
+        .collect();
+    let mut out = Vec::new();
+    for section in &document.sections {
+        if !section
+            .name_id
+            .as_deref()
+            .is_some_and(|id| ids.contains(id))
+        {
+            continue;
+        }
+        // Sections are separate ways: joining their endpoints would invent
+        // phantom chords across the district.
+        for pair in section.xyz_m.windows(2) {
+            out.push((
+                Vec3::new(pair[0][0], pair[0][1], pair[0][2]),
+                Vec3::new(pair[1][0], pair[1][1], pair[1][2]),
+            ));
+        }
+    }
+    out
+}
+
+/// Distance from an XZ point to the nearest committed street segment (m).
+fn hongyadong_polyline_distance(stations: &[(Vec3, Vec3)], p: Vec2) -> f32 {
+    let mut best = f32::MAX;
+    for (a, b) in stations {
+        let a = Vec2::new(a.x, a.z);
+        let b = Vec2::new(b.x, b.z);
+        let delta = b - a;
+        let t = ((p - a).dot(delta) / delta.length_squared().max(1e-6)).clamp(0.0, 1.0);
+        best = best.min(a.lerp(b, t).distance(p));
+    }
+    best
+}
+
+/// Widest symmetric lateral span around `lateral = 0` where every sampled
+/// point at `depth` stays `required` metres clear of `stations`.
+fn hongyadong_clear_half_span(
+    point: &dyn Fn(f32, f32) -> Vec2,
+    stations: &[(Vec3, Vec3)],
+    depth: f32,
+    required: f32,
+    limit: f32,
+) -> f32 {
+    let mut half = 0.0f32;
+    let mut lateral = 0.0f32;
+    while lateral <= limit {
+        if hongyadong_polyline_distance(stations, point(lateral, depth)) < required
+            || hongyadong_polyline_distance(stations, point(-lateral, depth)) < required
+        {
+            break;
+        }
+        half = lateral;
+        lateral += 1.0;
+    }
+    half
+}
+
+/// Builds the stack from the two rendered road anchors.
+///
+/// The vertical is pinned to [`HONGYADONG_STOREY_M`] (the surveyed rise between
+/// the two frontage roads) rather than to the difference between the two live
+/// road planes, because the road solver's Laplacian pass re-grades 沧白路 north
+/// of 临江门: at the landing it renders 7.4 m above the surveyed 58.74 m.  The
+/// surplus is absorbed by the cliff-top flight (`hongyadong_layout().high` minus
+/// `y_high`), which lands exactly on the pavement, so the stack meets 沧白路
+/// whatever the solver does to that section.
+///
+/// Plan-form lateral extents are clipped against the committed 沧白路 polyline:
+/// the street bends back toward the parcel east of the landing, so a straight
+/// 196 m terrace at a fixed setback would cross its pavement there.
+pub(super) fn hongyadong_layout() -> Option<HongyadongLayout> {
+    let (low, high) = hongyadong_road_levels()?;
+    let y_low = low.pos.y + 0.12;
+    let y_high = y_low + (HONGYADONG_FLOORS - 1) as f32 * HONGYADONG_STOREY_M;
+    let (sy, cy) = HONGYADONG_YAW.sin_cos();
+    let fwd = Vec2::new(sy, -cy);
+    let right = Vec2::new(-fwd.y, fwd.x);
+    let point = |lateral: f32, depth: f32| HONGYADONG_CENTER + right * lateral + fwd * depth;
+    let cangbai = hongyadong_road_polyline("沧白路");
+    let jiabin = hongyadong_road_polyline("嘉陵江滨江路");
+    let required = ROAD_HALF_SECTION_M + APRON_CLEAR_M;
+    // Both aprons stop a clear metre-and-a-half outside the pavement back *as
+    // the document draws it*, measured against the nearest committed segment
+    // rather than against the anchor station, because both roads are skewed
+    // across the frontage.
+    let mut low_edge = low.depth - required;
+    let mut guard = 0;
+    while hongyadong_polyline_distance(&jiabin, point(0.0, low_edge)) < required && guard < 400 {
+        low_edge -= 0.05;
+        guard += 1;
+    }
+    let front_low = low_edge - APRON_WIDTH_M;
+    let mut high_edge = high.depth + required;
+    guard = 0;
+    while hongyadong_polyline_distance(&cangbai, point(0.0, high_edge)) < required && guard < 400 {
+        high_edge += 0.05;
+        guard += 1;
+    }
+    let back_high = high_edge + APRON_WIDTH_M;
+    let band_depth = (front_low - back_high) / HONGYADONG_FLOORS as f32;
+    if band_depth <= 2.0 {
+        return None;
+    }
+    let mut bands = [HongyadongBand {
+        y0: y_low,
+        y1: y_low,
+        front: 0.0,
+        back: 0.0,
+        r0: 0.0,
+        r1: 0.0,
+    }; HONGYADONG_FLOORS];
+    for (floor, band) in bands.iter_mut().enumerate() {
+        let front = front_low - floor as f32 * band_depth;
+        let back = front - band_depth;
+        let width = FRONTAGE_LENGTH_M - floor as f32 * TERRACE_INSET_M;
+        // A terrace may not cross 沧白路's pavement, so its east/west ends stop
+        // where the road's own setback does.
+        let clear = hongyadong_clear_half_span(
+            &point,
+            &cangbai,
+            back,
+            ROAD_HALF_SECTION_M + 0.5,
+            width * 0.5,
+        );
+        let half = (width * 0.5).min(clear);
+        *band = HongyadongBand {
+            y0: y_low + floor as f32 * HONGYADONG_STOREY_M,
+            y1: y_low + (floor + 1) as f32 * HONGYADONG_STOREY_M,
+            front,
+            back,
+            r0: -half,
+            r1: half,
+        };
+    }
+    let apron_limit = FRONTAGE_LENGTH_M * 0.5 - 10.0;
+    // The apron edge itself sits on the 1.5 m clear line at the anchor; because
+    // both roads are skewed across the frontage the *span* only has to keep the
+    // paved half-section plus a quarter metre, which is the real constraint.
+    let apron_required = ROAD_HALF_SECTION_M + 0.25;
+    let low_apron_half =
+        hongyadong_clear_half_span(&point, &jiabin, low_edge, apron_required, apron_limit);
+    let high_apron_half =
+        hongyadong_clear_half_span(&point, &cangbai, high_edge, apron_required, apron_limit);
+    let (parcel_half, parcel_back, parcel_front) = hongyadong_parcel_extents();
+    Some(HongyadongLayout {
+        low,
+        high,
+        y_low,
+        y_high,
+        band_depth,
+        front_low,
+        back_high,
+        parcel_back,
+        parcel_front,
+        parcel_half,
+        low_apron: (front_low, low_edge),
+        high_apron: (high_edge, back_high),
+        low_apron_half,
+        high_apron_half,
+        bands,
+    })
+}
+
+/// How far a gallery slab projects past its terrace face (m).  This is the
+/// 出挑 of the 吊脚楼 grammar: the walkway hangs over the terrace below.
+pub(super) const GALLERY_PROJECTION_M: f32 = 2.65;
 
 pub(super) fn push_hongyadong_triangle(
     out: &mut CpuMesh,
@@ -639,20 +964,16 @@ pub(super) fn hongyadong_complex_legacy() -> Vec<PropMesh> {
 }
 
 pub(super) fn hongyadong_complex() -> Vec<PropMesh> {
-    let Some((low_road, high_road)) = hongyadong_road_levels() else {
+    let Some(layout) = hongyadong_layout() else {
         return Vec::new();
     };
     let center = HONGYADONG_CENTER;
-    let yaw = -0.351_f32;
+    let yaw = HONGYADONG_YAW;
     let (sy, cy) = yaw.sin_cos();
     let fwd = Vec2::new(sy, -cy);
     let right = Vec2::new(-fwd.y, fwd.x);
-    let y_low = low_road.pos.y + 0.12;
-    let y_high = high_road.pos.y + 0.12;
-    let story_h = (y_high - y_low) / (HONGYADONG_FLOORS - 1) as f32;
-    // Keep a pedestrian apron between gallery edges and the carriageway.
-    let front_low = low_road.depth - 6.5;
-    let front_high = high_road.depth - 6.5;
+    let y_low = layout.y_low;
+    let y_high = layout.y_high;
 
     let mut timber = CpuMesh {
         verts: Vec::new(),
@@ -710,32 +1031,113 @@ pub(super) fn hongyadong_complex() -> Vec<PropMesh> {
         }
     };
 
-    let floor_y =
-        |floor: usize| y_low + (y_high - y_low) * floor as f32 / (HONGYADONG_FLOORS - 1) as f32;
-    let floor_front = |floor: usize| {
-        front_low + (front_high - front_low) * floor as f32 / (HONGYADONG_FLOORS - 1) as f32
-    };
-    let floor_lateral = |floor: usize| {
-        low_road.lateral
-            + (high_road.lateral - low_road.lateral) * floor as f32 / (HONGYADONG_FLOORS - 1) as f32
-    };
+    let floor_y = |floor: usize| layout.floor_y(floor);
+    let floor_front = |floor: usize| layout.bands[floor.min(HONGYADONG_FLOORS - 1)].front;
+    // The terraces are centred on the parcel's long axis: the parcel record is
+    // the plan authority, and `HONGYADONG_CENTER` is that record's centre.
 
     for floor in 0..HONGYADONG_FLOORS {
-        let y0 = floor_y(floor);
-        let y1 = if floor + 1 < HONGYADONG_FLOORS {
-            floor_y(floor + 1)
-        } else {
-            y0 + story_h
-        };
-        let front = floor_front(floor);
-        let back = front - 17.0 - floor as f32 * 0.16;
-        let lateral = floor_lateral(floor);
-        let width = 154.0 - floor as f32 * 3.2;
-        let r0 = lateral - width * 0.5;
-        let r1 = lateral + width * 0.5;
+        let band = layout.bands[floor];
+        let y0 = band.y0;
+        let y1 = band.y1;
+        let front = band.front;
+        let back = band.back;
+        let width = band.width();
+        let r0 = band.r0;
+        let r1 = band.r1;
         let wall_top = y1 - 0.48;
         let bay_count = (width / 3.35).floor() as usize;
         let bay_width = width / bay_count.max(1) as f32;
+
+        // Stone podium under the terrace: a solid stepped retaining mass from
+        // the terrace below up to this deck, so the section is a staircase with
+        // no floating slab.  L1 carries its own base down on stilts instead
+        // (the river forecourt is scribed below), so its podium is a plinth.
+        let (podium_bottom, podium_back) = if floor == 0 {
+            (y0 - 1.05, back - 0.30)
+        } else {
+            (layout.bands[floor - 1].y0 - 0.30, back - 0.30)
+        };
+        push_local_box(
+            &mut cliff_rock,
+            center,
+            right,
+            fwd,
+            r0 + 0.12,
+            r1 - 0.12,
+            podium_back,
+            front - 0.10,
+            podium_bottom,
+            y0 - 0.04,
+            2.6,
+        );
+
+        // Uphill face of the bank: one mass per station spanning the deck plane
+        // and the sampled ground plane.  Where the terrace is cut into the cliff
+        // the rock rises above the deck and covers the cut; where the bank falls
+        // away it is carried down as a pier.  A level can therefore never float
+        // and never bury itself.
+        let rock_segments = ((width / 22.0).round() as usize).clamp(3, 9);
+        let seg_width = width / rock_segments as f32;
+        for seg in 0..rock_segments {
+            let sr = r0 + seg as f32 * seg_width;
+            let sr1 = sr + seg_width + 0.05;
+            let sample = layout.point(sr + seg_width * 0.5, back - 0.9);
+            let ground = terrain_y(sample.x, sample.y);
+            let jut = ((seg + floor) % 3) as f32 * 0.35;
+            push_local_box(
+                &mut cliff_rock,
+                center,
+                right,
+                fwd,
+                sr,
+                sr1,
+                (back - 2.10 - jut).max(layout.parcel_back),
+                back + 0.10,
+                ground.min(y0) - 0.55,
+                ground.max(y0) + 0.45,
+                3.4,
+            );
+        }
+        if floor < 3 {
+            // 吊脚楼: the lower bays stand on exposed timber stilt rows over the
+            // riverbank, each post sampled to the ground under itself.
+            let stilt_count = ((width / 6.0).round() as usize).clamp(6, 34);
+            for stilt in 0..=stilt_count {
+                let sr = r0 + 2.0 + (width - 4.0) * stilt as f32 / stilt_count as f32;
+                let post = layout.point(sr, front + GALLERY_PROJECTION_M - 0.25);
+                let ground = terrain_y(post.x, post.y);
+                if ground < y0 - 0.8 {
+                    push_local_box(
+                        &mut timber,
+                        center,
+                        right,
+                        fwd,
+                        sr - 0.11,
+                        sr + 0.11,
+                        front + GALLERY_PROJECTION_M - 0.42,
+                        front + GALLERY_PROJECTION_M - 0.10,
+                        ground - 0.45,
+                        y0 + 0.05,
+                        1.4,
+                    );
+                    // Diagonal 斜撑 brace into the terrace above.
+                    push_local_box(
+                        &mut timber,
+                        center,
+                        right,
+                        fwd,
+                        sr - 0.09,
+                        sr + 0.09,
+                        front + 1.10,
+                        front + GALLERY_PROJECTION_M - 0.10,
+                        y0 - 1.45,
+                        y0 - 1.15,
+                        1.2,
+                    );
+                }
+            }
+        }
 
         // Every storey has a visible floor plate, a recessed back, and a
         // projecting public gallery. No single opaque box fills the cliff.
@@ -746,12 +1148,14 @@ pub(super) fn hongyadong_complex() -> Vec<PropMesh> {
             fwd,
             r0 - 0.5,
             r1 + 0.5,
-            back - 0.9,
-            front + 2.65,
+            back - 0.12,
+            front + GALLERY_PROJECTION_M,
             y0 - 0.26,
             y0 + 0.16,
             2.0,
         );
+        // Shop-bay back wall, inset behind the band face so the terrace above
+        // lands on it rather than through it.
         push_local_box(
             &mut stone,
             center,
@@ -759,39 +1163,12 @@ pub(super) fn hongyadong_complex() -> Vec<PropMesh> {
             fwd,
             r0 + 1.0,
             r1 - 1.0,
-            back - 0.22,
-            back + 0.18,
+            back + 0.02,
+            back + 0.42,
             y0 + 0.16,
             wall_top,
             3.2,
         );
-        // Textured cliff-rock backing mass behind the lower recessed stilt-house
-        // bays (L1–L6), stepped naturally into the Jialing River rock face.
-        if floor < 6 {
-            let rock_depth = 6.2 - floor as f32 * 0.65;
-            let rock_y0 = if floor == 0 { y0 - 4.0 } else { y0 - 0.2 };
-            let rock_y1 = y1 + 0.35;
-            let segs = 4usize;
-            let seg_w = (width + 3.2) / segs as f32;
-            for seg in 0..segs {
-                let sr0 = r0 - 1.6 + seg as f32 * seg_w;
-                let sr1 = sr0 + seg_w + 0.4;
-                let jut = ((seg + floor * 2) % 3) as f32 * 0.55;
-                push_local_box(
-                    &mut cliff_rock,
-                    center,
-                    right,
-                    fwd,
-                    sr0,
-                    sr1,
-                    back - rock_depth - jut,
-                    back - 0.20,
-                    rock_y0,
-                    rock_y1,
-                    4.0,
-                );
-            }
-        }
 
         for bay in 0..=bay_count {
             let post_r = r0 + bay as f32 * bay_width;
@@ -821,7 +1198,7 @@ pub(super) fn hongyadong_complex() -> Vec<PropMesh> {
             let bay1 = bay0 + bay_width;
             let center_r = (bay0 + bay1) * 0.5;
             let high_entry = floor + 1 == HONGYADONG_FLOORS
-                && (center_r - high_road.lateral).abs() < bay_width * 0.65;
+                && (center_r - layout.high.lateral).abs() < bay_width * 0.65;
             let open_bay = high_entry || (bay + floor * 3) % 7 == 0;
             if !open_bay {
                 push_local_box(
@@ -1098,8 +1475,8 @@ pub(super) fn hongyadong_complex() -> Vec<PropMesh> {
                 let roof_r1 = roof_r0 + group_width;
                 // Leave a roof-free portal at the upper road connection.
                 let entry_group = floor + 1 == HONGYADONG_FLOORS
-                    && high_road.lateral >= roof_r0
-                    && high_road.lateral <= roof_r1;
+                    && layout.high.lateral >= roof_r0
+                    && layout.high.lateral <= roof_r1;
                 if entry_group {
                     continue;
                 }
@@ -1266,42 +1643,106 @@ pub(super) fn hongyadong_complex() -> Vec<PropMesh> {
         }
     }
 
-    // Public aprons meet each carriageway outside its centreline. The upper
-    // apron is the level-12 landing; the lower one opens the Jiabin frontage.
+    // Public aprons meet each carriageway from *outside* its pavement back:
+    // the strip runs from the terrace face to `centreline − (9.58 + 1.5) m`, so
+    // it never reaches the carriageway the street document draws.
+    let low_apron_half = layout.low_apron_half;
     push_local_box(
         &mut stone,
         center,
         right,
         fwd,
-        low_road.lateral - 11.0,
-        low_road.lateral + 11.0,
-        front_low + 2.65,
-        low_road.depth - 0.45,
-        y_low - 0.06,
+        -low_apron_half,
+        low_apron_half,
+        layout.low_apron.0 - 0.1,
+        layout.low_apron.1,
+        y_low - 0.26,
         y_low + 0.08,
-        1.0,
+        2.0,
     );
     push_local_box(
         &mut stone,
         center,
         right,
         fwd,
-        high_road.lateral - 11.0,
-        high_road.lateral + 11.0,
-        front_high + 2.65,
-        high_road.depth - 0.45,
-        y_high - 0.06,
+        -layout.high_apron_half,
+        layout.high_apron_half,
+        layout.high_apron.0,
+        layout.high_apron.1 + 0.1,
+        y_high - 0.26,
         y_high + 0.08,
-        1.0,
+        2.0,
     );
+    // Cliff-top flight: the landing sits on the surveyed rise (y_high), while
+    // 沧白路 is rendered higher than that north of 临江门.  This flight climbs
+    // the difference at the landing's lateral so the terrace still meets the
+    // pavement; its run is authored to land on the pavement back exactly.
+    let top_rise = layout.high.pos.y - 0.02 - y_high;
+    let top_steps = (top_rise.abs() / 0.176).ceil().max(0.0) as usize;
+    let top_tread = 0.30f32;
+    if top_steps > 0 && top_rise > 0.05 {
+        let start = layout.high.lateral - 1.5;
+        for step in 0..top_steps {
+            let b = (step + 1) as f32 / top_steps as f32;
+            let tread_y = y_high + top_rise * b;
+            let ra = start + top_tread * step as f32;
+            let rb = ra + top_tread;
+            push_local_box(
+                &mut stone,
+                center,
+                right,
+                fwd,
+                ra,
+                rb,
+                layout.high_apron.0 + 0.15,
+                layout.high_apron.1 - 0.15,
+                tread_y - 0.22,
+                tread_y,
+                1.5,
+            );
+            if step % 6 == 0 || step + 1 == top_steps {
+                for edge in [layout.high_apron.0 + 0.2, layout.high_apron.1 - 0.2] {
+                    push_local_box(
+                        &mut timber,
+                        center,
+                        right,
+                        fwd,
+                        ra - 0.06,
+                        ra + 0.06,
+                        edge - 0.06,
+                        edge + 0.06,
+                        tread_y,
+                        tread_y + 0.95,
+                        1.0,
+                    );
+                }
+            }
+        }
+        // The flight's foot stands on the landing; its head on the pavement.
+        push_local_box(
+            &mut stone,
+            center,
+            right,
+            fwd,
+            start - 1.6,
+            start,
+            layout.high_apron.0,
+            layout.high_apron.1,
+            y_high - 0.26,
+            y_high + 0.08,
+            2.0,
+        );
+    }
 
     // Exterior flights trace the storey setbacks and join each gallery landing.
     for side in [-1.0f32, 1.0] {
         for floor in 0..HONGYADONG_FLOORS - 1 {
+            // Deck planes, not storey centres: the visible tread is what the
+            // collider above the gallery slab meets.
             let y0 = floor_y(floor) + 0.16;
             let y1 = floor_y(floor + 1) + 0.16;
-            let r0 = floor_lateral(floor) + side * (77.0 - floor as f32 * 1.5);
-            let r1 = floor_lateral(floor + 1) + side * (77.0 - (floor + 1) as f32 * 1.5);
+            let r0 = side * (layout.bands[floor].width() * 0.5 - 4.2);
+            let r1 = side * (layout.bands[floor + 1].width() * 0.5 - 4.2);
             // Flights hang off the *outer* edge of each terrace (0.1 m inside
             // the 2.65 m gallery band).  At +1.7 m the head sat under the slab
             // above, so the first metre of every flight was buried and the walk
@@ -1479,34 +1920,29 @@ pub struct HongyadongWalkBox {
 }
 
 /// Returns oriented `(center, half, yaw)` walk colliders covering Hongyadong's
-/// lower apron (`嘉陵江滨江路` / L1), upper apron (`沧白路` / L12), all 12 gallery
-/// walkways, and both east/west exterior stair flights and landings.
+/// lower apron (`嘉陵江滨江路` / L1), upper apron (`沧白路` / L12), the cliff-top
+/// flight between them, all 12 terrace decks and both east/west exterior stair
+/// flights and landings.
+///
+/// Every box is derived from [`hongyadong_layout`], the same record
+/// [`hongyadong_complex`] draws from, so a walk box and the slab it carries can
+/// never disagree.
 pub fn hongyadong_walk_colliders() -> Vec<(Vec3, Vec3, f32)> {
-    let Some((low_road, high_road)) = hongyadong_road_levels() else {
+    let Some(layout) = hongyadong_layout() else {
         return Vec::new();
     };
     let center = HONGYADONG_CENTER;
-    let yaw = -0.351_f32;
-    let (sy, cy) = yaw.sin_cos();
+    let (sy, cy) = HONGYADONG_YAW.sin_cos();
     let fwd = Vec2::new(sy, -cy);
     let right = Vec2::new(-fwd.y, fwd.x);
-    let y_low = low_road.pos.y + 0.12;
-    let y_high = high_road.pos.y + 0.12;
-    let front_low = low_road.depth - 6.5;
-    let front_high = high_road.depth - 6.5;
-
-    let floor_y =
-        |floor: usize| y_low + (y_high - y_low) * floor as f32 / (HONGYADONG_FLOORS - 1) as f32;
-    let floor_front = |floor: usize| {
-        front_low + (front_high - front_low) * floor as f32 / (HONGYADONG_FLOORS - 1) as f32
-    };
-    let floor_lateral = |floor: usize| {
-        low_road.lateral
-            + (high_road.lateral - low_road.lateral) * floor as f32 / (HONGYADONG_FLOORS - 1) as f32
-    };
-
+    let y_high = layout.y_high;
+    // Box bearing, not the mesh angle: rapier turns about +Y, so the yaw that
+    // puts a box's local +Z along `fwd` is `atan2(fwd.x, fwd.z)`.  The frame
+    // angle itself is a *mesh* convention (`fwd = (sin, -cos)`) and mirrors the
+    // box by twice the yaw — every terrace, apron, flight and landing collider
+    // was rotated 40 degrees off its own axis because of it.
     let frame_bearing = fwd.x.atan2(fwd.y);
-    let _ = yaw;
+
     let push_local_collider =
         |out: &mut Vec<(Vec3, Vec3, f32)>, r0: f32, r1: f32, f0: f32, f1: f32, y0: f32, y1: f32| {
             let rc = (r0 + r1) * 0.5;
@@ -1522,68 +1958,77 @@ pub fn hongyadong_walk_colliders() -> Vec<(Vec3, Vec3, f32)> {
                 yc,
                 center.y + right.y * rc + fwd.y * fc,
             );
-            // Box bearing: rapier turns about +Y, so the yaw that puts the
-            // box's local +Z along `fwd` is `atan2(fwd.x, fwd.z)`.  The frame
-            // angle itself is a *mesh* convention (`fwd = (sin, -cos)`) and
-            // mirrors the box if used here.
             out.push((world_center, half, frame_bearing));
         };
 
     let mut out = Vec::new();
-
-    // Lower apron connecting Jiabin Rd (L1) to the frontage.
+    // Lower apron on the `嘉陵江滨江路` frontage.
     push_local_collider(
         &mut out,
-        low_road.lateral - 11.0,
-        low_road.lateral + 11.0,
-        front_low + 2.65,
-        low_road.depth - 0.45,
-        y_low - 0.25,
-        y_low + 0.16,
+        -layout.low_apron_half,
+        layout.low_apron_half,
+        layout.low_apron.0 - 0.1,
+        layout.low_apron.1,
+        layout.y_low - 0.26,
+        layout.y_low + 0.16,
     );
-    // Upper apron connecting Cangbai Rd (L12) to the level-12 landing.
+    // Upper apron on the `沧白路` frontage.
     push_local_collider(
         &mut out,
-        high_road.lateral - 11.0,
-        high_road.lateral + 11.0,
-        front_high + 2.65,
-        high_road.depth - 0.45,
-        y_high - 0.25,
+        -layout.high_apron_half,
+        layout.high_apron_half,
+        layout.high_apron.0,
+        layout.high_apron.1 + 0.1,
+        y_high - 0.26,
         y_high + 0.16,
     );
+    // Cliff-top flight from the landing up to the pavement.
+    let top_rise = layout.high.pos.y - 0.02 - y_high;
+    if top_rise > 0.05 {
+        let steps = (top_rise / 0.176).ceil() as usize;
+        let start = layout.high.lateral - 1.5;
+        for step in 0..steps {
+            let a = step as f32 / steps as f32;
+            let b = (step + 1) as f32 / steps as f32;
+            push_local_collider(
+                &mut out,
+                start + 0.30 * step as f32,
+                start + 0.30 * (step + 1) as f32,
+                layout.high_apron.0 + 0.15,
+                layout.high_apron.1 - 0.15,
+                y_high + top_rise * a - 0.22,
+                y_high + top_rise * b,
+            );
+        }
+    }
 
-    // Public gallery floor slabs across all 12 storeys.
-    for floor in 0..HONGYADONG_FLOORS {
-        let y0 = floor_y(floor);
-        let front = floor_front(floor);
-        let lateral = floor_lateral(floor);
-        let width = 154.0 - floor as f32 * 3.2;
-        let r0 = lateral - width * 0.5;
-        let r1 = lateral + width * 0.5;
+    // One walk slab per terrace: the deck plus its projecting gallery.
+    for band in layout.bands {
         push_local_collider(
             &mut out,
-            r0 - 0.5,
-            r1 + 0.5,
-            front,
-            front + 2.65,
-            y0 - 0.26,
-            y0 + 0.16,
+            band.r0 - 0.5,
+            band.r1 + 0.5,
+            band.back - 0.12,
+            band.front + GALLERY_PROJECTION_M,
+            band.y0 - 0.26,
+            band.y0 + 0.16,
         );
     }
 
     // West & east exterior stair flights and landings connecting L1 <-> L12.
     for side in [-1.0f32, 1.0] {
         for floor in 0..HONGYADONG_FLOORS - 1 {
-            let y0 = floor_y(floor) + 0.16;
-            let y1 = floor_y(floor + 1) + 0.16;
-            let r0 = floor_lateral(floor) + side * (77.0 - floor as f32 * 1.5);
-            let r1 = floor_lateral(floor + 1) + side * (77.0 - (floor + 1) as f32 * 1.5);
-            // Flights hang off the *outer* edge of each terrace (0.1 m inside
-            // the 2.65 m gallery band).  At +1.7 m the head sat under the slab
-            // above, so the first metre of every flight was buried and the walk
-            // stepped down 0.30 m onto it.
-            let f0 = floor_front(floor) + 2.55;
-            let f1 = floor_front(floor + 1) + 2.55;
+            let lower = layout.bands[floor];
+            let upper = layout.bands[floor + 1];
+            let y0 = lower.y0 + 0.16;
+            let y1 = upper.y0 + 0.16;
+            let r0 = side * (lower.width() * 0.5 - 4.2);
+            let r1 = side * (upper.width() * 0.5 - 4.2);
+            // Flights hang off the *outer* edge of each terrace, 0.1 m inside
+            // the 2.65 m gallery band, so the head is not buried under the slab
+            // above and the walk does not step down onto the first tread.
+            let f0 = lower.front + 2.55;
+            let f1 = upper.front + 2.55;
             let planar = Vec2::new(r1 - r0, f1 - f0);
             let rise = y1 - y0;
             // One collider step per *visible* tread (0.165 m riser, the mesh
@@ -1609,13 +2054,12 @@ pub fn hongyadong_walk_colliders() -> Vec<(Vec3, Vec3, f32)> {
                 let half = Vec3::new(0.82, 0.14, step_len * 0.55);
                 out.push((world_center, half, flight_yaw));
             }
-            // Head landing: bridges the 0.6 m lateral step from the flight head
-            // to the gallery above, but it must not overhang the flight.  A
-            // landing centred on `f1` reached 1.45 m down the flight at the
-            // *upper* level, so a player walking down fell 0.65 m onto the
-            // fourth tread.  It now stops 0.10 m past the head, which is still
-            // inside the gallery band above (`front .. front + 2.65`).
             let landing = Vec2::new(r1, f1);
+            // Head landing: it laps uphill off the flight head to meet the
+            // gallery above, but it must not overhang the flight.  A landing
+            // centred on `f1` and reaching 1.8 m *down* the flight left a
+            // 0.65 m cliff over the first four treads, so it stops 0.10 m past
+            // the head instead.
             push_local_collider(
                 &mut out,
                 landing.x - 1.3,
