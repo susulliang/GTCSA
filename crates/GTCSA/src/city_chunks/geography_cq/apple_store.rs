@@ -377,6 +377,125 @@ pub(super) fn apple_store(ground: f32) -> Vec<PropMesh> {
     );
     prop_disc(&mut metal, APPLE_X, APPLE_Z, 0.34, top, 12, true);
 
+    // v0.3.1 WS-P2C: structural rib frame + stepped roof crown. Two slim steel
+    // transom rings tie the 24 vertical mullions together, and a raised crown
+    // ring caps the glass cylinder without changing the glazing height.
+    for frac in [1.0f32 / 3.0, 2.0 / 3.0] {
+        let ty = floor + APPLE_GLASS_HEIGHT_M * frac;
+        prop_wall_arc(
+            &mut metal,
+            APPLE_X,
+            APPLE_Z,
+            APPLE_RADIUS_M + 0.07,
+            0.0,
+            TAU,
+            ty - 0.08,
+            ty + 0.08,
+            48,
+            false,
+        );
+    }
+    prop_wall_arc(
+        &mut metal,
+        APPLE_X,
+        APPLE_Z,
+        APPLE_RADIUS_M + 0.16,
+        0.0,
+        TAU,
+        top + 0.04,
+        top + 0.30,
+        32,
+        false,
+    );
+    prop_annulus(
+        &mut metal,
+        APPLE_X,
+        APPLE_Z,
+        APPLE_RADIUS_M - 0.10,
+        APPLE_RADIUS_M + 0.22,
+        top + 0.30,
+        32,
+        true,
+    );
+    prop_annulus(
+        &mut metal,
+        APPLE_X,
+        APPLE_Z,
+        APPLE_RADIUS_M - 0.10,
+        APPLE_RADIUS_M + 0.16,
+        top + 0.04,
+        32,
+        false,
+    );
+
+    // v0.3.1 WS-P2C: visible interior silhouette through the glass shell — a
+    // timber mezzanine gallery ring with a glass balustrade above the floor,
+    // and a ring of oak display tables on the ground floor.
+    let mezz_y = floor + 6.80;
+    prop_annulus(&mut oak, APPLE_X, APPLE_Z, 3.40, 6.90, mezz_y, 40, true);
+    prop_annulus(
+        &mut oak,
+        APPLE_X,
+        APPLE_Z,
+        3.40,
+        6.90,
+        mezz_y - 0.22,
+        40,
+        false,
+    );
+    prop_wall_arc(
+        &mut oak,
+        APPLE_X,
+        APPLE_Z,
+        6.90,
+        0.0,
+        TAU,
+        mezz_y - 0.22,
+        mezz_y,
+        40,
+        false,
+    );
+    prop_wall_arc(
+        &mut stair_glass,
+        APPLE_X,
+        APPLE_Z,
+        3.42,
+        0.0,
+        TAU,
+        mezz_y,
+        mezz_y + 1.02,
+        40,
+        false,
+    );
+    prop_wall_arc(
+        &mut metal,
+        APPLE_X,
+        APPLE_Z,
+        3.42,
+        0.0,
+        TAU,
+        mezz_y + 1.02,
+        mezz_y + 1.08,
+        40,
+        false,
+    );
+    for k in 0..8 {
+        let a = TAU * k as f32 / 8.0 + 0.2;
+        let tx = APPLE_X + a.cos() * 5.75;
+        let tz = APPLE_Z + a.sin() * 5.75;
+        yaw_box(&mut oak, tx, tz, floor, floor + 0.86, 0.72, 0.38, a);
+        yaw_box(
+            &mut metal,
+            tx,
+            tz,
+            floor + 0.86,
+            floor + 0.91,
+            0.50,
+            0.22,
+            a,
+        );
+    }
+
     // -----------------------------------------------------------------------
     // Hero centerpiece: Glass Spiral Staircase (Photo 3!)
     // Central cylindrical glass core + 28 cantilevered frosted-glass treads +

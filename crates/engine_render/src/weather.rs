@@ -41,6 +41,54 @@ impl WeatherMode {
             Self::Monsoon => Self::Clear,
         }
     }
+
+    /// True for the rain regime (`Monsoon`): rain streaks, splashes, wet ground.
+    pub fn is_rain(self) -> bool {
+        matches!(self, Self::Monsoon)
+    }
+
+    /// True for the snow regime; particles keep their original snowflake path.
+    pub fn is_snow(self) -> bool {
+        matches!(self, Self::Snow)
+    }
+}
+
+/// Default precipitation strength installed by [`WeatherSystem::set_mode`].
+pub fn default_precipitation(mode: WeatherMode) -> f32 {
+    match mode {
+        WeatherMode::Clear => 0.0,
+        WeatherMode::Snow => 0.45,
+        WeatherMode::Monsoon => 0.85,
+    }
+}
+
+/// Default horizontal wind (m/s) installed by [`WeatherSystem::set_mode`].
+/// The x component is uploaded as `FrameUniforms.weather.z` and slants the
+/// monsoon rain streaks; snow keeps its gentle drift.
+pub fn default_wind(mode: WeatherMode) -> Vec3 {
+    match mode {
+        WeatherMode::Monsoon => Vec3::new(6.5, 0.0, 1.8),
+        _ => Vec3::new(1.8, 0.0, 0.8),
+    }
+}
+
+/// Precipitation amount [0..1] for a regime; Clear never precipitates.
+pub fn precipitation_for(mode: WeatherMode, intensity: f32) -> f32 {
+    match mode {
+        WeatherMode::Clear => 0.0,
+        WeatherMode::Snow | WeatherMode::Monsoon => intensity.clamp(0.0, 1.0),
+    }
+}
+
+/// Surface wetness [0..1] for a regime. Monsoon wets the city even before the
+/// downpour peaks; snow leaves a faint damp sheen so the switch is not a pop.
+pub fn wetness_for(mode: WeatherMode, intensity: f32) -> f32 {
+    let precip = precipitation_for(mode, intensity);
+    match mode {
+        WeatherMode::Clear => 0.0,
+        WeatherMode::Snow => 0.14 * precip,
+        WeatherMode::Monsoon => (0.35 + 0.62 * precip).clamp(0.0, 1.0),
+    }
 }
 
 #[repr(C)]
@@ -135,6 +183,19 @@ impl FogLook {
         depth_bias: 0.60,
     };
 
+    /// Monsoon downpour: denser, cooler blue-slate rain haze with the forward
+    /// sun lobe mostly killed by the cloud deck. Blended in on top of the
+    /// time-of-day look so a rainy sunset keeps some horizon warmth.
+    pub const MONSOON: Self = Self {
+        density: 0.0108,
+        height_falloff: 0.062,
+        phase_g: 0.52,
+        sun_gain: 0.42,
+        haze: Vec3::new(0.33, 0.41, 0.53),
+        shadow_haze: Vec3::new(0.15, 0.20, 0.29),
+        depth_bias: 0.24,
+    };
+
     fn mix(a: Self, b: Self, t: f32) -> Self {
         let t = t.clamp(0.0, 1.0);
         Self {
@@ -182,34 +243,20 @@ impl WeatherSystem {
 
     /// Current precipitation amount regardless of phase (0 when clear).
     pub fn precipitation(&self) -> f32 {
-        match self.mode {
-            WeatherMode::Clear => 0.0,
-            WeatherMode::Snow | WeatherMode::Monsoon => self.snow_intensity.clamp(0.0, 1.0),
-        }
+        precipitation_for(self.mode, self.snow_intensity)
     }
 
     /// Rain accumulation [0..1] driving wet asphalt, puddle ripples and streaks.
     /// Snow leaves a faint damp sheen so the transition is not a hard pop.
     pub fn wetness(&self) -> f32 {
-        match self.mode {
-            WeatherMode::Clear => 0.0,
-            WeatherMode::Snow => 0.14 * self.precipitation(),
-            WeatherMode::Monsoon => (0.35 + 0.62 * self.precipitation()).clamp(0.0, 1.0),
-        }
+        wetness_for(self.mode, self.snow_intensity)
     }
 
     /// Switches regime and picks a sensible default intensity for it.
     pub fn set_mode(&mut self, mode: WeatherMode) {
         self.mode = mode;
-        self.snow_intensity = match mode {
-            WeatherMode::Clear => 0.0,
-            WeatherMode::Snow => 0.45,
-            WeatherMode::Monsoon => 0.85,
-        };
-        self.wind = match mode {
-            WeatherMode::Monsoon => Vec3::new(6.5, 0.0, 1.8),
-            _ => Vec3::new(1.8, 0.0, 0.8),
-        };
+        self.snow_intensity = default_precipitation(mode);
+        self.wind = default_wind(mode);
     }
 
     pub fn cycle_mode(&mut self) -> WeatherMode {
@@ -495,40 +542,56 @@ impl WeatherSystem {
     pub fn evaluate_daylight(&self) -> (Vec3, Vec3, f32, Vec3, Vec3) {
         let hour = self.time_of_day.rem_euclid(24.0);
         // Deep cyberpunk blue-hour twilight between 18:15 and 20:30
-        if (18.25..=20.5).contains(&hour) {
+        let (dir, sun_color, sun_int, zenith, horizon) = if (18.25..=20.5).contains(&hour) {
             let dir = Vec3::new(-0.20, 0.76, 0.62).normalize();
             let sun_color = Vec3::new(0.58, 0.78, 1.0);
             let sun_int = 1.10;
             let zenith = Vec3::new(0.015, 0.04, 0.09);
             let horizon = Vec3::new(0.05, 0.13, 0.20);
-            return (dir, sun_color, sun_int, zenith, horizon);
-        }
-
-        let angle = ((hour - 6.0) / 12.0) * std::f32::consts::PI;
-        let elev = angle.sin();
-        let dir = Vec3::new(angle.cos() * 0.75, elev.max(0.08), 0.48).normalize();
-        let day_t = elev.clamp(0.0, 1.0);
-        let sunset_t = (1.0 - (elev - 0.15).abs() * 3.5).clamp(0.0, 1.0);
-
-        let sun_color = Vec3::new(1.0, 0.95, 0.89).lerp(Vec3::new(1.0, 0.48, 0.22), sunset_t);
-        let sun_int = if elev > -0.05 {
-            1.0 + day_t * 2.15
+            (dir, sun_color, sun_int, zenith, horizon)
         } else {
-            0.35
-        };
-        let zenith = Vec3::new(0.04, 0.07, 0.16).lerp(Vec3::new(0.32, 0.42, 0.56), day_t);
-        let horizon = Vec3::new(0.10, 0.14, 0.24)
-            .lerp(Vec3::new(0.68, 0.72, 0.76), day_t)
-            .lerp(Vec3::new(0.85, 0.45, 0.28), sunset_t * 0.65);
+            let angle = ((hour - 6.0) / 12.0) * std::f32::consts::PI;
+            let elev = angle.sin();
+            let dir = Vec3::new(angle.cos() * 0.75, elev.max(0.08), 0.48).normalize();
+            let day_t = elev.clamp(0.0, 1.0);
+            let sunset_t = (1.0 - (elev - 0.15).abs() * 3.5).clamp(0.0, 1.0);
 
+            let sun_color = Vec3::new(1.0, 0.95, 0.89).lerp(Vec3::new(1.0, 0.48, 0.22), sunset_t);
+            let sun_int = if elev > -0.05 {
+                1.0 + day_t * 2.15
+            } else {
+                0.35
+            };
+            let zenith = Vec3::new(0.04, 0.07, 0.16).lerp(Vec3::new(0.32, 0.42, 0.56), day_t);
+            let horizon = Vec3::new(0.10, 0.14, 0.24)
+                .lerp(Vec3::new(0.68, 0.72, 0.76), day_t)
+                .lerp(Vec3::new(0.85, 0.45, 0.28), sunset_t * 0.65);
+            (dir, sun_color, sun_int, zenith, horizon)
+        };
+        // Rain regime: overcast cloud deck dims and cools the sun and flattens
+        // the sky gradient. Clear and Snow are returned untouched.
+        let (sun_color, sun_int, zenith, horizon) = apply_monsoon_daylight(
+            self.mode,
+            self.snow_intensity,
+            sun_color,
+            sun_int,
+            zenith,
+            horizon,
+        );
         (dir, sun_color, sun_int, zenith, horizon)
     }
 
     /// Time-of-day fog look for the froxel pass. Blends the three presets through
     /// [`time_of_day_weights`], so 17.9 (the slice's scene hour) is pure sunset and
-    /// noon is pure day without a hard switch at either boundary.
+    /// noon is pure day without a hard switch at either boundary. In the Monsoon
+    /// regime the time-of-day look is pulled toward the denser, cooler
+    /// [`FogLook::MONSOON`] rain haze.
     pub fn evaluate_fog(&self) -> FogLook {
-        fog_look(self.time_of_day)
+        let base = fog_look(self.time_of_day);
+        match self.mode {
+            WeatherMode::Monsoon => monsoon_fog_look(base, self.wetness()),
+            _ => base,
+        }
     }
 }
 
@@ -541,6 +604,36 @@ pub fn fog_look(hour: f32) -> FogLook {
     let daylight = (day_w + dusk_w).max(1e-6);
     let day_side = FogLook::mix(FogLook::DAY, FogLook::SUNSET, dusk_w / daylight);
     FogLook::mix(day_side, FogLook::NIGHT, night_w.clamp(0.0, 1.0))
+}
+
+/// Pulls the time-of-day fog look toward the monsoon rain haze by wetness.
+/// At `wet == 0` it still blends 45 % toward the rain look (a wet regime is
+/// always overcast), and at `wet == 1` it is 98 % monsoon.
+pub fn monsoon_fog_look(base: FogLook, wet: f32) -> FogLook {
+    let t = (0.45 + 0.55 * wet.clamp(0.0, 1.0)).clamp(0.0, 1.0);
+    FogLook::mix(base, FogLook::MONSOON, t)
+}
+
+/// Rain-regime daylight response. Monsoon dims the sun (0.42x at full overcast,
+/// scaled down further when the downpour is light) and cools sun/sky colours
+/// toward blue-slate overcast. Clear and Snow pass through untouched.
+pub fn apply_monsoon_daylight(
+    mode: WeatherMode,
+    intensity: f32,
+    sun_color: Vec3,
+    sun_int: f32,
+    zenith: Vec3,
+    horizon: Vec3,
+) -> (Vec3, f32, Vec3, Vec3) {
+    if !mode.is_rain() {
+        return (sun_color, sun_int, zenith, horizon);
+    }
+    let overcast = (0.55 + 0.45 * intensity.clamp(0.0, 1.0)).clamp(0.0, 1.0);
+    let sun_color = sun_color.lerp(Vec3::new(0.72, 0.80, 0.92), 0.55 * overcast);
+    let sun_int = sun_int * (0.42 * overcast);
+    let zenith = zenith.lerp(Vec3::new(0.10, 0.13, 0.19), 0.60 * overcast);
+    let horizon = horizon.lerp(Vec3::new(0.16, 0.24, 0.38), 0.80 * overcast);
+    (sun_color, sun_int, zenith, horizon)
 }
 
 fn f32_to_f16_bits(val: f32) -> u16 {
@@ -625,5 +718,92 @@ mod tests {
         assert!((night.density - FogLook::NIGHT.density).abs() < 1e-4);
         // Sunset is the warmest of the three.
         assert!(sunset.haze.x > day.haze.x && sunset.haze.x > night.haze.x);
+    }
+
+    #[test]
+    fn clear_regime_has_no_precipitation_or_wetness() {
+        assert_eq!(default_precipitation(WeatherMode::Clear), 0.0);
+        assert_eq!(precipitation_for(WeatherMode::Clear, 1.0), 0.0);
+        assert_eq!(wetness_for(WeatherMode::Clear, 1.0), 0.0);
+        assert!(!WeatherMode::Clear.is_rain());
+        assert!(!WeatherMode::Clear.is_snow());
+        assert_eq!(WeatherMode::Clear.code(), 0.0);
+    }
+
+    #[test]
+    fn monsoon_selects_rain_streaks_wind_and_wet_ground() {
+        let mode = WeatherMode::Monsoon;
+        assert!(mode.is_rain());
+        assert!(!mode.is_snow());
+        assert_eq!(mode.code(), 2.0, "shader mode 2 = rain streaks");
+        let intensity = default_precipitation(mode);
+        assert!(intensity > 0.5, "downpour intensity, got {intensity}");
+        assert_eq!(precipitation_for(mode, intensity), intensity);
+        let wet = wetness_for(mode, intensity);
+        assert!(wet > 0.8, "monsoon must wet the ground, got {wet}");
+        // Even a light monsoon drizzle keeps a wet street.
+        assert!(wetness_for(mode, 0.0) >= 0.35);
+        let wind = default_wind(mode);
+        assert!(wind.x > 3.0, "strong lateral gust slants the streaks");
+        assert_eq!(wind.y, 0.0);
+    }
+
+    #[test]
+    fn snow_regime_is_unchanged() {
+        let mode = WeatherMode::Snow;
+        assert!(mode.is_snow());
+        assert!(!mode.is_rain());
+        assert_eq!(mode.code(), 1.0, "shader mode 1 = snowflakes");
+        assert_eq!(default_precipitation(mode), 0.45);
+        assert_eq!(default_wind(mode), Vec3::new(1.8, 0.0, 0.8));
+        assert_eq!(precipitation_for(mode, 0.45), 0.45);
+        assert!((wetness_for(mode, 0.45) - 0.14 * 0.45).abs() < 1e-6);
+        // Snow intensity is clamped exactly like before.
+        assert_eq!(precipitation_for(mode, 2.0), 1.0);
+        assert_eq!(precipitation_for(mode, -1.0), 0.0);
+    }
+
+    #[test]
+    fn monsoon_fog_is_denser_cooler_and_dimmer_than_sunset() {
+        let m = FogLook::MONSOON;
+        let s = FogLook::SUNSET;
+        assert!(m.density > s.density * 2.0, "rain haze must be much denser");
+        assert!(
+            m.sun_gain < s.sun_gain * 0.25,
+            "cloud deck kills the sun lobe"
+        );
+        // Blue-slate in-scatter: blue above red, unlike the warm sunset haze.
+        assert!(m.haze.z > m.haze.x && m.haze.z > m.haze.y);
+        assert!(m.shadow_haze.z > m.shadow_haze.x);
+        assert!(m.haze.x < s.haze.x, "cooler than sunset");
+    }
+
+    #[test]
+    fn monsoon_fog_blends_on_top_of_the_time_of_day_look() {
+        let sunset = fog_look(17.9);
+        let wet = monsoon_fog_look(sunset, 1.0);
+        assert!(wet.density > sunset.density);
+        // The rain haze shifts blue-slate: the blue/red balance rises sharply.
+        assert!(wet.haze.z / wet.haze.x > sunset.haze.z / sunset.haze.x * 1.5);
+        assert!(wet.haze.x < sunset.haze.x);
+        assert!(wet.density <= FogLook::MONSOON.density);
+        // At zero wetness the regime still pulls toward overcast, but less.
+        let dry = monsoon_fog_look(sunset, 0.0);
+        assert!(dry.density > sunset.density && dry.density < wet.density);
+    }
+
+    #[test]
+    fn monsoon_daylight_dims_the_sun_and_leaves_other_regimes_untouched() {
+        let sun = Vec3::new(1.0, 0.48, 0.22);
+        let zen = Vec3::new(0.32, 0.42, 0.56);
+        let hor = Vec3::new(0.85, 0.45, 0.28);
+        let clear = apply_monsoon_daylight(WeatherMode::Clear, 0.85, sun, 2.0, zen, hor);
+        assert_eq!(clear, (sun, 2.0, zen, hor));
+        let snow = apply_monsoon_daylight(WeatherMode::Snow, 0.45, sun, 2.0, zen, hor);
+        assert_eq!(snow, (sun, 2.0, zen, hor));
+        let rain = apply_monsoon_daylight(WeatherMode::Monsoon, 0.85, sun, 2.0, zen, hor);
+        assert!(rain.1 < 1.0, "sun must be dimmed, got {}", rain.1);
+        assert!(rain.2.z > rain.2.x, "sky shifts blue-slate");
+        assert!(rain.3.z > rain.3.x, "horizon shifts blue-slate");
     }
 }

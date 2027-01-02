@@ -32,12 +32,14 @@ pub mod foliage_cq;
 pub mod frontage;
 pub mod geography;
 pub mod geography_cq;
+pub mod ground_decals;
 pub mod hero_building;
 #[cfg(test)]
 pub mod kit_w3;
 pub mod massing_proto;
 #[cfg(test)]
 pub mod pilot;
+pub mod prop_scatter;
 pub mod slice_build;
 pub mod street_net;
 pub mod walled_city;
@@ -777,6 +779,12 @@ pub fn cq_street_document() -> Option<&'static cq_street_contract::StreetDocumen
             Some(document)
         })
         .as_ref()
+}
+
+/// v0.3.1 WS-P1C: deterministic ground/wall decals for the Chongqing CBD,
+/// cached on first use. Upload with `engine_render::decal::DecalPass::upload`.
+pub fn cq_decals() -> Vec<engine_render::DecalInstance> {
+    ground_decals::ground_decals()
 }
 
 /// Runtime facade texture root (the moved CC0 packs).
@@ -1615,6 +1623,8 @@ pub struct LandmarkDraw {
     /// Multiplies the material albedo; values above 1.4 emit (LED walls, lamps).
     pub tint: Vec3,
     pub cast_shadow: bool,
+    /// v0.3.1: foliage card instance (translucency + wind marker, snow_weight 3.0).
+    pub foliage: bool,
 }
 
 /// One world mesh the map wants registered as a live-destructible batch.
@@ -1724,7 +1734,7 @@ impl HkCityMap {
                 material_id: draw.material_id,
                 model: Mat4::IDENTITY,
                 tint: draw.tint,
-                snow_weight: 0.0,
+                snow_weight: if draw.foliage { 3.0 } else { 0.0 },
                 cast_shadow: draw.cast_shadow,
             });
         }
@@ -2762,6 +2772,7 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
                                         material_id: shop_material,
                                         tint: Vec3::ONE,
                                         cast_shadow: false,
+                                        foliage: false,
                                     });
                                 }
                             }
@@ -3103,6 +3114,7 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
                 tint: prop.tint,
                 // Glass and flat decals must not occlude the plaza shadow map.
                 cast_shadow: prop.cast_shadow,
+                foliage: prop.alpha_test && prop.double_sided,
             });
         }
         draws
@@ -3187,6 +3199,7 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
                 material_id: wall_material,
                 tint: Vec3::ONE,
                 cast_shadow: false,
+                foliage: false,
             });
             wall_tris += cell.mesh.indices.len() / 3;
             // The breach carves the exact cell on screen, so a hole never
@@ -3227,6 +3240,7 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
                 material_id: door_material,
                 tint: Vec3::new(1.45, 1.20, 1.05),
                 cast_shadow: true,
+                foliage: false,
             });
             let policy = cbd_demolition::for_gate_door();
             demolition_batches.push(CbdBatchSpec {
@@ -3264,6 +3278,7 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
                 material_id: ground_material,
                 tint: ground_tint,
                 cast_shadow: false,
+                foliage: false,
             });
         }
         let street_tint = Vec3::new(1.15, 1.15, 1.18);
@@ -3278,6 +3293,7 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
                 material_id: street_material,
                 tint: street_tint,
                 cast_shadow: false,
+                foliage: false,
             });
         }
         if !walled_city::water_mesh().indices.is_empty() {
@@ -3298,6 +3314,7 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
                 material_id: water_material,
                 tint: Vec3::ONE,
                 cast_shadow: false,
+                foliage: false,
             });
         }
         println!(

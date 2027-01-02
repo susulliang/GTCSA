@@ -1157,3 +1157,432 @@ fn corridor_signage_and_ac_units_attach_flush_to_walls() {
         "expected grounded skin skirts on corridor buildings"
     );
 }
+
+fn check_finite(mesh: &CpuMesh, label: &str) {
+    for vertex in &mesh.verts {
+        for value in vertex.pos.iter().chain(vertex.normal.iter()) {
+            assert!(value.is_finite(), "{label}: non-finite vertex {vertex:?}");
+        }
+    }
+}
+
+/// Furthest a vertex stands outside the tier footprint that contains its y.
+fn max_outside(mesh: &CpuMesh, row: &LotRow, base: f32, height: f32) -> f32 {
+    let (sin, cos) = row.yaw_rad.sin_cos();
+    let half = Vec2::new(row.size[0], row.size[1]) * 0.5;
+    mesh.verts
+        .iter()
+        .map(|vertex| {
+            let dx = vertex.pos[0] - row.center[0];
+            let dz = vertex.pos[2] - row.center[1];
+            let local = Vec2::new(dx * cos + dz * sin, -dx * sin + dz * cos);
+            let scale = tier_scale_at(row, base, height, vertex.pos[1]);
+            let scaled = half * scale;
+            (local.x.abs() - scaled.x).max(local.y.abs() - scaled.y)
+        })
+        .fold(f32::NEG_INFINITY, f32::max)
+}
+
+#[test]
+fn facade_depth_kit_emits_ledges_reveals_and_roof_clutter() {
+    let mut ledge_tall = (0.0f32, 0usize);
+    let mut ledge_short = (f32::MAX, 0usize);
+    let mut reveal_tall = (0.0f32, 0usize);
+    let mut reveal_short = (f32::MAX, 0usize);
+    let mut checked_ledges = 0usize;
+    let mut checked_reveals = 0usize;
+    let mut checked_services = 0usize;
+    for chunk in &geography_cq::lots().chunks {
+        for row in &chunk.lots {
+            let Some(plan) = plan_for(row) else { continue };
+            let Some(recipe) = plan.recipe else { continue };
+            let base = geography_cq::lot_base_y(row);
+            let height = geography_cq::lot_height(row).max(3.0);
+            let facts = lot_facts(row);
+
+            let mut ledges = CpuMesh {
+                verts: Vec::new(),
+                indices: Vec::new(),
+            };
+            if push_storey_ledges(&mut ledges, row, base, height, &plan.rhythm, (3.0, 3.6)) {
+                check_finite(&ledges, "storey ledges");
+                let outside = max_outside(&ledges, row, base, height);
+                assert!(
+                    outside <= MAX_ACCENT_PROUD_M + 0.01,
+                    "ledge {outside:.3} m outside footprint of {}",
+                    row.name
+                );
+                assert!(
+                    outside > SKIN_PROUD_M + 0.05,
+                    "storey ledges must project past the skin on {}: {outside:.3}",
+                    row.name
+                );
+                let min_y = ledges
+                    .verts
+                    .iter()
+                    .map(|v| v.pos[1])
+                    .fold(f32::INFINITY, f32::min);
+                let max_y = ledges
+                    .verts
+                    .iter()
+                    .map(|v| v.pos[1])
+                    .fold(f32::NEG_INFINITY, f32::max);
+                assert!(min_y > base + 2.0, "ledges must stay above the shop band");
+                let roof_band = plan.rhythm.cap_m.max(plan.rhythm.parapet_m).max(0.6);
+                if height >= 24.0 {
+                    assert!(
+                        max_y >= base + height - roof_band - 0.5,
+                        "roof cornice missing on {}",
+                        row.name
+                    );
+                }
+                if height > ledge_tall.0 {
+                    ledge_tall = (height, ledges.verts.len());
+                }
+                if height < ledge_short.0 {
+                    ledge_short = (height, ledges.verts.len());
+                }
+                checked_ledges += 1;
+            }
+
+            if recipe.form().reveal {
+                let mut reveals = CpuMesh {
+                    verts: Vec::new(),
+                    indices: Vec::new(),
+                };
+                if push_window_reveals(&mut reveals, row, base, height, &plan.rhythm, (3.0, 3.6)) {
+                    check_finite(&reveals, "window reveals");
+                    let outside = max_outside(&reveals, row, base, height);
+                    assert!(
+                        outside <= MAX_ACCENT_PROUD_M + 0.01,
+                        "window reveal {outside:.3} m outside {}",
+                        row.name
+                    );
+                    assert!(
+                        outside > SKIN_PROUD_M + WINDOW_REVEAL_DEPTH_M - 0.01,
+                        "window reveal must project its frame depth on {}: {outside:.3}",
+                        row.name
+                    );
+                    if height > reveal_tall.0 {
+                        reveal_tall = (height, reveals.verts.len());
+                    }
+                    if height < reveal_short.0 {
+                        reveal_short = (height, reveals.verts.len());
+                    }
+                    checked_reveals += 1;
+                }
+            }
+
+            if checked_services < 12 {
+                let mut services = CpuMesh {
+                    verts: Vec::new(),
+                    indices: Vec::new(),
+                };
+                if push_roof_and_wall_services(
+                    &mut services,
+                    row,
+                    base,
+                    height,
+                    &plan.rhythm,
+                    (3.0, 3.6),
+                ) {
+                    check_finite(&services, "roof and wall services");
+                    let outside = max_outside(&services, row, base, height);
+                    assert!(
+                        outside <= MAX_ACCENT_PROUD_M + 0.01,
+                        "roof services {outside:.3} m outside {}",
+                        row.name
+                    );
+                    let max_y = services
+                        .verts
+                        .iter()
+                        .map(|v| v.pos[1])
+                        .fold(f32::NEG_INFINITY, f32::max);
+                    let top = base + height;
+                    assert!(
+                        max_y > top + 0.2,
+                        "parapet coping must rise above the roof of {}",
+                        row.name
+                    );
+                    if height >= 24.0 {
+                        assert!(
+                            max_y > top + 1.8,
+                            "rooftop tank/antenna missing on {}: {max_y} vs {top}",
+                            row.name
+                        );
+                    }
+                    checked_services += 1;
+                }
+            }
+            let _ = facts;
+        }
+    }
+    assert!(checked_ledges >= 10, "expected storey ledges on variants");
+    assert!(
+        checked_reveals >= 2,
+        "expected window reveals on reveal recipes"
+    );
+    assert!(
+        checked_services >= 10,
+        "expected rooftop clutter on variants"
+    );
+    assert!(
+        ledge_tall.1 > ledge_short.1,
+        "ledge count must scale with storeys: tall {} h={} vs short {} h={}",
+        ledge_tall.1,
+        ledge_tall.0,
+        ledge_short.1,
+        ledge_short.0
+    );
+    assert!(
+        reveal_tall.1 > reveal_short.1,
+        "reveal count must scale with storeys: tall {} h={} vs short {} h={}",
+        reveal_tall.1,
+        reveal_tall.0,
+        reveal_short.1,
+        reveal_short.0
+    );
+}
+
+#[test]
+fn shopfront_depth_and_sign_boxes_are_extruded() {
+    let mut checked_entrance = 0usize;
+    let mut checked_awning = 0usize;
+    let mut checked_signs = 0usize;
+    for chunk in &geography_cq::lots().chunks {
+        for row in &chunk.lots {
+            let Some(plan) = plan_for(row) else { continue };
+            let Some(recipe) = plan.recipe else { continue };
+            let base = geography_cq::lot_base_y(row);
+            let height = geography_cq::lot_height(row).max(3.0);
+            let form = recipe.form();
+            let facts = lot_facts(row);
+            if form.entrance && checked_entrance < 8 {
+                let mut mesh = CpuMesh {
+                    verts: Vec::new(),
+                    indices: Vec::new(),
+                };
+                assert!(push_entrance(
+                    &mut mesh,
+                    row,
+                    base,
+                    height,
+                    &plan.rhythm,
+                    (3.0, 3.6)
+                ));
+                check_finite(&mesh, "entrance");
+                let outside = max_outside(&mesh, row, base, height);
+                assert!(
+                    outside <= MAX_ACCENT_PROUD_M + 0.01,
+                    "entrance {outside:.3} m outside {}",
+                    row.name
+                );
+                assert!(
+                    outside > SKIN_PROUD_M + 0.6,
+                    "entrance portal must project its canopy hood on {}: {outside:.3}",
+                    row.name
+                );
+                checked_entrance += 1;
+            }
+            if form.awning && checked_awning < 8 {
+                let mut mesh = CpuMesh {
+                    verts: Vec::new(),
+                    indices: Vec::new(),
+                };
+                assert!(push_awning(
+                    &mut mesh,
+                    row,
+                    base,
+                    height,
+                    &plan.rhythm,
+                    (3.0, 3.6),
+                    0
+                ));
+                check_finite(&mesh, "awning");
+                let outside = max_outside(&mesh, row, base, height);
+                assert!(
+                    outside <= MAX_ACCENT_PROUD_M + 0.01,
+                    "awning {outside:.3} m outside {}",
+                    row.name
+                );
+                assert!(
+                    outside > SKIN_PROUD_M + 0.9,
+                    "awning canopy must project its full depth on {}: {outside:.3}",
+                    row.name
+                );
+                // The bay must carry more than the bare canopy slab.
+                assert!(mesh.verts.len() > 20, "awning shopfront depth missing");
+                checked_awning += 1;
+            }
+            if corridor_zone(row.center[0], row.center[1]).is_none()
+                && height >= 7.0
+                && checked_signs < 10
+            {
+                let mut sign_mesh = CpuMesh {
+                    verts: Vec::new(),
+                    indices: Vec::new(),
+                };
+                let mut frame_mesh = CpuMesh {
+                    verts: Vec::new(),
+                    indices: Vec::new(),
+                };
+                if push_facade_sign_boxes(
+                    &mut sign_mesh,
+                    &mut frame_mesh,
+                    row,
+                    base,
+                    height,
+                    &plan.rhythm,
+                    facts.hash,
+                ) {
+                    check_finite(&sign_mesh, "sign face");
+                    check_finite(&frame_mesh, "sign frame");
+                    assert!(
+                        !sign_mesh.verts.is_empty(),
+                        "sign box on {} has no emissive face",
+                        row.name
+                    );
+                    let (sin, cos) = row.yaw_rad.sin_cos();
+                    let half = Vec2::new(row.size[0], row.size[1]) * 0.5;
+                    let frame_min = frame_mesh
+                        .verts
+                        .iter()
+                        .map(|v| {
+                            let dx = v.pos[0] - row.center[0];
+                            let dz = v.pos[2] - row.center[1];
+                            let local = Vec2::new(dx * cos + dz * sin, -dx * sin + dz * cos);
+                            let scaled = half * tier_scale_at(row, base, height, v.pos[1]);
+                            (local.x.abs() - scaled.x).max(local.y.abs() - scaled.y)
+                        })
+                        .fold(f32::INFINITY, f32::min);
+                    let frame_max = max_outside(&frame_mesh, row, base, height);
+                    let sign_max = max_outside(&sign_mesh, row, base, height);
+                    assert!(
+                        frame_max <= MAX_ACCENT_PROUD_M + 0.01,
+                        "sign frame {frame_max:.3} m outside {}",
+                        row.name
+                    );
+                    assert!(
+                        frame_max > SKIN_PROUD_M + 0.25,
+                        "sign cabinet must be extruded on {}: {frame_max:.3}",
+                        row.name
+                    );
+                    assert!(
+                        sign_max < frame_max - 0.01,
+                        "emissive face must sit recessed inside the frame on {}: {sign_max:.3} vs {frame_max:.3}",
+                        row.name
+                    );
+                    assert!(
+                        frame_min <= SKIN_PROUD_M + 0.02,
+                        "sign frame must anchor flush into the wall on {}: {frame_min:.3}",
+                        row.name
+                    );
+                    checked_signs += 1;
+                }
+            }
+        }
+    }
+    assert!(checked_entrance >= 3, "expected portal entrances");
+    assert!(checked_awning >= 3, "expected shop awnings");
+    assert!(checked_signs >= 3, "expected 3D sign boxes on core parcels");
+}
+
+#[test]
+fn podium_and_crown_belts_break_the_skin_material() {
+    let mut checked_podium = 0usize;
+    let mut checked_crown = 0usize;
+    for chunk in &geography_cq::lots().chunks {
+        for row in &chunk.lots {
+            let Some(plan) = plan_for(row) else { continue };
+            let Some(recipe) = plan.recipe else { continue };
+            let base = geography_cq::lot_base_y(row);
+            let height = geography_cq::lot_height(row).max(3.0);
+            let form = recipe.form();
+            if !form.plinth && checked_podium < 6 {
+                let mut mesh = CpuMesh {
+                    verts: Vec::new(),
+                    indices: Vec::new(),
+                };
+                if push_podium_belt(&mut mesh, row, base, height, &plan.rhythm, (2.0, 1.0)) {
+                    check_finite(&mesh, "podium belt");
+                    let outside = max_outside(&mesh, row, base, height);
+                    assert!(
+                        outside <= MAX_ACCENT_PROUD_M + 0.01,
+                        "podium belt {outside:.3} m outside {}",
+                        row.name
+                    );
+                    assert!(
+                        outside > SKIN_PROUD_M + 0.05,
+                        "podium belt must project past the skin on {}",
+                        row.name
+                    );
+                    let max_y = mesh
+                        .verts
+                        .iter()
+                        .map(|v| v.pos[1])
+                        .fold(f32::NEG_INFINITY, f32::max);
+                    assert!(max_y > base + 1.5, "podium belt too short on {}", row.name);
+                    checked_podium += 1;
+                }
+            }
+            if !form.cap && !form.parapet && checked_crown < 6 {
+                let mut mesh = CpuMesh {
+                    verts: Vec::new(),
+                    indices: Vec::new(),
+                };
+                if push_crown_belt(&mut mesh, row, base, height, &plan.rhythm, (2.4, 2.4)) {
+                    check_finite(&mesh, "crown belt");
+                    let outside = max_outside(&mesh, row, base, height);
+                    assert!(
+                        outside <= MAX_ACCENT_PROUD_M + 0.01,
+                        "crown belt {outside:.3} m outside {}",
+                        row.name
+                    );
+                    assert!(
+                        outside > SKIN_PROUD_M + 0.05,
+                        "crown belt must project past the skin on {}",
+                        row.name
+                    );
+                    let max_y = mesh
+                        .verts
+                        .iter()
+                        .map(|v| v.pos[1])
+                        .fold(f32::NEG_INFINITY, f32::max);
+                    assert!(
+                        max_y > base + height - 1.0,
+                        "crown belt must sit under the roof on {}",
+                        row.name
+                    );
+                    checked_crown += 1;
+                }
+            }
+        }
+    }
+    assert!(
+        checked_podium >= 3,
+        "expected podium belts on plinthless recipes"
+    );
+    assert!(
+        checked_crown >= 1,
+        "expected crown belts on capless recipes"
+    );
+
+    // The built variant chunks must carry the new depth materials.
+    let plans = geography_cq::chunk_plans();
+    let (chunks, report) = build_variants(&plans, &table());
+    let sign_slot = asset_slot("cq_fv_sign_frame_red").expect("sign asset");
+    let frame_slot = asset_slot("cq_fv_mullion_fin_silver").expect("frame asset");
+    assert!(
+        report.per_asset[sign_slot] > 0 && report.per_asset[frame_slot] > 0,
+        "3D sign boxes and frames must reach the built chunks"
+    );
+    let mut has_core_sign = false;
+    for chunk in &chunks {
+        for batch in &chunk.batches {
+            if batch.asset == sign_slot && chunk.cx != i16::MIN {
+                has_core_sign = true;
+            }
+        }
+    }
+    assert!(has_core_sign);
+}

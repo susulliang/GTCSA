@@ -379,10 +379,39 @@ pub(super) fn clock_face(
             normal,
         );
     }
-    // Hands frozen at ten past ten, like the reference photograph.
-    for (length, width, angle) in [
-        (0.44f32, 0.055f32, -55.0f32.to_radians()),
-        (0.64f32, 0.045f32, 60.0f32.to_radians()),
+    // Twelve raised gilded hour batons sitting proud of the minute track, plus
+    // a thin inner chapter ring that frames the hands like a cast bronze dial.
+    for hour in 0..12 {
+        let (u, v) = (hour as f32 / 12.0 * TAU).sin_cos();
+        let (inner, outer, half_w) = (0.44f32, 0.58f32, 0.022f32);
+        let tick = |r: f32, w: f32| at((u * r - v * w) * k, (v * r + u * w) * k, 0.048);
+        monument_quad(
+            gold,
+            [
+                tick(inner, half_w),
+                tick(inner, -half_w),
+                tick(outer, -half_w),
+                tick(outer, half_w),
+            ],
+            normal,
+        );
+    }
+    let ring_segs = 40usize;
+    for i in 0..ring_segs {
+        let a0 = i as f32 / ring_segs as f32 * TAU;
+        let a1 = (i + 1) as f32 / ring_segs as f32 * TAU;
+        let p = |a: f32, r: f32| at(a.cos() * r * k, a.sin() * r * k, 0.042);
+        monument_quad(
+            gold,
+            [p(a0, 0.365), p(a0, 0.395), p(a1, 0.395), p(a1, 0.365)],
+            normal,
+        );
+    }
+    // Hands frozen at ten past ten, like the reference photograph. The minute
+    // hand carries a short counterweight tail behind the brass pivot.
+    for (length, width, angle, tail) in [
+        (0.44f32, 0.055f32, -55.0f32.to_radians(), 0.0f32),
+        (0.64f32, 0.045f32, 60.0f32.to_radians(), 0.14f32),
     ] {
         let (sin, cos) = angle.sin_cos();
         let (du, dv) = (sin, cos);
@@ -405,6 +434,26 @@ pub(super) fn clock_face(
             ],
             normal,
         );
+        if tail > 0.0 {
+            monument_quad(
+                ink,
+                [
+                    at(
+                        -du * tail * k - pu * width * k * 1.35,
+                        -dv * tail * k - pv * width * k * 1.35,
+                        0.08,
+                    ),
+                    at(
+                        -du * tail * k + pu * width * k * 1.35,
+                        -dv * tail * k + pv * width * k * 1.35,
+                        0.08,
+                    ),
+                    at(pu * width * k * 1.35, pv * width * k * 1.35, 0.08),
+                    at(-pu * width * k * 1.35, -pv * width * k * 1.35, 0.08),
+                ],
+                normal,
+            );
+        }
     }
     // Brass pivot over both hands.
     for i in 0..8 {
@@ -569,6 +618,19 @@ pub fn monument_meshes() -> Vec<PropMesh> {
         verts: Vec::new(),
         indices: Vec::new(),
     };
+    // Carved grey-granite trim: chamfered plinth cap cornice, base shoe, shaft
+    // necking capital, string courses and the crown moulding. Keeps the cream
+    // limestone shaft reading as carved stone with distinct horizontal breaks.
+    let mut trim = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    // Carved frieze / inscription stone: a proud banded relief course around the
+    // shaft foot and the backing tablet behind the gilded vertical inscription.
+    let mut relief = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
     // Weathered grey-green copper dome, its lantern and the slim spike.
     let mut dome = CpuMesh {
         verts: Vec::new(),
@@ -610,6 +672,73 @@ pub fn monument_meshes() -> Vec<PropMesh> {
         oct_frustum(&mut granite, cx, cz, a, b, my + y0, my + y1);
     }
     oct_lid(&mut granite, cx, cz, 2.74, my + SHAFT_Y0);
+    // Chamfered grey-granite trim: a proud base shoe at the plinth foot and a
+    // three-step chamfered cap cornice over the plinth (bevelled ovolo, fascia,
+    // weathered top chamfer) so the granite base reads as dressed stone.
+    for (a, b, y0, y1) in [
+        (3.06f32, 3.12f32, 0.60f32, 0.72f32),
+        (3.12, 3.06, 0.72, 0.84),
+        (2.66, 2.86, 2.74, 2.86),
+        (2.86, 2.86, 2.86, 2.98),
+        (2.86, 2.72, 2.98, 3.10),
+    ] {
+        oct_frustum(&mut trim, cx, cz, a, b, my + y0, my + y1);
+    }
+    // Carved relief frieze around all eight faces of the shaft foot: a framed
+    // band with five raised relief blocks per face (inscribed stone course).
+    {
+        use std::f32::consts::FRAC_PI_4;
+        let face_a = SHAFT_APOTHEM + 0.005;
+        for k in 0..8 {
+            let mid = PI / 4.0 + k as f32 * FRAC_PI_4;
+            let (sin, cos) = mid.sin_cos();
+            let bcx = cx + cos * face_a;
+            let bcz = cz + sin * face_a;
+            for (y0, y1) in [(4.02f32, 4.14f32), (4.62, 4.74)] {
+                yaw_box(&mut relief, bcx, bcz, my + y0, my + y1, 0.66, 0.032, mid);
+            }
+            for u in [-0.48f32, -0.24, 0.0, 0.24, 0.48] {
+                yaw_box(
+                    &mut relief,
+                    cx + cos * face_a - sin * u,
+                    cz + sin * face_a + cos * u,
+                    my + 4.20,
+                    my + 4.56,
+                    0.055,
+                    0.042,
+                    mid,
+                );
+            }
+        }
+    }
+    // Two chamfered grey-granite string courses framing the inscription zone.
+    for sy in [8.86f32, 13.30f32] {
+        for (a, b, y0, y1) in [
+            (SHAFT_APOTHEM, SHAFT_APOTHEM + 0.05, sy, sy + 0.07),
+            (SHAFT_APOTHEM + 0.05, SHAFT_APOTHEM, sy + 0.07, sy + 0.14),
+        ] {
+            oct_frustum(&mut trim, cx, cz, a, b, my + y0, my + y1);
+        }
+    }
+    // Carved capital ring under the shaft cornice (chamfered necking).
+    oct_frustum(
+        &mut trim,
+        cx,
+        cz,
+        SHAFT_APOTHEM,
+        SHAFT_APOTHEM + 0.13,
+        my + SHAFT_Y1 - 0.26,
+        my + SHAFT_Y1 - 0.12,
+    );
+    oct_frustum(
+        &mut trim,
+        cx,
+        cz,
+        SHAFT_APOTHEM + 0.13,
+        SHAFT_APOTHEM + 0.10,
+        my + SHAFT_Y1 - 0.12,
+        my + SHAFT_Y1,
+    );
     // Solid base closure & thick inner granite wall so blasts never reveal an empty shell.
     oct_lid_down(&mut granite, cx, cz, 3.90, my);
     oct_ring_inward(&mut granite, cx, cz, 2.15, my, my + SHAFT_Y0);
@@ -885,7 +1014,7 @@ pub fn monument_meshes() -> Vec<PropMesh> {
     // three rails) is gone: the reference photograph shows a slim moulding
     // directly under the dome, and that hat was what made the crown read wide.
     oct_ring(
-        &mut stone,
+        &mut trim,
         cx,
         cz,
         CLOCK_BAND_APOTHEM + 0.10,
@@ -893,15 +1022,15 @@ pub fn monument_meshes() -> Vec<PropMesh> {
         my + 21.24,
     );
     oct_ring(
-        &mut stone,
+        &mut trim,
         cx,
         cz,
         CLOCK_BAND_APOTHEM - 0.02,
         my + 21.24,
         my + 21.36,
     );
-    oct_lid(&mut stone, cx, cz, CLOCK_BAND_APOTHEM - 0.02, my + 21.36);
-    oct_lid_down(&mut stone, cx, cz, CLOCK_BAND_APOTHEM + 0.10, my + 21.10);
+    oct_lid(&mut trim, cx, cz, CLOCK_BAND_APOTHEM - 0.02, my + 21.36);
+    oct_lid_down(&mut trim, cx, cz, CLOCK_BAND_APOTHEM + 0.10, my + 21.10);
     // Solid underside and inner lining for the copper dome.
     oct_lid_down(&mut dome, cx, cz, 2.02, my + 21.36);
     oct_ring_inward(&mut dome, cx, cz, 1.66, my + 21.36, my + 22.88);
@@ -1019,10 +1148,25 @@ pub fn monument_meshes() -> Vec<PropMesh> {
         );
     }
 
-    // Vertical gilded inscription: one plaque per character of 人民解放纪念碑.
+    // Vertical gilded inscription: one plaque per character of 人民解放纪念碑,
+    // set on a dark bronze backing tablet with a carved stone surround so the
+    // characters read as mounted metalwork instead of paint on the shaft.
+    {
+        let z = cz + SHAFT_APOTHEM + 0.016;
+        monument_quad(
+            &mut ink,
+            [
+                Vec3::new(cx - 0.27, my + 9.20, z),
+                Vec3::new(cx + 0.27, my + 9.20, z),
+                Vec3::new(cx + 0.27, my + 12.95, z),
+                Vec3::new(cx - 0.27, my + 12.95, z),
+            ],
+            Vec3::Z,
+        );
+    }
     for k in 0..7 {
         let y0 = 9.30 + k as f32 * 0.50;
-        let z = cz + SHAFT_APOTHEM + 0.02;
+        let z = cz + SHAFT_APOTHEM + 0.036;
         monument_quad(
             &mut gold,
             [
@@ -1054,6 +1198,8 @@ pub fn monument_meshes() -> Vec<PropMesh> {
         (&mut granite, 1.5),
         (&mut granite_steps, 1.2),
         (&mut granite_cap, 2.4),
+        (&mut trim, 1.2),
+        (&mut relief, 1.0),
         (&mut rib_shadow, 0.9),
         (&mut band, 1.2),
         (&mut gold, 0.8),
@@ -1066,13 +1212,14 @@ pub fn monument_meshes() -> Vec<PropMesh> {
         reproject_uvs(part, tile);
     }
     let mut out = vec![
-        // Crisp warm off-white octagonal limestone shaft matching reference photo.
+        // Warm cream limestone shaft, toned down from near-white marble so the
+        // carved faces read as stone under the sunset key light.
         PropMesh::textured(
             stone,
             "cq_monument_stone",
             0.58,
             0.0,
-            Vec3::new(0.95, 0.95, 0.92),
+            Vec3::new(0.76, 0.72, 0.64),
             false,
         ),
         // Cool light-mid weathered concrete base plinth, buttresses & window frames.
@@ -1102,22 +1249,41 @@ pub fn monument_meshes() -> Vec<PropMesh> {
             Vec3::new(0.56, 0.56, 0.54),
             false,
         ),
+        // v0.3.1 WS-P2C: dressed grey-granite trim (chamfered plinth cornice,
+        // base shoe, string courses, shaft capital, crown moulding).
+        PropMesh::textured(
+            trim,
+            "cq_monument_granite",
+            0.66,
+            0.0,
+            Vec3::new(0.44, 0.42, 0.39),
+            false,
+        ),
+        // v0.3.1 WS-P2C: carved relief frieze and inscription course stone.
+        PropMesh::textured(
+            relief,
+            "cq_monument_marble",
+            0.54,
+            0.0,
+            Vec3::new(0.68, 0.64, 0.56),
+            false,
+        ),
         // Recessed rib slots & inner core: darker warm grey-beige limestone.
         PropMesh::textured(
             rib_shadow,
             "cq_monument_stone",
             0.70,
             0.0,
-            Vec3::new(0.62, 0.60, 0.56),
+            Vec3::new(0.50, 0.47, 0.42),
             false,
         ),
-        // Light off-white clock band matching the shaft (per reference photo).
+        // Dark enamel clock band (the reference's near-black clock stage).
         PropMesh::textured(
             band,
             "cq_monument_band",
-            0.52,
+            0.46,
             0.05,
-            Vec3::new(0.88, 0.89, 0.86),
+            Vec3::new(0.27, 0.28, 0.31),
             false,
         ),
         // Warm terracotta-amber ochre corner pilasters & trim.

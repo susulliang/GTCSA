@@ -374,8 +374,8 @@ fn slice_census_is_pinned() {
             .sum::<usize>()
     };
     let expected: [(&str, usize, usize, usize, usize); 2] = [
-        ("hk026:parcel:wan_chai:megablock_east", 764, 4160, 72, 40),
-        ("hk026:parcel:wan_chai:workshop_east", 194, 2498, 84, 0),
+        ("hk026:parcel:wan_chai:megablock_east", 764, 5204, 72, 40),
+        ("hk026:parcel:wan_chai:workshop_east", 194, 3150, 84, 0),
     ];
     for (id, recipe, kit, decor, clipped) in expected {
         let owner = slice
@@ -400,7 +400,7 @@ fn slice_census_is_pinned() {
         assert_eq!(owner.massing_xz, owner.hlod_xz, "{id} HLOD prism");
     }
     let expected_chunks: [(i16, i16, usize, usize, usize, usize); 2] =
-        [(4, 1, 8, 18_111, 1_090, 70), (5, 1, 7, 13_112, 1_052, 26)];
+        [(4, 1, 8, 21_462, 1_090, 70), (5, 1, 7, 15_346, 1_052, 26)];
     for (cx, cz, lots, high, hlod, slice_hlod) in expected_chunks {
         let plan = plans
             .iter()
@@ -422,11 +422,11 @@ fn slice_census_is_pinned() {
     // Measured reconciliation with the published v027.slice_build.v1 dump:
     // the chunk totals above are the whole chunk (11 and 14 lots), while the
     // dump counts only the two slice owners. Slice-owned geometry therefore
-    // reads 5,867 / 1,905 here in the same 7,643 / 4,665 chunks; the owners
-    // sum to 7,772 = 5,867 + 1,905 (megablock 4,996 + workshop 2,776). Both
-    // numbers are authoritative in their own scope.
-    assert_eq!(slice.high_tris_in((4, 1)), 5_867, "slice high tris (4,1)");
-    assert_eq!(slice.high_tris_in((5, 1)), 1_905, "slice high tris (5,1)");
+    // reads 7,181 / 2,287 here after the v0.3.1 facade-kit depth pass (the
+    // v0.2.x baseline was 5,867 / 1,905). Both scopes stay authoritative for
+    // their own totals; the kit tris above pin the added storey relief.
+    assert_eq!(slice.high_tris_in((4, 1)), 7_181, "slice high tris (4,1)");
+    assert_eq!(slice.high_tris_in((5, 1)), 2_287, "slice high tris (5,1)");
 }
 
 /// C2 wiring: the sampled section reaches the four existing road

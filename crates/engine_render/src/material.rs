@@ -2267,3 +2267,175 @@ mod ground_tests {
         }
     }
 }
+
+/// v0.3.1 WS-P2A: layered material + clearcoat shader contract.
+///
+/// These tests live in `material.rs` because the workstream owns the chunk
+/// files and `pbr.wgsl` but not `context.rs`; they assemble the exact Wave 0
+/// chunk order (same as `context.rs::PBR_CHUNK_ORDER`) and run naga validation
+/// so a malformed hook signature fails in `cargo test -p engine_render`.
+#[cfg(test)]
+mod layered_material_tests {
+    use super::*;
+
+    const CHUNKS: &[(&str, &str)] = &[
+        (
+            "inc/emissive.wgsl",
+            include_str!("../../../assets/shaders/inc/emissive.wgsl"),
+        ),
+        (
+            "inc/ground_detail.wgsl",
+            include_str!("../../../assets/shaders/inc/ground_detail.wgsl"),
+        ),
+        (
+            "inc/surface_layers.wgsl",
+            include_str!("../../../assets/shaders/inc/surface_layers.wgsl"),
+        ),
+        (
+            "inc/detail_maps.wgsl",
+            include_str!("../../../assets/shaders/inc/detail_maps.wgsl"),
+        ),
+        (
+            "inc/wetness.wgsl",
+            include_str!("../../../assets/shaders/inc/wetness.wgsl"),
+        ),
+        (
+            "inc/foliage.wgsl",
+            include_str!("../../../assets/shaders/inc/foliage.wgsl"),
+        ),
+        (
+            "inc/clearcoat.wgsl",
+            include_str!("../../../assets/shaders/inc/clearcoat.wgsl"),
+        ),
+    ];
+
+    fn validate_wgsl(name: &str, src: &str) {
+        use wgpu::naga::front::wgsl;
+        use wgpu::naga::valid::{Capabilities, ValidationFlags, Validator};
+        let module = wgsl::parse_str(src)
+            .unwrap_or_else(|e| panic!("{name} WGSL parse failed:\n{}", e.emit_to_string(src)));
+        let mut validator = Validator::new(ValidationFlags::all(), Capabilities::all());
+        validator
+            .validate(&module)
+            .unwrap_or_else(|e| panic!("{name} WGSL validation failed: {e:?}"));
+    }
+
+    fn pbr_source() -> String {
+        let common = include_str!("../../../assets/shaders/common.wgsl");
+        let mut full = String::from(common);
+        for (name, chunk) in CHUNKS {
+            full.push_str("\n// ---- chunk: ");
+            full.push_str(name);
+            full.push_str(" ----\n");
+            full.push_str(chunk);
+        }
+        full.push('\n');
+        full.push_str(include_str!("../../../assets/shaders/pbr.wgsl"));
+        full
+    }
+
+    /// Full PBR shader (common + ordered chunks + body) must parse and validate
+    /// with the new clearcoat lobes and weighted layering hooks in place.
+    #[test]
+    fn pbr_shader_with_chunks_validates() {
+        validate_wgsl("pbr.wgsl", &pbr_source());
+    }
+
+    /// Each WS-P2A chunk must also validate standalone with only common.wgsl
+    /// (the Wave 0 chunk contract), which proves neither chunk reaches for
+    /// pbr.wgsl bindings or helpers it does not own.
+    #[test]
+    fn layered_chunks_validate_standalone_with_common() {
+        let common = include_str!("../../../assets/shaders/common.wgsl");
+        for name in ["inc/surface_layers.wgsl", "inc/detail_maps.wgsl"] {
+            let chunk = CHUNKS
+                .iter()
+                .find(|(n, _)| *n == name)
+                .map(|(_, c)| *c)
+                .unwrap_or_else(|| panic!("missing chunk {name}"));
+            validate_wgsl(name, &format!("{common}\n{chunk}"));
+        }
+    }
+
+    /// Clearcoat must be wired into all three direct lobes plus the env hook,
+    /// decoded exactly once, and never run the POM march.
+    #[test]
+    fn pbr_wgsl_wires_clearcoat_lobes() {
+        let src = include_str!("../../../assets/shaders/pbr.wgsl");
+        assert_eq!(
+            src.matches("let cc_w = cc_weight(in.tint_snow);").count(),
+            1,
+            "clearcoat weight must be decoded exactly once"
+        );
+        assert!(
+            src.contains("cc_specular(n, v, l_sun, cc_rough, cc_f0, cc_w) * rad"),
+            "sun lobe must add cc_specular"
+        );
+        assert!(
+            src.contains("cc_specular(n, v, l, cc_rough, cc_f0, cc_w) * rad"),
+            "point-light lobe must add cc_specular"
+        );
+        assert!(
+            src.contains("cc_specular(n, v, l, cc_rough, cc_f0, cc_w)\n                        * u_frame.spot_color.rgb"),
+            "spot-light lobe must add cc_specular"
+        );
+        assert!(
+            src.contains("cc_apply_energy(spec_env, cc_env * (1.0 - rough * 0.25), cc_w)"),
+            "env hook must blend the coat lobe with cc_apply_energy"
+        );
+        assert!(
+            src.contains("let is_clearcoat_flag = in.tint_snow.w < 0.0 && in.tint_snow.w >= -0.5;"),
+            "clearcoat range must be excluded from the POM gate"
+        );
+        assert!(
+            !src.contains("1.0 + 0.0 * cc_w"),
+            "placeholder clearcoat env stub must be gone"
+        );
+    }
+
+    /// Layering hooks must pass an explicit weight gate so non-ground opaque
+    /// surfaces get macro/detail variation while ground, glass, emissive
+    /// panels and clearcoat stay bit-exact neutral.
+    #[test]
+    fn pbr_wgsl_gates_layered_hooks() {
+        let src = include_str!("../../../assets/shaders/pbr.wgsl");
+        assert!(src.contains("sl_albedo(albedo, wp, n, sl_w)"));
+        assert!(src.contains("sl_roughness(rough, wp, sl_w)"));
+        assert!(src.contains("dm_albedo(albedo, surf_uv, dm_w)"));
+        assert!(src.contains("dm_normal(n, surf_uv, dm_w)"));
+        assert!(
+            src.contains("is_ground || is_emissive_panel || is_arch_glass || rough < 0.30 || is_clearcoat_flag"),
+            "gate must exclude ground, emissive panels, glass/polished metal and clearcoat"
+        );
+        for (name, chunk) in CHUNKS {
+            if *name == "inc/surface_layers.wgsl" || *name == "inc/detail_maps.wgsl" {
+                assert!(
+                    chunk.contains("if (weight <= 0.0)"),
+                    "{name} must early-out to its input at weight 0 for identity"
+                );
+            }
+        }
+    }
+
+    /// Mirrors `cc_weight` from `inc/clearcoat.wgsl` and checks the reserved
+    /// `[-0.5, 0)` range does not collide with any existing look flag, so
+    /// uncoated materials keep `cc_w == 0.0`.
+    #[test]
+    fn clearcoat_weight_range_is_disjoint_from_existing_flags() {
+        fn cc_weight(w: f32) -> f32 {
+            if w < 0.0 && w >= -0.5 {
+                (-2.0 * w).clamp(0.0, 1.0)
+            } else {
+                0.0
+            }
+        }
+        // Existing flags / ordinary materials.
+        for w in [0.0f32, 0.15, 0.5, 1.0, 1.5, 2.0, -0.5 - 1e-4, -1.0, -2.0] {
+            assert_eq!(cc_weight(w), 0.0, "flag w={w} must not enable clearcoat");
+        }
+        // Clearcoat encoding: w = -0.5 * weight.
+        assert_eq!(cc_weight(-0.5), 1.0);
+        assert!((cc_weight(-0.25) - 0.5).abs() < 1e-6);
+        assert!((cc_weight(-0.1) - 0.2).abs() < 1e-6);
+    }
+}

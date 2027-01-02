@@ -8,6 +8,20 @@ impl GameApp {
     /// attachment library. Called once per renderer, after the map exists.
     pub(crate) fn init_v023_city(&mut self, renderer: &mut Renderer) {
         let city = crate::city_chunks::build_hk_city_map(renderer);
+        // v0.3.1 WS-P1E: the CQ slice's dry afternoon default clears
+        // `snow_intensity` inside `build_hk_city_map`, which also wiped the
+        // precipitation that `--weather rain` installed earlier. Re-apply the
+        // CLI regime here so Monsoon reaches the CQ map with wet ground; the
+        // default (no override) path is untouched.
+        if crate::city_chunks::geography_cq::active() {
+            let wiring = cq_weather_wiring(self.weather_override);
+            if let Some(mode) = wiring.mode {
+                renderer.weather.set_mode(mode);
+            }
+            if wiring.steam_vents {
+                renderer.set_steam_vents(&cq_steam_vents());
+            }
+        }
         println!("[city] {}", city.stats.summary());
         // The facade batches register against the physics world below; take them
         // out before the map is stored so `city` stays a plain draw bundle here.
@@ -499,5 +513,100 @@ impl GameApp {
             self.player_appearance.headwear().label(),
             self.player_appearance.back_gear().label(),
         );
+    }
+}
+
+/// Weather actions the CQ map build must perform after `build_hk_city_map`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct CqWeatherWiring {
+    /// Regime to re-apply after the build (`None` keeps the dry sunset default).
+    pub mode: Option<WeatherMode>,
+    /// Whether the CQ plaza steam vents should be uploaded for this regime.
+    pub steam_vents: bool,
+}
+
+/// Chongqing weather wiring. The shipped default (no `--weather` override) stays
+/// Clear/sunset; `--weather rain` re-applies Monsoon after the build and adds
+/// the fixed plaza steam vents.
+pub(crate) fn cq_weather_wiring(override_mode: Option<WeatherMode>) -> CqWeatherWiring {
+    CqWeatherWiring {
+        mode: override_mode,
+        steam_vents: override_mode == Some(WeatherMode::Monsoon),
+    }
+}
+
+/// Fixed steam-vent anchors on the Jiefangbei plaza, grounded on the deck.
+///
+/// Hong Kong uploads its own vents in `build_hk_cyberpunk_map`; the CQ slice
+/// never did, so rain had no rising steam there. Anchors sit around the
+/// monument and the spawn view line (z south of the monument is +z).
+pub(crate) fn cq_steam_vents() -> Vec<Vec3> {
+    let deck = crate::city_chunks::geography_cq::PLAZA_DECK_Y;
+    [
+        (346.0f32, 707.5f32),
+        (360.0, 708.5),
+        (341.5, 699.0),
+        (364.5, 697.5),
+        (352.8, 716.5),
+        (337.0, 711.0),
+        (369.0, 710.0),
+        (347.5, 690.5),
+    ]
+    .into_iter()
+    .map(|(x, z)| {
+        let y = crate::city_chunks::geography_cq::chunk_ground_y(x, z).unwrap_or(deck);
+        Vec3::new(x, y + 0.04, z)
+    })
+    .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use engine_render::weather::{
+        default_precipitation, default_wind, precipitation_for, wetness_for,
+    };
+
+    #[test]
+    fn cq_default_wiring_keeps_the_dry_sunset_look() {
+        let wiring = cq_weather_wiring(None);
+        assert_eq!(wiring.mode, None, "default map must not switch weather");
+        assert!(!wiring.steam_vents, "default sunset keeps no rain vents");
+    }
+
+    #[test]
+    fn cq_rain_override_reaches_the_map_with_wet_ground() {
+        let wiring = cq_weather_wiring(Some(WeatherMode::Monsoon));
+        assert_eq!(wiring.mode, Some(WeatherMode::Monsoon));
+        assert!(wiring.steam_vents);
+        let mode = wiring.mode.expect("rain override re-applies the regime");
+        let intensity = default_precipitation(mode);
+        assert!(mode.is_rain());
+        assert!(
+            precipitation_for(mode, intensity) > 0.5,
+            "rain particles must stay enabled after the CQ build"
+        );
+        assert!(
+            wetness_for(mode, intensity) > 0.8,
+            "CQ ground must receive full wetness/puddles"
+        );
+        assert!(
+            default_wind(mode).x > 3.0,
+            "rain streaks need a lateral slant"
+        );
+    }
+
+    #[test]
+    fn cq_steam_vents_sit_on_the_plaza_deck() {
+        let vents = cq_steam_vents();
+        assert_eq!(vents.len(), 8);
+        for v in &vents {
+            let ground = crate::city_chunks::geography_cq::chunk_ground_y(v.x, v.z)
+                .unwrap_or(crate::city_chunks::geography_cq::PLAZA_DECK_Y);
+            assert!(
+                (v.y - (ground + 0.04)).abs() < 1e-4,
+                "vent {v:?} must sit just above the deck ({ground})"
+            );
+        }
     }
 }

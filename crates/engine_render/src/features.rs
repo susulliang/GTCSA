@@ -600,20 +600,29 @@ mod tests {
     }
 
     #[test]
-    fn feature_flags_default_empty_for_every_preset() {
-        for preset in QualityPreset::ALL {
-            let q = preset.settings();
-            let flags = RenderFeatureFlags::from_quality(&q);
-            assert_eq!(flags, RenderFeatureFlags::NONE, "{preset:?}");
-            assert!(flags.is_empty());
-            assert_eq!(flags.bits(), 0);
+    fn feature_flags_match_preset_defaults() {
+        // v0.3.1 Wave 2 (I2): Performance keeps every feature off; Standard and
+        // Ultra enable the safe P1 set (half-res SSR + planar + decals). TAA
+        // and the Wave-4 post features stay off until their perf gates pass.
+        let perf = RenderFeatureFlags::from_quality(&QualityPreset::Performance.settings());
+        assert_eq!(perf, RenderFeatureFlags::NONE);
+        assert!(perf.is_empty());
+        assert_eq!(perf.bits(), 0);
+        assert!(perf.contains(RenderFeatureFlags::NONE));
+        let safe = RenderFeatureFlags(1 | 2 | 8);
+        for preset in [QualityPreset::Standard, QualityPreset::Ultra] {
+            let flags = RenderFeatureFlags::from_quality(&preset.settings());
+            assert_eq!(flags, safe, "{preset:?}");
+            assert_eq!(flags.bits(), 1 | 2 | 8, "{preset:?}");
+            assert!(!flags.contains(RenderFeatureFlags::TAA), "{preset:?}");
             assert!(flags.contains(RenderFeatureFlags::NONE));
         }
     }
 
     #[test]
     fn feature_flags_map_each_quality_field_to_its_bit() {
-        let base = QualityPreset::Standard.settings();
+        // Start from Performance (all P1 features off) so each toggle is isolated.
+        let base = QualityPreset::Performance.settings();
 
         let cases: [(QualitySettings, RenderFeatureFlags, u32); 11] = [
             (
@@ -725,12 +734,14 @@ mod tests {
             ..QualityPreset::Ultra.settings()
         };
         let flags = RenderFeatureFlags::from_quality(&q);
-        assert_eq!(flags.bits(), 1 | 4 | 256);
+        // Ultra enables SSR + planar + decals; TAA + halation are added on top.
+        assert_eq!(flags.bits(), 1 | 2 | 8 | 4 | 256);
         assert!(flags.contains(RenderFeatureFlags::SSR));
         assert!(flags.contains(RenderFeatureFlags::TAA));
         assert!(flags.contains(RenderFeatureFlags::HALATION));
+        assert!(flags.contains(RenderFeatureFlags::PLANAR));
+        assert!(flags.contains(RenderFeatureFlags::DECALS));
         assert!(!flags.contains(RenderFeatureFlags::DOF));
-        assert!(!flags.contains(RenderFeatureFlags::PLANAR));
         // Zero-strength strength features stay off.
         let zero = QualitySettings {
             halation: 0.0,

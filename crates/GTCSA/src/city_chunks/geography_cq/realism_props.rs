@@ -729,6 +729,11 @@ pub fn landmark_props() -> Vec<PropMesh> {
     out.extend(jiefangbei_hongyadong_corridor());
     out.extend(steep_alley_stairs());
     out.extend(v0220_realism_props(deck));
+    // v0.3.1 WS-P2D: deterministic district prop scatter (benches, bins,
+    // bollards, planters, e-bikes, bike docks, vending, stalls, umbrellas,
+    // utility boxes, cones, barriers, sign stands, cables/laundry, neon
+    // boards, info totems), merged into a handful of material-bucket draws.
+    out.extend(crate::city_chunks::prop_scatter::scattered_props());
     out
 }
 

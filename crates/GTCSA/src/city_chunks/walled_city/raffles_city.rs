@@ -155,6 +155,7 @@ fn rc_push_curved_tower(
     glass_blue: &mut CpuMesh,
     fin_mesh: &mut CpuMesh,
     dark_band: &mut CpuMesh,
+    crown_glow: &mut CpuMesh,
     base_xz: Vec2,
     t_xz: Vec2,
     n_river_xz: Vec2,
@@ -274,6 +275,42 @@ fn rc_push_curved_tower(
 
     let (ct, htt, hnt) = profile_at(1.0);
     let top = Vec3::new(base_xz.x, base_y + height_m, base_xz.y) + n3 * ct;
+    // v0.3.1 WS-P2C: crown detail — a silver crown collar wrapping the top
+    // tier, a glazed crown lighting band just below it, and the stepped roof
+    // parapet box capped flush at the roof line.
+    rc_push_box(
+        fin_mesh,
+        top - up * 1.5,
+        t3,
+        n3,
+        up,
+        htt + 0.62,
+        hnt + 0.62,
+        0.85,
+        8.0,
+    );
+    rc_push_box(
+        crown_glow,
+        top - up * 2.65,
+        t3,
+        n3,
+        up,
+        htt + 0.52,
+        hnt + 0.52,
+        0.42,
+        8.0,
+    );
+    rc_push_box(
+        fin_mesh,
+        top - up * 0.45,
+        t3,
+        n3,
+        up,
+        htt * 0.88,
+        hnt * 0.88,
+        0.42,
+        8.0,
+    );
     let tc = |st: f32, sn: f32| top + t3 * (st * htt) + n3 * (sn * hnt);
     rc_push_quad(
         fin_mesh,
@@ -434,6 +471,7 @@ pub(super) fn append_raffles_city(families: &mut [CpuMesh], podium: &mut CpuMesh
             &mut blue_mesh,
             &mut fin_mesh,
             &mut dark_mesh,
+            &mut teal_mesh,
             pos,
             t_xz,
             n_river_xz,
@@ -454,6 +492,7 @@ pub(super) fn append_raffles_city(families: &mut [CpuMesh], podium: &mut CpuMesh
             &mut blue_mesh,
             &mut fin_mesh,
             &mut dark_mesh,
+            &mut teal_mesh,
             pos,
             t_xz,
             n_river_xz,
@@ -474,6 +513,7 @@ pub(super) fn append_raffles_city(families: &mut [CpuMesh], podium: &mut CpuMesh
             &mut blue_mesh,
             &mut fin_mesh,
             &mut dark_mesh,
+            &mut teal_mesh,
             pos,
             t_xz,
             n_river_xz,
@@ -540,6 +580,42 @@ pub(super) fn append_raffles_city(families: &mut [CpuMesh], podium: &mut CpuMesh
                 6.0,
             );
         }
+        // v0.3.1 WS-P2C: longitudinal silver truss ribs running the full 300 m
+        // length at 8 radial stations, tying the ring ribs into a real tube
+        // silhouette instead of bare glass hoops.
+        let c_mid = (c0 + c1) * 0.5;
+        for ri in 0..8 {
+            let a = ri as f32 * std::f32::consts::TAU / 8.0;
+            let radial = (n3 * a.cos() + up * a.sin()).normalize_or_zero();
+            let binormal = t3.cross(radial).normalize_or_zero();
+            let off = n3 * (a.cos() * (rx + 0.90)) + up * (a.sin() * (ry + 0.90));
+            rc_push_box(
+                &mut fin_mesh,
+                c_mid + off,
+                t3,
+                radial,
+                binormal,
+                (s1 - s0) * 0.5 + 0.06,
+                0.15,
+                0.28,
+                6.0,
+            );
+        }
+    }
+    // v0.3.1 WS-P2C: structural connection collars where the Crystal passes
+    // through the four main sail towers.
+    for s_off in [-114.0f32, -38.0, 38.0, 114.0] {
+        rc_push_box(
+            &mut fin_mesh,
+            ring_center(s_off),
+            t3,
+            n3,
+            up,
+            1.9,
+            rx + 1.35,
+            ry + 1.15,
+            8.0,
+        );
     }
     // End observation deck bulkheads closing both cantilevered Crystal prows
     for end_s in [-crystal_half_len, crystal_half_len] {

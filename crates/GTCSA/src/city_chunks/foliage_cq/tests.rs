@@ -871,3 +871,328 @@ fn corridor_trees_and_props_are_flush_and_non_barren() {
         "worst corridor planter float {max_planter_float:.3} m > 0.08 m"
     );
 }
+
+// -----------------------------------------------------------------------
+// v0.3.1 foliage rework: layered clusters, variation, soil/mulch, bark, LOD
+// -----------------------------------------------------------------------
+
+/// One cluster emits three crossed cards: three distinct planes around one
+/// anchor, not one flat quad.
+#[test]
+fn leaf_cluster_layers_cross_three_cards_around_one_anchor() {
+    assert!(
+        NEAR_CLUSTER_LAYERS >= 3,
+        "near clusters must carry at least three card layers"
+    );
+    assert!(MID_CLUSTER_LAYERS >= 2);
+    let mut builder = MeshBuilder::new();
+    let card = CardFrame {
+        origin: Vec3::new(3.0, 12.0, -4.0),
+        axis: Vec3::new(0.3, 0.9, 0.2).normalize(),
+        roll: 0.4,
+        half_len: 0.5,
+        half_width: 0.4,
+        fold: 0.5,
+        droop: 0.1,
+        cell: Cell {
+            row: ROW_PLANE,
+            col: VARIANT_SPRAY,
+        },
+    };
+    builder.leaf_cluster(&card, NEAR_CLUSTER_LAYERS, 0xABCD_1234, 7);
+    let mesh = builder.into_mesh();
+    // Each folded card is 2 segments x 2 halves = 4 quads = 8 triangles.
+    assert_eq!(
+        tri_count(&mesh),
+        NEAR_CLUSTER_LAYERS * 8,
+        "one cluster must emit exactly one card per layer"
+    );
+    let mut layer_normals = Vec::new();
+    for tri in mesh.indices.chunks_exact(3) {
+        let p0 = Vec3::from(mesh.verts[tri[0] as usize].pos);
+        let p1 = Vec3::from(mesh.verts[tri[1] as usize].pos);
+        let p2 = Vec3::from(mesh.verts[tri[2] as usize].pos);
+        layer_normals.push((p1 - p0).cross(p2 - p0).normalize_or_zero());
+    }
+    for layer in 0..NEAR_CLUSTER_LAYERS {
+        let n: Vec3 = layer_normals[layer * 8..(layer + 1) * 8]
+            .iter()
+            .fold(Vec3::ZERO, |acc, v| acc + *v)
+            .normalize_or_zero();
+        for other in layer + 1..NEAR_CLUSTER_LAYERS {
+            let m: Vec3 = layer_normals[other * 8..(other + 1) * 8]
+                .iter()
+                .fold(Vec3::ZERO, |acc, v| acc + *v)
+                .normalize_or_zero();
+            let angle = n.dot(m).clamp(-1.0, 1.0).acos();
+            assert!(
+                angle > 0.20,
+                "cluster layers {layer} and {other} are coplanar ({:.2} rad)",
+                angle
+            );
+        }
+    }
+    // All layers stay within a small radius of the shared anchor.
+    let (lo, hi) = bounds(&mesh);
+    assert!((lo.x - card.origin.x).abs() < 1.2 && (hi.y - card.origin.y).abs() < 1.4);
+}
+
+/// Near and mid tiers are built from layered clusters, giving a denser canopy
+/// than a single-card recipe, while the far LOD stays cheap.
+#[test]
+fn layered_canopy_density_and_cheap_far_lod() {
+    let deck = 40.0f32;
+    let atlas = load_atlas();
+    for species in Species::ALL {
+        let shape = species.shape();
+        let seed = tree_seed(10.0, 20.0, species);
+        let crown = build_tree(species, seed, Vec3::new(10.0, deck, 20.0));
+        let terminals = shape.limbs * (shape.twigs + 1);
+        let near_clusters =
+            terminals * shape.near.cards + shape.inner_cards + shape.limbs * BRANCH_CARDS_PER_LIMB;
+        let expected_near = near_clusters * NEAR_CLUSTER_LAYERS * 8;
+        let near_tris = tri_count(&crown.near);
+        assert!(
+            near_tris >= (expected_near as f32 * 0.75) as usize,
+            "{} near tier has {near_tris} tris, expected ~{expected_near} from layered clusters",
+            species.label()
+        );
+        assert_eq!(near_tris % 8, 0, "near cards are whole 8-tri folded cards");
+        let mid_clusters = shape.limbs * shape.mid.cards + shape.mid_fill;
+        let expected_mid = mid_clusters * MID_CLUSTER_LAYERS * 8;
+        let mid_tris = tri_count(&crown.mid);
+        assert!(
+            mid_tris >= (expected_mid as f32 * 0.75) as usize,
+            "{} mid tier has {mid_tris} tris, expected ~{expected_mid}",
+            species.label()
+        );
+        let far_tris = tri_count(&crown.far);
+        assert!(
+            far_tris < mid_tris && far_tris < near_tris,
+            "{} LOD ladder does not step down: near {near_tris} mid {mid_tris} far {far_tris}",
+            species.label()
+        );
+        assert!(
+            far_tris * 2 < near_tris,
+            "{} far LOD is not cheap: near {near_tris} far {far_tris}",
+            species.label()
+        );
+        // Denser silhouette: the near tier covers a healthy share of its
+        // bounding square from the side (single-card crowns sat near 0.10-0.20).
+        let centre = Vec3::new(10.0, deck + crown.crown_centre, 20.0);
+        let sil = rasterize(&atlas, &crown.near, centre, 0.0, 200);
+        let coverage = sil.coverage();
+        assert!(
+            coverage > 0.22 && coverage < 0.92,
+            "{} near canopy coverage {coverage:.2} is outside the layered range",
+            species.label()
+        );
+        assert!(sil.edge_quotient() > 1.6);
+    }
+}
+
+/// Adjacent trees differ in scale, yaw and canopy tint; leaf props carry the
+/// per-tree tint instead of one shared species colour.
+#[test]
+fn adjacent_trees_vary_scale_yaw_and_canopy_tint() {
+    let placements = tree_placements();
+    assert!(placements.len() > 40, "too few trees to judge variation");
+    let mut scales = Vec::new();
+    let mut yaws = Vec::new();
+    let mut tints = std::collections::HashSet::new();
+    let mut variants = std::collections::HashSet::new();
+    let mut prev: Option<(f32, f32, Vec3)> = None;
+    let mut identical_neighbours = 0usize;
+    for tree in &placements {
+        let seed = tree_seed(tree.x, tree.z, tree.species);
+        let v = tree_variation(tree.species, seed);
+        assert!(
+            (TREE_SCALE_MIN..=TREE_SCALE_MAX).contains(&v.scale),
+            "scale {} outside {}..={}",
+            v.scale,
+            TREE_SCALE_MIN,
+            TREE_SCALE_MAX
+        );
+        assert!(v.yaw >= 0.0 && v.yaw < TAU);
+        assert!(v.tint.is_finite() && v.tint.min_element() > 0.1 && v.tint.max_element() < 0.9);
+        scales.push(v.scale);
+        yaws.push(v.yaw);
+        tints.insert((v.tint.x.to_bits(), v.tint.y.to_bits(), v.tint.z.to_bits()));
+        variants.insert(v.variant_shift);
+        if let Some((ps, py, pt)) = prev {
+            let close = (v.scale - ps).abs() < 0.005
+                && (v.yaw - py).abs() < 0.02
+                && (v.tint - pt).length() < 0.002;
+            if close {
+                identical_neighbours += 1;
+            }
+        }
+        prev = Some((v.scale, v.yaw, v.tint));
+    }
+    let n = placements.len();
+    assert!(
+        identical_neighbours <= 1,
+        "{identical_neighbours} adjacent trees are clones"
+    );
+    // Scale spans most of the range and no single value dominates.
+    let smin = scales.iter().cloned().fold(f32::MAX, f32::min);
+    let smax = scales.iter().cloned().fold(f32::MIN, f32::max);
+    assert!(
+        smin < TREE_SCALE_MIN + 0.05 && smax > TREE_SCALE_MAX - 0.08,
+        "scale range {smin:.2}..{smax:.2} is too narrow"
+    );
+    let ymin = yaws.iter().cloned().fold(f32::MAX, f32::min);
+    let ymax = yaws.iter().cloned().fold(f32::MIN, f32::max);
+    assert!(ymin < 1.0 && ymax > 5.0, "yaw range {ymin:.2}..{ymax:.2}");
+    assert!(
+        tints.len() * 10 >= n * 9,
+        "only {} distinct tints for {n} trees",
+        tints.len()
+    );
+    assert!(variants.len() >= 3, "variant shift barely varies");
+
+    // Geometry actually changes between two neighbouring seeds.
+    let a = &placements[0];
+    let b = &placements[1];
+    let deck = 40.0f32;
+    let ca = build_tree(
+        a.species,
+        tree_seed(a.x, a.z, a.species),
+        Vec3::new(a.x, deck, a.z),
+    );
+    let cb = build_tree(
+        b.species,
+        tree_seed(b.x, b.z, b.species),
+        Vec3::new(b.x, deck, b.z),
+    );
+    let ha = bounds(&ca.near).1.y - deck;
+    let hb = bounds(&cb.near).1.y - deck;
+    assert!(
+        (ha - hb).abs() > 0.05 || ca.near.indices != cb.near.indices,
+        "neighbouring trees built identical crowns"
+    );
+    // Leaf props from the plaza pass expose the per-tree tint.
+    let props = plaza_foliage(plaza_deck());
+    let leaf_tints: std::collections::HashSet<(u32, u32, u32)> = props
+        .iter()
+        .filter(|p| p.texture == Some("cq_leaf_atlas") && p.lods.is_some())
+        .map(|p| (p.tint.x.to_bits(), p.tint.y.to_bits(), p.tint.z.to_bits()))
+        .collect();
+    assert!(
+        leaf_tints.len() * 10 >= n * 9,
+        "leaf props only carry {} distinct tints for {n} trees",
+        leaf_tints.len()
+    );
+}
+
+/// Planter beds use the ground `soil_mulch` family and every family the
+/// foliage pass emits resolves to a real texture directory with PBR maps.
+#[test]
+fn foliage_families_resolve_to_textures_and_soil_uses_mulch() {
+    let props = plaza_foliage(plaza_deck());
+    let soil = props
+        .iter()
+        .find(|p| p.texture == Some(archetypes::GROUND_SOIL_MULCH))
+        .expect("planter soil does not use the ground soil_mulch family");
+    assert!(!soil.mesh.indices.is_empty());
+    assert!(!soil.cast_shadow, "soil must not shadow through the rim");
+    let (slo, shi) = bounds(&soil.mesh);
+    assert!(
+        shi.y - slo.y >= 0.045,
+        "soil surface is flat ({:.3} m relief): no mulch mound",
+        shi.y - slo.y
+    );
+    // Every family the tree/planter pass itself emits must resolve to a real
+    // texture directory (the corridor clutter families have their own pass).
+    let owned = [
+        "cq_tree_bark",
+        "cq_leaf_atlas",
+        "cq_planter_stone",
+        "cq_apple_metal",
+        "cq_plaza_hedge",
+        archetypes::GROUND_SOIL_MULCH,
+    ];
+    for family in owned {
+        assert!(
+            props.iter().any(|p| p.texture == Some(family)),
+            "foliage pass no longer emits {family}"
+        );
+        let dir = crate::runtime_paths::asset_path(archetypes::prop_texture_dir(family));
+        for (kind, names) in [
+            ("albedo", &["albedo.jpg", "albedo.png"][..]),
+            ("normal", &["normal.jpg", "normal.png"][..]),
+            ("rough", &["rough.jpg", "rough.png"][..]),
+        ] {
+            assert!(
+                names.iter().any(|name| dir.join(name).is_file()),
+                "foliage family {family} is missing its {kind} map at {}",
+                dir.display()
+            );
+        }
+        assert!(
+            crate::city_chunks::cbd_demolition::for_prop_texture(family).is_some(),
+            "foliage family {family} is not live-destructible"
+        );
+    }
+}
+
+/// Trunk carries a root flare at the base and cylindrical bark UVs (tiled
+/// around the circumference and along the branch), not a world-space smear.
+#[test]
+fn bark_has_root_flare_and_cylindrical_uvs() {
+    let deck = 40.0f32;
+    for species in Species::ALL {
+        let origin = Vec3::new(10.0, deck, 20.0);
+        let seed = tree_seed(10.0, 20.0, species);
+        let crown = build_tree(species, seed, origin);
+        let var = tree_variation(species, seed);
+        let shape = species.shape();
+        let (lo, hi) = bounds(&crown.bark);
+        assert!(
+            lo.y - deck <= 0.08,
+            "{} bark floats {:.3} m above the deck",
+            species.label(),
+            lo.y - deck
+        );
+        assert!(hi.y > deck + 4.0);
+        // Root flare: near the base the bark reaches past the nominal trunk
+        // radius (collar + buttress roots).
+        let mut base_reach = 0.0f32;
+        for v in &crown.bark.verts {
+            let p = Vec3::from(v.pos);
+            if p.y < deck + 0.75 {
+                base_reach = base_reach.max(Vec2::new(p.x - origin.x, p.z - origin.z).length());
+            }
+        }
+        let nominal = shape.trunk_r0 * var.scale;
+        assert!(
+            base_reach > nominal * 1.45,
+            "{} base reach {base_reach:.2} m vs trunk radius {nominal:.2} m: no root flare",
+            species.label()
+        );
+        // Cylindrical UVs: U wraps at least one full tile around, V climbs the
+        // trunk in metres / tile.
+        let mut u_lo = f32::MAX;
+        let mut u_hi = f32::MIN;
+        let mut v_lo = f32::MAX;
+        let mut v_hi = f32::MIN;
+        for v in &crown.bark.verts {
+            u_lo = u_lo.min(v.uv[0]);
+            u_hi = u_hi.max(v.uv[0]);
+            v_lo = v_lo.min(v.uv[1]);
+            v_hi = v_hi.max(v.uv[1]);
+        }
+        assert!(
+            u_hi - u_lo >= 1.0,
+            "{} bark U spans only {:.2} tiles",
+            species.label(),
+            u_hi - u_lo
+        );
+        assert!(
+            v_hi - v_lo >= 2.0,
+            "{} bark V spans only {:.2} tiles",
+            species.label(),
+            v_hi - v_lo
+        );
+    }
+}

@@ -84,6 +84,11 @@ impl GameApp {
         let mut laser_mode = 0u8;
         let mut view_mode = ViewMode::Normal;
         let mut quality_preset = QualityPreset::Standard;
+        // v0.3.1 I2 verification toggles; `None` keeps the preset default.
+        let mut ssr_override: Option<bool> = None;
+        let mut planar_override: Option<bool> = None;
+        let mut taa_override: Option<bool> = None;
+        let mut decal_override: Option<bool> = None;
         let mut start_character = None;
         let mut mode = GameMode::BombDefusal;
         let mut start_raid = false;
@@ -600,8 +605,58 @@ impl GameApp {
                     view_mode = ViewMode::Thermal;
                     ai += 1;
                 }
+                // v0.3.1 I2: P1 feature verification overrides. Defaults come
+                // from the active quality preset.
+                "--ssr" => {
+                    ssr_override = Some(true);
+                    ai += 1;
+                }
+                "--no-ssr" => {
+                    ssr_override = Some(false);
+                    ai += 1;
+                }
+                "--planar" => {
+                    planar_override = Some(true);
+                    ai += 1;
+                }
+                "--no-planar" => {
+                    planar_override = Some(false);
+                    ai += 1;
+                }
+                "--taa" => {
+                    taa_override = Some(true);
+                    ai += 1;
+                }
+                "--no-taa" => {
+                    taa_override = Some(false);
+                    ai += 1;
+                }
+                "--decals" => {
+                    decal_override = Some(true);
+                    ai += 1;
+                }
+                "--no-decals" => {
+                    decal_override = Some(false);
+                    ai += 1;
+                }
                 _ => ai += 1,
             }
+        }
+        engine_render::quality::set_feature_overrides(
+            ssr_override,
+            planar_override,
+            taa_override,
+            decal_override,
+        );
+        if ssr_override.is_some()
+            || planar_override.is_some()
+            || taa_override.is_some()
+            || decal_override.is_some()
+        {
+            println!(
+                "[features] cli overrides ssr={:?} planar={:?} taa={:?} decals={:?}",
+                ssr_override, planar_override, taa_override, decal_override
+            );
         }
         // Release surface: the manifest owner selector is fixed to all five
         // districts. No environment variable or CLI flag can mask one; the

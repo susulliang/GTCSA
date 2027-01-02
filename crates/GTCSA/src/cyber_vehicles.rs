@@ -139,11 +139,17 @@ pub(crate) struct MergedBatch {
     pub(crate) mesh_id: usize,
     pub(crate) material_id: usize,
     pub(crate) tint: Vec3,
+    /// Clearcoat opt-in (`-0.5 * weight`) for the baked body paint, else 0.0.
+    pub(crate) snow_weight: f32,
 }
 
 pub(crate) struct UploadedModel {
     pub(crate) batches: Vec<MergedBatch>,
     pub(crate) min_y: f32,
+    /// Half extents of the footprint in X/Z (metres, model space) for the
+    /// contact-shadow quad.
+    pub(crate) half_x: f32,
+    pub(crate) half_z: f32,
 }
 
 /// Holds the 4 uploaded standalone cyber vehicle models, 3 street furniture
@@ -151,6 +157,8 @@ pub(crate) struct UploadedModel {
 pub struct CyberVehicleFleet {
     models: [Option<UploadedModel>; 7],
     placements: Vec<CyberVehiclePlacement>,
+    /// Shared soft contact-shadow quad mesh + alpha material.
+    shadow: Option<(usize, usize)>,
 }
 
 impl CyberVehicleFleet {
@@ -204,7 +212,12 @@ impl CyberVehicleFleet {
                 placements.len()
             );
         }
-        Self { models, placements }
+        let shadow = Some(crate::vehicle_glb::upload_contact_shadow_assets(renderer));
+        Self {
+            models,
+            placements,
+            shadow,
+        }
     }
 
     pub fn append_draws(&self, cam_pos: Vec3, out: &mut Vec<DrawCmd>) {
@@ -219,13 +232,35 @@ impl CyberVehicleFleet {
             let base = Mat4::from_translation(Vec3::new(p.pos.x, p.pos.y + ground_shift, p.pos.z))
                 * Mat4::from_rotation_y(p.yaw)
                 * Mat4::from_scale(Vec3::splat(p.scale));
+            // Parked vehicles (the first four kinds) get a soft grounded contact
+            // shadow quad under the footprint.
+            if let Some((shadow_mesh, shadow_mat)) = self.shadow
+                && p.kind.index() < 4
+            {
+                let shadow_model =
+                    Mat4::from_translation(Vec3::new(p.pos.x, p.pos.y + 0.022, p.pos.z))
+                        * Mat4::from_rotation_y(p.yaw)
+                        * Mat4::from_scale(Vec3::new(
+                            model.half_x * 2.25 * p.scale,
+                            1.0,
+                            model.half_z * 2.12 * p.scale,
+                        ));
+                out.push(DrawCmd {
+                    model: shadow_model,
+                    mesh_id: shadow_mesh,
+                    material_id: shadow_mat,
+                    tint: Vec3::ONE,
+                    snow_weight: 0.0,
+                    cast_shadow: false,
+                });
+            }
             for batch in &model.batches {
                 out.push(DrawCmd {
                     model: base,
                     mesh_id: batch.mesh_id,
                     material_id: batch.material_id,
                     tint: batch.tint,
-                    snow_weight: 0.0,
+                    snow_weight: batch.snow_weight,
                     cast_shadow: true,
                 });
             }
@@ -357,6 +392,16 @@ pub(crate) fn load_and_upload_model(
     if !min_y.is_finite() {
         min_y = 0.0;
     }
+    // Footprint extents from the collected vertex data (model space, before
+    // the batches are uploaded) so the contact shadow follows the parked hull.
+    let mut half_x = 0.0f32;
+    let mut half_z = 0.0f32;
+    for cpu in by_mat.values() {
+        for v in &cpu.verts {
+            half_x = half_x.max(v.pos[0].abs());
+            half_z = half_z.max(v.pos[2].abs());
+        }
+    }
 
     let mut mat_keys: Vec<usize> = by_mat.keys().copied().collect();
     mat_keys.sort_unstable();
@@ -408,7 +453,7 @@ pub(crate) fn load_and_upload_model(
                 let name = m.name().unwrap_or("mat").to_string();
                 let lower = name.to_ascii_lowercase();
                 let bc = pbr.base_color_factor();
-                let em = Vec3::from(m.emissive_factor());
+                let em = Vec3::from(m.emissive_factor()) * m.emissive_strength().unwrap_or(1.0);
                 let glass =
                     lower.contains("glass") || m.alpha_mode() == gltf::material::AlphaMode::Blend;
                 (
@@ -457,6 +502,7 @@ pub(crate) fn load_and_upload_model(
             .map(|(w, h, d)| (*w, *h, d.as_slice()));
 
         let mut gpu_mat = if is_glass {
+            // Dark tinted, smooth metallic glazing: reflects the sky/skyline.
             PbrMaterial::from_rgba_images(
                 &renderer.ctx.device,
                 &renderer.ctx.queue,
@@ -464,9 +510,9 @@ pub(crate) fn load_and_upload_model(
                 None,
                 None,
                 None,
-                Vec3::new(0.05, 0.11, 0.13),
-                0.08,
-                0.65,
+                Vec3::new(0.035, 0.070, 0.088),
+                0.045,
+                0.78,
             )
         } else {
             PbrMaterial::from_rgba_images(
@@ -486,22 +532,35 @@ pub(crate) fn load_and_upload_model(
         }
         let material_id = renderer.add_material(gpu_mat);
 
-        // Gentle HDR lift on emissive strips / instrument displays so they glow
-        // crisply at sunset without blowing out bloom.
-        let tint = if emissive.max_element() > 0.05 && !is_glass {
-            (emissive * 2.4).clamp(Vec3::ZERO, Vec3::splat(3.5))
+        // Calibrated HDR lift on emissive strips / instrument displays so they
+        // glow crisply at sunset without blowing out under the bloom knee.
+        let emissive_lamp = emissive.max_element() > 0.05 && !is_glass;
+        let tint = if emissive_lamp {
+            emissive.clamp(Vec3::ZERO, Vec3::splat(2.8))
         } else {
             Vec3::ONE
+        };
+        // Baked body paint opts into the clearcoat lobe; glass/emissive stay out.
+        let snow_weight = if is_glass || emissive_lamp {
+            0.0
+        } else {
+            -0.35
         };
 
         batches.push(MergedBatch {
             mesh_id,
             material_id,
             tint,
+            snow_weight,
         });
     }
 
-    Some(UploadedModel { batches, min_y })
+    Some(UploadedModel {
+        batches,
+        min_y,
+        half_x,
+        half_z,
+    })
 }
 
 #[cfg(test)]

@@ -1069,6 +1069,103 @@ fn emit_upper_bay(kit: &mut KitBuilder, bay: &BaySpec, x0: f32, x1: f32, mid: f3
             0.26,
         );
     }
+
+    // v0.3.1 facade depth (Full LOD only, above the shop band):
+    // projecting cornice and sill ledge, a cantilevered balcony on every
+    // third bay, and rooftop AC / antenna clutter.
+    let bay_half = (x1 - x0) * 0.5;
+    kit.box_local(
+        FacadeMaterial::TerrazzoPodiumStone,
+        mid,
+        top - 0.16,
+        0.10,
+        bay_half - 0.04,
+        0.11,
+        0.22,
+    );
+    kit.box_local(
+        FacadeMaterial::TerrazzoPodiumStone,
+        mid,
+        sill - 0.06,
+        0.08,
+        window_w * 0.5 + 0.08,
+        0.05,
+        0.14,
+    );
+    if bay.index % 3 == 1 && bay.width_m > 3.0 {
+        let balcony_half = (bay.width_m * 0.5 - 0.55).min(1.35);
+        let floor_y = sill - 0.12;
+        kit.box_local(
+            FacadeMaterial::BrutalistBoardConcrete,
+            mid,
+            floor_y,
+            0.30,
+            balcony_half,
+            0.07,
+            0.30,
+        );
+        kit.box_local(
+            FacadeMaterial::CorrugatedRollShutter,
+            mid,
+            floor_y + 0.50,
+            0.57,
+            balcony_half,
+            0.43,
+            0.03,
+        );
+        for side in [-1.0f32, 1.0] {
+            kit.box_local(
+                FacadeMaterial::CorrugatedRollShutter,
+                mid + side * (balcony_half - 0.03),
+                floor_y + 0.50,
+                0.30,
+                0.03,
+                0.43,
+                0.27,
+            );
+        }
+    }
+    if (bay.index + bay.tenant_id as usize) % 2 == 0 {
+        let ac_x = mid + if bay.index % 2 == 0 { 0.55 } else { -0.55 };
+        kit.box_local(
+            FacadeMaterial::OfficeConcreteGrid,
+            ac_x,
+            top + 0.32,
+            -0.30,
+            0.42,
+            0.30,
+            0.26,
+        );
+        kit.box_local(
+            FacadeMaterial::CorrugatedRollShutter,
+            ac_x,
+            top + 0.32,
+            -0.03,
+            0.34,
+            0.20,
+            0.03,
+        );
+    }
+    if bay.index % 5 == 0 {
+        kit.box_local(
+            FacadeMaterial::CorrugatedRollShutter,
+            mid - 0.45,
+            top + 0.90,
+            -0.35,
+            0.03,
+            0.90,
+            0.03,
+        );
+        kit.box_local(
+            FacadeMaterial::CorrugatedRollShutter,
+            mid - 0.45,
+            top + 1.40,
+            -0.35,
+            0.28,
+            0.02,
+            0.02,
+        );
+    }
     if bay.bridge_landing {
         // The bridge terminates on a landing, never inside a window.
         kit.box_local(
@@ -2421,6 +2518,64 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn full_kit_adds_cornices_balconies_and_roof_clutter() {
+        let plan = plan();
+        let full = build_frontage(&plan.frame, &plan.bays, KitLod::Full);
+        let baked = build_frontage(&plan.frame, &plan.bays, KitLod::Baked);
+        let outward = plan.frame.outward_dir();
+        let top = plan
+            .bays
+            .iter()
+            .map(|bay| bay.upper_height_m)
+            .fold(0.0f32, f32::max);
+
+        let mut full_max_y = f32::MIN;
+        let mut full_balcony = 0usize;
+        for batch in &full.batches {
+            for vertex in &batch.mesh.verts {
+                full_max_y = full_max_y.max(vertex.pos[1]);
+                let rel = Vec3::from(vertex.pos) - plan.frame.origin;
+                if rel.dot(outward) > 0.55 && vertex.pos[1] > 4.5 && vertex.pos[1] < 6.0 {
+                    full_balcony += 1;
+                }
+            }
+        }
+        let mut baked_max_y = f32::MIN;
+        let mut baked_balcony = 0usize;
+        for batch in &baked.batches {
+            for vertex in &batch.mesh.verts {
+                baked_max_y = baked_max_y.max(vertex.pos[1]);
+                let rel = Vec3::from(vertex.pos) - plan.frame.origin;
+                if rel.dot(outward) > 0.55 && vertex.pos[1] > 4.5 && vertex.pos[1] < 6.0 {
+                    baked_balcony += 1;
+                }
+            }
+        }
+        assert!(
+            full_balcony > 0,
+            "full kit must emit cantilevered balconies on upper bays"
+        );
+        assert_eq!(
+            baked_balcony, 0,
+            "baked LOD must keep the flat upper-storey panel"
+        );
+        assert!(
+            full_max_y > top + 1.0,
+            "rooftop AC/antenna clutter missing above {top}: {full_max_y}"
+        );
+        assert!(
+            baked_max_y <= top + 0.45,
+            "baked LOD must not carry roof clutter: {baked_max_y}"
+        );
+        assert!(
+            full.triangles > baked.triangles + 200,
+            "full kit depth delta too small: {} vs {}",
+            full.triangles,
+            baked.triangles
+        );
     }
 
     #[test]

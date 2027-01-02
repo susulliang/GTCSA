@@ -136,11 +136,12 @@ impl LightKind {
     /// red/blue regardless of the shared white emissive material.
     pub const fn color(self) -> Vec3 {
         match self {
-            Self::Headlight => Vec3::new(1.0, 0.94, 0.82),
+            // Warm tungsten-white headlight pool for the golden-hour look.
+            Self::Headlight => Vec3::new(1.0, 0.86, 0.66),
             Self::Taillight => Vec3::new(1.0, 0.10, 0.06),
             Self::BeaconRed => Vec3::new(1.0, 0.10, 0.06),
             Self::BeaconBlue => Vec3::new(0.10, 0.28, 1.0),
-            Self::Aux => Vec3::new(1.0, 0.95, 0.88),
+            Self::Aux => Vec3::new(1.0, 0.92, 0.78),
         }
     }
 }
@@ -256,11 +257,35 @@ fn decode_gltf_image(data: &gltf::image::Data) -> EmbeddedImage {
     }
 }
 
+/// Surface class used to drive material upgrades (clearcoat, reflective glass,
+/// chrome, rubber) and procedural detail placement.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VehicleSurface {
+    /// Glossy body paint: clearcoat opt-in via `snow_weight`.
+    Paint,
+    /// Tinted glazing: low roughness + high metallic for sky/skyline reflection.
+    Glass,
+    /// Brightwork / alloy: polished metal.
+    Chrome,
+    /// Rubber tyre: matte.
+    Tyre,
+    /// Dark plastic trim / rubber seals.
+    Trim,
+    /// Emissive lamp lens / light bar.
+    Lamp,
+    /// Cabin interior (seats, dash, wheel).
+    Interior,
+    /// Anything else: keep authored response.
+    Other,
+}
+
 /// glTF material parameters kept for the renderer upload.
 #[derive(Clone, Debug, PartialEq)]
 pub struct VehicleMaterial {
     pub name: String,
     pub base_color: Vec3,
+    /// Authored base-colour alpha (glTF `baseColorFactor[3]`).
+    pub base_alpha: f32,
     pub roughness: f32,
     pub metallic: f32,
     pub emissive: Vec3,
@@ -269,14 +294,98 @@ pub struct VehicleMaterial {
     pub normal_tex: Option<EmbeddedImage>,
     pub orm_tex: Option<EmbeddedImage>,
     pub alpha_blend: bool,
+    /// Synthesized at parse time (e.g. procedural wheels for a GLB that omits
+    /// wheel meshes): upload as a solid material, never via the palette atlas.
+    pub procedural: bool,
 }
 
 impl VehicleMaterial {
+    /// Classifies the material from its authored name and response so the
+    /// uploader can apply paint/glass/chrome presets and detail placement.
+    pub fn surface(&self) -> VehicleSurface {
+        let lower = self.name.to_ascii_lowercase();
+        if lower.contains("glass") || lower.contains("glazing") || lower.contains("window") {
+            return VehicleSurface::Glass;
+        }
+        if self.emissive.max_element() > 0.05
+            || lower.contains("light_")
+            || lower.contains("lightbar")
+            || lower.contains("beacon")
+            || lower.contains("lamp")
+            || lower.contains("emissive")
+        {
+            return VehicleSurface::Lamp;
+        }
+        if lower.contains("tyre") || lower.contains("tire") || lower.contains("rubber") {
+            return VehicleSurface::Tyre;
+        }
+        if lower.contains("chrome") || lower.contains("alloy") || lower.contains("brightwork") {
+            return VehicleSurface::Chrome;
+        }
+        if lower.contains("interior") || lower.contains("seat") || lower.contains("cabin") {
+            return VehicleSurface::Interior;
+        }
+        if lower.contains("trim") || lower.contains("armor") || lower.contains("sill") {
+            return VehicleSurface::Trim;
+        }
+        if lower.contains("paint")
+            || lower.contains("taxi_red")
+            || lower.contains("taxi_silver")
+            || lower.contains("minibus_cream")
+            || lower.contains("minibus_red")
+            || lower.contains("coupe_magenta")
+            || lower.contains("coupe_cyan")
+            || lower.contains("van_white")
+            || (lower.contains("sedan-kit_sedan")
+                && !lower.contains("plate")
+                && !lower.contains("glass")
+                && !lower.contains("emissive")
+                && !lower.contains("vacancy"))
+            || (lower.contains("micro-ev")
+                && !lower.contains("glass")
+                && !lower.contains("emissive")
+                && !lower.contains("display"))
+        {
+            return VehicleSurface::Paint;
+        }
+        VehicleSurface::Other
+    }
+
+    /// Clearcoat weight in `0.0..=1.0` for the paint clearcoat opt-in.
+    pub fn clearcoat_weight(&self) -> f32 {
+        match self.surface() {
+            VehicleSurface::Paint => 0.8,
+            _ => 0.0,
+        }
+    }
+
+    /// `DrawCmd::snow_weight` encoding: `-0.5 * clearcoat_weight` opts into the
+    /// clearcoat lobe (`tint_snow.w in [-0.5, 0)`); 0.0 leaves the surface
+    /// uncoated and keeps ordinary snow accumulation semantics.
+    pub fn snow_weight(&self) -> f32 {
+        let weight = self.clearcoat_weight();
+        if weight > 0.0 { -0.5 * weight } else { 0.0 }
+    }
+
     /// HDR tint for the draw command. Lamp slots render far brighter than paint
-    /// so the light bar reads as a light source through the bloom pass.
+    /// so the light bar reads as a light source through the bloom pass, but the
+    /// tint is calibrated per lamp family so headlights stay warm-white and
+    /// taillights stay saturated red instead of clipping to a white blob under
+    /// the sunset bloom knee.
     pub fn tint(&self) -> Vec3 {
         if self.emissive.max_element() > 0.05 {
-            (self.emissive * self.emissive_strength).clamp(Vec3::ZERO, Vec3::splat(12.0))
+            let raw = self.emissive * self.emissive_strength;
+            let lower = self.name.to_ascii_lowercase();
+            let cap = if lower.contains("lightbar") || lower.contains("beacon") {
+                4.0
+            } else if lower.contains("tail") || lower.contains("brake") {
+                2.9
+            } else if lower.contains("head") || lower.contains("aux") {
+                3.1
+            } else {
+                2.8
+            };
+            raw.clamp(Vec3::ZERO, Vec3::splat(cap))
         } else {
             Vec3::ONE
         }
@@ -320,11 +429,10 @@ impl VehicleGraph {
                 let name = mat.name().unwrap_or("material").to_string();
                 let emissive = Vec3::from(mat.emissive_factor());
                 // Lamp materials without an explicit strength still need to
-                // bloom above the paint (the Caiman shares one emissive atlas).
-                let lampish = name.to_ascii_lowercase().contains("lamp")
-                    || name.to_ascii_lowercase().contains("light")
-                    || name.to_ascii_lowercase().contains("emissive");
-                let fallback_strength = if lampish && emissive.max_element() > 0.0 {
+                // bloom above the paint (the Caiman shares one emissive atlas,
+                // and the Tokyo taxi authors an emissive lens/sign without
+                // KHR_materials_emissive_strength).
+                let fallback_strength = if emissive.max_element() > 0.0 {
                     2.5
                 } else {
                     1.0
@@ -342,6 +450,7 @@ impl VehicleGraph {
                 VehicleMaterial {
                     name,
                     base_color: Vec3::new(base_color[0], base_color[1], base_color[2]),
+                    base_alpha: base_color[3],
                     roughness: pbr.roughness_factor(),
                     metallic: pbr.metallic_factor(),
                     emissive,
@@ -350,6 +459,7 @@ impl VehicleGraph {
                     normal_tex,
                     orm_tex,
                     alpha_blend,
+                    procedural: false,
                 }
             })
             .collect();
@@ -404,12 +514,38 @@ impl VehicleGraph {
         if graph.lights.is_empty() {
             graph.synthesize_lamp_slots();
         }
+        // A few converted kits ship wheel pivots without wheel meshes (the
+        // Tokyo taxi kit authors only the empty `wheel_*` pivots). Synthesize
+        // detailed wheels so the car sits on real tyres and the rig/tests see a
+        // real radius.
+        graph.synthesize_missing_wheels();
         Some(graph)
     }
 
-    /// Places light-bar, head and tail lamps from the model bounds: the bar on
-    /// the roof centreline, the heads at the front corners, the tails at the
-    /// rear. Only used when the GLB does not author per-lamp slots.
+    /// True when the model is an emergency vehicle (light bar / beacon / MRAP
+    /// lamp nodes) rather than a civilian car.
+    pub fn is_emergency(&self) -> bool {
+        let mat_is_emergency = |idx: usize| {
+            self.materials
+                .get(idx)
+                .map(|m| {
+                    let n = m.name.to_ascii_lowercase();
+                    n.contains("lightbar") || n.contains("beacon") || n.contains("caiman")
+                })
+                .unwrap_or(false)
+        };
+        self.parts.iter().any(|part| {
+            let node = part.node.to_ascii_lowercase();
+            node.contains("lightbar")
+                || node.contains("beacon")
+                || node.contains("lamp")
+                || mat_is_emergency(part.material)
+        })
+    }
+
+    /// Places light-bar, head and tail lamps from the model bounds. Emergency
+    /// vehicles also get a roof beacon pair; civilian cars only get head and
+    /// tail clusters positioned at lamp height on the nose/tail.
     fn synthesize_lamp_slots(&mut self) {
         let (min, max) = (self.bounds_min, self.bounds_max);
         if !min.is_finite() || !max.is_finite() || max.x <= min.x {
@@ -417,40 +553,145 @@ impl VehicleGraph {
         }
         let center = (min + max) * 0.5;
         let width = max.x - min.x;
-        let roof = max.y - (max.y - min.y) * 0.06;
-        let lamp_y = min.y + (max.y - min.y) * 0.35;
-        let slots = [
-            (
+        let height = max.y - min.y;
+        let roof = max.y - height * 0.06;
+        let emergency = self.is_emergency();
+        let lamp_y = if emergency {
+            min.y + height * 0.35
+        } else {
+            min.y + height * 0.40
+        };
+        let tail_y = if emergency {
+            lamp_y
+        } else {
+            min.y + height * 0.43
+        };
+        let mut slots: Vec<(LightKind, Vec3)> = Vec::new();
+        if emergency {
+            slots.push((
                 LightKind::BeaconRed,
                 Vec3::new(min.x + width * 0.22, roof, center.z),
-            ),
-            (
+            ));
+            slots.push((
                 LightKind::BeaconBlue,
                 Vec3::new(max.x - width * 0.22, roof, center.z),
+            ));
+        }
+        let lamp_off = if emergency { 0.28 } else { 0.34 };
+        let tail_off = if emergency { 0.26 } else { 0.34 };
+        slots.extend([
+            (
+                LightKind::Headlight,
+                Vec3::new(min.x + width * lamp_off, lamp_y, min.z + 0.05),
             ),
             (
                 LightKind::Headlight,
-                Vec3::new(min.x + width * 0.28, lamp_y, min.z + 0.05),
-            ),
-            (
-                LightKind::Headlight,
-                Vec3::new(max.x - width * 0.28, lamp_y, min.z + 0.05),
+                Vec3::new(max.x - width * lamp_off, lamp_y, min.z + 0.05),
             ),
             (
                 LightKind::Taillight,
-                Vec3::new(min.x + width * 0.24, lamp_y, max.z - 0.05),
+                Vec3::new(min.x + width * tail_off, tail_y, max.z - 0.05),
             ),
             (
                 LightKind::Taillight,
-                Vec3::new(max.x - width * 0.24, lamp_y, max.z - 0.05),
+                Vec3::new(max.x - width * tail_off, tail_y, max.z - 0.05),
             ),
-        ];
+        ]);
         self.lights
             .extend(slots.into_iter().map(|(kind, local)| VehicleLightSlot {
                 kind,
                 local,
                 color: kind.color(),
             }));
+    }
+
+    /// Appends a solid procedural material (never palette-sampled) and returns
+    /// its index.
+    fn ensure_procedural_material(
+        &mut self,
+        name: &str,
+        base_color: Vec3,
+        roughness: f32,
+        metallic: f32,
+    ) -> usize {
+        if let Some(idx) = self
+            .materials
+            .iter()
+            .position(|m| m.name == name && m.procedural)
+        {
+            return idx;
+        }
+        self.materials.push(VehicleMaterial {
+            name: name.to_string(),
+            base_color,
+            base_alpha: 1.0,
+            roughness,
+            metallic,
+            emissive: Vec3::ZERO,
+            emissive_strength: 1.0,
+            albedo_tex: None,
+            normal_tex: None,
+            orm_tex: None,
+            alpha_blend: false,
+            procedural: true,
+        });
+        self.materials.len() - 1
+    }
+
+    /// Builds detailed tyre + alloy rim geometry for wheel rigs whose GLB
+    /// omits the wheel mesh (radius stays 0 after parsing the node tree).
+    fn synthesize_missing_wheels(&mut self) {
+        let missing: Vec<WheelRig> = self
+            .wheels
+            .iter()
+            .filter(|wheel| wheel.radius <= 0.01)
+            .copied()
+            .collect();
+        if missing.is_empty() {
+            return;
+        }
+        let tyre_mat =
+            self.ensure_procedural_material("proc_tyre", Vec3::new(0.045, 0.043, 0.040), 0.92, 0.0);
+        let rim_mat = self.ensure_procedural_material(
+            "proc_alloy_rim",
+            Vec3::new(0.62, 0.65, 0.70),
+            0.24,
+            0.92,
+        );
+        for rig in missing {
+            let radius = rig.hub.y.max(0.12);
+            let half_width = (radius * 0.34).clamp(0.08, 0.13);
+            let tyre = build_tyre_geo(radius, half_width, 24);
+            let rim = build_rim_geo(radius, half_width, 5, 24);
+            for lod in 0..2u8 {
+                let prefix = if lod == 1 { "lod1_" } else { "" };
+                for (geo, material, key) in [
+                    (&tyre, tyre_mat, (usize::MAX - 1, rig.corner.index())),
+                    (&rim, rim_mat, (usize::MAX, rig.corner.index())),
+                ] {
+                    self.parts.push(VehiclePart {
+                        lod,
+                        node: format!("{prefix}{}_spin", rig.corner.name()),
+                        phase: PartPhase::Spin,
+                        wheel: Some(rig.corner),
+                        rest: Mat4::from_translation(rig.hub),
+                        mesh_key: key,
+                        material,
+                        positions: geo.pos.clone(),
+                        normals: geo.nrm.clone(),
+                        uvs: geo.uv.clone(),
+                        indices: geo.idx.clone(),
+                    });
+                }
+            }
+            if let Some(wheel) = self
+                .wheels
+                .iter_mut()
+                .find(|wheel| wheel.corner == rig.corner)
+            {
+                wheel.radius = radius;
+            }
+        }
     }
 
     fn collect_node(
@@ -539,11 +780,26 @@ impl VehicleGraph {
                     PartPhase::Body
                 };
                 if let Some(kind) = light {
-                    self.lights.push(VehicleLightSlot {
-                        kind,
-                        local: center,
-                        color: kind.color(),
-                    });
+                    // A merged primitive (both headlamps or both tail lamps in
+                    // one mesh) spans the car width: split it into left/right
+                    // slots so each lamp casts its own light and flare anchor.
+                    let width = max.x - min.x;
+                    if matches!(kind, LightKind::Headlight | LightKind::Taillight) && width > 0.55 {
+                        let inset = width * 0.25;
+                        for x in [min.x + inset, max.x - inset] {
+                            self.lights.push(VehicleLightSlot {
+                                kind,
+                                local: Vec3::new(x, center.y, center.z),
+                                color: kind.color(),
+                            });
+                        }
+                    } else {
+                        self.lights.push(VehicleLightSlot {
+                            kind,
+                            local: center,
+                            color: kind.color(),
+                        });
+                    }
                 }
                 if lod == 0 {
                     bounds[0] = bounds[0].min(min);
@@ -630,6 +886,276 @@ fn collect_bounds(
     }
 }
 
+/// Lightweight CPU geometry accumulator for the procedural detail meshes
+/// (wheels, rims, interior silhouettes, lamp clusters, contact shadow).
+#[derive(Clone, Debug, Default)]
+struct Geo {
+    pos: Vec<[f32; 3]>,
+    nrm: Vec<[f32; 3]>,
+    uv: Vec<[f32; 2]>,
+    idx: Vec<u32>,
+}
+
+impl Geo {
+    fn push_quad(&mut self, a: Vec3, b: Vec3, c: Vec3, d: Vec3) {
+        let n = (b - a).cross(d - a).normalize_or_zero();
+        let base = self.pos.len() as u32;
+        for p in [a, b, c, d] {
+            self.pos.push(p.into());
+            self.nrm.push(n.into());
+            self.uv.push([0.5, 0.5]);
+        }
+        self.idx
+            .extend([base, base + 1, base + 2, base, base + 2, base + 3]);
+    }
+
+    fn push_tri(&mut self, a: Vec3, b: Vec3, c: Vec3) {
+        let n = (b - a).cross(c - a).normalize_or_zero();
+        let base = self.pos.len() as u32;
+        for p in [a, b, c] {
+            self.pos.push(p.into());
+            self.nrm.push(n.into());
+            self.uv.push([0.5, 0.5]);
+        }
+        self.idx.extend([base, base + 1, base + 2]);
+    }
+
+    fn push_box(&mut self, center: Vec3, half: Vec3) {
+        let (cx, cy, cz) = (center.x, center.y, center.z);
+        let (hx, hy, hz) = (half.x, half.y, half.z);
+        let p000 = Vec3::new(cx - hx, cy - hy, cz - hz);
+        let p100 = Vec3::new(cx + hx, cy - hy, cz - hz);
+        let p110 = Vec3::new(cx + hx, cy + hy, cz - hz);
+        let p010 = Vec3::new(cx - hx, cy + hy, cz - hz);
+        let p001 = Vec3::new(cx - hx, cy - hy, cz + hz);
+        let p101 = Vec3::new(cx + hx, cy - hy, cz + hz);
+        let p111 = Vec3::new(cx + hx, cy + hy, cz + hz);
+        let p011 = Vec3::new(cx - hx, cy + hy, cz + hz);
+        self.push_quad(p000, p010, p110, p100);
+        self.push_quad(p001, p101, p111, p011);
+        self.push_quad(p000, p001, p011, p010);
+        self.push_quad(p100, p110, p111, p101);
+        self.push_quad(p000, p100, p101, p001);
+        self.push_quad(p010, p011, p111, p110);
+    }
+
+    /// Oriented box with orthonormal axes `ex`, `ey`, `ez`.
+    #[allow(clippy::too_many_arguments)]
+    fn push_obb(&mut self, center: Vec3, ex: Vec3, ey: Vec3, ez: Vec3, hx: f32, hy: f32, hz: f32) {
+        let corner =
+            |sx: f32, sy: f32, sz: f32| center + ex * (sx * hx) + ey * (sy * hy) + ez * (sz * hz);
+        let (p000, p100) = (corner(-1.0, -1.0, -1.0), corner(1.0, -1.0, -1.0));
+        let (p110, p010) = (corner(1.0, 1.0, -1.0), corner(-1.0, 1.0, -1.0));
+        let (p001, p101) = (corner(-1.0, -1.0, 1.0), corner(1.0, -1.0, 1.0));
+        let (p111, p011) = (corner(1.0, 1.0, 1.0), corner(-1.0, 1.0, 1.0));
+        self.push_quad(p000, p010, p110, p100);
+        self.push_quad(p001, p101, p111, p011);
+        self.push_quad(p000, p001, p011, p010);
+        self.push_quad(p100, p110, p111, p101);
+        self.push_quad(p000, p100, p101, p001);
+        self.push_quad(p010, p011, p111, p110);
+    }
+
+    /// Cylinder along the X axis (wheel axis).
+    fn push_cylinder_x(&mut self, center: Vec3, radius: f32, half_width: f32, segs: usize) {
+        let segs = segs.max(3);
+        let x0 = center.x - half_width;
+        let x1 = center.x + half_width;
+        for i in 0..segs {
+            let a0 = std::f32::consts::TAU * i as f32 / segs as f32;
+            let a1 = std::f32::consts::TAU * (i + 1) as f32 / segs as f32;
+            let p = |x: f32, a: f32| {
+                Vec3::new(x, center.y + a.cos() * radius, center.z + a.sin() * radius)
+            };
+            self.push_quad(p(x0, a0), p(x0, a1), p(x1, a1), p(x1, a0));
+            let c0 = Vec3::new(x0, center.y, center.z);
+            let c1 = Vec3::new(x1, center.y, center.z);
+            self.push_tri(c0, p(x0, a1), p(x0, a0));
+            self.push_tri(c1, p(x1, a0), p(x1, a1));
+        }
+    }
+
+    /// Cylinder along the Z axis (lamp lens / projector).
+    fn push_cylinder_z(&mut self, center: Vec3, radius: f32, half_depth: f32, segs: usize) {
+        let segs = segs.max(3);
+        let z0 = center.z - half_depth;
+        let z1 = center.z + half_depth;
+        for i in 0..segs {
+            let a0 = std::f32::consts::TAU * i as f32 / segs as f32;
+            let a1 = std::f32::consts::TAU * (i + 1) as f32 / segs as f32;
+            let p = |z: f32, a: f32| {
+                Vec3::new(center.x + a.cos() * radius, center.y + a.sin() * radius, z)
+            };
+            self.push_quad(p(z0, a0), p(z0, a1), p(z1, a1), p(z1, a0));
+            let c0 = Vec3::new(center.x, center.y, z0);
+            let c1 = Vec3::new(center.x, center.y, z1);
+            self.push_tri(c0, p(z0, a0), p(z0, a1));
+            self.push_tri(c1, p(z1, a1), p(z1, a0));
+        }
+    }
+
+    /// Flat annulus in the XY plane facing ±Z (steering wheel ring).
+    fn push_ring_z(&mut self, center: Vec3, r_in: f32, r_out: f32, segs: usize) {
+        let segs = segs.max(3);
+        for i in 0..segs {
+            let a0 = std::f32::consts::TAU * i as f32 / segs as f32;
+            let a1 = std::f32::consts::TAU * (i + 1) as f32 / segs as f32;
+            let o0 = Vec3::new(
+                center.x + a0.cos() * r_out,
+                center.y + a0.sin() * r_out,
+                center.z,
+            );
+            let o1 = Vec3::new(
+                center.x + a1.cos() * r_out,
+                center.y + a1.sin() * r_out,
+                center.z,
+            );
+            let i0 = Vec3::new(
+                center.x + a0.cos() * r_in,
+                center.y + a0.sin() * r_in,
+                center.z,
+            );
+            let i1 = Vec3::new(
+                center.x + a1.cos() * r_in,
+                center.y + a1.sin() * r_in,
+                center.z,
+            );
+            self.push_quad(o0, o1, i1, i0);
+            self.push_quad(i0, i1, o1, o0);
+        }
+    }
+
+    fn push_quad_uv(
+        &mut self,
+        a: Vec3,
+        b: Vec3,
+        c: Vec3,
+        d: Vec3,
+        uva: [f32; 2],
+        uvb: [f32; 2],
+        uvc: [f32; 2],
+        uvd: [f32; 2],
+    ) {
+        let n = (b - a).cross(d - a).normalize_or_zero();
+        let base = self.pos.len() as u32;
+        for (p, uv) in [(a, uva), (b, uvb), (c, uvc), (d, uvd)] {
+            self.pos.push(p.into());
+            self.nrm.push(n.into());
+            self.uv.push(uv);
+        }
+        self.idx
+            .extend([base, base + 1, base + 2, base, base + 2, base + 3]);
+    }
+
+    /// Wheel-arch lip: an extruded arc band in the YZ plane around a wheel hub.
+    #[allow(clippy::too_many_arguments)]
+    fn push_arch_x(
+        &mut self,
+        x: f32,
+        hub_y: f32,
+        hub_z: f32,
+        r_in: f32,
+        r_out: f32,
+        half_x: f32,
+        a0: f32,
+        a1: f32,
+        segs: usize,
+    ) {
+        let segs = segs.max(2);
+        let pt = |x: f32, r: f32, a: f32| Vec3::new(x, hub_y + a.cos() * r, hub_z + a.sin() * r);
+        for i in 0..segs {
+            let t0 = a0 + (a1 - a0) * i as f32 / segs as f32;
+            let t1 = a0 + (a1 - a0) * (i + 1) as f32 / segs as f32;
+            let (xl, xr) = (x - half_x, x + half_x);
+            // Outer face, inner face, and the two side rims.
+            self.push_quad(
+                pt(xl, r_out, t0),
+                pt(xl, r_out, t1),
+                pt(xr, r_out, t1),
+                pt(xr, r_out, t0),
+            );
+            self.push_quad(
+                pt(xr, r_in, t0),
+                pt(xr, r_in, t1),
+                pt(xl, r_in, t1),
+                pt(xl, r_in, t0),
+            );
+            self.push_quad(
+                pt(xr, r_in, t0),
+                pt(xr, r_out, t0),
+                pt(xr, r_out, t1),
+                pt(xr, r_in, t1),
+            );
+            self.push_quad(
+                pt(xl, r_in, t1),
+                pt(xl, r_out, t1),
+                pt(xl, r_out, t0),
+                pt(xl, r_in, t0),
+            );
+        }
+    }
+
+    fn triangle_count(&self) -> usize {
+        self.idx.len() / 3
+    }
+}
+
+/// Tyre geometry for a synthesized wheel (axis X, hub at the origin).
+fn build_tyre_geo(radius: f32, half_width: f32, segs: usize) -> Geo {
+    let mut g = Geo::default();
+    // Tread band + slightly narrower sidewall shoulders so the tyre reads round.
+    g.push_cylinder_x(Vec3::ZERO, radius, half_width * 0.82, segs);
+    g.push_cylinder_x(Vec3::ZERO, radius * 0.92, half_width, segs);
+    g
+}
+
+/// Alloy rim geometry: hub cap, brake disc backing, five spokes and lug nuts on
+/// both outer faces (axis X, hub at the origin). Everything stays inside the
+/// tyre radius so wheel-radius measurements are unchanged.
+fn build_rim_geo(radius: f32, half_width: f32, spokes: usize, segs: usize) -> Geo {
+    let mut g = Geo::default();
+    let spokes = spokes.max(3);
+    for side in [-1.0f32, 1.0] {
+        let face_x = side * (half_width + 0.008);
+        // Dark alloy backing disc.
+        g.push_cylinder_x(Vec3::new(face_x, 0.0, 0.0), radius * 0.66, 0.006, segs);
+        // Hub cap.
+        g.push_cylinder_x(
+            Vec3::new(side * (half_width + 0.020), 0.0, 0.0),
+            radius * 0.22,
+            0.014,
+            16,
+        );
+        // Spokes radiating from the hub to the rim lip.
+        for i in 0..spokes {
+            let angle = std::f32::consts::TAU * i as f32 / spokes as f32 + 0.18;
+            let dir = Vec3::new(0.0, angle.cos(), angle.sin());
+            let tangent = Vec3::new(0.0, -angle.sin(), angle.cos());
+            let center = Vec3::new(side * (half_width + 0.014), 0.0, 0.0) + dir * (radius * 0.50);
+            g.push_obb(
+                center,
+                Vec3::X,
+                dir,
+                tangent,
+                0.011,
+                radius * 0.30,
+                radius * 0.075,
+            );
+        }
+        // Lug nuts around the hub.
+        for i in 0..5 {
+            let angle = std::f32::consts::TAU * i as f32 / 5.0;
+            let center = Vec3::new(
+                side * (half_width + 0.034),
+                angle.cos() * radius * 0.14,
+                angle.sin() * radius * 0.14,
+            );
+            g.push_cylinder_x(center, radius * 0.045, 0.008, 8);
+        }
+    }
+    g
+}
+
 /// Per-frame wheel / lamp pose handed to the draw and light passes.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct VehiclePose {
@@ -688,14 +1214,243 @@ struct RenderPart {
     mesh_id: usize,
     material_id: usize,
     tint: Vec3,
+    /// Clearcoat opt-in (`-0.5 * weight`, in `[-0.5, 0)`) or 0.0.
+    snow_weight: f32,
+    cast_shadow: bool,
+}
+
+/// Uploads a procedural detail mesh (double-sided like the vehicle meshes).
+fn upload_geo_mesh(renderer: &mut Renderer, label: &str, geo: &Geo) -> usize {
+    let verts: Vec<Vertex> = (0..geo.pos.len())
+        .map(|i| Vertex {
+            pos: geo.pos[i],
+            normal: geo.nrm[i],
+            uv: geo.uv[i],
+            tangent: [1.0, 0.0, 0.0, 1.0],
+        })
+        .collect();
+    let id = renderer.add_mesh(GpuMesh::from_raw(
+        &renderer.ctx.device,
+        label,
+        &verts,
+        &geo.idx,
+    ));
+    renderer.meshes[id].double_sided = true;
+    id
+}
+
+fn upload_solid_material(renderer: &mut Renderer, base: Vec3, rough: f32, metallic: f32) -> usize {
+    let m = PbrMaterial::from_dir_or_solid(
+        &renderer.ctx.device,
+        &renderer.ctx.queue,
+        &renderer.mat_layout,
+        None,
+        base,
+        rough,
+        metallic,
+    );
+    renderer.add_material(m)
+}
+
+fn upload_alpha_material(
+    renderer: &mut Renderer,
+    rgba: &[u8],
+    size: u32,
+    fallback: Vec3,
+    rough: f32,
+) -> usize {
+    let mut m = PbrMaterial::from_rgba_images(
+        &renderer.ctx.device,
+        &renderer.ctx.queue,
+        &renderer.mat_layout,
+        Some((size, size, rgba)),
+        None,
+        None,
+        fallback,
+        rough,
+        0.0,
+    );
+    m.alpha_blend = true;
+    renderer.add_material(m)
+}
+
+/// Soft rounded-rectangle blob alpha texture for the per-vehicle contact shadow.
+fn contact_shadow_rgba(size: u32) -> Vec<u8> {
+    let mut out = Vec::with_capacity((size * size * 4) as usize);
+    let n = (size.max(2) - 1) as f32;
+    for y in 0..size {
+        for x in 0..size {
+            let u = (x as f32 / n) * 2.0 - 1.0;
+            let v = (y as f32 / n) * 2.0 - 1.0;
+            // Superellipse (rounded-rectangle) falloff so the shadow follows the
+            // hull footprint instead of reading as a circular blob.
+            let d = (u.abs().powi(4) + v.abs().powi(4)).powf(0.25);
+            let t = ((d - 0.45) / 0.55).clamp(0.0, 1.0);
+            let alpha = (1.0 - t * t * (3.0 - 2.0 * t)) * 0.58;
+            out.extend_from_slice(&[8, 8, 10, (alpha * 255.0).clamp(0.0, 255.0) as u8]);
+        }
+    }
+    out
+}
+
+/// Radial glow alpha texture for the head/tail lamp flares.
+fn flare_rgba(size: u32, rgb: [u8; 3]) -> Vec<u8> {
+    let mut out = Vec::with_capacity((size * size * 4) as usize);
+    let n = (size.max(2) - 1) as f32;
+    for y in 0..size {
+        for x in 0..size {
+            let u = (x as f32 / n) * 2.0 - 1.0;
+            let v = (y as f32 / n) * 2.0 - 1.0;
+            let r = (u * u + v * v).sqrt().clamp(0.0, 1.0);
+            let falloff = 1.0 - r;
+            let alpha = falloff * falloff * 0.60;
+            out.extend_from_slice(&[
+                rgb[0],
+                rgb[1],
+                rgb[2],
+                (alpha * 255.0).clamp(0.0, 255.0) as u8,
+            ]);
+        }
+    }
+    out
+}
+
+/// Uploads the shared contact-shadow quad mesh + soft alpha material. Returns
+/// `(mesh_id, material_id)`; the unit quad spans `x,z in [-0.5, 0.5]` at `y=0`
+/// with UVs `0..1` so callers scale/translate it to the hull footprint.
+pub(crate) fn upload_contact_shadow_assets(renderer: &mut Renderer) -> (usize, usize) {
+    let shadow_mat = upload_alpha_material(
+        renderer,
+        &contact_shadow_rgba(64),
+        64,
+        Vec3::new(0.01, 0.01, 0.012),
+        1.0,
+    );
+    let mut shadow_geo = Geo::default();
+    shadow_geo.push_quad_uv(
+        Vec3::new(-0.5, 0.0, -0.5),
+        Vec3::new(-0.5, 0.0, 0.5),
+        Vec3::new(0.5, 0.0, 0.5),
+        Vec3::new(0.5, 0.0, -0.5),
+        [0.0, 0.0],
+        [0.0, 1.0],
+        [1.0, 1.0],
+        [1.0, 0.0],
+    );
+    let mesh = upload_geo_mesh(renderer, "vehicle_contact_shadow", &shadow_geo);
+    // Single-sided: the quad faces +Y only, so it never blends against itself.
+    renderer.meshes[mesh].double_sided = false;
+    (mesh, shadow_mat)
+}
+
+/// Bounds + layout hints used to place procedural vehicle details.
+struct DetailLayout {
+    min: Vec3,
+    max: Vec3,
+    half_w: f32,
+    len: f32,
+    height: f32,
+    glass_front_z: Option<f32>,
+    /// Front edge of the cabin (windscreen base) used to place the dashboard,
+    /// seats and mirrors. Derived from the wheelbase for the sedan kit (whose
+    /// merged glazing primitive spans the whole body) and from the glazing for
+    /// the other kits.
+    cabin_front_z: Option<f32>,
+    driver_side: f32,
+    primitive: bool,
+    emergency: bool,
+}
+
+impl DetailLayout {
+    fn from_graph(graph: &VehicleGraph) -> Self {
+        let min = graph.bounds_min;
+        let max = graph.bounds_max;
+        let mut glass_front_z: Option<f32> = None;
+        for part in graph.parts.iter().filter(|p| p.lod == 0) {
+            let is_glass = graph
+                .materials
+                .get(part.material)
+                .map(|m| m.surface() == VehicleSurface::Glass)
+                .unwrap_or(false);
+            if !is_glass || part.positions.is_empty() {
+                continue;
+            }
+            let mut zmin = f32::MAX;
+            for p in &part.positions {
+                let z = part.rest.transform_point3(Vec3::from(*p)).z;
+                zmin = zmin.min(z);
+            }
+            if zmin < f32::MAX {
+                glass_front_z = Some(glass_front_z.map_or(zmin, |z| z.min(zmin)));
+            }
+        }
+        let driver_side = graph
+            .parts
+            .iter()
+            .find(|p| p.node == "door_fl")
+            .map(|p| {
+                let x = p.rest.w_axis.x;
+                if x < 0.0 { -1.0 } else { 1.0 }
+            })
+            .unwrap_or(1.0);
+        let primitive = graph
+            .materials
+            .iter()
+            .any(|m| m.name == "rubber_trim" || m.name == "lens_head");
+        let sedan_kit = graph
+            .materials
+            .iter()
+            .any(|m| m.name.to_ascii_lowercase().contains("sedan-kit_sedan"));
+        let front_hub_z = graph
+            .wheels
+            .iter()
+            .map(|w| w.hub.z)
+            .fold(f32::MAX, f32::min);
+        let rear_hub_z = graph
+            .wheels
+            .iter()
+            .map(|w| w.hub.z)
+            .fold(f32::MIN, f32::max);
+        let cabin_front_z = if sedan_kit && rear_hub_z > front_hub_z + 0.5 {
+            Some(front_hub_z + 0.28 * (rear_hub_z - front_hub_z))
+        } else {
+            glass_front_z
+        };
+        DetailLayout {
+            min,
+            max,
+            half_w: (max.x - min.x) * 0.5,
+            len: max.z - min.z,
+            height: max.y - min.y,
+            glass_front_z,
+            cabin_front_z,
+            driver_side,
+            primitive,
+            emergency: graph.is_emergency(),
+        }
+    }
+
+    fn lamp_y(&self) -> f32 {
+        self.min.y + self.height * 0.40
+    }
+
+    fn tail_y(&self) -> f32 {
+        self.min.y + self.height * 0.43
+    }
+
+    fn lamp_x(&self) -> f32 {
+        self.half_w * 0.68
+    }
 }
 
 impl VehicleRenderSet {
     /// Uploads the graph, deduping shared tyre geometry so four wheels cost one
-    /// mesh upload but still draw four times.
+    /// mesh upload but still draw four times. Civilian vehicles get clearcoat
+    /// paint, reflective glass, procedural interior/lamp/wheel detail, lamp
+    /// flares and a soft contact shadow quad.
     pub fn upload(renderer: &mut Renderer, graph: VehicleGraph, asset_dir: &Path) -> Self {
         let mut mesh_ids: HashMap<(usize, usize), usize> = HashMap::new();
-        let mut parts = Vec::with_capacity(graph.parts.len());
+        let mut parts = Vec::with_capacity(graph.parts.len() + 16);
         let mut triangle_count = [0usize; 2];
         for part in &graph.parts {
             let mesh_id = *mesh_ids.entry(part.mesh_key).or_insert_with(|| {
@@ -713,6 +1468,7 @@ impl VehicleRenderSet {
                 id
             });
             triangle_count[part.lod as usize] += part.indices.len() / 3;
+            let mat = graph.materials.get(part.material);
             parts.push(RenderPart {
                 lod: part.lod,
                 phase: part.phase,
@@ -720,66 +1476,146 @@ impl VehicleRenderSet {
                 rest: part.rest,
                 mesh_id,
                 material_id: part.material,
-                tint: graph
-                    .materials
-                    .get(part.material)
-                    .map(|m| m.tint())
-                    .unwrap_or(Vec3::ONE),
+                tint: mat.map(|m| m.tint()).unwrap_or(Vec3::ONE),
+                snow_weight: mat.map(|m| m.snow_weight()).unwrap_or(0.0),
+                cast_shadow: true,
             });
         }
-        let material_ids = graph
+        let material_ids: Vec<usize> = graph
             .materials
             .iter()
             .map(|mat| {
-                let rough = mat.roughness.clamp(0.05, 1.0);
-                let metallic = mat.metallic.clamp(0.0, 1.0);
-                // If the GLB embeds its own PBR textures (e.g. the Tokyo Taxi
-                // sedan kit), upload those directly instead of falling back to
-                // the legacy palette atlas.
-                let has_embedded = mat.albedo_tex.is_some()
-                    || mat.normal_tex.is_some()
-                    || mat.orm_tex.is_some()
-                    || mat.alpha_blend;
-                let gpu = if has_embedded {
+                let surface = mat.surface();
+                // Surface presets: glossy clearcoated paint, dark reflective
+                // glass, polished chrome and matte rubber.
+                let (rough, metallic) = match surface {
+                    VehicleSurface::Paint => (
+                        mat.roughness.clamp(0.14, 0.34),
+                        mat.metallic.clamp(0.28, 0.55),
+                    ),
+                    VehicleSurface::Glass => (0.045, 0.78),
+                    VehicleSurface::Chrome => (0.16, 0.95),
+                    VehicleSurface::Tyre => (0.92, 0.0),
+                    VehicleSurface::Trim | VehicleSurface::Interior => (
+                        mat.roughness.clamp(0.45, 0.95),
+                        mat.metallic.clamp(0.0, 0.35),
+                    ),
+                    _ => (mat.roughness.clamp(0.05, 1.0), mat.metallic.clamp(0.0, 1.0)),
+                };
+                let gpu = if mat.procedural {
+                    PbrMaterial::from_dir_or_solid(
+                        &renderer.ctx.device,
+                        &renderer.ctx.queue,
+                        &renderer.mat_layout,
+                        None,
+                        mat.base_color,
+                        rough,
+                        metallic,
+                    )
+                } else if surface == VehicleSurface::Glass {
+                    // Uniform dark tinted glazing: solid RGBA albedo (alpha for
+                    // blended cabins) plus a very smooth metallic response so
+                    // the sky/skyline reflects in the glass.
+                    let authored = mat.base_color;
+                    let tint = if authored.min_element() > 0.8 {
+                        Vec3::new(0.035, 0.060, 0.075)
+                    } else {
+                        authored.max(Vec3::splat(0.01))
+                    };
+                    let alpha = if mat.alpha_blend {
+                        if mat.base_alpha < 0.95 {
+                            mat.base_alpha.clamp(0.28, 0.62)
+                        } else {
+                            0.45
+                        }
+                    } else {
+                        1.0
+                    };
+                    let pixel = [
+                        (tint.x * 255.0).clamp(0.0, 255.0) as u8,
+                        (tint.y * 255.0).clamp(0.0, 255.0) as u8,
+                        (tint.z * 255.0).clamp(0.0, 255.0) as u8,
+                        (alpha * 255.0).clamp(0.0, 255.0) as u8,
+                    ];
+                    let mut img = Vec::with_capacity(16);
+                    for _ in 0..4 {
+                        img.extend_from_slice(&pixel);
+                    }
                     let mut m = PbrMaterial::from_rgba_images(
                         &renderer.ctx.device,
                         &renderer.ctx.queue,
                         &renderer.mat_layout,
-                        mat.albedo_tex
-                            .as_ref()
-                            .map(|img| (img.width, img.height, img.rgba.as_slice())),
-                        mat.normal_tex
-                            .as_ref()
-                            .map(|img| (img.width, img.height, img.rgba.as_slice())),
-                        mat.orm_tex
-                            .as_ref()
-                            .map(|img| (img.width, img.height, img.rgba.as_slice())),
-                        mat.base_color,
+                        Some((2, 2, img.as_slice())),
+                        None,
+                        None,
+                        tint,
                         rough,
                         metallic,
                     );
-                    m.alpha_blend = mat.alpha_blend;
+                    m.alpha_blend = mat.alpha_blend || alpha < 0.99;
                     m
                 } else {
-                    // Vehicle GLBs carry one palette UV per primitive: every material
-                    // samples a single cell of the `<kind>/albedo.png` atlas and reads
-                    // a flat authored colour.  The `rough.png` beside it is the same
-                    // palette, not an ARM map, so binding the whole directory feeds
-                    // palette colours into metal/roughness and renders the paint as
-                    // the debug rainbow.  Bind the atlas as albedo only and keep the
-                    // material's scalar response.
-                    let palette = asset_dir.join("albedo.png");
-                    if palette.is_file() {
-                        PbrMaterial::from_image_files(
+                    // If the GLB embeds its own PBR textures (e.g. the Tokyo
+                    // Taxi sedan kit / cyber EV), upload those directly. Paint
+                    // drops the packed ORM so the clearcoat base stays uniformly
+                    // glossy instead of inheriting noisy packed roughness.
+                    let has_embedded = mat.albedo_tex.is_some()
+                        || mat.normal_tex.is_some()
+                        || mat.orm_tex.is_some()
+                        || mat.alpha_blend;
+                    if has_embedded {
+                        let orm = if surface == VehicleSurface::Paint {
+                            None
+                        } else {
+                            mat.orm_tex
+                                .as_ref()
+                                .map(|img| (img.width, img.height, img.rgba.as_slice()))
+                        };
+                        let mut m = PbrMaterial::from_rgba_images(
                             &renderer.ctx.device,
                             &renderer.ctx.queue,
                             &renderer.mat_layout,
-                            &palette,
-                            None,
+                            mat.albedo_tex
+                                .as_ref()
+                                .map(|img| (img.width, img.height, img.rgba.as_slice())),
+                            mat.normal_tex
+                                .as_ref()
+                                .map(|img| (img.width, img.height, img.rgba.as_slice())),
+                            orm,
+                            mat.base_color,
                             rough,
                             metallic,
-                        )
-                        .unwrap_or_else(|| {
+                        );
+                        m.alpha_blend = mat.alpha_blend;
+                        m
+                    } else {
+                        // Vehicle GLBs carry one palette UV per primitive: every
+                        // material samples a single cell of the `<kind>/albedo.png`
+                        // atlas and reads a flat authored colour. Bind the atlas as
+                        // albedo only and keep the scalar response.
+                        let palette = asset_dir.join("albedo.png");
+                        if palette.is_file() {
+                            PbrMaterial::from_image_files(
+                                &renderer.ctx.device,
+                                &renderer.ctx.queue,
+                                &renderer.mat_layout,
+                                &palette,
+                                None,
+                                rough,
+                                metallic,
+                            )
+                            .unwrap_or_else(|| {
+                                PbrMaterial::from_dir_or_solid(
+                                    &renderer.ctx.device,
+                                    &renderer.ctx.queue,
+                                    &renderer.mat_layout,
+                                    None,
+                                    mat.base_color,
+                                    rough,
+                                    metallic,
+                                )
+                            })
+                        } else {
                             PbrMaterial::from_dir_or_solid(
                                 &renderer.ctx.device,
                                 &renderer.ctx.queue,
@@ -789,22 +1625,430 @@ impl VehicleRenderSet {
                                 rough,
                                 metallic,
                             )
-                        })
-                    } else {
-                        PbrMaterial::from_dir_or_solid(
-                            &renderer.ctx.device,
-                            &renderer.ctx.queue,
-                            &renderer.mat_layout,
-                            None,
-                            mat.base_color,
-                            rough,
-                            metallic,
-                        )
+                        }
                     }
                 };
                 renderer.add_material(gpu)
             })
             .collect();
+
+        // ---- Procedural detail layer -------------------------------------
+        let layout = DetailLayout::from_graph(&graph);
+        let detail_civilian = !layout.emergency && layout.cabin_front_z.is_some();
+        let mut extra: Vec<RenderPart> = Vec::new();
+        let add_extra = |parts: &mut Vec<RenderPart>,
+                         tri: &mut [usize; 2],
+                         lod: u8,
+                         phase: PartPhase,
+                         wheel: Option<WheelCorner>,
+                         rest: Mat4,
+                         mesh_id: usize,
+                         material_id: usize,
+                         tint: Vec3,
+                         snow_weight: f32,
+                         cast_shadow: bool,
+                         tris: usize| {
+            tri[lod as usize] += tris;
+            parts.push(RenderPart {
+                lod,
+                phase,
+                wheel,
+                rest,
+                mesh_id,
+                material_id,
+                tint,
+                snow_weight,
+                cast_shadow,
+            });
+        };
+
+        // 1) Contact shadow: soft rounded-rect alpha quad under the hull.
+        {
+            let (shadow_mesh, shadow_mat) = upload_contact_shadow_assets(renderer);
+            let center = (layout.min + layout.max) * 0.5;
+            let rest = Mat4::from_translation(Vec3::new(center.x, 0.025, center.z))
+                * Mat4::from_scale(Vec3::new(
+                    (layout.half_w * 2.0 * 1.18).max(0.6),
+                    1.0,
+                    (layout.len * 1.08).max(1.0),
+                ));
+            for lod in 0..2u8 {
+                add_extra(
+                    &mut extra,
+                    &mut triangle_count,
+                    lod,
+                    PartPhase::Body,
+                    None,
+                    rest,
+                    shadow_mesh,
+                    shadow_mat,
+                    Vec3::ONE,
+                    0.0,
+                    false,
+                    2,
+                );
+            }
+        }
+
+        // 2) Cabin interior silhouettes (seats, dashboard, steering wheel).
+        if detail_civilian {
+            let interior_mat =
+                upload_solid_material(renderer, Vec3::new(0.052, 0.052, 0.058), 0.86, 0.0);
+            let mut g = Geo::default();
+            let floor = layout.min.y + layout.height * 0.33;
+            let front_z = layout
+                .cabin_front_z
+                .unwrap_or(layout.min.z + layout.len * 0.32);
+            let dash_z = front_z + 0.16;
+            let seat_h = (layout.height * 0.30).clamp(0.34, 0.60);
+            let seat_x = (layout.half_w * 0.42).max(0.28);
+            let seat_w = (layout.half_w * 0.25).clamp(0.17, 0.28);
+            // Dashboard slab + centre console.
+            g.push_box(
+                Vec3::new(0.0, floor + seat_h * 0.56, dash_z),
+                Vec3::new(layout.half_w * 0.70, seat_h * 0.16, 0.11),
+            );
+            g.push_box(
+                Vec3::new(0.0, floor + seat_h * 0.28, dash_z + 0.34),
+                Vec3::new(0.09, seat_h * 0.22, 0.38),
+            );
+            // Front bucket seats + headrests.
+            for sx in [-seat_x, seat_x] {
+                g.push_box(
+                    Vec3::new(sx, floor + seat_h * 0.24, dash_z + 0.62),
+                    Vec3::new(seat_w, seat_h * 0.16, seat_w * 1.12),
+                );
+                g.push_box(
+                    Vec3::new(sx, floor + seat_h * 0.60, dash_z + 0.62 + seat_w * 0.98),
+                    Vec3::new(seat_w, seat_h * 0.34, 0.07),
+                );
+                g.push_box(
+                    Vec3::new(sx, floor + seat_h * 1.0, dash_z + 0.62 + seat_w * 1.0),
+                    Vec3::new(seat_w * 0.55, seat_h * 0.13, 0.06),
+                );
+            }
+            // Steering wheel (ring + hub + column) on the driver's side.
+            let sw_x = layout.driver_side * seat_x;
+            let sw_y = floor + seat_h * 0.74;
+            let sw_z = dash_z + 0.30;
+            g.push_ring_z(Vec3::new(sw_x, sw_y, sw_z), 0.125, 0.16, 14);
+            g.push_box(Vec3::new(sw_x, sw_y, sw_z), Vec3::new(0.045, 0.045, 0.018));
+            g.push_box(
+                Vec3::new(sw_x, sw_y, sw_z - 0.06),
+                Vec3::new(0.024, 0.024, 0.08),
+            );
+            // Rear bench(es): skipped on cargo vans (tall body, mid length).
+            let cargo_van = layout.height > 2.0 && layout.len < 6.0;
+            if !cargo_van {
+                let mut rear_z = dash_z + 0.62 + seat_w * 1.9 + 0.55;
+                let bench_half = (seat_x + seat_w * 0.9).min(layout.half_w * 0.72);
+                let mut rows = 0;
+                while rows < 3 && rear_z < layout.max.z - 0.85 {
+                    g.push_box(
+                        Vec3::new(0.0, floor + seat_h * 0.24, rear_z),
+                        Vec3::new(bench_half, seat_h * 0.16, seat_w * 0.92),
+                    );
+                    g.push_box(
+                        Vec3::new(0.0, floor + seat_h * 0.60, rear_z + seat_w * 0.82),
+                        Vec3::new(bench_half, seat_h * 0.32, 0.07),
+                    );
+                    rear_z += seat_w * 1.9 + 0.45;
+                    rows += 1;
+                }
+            }
+            let tris = g.triangle_count();
+            let mesh = upload_geo_mesh(renderer, "vehicle_interior", &g);
+            add_extra(
+                &mut extra,
+                &mut triangle_count,
+                0,
+                PartPhase::Body,
+                None,
+                Mat4::IDENTITY,
+                mesh,
+                interior_mat,
+                Vec3::ONE,
+                0.0,
+                false,
+                tris,
+            );
+        }
+
+        // 3) Trim kit: mirrors, lamp bezels, and body detail for primitive kits.
+        let trim_mat = upload_solid_material(renderer, Vec3::new(0.036, 0.037, 0.042), 0.62, 0.18);
+        let mut trim_geo = Geo::default();
+        let lamp_x = layout.lamp_x();
+        let head_y = layout.lamp_y();
+        let tail_y = layout.tail_y();
+        if detail_civilian {
+            // Side mirrors at the A-pillar.
+            let mirror_y = layout.min.y + layout.height * 0.60;
+            let mirror_z = layout
+                .cabin_front_z
+                .unwrap_or(layout.min.z + layout.len * 0.3)
+                + 0.10;
+            for side in [-1.0f32, 1.0] {
+                trim_geo.push_box(
+                    Vec3::new(side * (layout.half_w + 0.035), mirror_y, mirror_z),
+                    Vec3::new(0.035, 0.018, 0.03),
+                );
+                trim_geo.push_box(
+                    Vec3::new(side * (layout.half_w + 0.085), mirror_y, mirror_z - 0.01),
+                    Vec3::new(0.045, 0.055, 0.024),
+                );
+            }
+            // Lamp bezels behind the procedural clusters.
+            for side in [-1.0f32, 1.0] {
+                trim_geo.push_box(
+                    Vec3::new(side * lamp_x, head_y, layout.min.z - 0.004),
+                    Vec3::new(layout.half_w * 0.22, 0.075, 0.014),
+                );
+                trim_geo.push_box(
+                    Vec3::new(side * lamp_x, tail_y, layout.max.z + 0.004),
+                    Vec3::new(layout.half_w * 0.22, 0.07, 0.014),
+                );
+            }
+        }
+        if layout.primitive && !layout.emergency {
+            // Door handles, side skirts and wheel-arch lips for the boxy
+            // primitive kits (minibus / delivery van).
+            let belt_y = layout.min.y + layout.height * 0.50;
+            let handle_z = layout.min.z + layout.len * 0.46;
+            for side in [-1.0f32, 1.0] {
+                trim_geo.push_box(
+                    Vec3::new(side * (layout.half_w + 0.012), belt_y, handle_z),
+                    Vec3::new(0.016, 0.022, 0.075),
+                );
+                trim_geo.push_box(
+                    Vec3::new(
+                        side * (layout.half_w + 0.01),
+                        layout.min.y + layout.height * 0.22,
+                        0.0,
+                    ),
+                    Vec3::new(0.02, 0.055, layout.len * 0.38),
+                );
+            }
+            let wheel_r = graph
+                .wheels
+                .iter()
+                .map(|w| w.radius)
+                .fold(0.0f32, f32::max)
+                .max(0.2);
+            for wheel in &graph.wheels {
+                let side = if wheel.hub.x >= 0.0 { 1.0 } else { -1.0 };
+                trim_geo.push_arch_x(
+                    side * (layout.half_w + 0.005),
+                    wheel.hub.y,
+                    wheel.hub.z,
+                    wheel_r + 0.02,
+                    wheel_r + 0.075,
+                    0.022,
+                    0.20,
+                    std::f32::consts::PI - 0.20,
+                    8,
+                );
+            }
+        }
+        if trim_geo.triangle_count() > 0 {
+            let tris = trim_geo.triangle_count();
+            let mesh = upload_geo_mesh(renderer, "vehicle_trim", &trim_geo);
+            add_extra(
+                &mut extra,
+                &mut triangle_count,
+                0,
+                PartPhase::Body,
+                None,
+                Mat4::IDENTITY,
+                mesh,
+                trim_mat,
+                Vec3::ONE,
+                0.0,
+                true,
+                tris,
+            );
+        }
+
+        // 4) Emissive head/tail light clusters + flares.
+        if detail_civilian {
+            let head_mat = upload_solid_material(renderer, Vec3::new(0.96, 0.93, 0.86), 0.16, 0.0);
+            let tail_mat = upload_solid_material(renderer, Vec3::new(0.92, 0.10, 0.07), 0.18, 0.0);
+            let mut head_geo = Geo::default();
+            let mut tail_geo = Geo::default();
+            for side in [-1.0f32, 1.0] {
+                let x = side * lamp_x;
+                let z_front = layout.min.z - 0.024;
+                // Twin projector lenses + a thin DRL strip.
+                for dx in [-0.085f32, 0.085] {
+                    head_geo.push_cylinder_z(Vec3::new(x + dx, head_y, z_front), 0.052, 0.016, 14);
+                }
+                head_geo.push_box(
+                    Vec3::new(x, head_y - 0.062, z_front + 0.004),
+                    Vec3::new(layout.half_w * 0.15, 0.013, 0.012),
+                );
+                // Tail lens bar with a brighter inner core.
+                let z_rear = layout.max.z + 0.024;
+                tail_geo.push_box(
+                    Vec3::new(x, tail_y, z_rear),
+                    Vec3::new(layout.half_w * 0.20, 0.055, 0.016),
+                );
+                tail_geo.push_box(
+                    Vec3::new(x, tail_y, z_rear + 0.012),
+                    Vec3::new(layout.half_w * 0.15, 0.028, 0.012),
+                );
+            }
+            let head_tris = head_geo.triangle_count();
+            let head_mesh = upload_geo_mesh(renderer, "vehicle_headlights", &head_geo);
+            add_extra(
+                &mut extra,
+                &mut triangle_count,
+                0,
+                PartPhase::Body,
+                None,
+                Mat4::IDENTITY,
+                head_mesh,
+                head_mat,
+                Vec3::new(2.85, 2.66, 2.30),
+                0.0,
+                false,
+                head_tris,
+            );
+            let tail_tris = tail_geo.triangle_count();
+            let tail_mesh = upload_geo_mesh(renderer, "vehicle_taillights", &tail_geo);
+            add_extra(
+                &mut extra,
+                &mut triangle_count,
+                0,
+                PartPhase::Body,
+                None,
+                Mat4::IDENTITY,
+                tail_mesh,
+                tail_mat,
+                Vec3::new(2.75, 1.45, 1.40),
+                0.0,
+                false,
+                tail_tris,
+            );
+
+            // Soft billboard flares in front of / behind the lamp clusters.
+            let head_flare_mat = upload_alpha_material(
+                renderer,
+                &flare_rgba(48, [255, 236, 200]),
+                48,
+                Vec3::new(1.0, 0.93, 0.78),
+                0.5,
+            );
+            let tail_flare_mat = upload_alpha_material(
+                renderer,
+                &flare_rgba(48, [255, 64, 42]),
+                48,
+                Vec3::new(1.0, 0.25, 0.16),
+                0.5,
+            );
+            let mut head_flare = Geo::default();
+            let mut tail_flare = Geo::default();
+            let (fh, fw) = (0.34f32, 0.30f32);
+            for side in [-1.0f32, 1.0] {
+                let x = side * lamp_x;
+                let zf = layout.min.z - 0.07;
+                head_flare.push_quad_uv(
+                    Vec3::new(x - fh, head_y - fw, zf),
+                    Vec3::new(x - fh, head_y + fw, zf),
+                    Vec3::new(x + fh, head_y + fw, zf),
+                    Vec3::new(x + fh, head_y - fw, zf),
+                    [0.0, 0.0],
+                    [0.0, 1.0],
+                    [1.0, 1.0],
+                    [1.0, 0.0],
+                );
+                let zr = layout.max.z + 0.07;
+                tail_flare.push_quad_uv(
+                    Vec3::new(x + fh, tail_y - fw * 0.7, zr),
+                    Vec3::new(x + fh, tail_y + fw * 0.7, zr),
+                    Vec3::new(x - fh, tail_y + fw * 0.7, zr),
+                    Vec3::new(x - fh, tail_y - fw * 0.7, zr),
+                    [0.0, 0.0],
+                    [0.0, 1.0],
+                    [1.0, 1.0],
+                    [1.0, 0.0],
+                );
+            }
+            let hf_tris = head_flare.triangle_count();
+            let hf_mesh = upload_geo_mesh(renderer, "vehicle_head_flares", &head_flare);
+            renderer.meshes[hf_mesh].double_sided = false;
+            add_extra(
+                &mut extra,
+                &mut triangle_count,
+                0,
+                PartPhase::Body,
+                None,
+                Mat4::IDENTITY,
+                hf_mesh,
+                head_flare_mat,
+                Vec3::new(2.15, 1.95, 1.60),
+                0.0,
+                false,
+                hf_tris,
+            );
+            let tf_tris = tail_flare.triangle_count();
+            let tf_mesh = upload_geo_mesh(renderer, "vehicle_tail_flares", &tail_flare);
+            renderer.meshes[tf_mesh].double_sided = false;
+            add_extra(
+                &mut extra,
+                &mut triangle_count,
+                0,
+                PartPhase::Body,
+                None,
+                Mat4::IDENTITY,
+                tf_mesh,
+                tail_flare_mat,
+                Vec3::new(2.25, 1.42, 1.32),
+                0.0,
+                false,
+                tf_tris,
+            );
+        }
+
+        // 5) Rim/spoke overlay for the primitive kits' plain cylinder wheels.
+        if layout.primitive && !layout.emergency {
+            let rim_mat = upload_solid_material(renderer, Vec3::new(0.62, 0.65, 0.70), 0.24, 0.92);
+            let mut rim_mesh: Option<usize> = None;
+            for wheel in &graph.wheels {
+                if wheel.radius <= 0.05 {
+                    continue;
+                }
+                let half_width = graph
+                    .parts
+                    .iter()
+                    .filter(|p| {
+                        p.lod == 0 && p.wheel == Some(wheel.corner) && p.phase == PartPhase::Spin
+                    })
+                    .flat_map(|p| p.positions.iter())
+                    .map(|p| p[0].abs())
+                    .fold(0.0f32, f32::max)
+                    .max(0.06);
+                let tris = build_rim_geo(wheel.radius, half_width, 5, 20).triangle_count();
+                let mesh = *rim_mesh.get_or_insert_with(|| {
+                    let geo = build_rim_geo(wheel.radius, half_width, 5, 20);
+                    upload_geo_mesh(renderer, "vehicle_rim_detail", &geo)
+                });
+                add_extra(
+                    &mut extra,
+                    &mut triangle_count,
+                    0,
+                    PartPhase::Spin,
+                    Some(wheel.corner),
+                    Mat4::from_translation(wheel.hub),
+                    mesh,
+                    rim_mat,
+                    Vec3::ONE,
+                    0.0,
+                    false,
+                    tris,
+                );
+            }
+        }
+
+        parts.extend(extra);
         Self {
             graph,
             parts,
@@ -935,33 +2179,42 @@ impl VehicleRenderSet {
                     .unwrap_or(&self.material_ids[0]),
                 model,
                 tint,
-                snow_weight: 0.0,
-                cast_shadow: true,
+                snow_weight: part.snow_weight,
+                cast_shadow: part.cast_shadow,
             });
         }
     }
 
     /// Light bar, head and tail lamps as HDR local lights, placed from the
-    /// authored emissive slots in vehicle model space.
+    /// authored emissive slots in vehicle model space. Headlights cast a warm
+    /// pool ahead of the car; taillights a dim red spill behind.
     pub fn append_lights(&self, base: Mat4, pose: &VehiclePose, out: &mut Vec<LocalLightGpu>) {
         if pose.exploded {
             return;
         }
         let base = base * Mat4::from_rotation_y(MODEL_FORWARD_FIX);
         for slot in &self.graph.lights {
-            let intensity = match slot.kind {
-                LightKind::BeaconRed => pose.beacon[0] * 6.0,
-                LightKind::BeaconBlue => pose.beacon[1] * 6.0,
-                LightKind::Headlight | LightKind::Aux => pose.lamps * 3.2,
-                LightKind::Taillight => pose.lamps * 1.2,
+            let (intensity, radius) = match slot.kind {
+                LightKind::BeaconRed => (pose.beacon[0] * 6.0, 14.0),
+                LightKind::BeaconBlue => (pose.beacon[1] * 6.0, 14.0),
+                LightKind::Headlight => (pose.lamps * 4.4, 16.0),
+                LightKind::Aux => (pose.lamps * 3.4, 12.0),
+                LightKind::Taillight => (pose.lamps * 1.5, 7.0),
             };
             if intensity <= 0.02 {
                 continue;
             }
-            let world = base.transform_point3(slot.local);
+            // Headlights are offset slightly forward of the lens so the warm
+            // pool lands on the pavement ahead of the bumper.
+            let local = match slot.kind {
+                LightKind::Headlight => slot.local + Vec3::new(0.0, 0.0, -0.22),
+                LightKind::Taillight => slot.local + Vec3::new(0.0, 0.0, 0.15),
+                _ => slot.local,
+            };
+            let world = base.transform_point3(local);
             let color = slot.color * intensity;
             out.push(LocalLightGpu {
-                pos_radius: [world.x, world.y, world.z, 12.0],
+                pos_radius: [world.x, world.y, world.z, radius],
                 color_int: [color.x, color.y, color.z, intensity * 0.8],
             });
         }
@@ -1151,6 +2404,225 @@ mod tests {
                 "{name}: light bar renders above 1.0 (HDR)"
             );
         }
+    }
+
+    #[test]
+    fn civilian_materials_opt_into_clearcoat_and_reflective_glass() {
+        for name in ["hk_taxi", "cyber_coupe", "minibus_red", "delivery_van"] {
+            let graph = parse(name);
+            let paint = graph
+                .materials
+                .iter()
+                .find(|m| m.surface() == VehicleSurface::Paint)
+                .unwrap_or_else(|| panic!("{name}: paint material"));
+            assert!(
+                (paint.clearcoat_weight() - 0.8).abs() < 1e-6,
+                "{name}: clearcoat weight {}",
+                paint.clearcoat_weight()
+            );
+            let sw = paint.snow_weight();
+            assert!(
+                sw < 0.0 && sw >= -0.5,
+                "{name}: clearcoat snow_weight {sw} must sit in [-0.5, 0)"
+            );
+            assert!(
+                (sw + 0.5 * paint.clearcoat_weight()).abs() < 1e-6,
+                "{name}: snow_weight encodes -0.5 * weight"
+            );
+            let glass = graph
+                .materials
+                .iter()
+                .find(|m| m.surface() == VehicleSurface::Glass)
+                .unwrap_or_else(|| panic!("{name}: glass material"));
+            assert_eq!(glass.snow_weight(), 0.0, "{name}: glass is uncoated");
+            // No lamp material may opt into the clearcoat range.
+            for lamp in graph
+                .materials
+                .iter()
+                .filter(|m| m.surface() == VehicleSurface::Lamp)
+            {
+                assert_eq!(lamp.snow_weight(), 0.0, "{name}: {}", lamp.name);
+            }
+        }
+        let van = parse("delivery_van");
+        assert!(
+            van.materials
+                .iter()
+                .any(|m| m.surface() == VehicleSurface::Chrome)
+        );
+        assert!(
+            van.materials
+                .iter()
+                .any(|m| m.surface() == VehicleSurface::Tyre)
+        );
+    }
+
+    #[test]
+    fn hk_taxi_wheels_are_synthesized_with_contact_radius() {
+        let graph = parse("hk_taxi");
+        assert_eq!(graph.wheels.len(), 4, "four wheel pivots");
+        for wheel in &graph.wheels {
+            assert!(
+                wheel.radius > 0.2 && wheel.radius <= wheel.hub.y + 1e-4,
+                "{}: radius {} vs hub {}",
+                wheel.corner.name(),
+                wheel.radius,
+                wheel.hub.y
+            );
+            assert!(
+                (wheel.hub.y - wheel.radius).abs() < 0.02,
+                "{}: static contact {} != radius {}",
+                wheel.corner.name(),
+                wheel.hub.y,
+                wheel.radius
+            );
+            let spin = graph
+                .part_for(0, &format!("{}_spin", wheel.corner.name()))
+                .unwrap_or_else(|| panic!("{}: synthesized spin part", wheel.corner.name()));
+            assert_eq!(spin.phase, PartPhase::Spin);
+            assert_eq!(spin.wheel, Some(wheel.corner));
+            let lowest = spin
+                .positions
+                .iter()
+                .map(|p| spin.rest.transform_point3(Vec3::from(*p)).y)
+                .fold(f32::MAX, f32::min);
+            assert!(
+                lowest.abs() < 0.02,
+                "{}: tyre lowest {lowest}",
+                wheel.corner.name()
+            );
+            assert!(spin.indices.len() / 3 > 100, "wheel has detail geometry");
+        }
+    }
+
+    #[test]
+    fn lamp_tints_stay_calibrated_below_bloom_blowout() {
+        for name in ["minibus_red", "delivery_van", "hk_taxi", "cyber_coupe"] {
+            let graph = parse(name);
+            let mut saw_head = false;
+            let mut saw_tail = false;
+            for mat in graph
+                .materials
+                .iter()
+                .filter(|m| m.surface() == VehicleSurface::Lamp)
+            {
+                let tint = mat.tint();
+                assert!(
+                    tint.max_element() <= 4.0 + 1e-4,
+                    "{name}: {} tint {tint} exceeds bloom-safe cap",
+                    mat.name
+                );
+                let lower = mat.name.to_ascii_lowercase();
+                if lower.contains("head") {
+                    saw_head = true;
+                    assert!(
+                        tint.x >= tint.z,
+                        "{name}: {} should stay warm white: {tint}",
+                        mat.name
+                    );
+                }
+                if lower.contains("tail") || lower.contains("brake") {
+                    saw_tail = true;
+                    assert!(
+                        tint.x > tint.y * 2.0 && tint.x > tint.z * 2.0,
+                        "{name}: {} should stay red: {tint}",
+                        mat.name
+                    );
+                }
+            }
+            // The primitive kits author separate head/tail materials; the
+            // converted kits bake lamps into one emissive material, which is
+            // covered by the slot test below.
+            if name == "minibus_red" || name == "delivery_van" {
+                assert!(saw_head && saw_tail, "{name}: lamp material slots");
+            }
+            // Combined emissive lens material stays warm (never blue-white).
+            if let Some(lens) = graph
+                .materials
+                .iter()
+                .find(|m| m.surface() == VehicleSurface::Lamp && m.name.contains("emissive"))
+            {
+                let tint = lens.tint();
+                assert!(
+                    tint.max_element() <= 4.0 + 1e-4 && tint.x >= tint.z,
+                    "{name}: combined lens tint {tint}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn civilian_lamp_slots_skip_beacons_and_sit_at_lamp_height() {
+        for name in ["minibus_red", "delivery_van", "hk_taxi", "cyber_coupe"] {
+            let graph = parse(name);
+            assert!(
+                !graph.lights.iter().any(|light| matches!(
+                    light.kind,
+                    LightKind::BeaconRed | LightKind::BeaconBlue
+                )),
+                "{name}: civilian vehicle must not carry a roof beacon slot"
+            );
+            assert_eq!(
+                graph
+                    .lights
+                    .iter()
+                    .filter(|light| light.kind == LightKind::Headlight)
+                    .count(),
+                2,
+                "{name}: two headlight slots"
+            );
+            assert_eq!(
+                graph
+                    .lights
+                    .iter()
+                    .filter(|light| light.kind == LightKind::Taillight)
+                    .count(),
+                2,
+                "{name}: two taillight slots"
+            );
+            for light in &graph.lights {
+                let front = light.local.z < (graph.bounds_min.z + graph.bounds_max.z) * 0.5;
+                match light.kind {
+                    LightKind::Headlight => assert!(front, "{name}: headlight at rear"),
+                    LightKind::Taillight => assert!(!front, "{name}: taillight at front"),
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn procedural_rim_stays_inside_the_tyre_radius() {
+        let radius = 0.32;
+        let half_width = 0.11;
+        let rim = build_rim_geo(radius, half_width, 5, 20);
+        assert!(rim.triangle_count() > 100, "rim has spoke/hub detail");
+        let max_r = rim
+            .pos
+            .iter()
+            .map(|p| (p[1] * p[1] + p[2] * p[2]).sqrt())
+            .fold(0.0f32, f32::max);
+        assert!(max_r <= radius + 1e-4, "rim {max_r} > tyre {radius}");
+        let tyre = build_tyre_geo(radius, half_width, 24);
+        let max_y = tyre.pos.iter().map(|p| p[1]).fold(0.0f32, f32::max);
+        assert!((max_y - radius).abs() < 1e-4, "tyre radius {max_y}");
+    }
+
+    #[test]
+    fn contact_shadow_and_flare_textures_have_soft_alpha_falloff() {
+        let shadow = contact_shadow_rgba(32);
+        assert_eq!(shadow.len(), 32 * 32 * 4);
+        // Corner alpha ~0, centre alpha > 0.4.
+        let corner = shadow[3];
+        let center = shadow[((16 * 32) + 16) * 4 + 3];
+        assert!(corner < 8, "shadow corner alpha {corner}");
+        assert!(center > 100, "shadow centre alpha {center}");
+        let flare = flare_rgba(32, [255, 230, 190]);
+        assert_eq!(flare.len(), 32 * 32 * 4);
+        let flare_corner = flare[3];
+        let flare_center = flare[((16 * 32) + 16) * 4 + 3];
+        assert!(flare_corner < 8);
+        assert!(flare_center > 100);
     }
 
     #[test]

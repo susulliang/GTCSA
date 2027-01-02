@@ -6,6 +6,8 @@
 //! only the GPU resources that actually changed, so switching presets never
 //! restarts the process.
 
+use std::sync::atomic::{AtomicU8, Ordering};
+
 /// Player-facing quality presets, ordered from cheapest to heaviest.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum QualityPreset {
@@ -134,15 +136,15 @@ impl QualityPreset {
                 rcas: true,
                 lod_bias: 1.0,
                 high_res_tex_radius: 95.0,
-                ssr_enabled: false,
+                ssr_enabled: true,
                 ssr_half_res: true,
                 ssr_steps: 16,
                 ssr_max_dist: 24.0,
-                planar_reflections: false,
+                planar_reflections: true,
                 planar_res_scale: 0.5,
                 taa_enabled: false,
                 taa_blend: 0.1,
-                decal_enabled: false,
+                decal_enabled: true,
                 decal_capacity: 256,
                 auto_exposure: false,
                 exposure_bias: 0.0,
@@ -176,16 +178,16 @@ impl QualityPreset {
                 rcas: true,
                 lod_bias: 1.35,
                 high_res_tex_radius: 150.0,
-                ssr_enabled: false,
+                ssr_enabled: true,
                 ssr_half_res: true,
-                ssr_steps: 16,
-                ssr_max_dist: 24.0,
-                planar_reflections: false,
-                planar_res_scale: 0.5,
+                ssr_steps: 24,
+                ssr_max_dist: 32.0,
+                planar_reflections: true,
+                planar_res_scale: 0.75,
                 taa_enabled: false,
                 taa_blend: 0.1,
-                decal_enabled: false,
-                decal_capacity: 256,
+                decal_enabled: true,
+                decal_capacity: 512,
                 auto_exposure: false,
                 exposure_bias: 0.0,
                 dof_enabled: false,
@@ -436,6 +438,79 @@ impl QualityChange {
     }
 }
 
+// ---------------------------------------------------------------------------
+// CLI feature overrides (v0.3.1 I2)
+// ---------------------------------------------------------------------------
+
+/// Tri-state CLI override for one feature: unset keeps the preset value.
+/// Stored as process-wide atomics so `app/boot.rs` can parse `--ssr`/`--no-ssr`
+/// style flags without threading new fields through `GameApp`.
+const OVERRIDE_UNSET: u8 = 0;
+const OVERRIDE_ON: u8 = 1;
+const OVERRIDE_OFF: u8 = 2;
+
+static CLI_SSR: AtomicU8 = AtomicU8::new(OVERRIDE_UNSET);
+static CLI_PLANAR: AtomicU8 = AtomicU8::new(OVERRIDE_UNSET);
+static CLI_TAA: AtomicU8 = AtomicU8::new(OVERRIDE_UNSET);
+static CLI_DECALS: AtomicU8 = AtomicU8::new(OVERRIDE_UNSET);
+
+fn encode_override(value: Option<bool>) -> u8 {
+    match value {
+        None => OVERRIDE_UNSET,
+        Some(true) => OVERRIDE_ON,
+        Some(false) => OVERRIDE_OFF,
+    }
+}
+
+fn decode_override(raw: u8) -> Option<bool> {
+    match raw {
+        OVERRIDE_ON => Some(true),
+        OVERRIDE_OFF => Some(false),
+        _ => None,
+    }
+}
+
+/// Registers the CLI verification overrides for the P1 features
+/// (`--ssr`/`--no-ssr`, `--planar`/`--no-planar`, `--taa`/`--no-taa`,
+/// `--decals`/`--no-decals`). `None` leaves the preset value untouched.
+pub fn set_feature_overrides(
+    ssr: Option<bool>,
+    planar: Option<bool>,
+    taa: Option<bool>,
+    decals: Option<bool>,
+) {
+    CLI_SSR.store(encode_override(ssr), Ordering::Relaxed);
+    CLI_PLANAR.store(encode_override(planar), Ordering::Relaxed);
+    CLI_TAA.store(encode_override(taa), Ordering::Relaxed);
+    CLI_DECALS.store(encode_override(decals), Ordering::Relaxed);
+}
+
+/// Returns `(ssr, planar, taa, decals)` CLI overrides currently registered.
+pub fn feature_overrides() -> (Option<bool>, Option<bool>, Option<bool>, Option<bool>) {
+    (
+        decode_override(CLI_SSR.load(Ordering::Relaxed)),
+        decode_override(CLI_PLANAR.load(Ordering::Relaxed)),
+        decode_override(CLI_TAA.load(Ordering::Relaxed)),
+        decode_override(CLI_DECALS.load(Ordering::Relaxed)),
+    )
+}
+
+/// Applies any registered CLI overrides on top of a preset's settings.
+pub fn apply_feature_overrides(settings: &mut QualitySettings) {
+    if let Some(v) = decode_override(CLI_SSR.load(Ordering::Relaxed)) {
+        settings.ssr_enabled = v;
+    }
+    if let Some(v) = decode_override(CLI_PLANAR.load(Ordering::Relaxed)) {
+        settings.planar_reflections = v;
+    }
+    if let Some(v) = decode_override(CLI_TAA.load(Ordering::Relaxed)) {
+        settings.taa_enabled = v;
+    }
+    if let Some(v) = decode_override(CLI_DECALS.load(Ordering::Relaxed)) {
+        settings.decal_enabled = v;
+    }
+}
+
 fn nearest_taps(taps: u32) -> u32 {
     if taps < 2 {
         1
@@ -475,6 +550,8 @@ mod tests {
         assert_eq!(p.particle_fraction, 0.30);
         assert_eq!(p.debris_cap, 64);
         assert!(!p.fxaa && p.rcas);
+        // P1 features stay off on Performance.
+        assert!(!p.ssr_enabled && !p.planar_reflections && !p.decal_enabled && !p.taa_enabled);
 
         let s = QualityPreset::Standard.settings();
         assert_eq!(s.render_scale, 1.0);
@@ -490,6 +567,14 @@ mod tests {
         assert_eq!(s.particle_fraction, 0.70);
         assert_eq!(s.debris_cap, 140);
         assert!(s.fxaa && s.rcas);
+        // v0.3.1 P1: half-res SSR + planar fallback + decals land in Standard.
+        assert!(s.ssr_enabled && s.ssr_half_res);
+        assert_eq!((s.ssr_steps, s.ssr_max_dist), (16, 24.0));
+        assert!(s.planar_reflections);
+        assert_eq!(s.planar_res_scale, 0.5);
+        assert!(s.decal_enabled);
+        assert_eq!(s.decal_capacity, 256);
+        assert!(!s.taa_enabled);
 
         let u = QualityPreset::Ultra.settings();
         assert_eq!(u.render_scale, 1.0);
@@ -507,6 +592,14 @@ mod tests {
         assert_eq!(u.particle_fraction, 1.0);
         assert_eq!(u.debris_cap, 220);
         assert!(u.fxaa && u.rcas);
+        // Ultra widens the SSR ray march and planar/decal budgets.
+        assert!(u.ssr_enabled && u.ssr_half_res);
+        assert_eq!((u.ssr_steps, u.ssr_max_dist), (24, 32.0));
+        assert!(u.planar_reflections);
+        assert_eq!(u.planar_res_scale, 0.75);
+        assert!(u.decal_enabled);
+        assert_eq!(u.decal_capacity, 512);
+        assert!(!u.taa_enabled);
     }
 
     #[test]
@@ -680,19 +773,31 @@ mod tests {
     }
 
     #[test]
-    fn wave0_feature_defaults_preserve_current_behaviour() {
+    fn wave2_feature_preset_ladder() {
+        // Performance keeps every v0.3.1 P1 feature off; Standard enables the
+        // safe set; Ultra widens the budgets. TAA stays off in every preset
+        // until the perf gate is measured.
+        let perf = QualityPreset::Performance.settings();
+        assert!(!perf.ssr_enabled && !perf.planar_reflections && !perf.decal_enabled);
+        let std = QualityPreset::Standard.settings();
+        assert!(std.ssr_enabled && std.ssr_half_res && std.planar_reflections && std.decal_enabled);
+        let ultra = QualityPreset::Ultra.settings();
+        assert!(
+            ultra.ssr_enabled
+                && ultra.ssr_half_res
+                && ultra.planar_reflections
+                && ultra.decal_enabled
+        );
+        assert!(ultra.ssr_steps > std.ssr_steps);
+        assert!(ultra.ssr_max_dist > std.ssr_max_dist);
+        assert!(ultra.planar_res_scale > std.planar_res_scale);
+        assert!(ultra.decal_capacity > std.decal_capacity);
+
         for preset in QualityPreset::ALL {
             let s = preset.settings();
-            assert!(!s.ssr_enabled, "{preset:?}");
-            assert!(s.ssr_half_res, "{preset:?}");
-            assert_eq!(s.ssr_steps, 16, "{preset:?}");
-            assert_eq!(s.ssr_max_dist, 24.0, "{preset:?}");
-            assert!(!s.planar_reflections, "{preset:?}");
-            assert_eq!(s.planar_res_scale, 0.5, "{preset:?}");
             assert!(!s.taa_enabled, "{preset:?}");
             assert_eq!(s.taa_blend, 0.1, "{preset:?}");
-            assert!(!s.decal_enabled, "{preset:?}");
-            assert_eq!(s.decal_capacity, 256, "{preset:?}");
+            // Post-stack features from Wave 4 are still untouched.
             assert!(!s.auto_exposure, "{preset:?}");
             assert_eq!(s.exposure_bias, 0.0, "{preset:?}");
             assert!(!s.dof_enabled, "{preset:?}");
@@ -777,8 +882,9 @@ mod tests {
     fn wave0_feature_changes_route_to_the_right_buckets() {
         let base = QualityPreset::Standard.settings();
 
+        // Standard enables SSR by default, so toggling it off is a feature change.
         let ssr = QualitySettings {
-            ssr_enabled: true,
+            ssr_enabled: !base.ssr_enabled,
             ..base
         };
         let c = base.change_to(&ssr);

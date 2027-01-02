@@ -14,6 +14,23 @@ impl GameApp {
             return false;
         };
 
+        // v0.3.1 I2: upload the CQ ground decals once and aim planar reflections
+        // at the authored plaza deck height (0.0 for other maps).
+        if crate::city_chunks::geography_cq::active() {
+            if !renderer.decals_uploaded {
+                let decals = crate::city_chunks::cq_decals();
+                let written = renderer.set_decals(&decals);
+                println!(
+                    "[decals] uploaded {written}/{} CQ decal instances (capacity {})",
+                    decals.len(),
+                    renderer.decal.capacity()
+                );
+            }
+            renderer.planar_plane_y = crate::city_chunks::geography_cq::plaza_walk_y();
+        } else {
+            renderer.planar_plane_y = 0.0;
+        }
+
         // Slice captures hide the player body unless `--show-player` asks for
         // it: the CQ spawn camera sits at the player's eye and the third-person
         // body would otherwise fill the frame from the inside. Hong Kong capture
@@ -74,9 +91,21 @@ impl GameApp {
         let proj = glam::camera::rh::proj::directx::perspective(
             fov,
             w as f32 / h.max(1) as f32,
-            0.08,
-            1200.0,
+            engine_render::renderer::CAMERA_NEAR,
+            engine_render::renderer::CAMERA_FAR,
         );
+        // v0.3.1 P1B: sub-pixel Halton jitter when TAA is enabled (the renderer
+        // resolves the history and disables FXAA while TAA is on).
+        let proj = if renderer.quality.taa_enabled {
+            engine_render::taa::TaaPass::jitter_projection(
+                proj,
+                renderer.taa_frame_index,
+                w as f32,
+                h.max(1) as f32,
+            )
+        } else {
+            proj
+        };
         let (mut cam_pos, mut cam_view) = if let Some((cpos, cyaw, cpitch)) = self.cam_override {
             let fwd = Vec3::new(
                 -cyaw.sin() * cpitch.cos(),

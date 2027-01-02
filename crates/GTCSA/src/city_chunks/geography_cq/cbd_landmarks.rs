@@ -250,6 +250,67 @@ pub(super) fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         ts_y0 + 7.82,
         1.6,
     );
+    // v0.3.1 WS-P2C: secondary dark-bronze mullions between the silver sails,
+    // podium/shaft belt courses and a warm crown lighting band, so the Times
+    // Square shaft reads as podium -> glazed shaft -> lit crown.
+    for r_fin in [-25.0f32, -20.0, -15.0, -10.0, -2.5, 6.0, 14.5, 23.5] {
+        push_local_box(
+            &mut ts_relief,
+            ts_center,
+            ts_r,
+            ts_f,
+            r_fin - 0.09,
+            r_fin + 0.09,
+            ts_hd + 0.56,
+            ts_hd + 0.84,
+            ts_y0 + 8.1,
+            ts_y1 - 0.7,
+            1.2,
+        );
+    }
+    for (by0, by1) in [
+        (ts_y0 + 7.92f32, ts_y0 + 8.10f32),
+        (ts_y1 - 1.02, ts_y1 - 0.60),
+    ] {
+        push_local_box(
+            &mut ts_relief,
+            ts_center,
+            ts_r,
+            ts_f,
+            -28.6,
+            28.6,
+            ts_hd + 0.56,
+            ts_hd + 0.74,
+            by0,
+            by1,
+            1.6,
+        );
+    }
+    let mut ts_crown = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    push_local_box(
+        &mut ts_crown,
+        ts_center,
+        ts_r,
+        ts_f,
+        -29.4,
+        29.4,
+        ts_hd + 1.0,
+        ts_hd + 1.10,
+        ts_y1 - 0.58,
+        ts_y1 - 0.24,
+        2.0,
+    );
+    out.push(PropMesh::textured(
+        ts_crown,
+        "cq_lamp_enamel",
+        0.30,
+        0.0,
+        crate::city_chunks::cq_shopfronts::INTERIOR_PANEL_TINT,
+        false,
+    ));
     out.push(PropMesh::textured(
         ts_relief,
         "cq_metal_column",
@@ -643,6 +704,458 @@ pub(super) fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         icbc_y + 0.22,
         1.5,
     );
+    // v0.3.1 WS-P2C: GUCCI flagship storefront on the Eagle Fortune podium.
+    // The flat painted base is carved into a real shopfront: stone portal
+    // pilasters + lintel, recessed glass display windows with dark bronze
+    // mullions and door leaves, calibrated warm interior glow panels behind
+    // the glass, display plinths, a projecting bronze awning with a gold edge
+    // and a 3D sign box carrying extruded gold GUCCI letters.
+    let mut ef_store_glass = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut ef_store_glow = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut ef_store_display = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    {
+        let f0 = ef_hd;
+        let y0 = ef_y0;
+        // --- Stone portal surround (cream limestone trim) ---
+        for side in [-1.0f32, 1.0] {
+            let (r0, r1) = if side < 0.0 {
+                (-9.05, -8.05)
+            } else {
+                (8.05, 9.05)
+            };
+            push_local_box(
+                &mut ef_cream_trim,
+                ef_center,
+                ef_r,
+                ef_f,
+                r0,
+                r1,
+                f0,
+                f0 + 1.05,
+                y0,
+                y0 + 5.05,
+                2.0,
+            );
+            // Chamfered plinth shoe under each pilaster.
+            let (sh0, sh1) = (r0 - side * 0.10, r1 + side * 0.10);
+            push_local_box(
+                &mut ef_cream_trim,
+                ef_center,
+                ef_r,
+                ef_f,
+                sh0.min(sh1),
+                sh0.max(sh1),
+                f0,
+                f0 + 1.18,
+                y0,
+                y0 + 0.55,
+                2.0,
+            );
+        }
+        // Lintel + cornice cap over the whole storefront bay.
+        push_local_box(
+            &mut ef_cream_trim,
+            ef_center,
+            ef_r,
+            ef_f,
+            -9.15,
+            9.15,
+            f0,
+            f0 + 1.20,
+            y0 + 4.45,
+            y0 + 5.10,
+            2.0,
+        );
+        push_local_box(
+            &mut ef_cream_trim,
+            ef_center,
+            ef_r,
+            ef_f,
+            -9.30,
+            9.30,
+            f0,
+            f0 + 1.32,
+            y0 + 5.10,
+            y0 + 5.26,
+            2.0,
+        );
+        // Gold inlay line on the lintel face.
+        push_local_box(
+            &mut ef_gold,
+            ef_center,
+            ef_r,
+            ef_f,
+            -8.7,
+            8.7,
+            f0 + 1.20,
+            f0 + 1.25,
+            y0 + 4.68,
+            y0 + 4.78,
+            1.0,
+        );
+        // Stone stall risers under the two display windows + gold sill strips.
+        for (r0, r1) in [(-8.05f32, -1.67f32), (1.67, 8.05)] {
+            push_local_box(
+                &mut ef_cream_trim,
+                ef_center,
+                ef_r,
+                ef_f,
+                r0,
+                r1,
+                f0,
+                f0 + 0.36,
+                y0,
+                y0 + 0.78,
+                2.0,
+            );
+            push_local_box(
+                &mut ef_gold,
+                ef_center,
+                ef_r,
+                ef_f,
+                r0 + 0.05,
+                r1 - 0.05,
+                f0 + 0.34,
+                f0 + 0.42,
+                y0 + 0.78,
+                y0 + 0.83,
+                1.0,
+            );
+        }
+        // --- Recessed glazing plane (0.24..0.31 m in front of the wall) ---
+        let glass_f0 = f0 + 0.24;
+        let glass_f1 = f0 + 0.31;
+        for (r0, r1, gy0, gy1) in [
+            (-8.05f32, -1.67f32, y0 + 0.83f32, y0 + 4.28f32),
+            (1.67, 8.05, y0 + 0.83, y0 + 4.28),
+            (-1.55, 1.55, y0 + 3.70, y0 + 4.28),
+            (-1.48, -0.06, y0 + 0.08, y0 + 3.62),
+            (0.06, 1.48, y0 + 0.08, y0 + 3.62),
+        ] {
+            push_local_box(
+                &mut ef_store_glass,
+                ef_center,
+                ef_r,
+                ef_f,
+                r0,
+                r1,
+                glass_f0,
+                glass_f1,
+                gy0,
+                gy1,
+                1.2,
+            );
+        }
+        // --- Dark bronze mullions, transoms and door frames ---
+        for r_m in [-8.05f32, -5.85, -3.65, -1.67, 1.45, 3.53, 5.73, 7.95] {
+            push_local_box(
+                &mut ef_dark,
+                ef_center,
+                ef_r,
+                ef_f,
+                r_m,
+                r_m + 0.12,
+                f0 + 0.12,
+                f0 + 0.40,
+                y0,
+                y0 + 4.45,
+                1.2,
+            );
+        }
+        // Head transom + display-window transoms.
+        for (r0, r1, ty0, ty1) in [
+            (-8.05f32, 8.05f32, y0 + 4.28f32, y0 + 4.45f32),
+            (-8.05, -1.67, y0 + 3.50, y0 + 3.60),
+            (1.67, 8.05, y0 + 3.50, y0 + 3.60),
+            (-1.55, 1.55, y0 + 3.55, y0 + 3.70),
+        ] {
+            push_local_box(
+                &mut ef_dark,
+                ef_center,
+                ef_r,
+                ef_f,
+                r0,
+                r1,
+                f0 + 0.12,
+                f0 + 0.40,
+                ty0,
+                ty1,
+                1.2,
+            );
+        }
+        // Door stiles / rails + paired gold pull handles.
+        push_local_box(
+            &mut ef_dark,
+            ef_center,
+            ef_r,
+            ef_f,
+            -0.06,
+            0.06,
+            f0 + 0.18,
+            f0 + 0.38,
+            y0,
+            y0 + 3.62,
+            1.2,
+        );
+        for (r0, r1) in [(-1.48f32, -0.06f32), (0.06, 1.48)] {
+            push_local_box(
+                &mut ef_dark,
+                ef_center,
+                ef_r,
+                ef_f,
+                r0,
+                r1,
+                f0 + 0.18,
+                f0 + 0.38,
+                y0,
+                y0 + 0.14,
+                1.2,
+            );
+        }
+        for side in [-1.0f32, 1.0] {
+            push_local_box(
+                &mut ef_gold,
+                ef_center,
+                ef_r,
+                ef_f,
+                side * 0.17 - 0.025,
+                side * 0.17 + 0.025,
+                f0 + 0.40,
+                f0 + 0.46,
+                y0 + 1.05,
+                y0 + 2.25,
+                0.5,
+            );
+        }
+        // --- Interior glow behind the glass (calibrated shopfront tints) ---
+        let glow_f0 = f0 + 0.05;
+        let glow_f1 = f0 + 0.11;
+        for (r0, r1, gy0, gy1) in [
+            (-7.9f32, -1.72f32, y0 + 0.90f32, y0 + 4.15f32),
+            (1.72, 7.9, y0 + 0.90, y0 + 4.15),
+            (-1.42, 1.42, y0 + 3.72, y0 + 4.20),
+            (-1.40, 1.40, y0 + 0.25, y0 + 3.50),
+        ] {
+            push_local_box(
+                &mut ef_store_glow,
+                ef_center,
+                ef_r,
+                ef_f,
+                r0,
+                r1,
+                glow_f0,
+                glow_f1,
+                gy0,
+                gy1,
+                2.0,
+            );
+        }
+        // Brighter backlit display niches centred in each window sub-bay.
+        for (r0, r1) in [
+            (-7.35f32, -6.05f32),
+            (-5.15, -3.85),
+            (-2.95, -1.85),
+            (1.85, 2.95),
+            (3.85, 5.15),
+            (6.05, 7.35),
+        ] {
+            push_local_box(
+                &mut ef_store_display,
+                ef_center,
+                ef_r,
+                ef_f,
+                r0,
+                r1,
+                f0 + 0.11,
+                f0 + 0.15,
+                y0 + 1.15,
+                y0 + 3.25,
+                1.0,
+            );
+        }
+        push_local_box(
+            &mut ef_store_display,
+            ef_center,
+            ef_r,
+            ef_f,
+            -1.20,
+            1.20,
+            f0 + 0.11,
+            f0 + 0.15,
+            y0 + 2.95,
+            y0 + 3.35,
+            1.0,
+        );
+        // Dark display plinths + small gilded product blocks in front of the
+        // niches so the shop reads as stocked depth, not a lit wall.
+        for (r0, r1) in [
+            (-7.10f32, -6.60f32),
+            (-6.50, -6.00),
+            (-4.90, -4.40),
+            (-4.30, -3.80),
+            (-2.75, -2.45),
+            (-2.35, -2.05),
+            (2.05, 2.35),
+            (2.45, 2.75),
+            (3.80, 4.30),
+            (4.40, 4.90),
+            (6.00, 6.50),
+            (6.60, 7.10),
+        ] {
+            push_local_box(
+                &mut ef_dark,
+                ef_center,
+                ef_r,
+                ef_f,
+                r0,
+                r1,
+                f0 + 0.15,
+                f0 + 0.22,
+                y0 + 0.83,
+                y0 + 1.42,
+                1.0,
+            );
+            push_local_box(
+                &mut ef_gold,
+                ef_center,
+                ef_r,
+                ef_f,
+                r0 + 0.08,
+                r1 - 0.08,
+                f0 + 0.16,
+                f0 + 0.21,
+                y0 + 1.42,
+                y0 + 1.72,
+                0.5,
+            );
+        }
+        // --- Projecting bronze awning with gold front edge ---
+        push_local_box(
+            &mut ef_dark,
+            ef_center,
+            ef_r,
+            ef_f,
+            -9.0,
+            9.0,
+            f0 + 1.02,
+            f0 + 2.55,
+            y0 + 4.44,
+            y0 + 4.60,
+            2.0,
+        );
+        push_local_box(
+            &mut ef_gold,
+            ef_center,
+            ef_r,
+            ef_f,
+            -9.0,
+            9.0,
+            f0 + 2.49,
+            f0 + 2.62,
+            y0 + 4.38,
+            y0 + 4.62,
+            1.0,
+        );
+        // --- 3D sign box + extruded gold GUCCI lettering ---
+        push_local_box(
+            &mut ef_dark,
+            ef_center,
+            ef_r,
+            ef_f,
+            -2.35,
+            2.35,
+            f0 + 1.20,
+            f0 + 1.52,
+            y0 + 5.30,
+            y0 + 6.55,
+            1.2,
+        );
+        // Gold frame rails around the sign box face.
+        for (r0, r1, sy0, sy1) in [
+            (-2.42f32, 2.42f32, y0 + 6.55f32, y0 + 6.66f32),
+            (-2.42, 2.42, y0 + 5.19, y0 + 5.30),
+            (-2.47, -2.35, y0 + 5.19, y0 + 6.66),
+            (2.35, 2.47, y0 + 5.19, y0 + 6.66),
+        ] {
+            push_local_box(
+                &mut ef_gold,
+                ef_center,
+                ef_r,
+                ef_f,
+                r0,
+                r1,
+                f0 + 1.20,
+                f0 + 1.58,
+                sy0,
+                sy1,
+                1.0,
+            );
+        }
+        // Viewer-left is +r on this facade, so the letters run G,U,C,C,I from
+        // high r down to low r.
+        let (sy0, sy1, lw, st, gap) = (y0 + 5.56, y0 + 6.30, 0.56f32, 0.09f32, 0.20f32);
+        let mut letter = |r0: f32, r1: f32, ly0: f32, ly1: f32| {
+            push_local_box(
+                &mut ef_gold,
+                ef_center,
+                ef_r,
+                ef_f,
+                r0.min(r1),
+                r0.max(r1),
+                f0 + 1.52,
+                f0 + 1.62,
+                ly0,
+                ly1,
+                0.5,
+            );
+        };
+        let step = lw + gap;
+        // G
+        {
+            let x_hi = 1.80f32;
+            let x_lo = x_hi - lw;
+            letter(x_lo, x_hi, sy1 - st, sy1);
+            letter(x_lo, x_lo + st, sy0, sy1);
+            letter(x_lo, x_hi, sy0, sy0 + st);
+            letter(x_hi - st, x_hi, sy0, sy0 + 0.38 + st);
+            letter(x_lo + 0.38, x_hi, sy0 + 0.38, sy0 + 0.38 + st);
+        }
+        // U
+        {
+            let x_hi = 1.80 - step;
+            let x_lo = x_hi - lw;
+            letter(x_lo, x_lo + st, sy0, sy1);
+            letter(x_hi - st, x_hi, sy0, sy1);
+            letter(x_lo, x_hi, sy0, sy0 + st);
+        }
+        // C
+        for idx in [2usize, 3] {
+            let x_hi = 1.80 - idx as f32 * step;
+            let x_lo = x_hi - lw;
+            letter(x_lo, x_hi, sy1 - st, sy1);
+            letter(x_lo, x_lo + st, sy0, sy1);
+            letter(x_lo, x_hi, sy0, sy0 + st);
+        }
+        // I (serifed vertical)
+        {
+            let x_hi = 1.80 - 4.0 * step;
+            let x_lo = x_hi - lw;
+            let xc = (x_lo + x_hi) * 0.5;
+            letter(xc - st * 0.5, xc + st * 0.5, sy0, sy1);
+            letter(xc - 0.18, xc + 0.18, sy1 - st, sy1);
+            letter(xc - 0.18, xc + 0.18, sy0, sy0 + st);
+        }
+        drop(letter);
+    }
     out.push(PropMesh::textured(
         ef_icbc_white,
         "cq_lamp_enamel",
@@ -711,6 +1224,33 @@ pub(super) fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         0.28,
         0.90,
         Vec3::new(0.84, 0.70, 0.36),
+        false,
+    ));
+    // v0.3.1 WS-P2C: GUCCI shopfront glazing, calibrated interior glow and
+    // backlit display niches (reuses the WS-P0B `cq_shopfronts` emissive
+    // calibration instead of inventing brighter values).
+    out.push(PropMesh::textured(
+        ef_store_glass,
+        "cq_apple_glass",
+        0.08,
+        0.15,
+        Vec3::new(0.30, 0.34, 0.38),
+        true,
+    ));
+    out.push(PropMesh::textured(
+        ef_store_glow,
+        "cq_lamp_enamel",
+        0.32,
+        0.0,
+        crate::city_chunks::cq_shopfronts::GLAZING_LIT_TINT,
+        false,
+    ));
+    out.push(PropMesh::textured(
+        ef_store_display,
+        "cq_lamp_enamel",
+        0.30,
+        0.0,
+        crate::city_chunks::cq_shopfronts::INTERIOR_PANEL_TINT,
         false,
     ));
 
@@ -2005,6 +2545,11 @@ pub(super) fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         verts: Vec::new(),
         indices: Vec::new(),
     };
+    // v0.3.1 WS-P2C: warm crown lighting band around the curved parapets.
+    let mut dp_crown = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
 
     let dp_pt = |r: f32, f: f32, y: f32| {
         Vec3::new(
@@ -2350,6 +2895,50 @@ pub(super) fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
                     2.0,
                 );
             }
+            // v0.3.1 WS-P2C: slim dark bronze fins between the concrete ribs,
+            // a podium/shaft belt course, and a warm crown lighting band set
+            // proud of the curved parapet face.
+            let ro0_band = (
+                c_r + side * a0.cos() * (r_out + 0.30),
+                c_f + a0.sin() * (r_out + 0.30),
+            );
+            let ro1_band = (
+                c_r + side * a1.cos() * (r_out + 0.30),
+                c_f + a1.sin() * (r_out + 0.30),
+            );
+            arc_quad(
+                &mut dp_crown,
+                dp_pt(ro0_band.0, ro0_band.1, dp_y1 + 0.50),
+                dp_pt(ro1_band.0, ro1_band.1, dp_y1 + 0.50),
+                dp_pt(ro1_band.0, ro1_band.1, dp_y1 + 0.72),
+                dp_pt(ro0_band.0, ro0_band.1, dp_y1 + 0.72),
+                n_out,
+            );
+            arc_quad(
+                &mut dp_dark,
+                dp_pt(ro0_band.0, ro0_band.1, dp_y0 + 5.90),
+                dp_pt(ro1_band.0, ro1_band.1, dp_y0 + 5.90),
+                dp_pt(ro1_band.0, ro1_band.1, dp_y0 + 6.22),
+                dp_pt(ro0_band.0, ro0_band.1, dp_y0 + 6.22),
+                n_out,
+            );
+            if s % 2 == 1 {
+                let fin_r = c_r + side * a0.cos() * (r_out + 0.28);
+                let fin_f = c_f + a0.sin() * (r_out + 0.28);
+                push_local_box(
+                    &mut dp_dark,
+                    dp_center,
+                    dp_r,
+                    dp_f,
+                    fin_r - 0.09,
+                    fin_r + 0.09,
+                    fin_f - 0.09,
+                    fin_f + 0.09,
+                    dp_y0 + 1.55,
+                    dp_y1 + 0.55,
+                    1.6,
+                );
+            }
         }
 
         // Exact flat cut end-walls closing the C-shaped arc at `a = ±PI/2`,
@@ -2487,6 +3076,15 @@ pub(super) fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         0.22,
         0.0,
         Vec3::new(1.75, 1.85, 1.95),
+        false,
+    ));
+    // v0.3.1 WS-P2C: warm crown lighting band on both hotel towers.
+    out.push(PropMesh::textured(
+        dp_crown,
+        "cq_lamp_enamel",
+        0.30,
+        0.0,
+        crate::city_chunks::cq_shopfronts::INTERIOR_PANEL_TINT,
         false,
     ));
     // Metropolitan Plaza ground-floor lobby inside the H-podium connector.

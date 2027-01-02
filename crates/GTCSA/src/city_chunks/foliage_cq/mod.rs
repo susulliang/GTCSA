@@ -52,6 +52,7 @@ use std::f32::consts::{FRAC_PI_2, TAU};
 use engine_render::mesh::{CpuMesh, Vertex};
 use glam::{Vec2, Vec3};
 
+use crate::city_chunks::archetypes;
 use crate::city_chunks::geography_cq::{
     APPLE_PLATFORM_R_M, APPLE_X, APPLE_Z, MONUMENT_X, MONUMENT_Z, PIT_X0, PIT_X1, PIT_Z0, PIT_Z1,
     PLAZA_DECK_Y, PLAZA_PAVEMENT_LIFT_M, PLAZA_SIZE_X_M, PLAZA_SIZE_Z_M, PropLods, PropMesh,
@@ -121,6 +122,20 @@ pub const VARIANT_SPRAY: usize = 3;
 /// Hysteresis as a fraction of the tier distances: a tier only changes once the
 /// camera clears the switch by 14%.
 pub const TIER_HYSTERESIS: f32 = 0.14;
+
+/// Leaf-card layers per near-tier cluster (v0.3.1). Each cluster fans three
+/// cards around its axis so a crown reads as a volume from any yaw instead of
+/// a single flat paper quad.
+pub const NEAR_CLUSTER_LAYERS: usize = 3;
+/// Leaf-card layers per mid-tier cluster (cheap two-card cross).
+pub const MID_CLUSTER_LAYERS: usize = 2;
+/// Extra branch-seated clusters per structural limb in the near tier.
+pub const BRANCH_CARDS_PER_LIMB: usize = 2;
+
+/// Per-tree uniform scale range (v0.3.1 variation). Adjacent trees never share
+/// a height: the seed drives the scale across this range.
+pub const TREE_SCALE_MIN: f32 = 0.85;
+pub const TREE_SCALE_MAX: f32 = 1.25;
 
 /// One of the three street-tree species. The enum is public so a capture or a
 /// budget test can count the layout without rebuilding the meshes.
@@ -534,6 +549,46 @@ pub fn tree_seed(x: f32, z: f32, species: Species) -> u32 {
     h
 }
 
+/// Per-tree variation derived from the position seed (v0.3.1): height/scale,
+/// yaw, canopy hue/value shift and the atlas variant rotation. Two trees with
+/// different seeds differ in at least one of these, so no two adjacent trees
+/// read as clones.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TreeVariation {
+    /// Uniform scale about the base, in [`TREE_SCALE_MIN`]..=[`TREE_SCALE_MAX`].
+    pub scale: f32,
+    /// Rotation about the trunk axis, radians in `[0, TAU)`.
+    pub yaw: f32,
+    /// Per-tree canopy tint (species base shifted in hue and value).
+    pub tint: Vec3,
+    /// Rotates the cutout variant picked from each tier's variant list.
+    pub variant_shift: usize,
+}
+
+/// Deterministic per-tree variation from the stable position seed.
+pub fn tree_variation(species: Species, seed: u32) -> TreeVariation {
+    let scale = TREE_SCALE_MIN + (TREE_SCALE_MAX - TREE_SCALE_MIN) * hash01(seed, 101, 3);
+    let yaw = TAU * hash01(seed, 103, 5);
+    let base = species.leaf_tint();
+    // Warm/cool and bright/dim shift so a row of the same species still shows
+    // autumn-tinged, sunlit and shaded crowns instead of one flat blue-green.
+    let warm = hash01(seed, 107, 7);
+    let value = 0.86 + 0.28 * hash01(seed, 109, 11);
+    let hue = (hash01(seed, 113, 13) - 0.5) * 0.22;
+    let tint = Vec3::new(
+        base.x * value * (1.0 + hue + 0.16 * (warm - 0.5)),
+        base.y * value * (1.0 + 0.06 * (warm - 0.5)),
+        base.z * value * (1.0 - hue * 0.7 - 0.14 * (warm - 0.5)),
+    );
+    let variant_shift = (hash01(seed, 127, 17) * 4.0) as usize % 4;
+    TreeVariation {
+        scale,
+        yaw,
+        tint,
+        variant_shift,
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Crown build (public so tests and captures can measure one tree)
 // ---------------------------------------------------------------------------
@@ -554,18 +609,37 @@ pub struct Crown {
     pub crown_half: Vec3,
     /// Crown centre above the deck.
     pub crown_centre: f32,
+    /// Per-tree canopy tint (species palette shifted by the tree's seed).
+    pub leaf_tint: Vec3,
 }
 
 /// Builds one tree at `origin` (its base, world space). Deterministic in
-/// `(species, seed)`.
+/// `(species, seed)`; the seed drives scale, yaw, canopy tint and atlas
+/// variant selection via [`tree_variation`].
 pub fn build_tree(species: Species, seed: u32, origin: Vec3) -> Crown {
     let shape = species.shape();
+    let variation = tree_variation(species, seed);
     let mut bark = MeshBuilder::new();
     let mut near = MeshBuilder::new();
     let mut mid = MeshBuilder::new();
     let mut far = MeshBuilder::new();
     let branches = grow_branches(&mut bark, origin, species, seed);
-    place_near_tier(&mut near, species, seed, origin, &branches.terminals);
+    place_near_tier(
+        &mut near,
+        species,
+        seed,
+        origin,
+        &branches.terminals,
+        variation.variant_shift,
+    );
+    place_branch_cards(
+        &mut near,
+        species,
+        seed,
+        origin,
+        &branches.limbs,
+        variation.variant_shift,
+    );
     place_volume_cards(
         &mut near,
         species,
@@ -574,8 +648,17 @@ pub fn build_tree(species: Species, seed: u32, origin: Vec3) -> Crown {
         &shape.near,
         shape.inner_cards,
         211,
+        variation.variant_shift,
+        NEAR_CLUSTER_LAYERS,
     );
-    place_mid_tier(&mut mid, species, seed, origin, &branches.limbs);
+    place_mid_tier(
+        &mut mid,
+        species,
+        seed,
+        origin,
+        &branches.limbs,
+        variation.variant_shift,
+    );
     place_volume_cards(
         &mut mid,
         species,
@@ -584,17 +667,52 @@ pub fn build_tree(species: Species, seed: u32, origin: Vec3) -> Crown {
         &shape.mid,
         shape.mid_fill,
         601,
+        variation.variant_shift,
+        MID_CLUSTER_LAYERS,
     );
     place_far_tier(&mut far, species, seed, origin);
-    bark.finish(BARK_TILE_M);
+    let mut bark_mesh = bark.into_mesh();
+    let mut near_mesh = near.into_mesh();
+    let mut mid_mesh = mid.into_mesh();
+    let mut far_mesh = far.into_mesh();
+    for mesh in [&mut bark_mesh, &mut near_mesh, &mut mid_mesh, &mut far_mesh] {
+        transform_tree(mesh, origin, variation.scale, variation.yaw);
+    }
+    // Bark tubes author cylindrical UVs in `tube`; only the winding needs
+    // normalising. Leaf cards keep the winding authored by `leaf_card`.
+    fix_winding(&mut bark_mesh);
     Crown {
-        near: near.into_mesh(),
-        mid: mid.into_mesh(),
-        far: far.into_mesh(),
-        bark: bark.into_mesh(),
-        fork_y: shape.trunk_split,
-        crown_half: Vec3::new(shape.crown.rx, shape.crown.ry, shape.crown.rx),
-        crown_centre: shape.crown.y,
+        near: near_mesh,
+        mid: mid_mesh,
+        far: far_mesh,
+        bark: bark_mesh,
+        fork_y: shape.trunk_split * variation.scale,
+        crown_half: Vec3::new(shape.crown.rx, shape.crown.ry, shape.crown.rx) * variation.scale,
+        crown_centre: shape.crown.y * variation.scale,
+        leaf_tint: variation.tint,
+    }
+}
+
+/// Scales and yaws a freshly built tree about its base `pivot`. Uniform
+/// positive scale and a rotation preserve triangle winding.
+fn transform_tree(mesh: &mut CpuMesh, pivot: Vec3, scale: f32, yaw: f32) {
+    let (sin, cos) = yaw.sin_cos();
+    for vertex in &mut mesh.verts {
+        let p = Vec3::from(vertex.pos) - pivot;
+        let rx = p.x * cos - p.z * sin;
+        let rz = p.x * sin + p.z * cos;
+        vertex.pos = (pivot + Vec3::new(rx * scale, p.y * scale, rz * scale)).to_array();
+        let n = Vec3::from(vertex.normal);
+        let nx = n.x * cos - n.z * sin;
+        let nz = n.x * sin + n.z * cos;
+        vertex.normal = Vec3::new(nx, n.y, nz).normalize_or_zero().to_array();
+        let t = Vec3::new(vertex.tangent[0], vertex.tangent[1], vertex.tangent[2]);
+        let tx = t.x * cos - t.z * sin;
+        let tz = t.x * sin + t.z * cos;
+        let tn = Vec3::new(tx, t.y, tz).normalize_or_zero();
+        vertex.tangent[0] = tn.x;
+        vertex.tangent[1] = tn.y;
+        vertex.tangent[2] = tn.z;
     }
 }
 
@@ -631,7 +749,7 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
         let seed = tree_seed(tree.x, tree.z, tree.species);
         let crown = build_tree(tree.species, seed, Vec3::new(tree.x, tree_deck, tree.z));
         bark[tree.species.leaf_row()].append(&crown.bark);
-        leaf_props.push(leaf_prop(crown, tree.species));
+        leaf_props.push(leaf_prop(crown));
 
         // Square planter, grate and shrub corners, unless the 2.9 m planter
         // would clip the sunken court or the Apple Store platform.
@@ -775,7 +893,7 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
     }
 
     for mesh in bark.iter_mut() {
-        mesh.finish(BARK_TILE_M);
+        mesh.finish_uv();
     }
     planter_stone.finish(PLANTER_TILE_M);
     soil.finish(SOIL_TILE_M);
@@ -786,7 +904,8 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
     let mut props = Vec::new();
     for (index, species) in Species::ALL.iter().enumerate() {
         let mut mesh = std::mem::replace(&mut bark[index], MeshBuilder::new());
-        mesh.finish(BARK_TILE_M);
+        // Bark UVs are cylindrical and authored per tube in `MeshBuilder::tube`.
+        mesh.finish_uv();
         props.push(PropMesh {
             mesh: mesh.into_mesh(),
             texture: Some("cq_tree_bark"),
@@ -815,15 +934,16 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
         alpha_test: false,
         lods: None,
     });
-    // The soil is a dark terracotta read; it must not cast a shadow through
-    // the planter rim.
+    // Planter bed soil/mulch: the Wave-0 ground `soil_mulch` set (dark planting
+    // soil with bark mulch) replaces the old terracotta stand-in. It must not
+    // cast a shadow through the planter rim.
     props.push(PropMesh {
         mesh: soil.into_mesh(),
-        texture: Some("cq_plaza_terracotta"),
+        texture: Some(archetypes::GROUND_SOIL_MULCH),
         colour: [1.0, 1.0, 1.0],
-        rough: 0.95,
+        rough: 0.94,
         metallic: 0.0,
-        tint: Vec3::new(0.36, 0.28, 0.21),
+        tint: Vec3::new(0.52, 0.46, 0.38),
         alpha_blend: false,
         cast_shadow: false,
         double_sided: false,
@@ -1843,11 +1963,11 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
         },
         PropMesh {
             mesh: soil.into_mesh(),
-            texture: Some("cq_plaza_terracotta"),
+            texture: Some(archetypes::GROUND_SOIL_MULCH),
             colour: [1.0, 1.0, 1.0],
-            rough: 0.95,
+            rough: 0.94,
             metallic: 0.0,
-            tint: Vec3::new(0.36, 0.28, 0.21),
+            tint: Vec3::new(0.52, 0.46, 0.38),
             alpha_blend: false,
             cast_shadow: false,
             double_sided: false,
@@ -1964,16 +2084,18 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
     .collect()
 }
 
-fn leaf_prop(crown: Crown, species: Species) -> PropMesh {
+fn leaf_prop(crown: Crown) -> PropMesh {
     let d1 = crown.crown_half.x * 8.0;
     let d2 = crown.crown_half.x * 18.0;
+    // Per-tree canopy tint (hue/value shift from the tree seed) instead of one
+    // shared species colour, so a row of trees never reads as clones.
     PropMesh {
         mesh: crown.near,
         texture: Some("cq_leaf_atlas"),
         colour: [1.0, 1.0, 1.0],
         rough: 0.90,
         metallic: 0.0,
-        tint: species.leaf_tint(),
+        tint: crown.leaf_tint,
         alpha_blend: false,
         cast_shadow: true,
         double_sided: true,
@@ -2079,7 +2201,7 @@ static PLANE: SpeciesShape = SpeciesShape {
         ry: 2.00,
     },
     near: LeafTier {
-        cards: 10,
+        cards: 3,
         len: 1.00,
         width: 0.82,
         fold: 0.52,
@@ -2088,7 +2210,7 @@ static PLANE: SpeciesShape = SpeciesShape {
         variants: &[VARIANT_SPRAY, VARIANT_SPRAY, VARIANT_SPRIG],
     },
     mid: LeafTier {
-        cards: 8,
+        cards: 5,
         len: 1.60,
         width: 0.66,
         fold: 0.42,
@@ -2096,8 +2218,8 @@ static PLANE: SpeciesShape = SpeciesShape {
         spread: 0.0,
         variants: &[VARIANT_SPRAY, VARIANT_SPRIG],
     },
-    inner_cards: 40,
-    mid_fill: 40,
+    inner_cards: 24,
+    mid_fill: 24,
     far_cards: 44,
     far_len: 1.95,
     far_width: 0.86,
@@ -2122,7 +2244,7 @@ static CAMPHOR: SpeciesShape = SpeciesShape {
         ry: 1.95,
     },
     near: LeafTier {
-        cards: 9,
+        cards: 3,
         len: 0.85,
         width: 0.76,
         fold: 0.58,
@@ -2131,7 +2253,7 @@ static CAMPHOR: SpeciesShape = SpeciesShape {
         variants: &[VARIANT_SPRAY, VARIANT_SPRAY, VARIANT_SPRIG],
     },
     mid: LeafTier {
-        cards: 8,
+        cards: 5,
         len: 1.35,
         width: 0.62,
         fold: 0.46,
@@ -2139,8 +2261,8 @@ static CAMPHOR: SpeciesShape = SpeciesShape {
         spread: 0.0,
         variants: &[VARIANT_SPRAY, VARIANT_SPRIG],
     },
-    inner_cards: 28,
-    mid_fill: 30,
+    inner_cards: 16,
+    mid_fill: 18,
     far_cards: 36,
     far_len: 1.60,
     far_width: 0.84,
@@ -2165,7 +2287,7 @@ static GINKGO: SpeciesShape = SpeciesShape {
         ry: 1.80,
     },
     near: LeafTier {
-        cards: 10,
+        cards: 3,
         len: 0.70,
         width: 0.92,
         fold: 0.46,
@@ -2174,7 +2296,7 @@ static GINKGO: SpeciesShape = SpeciesShape {
         variants: &[VARIANT_SPRAY, VARIANT_SPRAY, VARIANT_SPRIG],
     },
     mid: LeafTier {
-        cards: 9,
+        cards: 5,
         len: 1.10,
         width: 0.78,
         fold: 0.40,
@@ -2182,8 +2304,8 @@ static GINKGO: SpeciesShape = SpeciesShape {
         spread: 0.0,
         variants: &[VARIANT_SPRAY, VARIANT_SPRIG],
     },
-    inner_cards: 38,
-    mid_fill: 36,
+    inner_cards: 16,
+    mid_fill: 18,
     far_cards: 42,
     far_len: 1.35,
     far_width: 1.05,
@@ -2232,6 +2354,24 @@ fn grow_branches(bark: &mut MeshBuilder, base: Vec3, species: Species, seed: u32
         1,
         Vec3::ZERO,
     );
+    // Buttress roots: short tapered tubes that leave the collar and dive into
+    // the planting bed, breaking the pale-cylinder base silhouette.
+    for root in 0..4u32 {
+        let a = TAU * root as f32 / 4.0 + hash01(seed, root, 31) * 0.8 + 0.2;
+        let out = Vec3::new(a.cos(), 0.0, a.sin());
+        let rdir = (out * 0.93 + Vec3::Y * 0.20).normalize_or_zero();
+        let rlen = shape.trunk_r0 * (1.05 + 0.55 * hash01(seed, root, 37));
+        bark.tube(
+            base + Vec3::Y * 0.30,
+            rdir,
+            rlen,
+            shape.trunk_r0 * 0.44,
+            shape.trunk_r0 * 0.13,
+            5,
+            1,
+            out * 0.05,
+        );
+    }
     bark.tube(
         base + Vec3::Y * 0.92,
         Vec3::Y,
@@ -2335,10 +2475,13 @@ fn place_near_tier(
     seed: u32,
     base: Vec3,
     terminals: &[Terminal],
+    variant_shift: usize,
 ) {
     let shape = species.shape();
     let tier = &shape.near;
-    let fork_clear = base.y + shape.trunk_split + 0.45;
+    // Guard band above the fork: keeps the main fork clear and stops layered
+    // cluster cards from straying onto the trunk axis.
+    let fork_clear = base.y + shape.trunk_split + 0.75;
     for (ti, terminal) in terminals.iter().enumerate() {
         let axis = (terminal.tip - terminal.start).normalize_or_zero();
         for slot in 0..tier.cards {
@@ -2370,8 +2513,9 @@ fn place_near_tier(
             if dir.length_squared() < 0.5 {
                 continue;
             }
-            let variant = tier.variants[(hash01(seed, tag, 13) * tier.variants.len() as f32)
+            let variant = tier.variants[((hash01(seed, tag, 13) * tier.variants.len() as f32)
                 as usize
+                + variant_shift)
                 % tier.variants.len()];
             let roll = TAU * hash01(seed, tag, 17);
             let scale = 0.82 + 0.34 * hash01(seed, tag, 19);
@@ -2389,7 +2533,68 @@ fn place_near_tier(
                     col: variant,
                 },
             };
-            out.leaf_card(&card);
+            out.leaf_cluster(&card, NEAR_CLUSTER_LAYERS, seed, tag);
+        }
+    }
+}
+
+/// Branch cards: a couple of larger leaf clusters seated on each structural
+/// limb, so the canopy carries leaves around the fork and not only on the
+/// terminal twigs.
+fn place_branch_cards(
+    out: &mut MeshBuilder,
+    species: Species,
+    seed: u32,
+    base: Vec3,
+    limbs: &[LimbFrame],
+    variant_shift: usize,
+) {
+    let shape = species.shape();
+    let tier = &shape.near;
+    for (li, limb) in limbs.iter().enumerate() {
+        for slot in 0..BRANCH_CARDS_PER_LIMB {
+            let tag = (li * 71 + slot) as u32 + 1300;
+            let t = (0.50
+                + 0.36 * (slot as f32 + 0.5) / BRANCH_CARDS_PER_LIMB.max(1) as f32
+                + 0.08 * hash01(seed, tag, 3))
+            .clamp(0.0, 0.96);
+            let centre = limb.start + (limb.tip - limb.start) * t;
+            let radial = Vec2::new(centre.x - base.x, centre.z - base.z);
+            if radial.length() < 1.2 || centre.y < base.y + shape.trunk_split + 0.95 {
+                continue;
+            }
+            let outward = Vec3::new(radial.x, 0.0, radial.y).normalize_or_zero();
+            let angle = TAU * hash01(seed, tag, 5);
+            let (perp_a, perp_b) = perpendicular_basis(limb.dir);
+            let anchor = centre
+                + (perp_a * angle.cos() + perp_b * angle.sin())
+                    * (0.16 + 0.20 * hash01(seed, tag, 7));
+            let dir = (outward * 0.55
+                + Vec3::Y * (0.30 + 0.40 * hash01(seed, tag, 11))
+                + limb.dir * 0.35)
+                .normalize_or_zero();
+            if dir.length_squared() < 0.5 {
+                continue;
+            }
+            let variant = tier.variants[((hash01(seed, tag, 13) * tier.variants.len() as f32)
+                as usize
+                + variant_shift)
+                % tier.variants.len()];
+            let len = tier.len * (1.05 + 0.30 * hash01(seed, tag, 17));
+            let card = CardFrame {
+                origin: anchor,
+                axis: dir,
+                roll: TAU * hash01(seed, tag, 19),
+                half_len: len * 0.5,
+                half_width: len * tier.width * 0.5,
+                fold: tier.fold * (0.85 + 0.30 * hash01(seed, tag, 23)),
+                droop: len * tier.droop * 0.8,
+                cell: Cell {
+                    row: species.leaf_row(),
+                    col: variant,
+                },
+            };
+            out.leaf_cluster(&card, NEAR_CLUSTER_LAYERS, seed, tag);
         }
     }
 }
@@ -2405,12 +2610,14 @@ fn place_volume_cards(
     tier: &LeafTier,
     count: usize,
     tag_base: u32,
+    variant_shift: usize,
+    layers: usize,
 ) {
     let shape = species.shape();
     let centre = Vec3::new(base.x, base.y + shape.crown.y, base.z);
     for slot in 0..count {
         let tag = slot as u32 + tag_base;
-        let u = (slot as f32 + 0.5) / shape.inner_cards as f32;
+        let u = (slot as f32 + 0.5) / count.max(1) as f32;
         let y = 1.0 - 2.0 * u;
         let r = (1.0 - y * y).max(0.0).sqrt();
         let phi = slot as f32 * 2.399_963_2 + hash01(seed, tag, 73) * 0.7;
@@ -2424,8 +2631,10 @@ fn place_volume_cards(
         let a = TAU * hash01(seed, tag, 83);
         let pitch = 0.15 + 1.0 * hash01(seed, tag, 89);
         let dir = Vec3::new(a.cos() * pitch.cos(), pitch.sin(), a.sin() * pitch.cos());
-        let variant = tier.variants
-            [(hash01(seed, tag, 97) * tier.variants.len() as f32) as usize % tier.variants.len()];
+        let variant = tier.variants[((hash01(seed, tag, 97) * tier.variants.len() as f32)
+            as usize
+            + variant_shift)
+            % tier.variants.len()];
         let len = tier.len * (1.05 + 0.35 * hash01(seed, tag, 103));
         let card = CardFrame {
             origin: anchor,
@@ -2440,7 +2649,7 @@ fn place_volume_cards(
                 col: variant,
             },
         };
-        out.leaf_card(&card);
+        out.leaf_cluster(&card, layers, seed, tag);
     }
 }
 
@@ -2452,6 +2661,7 @@ fn place_mid_tier(
     seed: u32,
     base: Vec3,
     limbs: &[LimbFrame],
+    variant_shift: usize,
 ) {
     let shape = species.shape();
     let tier = &shape.mid;
@@ -2472,8 +2682,9 @@ fn place_mid_tier(
             if dir.length_squared() < 0.5 {
                 continue;
             }
-            let variant = tier.variants[(hash01(seed, tag, 43) * tier.variants.len() as f32)
+            let variant = tier.variants[((hash01(seed, tag, 43) * tier.variants.len() as f32)
                 as usize
+                + variant_shift)
                 % tier.variants.len()];
             let len = tier.len * (0.82 + 0.36 * hash01(seed, tag, 47));
             let card = CardFrame {
@@ -2489,7 +2700,7 @@ fn place_mid_tier(
                     col: variant,
                 },
             };
-            out.leaf_card(&card);
+            out.leaf_cluster(&card, MID_CLUSTER_LAYERS, seed, tag);
         }
     }
 }
@@ -2681,6 +2892,33 @@ fn push_planter(
         ],
         Vec3::Y,
     );
+    // Low mulch mound rising toward the trunk: an 8-sided frustum that gives the
+    // planted bed some relief instead of a flat decal. The top stays just below
+    // the stone rim so it never pokes through the planter walls.
+    let r_out = (inset.x.min(inset.y) * 0.74).max(0.16);
+    let r_in = (r_out * 0.52).min(0.34);
+    let mound_top = y + 0.055;
+    let seg = 8usize;
+    let ring = |radius: f32, yy: f32, k: usize| {
+        let a = TAU * k as f32 / seg as f32;
+        let p = local_to_world(centre, yaw, Vec2::new(a.cos() * radius, a.sin() * radius));
+        Vec3::new(p.x, yy, p.y)
+    };
+    for k in 0..seg {
+        let k1 = (k + 1) % seg;
+        let a = TAU * (k as f32 + 0.5) / seg as f32;
+        let n_world = local_to_world(Vec2::ZERO, yaw, Vec2::new(a.cos(), a.sin()));
+        let normal = Vec3::new(n_world.x * 0.22, 1.0, n_world.y * 0.22).normalize_or_zero();
+        soil.quad(
+            [
+                ring(r_out, y, k),
+                ring(r_out, y, k1),
+                ring(r_in, mound_top, k1),
+                ring(r_in, mound_top, k),
+            ],
+            normal,
+        );
+    }
 }
 
 fn push_grate(out: &mut MeshBuilder, centre: Vec2, yaw: f32, inner: f32, outer: f32, g: f32) {
@@ -2837,6 +3075,12 @@ impl MeshBuilder {
         fix_winding(&mut self.mesh);
     }
 
+    /// Bark tubes author cylindrical UVs directly in `tube`; keep them and only
+    /// normalise winding (the world-space projection would smear the bark).
+    fn finish_uv(&mut self) {
+        fix_winding(&mut self.mesh);
+    }
+
     fn vertex_uv(&mut self, pos: Vec3, normal: Vec3, uv: Vec2, tangent: Vec3) -> u32 {
         let index = self.mesh.verts.len() as u32;
         self.mesh.verts.push(Vertex {
@@ -2862,20 +3106,20 @@ impl MeshBuilder {
             .extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
     }
 
-    fn quad_n(&mut self, points: [Vec3; 4], normals: [Vec3; 4]) {
-        let base = self.vertex(points[0], normals[0]);
-        self.vertex(points[1], normals[1]);
-        self.vertex(points[2], normals[2]);
-        self.vertex(points[3], normals[3]);
+    fn quad_uv_n(&mut self, points: [Vec3; 4], normals: [Vec3; 4], uvs: [Vec2; 4], tangent: Vec3) {
+        let base = self.vertex_uv(points[0], normals[0], uvs[0], tangent);
+        self.vertex_uv(points[1], normals[1], uvs[1], tangent);
+        self.vertex_uv(points[2], normals[2], uvs[2], tangent);
+        self.vertex_uv(points[3], normals[3], uvs[3], tangent);
         self.mesh
             .indices
             .extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
     }
 
-    fn tri_n(&mut self, points: [Vec3; 3], normals: [Vec3; 3]) {
-        let base = self.vertex(points[0], normals[0]);
-        self.vertex(points[1], normals[1]);
-        self.vertex(points[2], normals[2]);
+    fn tri_uv_n(&mut self, points: [Vec3; 3], normals: [Vec3; 3], uvs: [Vec2; 3], tangent: Vec3) {
+        let base = self.vertex_uv(points[0], normals[0], uvs[0], tangent);
+        self.vertex_uv(points[1], normals[1], uvs[1], tangent);
+        self.vertex_uv(points[2], normals[2], uvs[2], tangent);
         self.mesh
             .indices
             .extend_from_slice(&[base, base + 1, base + 2]);
@@ -2978,6 +3222,50 @@ impl MeshBuilder {
         }
     }
 
+    /// Multi-layer leaf cluster: emits `layers` cards sharing an anchor. The
+    /// first card is the base orientation; each extra layer is fanned around
+    /// the cluster axis, offset slightly and scaled down a little, so the
+    /// cluster reads as a rough star of leaves from every yaw instead of one
+    /// flat paper quad.
+    fn leaf_cluster(&mut self, card: &CardFrame, layers: usize, seed: u32, tag: u32) {
+        let layers = layers.max(1);
+        self.leaf_card(card);
+        if layers == 1 {
+            return;
+        }
+        let axis = card.axis.normalize_or_zero();
+        if axis.length_squared() < 0.5 {
+            return;
+        }
+        let (u, v) = perpendicular_basis(axis);
+        for layer in 1..layers {
+            let l = layer as u32;
+            let f = layer as f32 / layers as f32;
+            let turn = TAU * f + (hash01(seed, tag, 200 + l) - 0.5) * 0.5;
+            let tilt = 0.55 + 0.35 * hash01(seed, tag, 220 + l);
+            let layer_axis = (axis * tilt.cos() + (u * turn.cos() + v * turn.sin()) * tilt.sin())
+                .normalize_or_zero();
+            if layer_axis.length_squared() < 0.5 {
+                continue;
+            }
+            let offset = (u * (hash01(seed, tag, 240 + l) - 0.5)
+                + v * (hash01(seed, tag, 260 + l) - 0.5)
+                + axis * ((hash01(seed, tag, 280 + l) - 0.5) * 0.35))
+                * (card.half_len * 0.45);
+            let scale = 0.78 + 0.30 * hash01(seed, tag, 300 + l);
+            self.leaf_card(&CardFrame {
+                origin: card.origin + offset,
+                axis: layer_axis,
+                roll: card.roll + turn * 0.9,
+                half_len: card.half_len * scale,
+                half_width: card.half_width * scale,
+                fold: card.fold * (0.85 + 0.30 * hash01(seed, tag, 320 + l)),
+                droop: card.droop * scale,
+                cell: card.cell,
+            });
+        }
+    }
+
     /// Tapered tube from `base` along `dir`, with an optional quadratic bend.
     fn tube(
         &mut self,
@@ -3001,23 +3289,32 @@ impl MeshBuilder {
         let u = axis.cross(helper).normalize_or_zero();
         let v = axis.cross(u).normalize_or_zero();
         let segments = segments.max(1);
-        let mut rings: Vec<(Vec3, f32)> = Vec::with_capacity(segments + 1);
+        // Accumulated arc length gives a continuous V coordinate across bends.
+        let mut rings: Vec<(Vec3, f32, f32)> = Vec::with_capacity(segments + 1);
+        let mut along = 0.0f32;
+        let mut prev = base;
         for step in 0..=segments {
             let t = step as f32 / segments as f32;
-            rings.push((
-                base + axis * (length * t) + bend * (t * t),
-                r0 + (r1 - r0) * t,
-            ));
+            let centre = base + axis * (length * t) + bend * (t * t);
+            along += (centre - prev).length();
+            prev = centre;
+            rings.push((centre, r0 + (r1 - r0) * t, along));
         }
+        // Cylindrical bark UVs: U wraps around the trunk (whole tiles around so
+        // the seam lands on the back), V runs along the tube in metres / tile.
+        let tile = BARK_TILE_M;
+        let avg_r = ((r0 + r1) * 0.5).max(0.02);
+        let u_tiles = ((TAU * avg_r) / tile).round().max(1.0);
         let tilt = (r0 - r1) / length;
-        let mut ring_verts: Vec<Vec<(Vec3, Vec3)>> = Vec::with_capacity(rings.len());
-        for (centre, radius) in &rings {
+        let mut ring_verts: Vec<Vec<(Vec3, Vec3, Vec2)>> = Vec::with_capacity(rings.len());
+        for (centre, radius, v_along) in &rings {
             let mut ring = Vec::with_capacity(sides);
             for side in 0..sides {
                 let angle = TAU * side as f32 / sides as f32;
                 let radial = u * angle.cos() + v * angle.sin();
                 let normal = (radial + axis * tilt).normalize_or_zero();
-                ring.push((*centre + radial * *radius, normal));
+                let uv = Vec2::new(side as f32 / sides as f32 * u_tiles, v_along / tile);
+                ring.push((*centre + radial * *radius, normal, uv));
             }
             ring_verts.push(ring);
         }
@@ -3028,18 +3325,37 @@ impl MeshBuilder {
                 let b = ring_verts[step][next];
                 let c = ring_verts[step + 1][next];
                 let d = ring_verts[step + 1][side];
-                self.quad_n([a.0, b.0, c.0, d.0], [a.1, b.1, c.1, d.1]);
+                let tangent = axis
+                    .cross((a.1 + b.1).normalize_or_zero())
+                    .normalize_or_zero();
+                let tangent = if tangent.length_squared() < 0.5 {
+                    u
+                } else {
+                    tangent
+                };
+                self.quad_uv_n(
+                    [a.0, b.0, c.0, d.0],
+                    [a.1, b.1, c.1, d.1],
+                    [a.2, b.2, c.2, d.2],
+                    tangent,
+                );
             }
         }
         // Pointed tip: a small cone cap, which reads as a cut branch end.
-        let (last_centre, last_radius) = rings[segments];
+        let (last_centre, last_radius, last_along) = rings[segments];
         let tip = last_centre + axis * (last_radius.max(0.02) * 1.4);
+        let tip_uv = Vec2::new(
+            0.5 * u_tiles,
+            (last_along + last_radius.max(0.02) * 1.4) / tile,
+        );
         let last = &ring_verts[segments];
         for side in 0..sides {
             let next = (side + 1) % sides;
-            self.tri_n(
+            self.tri_uv_n(
                 [last[side].0, last[next].0, tip],
                 [last[side].1, last[next].1, axis],
+                [last[side].2, last[next].2, tip_uv],
+                u,
             );
         }
     }

@@ -775,6 +775,14 @@ impl ParcelBuilder {
             0.85,
             0.22,
         );
+        // v0.3.1 rooftop clutter on the rear low mass.
+        self.roof_clutter(
+            width * 0.72,
+            -ARCADE_DEPTH_M - depth * 0.45,
+            roof * 0.34,
+            width * 0.16,
+            0,
+        );
 
         // Podium arcade: a real 3 m recess with columns, glazing and one door.
         self.arcade_base(width, depth, 5.4);
@@ -872,6 +880,14 @@ impl ParcelBuilder {
             width * 0.20,
             0.55,
             0.12,
+        );
+        // v0.3.1 rooftop clutter on the top setback.
+        self.roof_clutter(
+            width * 0.5 + 10.2 * 0.55,
+            -10.2 - (depth - 13.0) * 0.5,
+            roof,
+            width * 0.20,
+            1,
         );
 
         for (top, setback, slab_depth, slab_width) in steps {
@@ -973,6 +989,8 @@ impl ParcelBuilder {
                 Quat::from_rotation_z(side * 0.62),
             );
         }
+        // v0.3.1 rooftop clutter on the taller crown.
+        self.roof_clutter(width * 0.72, -shaft_d * 0.5, roof + 0.4, 4.0, 2);
         self.hlod_box(
             concrete,
             width * 0.28,
@@ -1090,6 +1108,8 @@ impl ParcelBuilder {
             0.6,
             1.4,
         );
+        // v0.3.1 rooftop clutter on the tower crown.
+        self.roof_clutter(width * 0.54, -5.4, roof, tower_w * 0.30, 3);
         // Service outlets on the plinth face, all inside the wall plane.
         for slot in 0..5 {
             self.bx(
@@ -1331,6 +1351,33 @@ impl ParcelBuilder {
             0.045,
         );
         self.socket(SocketKind::ServiceSocket, along, up, out + 0.06);
+    }
+
+    /// v0.3.1 rooftop clutter: parapet coping, AC condenser rack with louvre
+    /// slats, a water tank on a stand and (on some parcels) an antenna mast.
+    fn roof_clutter(&mut self, along: f32, out: f32, top: f32, half_w: f32, seed: u32) {
+        let stone = FacadeMaterial::TerrazzoPodiumStone;
+        let concrete = FacadeMaterial::BrutalistBoardConcrete;
+        let shutter = FacadeMaterial::CorrugatedRollShutter;
+        let hw = half_w.max(1.2);
+        // Parapet coping.
+        self.bx(stone, along, top + 0.14, out, hw, 0.14, 0.55);
+        // AC condenser rack with louvre slats.
+        let rack_x = along - hw * 0.35;
+        self.bx(concrete, rack_x, top + 0.42, out, 0.95, 0.42, 0.48);
+        for slat in 0..3 {
+            let y = top + 0.22 + slat as f32 * 0.16;
+            self.bx(shutter, rack_x, y, out + 0.50, 0.88, 0.04, 0.04);
+        }
+        // Water tank on a low stand.
+        let tank_x = along + hw * 0.35;
+        self.bx(stone, tank_x, top + 0.18, out - 0.15, 0.55, 0.18, 0.55);
+        self.bx(stone, tank_x, top + 0.92, out - 0.15, 0.50, 0.58, 0.50);
+        // Antenna mast with cross arm.
+        if seed % 2 == 0 {
+            self.bx(shutter, along + hw * 0.8, top + 1.15, out, 0.03, 1.15, 0.03);
+            self.bx(shutter, along + hw * 0.8, top + 1.75, out, 0.30, 0.02, 0.02);
+        }
     }
 
     fn emit_signs(&mut self, plan: &SignPlan) {
@@ -1584,6 +1631,31 @@ mod tests {
                 assert!(owners.insert(owner.clone()), "duplicate owner {owner}");
             }
         }
+    }
+
+    #[test]
+    fn rooftop_clutter_rises_above_the_pilot_roofs() {
+        let kit = compile_pilot_kit();
+        let high_max = kit
+            .batches
+            .iter()
+            .flat_map(|batch| batch.mesh.verts.iter())
+            .map(|vertex| vertex.pos[1])
+            .fold(f32::MIN, f32::max);
+        let hlod_max = kit
+            .hlod
+            .verts
+            .iter()
+            .map(|vertex| vertex.pos[1])
+            .fold(f32::MIN, f32::max);
+        assert!(
+            high_max > hlod_max + 1.0,
+            "rooftop clutter must rise above the pilot roofs: {high_max} vs hlod {hlod_max}"
+        );
+        assert!(
+            hlod_max <= 52.5,
+            "HLOD must stay untouched by rooftop clutter: {hlod_max}"
+        );
     }
 
     #[test]

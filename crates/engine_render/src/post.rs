@@ -234,6 +234,17 @@ pub struct PostSystem {
     pub retro_up_bg: Option<wgpu::BindGroup>,
     pub retro_sampler: wgpu::Sampler,
     pub retro_size: (u32, u32),
+    /// v0.3.1 I2: full-screen additive reflection composite (SSR + planar) and
+    /// the TAA resolve blit; both write the HDR scene view in place.
+    pub reflection_pipeline: wgpu::RenderPipeline,
+    pub reflection_bgl: wgpu::BindGroupLayout,
+    pub blit_pipeline: wgpu::RenderPipeline,
+    pub blit_bgl: wgpu::BindGroupLayout,
+    pub refl_sampler: wgpu::Sampler,
+    /// 1x1 transparent placeholder bound when SSR or planar is inactive.
+    pub clear_tex: wgpu::Texture,
+    pub clear_view: wgpu::TextureView,
+    device: wgpu::Device,
 }
 
 impl PostSystem {
@@ -526,6 +537,73 @@ impl PostSystem {
             ..Default::default()
         });
 
+        // v0.3.1 I2: reflection composite + TAA blit pipelines (full-screen
+        // triangles over the HDR scene target; no uniforms).
+        let refl_sampler = ctx.device.create_sampler(&wgpu::SamplerDescriptor {
+            label: Some("post_refl_sampler"),
+            address_mode_u: wgpu::AddressMode::ClampToEdge,
+            address_mode_v: wgpu::AddressMode::ClampToEdge,
+            address_mode_w: wgpu::AddressMode::ClampToEdge,
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            mipmap_filter: wgpu::MipmapFilterMode::Nearest,
+            ..Default::default()
+        });
+        let reflection_bgl =
+            ctx.device
+                .create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                    label: Some("post_reflection_bgl"),
+                    entries: &[sampler_entry(0), tex2d_entry(1), tex2d_entry(2)],
+                });
+        let reflection_shader =
+            ctx.load_shader_with_common("post_reflection", REFLECTION_COMPOSITE_WGSL);
+        let reflection_pl = ctx
+            .device
+            .create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label: Some("post_reflection_pl"),
+                bind_group_layouts: &[Some(&reflection_bgl)],
+                immediate_size: 0,
+            });
+        let reflection_pipeline = make_fs_pipeline(
+            &ctx.device,
+            "post_reflection_composite",
+            &reflection_pl,
+            &reflection_shader,
+            "fs_main",
+            wgpu::TextureFormat::Rgba16Float,
+            Some(wgpu::BlendState {
+                color: wgpu::BlendComponent {
+                    src_factor: wgpu::BlendFactor::One,
+                    dst_factor: wgpu::BlendFactor::One,
+                    operation: wgpu::BlendOperation::Add,
+                },
+                alpha: wgpu::BlendComponent::REPLACE,
+            }),
+        );
+        let blit_bgl = ctx
+            .device
+            .create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                label: Some("post_blit_bgl"),
+                entries: &[sampler_entry(0), tex2d_entry(1)],
+            });
+        let blit_shader = ctx.load_shader_with_common("post_blit", TAA_BLIT_WGSL);
+        let blit_pl = ctx
+            .device
+            .create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label: Some("post_blit_pl"),
+                bind_group_layouts: &[Some(&blit_bgl)],
+                immediate_size: 0,
+            });
+        let blit_pipeline = make_fs_pipeline(
+            &ctx.device,
+            "post_taa_blit",
+            &blit_pl,
+            &blit_shader,
+            "fs_main",
+            wgpu::TextureFormat::Rgba16Float,
+            None,
+        );
+        let (clear_tex, clear_view) = create_clear_target(&ctx.device, &ctx.queue);
         let mut post = Self {
             hdr_tex,
             hdr_view,
@@ -585,6 +663,14 @@ impl PostSystem {
             retro_up_bg: None,
             retro_sampler,
             retro_size,
+            reflection_pipeline,
+            reflection_bgl,
+            blit_pipeline,
+            blit_bgl,
+            refl_sampler,
+            clear_tex,
+            clear_view,
+            device: ctx.device.clone(),
         };
         post.rebuild_bind_group(&ctx.device, frame_buf, vol_view, linear_sampler);
         post.rebuild_retro_bind_group(&ctx.device);
@@ -946,6 +1032,83 @@ impl PostSystem {
                 wgpu::LoadOp::Clear(wgpu::Color::BLACK),
             );
         }
+    }
+
+    /// v0.3.1 I2: composites SSR and planar reflections additively into the
+    /// HDR scene target: `hdr.rgb += ssr.rgb + planar.rgb * (1 - ssr.a)`.
+    ///
+    /// `ssr_view`/`planar_view` are the premultiplied reflection targets from
+    /// `SsrPass::encode` / `PlanarPass::encode`; `None` binds a transparent 1x1
+    /// placeholder (SSR miss weight 1 when SSR is off, planar contributes 0 when
+    /// it is off). Call after both passes have encoded and before bloom/TAA.
+    pub fn render_reflection_composite(
+        &self,
+        encoder: &mut wgpu::CommandEncoder,
+        hdr_view: &wgpu::TextureView,
+        ssr_view: Option<&wgpu::TextureView>,
+        planar_view: Option<&wgpu::TextureView>,
+    ) {
+        let ssr = ssr_view.unwrap_or(&self.clear_view);
+        let planar = planar_view.unwrap_or(&self.clear_view);
+        let bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("post_reflection_bg"),
+            layout: &self.reflection_bgl,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::Sampler(&self.refl_sampler),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::TextureView(ssr),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: wgpu::BindingResource::TextureView(planar),
+                },
+            ],
+        });
+        run_fs_pass(
+            encoder,
+            "post_reflection_composite",
+            hdr_view,
+            &self.reflection_pipeline,
+            &bg,
+            wgpu::LoadOp::Load,
+        );
+    }
+
+    /// v0.3.1 I2: full-screen copy of the TAA-resolved history target back into
+    /// the HDR scene view so every downstream pass (bloom, GTAO, composite,
+    /// grade) consumes the resolved image.
+    pub fn render_taa_blit(
+        &self,
+        encoder: &mut wgpu::CommandEncoder,
+        src_view: &wgpu::TextureView,
+        hdr_view: &wgpu::TextureView,
+    ) {
+        let bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("post_taa_blit_bg"),
+            layout: &self.blit_bgl,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::Sampler(&self.refl_sampler),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::TextureView(src_view),
+                },
+            ],
+        });
+        run_fs_pass(
+            encoder,
+            "post_taa_blit",
+            hdr_view,
+            &self.blit_pipeline,
+            &bg,
+            wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+        );
     }
 
     /// Enables or disables the 90s arcade pixel path for the next frame.
@@ -1390,6 +1553,115 @@ fn create_ldr_target(device: &wgpu::Device, w: u32, h: u32) -> (wgpu::Texture, w
         view_formats: &[],
         texture_binding_view_dimension: None,
     });
+    let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
+    (tex, view)
+}
+
+/// Full-screen additive reflection composite: `ssr.rgb + planar.rgb * (1 - ssr.a)`.
+/// Both inputs are premultiplied by their coverage mask; RGB is added straight
+/// into the HDR scene (the pass uses `One + One` colour blending).
+const REFLECTION_COMPOSITE_WGSL: &str = r#"
+struct VsOut {
+    @builtin(position) clip_pos: vec4<f32>,
+    @location(0) uv: vec2<f32>,
+};
+
+@group(0) @binding(0) var s_linear: sampler;
+@group(0) @binding(1) var t_ssr: texture_2d<f32>;
+@group(0) @binding(2) var t_planar: texture_2d<f32>;
+
+@vertex
+fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
+    let pos = array<vec2<f32>, 3>(
+        vec2<f32>(-1.0, -1.0),
+        vec2<f32>( 3.0, -1.0),
+        vec2<f32>(-1.0,  3.0),
+    );
+    var out: VsOut;
+    out.clip_pos = vec4<f32>(pos[vid], 0.0, 1.0);
+    out.uv = vec2<f32>(pos[vid].x * 0.5 + 0.5, 0.5 - pos[vid].y * 0.5);
+    return out;
+}
+
+@fragment
+fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    let ssr = textureSampleLevel(t_ssr, s_linear, in.uv, 0.0);
+    let planar = textureSampleLevel(t_planar, s_linear, in.uv, 0.0);
+    let miss = 1.0 - clamp(ssr.a, 0.0, 1.0);
+    let rgb = ssr.rgb + planar.rgb * miss;
+    return vec4<f32>(max(rgb, vec3<f32>(0.0)), 0.0);
+}
+"#;
+
+/// Full-screen HDR copy used to write the TAA-resolved history back into the
+/// scene target (`post.hdr_view`).
+const TAA_BLIT_WGSL: &str = r#"
+struct VsOut {
+    @builtin(position) clip_pos: vec4<f32>,
+    @location(0) uv: vec2<f32>,
+};
+
+@group(0) @binding(0) var s_linear: sampler;
+@group(0) @binding(1) var t_src: texture_2d<f32>;
+
+@vertex
+fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
+    let pos = array<vec2<f32>, 3>(
+        vec2<f32>(-1.0, -1.0),
+        vec2<f32>( 3.0, -1.0),
+        vec2<f32>(-1.0,  3.0),
+    );
+    var out: VsOut;
+    out.clip_pos = vec4<f32>(pos[vid], 0.0, 1.0);
+    out.uv = vec2<f32>(pos[vid].x * 0.5 + 0.5, 0.5 - pos[vid].y * 0.5);
+    return out;
+}
+
+@fragment
+fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    return vec4<f32>(textureSampleLevel(t_src, s_linear, in.uv, 0.0).rgb, 1.0);
+}
+"#;
+
+fn create_clear_target(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+) -> (wgpu::Texture, wgpu::TextureView) {
+    let tex = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("post_clear_1x1"),
+        size: wgpu::Extent3d {
+            width: 1,
+            height: 1,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba16Float,
+        usage: wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::TEXTURE_BINDING,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    });
+    // Rgba16Float zero = four u16 zeros.
+    queue.write_texture(
+        wgpu::TexelCopyTextureInfo {
+            texture: &tex,
+            mip_level: 0,
+            origin: wgpu::Origin3d::ZERO,
+            aspect: wgpu::TextureAspect::All,
+        },
+        &[0u8; 8],
+        wgpu::TexelCopyBufferLayout {
+            offset: 0,
+            bytes_per_row: Some(8),
+            rows_per_image: Some(1),
+        },
+        wgpu::Extent3d {
+            width: 1,
+            height: 1,
+            depth_or_array_layers: 1,
+        },
+    );
     let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
     (tex, view)
 }

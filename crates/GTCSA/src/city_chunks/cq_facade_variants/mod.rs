@@ -2871,17 +2871,26 @@ pub fn push_layer(
     let form = recipe.form();
 
     match layer {
-        // The wall: one skin per finish, alternating bay value.
-        AccentLayer::Skin => push_skin(
-            out,
-            row,
-            base,
-            height,
-            rhythm.bay_m,
-            tile,
-            tone,
-            plan.bays.uv_phase_flip,
-        ),
+        // The wall: one skin per finish, alternating bay value.  Tone 0 also
+        // carries the v0.3.1 depth dressing (per-storey string courses, roof
+        // cornice, rooftop clutter and facade services) so it is emitted once.
+        AccentLayer::Skin => {
+            let mut wrote = push_skin(
+                out,
+                row,
+                base,
+                height,
+                rhythm.bay_m,
+                tile,
+                tone,
+                plan.bays.uv_phase_flip,
+            );
+            if tone == 0 {
+                wrote |= push_storey_ledges(out, row, base, height, &rhythm, tile);
+                wrote |= push_roof_and_wall_services(out, row, base, height, &rhythm, tile);
+            }
+            wrote
+        }
         AccentLayer::Fin => push_fin(
             out,
             row,
@@ -3012,19 +3021,161 @@ fn push_entrance(
         .into_iter()
         .max_by(|a, b| a.3.total_cmp(&b.3))
         .expect("four wall planes");
-    let width = (half * 0.8).clamp(4.0, 14.0);
+    let radius = corner_radius_m(Vec2::new(row.size[0], row.size[1]) * 0.5);
+    let usable = ((half - radius).max(1.5)) * 2.0;
+    let width = (usable * 0.42)
+        .clamp(2.0, 12.0)
+        .min((usable - 2.2).max(1.5));
+    let plinth = rhythm.plinth_m.clamp(2.8, 6.0).min(height * 0.4).max(2.6);
     let foot = geography_cq::lot_foot_bottom(row).min(base);
+    let skin = wall + normal * SKIN_PROUD_M;
+    let jamb_w = 0.55;
+
+    // 1. Stone portal jambs and a deep lintel header.
+    for side in [-1.0f32, 1.0] {
+        let anchor = skin + tangent * (side * (width * 0.5 + jamb_w * 0.5));
+        push_projection(
+            out,
+            anchor,
+            tangent,
+            normal,
+            jamb_w,
+            0.34,
+            foot,
+            base + plinth + 0.55,
+            tile,
+        );
+    }
     push_projection(
         out,
-        wall + normal * SKIN_PROUD_M,
+        skin,
         tangent,
         normal,
-        width,
-        0.30,
-        foot,
-        base + rhythm.plinth_m.min(height * 0.4),
+        width + jamb_w * 2.0,
+        0.38,
+        base + plinth,
+        base + plinth + 0.55,
         tile,
     );
+
+    // 2. Projecting canopy hood over the portal with a hanging drip lip.
+    push_projection(
+        out,
+        skin,
+        tangent,
+        normal,
+        width + jamb_w * 2.0 + 0.5,
+        0.78,
+        base + plinth + 0.55,
+        base + plinth + 0.72,
+        tile,
+    );
+    push_projection(
+        out,
+        skin + normal * 0.60,
+        tangent,
+        normal,
+        width + jamb_w * 2.0 + 0.5,
+        0.18,
+        base + plinth + 0.37,
+        base + plinth + 0.55,
+        tile,
+    );
+
+    // 3. Threshold step and recessed glazed door leaves behind the header.
+    let door_w = (width * 0.62).max(1.6);
+    push_projection(
+        out,
+        skin,
+        tangent,
+        normal,
+        door_w + 0.3,
+        0.55,
+        base,
+        base + 0.16,
+        tile,
+    );
+    let leaves = 3usize;
+    let leaf_w = door_w / leaves as f32;
+    let door_top = base + plinth - 0.10;
+    for leaf in 0..leaves {
+        let offset = -door_w * 0.5 + leaf_w * (leaf as f32 + 0.5);
+        push_projection(
+            out,
+            skin + tangent * offset,
+            tangent,
+            normal,
+            (leaf_w - 0.10).max(0.3),
+            0.06,
+            base + 0.16,
+            door_top,
+            tile,
+        );
+    }
+    for i in 1..leaves {
+        let offset = -door_w * 0.5 + leaf_w * i as f32;
+        push_projection(
+            out,
+            skin + tangent * offset,
+            tangent,
+            normal,
+            0.10,
+            0.18,
+            base + 0.16,
+            door_top,
+            tile,
+        );
+    }
+
+    // 4. Side display-window reveals: projecting surround, recessed glass.
+    let display_w = ((width - door_w) * 0.5 - 0.9).max(0.0);
+    if display_w > 0.8 {
+        for side in [-1.0f32, 1.0] {
+            let center = side * (door_w * 0.5 + 0.55 + display_w * 0.5);
+            let y0 = base + 0.65;
+            let y1 = base + plinth - 0.25;
+            if y1 <= y0 + 0.6 {
+                continue;
+            }
+            push_projection(
+                out,
+                skin + tangent * center,
+                tangent,
+                normal,
+                display_w,
+                0.16,
+                y0 - 0.12,
+                y0,
+                tile,
+            );
+            push_projection(
+                out,
+                skin + tangent * center,
+                tangent,
+                normal,
+                display_w,
+                0.16,
+                y1,
+                y1 + 0.14,
+                tile,
+            );
+            for s2 in [-1.0f32, 1.0] {
+                let anchor = skin + tangent * (center + s2 * (display_w * 0.5 - 0.06));
+                push_projection(out, anchor, tangent, normal, 0.12, 0.16, y0, y1, tile);
+            }
+            push_projection(
+                out,
+                skin + tangent * center,
+                tangent,
+                normal,
+                (display_w - 0.24).max(0.4),
+                0.04,
+                y0,
+                y1,
+                tile,
+            );
+        }
+    }
     true
 }
 
@@ -3050,6 +3201,31 @@ fn push_band(
         false,
         tile,
     );
+    // v0.3.1: vertical louvre ribs across the mechanical band give the belt a
+    // shadow rhythm instead of reading as one flat painted strip.
+    let radius = corner_radius_m(Vec2::new(row.size[0], row.size[1]) * 0.5);
+    let planes = wall_planes(row, y + rhythm.band_m * 0.5, base, height);
+    let (mid, normal, tangent, half) = planes[longest_face_indices(&planes)[0]];
+    let usable = ((half - radius).max(0.5)) * 2.0;
+    if usable >= rhythm.bay_m {
+        let ribs = (usable / rhythm.bay_m.max(2.0)).floor().clamp(1.0, 8.0) as usize;
+        let step = usable / ribs as f32;
+        let wall = mid + normal * (SKIN_PROUD_M + 0.09);
+        for rib in 0..ribs {
+            let offset = -usable * 0.5 + step * (rib as f32 + 0.5);
+            push_projection(
+                out,
+                wall + tangent * offset,
+                tangent,
+                normal,
+                0.10,
+                0.16,
+                y,
+                y + rhythm.band_m,
+                tile,
+            );
+        }
+    }
     true
 }
 
@@ -3158,17 +3334,76 @@ fn push_awning(
                 continue;
             }
             let offset = -half + radius + 0.3 + pitch * (bay as f32 + 0.5);
+            let awning_w = (pitch * 0.82).min(4.2);
+            let y = base + rhythm.awning_y_m;
             push_projection(
                 out,
                 wall + tangent * offset,
                 tangent,
                 normal,
-                (pitch * 0.82).min(4.2),
+                awning_w,
                 0.95,
-                base + rhythm.awning_y_m,
-                base + rhythm.awning_y_m + 0.09,
+                y,
+                y + 0.09,
                 tile,
             );
+            // v0.3.1 depth: hanging front valance, side cheeks, and a
+            // recessed shopfront bay (header, jambs, sill, display glass and
+            // threshold step) under the canopy.
+            push_projection(
+                out,
+                wall + tangent * offset + normal * 0.83,
+                tangent,
+                normal,
+                awning_w,
+                0.12,
+                y - 0.24,
+                y,
+                tile,
+            );
+            let shop_w = (pitch * 0.72).min(3.6);
+            let sy0 = base + 0.55;
+            let sy1 = y - 0.35;
+            if sy1 > sy0 + 1.2 {
+                let anchor = wall + tangent * offset;
+                push_projection(
+                    out,
+                    anchor,
+                    tangent,
+                    normal,
+                    shop_w,
+                    0.16,
+                    sy1 - 0.14,
+                    sy1,
+                    tile,
+                );
+                push_projection(
+                    out,
+                    anchor,
+                    tangent,
+                    normal,
+                    shop_w,
+                    0.16,
+                    sy0,
+                    sy0 + 0.12,
+                    tile,
+                );
+                for side in [-1.0f32, 1.0] {
+                    let jamb = wall + tangent * (offset + side * (shop_w * 0.5 - 0.06));
+                    push_projection(out, jamb, tangent, normal, 0.12, 0.16, sy0, sy1, tile);
+                }
+                push_projection(
+                    out,
+                    anchor,
+                    tangent,
+                    normal,
+                    (shop_w - 0.24).max(0.4),
+                    0.04,
+                    sy0 + 0.12,
+                    sy1 - 0.14,
+                    tile,
+                );
+            }
             wrote = true;
         }
     }
@@ -3219,6 +3454,717 @@ fn push_reveal(
         top - rhythm.cap_m - rhythm.reveal_m,
         top - rhythm.cap_m,
         SKIN_PROUD_M + 0.07,
+        false,
+        tile,
+    );
+    // v0.3.1: a real window reveal grid on the street face — projecting
+    // surrounds with the glass set 0.1 m back inside the frame.
+    let _ = push_window_reveals(out, row, base, height, rhythm, tile);
+    true
+}
+
+// ---------------------------------------------------------------------------
+// v0.3.1 facade kit v2 — depth dressing
+// ---------------------------------------------------------------------------
+
+/// Storey pitch used for per-storey string courses and window reveals, metres.
+pub const STOREY_PITCH_M: f32 = 3.6;
+/// Projection of a per-storey string course past the skin, metres.
+pub const STOREY_LEDGE_DEPTH_M: f32 = 0.14;
+/// Thickness of a per-storey string course, metres.
+pub const STOREY_LEDGE_THICKNESS_M: f32 = 0.16;
+/// Projection of the roof cornice band past the skin, metres.
+pub const ROOF_CORNICE_DEPTH_M: f32 = STOREY_LEDGE_DEPTH_M;
+/// Projection of a window-reveal surround past the skin, metres.
+pub const WINDOW_REVEAL_DEPTH_M: f32 = 0.12;
+/// Depth of the recessed glass panel inside a window reveal, metres.
+pub const WINDOW_GLASS_INSET_M: f32 = 0.105;
+/// Maximum window-reveal bays emitted per storey row (keeps the vertex budget).
+pub const MAX_REVEAL_BAYS: usize = 8;
+/// Storeys between reveal rows (1 = every storey).
+pub const REVEAL_ROW_STRIDE: f32 = 2.0;
+
+/// Indices of the two longest wall planes of a parcel, longest first.
+fn longest_face_indices(planes: &[(Vec3, Vec3, Vec3, f32); 4]) -> [usize; 2] {
+    let mut idx = [0usize, 1, 2, 3];
+    idx.sort_by(|&a, &b| planes[b].3.total_cmp(&planes[a].3).then_with(|| a.cmp(&b)));
+    [idx[0], idx[1]]
+}
+
+/// Compact projecting ledge: street face, top and bottom only (12 verts), so
+/// per-storey courses stay inside the accent vertex budget.
+fn push_ledge(
+    out: &mut CpuMesh,
+    wall: Vec3,
+    tangent: Vec3,
+    normal: Vec3,
+    width: f32,
+    depth: f32,
+    y0: f32,
+    y1: f32,
+) {
+    let half = width * 0.5;
+    let a = wall - tangent * half;
+    let b = wall + tangent * half;
+    let af = a + normal * depth;
+    let bf = b + normal * depth;
+    let a0 = Vec3::new(a.x, y0, a.z);
+    let b0 = Vec3::new(b.x, y0, b.z);
+    let a1 = Vec3::new(a.x, y1, a.z);
+    let b1 = Vec3::new(b.x, y1, b.z);
+    let af0 = Vec3::new(af.x, y0, af.z);
+    let bf0 = Vec3::new(bf.x, y0, bf.z);
+    let af1 = Vec3::new(af.x, y1, af.z);
+    let bf1 = Vec3::new(bf.x, y1, bf.z);
+    let uv = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
+    push_quad(out, [af0, bf0, bf1, af1], normal, uv);
+    push_quad(out, [a1, b1, bf1, af1], Vec3::Y, uv);
+    push_quad(out, [a0, b0, bf0, af0], Vec3::NEG_Y, uv);
+}
+
+/// Emits horizontal string courses at every storey on the two longest faces
+/// and a deeper cornice band under the cap/parapet, all in the skin material.
+pub fn push_storey_ledges(
+    out: &mut CpuMesh,
+    row: &LotRow,
+    base: f32,
+    height: f32,
+    rhythm: &BuildingRhythm,
+    tile: (f32, f32),
+) -> bool {
+    let _ = tile;
+    let top = base + height;
+    let ground = base + rhythm.plinth_m.max(rhythm.awning_y_m).max(3.0);
+    let roof_band = rhythm.cap_m.max(rhythm.parapet_m).max(0.6);
+    let limit = top - roof_band - 0.4;
+    if limit <= ground + STOREY_PITCH_M * 0.5 {
+        return false;
+    }
+    let radius = corner_radius_m(Vec2::new(row.size[0], row.size[1]) * 0.5);
+    let mut wrote = false;
+    let mut y = ground + STOREY_PITCH_M;
+    while y < limit {
+        let half_t = STOREY_LEDGE_THICKNESS_M * 0.5;
+        if tier_scale_at(row, base, height, y - half_t)
+            != tier_scale_at(row, base, height, y + half_t)
+        {
+            y += STOREY_PITCH_M;
+            continue;
+        }
+        let planes = wall_planes(row, y, base, height);
+        for i in longest_face_indices(&planes) {
+            let (mid, normal, tangent, half) = planes[i];
+            let usable = ((half - radius).max(0.5)) * 2.0;
+            let wall = mid + normal * SKIN_PROUD_M;
+            push_ledge(
+                out,
+                wall,
+                tangent,
+                normal,
+                usable,
+                STOREY_LEDGE_DEPTH_M,
+                y - STOREY_LEDGE_THICKNESS_M * 0.5,
+                y + STOREY_LEDGE_THICKNESS_M * 0.5,
+            );
+            wrote = true;
+        }
+        y += STOREY_PITCH_M;
+    }
+    // Roof cornice band wrapping all four faces just under the cap/parapet.
+    let cornice_top = (top - roof_band).max(ground + 0.5);
+    let cornice_bottom = cornice_top - 0.30;
+    if cornice_bottom > ground {
+        let planes = wall_planes(row, cornice_bottom + 0.15, base, height);
+        for (mid, normal, tangent, half) in planes {
+            let usable = ((half - radius).max(0.5)) * 2.0;
+            let wall = mid + normal * SKIN_PROUD_M;
+            push_ledge(
+                out,
+                wall,
+                tangent,
+                normal,
+                usable,
+                ROOF_CORNICE_DEPTH_M,
+                cornice_bottom,
+                cornice_top,
+            );
+            wrote = true;
+        }
+    }
+    wrote
+}
+
+/// One recessed window: projecting surround (front ring + 4 reveal faces) with
+/// the glass panel set back inside the frame.  9 quads = 36 verts.
+#[allow(clippy::too_many_arguments)]
+fn push_window_reveal(
+    out: &mut CpuMesh,
+    anchor: Vec3,
+    tangent: Vec3,
+    normal: Vec3,
+    width: f32,
+    height: f32,
+    y0: f32,
+    depth: f32,
+    border: f32,
+) {
+    let hw = width * 0.5;
+    let iw = (hw - border).max(0.05);
+    let y1 = y0 + height;
+    let iy0 = y0 + border;
+    let iy1 = y1 - border;
+    let glass_v = 0.015;
+    let p = |u: f32, y: f32, v: f32| {
+        Vec3::new(
+            anchor.x + tangent.x * u + normal.x * v,
+            y,
+            anchor.z + tangent.z * u + normal.z * v,
+        )
+    };
+    let uv = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
+    // Front frame ring at the outer plane.
+    push_quad(
+        out,
+        [
+            p(-hw, iy1, depth),
+            p(hw, iy1, depth),
+            p(hw, y1, depth),
+            p(-hw, y1, depth),
+        ],
+        normal,
+        uv,
+    );
+    push_quad(
+        out,
+        [
+            p(-hw, y0, depth),
+            p(hw, y0, depth),
+            p(hw, iy0, depth),
+            p(-hw, iy0, depth),
+        ],
+        normal,
+        uv,
+    );
+    push_quad(
+        out,
+        [
+            p(-hw, y0, depth),
+            p(-iw, y0, depth),
+            p(-iw, y1, depth),
+            p(-hw, y1, depth),
+        ],
+        normal,
+        uv,
+    );
+    push_quad(
+        out,
+        [
+            p(iw, y0, depth),
+            p(hw, y0, depth),
+            p(hw, y1, depth),
+            p(iw, y1, depth),
+        ],
+        normal,
+        uv,
+    );
+    // Reveal returns from the outer frame plane back to the glass.
+    push_quad(
+        out,
+        [
+            p(-iw, iy1, depth),
+            p(iw, iy1, depth),
+            p(iw, iy1, glass_v),
+            p(-iw, iy1, glass_v),
+        ],
+        Vec3::NEG_Y,
+        uv,
+    );
+    push_quad(
+        out,
+        [
+            p(-iw, iy0, depth),
+            p(iw, iy0, depth),
+            p(iw, iy0, glass_v),
+            p(-iw, iy0, glass_v),
+        ],
+        Vec3::Y,
+        uv,
+    );
+    push_quad(
+        out,
+        [
+            p(-iw, iy0, depth),
+            p(-iw, iy1, depth),
+            p(-iw, iy1, glass_v),
+            p(-iw, iy0, glass_v),
+        ],
+        tangent,
+        uv,
+    );
+    push_quad(
+        out,
+        [
+            p(iw, iy0, depth),
+            p(iw, iy1, depth),
+            p(iw, iy1, glass_v),
+            p(iw, iy0, glass_v),
+        ],
+        -tangent,
+        uv,
+    );
+    // Recessed glass panel.
+    push_quad(
+        out,
+        [
+            p(-iw, iy0, glass_v),
+            p(iw, iy0, glass_v),
+            p(iw, iy1, glass_v),
+            p(-iw, iy1, glass_v),
+        ],
+        normal,
+        uv,
+    );
+}
+
+/// Emits a grid of recessed windows on the street face, one row per storey.
+pub fn push_window_reveals(
+    out: &mut CpuMesh,
+    row: &LotRow,
+    base: f32,
+    height: f32,
+    rhythm: &BuildingRhythm,
+    tile: (f32, f32),
+) -> bool {
+    let _ = tile;
+    let top = base + height;
+    let ground = base + rhythm.plinth_m.max(rhythm.awning_y_m).max(3.0);
+    let roof_band = rhythm.cap_m.max(rhythm.parapet_m).max(0.6);
+    let limit = top - roof_band - 0.6;
+    let win_h = 1.7;
+    if limit <= ground + win_h + 0.4 {
+        return false;
+    }
+    let radius = corner_radius_m(Vec2::new(row.size[0], row.size[1]) * 0.5);
+    let mut wrote = false;
+    let mut y0 = ground + 0.9;
+    while y0 + win_h < limit {
+        if tier_scale_at(row, base, height, y0) != tier_scale_at(row, base, height, y0 + win_h) {
+            y0 += STOREY_PITCH_M * REVEAL_ROW_STRIDE;
+            continue;
+        }
+        let planes = wall_planes(row, y0 + win_h * 0.5, base, height);
+        let (mid, normal, tangent, half) = planes[longest_face_indices(&planes)[0]];
+        let usable = ((half - radius).max(1.0)) * 2.0;
+        let bays = (usable / rhythm.bay_m.max(2.0)).floor().max(1.0) as usize;
+        let stride = bays.div_ceil(MAX_REVEAL_BAYS).max(1);
+        let bays = bays.div_ceil(stride);
+        let step = usable / (bays * stride) as f32;
+        let win_w = (step * stride as f32 * 0.55).clamp(1.1, 2.2);
+        let wall = mid + normal * SKIN_PROUD_M;
+        for bay in 0..bays {
+            let offset = -usable * 0.5 + step * stride as f32 * (bay as f32 + 0.5);
+            let anchor = wall + tangent * offset;
+            push_window_reveal(
+                out,
+                anchor,
+                tangent,
+                normal,
+                win_w,
+                win_h,
+                y0,
+                WINDOW_REVEAL_DEPTH_M,
+                0.12,
+            );
+            wrote = true;
+        }
+        y0 += STOREY_PITCH_M * REVEAL_ROW_STRIDE;
+    }
+    wrote
+}
+
+/// Axis-aligned (parcel-yaw) box sitting on a roof plane; bottom omitted.
+#[allow(clippy::too_many_arguments)]
+fn push_roof_box(
+    out: &mut CpuMesh,
+    row: &LotRow,
+    cx: f32,
+    cz: f32,
+    y0: f32,
+    y1: f32,
+    hx: f32,
+    hz: f32,
+) {
+    let (sin, cos) = row.yaw_rad.sin_cos();
+    let origin = Vec3::new(row.center[0], 0.0, row.center[1]);
+    let lx = Vec3::new(cos, 0.0, sin);
+    let lz = Vec3::new(-sin, 0.0, cos);
+    let c = origin + lx * cx + lz * cz;
+    let x0 = c - lx * hx - lz * hz;
+    let x1 = c + lx * hx - lz * hz;
+    let x2 = c + lx * hx + lz * hz;
+    let x3 = c - lx * hx + lz * hz;
+    let a0 = Vec3::new(x0.x, y0, x0.z);
+    let b0 = Vec3::new(x1.x, y0, x1.z);
+    let c0 = Vec3::new(x2.x, y0, x2.z);
+    let d0 = Vec3::new(x3.x, y0, x3.z);
+    let a1 = Vec3::new(x0.x, y1, x0.z);
+    let b1 = Vec3::new(x1.x, y1, x1.z);
+    let c1 = Vec3::new(x2.x, y1, x2.z);
+    let d1 = Vec3::new(x3.x, y1, x3.z);
+    let uv = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
+    push_quad(out, [b0, c0, c1, b1], lx, uv);
+    push_quad(out, [d0, a0, a1, d1], -lx, uv);
+    push_quad(out, [c0, d0, d1, c1], lz, uv);
+    push_quad(out, [a0, b0, b1, a1], -lz, uv);
+    push_quad(out, [a1, b1, c1, d1], Vec3::Y, uv);
+}
+
+/// Rooftop clutter (parapet coping, AC condenser rack, pipe runs, water tank,
+/// antenna mast) plus facade downpipes and a sagging cable run.  Deterministic
+/// from the lot hash; all geometry stays inside the parcel's proud budget.
+pub fn push_roof_and_wall_services(
+    out: &mut CpuMesh,
+    row: &LotRow,
+    base: f32,
+    height: f32,
+    rhythm: &BuildingRhythm,
+    tile: (f32, f32),
+) -> bool {
+    let _ = tile;
+    let top = base + height;
+    let hash = stable_lot_hash(row);
+    let radius = corner_radius_m(Vec2::new(row.size[0], row.size[1]) * 0.5);
+    let mut wrote = false;
+
+    // Parapet coping around all four roof edges.
+    let planes = wall_planes(row, base + height - 0.05, base, height);
+    for (mid, normal, tangent, half) in planes {
+        let usable = ((half - radius).max(0.5)) * 2.0;
+        let wall = mid + normal * SKIN_PROUD_M;
+        push_ledge(
+            out,
+            wall,
+            tangent,
+            normal,
+            usable,
+            0.20,
+            top - 0.06,
+            top + 0.26,
+        );
+        wrote = true;
+    }
+
+    // Roof-top plant on the parcel's own footprint (inset from the coping).
+    let top_scale = tier_scale_at(row, base, height, base + height - 0.05);
+    let half_x = row.size[0] * 0.5 * top_scale - 1.1;
+    let half_z = row.size[1] * 0.5 * top_scale - 1.1;
+    if half_x > 1.6 && half_z > 1.6 {
+        // AC condenser rack: rail + two units + louvre slats.
+        let rack_x = (half_x * 0.35 * if hash & 1 == 0 { 1.0 } else { -1.0 })
+            .clamp(-half_x + 1.0, half_x - 1.0);
+        let rack_z = -half_z + 1.0;
+        push_roof_box(out, row, rack_x, rack_z, top, top + 0.14, 1.15, 0.42);
+        for unit in [-0.55f32, 0.55] {
+            push_roof_box(
+                out,
+                row,
+                rack_x + unit,
+                rack_z,
+                top + 0.14,
+                top + 0.86,
+                0.44,
+                0.36,
+            );
+            push_roof_box(
+                out,
+                row,
+                rack_x + unit,
+                rack_z + 0.30,
+                top + 0.44,
+                top + 0.54,
+                0.38,
+                0.07,
+            );
+        }
+        // Water tank on a low stand, opposite corner.
+        let tank_x = -half_x + 1.1;
+        let tank_z = half_z - 1.1;
+        push_roof_box(out, row, tank_x, tank_z, top, top + 0.30, 0.75, 0.75);
+        push_roof_box(out, row, tank_x, tank_z, top + 0.30, top + 1.82, 0.70, 0.70);
+        // Antenna mast with a cross arm.
+        let mast_x = half_x - 0.9;
+        let mast_z = half_z - 0.9;
+        push_roof_box(out, row, mast_x, mast_z, top, top + 2.70, 0.05, 0.05);
+        push_roof_box(out, row, mast_x, mast_z, top + 2.10, top + 2.18, 0.55, 0.04);
+        // Two parallel pipe runs along the back parapet.
+        let pipe_len = (half_x - 0.6).max(0.5);
+        for (index, dy) in [0.20f32, 0.42].into_iter().enumerate() {
+            push_roof_box(
+                out,
+                row,
+                0.0,
+                -half_z + 0.35 + index as f32 * 0.16,
+                top + dy,
+                top + dy + 0.12,
+                pipe_len,
+                0.06,
+            );
+        }
+        push_roof_box(out, row, 0.0, -half_z + 0.43, top, top + 0.54, 0.08, 0.20);
+        wrote = true;
+    }
+
+    // Facade downpipes and a cable run on the longest face.
+    let planes = wall_planes(row, base + 1.0, base, height);
+    let (mid, normal, tangent, half) = planes[longest_face_indices(&planes)[0]];
+    let usable = ((half - radius).max(1.0)) * 2.0;
+    let wall = mid + normal * SKIN_PROUD_M;
+    let pipe_count = if usable > 16.0 { 2usize } else { 1usize };
+    for index in 0..pipe_count {
+        let side = if pipe_count == 1 {
+            0.0
+        } else {
+            if index == 0 { -1.0 } else { 1.0 }
+        };
+        let offset = side * (usable * 0.5 - 0.55);
+        let pipe_top = (top - rhythm.cap_m.max(rhythm.parapet_m) - 0.2)
+            .min(first_tier_top(row, base, height) - 0.2)
+            .max(base + 1.5);
+        push_projection(
+            out,
+            wall + tangent * offset,
+            tangent,
+            normal,
+            0.09,
+            0.09,
+            base + 0.35,
+            pipe_top,
+            (1.0, 1.0),
+        );
+    }
+    // Sagging cable run between two anchors high on the street face.
+    let cable_y = (base + 6.2).min(top - 1.2);
+    if cable_y > base + 3.5 && usable > 6.0 {
+        let span = (usable * 0.72).min(18.0);
+        let segments = 3usize;
+        let seg_w = span / segments as f32;
+        for seg in 0..segments {
+            let t = (seg as f32 + 0.5) / segments as f32;
+            let sag = 0.35 * 4.0 * t * (1.0 - t);
+            let offset = (t - 0.5) * span;
+            push_projection(
+                out,
+                wall + tangent * offset,
+                tangent,
+                normal,
+                seg_w + 0.03,
+                0.06,
+                cable_y - sag - 0.03,
+                cable_y - sag + 0.03,
+                (1.0, 1.0),
+            );
+        }
+        wrote = true;
+    }
+    wrote
+}
+
+/// Extruded 3D emissive sign box on a facade plane: a projecting cabinet frame
+/// (rails + mounting brackets) around an emissive face recessed inside it.
+fn push_sign_box(
+    sign_out: &mut CpuMesh,
+    frame_out: &mut CpuMesh,
+    anchor: Vec3,
+    tangent: Vec3,
+    normal: Vec3,
+    width: f32,
+    depth: f32,
+    y0: f32,
+    y1: f32,
+    border: f32,
+) {
+    let hw = width * 0.5;
+    // Extruded frame rails: top, bottom, left, right.
+    for (dy0, dy1) in [(y1 - border, y1), (y0, y0 + border)] {
+        push_offset_box(
+            frame_out,
+            anchor,
+            tangent,
+            normal,
+            width,
+            -WALL_EMBED_M,
+            depth,
+            dy0,
+            dy1,
+        );
+    }
+    for side in [-1.0f32, 1.0] {
+        let rail = anchor + tangent * (side * (hw - border * 0.5));
+        push_offset_box(
+            frame_out,
+            rail,
+            tangent,
+            normal,
+            border,
+            -WALL_EMBED_M,
+            depth,
+            y0,
+            y1,
+        );
+    }
+    // Emissive face set 0.04 m back inside the frame front.
+    push_offset_box(
+        sign_out,
+        anchor,
+        tangent,
+        normal,
+        (width - border * 2.0).max(0.2),
+        0.02,
+        depth - 0.04,
+        y0 + border,
+        y1 - border,
+    );
+    // Two steel mounting brackets tying the cabinet into the wall.
+    for frac in [0.18f32, 0.82] {
+        let by = y0 + (y1 - y0) * frac;
+        push_offset_box(
+            frame_out,
+            anchor,
+            tangent,
+            normal,
+            0.09,
+            -WALL_EMBED_M,
+            0.05,
+            by - 0.05,
+            by + 0.05,
+        );
+    }
+}
+
+/// Emits 3D emissive fascia and blade sign boxes with extruded frames and wall
+/// brackets on a core (non-corridor) variant building.
+pub fn push_facade_sign_boxes(
+    sign_out: &mut CpuMesh,
+    frame_out: &mut CpuMesh,
+    row: &LotRow,
+    base: f32,
+    height: f32,
+    rhythm: &BuildingRhythm,
+    hash: u32,
+) -> bool {
+    if height < 7.0 {
+        return false;
+    }
+    let radius = corner_radius_m(Vec2::new(row.size[0], row.size[1]) * 0.5);
+    let planes = wall_planes(row, base, base, height);
+    let order = longest_face_indices(&planes);
+    let mut wrote = false;
+
+    // Horizontal fascia sign box above the shop band on the street face.
+    let (mid, normal, tangent, half) = planes[order[0]];
+    let usable = ((half - radius).max(1.0)) * 2.0;
+    if usable > 4.0 {
+        let wall = mid + normal * SKIN_PROUD_M;
+        let y0 = base + rhythm.awning_y_m.max(rhythm.plinth_m).max(3.6) + 0.18;
+        let y1 = y0 + 1.05;
+        let top_limit = base + height - rhythm.cap_m.max(rhythm.parapet_m) - 0.6;
+        if y1 < top_limit {
+            let width = (usable * 0.55).clamp(2.6, 7.5);
+            let offset = ((hash % 5) as f32 - 2.0) * usable * 0.06;
+            push_sign_box(
+                sign_out,
+                frame_out,
+                wall + tangent * offset,
+                tangent,
+                normal,
+                width,
+                0.34,
+                y0,
+                y1,
+                0.11,
+            );
+            wrote = true;
+        }
+    }
+
+    // Vertical projecting blade sign box on the second face.
+    let (mid, normal, tangent, half) = planes[order[1]];
+    let usable = ((half - radius).max(1.0)) * 2.0;
+    if usable > 5.0 && hash & 1 == 0 {
+        let wall = mid + normal * SKIN_PROUD_M;
+        let y0 = base + rhythm.awning_y_m.max(rhythm.plinth_m).max(3.8) + 1.0;
+        let y1 = (y0 + 2.5).min(base + height - rhythm.cap_m.max(rhythm.parapet_m) - 0.8);
+        if y1 > y0 + 1.6 {
+            let width = (usable * 0.28).clamp(1.4, 2.6);
+            let offset = ((hash >> 3) % 3) as f32 * usable * 0.08 - usable * 0.08;
+            push_sign_box(
+                sign_out,
+                frame_out,
+                wall + tangent * offset,
+                tangent,
+                normal,
+                width,
+                0.36,
+                y0,
+                y1,
+                0.09,
+            );
+            wrote = true;
+        }
+    }
+    wrote
+}
+
+/// Podium material break: a stone cladding belt around the street tier for
+/// recipes whose skin would otherwise run from the pavement to the roof.
+pub fn push_podium_belt(
+    out: &mut CpuMesh,
+    row: &LotRow,
+    base: f32,
+    height: f32,
+    rhythm: &BuildingRhythm,
+    tile: (f32, f32),
+) -> bool {
+    let top = (base + rhythm.plinth_m.max(3.4)).min(base + height * 0.32);
+    if top <= base + 1.2 {
+        return false;
+    }
+    push_collar(
+        out,
+        row,
+        (base, height),
+        base + 0.10,
+        top,
+        SKIN_PROUD_M + 0.10,
+        false,
+        tile,
+    );
+    true
+}
+
+/// Crown material break: a projecting cap belt under the roof for recipes with
+/// neither a cap nor a parapet layer.
+pub fn push_crown_belt(
+    out: &mut CpuMesh,
+    row: &LotRow,
+    base: f32,
+    height: f32,
+    rhythm: &BuildingRhythm,
+    tile: (f32, f32),
+) -> bool {
+    let top = base + height;
+    let y1 = top - 0.35;
+    let y0 = y1 - rhythm.cap_m.max(1.2);
+    if y0 <= base + rhythm.plinth_m + 1.0 {
+        return false;
+    }
+    push_collar(
+        out,
+        row,
+        (base, height),
+        y0,
+        y1,
+        SKIN_PROUD_M + 0.10,
         false,
         tile,
     );
@@ -3543,6 +4489,90 @@ pub fn build_variants(
                 buildings += 1;
                 report.buildings += 1;
                 report.per_recipe[recipe.slot()] += 1;
+            }
+            // v0.3.1 podium / crown material breaks for recipes whose skin
+            // would otherwise run uninterrupted from pavement to roof.
+            let form = recipe.form();
+            if !form.plinth {
+                if let Some(slot) = asset_slot("cq_fv_civic_stone_plinth") {
+                    let entry = meshes
+                        .entry((slot, 0, era, false))
+                        .or_insert_with(|| CpuMesh {
+                            verts: Vec::new(),
+                            indices: Vec::new(),
+                        });
+                    push_podium_belt(
+                        entry,
+                        row,
+                        base,
+                        height,
+                        &building.rhythm,
+                        VARIANT_ASSETS[slot].tile_m,
+                    );
+                }
+            }
+            if !form.cap && !form.parapet {
+                if let Some(slot) = asset_slot("cq_fv_retail_cap_recess") {
+                    let entry = meshes
+                        .entry((slot, 0, era, false))
+                        .or_insert_with(|| CpuMesh {
+                            verts: Vec::new(),
+                            indices: Vec::new(),
+                        });
+                    push_crown_belt(
+                        entry,
+                        row,
+                        base,
+                        height,
+                        &building.rhythm,
+                        VARIANT_ASSETS[slot].tile_m,
+                    );
+                }
+            }
+            // v0.3.1 3D emissive sign boxes with extruded frames on core
+            // parcels (corridor parcels already carry their own signage).
+            if corridor_zone(row.center[0], row.center[1]).is_none() {
+                let facts = lot_facts(row);
+                if let (Some(sign_slot), Some(frame_slot)) = (
+                    asset_slot("cq_fv_sign_frame_red"),
+                    asset_slot("cq_fv_mullion_fin_silver"),
+                ) {
+                    let mut sign_mesh = CpuMesh {
+                        verts: Vec::new(),
+                        indices: Vec::new(),
+                    };
+                    let mut frame_mesh = CpuMesh {
+                        verts: Vec::new(),
+                        indices: Vec::new(),
+                    };
+                    if push_facade_sign_boxes(
+                        &mut sign_mesh,
+                        &mut frame_mesh,
+                        row,
+                        base,
+                        height,
+                        &building.rhythm,
+                        facts.hash,
+                    ) {
+                        for (slot, source) in [(sign_slot, sign_mesh), (frame_slot, frame_mesh)] {
+                            if source.indices.is_empty() {
+                                continue;
+                            }
+                            let entry =
+                                meshes
+                                    .entry((slot, 0, era, false))
+                                    .or_insert_with(|| CpuMesh {
+                                        verts: Vec::new(),
+                                        indices: Vec::new(),
+                                    });
+                            let base_v = entry.verts.len() as u32;
+                            entry.verts.extend(source.verts);
+                            entry
+                                .indices
+                                .extend(source.indices.into_iter().map(|i| i + base_v));
+                        }
+                    }
+                }
             }
             // Corridor Chongqing CBD signage (fascia boards + vertical blade
             // signs with steel wall brackets) across all 4 corridor zones.

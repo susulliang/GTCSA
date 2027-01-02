@@ -5,6 +5,8 @@ use std::path::Path;
 
 use crate::context::RenderContext;
 use crate::culling::{self, Frustum, InstanceDedup};
+use crate::decal::DecalPass;
+use crate::features::{DecalInstance, PlanarParams, SsrParams, TaaParams};
 use crate::flat::{
     FlatFrame, FlatOverlays, FlatRenderer, FlatScene, FlatStats, supports_target_format,
 };
@@ -16,12 +18,21 @@ use crate::lod::{LOD1_DIVISIONS, LOD2_DIVISIONS, LodGroup, LodRegistry, simplify
 use crate::material::PbrMaterial;
 use crate::mesh::{CpuMesh, GpuMesh, Vertex};
 use crate::pass_timer::PassTimers;
+use crate::planar::{PlanarPass, mirror_camera, mirror_matrix};
 use crate::post::PostSystem;
 use crate::quality::{QualityChange, QualityPreset, QualitySettings};
 use crate::shadow::{CSM_COUNT, ShadowCascadeSystem, ShadowCascadeUniform};
+use crate::ssr::{SsrCamera, SsrPass};
 use crate::streaming::{HIGH_RES_SIZE, HIGH_RES_SIZE_PERFORMANCE, TextureResidency};
+use crate::taa::{TaaCamera, TaaPass};
 use crate::volumetrics::{SMOKE_WORLD_SIZE, VolumetricSystem};
 use crate::weather::WeatherSystem;
+
+/// Near/far clip planes shared with the game camera projection (`app/render.rs`).
+pub const CAMERA_NEAR: f32 = 0.08;
+pub const CAMERA_FAR: f32 = 1200.0;
+/// HDR scene format shared by the post targets and the P1 passes.
+const HDR_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 
 /// Initial capacity of the growable instance buffer. A `10 x 6` chunk downtown
 /// culls down to a few thousand instances, so the first growth is rare; the
@@ -313,6 +324,34 @@ pub struct Renderer {
     /// Opt-in GPU pass timings (`--pass-costs`); inert unless the device has
     /// `TIMESTAMP_QUERY`, so a normal run allocates nothing.
     pub pass_timers: PassTimers,
+    /// v0.3.1 P1A: half-res screen-space reflections.
+    pub ssr: SsrPass,
+    /// v0.3.1 P1A: mirrored-camera planar reflection fallback.
+    pub planar: PlanarPass,
+    /// v0.3.1 P1B: temporal anti-aliasing resolve (disabled by default).
+    pub taa: TaaPass,
+    /// v0.3.1 P1C: projected decal pass.
+    pub decal: DecalPass,
+    /// Atlas textures kept alive for `decal`'s fixed bindings.
+    decal_atlas_albedo: wgpu::Texture,
+    decal_atlas_normal: wgpu::Texture,
+    /// Depth target for the mirrored planar scene render.
+    planar_depth_tex: wgpu::Texture,
+    planar_depth_view: wgpu::TextureView,
+    /// Frame uniform copy + bind groups for the mirrored planar render.
+    planar_frame_buf: wgpu::Buffer,
+    planar_global_bg: wgpu::BindGroup,
+    planar_sky_bg: wgpu::BindGroup,
+    /// Front-face-culled PBR variant: mirroring flips winding.
+    pbr_pipeline_mirrored: wgpu::RenderPipeline,
+    /// TAA jitter sample index (incremented while TAA is enabled).
+    pub taa_frame_index: u32,
+    /// Previous frame's view-projection for TAA reprojection.
+    pub prev_view_proj: Mat4,
+    /// World-space Y of the planar reflection mirror plane (CQ plaza deck).
+    pub planar_plane_y: f32,
+    /// True once the map's decal instances have been uploaded.
+    pub decals_uploaded: bool,
 }
 
 impl Renderer {
@@ -321,7 +360,8 @@ impl Renderer {
     }
 
     pub fn new_with_quality(ctx: RenderContext, preset: QualityPreset) -> Self {
-        let quality = preset.settings().clamped();
+        let mut quality = preset.settings().clamped();
+        crate::quality::apply_feature_overrides(&mut quality);
         let render_size = quality.render_size(ctx.size.0, ctx.size.1);
         // Anisotropic filtering is left at 1x: lavapipe/llvmpipe (used by our software
         // screenshot path) corrupts saturated materials with aniso > 1, and the CPU mip
@@ -563,6 +603,46 @@ impl Renderer {
                         targets: &[Some(wgpu::ColorTargetState {
                             format: wgpu::TextureFormat::Rgba16Float,
                             blend: Some(wgpu::BlendState::ALPHA_BLENDING),
+                            write_mask: wgpu::ColorWrites::ALL,
+                        })],
+                        compilation_options: Default::default(),
+                    }),
+                    multiview_mask: None,
+                    cache: None,
+                });
+
+        // v0.3.1 P1A: planar reflection render. The mirror matrix flips winding,
+        // so this variant culls front faces (the mirror of the normal back-face
+        // cull). Double-sided geometry still uses `pbr_pipeline_double_sided`.
+        let pbr_pipeline_mirrored =
+            ctx.device
+                .create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                    label: Some("pbr_pipeline_mirrored"),
+                    layout: Some(&pbr_pl),
+                    vertex: wgpu::VertexState {
+                        module: &pbr_shader,
+                        entry_point: Some("vs_main"),
+                        buffers: &[Some(Vertex::layout())],
+                        compilation_options: Default::default(),
+                    },
+                    primitive: wgpu::PrimitiveState {
+                        cull_mode: Some(wgpu::Face::Front),
+                        ..Default::default()
+                    },
+                    depth_stencil: Some(wgpu::DepthStencilState {
+                        format: wgpu::TextureFormat::Depth32Float,
+                        depth_write_enabled: Some(true),
+                        depth_compare: Some(wgpu::CompareFunction::LessEqual),
+                        stencil: Default::default(),
+                        bias: Default::default(),
+                    }),
+                    multisample: Default::default(),
+                    fragment: Some(wgpu::FragmentState {
+                        module: &pbr_shader,
+                        entry_point: Some("fs_main"),
+                        targets: &[Some(wgpu::ColorTargetState {
+                            format: wgpu::TextureFormat::Rgba16Float,
+                            blend: None,
                             write_mask: wgpu::ColorWrites::ALL,
                         })],
                         compilation_options: Default::default(),
@@ -850,6 +930,57 @@ impl Renderer {
                 .contains(wgpu::Features::TIMESTAMP_QUERY),
         );
 
+        // v0.3.1 Wave-2 (I2) P1 passes: SSR, planar fallback, TAA, decals.
+        let ssr = {
+            let mut ssr = SsrPass::new(&ctx.device, HDR_FORMAT, render_size.0, render_size.1);
+            ssr.set_half_res(&ctx.device, quality.ssr_half_res);
+            ssr
+        };
+        let planar = PlanarPass::new(
+            &ctx.device,
+            HDR_FORMAT,
+            render_size.0,
+            render_size.1,
+            quality.planar_res_scale,
+        );
+        let taa = TaaPass::new(&ctx.device, HDR_FORMAT, render_size.0, render_size.1);
+        let (decal_atlas_albedo, decal_albedo_view) =
+            load_decal_atlas(&ctx.device, &ctx.queue, "decal_atlas_albedo.png", true);
+        let (decal_atlas_normal, decal_normal_view) =
+            load_decal_atlas(&ctx.device, &ctx.queue, "decal_atlas_normal.png", false);
+        let decal = DecalPass::new(
+            &ctx.device,
+            HDR_FORMAT,
+            decal_albedo_view,
+            decal_normal_view,
+            quality.decal_capacity,
+        );
+        let (planar_depth_tex, planar_depth_view) =
+            create_planar_depth(&ctx.device, planar.planar_size());
+        let planar_frame_buf = ctx.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("planar_frame_u"),
+            size: std::mem::size_of::<FrameUniforms>() as u64,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let planar_global_bg = make_global_bind_group(
+            &ctx.device,
+            &global_bgl,
+            &planar_frame_buf,
+            &gi,
+            &shadows,
+            &weather,
+            &linear_sampler,
+        );
+        let planar_sky_bg = ctx.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("planar_sky_bg"),
+            layout: &sky_bgl,
+            entries: &[wgpu::BindGroupEntry {
+                binding: 0,
+                resource: planar_frame_buf.as_entire_binding(),
+            }],
+        });
+
         Self {
             ctx,
             meshes: Vec::new(),
@@ -904,6 +1035,22 @@ impl Renderer {
             instance_scratch: Vec::with_capacity(1024),
             shadow_instances: Vec::with_capacity(1024),
             pass_timers,
+            ssr,
+            planar,
+            taa,
+            decal,
+            decal_atlas_albedo,
+            decal_atlas_normal,
+            planar_depth_tex,
+            planar_depth_view,
+            planar_frame_buf,
+            planar_global_bg,
+            planar_sky_bg,
+            pbr_pipeline_mirrored,
+            taa_frame_index: 0,
+            prev_view_proj: Mat4::IDENTITY,
+            planar_plane_y: 0.0,
+            decals_uploaded: false,
         }
     }
 
@@ -939,12 +1086,19 @@ impl Renderer {
             &self.volumetrics.target_view,
             &self.linear_sampler,
         );
+        // v0.3.1 P1: keep the reflection/TAA targets in step with the scene size.
+        self.ssr.resize(&self.ctx.device, w, h);
+        self.planar.resize(&self.ctx.device, w, h);
+        self.taa.resize(&self.ctx.device, w, h);
+        self.sync_planar_depth();
+        self.taa_frame_index = 0;
     }
 
     /// Applies a quality preset without restarting: rebuilds only the GPU
     /// resources whose shape changed and updates the data-driven uniforms.
     pub fn apply_quality(&mut self, preset: QualityPreset) {
-        let next = preset.settings().clamped();
+        let mut next = preset.settings().clamped();
+        crate::quality::apply_feature_overrides(&mut next);
         if preset == self.quality_preset && next == self.quality {
             return;
         }
@@ -957,9 +1111,43 @@ impl Renderer {
             false
         };
 
+        let old_quality = self.quality;
         self.quality = next;
         self.quality_preset = preset;
         self.render_size = next.render_size(self.ctx.size.0, self.ctx.size.1);
+        // v0.3.1 P1: resize/retune the reflection, TAA and decal resources.
+        if self.render_size != old_render_size {
+            let (w, h) = self.render_size;
+            self.ssr.resize(&self.ctx.device, w, h);
+            self.planar.resize(&self.ctx.device, w, h);
+            self.taa.resize(&self.ctx.device, w, h);
+            self.taa_frame_index = 0;
+        }
+        if change.features || self.render_size != old_render_size {
+            self.ssr.set_half_res(&self.ctx.device, next.ssr_half_res);
+            self.planar
+                .set_res_scale(&self.ctx.device, next.planar_res_scale);
+            self.sync_planar_depth();
+        }
+        if next.decal_capacity != old_quality.decal_capacity {
+            self.decal = DecalPass::new(
+                &self.ctx.device,
+                HDR_FORMAT,
+                self.decal_atlas_albedo
+                    .create_view(&wgpu::TextureViewDescriptor::default()),
+                self.decal_atlas_normal
+                    .create_view(&wgpu::TextureViewDescriptor::default()),
+                next.decal_capacity,
+            );
+            // The recreated pass starts empty; the game re-uploads next frame.
+            self.decals_uploaded = false;
+        }
+        if next.taa_enabled != old_quality.taa_enabled {
+            self.taa.reset_history();
+            self.taa_frame_index = 0;
+        }
+        // TAA replaces FXAA; RCAS stays on in the grade pass.
+        self.post.fxaa_enabled = next.fxaa && !next.taa_enabled;
         if change.post || self.render_size != old_render_size {
             self.post.apply_quality(
                 &self.ctx.device,
@@ -969,6 +1157,7 @@ impl Renderer {
                 &self.linear_sampler,
                 &next,
             );
+            self.post.fxaa_enabled = next.fxaa && !next.taa_enabled;
         }
         if change.volumetrics || self.render_size != old_render_size || shadows_changed {
             self.volumetrics.resize(
@@ -1052,6 +1241,42 @@ impl Renderer {
                     },
                 ],
             });
+        self.planar_global_bg = make_global_bind_group(
+            &self.ctx.device,
+            &self.global_bgl,
+            &self.planar_frame_buf,
+            &self.gi,
+            &self.shadows,
+            &self.weather,
+            &self.linear_sampler,
+        );
+    }
+
+    /// Uploads decal instances into the decal pass (truncated to capacity).
+    /// Returns the number of instances written.
+    pub fn set_decals(&mut self, decals: &[DecalInstance]) -> u32 {
+        let written = self.decal.upload(&self.ctx.queue, decals);
+        self.decals_uploaded = true;
+        written
+    }
+
+    /// Discards the TAA history (map switch / camera cut).
+    pub fn reset_taa_history(&mut self) {
+        self.taa.reset_history();
+        self.taa_frame_index = 0;
+        self.prev_view_proj = Mat4::IDENTITY;
+    }
+
+    /// Recreates the mirrored-render depth target to match the planar size.
+    fn sync_planar_depth(&mut self) {
+        let (w, h) = self.planar.planar_size();
+        let cur = self.planar_depth_tex.size();
+        if cur.width == w && cur.height == h {
+            return;
+        }
+        let (tex, view) = create_planar_depth(&self.ctx.device, (w, h));
+        self.planar_depth_tex = tex;
+        self.planar_depth_view = view;
     }
 
     pub fn render_size(&self) -> (u32, u32) {
@@ -1509,6 +1734,10 @@ impl Renderer {
             return;
         }
 
+        // TAA replaces FXAA; RCAS in the grade pass stays enabled.
+        let taa_active = self.quality.taa_enabled;
+        self.post.fxaa_enabled = self.quality.fxaa && !taa_active;
+
         let (sun_dir, sun_color, sun_int, sky_zenith, sky_horizon) =
             self.weather.evaluate_daylight();
         self.post
@@ -1695,7 +1924,11 @@ impl Renderer {
                 frame.flash_alpha,
                 frame.damage_vignette,
                 frame.indoor_factor,
-                if self.post.fxaa_enabled { 1.0 } else { 0.0 },
+                if self.post.fxaa_enabled && !taa_active {
+                    1.0
+                } else {
+                    0.0
+                },
             ],
             post_params: [
                 self.post.streak_strength,
@@ -2148,8 +2381,208 @@ impl Renderer {
             }
         }
 
-        // 4. Froxel Volumetric Lighting + 3D Smoke Pass
+        // 3.5 v0.3.1 P1: SSR + planar reflections + decals + TAA. All of these
+        // read the opaque scene colour/depth before the viewmodel pass clears
+        // depth, and composite into `post.hdr_view` before bloom/tonemap.
+        let ssr_cam = SsrCamera::from_params(cam, CAMERA_NEAR, CAMERA_FAR);
+        let ssr_params = SsrParams {
+            enabled: self.quality.ssr_enabled,
+            half_res: self.quality.ssr_half_res,
+            steps: self.quality.ssr_steps,
+            max_dist: self.quality.ssr_max_dist,
+            intensity: 1.0,
+        };
+        let planar_params = PlanarParams {
+            enabled: self.quality.planar_reflections,
+            res_scale: self.quality.planar_res_scale,
+            plane_y: self.planar_plane_y,
+            // 0 -> shader default 0.35 m band above the mirror plane.
+            height: 0.0,
+        };
+
+        // 3.5a Half-res SSR ray march.
         self.pass_timers.mark(&mut encoder, 2);
+        let ssr_view = self.ssr.encode(
+            &mut encoder,
+            &self.ctx.queue,
+            &self.post.hdr_view,
+            &self.post.depth_view,
+            &ssr_cam,
+            &ssr_params,
+        );
+
+        // 3.5b Planar fallback: render the mirrored scene into the planar
+        // target with the mirrored camera, then project it onto the ground plane.
+        self.pass_timers.mark(&mut encoder, 3);
+        let planar_view = if planar_params.enabled {
+            let plane_y = self.planar_plane_y;
+            let (mirror_view, mirror_proj) = mirror_camera(cam.view, cam.proj, plane_y);
+            let mirror_vp = mirror_proj * mirror_view;
+            let mirror_pos = mirror_matrix(plane_y).transform_point3(cam.pos);
+            let mut mirror_frame = frame_u;
+            mirror_frame.view_proj = mirror_vp.to_cols_array_2d();
+            mirror_frame.inv_view_proj = mirror_vp.inverse().to_cols_array_2d();
+            mirror_frame.view = mirror_view.to_cols_array_2d();
+            mirror_frame.cam_pos = [mirror_pos.x, mirror_pos.y, mirror_pos.z, frame.time];
+            self.ctx.queue.write_buffer(
+                &self.planar_frame_buf,
+                0,
+                bytemuck::bytes_of(&mirror_frame),
+            );
+            {
+                let mut rpass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some("planar_mirror_scene"),
+                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                        view: self.planar.planar_view(),
+                        depth_slice: None,
+                        resolve_target: None,
+                        ops: wgpu::Operations {
+                            load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                            store: wgpu::StoreOp::Store,
+                        },
+                    })],
+                    depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                        view: &self.planar_depth_view,
+                        depth_ops: Some(wgpu::Operations {
+                            load: wgpu::LoadOp::Clear(1.0),
+                            store: wgpu::StoreOp::Store,
+                        }),
+                        stencil_ops: None,
+                    }),
+                    timestamp_writes: None,
+                    occlusion_query_set: None,
+                    multiview_mask: None,
+                });
+                rpass.set_bind_group(0, &self.planar_global_bg, &[]);
+                rpass.set_bind_group(2, &self.instance_bg, &[]);
+                let mut last_pipe_ds = None;
+                let mut last_mat = usize::MAX;
+                let mut last_mesh = usize::MAX;
+                for batch in &self.draw_batches {
+                    // Opaque world geometry only; translucent glass skips.
+                    if batch.alpha {
+                        continue;
+                    }
+                    // Skip batches whose bounds lie entirely below the mirror plane.
+                    let any_above = (batch.first_instance
+                        ..batch.first_instance + batch.instance_count)
+                        .any(|i| {
+                            let Some(v) = self.visible_draws.get(i as usize) else {
+                                return false;
+                            };
+                            let cmd = &world_draws[v.draw_index];
+                            let mesh = &self.meshes[batch.mesh_id];
+                            let (c, r) = world_sphere(cmd, mesh);
+                            c.y + r >= plane_y - 0.02
+                        });
+                    if !any_above {
+                        continue;
+                    }
+                    let ds = batch.double_sided;
+                    if last_pipe_ds != Some(ds) {
+                        // Mirroring flips winding: cull front faces, or no cull
+                        // for double-sided geometry.
+                        rpass.set_pipeline(if ds {
+                            &self.pbr_pipeline_double_sided
+                        } else {
+                            &self.pbr_pipeline_mirrored
+                        });
+                        last_pipe_ds = Some(ds);
+                    }
+                    if batch.material_id != last_mat {
+                        rpass.set_bind_group(1, &self.materials[batch.material_id].bind_group, &[]);
+                        last_mat = batch.material_id;
+                    }
+                    let mesh = &self.meshes[batch.mesh_id];
+                    if batch.mesh_id != last_mesh {
+                        rpass.set_vertex_buffer(0, mesh.vertex_buf.slice(..));
+                        rpass.set_index_buffer(mesh.index_buf.slice(..), wgpu::IndexFormat::Uint32);
+                        last_mesh = batch.mesh_id;
+                    }
+                    rpass.draw_indexed(
+                        0..mesh.index_count,
+                        0,
+                        batch.first_instance..batch.first_instance + batch.instance_count,
+                    );
+                }
+                // Sky fills the reflection where no geometry was mirrored.
+                rpass.set_pipeline(&self.sky_pipeline);
+                rpass.set_bind_group(0, &self.planar_sky_bg, &[]);
+                rpass.draw(0..3, 0..1);
+            }
+            self.planar.encode(
+                &mut encoder,
+                &self.ctx.queue,
+                &self.post.hdr_view,
+                &self.post.depth_view,
+                self.planar.planar_view(),
+                &ssr_cam,
+                &planar_params,
+            )
+        } else {
+            None
+        };
+
+        // 3.5c Composite: `hdr.rgb += ssr.rgb + planar.rgb * (1 - ssr.a)`.
+        if ssr_view.is_some() || planar_view.is_some() {
+            self.post.render_reflection_composite(
+                &mut encoder,
+                &self.post.hdr_view,
+                ssr_view,
+                planar_view,
+            );
+        }
+
+        // 3.5d Projected decals (premultiplied alpha blend into the HDR scene).
+        self.pass_timers.mark(&mut encoder, 4);
+        self.decal.encode(
+            &mut encoder,
+            &self.ctx.queue,
+            &self.post.hdr_view,
+            &self.post.depth_view,
+            &ssr_cam,
+            self.quality.decal_enabled,
+        );
+
+        // 3.5e TAA resolve (disabled by default; gated on the perf probe). The
+        // resolved history is blitted back into `post.hdr_view` so bloom, GTAO,
+        // composite and grade all consume the anti-aliased image.
+        self.pass_timers.mark(&mut encoder, 5);
+        if taa_active {
+            let prev_cam_pos = self.prev_view_proj.inverse().transform_point3(Vec3::ZERO);
+            let cam_cut = !self.prev_view_proj.is_finite()
+                || !view_proj.is_finite()
+                || prev_cam_pos.distance(cam.pos) > 25.0;
+            if cam_cut {
+                self.taa.reset_history();
+                self.taa_frame_index = 0;
+            }
+            let taa_params = TaaParams {
+                enabled: true,
+                blend: self.quality.taa_blend,
+                sharpen: 0.0,
+            };
+            let taa_cam = TaaCamera::new(view_proj, self.prev_view_proj, CAMERA_NEAR, CAMERA_FAR);
+            let resolved = self.taa.resolve(
+                &self.ctx.device,
+                &self.ctx.queue,
+                &mut encoder,
+                &self.post.hdr_view,
+                &self.post.depth_view,
+                &taa_cam,
+                &taa_params,
+            );
+            self.post
+                .render_taa_blit(&mut encoder, resolved, &self.post.hdr_view);
+            self.prev_view_proj = view_proj;
+            self.taa_frame_index = self.taa_frame_index.wrapping_add(1);
+        } else {
+            self.prev_view_proj = view_proj;
+            self.taa_frame_index = 0;
+        }
+
+        // 4. Froxel Volumetric Lighting + 3D Smoke Pass
+        self.pass_timers.mark(&mut encoder, 6);
         {
             let mut rpass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("vol_pass"),
@@ -2174,13 +2607,13 @@ impl Renderer {
 
         // 4b. Quarter-res screen-space sun shafts, while scene depth is intact.
         // The performance preset sets zero taps, so it records no pass at all.
-        self.pass_timers.mark(&mut encoder, 3);
+        self.pass_timers.mark(&mut encoder, 7);
         if self.quality.shaft_steps >= 2 {
             self.post.render_sun_shafts(&mut encoder);
         }
 
         // 5. Viewmodel Pass (depth cleared so gun never clips walls, rendered before tonemap)
-        self.pass_timers.mark(&mut encoder, 4);
+        self.pass_timers.mark(&mut encoder, 8);
         if !viewmodel_draws.is_empty() {
             let mut rpass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("viewmodel_pass"),
@@ -2220,12 +2653,12 @@ impl Renderer {
         }
 
         // 5.5. Half-Res GTAO + Contact Shadows + 5-Mip Dual-Kawase HDR Bloom
-        self.pass_timers.mark(&mut encoder, 5);
+        self.pass_timers.mark(&mut encoder, 9);
         self.post.render_pre_passes(&mut encoder);
 
         // 6. Post-Process (GTAO + Bloom + Volumetrics + ACES + FXAA + RCAS) + 2D HUD
         // 6a. HDR scene -> tonemapped display-referred LDR buffer
-        self.pass_timers.mark(&mut encoder, 6);
+        self.pass_timers.mark(&mut encoder, 10);
         self.post.render_composite(&mut encoder);
 
         // 6b. LDR grade (FXAA + RCAS + colour grade + grain) -> swapchain, HUD on top.
@@ -2236,7 +2669,7 @@ impl Renderer {
             // Glyphs rasterised while the HUD was built go to the atlas before
             // the pass samples it.
             self.hud.flush_text(&self.ctx.queue);
-            self.pass_timers.mark(&mut encoder, 7);
+            self.pass_timers.mark(&mut encoder, 11);
             if self.post.retro_enabled() {
                 self.post.render_retro(&mut encoder, &swap_view);
                 let mut rpass = self.post.begin_overlay_pass(&mut encoder, &swap_view);
@@ -2246,7 +2679,7 @@ impl Renderer {
                 self.hud.render(&self.ctx.queue, &mut rpass, self.ctx.size);
             }
         }
-        self.pass_timers.mark(&mut encoder, 8);
+        self.pass_timers.mark(&mut encoder, 12);
 
         if let (Some(ctex), Some(out_path)) = (capture_tex, capture_path) {
             let cw = w.max(1);
@@ -2339,6 +2772,155 @@ impl Renderer {
             }
         }
     }
+}
+
+/// Builds the PBR global bind group for an arbitrary frame-uniform buffer. Used
+/// for the main view and for the mirrored planar-reflection camera.
+fn make_global_bind_group(
+    device: &wgpu::Device,
+    layout: &wgpu::BindGroupLayout,
+    frame_buf: &wgpu::Buffer,
+    gi: &DynamicGiSystem,
+    shadows: &ShadowCascadeSystem,
+    weather: &WeatherSystem,
+    linear_sampler: &wgpu::Sampler,
+) -> wgpu::BindGroup {
+    device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: Some("pbr_global_bg"),
+        layout,
+        entries: &[
+            wgpu::BindGroupEntry {
+                binding: 0,
+                resource: frame_buf.as_entire_binding(),
+            },
+            wgpu::BindGroupEntry {
+                binding: 1,
+                resource: gi.lights_buf.as_entire_binding(),
+            },
+            wgpu::BindGroupEntry {
+                binding: 2,
+                resource: gi.probe_buf.as_entire_binding(),
+            },
+            wgpu::BindGroupEntry {
+                binding: 3,
+                resource: wgpu::BindingResource::TextureView(&shadows.array_view),
+            },
+            wgpu::BindGroupEntry {
+                binding: 4,
+                resource: wgpu::BindingResource::Sampler(&shadows.sampler),
+            },
+            wgpu::BindGroupEntry {
+                binding: 5,
+                resource: wgpu::BindingResource::TextureView(&weather.roof_view),
+            },
+            wgpu::BindGroupEntry {
+                binding: 6,
+                resource: wgpu::BindingResource::Sampler(linear_sampler),
+            },
+        ],
+    })
+}
+
+/// Depth target for the mirrored planar-scene render at `size`.
+fn create_planar_depth(
+    device: &wgpu::Device,
+    size: (u32, u32),
+) -> (wgpu::Texture, wgpu::TextureView) {
+    let tex = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("planar_depth"),
+        size: wgpu::Extent3d {
+            width: size.0.max(1),
+            height: size.1.max(1),
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Depth32Float,
+        usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    });
+    let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
+    (tex, view)
+}
+
+/// Loads one decal atlas PNG (`srgb` selects `Rgba8UnormSrgb`). Missing files
+/// fall back to a 1x1 neutral texel so the decal pass stays valid (albedo:
+/// opaque white, normal: flat +Y) and simply renders nothing visible.
+fn load_decal_atlas(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    file: &str,
+    srgb: bool,
+) -> (wgpu::Texture, wgpu::TextureView) {
+    let format = if srgb {
+        wgpu::TextureFormat::Rgba8UnormSrgb
+    } else {
+        wgpu::TextureFormat::Rgba8Unorm
+    };
+    let candidates = [
+        Path::new("assets/textures/decals").join(file),
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../assets/textures/decals")
+            .join(file),
+    ];
+    let loaded = candidates
+        .iter()
+        .find_map(|path| image::open(path).ok())
+        .map(|img| img.to_rgba8());
+    let (width, height, data) = match loaded {
+        Some(img) => {
+            let (w, h) = img.dimensions();
+            (w.max(1), h.max(1), img.into_raw())
+        }
+        None => {
+            eprintln!(
+                "[decals] atlas {file} not found; using neutral 1x1 fallback (decals disabled visually)"
+            );
+            if srgb {
+                (1, 1, vec![255u8, 255, 255, 255])
+            } else {
+                (1, 1, vec![128u8, 128, 255, 255])
+            }
+        }
+    };
+    let tex = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("decal_atlas"),
+        size: wgpu::Extent3d {
+            width,
+            height,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    });
+    queue.write_texture(
+        wgpu::TexelCopyTextureInfo {
+            texture: &tex,
+            mip_level: 0,
+            origin: wgpu::Origin3d::ZERO,
+            aspect: wgpu::TextureAspect::All,
+        },
+        &data,
+        wgpu::TexelCopyBufferLayout {
+            offset: 0,
+            bytes_per_row: Some(4 * width),
+            rows_per_image: Some(height),
+        },
+        wgpu::Extent3d {
+            width,
+            height,
+            depth_or_array_layers: 1,
+        },
+    );
+    let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
+    (tex, view)
 }
 
 fn bgl_uniform(binding: u32, visibility: wgpu::ShaderStages) -> wgpu::BindGroupLayoutEntry {

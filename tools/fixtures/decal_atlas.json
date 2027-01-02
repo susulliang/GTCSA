@@ -1,0 +1,1144 @@
+{
+  "schema_version": 1,
+  "generator": "tools/build_decal_atlas.py",
+  "contract": "tools/fixtures/v031_visual_contract.json",
+  "seed": 20270103,
+  "atlas": {
+    "size": [
+      2048,
+      2048
+    ],
+    "grid": [
+      8,
+      8
+    ],
+    "cell_px": 256,
+    "cell_index": "row-major, index = row * 8 + col; (col, row) with row 0 at the top of the atlas",
+    "cell_uv": "u = (col + u_local) / 8, v = (row + v_local) / 8; v=0 at top of cell (image space)",
+    "albedo": {
+      "path": "assets/textures/decals/decal_atlas_albedo.png",
+      "format": "PNG RGBA, sRGB, alpha = coverage mask",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "a4f02e3b23f271da6973e185316839a4a7985d8be7b565b94c8105a0b63244d4"
+    },
+    "normal": {
+      "path": "assets/textures/decals/decal_atlas_normal.png",
+      "format": "PNG RGB, linear, OpenGL +Y up",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "a48676fba96796556a1ccef34a93c0eac3eb3fc4d81b6b4dd389cc2f549c9c9f"
+    }
+  },
+  "categories": [
+    "poster",
+    "sign",
+    "stain",
+    "oil",
+    "tire",
+    "crack",
+    "road_paint",
+    "manhole",
+    "graffiti"
+  ],
+  "cells": [
+    {
+      "name": "poster_concert_red",
+      "cell": [
+        0,
+        0
+      ],
+      "cell_index": 0,
+      "atlas_rect": [
+        0.0,
+        0.0,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 1.4,
+      "opacity": 1.0,
+      "roughness": 0.78,
+      "category": "poster",
+      "notes": "paper poster, torn edges, grime wear"
+    },
+    {
+      "name": "poster_noodles_yellow",
+      "cell": [
+        1,
+        0
+      ],
+      "cell_index": 1,
+      "atlas_rect": [
+        0.125,
+        0.0,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 1.4,
+      "opacity": 1.0,
+      "roughness": 0.78,
+      "category": "poster",
+      "notes": "paper poster, torn edges, grime wear"
+    },
+    {
+      "name": "poster_missing_cat",
+      "cell": [
+        2,
+        0
+      ],
+      "cell_index": 2,
+      "atlas_rect": [
+        0.25,
+        0.0,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 1.4,
+      "opacity": 1.0,
+      "roughness": 0.78,
+      "category": "poster",
+      "notes": "paper poster, torn edges, grime wear"
+    },
+    {
+      "name": "poster_sale_starburst",
+      "cell": [
+        3,
+        0
+      ],
+      "cell_index": 3,
+      "atlas_rect": [
+        0.375,
+        0.0,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 1.4,
+      "opacity": 1.0,
+      "roughness": 0.78,
+      "category": "poster",
+      "notes": "paper poster, torn edges, grime wear"
+    },
+    {
+      "name": "poster_tech_blue",
+      "cell": [
+        4,
+        0
+      ],
+      "cell_index": 4,
+      "atlas_rect": [
+        0.5,
+        0.0,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 1.4,
+      "opacity": 1.0,
+      "roughness": 0.78,
+      "category": "poster",
+      "notes": "paper poster, torn edges, grime wear"
+    },
+    {
+      "name": "poster_teahouse_green",
+      "cell": [
+        5,
+        0
+      ],
+      "cell_index": 5,
+      "atlas_rect": [
+        0.625,
+        0.0,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 1.4,
+      "opacity": 1.0,
+      "roughness": 0.78,
+      "category": "poster",
+      "notes": "paper poster, torn edges, grime wear"
+    },
+    {
+      "name": "poster_movie_noir",
+      "cell": [
+        6,
+        0
+      ],
+      "cell_index": 6,
+      "atlas_rect": [
+        0.75,
+        0.0,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 1.4,
+      "opacity": 1.0,
+      "roughness": 0.78,
+      "category": "poster",
+      "notes": "paper poster, torn edges, grime wear"
+    },
+    {
+      "name": "poster_notice_white",
+      "cell": [
+        7,
+        0
+      ],
+      "cell_index": 7,
+      "atlas_rect": [
+        0.875,
+        0.0,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 1.4,
+      "opacity": 1.0,
+      "roughness": 0.78,
+      "category": "poster",
+      "notes": "paper poster, torn edges, grime wear"
+    },
+    {
+      "name": "sign_noodles_zh",
+      "cell": [
+        0,
+        1
+      ],
+      "cell_index": 8,
+      "atlas_rect": [
+        0.0,
+        0.125,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 2.0,
+      "opacity": 0.95,
+      "roughness": 0.52,
+      "category": "sign",
+      "notes": "sign lettering with transparent background"
+    },
+    {
+      "name": "sign_pharmacy_zh",
+      "cell": [
+        1,
+        1
+      ],
+      "cell_index": 9,
+      "atlas_rect": [
+        0.125,
+        0.125,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 2.0,
+      "opacity": 0.95,
+      "roughness": 0.52,
+      "category": "sign",
+      "notes": "sign lettering with transparent background"
+    },
+    {
+      "name": "sign_books_zh",
+      "cell": [
+        2,
+        1
+      ],
+      "cell_index": 10,
+      "atlas_rect": [
+        0.25,
+        0.125,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 2.0,
+      "opacity": 0.95,
+      "roughness": 0.52,
+      "category": "sign",
+      "notes": "sign lettering with transparent background"
+    },
+    {
+      "name": "sign_convenience_zh",
+      "cell": [
+        3,
+        1
+      ],
+      "cell_index": 11,
+      "atlas_rect": [
+        0.375,
+        0.125,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 2.0,
+      "opacity": 0.95,
+      "roughness": 0.52,
+      "category": "sign",
+      "notes": "sign lettering with transparent background"
+    },
+    {
+      "name": "sign_hotpot_zh",
+      "cell": [
+        4,
+        1
+      ],
+      "cell_index": 12,
+      "atlas_rect": [
+        0.5,
+        0.125,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 2.0,
+      "opacity": 0.95,
+      "roughness": 0.52,
+      "category": "sign",
+      "notes": "sign lettering with transparent background"
+    },
+    {
+      "name": "sign_coffee_en",
+      "cell": [
+        5,
+        1
+      ],
+      "cell_index": 13,
+      "atlas_rect": [
+        0.625,
+        0.125,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 2.0,
+      "opacity": 0.95,
+      "roughness": 0.52,
+      "category": "sign",
+      "notes": "sign lettering with transparent background"
+    },
+    {
+      "name": "sign_bar_en",
+      "cell": [
+        6,
+        1
+      ],
+      "cell_index": 14,
+      "atlas_rect": [
+        0.75,
+        0.125,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 2.0,
+      "opacity": 0.95,
+      "roughness": 0.52,
+      "category": "sign",
+      "notes": "sign lettering with transparent background"
+    },
+    {
+      "name": "sign_market_zh",
+      "cell": [
+        7,
+        1
+      ],
+      "cell_index": 15,
+      "atlas_rect": [
+        0.875,
+        0.125,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 2.0,
+      "opacity": 0.95,
+      "roughness": 0.52,
+      "category": "sign",
+      "notes": "sign lettering with transparent background"
+    },
+    {
+      "name": "stain_grime_patch_01",
+      "cell": [
+        0,
+        2
+      ],
+      "cell_index": 16,
+      "atlas_rect": [
+        0.0,
+        0.25,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 2.8,
+      "opacity": 0.86,
+      "roughness": 0.92,
+      "category": "stain",
+      "notes": "grime ground stain"
+    },
+    {
+      "name": "stain_grime_patch_02",
+      "cell": [
+        1,
+        2
+      ],
+      "cell_index": 17,
+      "atlas_rect": [
+        0.125,
+        0.25,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 3.0,
+      "opacity": 0.84,
+      "roughness": 0.92,
+      "category": "stain",
+      "notes": "grime ground stain"
+    },
+    {
+      "name": "stain_water_ring",
+      "cell": [
+        2,
+        2
+      ],
+      "cell_index": 18,
+      "atlas_rect": [
+        0.25,
+        0.25,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 2.0,
+      "opacity": 0.74,
+      "roughness": 0.86,
+      "category": "stain",
+      "notes": "water_ring ground stain"
+    },
+    {
+      "name": "stain_gum_spots",
+      "cell": [
+        3,
+        2
+      ],
+      "cell_index": 19,
+      "atlas_rect": [
+        0.375,
+        0.25,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 1.4,
+      "opacity": 0.8,
+      "roughness": 0.9,
+      "category": "stain",
+      "notes": "gum ground stain"
+    },
+    {
+      "name": "stain_rust_drip",
+      "cell": [
+        4,
+        2
+      ],
+      "cell_index": 20,
+      "atlas_rect": [
+        0.5,
+        0.25,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 1.8,
+      "opacity": 0.82,
+      "roughness": 0.9,
+      "category": "stain",
+      "notes": "rust_drip ground stain"
+    },
+    {
+      "name": "stain_leaf_litter",
+      "cell": [
+        5,
+        2
+      ],
+      "cell_index": 21,
+      "atlas_rect": [
+        0.625,
+        0.25,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 2.2,
+      "opacity": 0.88,
+      "roughness": 0.94,
+      "category": "stain",
+      "notes": "leaf_litter ground stain"
+    },
+    {
+      "name": "stain_food_spill",
+      "cell": [
+        6,
+        2
+      ],
+      "cell_index": 22,
+      "atlas_rect": [
+        0.75,
+        0.25,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 1.6,
+      "opacity": 0.82,
+      "roughness": 0.9,
+      "category": "stain",
+      "notes": "food_spill ground stain"
+    },
+    {
+      "name": "stain_paint_drip",
+      "cell": [
+        7,
+        2
+      ],
+      "cell_index": 23,
+      "atlas_rect": [
+        0.875,
+        0.25,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 1.6,
+      "opacity": 0.76,
+      "roughness": 0.78,
+      "category": "stain",
+      "notes": "paint_drip ground stain"
+    },
+    {
+      "name": "oil_patch_dark_01",
+      "cell": [
+        0,
+        3
+      ],
+      "cell_index": 24,
+      "atlas_rect": [
+        0.0,
+        0.375,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 2.0,
+      "opacity": 0.88,
+      "roughness": 0.26,
+      "category": "oil",
+      "notes": "glossy oil patch (low roughness)"
+    },
+    {
+      "name": "oil_patch_dark_02",
+      "cell": [
+        1,
+        3
+      ],
+      "cell_index": 25,
+      "atlas_rect": [
+        0.125,
+        0.375,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 2.4,
+      "opacity": 0.86,
+      "roughness": 0.24,
+      "category": "oil",
+      "notes": "glossy oil patch (low roughness)"
+    },
+    {
+      "name": "oil_stain_rainbow",
+      "cell": [
+        2,
+        3
+      ],
+      "cell_index": 26,
+      "atlas_rect": [
+        0.25,
+        0.375,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 1.8,
+      "opacity": 0.84,
+      "roughness": 0.22,
+      "category": "oil",
+      "notes": "glossy oil patch (low roughness)"
+    },
+    {
+      "name": "oil_drip_trail",
+      "cell": [
+        3,
+        3
+      ],
+      "cell_index": 27,
+      "atlas_rect": [
+        0.375,
+        0.375,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 2.6,
+      "opacity": 0.86,
+      "roughness": 0.3,
+      "category": "oil",
+      "notes": "glossy oil patch (low roughness)"
+    },
+    {
+      "name": "tire_mark_single_01",
+      "cell": [
+        4,
+        3
+      ],
+      "cell_index": 28,
+      "atlas_rect": [
+        0.5,
+        0.375,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 3.6,
+      "opacity": 0.82,
+      "roughness": 0.6,
+      "category": "tire",
+      "notes": "rubber streak along travel direction (u)"
+    },
+    {
+      "name": "tire_mark_double_01",
+      "cell": [
+        5,
+        3
+      ],
+      "cell_index": 29,
+      "atlas_rect": [
+        0.625,
+        0.375,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 4.0,
+      "opacity": 0.82,
+      "roughness": 0.6,
+      "category": "tire",
+      "notes": "rubber streak along travel direction (u)"
+    },
+    {
+      "name": "tire_mark_skid_curve",
+      "cell": [
+        6,
+        3
+      ],
+      "cell_index": 30,
+      "atlas_rect": [
+        0.75,
+        0.375,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 4.4,
+      "opacity": 0.84,
+      "roughness": 0.58,
+      "category": "tire",
+      "notes": "rubber streak along travel direction (u)"
+    },
+    {
+      "name": "tire_mark_short",
+      "cell": [
+        7,
+        3
+      ],
+      "cell_index": 31,
+      "atlas_rect": [
+        0.875,
+        0.375,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 2.8,
+      "opacity": 0.78,
+      "roughness": 0.62,
+      "category": "tire",
+      "notes": "rubber streak along travel direction (u)"
+    },
+    {
+      "name": "crack_single_long",
+      "cell": [
+        0,
+        4
+      ],
+      "cell_index": 32,
+      "atlas_rect": [
+        0.0,
+        0.5,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 3.0,
+      "opacity": 0.88,
+      "roughness": 0.92,
+      "category": "crack",
+      "notes": "single_long crack with recessed normal"
+    },
+    {
+      "name": "crack_branching",
+      "cell": [
+        1,
+        4
+      ],
+      "cell_index": 33,
+      "atlas_rect": [
+        0.125,
+        0.5,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 3.2,
+      "opacity": 0.88,
+      "roughness": 0.92,
+      "category": "crack",
+      "notes": "branching crack with recessed normal"
+    },
+    {
+      "name": "crack_spider_web",
+      "cell": [
+        2,
+        4
+      ],
+      "cell_index": 34,
+      "atlas_rect": [
+        0.25,
+        0.5,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 2.4,
+      "opacity": 0.86,
+      "roughness": 0.92,
+      "category": "crack",
+      "notes": "spider crack with recessed normal"
+    },
+    {
+      "name": "crack_pothole_edge",
+      "cell": [
+        3,
+        4
+      ],
+      "cell_index": 35,
+      "atlas_rect": [
+        0.375,
+        0.5,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 3.2,
+      "opacity": 0.88,
+      "roughness": 0.92,
+      "category": "crack",
+      "notes": "pothole_edge crack with recessed normal"
+    },
+    {
+      "name": "crack_paver_seam",
+      "cell": [
+        4,
+        4
+      ],
+      "cell_index": 36,
+      "atlas_rect": [
+        0.5,
+        0.5,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 2.8,
+      "opacity": 0.84,
+      "roughness": 0.92,
+      "category": "crack",
+      "notes": "paver_seam crack with recessed normal"
+    },
+    {
+      "name": "crack_hairline_diag",
+      "cell": [
+        5,
+        4
+      ],
+      "cell_index": 37,
+      "atlas_rect": [
+        0.625,
+        0.5,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 2.6,
+      "opacity": 0.8,
+      "roughness": 0.92,
+      "category": "crack",
+      "notes": "hairline_diag crack with recessed normal"
+    },
+    {
+      "name": "crack_corner_network",
+      "cell": [
+        6,
+        4
+      ],
+      "cell_index": 38,
+      "atlas_rect": [
+        0.75,
+        0.5,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 3.0,
+      "opacity": 0.86,
+      "roughness": 0.92,
+      "category": "crack",
+      "notes": "corner_network crack with recessed normal"
+    },
+    {
+      "name": "crack_wall_vertical",
+      "cell": [
+        7,
+        4
+      ],
+      "cell_index": 39,
+      "atlas_rect": [
+        0.875,
+        0.5,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 2.6,
+      "opacity": 0.86,
+      "roughness": 0.92,
+      "category": "crack",
+      "notes": "wall_vertical crack with recessed normal"
+    },
+    {
+      "name": "road_arrow_straight_white",
+      "cell": [
+        0,
+        5
+      ],
+      "cell_index": 40,
+      "atlas_rect": [
+        0.0,
+        0.625,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 2.8,
+      "opacity": 0.92,
+      "roughness": 0.72,
+      "category": "road_paint",
+      "notes": "worn road marking paint"
+    },
+    {
+      "name": "road_arrow_left_white",
+      "cell": [
+        1,
+        5
+      ],
+      "cell_index": 41,
+      "atlas_rect": [
+        0.125,
+        0.625,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 2.8,
+      "opacity": 0.92,
+      "roughness": 0.72,
+      "category": "road_paint",
+      "notes": "worn road marking paint"
+    },
+    {
+      "name": "road_arrow_right_white",
+      "cell": [
+        2,
+        5
+      ],
+      "cell_index": 42,
+      "atlas_rect": [
+        0.25,
+        0.625,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 2.8,
+      "opacity": 0.92,
+      "roughness": 0.72,
+      "category": "road_paint",
+      "notes": "worn road marking paint"
+    },
+    {
+      "name": "road_line_yellow_dash",
+      "cell": [
+        3,
+        5
+      ],
+      "cell_index": 43,
+      "atlas_rect": [
+        0.375,
+        0.625,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 3.0,
+      "opacity": 0.9,
+      "roughness": 0.72,
+      "category": "road_paint",
+      "notes": "worn road marking paint"
+    },
+    {
+      "name": "road_line_white_dash",
+      "cell": [
+        4,
+        5
+      ],
+      "cell_index": 44,
+      "atlas_rect": [
+        0.5,
+        0.625,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 3.0,
+      "opacity": 0.9,
+      "roughness": 0.72,
+      "category": "road_paint",
+      "notes": "worn road marking paint"
+    },
+    {
+      "name": "road_zebra_fragment",
+      "cell": [
+        5,
+        5
+      ],
+      "cell_index": 45,
+      "atlas_rect": [
+        0.625,
+        0.625,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 3.0,
+      "opacity": 0.9,
+      "roughness": 0.72,
+      "category": "road_paint",
+      "notes": "worn road marking paint"
+    },
+    {
+      "name": "road_text_man",
+      "cell": [
+        6,
+        5
+      ],
+      "cell_index": 46,
+      "atlas_rect": [
+        0.75,
+        0.625,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 3.2,
+      "opacity": 0.92,
+      "roughness": 0.72,
+      "category": "road_paint",
+      "notes": "worn road marking paint"
+    },
+    {
+      "name": "road_text_stop",
+      "cell": [
+        7,
+        5
+      ],
+      "cell_index": 47,
+      "atlas_rect": [
+        0.875,
+        0.625,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 3.2,
+      "opacity": 0.92,
+      "roughness": 0.72,
+      "category": "road_paint",
+      "notes": "worn road marking paint"
+    },
+    {
+      "name": "manhole_cast_iron_round",
+      "cell": [
+        0,
+        6
+      ],
+      "cell_index": 48,
+      "atlas_rect": [
+        0.0,
+        0.75,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 0.9,
+      "opacity": 1.0,
+      "roughness": 0.5,
+      "category": "manhole",
+      "notes": "cast-iron cover with raised rim normal"
+    },
+    {
+      "name": "manhole_square_utility",
+      "cell": [
+        1,
+        6
+      ],
+      "cell_index": 49,
+      "atlas_rect": [
+        0.125,
+        0.75,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 0.9,
+      "opacity": 1.0,
+      "roughness": 0.52,
+      "category": "manhole",
+      "notes": "cast-iron cover with raised rim normal"
+    },
+    {
+      "name": "manhole_drain_grate",
+      "cell": [
+        2,
+        6
+      ],
+      "cell_index": 50,
+      "atlas_rect": [
+        0.25,
+        0.75,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 0.8,
+      "opacity": 1.0,
+      "roughness": 0.48,
+      "category": "manhole",
+      "notes": "cast-iron cover with raised rim normal"
+    },
+    {
+      "name": "manhole_water_valve",
+      "cell": [
+        3,
+        6
+      ],
+      "cell_index": 51,
+      "atlas_rect": [
+        0.375,
+        0.75,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 0.8,
+      "opacity": 1.0,
+      "roughness": 0.52,
+      "category": "manhole",
+      "notes": "cast-iron cover with raised rim normal"
+    },
+    {
+      "name": "graffiti_tag_cyan",
+      "cell": [
+        4,
+        6
+      ],
+      "cell_index": 52,
+      "atlas_rect": [
+        0.5,
+        0.75,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 2.0,
+      "opacity": 0.86,
+      "roughness": 0.82,
+      "category": "graffiti",
+      "notes": "spray paint tag with soft halo"
+    },
+    {
+      "name": "graffiti_tag_magenta",
+      "cell": [
+        5,
+        6
+      ],
+      "cell_index": 53,
+      "atlas_rect": [
+        0.625,
+        0.75,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 2.0,
+      "opacity": 0.86,
+      "roughness": 0.82,
+      "category": "graffiti",
+      "notes": "spray paint tag with soft halo"
+    },
+    {
+      "name": "graffiti_arrow_sticker",
+      "cell": [
+        6,
+        6
+      ],
+      "cell_index": 54,
+      "atlas_rect": [
+        0.75,
+        0.75,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 1.6,
+      "opacity": 0.88,
+      "roughness": 0.8,
+      "category": "graffiti",
+      "notes": "spray paint tag with soft halo"
+    },
+    {
+      "name": "graffiti_smiley",
+      "cell": [
+        7,
+        6
+      ],
+      "cell_index": 55,
+      "atlas_rect": [
+        0.875,
+        0.75,
+        0.125,
+        0.125
+      ],
+      "world_size_m": 1.4,
+      "opacity": 0.84,
+      "roughness": 0.82,
+      "category": "graffiti",
+      "notes": "spray paint tag with soft halo"
+    }
+  ],
+  "unused_cells": [
+    [
+      0,
+      7
+    ],
+    [
+      1,
+      7
+    ],
+    [
+      2,
+      7
+    ],
+    [
+      3,
+      7
+    ],
+    [
+      4,
+      7
+    ],
+    [
+      5,
+      7
+    ],
+    [
+      6,
+      7
+    ],
+    [
+      7,
+      7
+    ]
+  ]
+}

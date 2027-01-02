@@ -1,11 +1,265 @@
 use bytemuck::{Pod, Zeroable};
 use engine_core::Aabb;
-use glam::Vec3;
+use glam::{Mat4, Vec3};
 
 pub const PROBE_DIMS: [u32; 3] = [16, 4, 16];
 pub const PROBE_CELL_SIZE: f32 = 6.0;
 pub const PROBE_GRID_MIN: Vec3 = Vec3::new(-45.0, 1.0, -45.0);
 pub const PROBE_COUNT: usize = (PROBE_DIMS[0] * PROBE_DIMS[1] * PROBE_DIMS[2]) as usize;
+
+/// Standard cubemap face count (+X, -X, +Y, -Y, +Z, -Z).
+pub const CUBE_FACE_COUNT: usize = 6;
+/// Per-face vertical FOV of the reflection probe capture (degrees).
+pub const CUBE_FOV_DEG: f32 = 90.0;
+/// Near plane of the reflection probe capture camera (metres).
+pub const CUBE_NEAR: f32 = 0.1;
+/// Far plane of the reflection probe capture camera (metres).
+pub const CUBE_FAR: f32 = 500.0;
+/// Default per-face cubemap resolution for hero probes.
+pub const REFLECTION_PROBE_DEFAULT_RES: u32 = 256;
+/// Minimum accepted per-face cubemap resolution.
+pub const REFLECTION_PROBE_MIN_RES: u32 = 16;
+/// Maximum accepted per-face cubemap resolution.
+pub const REFLECTION_PROBE_MAX_RES: u32 = 2048;
+
+/// A local reflection probe: a capture point plus an axis-aligned box region
+/// the captured cubemap represents. Sampled with parallax-corrected box
+/// projection (`box_project_dir`).
+///
+/// * `center`: cubemap capture position in world metres.
+/// * `radius`: selection radius around `center` (the probe claims points
+///   within this distance even if they sit just outside the box).
+/// * `box_min` / `box_max`: world-space AABB used for box-projected sampling.
+/// * `cubemap_res`: square per-face capture resolution in texels.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ReflectionProbe {
+    pub center: Vec3,
+    pub radius: f32,
+    pub box_min: Vec3,
+    pub box_max: Vec3,
+    pub cubemap_res: u32,
+}
+
+impl Default for ReflectionProbe {
+    fn default() -> Self {
+        Self {
+            center: Vec3::ZERO,
+            radius: 16.0,
+            box_min: Vec3::splat(-16.0),
+            box_max: Vec3::splat(16.0),
+            cubemap_res: REFLECTION_PROBE_DEFAULT_RES,
+        }
+    }
+}
+
+fn finite_vec3(v: Vec3, fallback: Vec3) -> Vec3 {
+    Vec3::new(
+        if v.x.is_finite() { v.x } else { fallback.x },
+        if v.y.is_finite() { v.y } else { fallback.y },
+        if v.z.is_finite() { v.z } else { fallback.z },
+    )
+}
+
+impl ReflectionProbe {
+    /// Returns a copy with finite, ordered geometry: non-finite components are
+    /// replaced by defaults, `box_min`/`box_max` are sorted per axis, the box
+    /// is expanded to contain `center` with a small minimum half-extent,
+    /// `radius` is finite and at least 1 m, and `cubemap_res` is clamped to
+    /// `[REFLECTION_PROBE_MIN_RES, REFLECTION_PROBE_MAX_RES]` (0 maps to the
+    /// default resolution).
+    pub fn sanitized(&self) -> Self {
+        let center = finite_vec3(self.center, Vec3::ZERO);
+        let radius = if self.radius.is_finite() {
+            self.radius.max(1.0)
+        } else {
+            16.0
+        };
+        let fallback_lo = center - Vec3::splat(radius);
+        let fallback_hi = center + Vec3::splat(radius);
+        let raw_lo = finite_vec3(self.box_min, fallback_lo);
+        let raw_hi = finite_vec3(self.box_max, fallback_hi);
+        let sorted_lo = raw_lo.min(raw_hi);
+        let sorted_hi = raw_lo.max(raw_hi);
+        // Keep the box non-degenerate and guaranteed to contain `center`.
+        let eps = 0.01;
+        let box_min = sorted_lo.min(center - Vec3::splat(eps));
+        let box_max = sorted_hi.max(center + Vec3::splat(eps));
+        let cubemap_res = if self.cubemap_res == 0 {
+            REFLECTION_PROBE_DEFAULT_RES
+        } else {
+            self.cubemap_res
+                .clamp(REFLECTION_PROBE_MIN_RES, REFLECTION_PROBE_MAX_RES)
+        };
+        Self {
+            center,
+            radius,
+            box_min,
+            box_max,
+            cubemap_res,
+        }
+    }
+
+    /// Whether `pos` lies inside the probe's box (inclusive bounds).
+    pub fn box_contains(&self, pos: Vec3) -> bool {
+        let p = self.sanitized();
+        pos.x >= p.box_min.x
+            && pos.x <= p.box_max.x
+            && pos.y >= p.box_min.y
+            && pos.y <= p.box_max.y
+            && pos.z >= p.box_min.z
+            && pos.z <= p.box_max.z
+    }
+}
+
+/// Deterministic look-dev reflection probe anchors for the Chongqing CBD hero
+/// zones.
+///
+/// Coordinates are slice-frame world metres (river datum, +Z south), copied
+/// from the `geography_cq` landmark constants so `engine_render` does not need
+/// to depend on the game crate:
+/// * monument plaza: `MONUMENT_X/Z` = 352.8 / 696.7, deck `PLAZA_DECK_Y` = 81
+/// * GUCCI street/forecourt: podium centre 412 / 688, forecourt toward plaza
+/// * Apple Store cylinder: `APPLE_X/Z` = 320 / 668, platform y ~ 81.9
+/// * Hongyadong corridor: Cangbai Rd / 11F gate 544.8 / 190.5, road y ~ 60
+/// * Raffles City: podium origin 1276 / -196, forecourt terrace y = 36
+///
+/// These are look-dev anchors, not gameplay-critical data: re-anchor or
+/// re-capture if landmarks move.
+pub fn hero_reflection_probes() -> Vec<ReflectionProbe> {
+    vec![
+        // Jiefangbei monument plaza (106 m x 102 m square around the monument).
+        ReflectionProbe {
+            center: Vec3::new(352.8, 85.0, 696.7),
+            radius: 48.0,
+            box_min: Vec3::new(300.0, 81.0, 646.0),
+            box_max: Vec3::new(406.0, 150.0, 748.0),
+            cubemap_res: REFLECTION_PROBE_DEFAULT_RES,
+        },
+        // GUCCI / Golden Eagle forecourt between the podium and the plaza.
+        ReflectionProbe {
+            center: Vec3::new(404.0, 85.0, 690.0),
+            radius: 30.0,
+            box_min: Vec3::new(378.0, 81.0, 662.0),
+            box_max: Vec3::new(432.0, 140.0, 716.0),
+            cubemap_res: REFLECTION_PROBE_DEFAULT_RES,
+        },
+        // Apple Store glass cylinder and stepped platform.
+        ReflectionProbe {
+            center: Vec3::new(320.0, 86.0, 668.0),
+            radius: 20.0,
+            box_min: Vec3::new(304.0, 81.9, 652.0),
+            box_max: Vec3::new(336.0, 112.0, 684.0),
+            cubemap_res: REFLECTION_PROBE_DEFAULT_RES,
+        },
+        // Hongyadong pedestrian corridor (Cangbai Rd -> Hongyadong 11F gate).
+        ReflectionProbe {
+            center: Vec3::new(544.8, 64.0, 190.5),
+            radius: 36.0,
+            box_min: Vec3::new(514.0, 54.0, 160.0),
+            box_max: Vec3::new(576.0, 100.0, 222.0),
+            cubemap_res: REFLECTION_PROBE_DEFAULT_RES,
+        },
+        // Raffles City retail podium forecourt / granite apron.
+        ReflectionProbe {
+            center: Vec3::new(1276.0, 42.0, -196.0),
+            radius: 60.0,
+            box_min: Vec3::new(1216.0, 36.0, -256.0),
+            box_max: Vec3::new(1336.0, 110.0, -136.0),
+            cubemap_res: REFLECTION_PROBE_DEFAULT_RES,
+        },
+    ]
+}
+
+/// The six standard cubemap face view matrices for a capture at `center`, in
+/// face order `+X, -X, +Y, -Y, +Z, -Z` (matching wgpu/GL cubemap layer order).
+/// Right-handed view matrices (`-Z` looks along each face direction) with the
+/// conventional per-face up vectors.
+pub fn cube_face_views(center: Vec3) -> [Mat4; CUBE_FACE_COUNT] {
+    let faces: [(Vec3, Vec3); CUBE_FACE_COUNT] = [
+        (Vec3::X, Vec3::NEG_Y),
+        (Vec3::NEG_X, Vec3::NEG_Y),
+        (Vec3::Y, Vec3::Z),
+        (Vec3::NEG_Y, Vec3::NEG_Z),
+        (Vec3::Z, Vec3::NEG_Y),
+        (Vec3::NEG_Z, Vec3::NEG_Y),
+    ];
+    faces.map(|(dir, up)| glam::camera::rh::view::look_at_mat4(center, center + dir, up))
+}
+
+/// 90-degree, square (aspect 1) perspective projection for probe capture,
+/// with near = `CUBE_NEAR` (0.1 m) and far = `CUBE_FAR` (500 m), depth in
+/// `[0, 1]` (wgpu convention).
+pub fn cube_projection() -> Mat4 {
+    glam::camera::rh::proj::directx::perspective(
+        CUBE_FOV_DEG.to_radians(),
+        1.0,
+        CUBE_NEAR,
+        CUBE_FAR,
+    )
+}
+
+/// Selects the nearest probe that contains `pos` in its box or is within its
+/// `radius`; ties keep the earlier probe. See [`DynamicGiSystem::select_probe`].
+pub fn select_reflection_probe(probes: &[ReflectionProbe], pos: Vec3) -> Option<&ReflectionProbe> {
+    let mut best: Option<(&ReflectionProbe, f32)> = None;
+    for probe in probes {
+        let inside = probe.box_contains(pos);
+        let dist = probe.center.distance(pos);
+        if !inside && dist > probe.radius {
+            continue;
+        }
+        let better = match best {
+            None => true,
+            Some((_, best_d)) => dist < best_d,
+        };
+        if better {
+            best = Some((probe, dist));
+        }
+    }
+    best.map(|(probe, _)| probe)
+}
+
+/// Parallax-corrected box-projected sampling direction for `probe`.
+///
+/// Casts a ray from `world_pos` along `dir` (normalized internally) to the
+/// far side of the probe box, then returns the unit direction from
+/// `probe.center` to that hit point. Points outside the box are clamped onto
+/// it first so the result is always finite, unit length, and continuous for
+/// small changes in direction/position. Zero-length `dir` falls back to `+Y`.
+pub fn box_project_dir(probe: &ReflectionProbe, world_pos: Vec3, dir: Vec3) -> Vec3 {
+    let p = probe.sanitized();
+    let d = if dir.length_squared() > 1e-12 {
+        dir.normalize()
+    } else {
+        Vec3::Y
+    };
+    let origin = world_pos.clamp(p.box_min, p.box_max);
+    // Exit distance from the box along each axis; +inf for parallel axes.
+    let exit_t = |o: f32, d: f32, lo: f32, hi: f32| -> f32 {
+        if d > 1e-6 {
+            (hi - o) / d
+        } else if d < -1e-6 {
+            (lo - o) / d
+        } else {
+            f32::INFINITY
+        }
+    };
+    let tx = exit_t(origin.x, d.x, p.box_min.x, p.box_max.x);
+    let ty = exit_t(origin.y, d.y, p.box_min.y, p.box_max.y);
+    let tz = exit_t(origin.z, d.z, p.box_min.z, p.box_max.z);
+    let t_hit = tx.min(ty).min(tz).max(0.0);
+    let hit = if t_hit.is_finite() {
+        (origin + d * t_hit).clamp(p.box_min, p.box_max)
+    } else {
+        origin
+    };
+    let v = hit - p.center;
+    if v.length_squared() > 1e-10 {
+        v.normalize()
+    } else {
+        d
+    }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Pod, Zeroable)]
@@ -76,6 +330,7 @@ pub struct DynamicGiSystem {
     pub probe_buf: wgpu::Buffer,
     pub lights_buf: wgpu::Buffer,
     cursor: usize,
+    reflection_probes: Vec<ReflectionProbe>,
 }
 
 impl DynamicGiSystem {
@@ -101,7 +356,29 @@ impl DynamicGiSystem {
             probe_buf,
             lights_buf,
             cursor: 0,
+            reflection_probes: Vec::new(),
         }
+    }
+
+    /// Installs the local reflection probe set used for cubemap capture and
+    /// per-pixel probe selection. Each probe is passed through
+    /// [`ReflectionProbe::sanitized`]. Does not affect the L1 SH irradiance
+    /// grid, so GI behaviour is unchanged when this is never called.
+    pub fn set_reflection_probes(&mut self, probes: Vec<ReflectionProbe>) {
+        self.reflection_probes = probes.iter().map(|p| p.sanitized()).collect();
+    }
+
+    /// The currently installed (sanitized) reflection probes.
+    pub fn reflection_probes(&self) -> &[ReflectionProbe] {
+        &self.reflection_probes
+    }
+
+    /// Selects the nearest reflection probe that contains `pos` in its box or
+    /// is within its `radius`. Returns `None` when no probe claims `pos` (the
+    /// renderer should then fall back to the skyline / `StreetEnvCard` env).
+    /// Ties keep the earlier probe in the list for deterministic selection.
+    pub fn select_probe(&self, pos: Vec3) -> Option<&ReflectionProbe> {
+        select_reflection_probe(&self.reflection_probes, pos)
     }
 
     /// Re-anchors the probe volume around the active map's hero route and marks
@@ -345,5 +622,237 @@ mod tests {
         assert!(cq.contains(Vec3::new(320.0, 81.9, 668.0))); // Apple Store
         assert!(cq.contains(Vec3::new(341.0, 81.0, 667.0))); // GuoTai Mall
         assert!(cq.contains(Vec3::new(368.0, 84.0, 758.0))); // SE Mall
+    }
+
+    fn approx(a: f32, b: f32) -> bool {
+        (a - b).abs() < 1e-4
+    }
+
+    fn assert_unit(v: Vec3, ctx: &str) {
+        assert!(v.is_finite(), "{ctx}: non-finite {v:?}");
+        assert!(
+            approx(v.length(), 1.0),
+            "{ctx}: not unit length ({}): {v:?}",
+            v.length()
+        );
+    }
+
+    #[test]
+    fn reflection_probe_sanitized_orders_and_fills_geometry() {
+        let bad = ReflectionProbe {
+            center: Vec3::new(f32::NAN, 2.0, f32::INFINITY),
+            radius: -3.0,
+            box_min: Vec3::new(10.0, 10.0, 10.0),
+            box_max: Vec3::new(-10.0, -10.0, -10.0),
+            cubemap_res: 0,
+        };
+        let s = bad.sanitized();
+        assert!(s.center.is_finite());
+        assert_eq!(s.center, Vec3::new(0.0, 2.0, 0.0));
+        assert!(s.radius >= 1.0);
+        assert!(s.box_min.x < s.box_max.x);
+        assert!(s.box_min.y < s.box_max.y);
+        assert!(s.box_min.z < s.box_max.z);
+        assert!(s.box_contains(s.center));
+        assert_eq!(s.cubemap_res, REFLECTION_PROBE_DEFAULT_RES);
+
+        let tiny = ReflectionProbe {
+            center: Vec3::new(5.0, 5.0, 5.0),
+            radius: 10.0,
+            box_min: Vec3::splat(0.0),
+            box_max: Vec3::splat(0.0),
+            cubemap_res: 99_999,
+        }
+        .sanitized();
+        assert!(tiny.box_contains(tiny.center));
+        assert!(tiny.box_min.x < tiny.box_max.x);
+        assert_eq!(tiny.cubemap_res, REFLECTION_PROBE_MAX_RES);
+    }
+
+    #[test]
+    fn hero_probes_are_valid_and_disjoint_per_anchor() {
+        let probes = hero_reflection_probes();
+        assert_eq!(probes.len(), 5);
+        for p in &probes {
+            let s = p.sanitized();
+            assert_eq!(s, *p, "hero probe must already be sanitized");
+            assert!(s.box_contains(s.center));
+            assert!(s.cubemap_res >= REFLECTION_PROBE_MIN_RES);
+        }
+        // Each hero anchor selects its own probe at the capture center.
+        let anchors = [
+            Vec3::new(352.8, 85.0, 696.7),   // monument plaza
+            Vec3::new(404.0, 85.0, 690.0),   // GUCCI forecourt
+            Vec3::new(320.0, 86.0, 668.0),   // Apple Store
+            Vec3::new(544.8, 64.0, 190.5),   // Hongyadong corridor
+            Vec3::new(1276.0, 42.0, -196.0), // Raffles City
+        ];
+        for (i, a) in anchors.iter().enumerate() {
+            let picked = select_reflection_probe(&probes, *a).expect("probe selected");
+            assert_eq!(picked.center, probes[i].center);
+        }
+    }
+
+    #[test]
+    fn select_probe_prefers_nearest_claiming_probe() {
+        let probes = vec![
+            ReflectionProbe {
+                center: Vec3::new(0.0, 0.0, 0.0),
+                radius: 20.0,
+                box_min: Vec3::splat(-10.0),
+                box_max: Vec3::splat(10.0),
+                cubemap_res: 64,
+            },
+            ReflectionProbe {
+                center: Vec3::new(15.0, 0.0, 0.0),
+                radius: 20.0,
+                box_min: Vec3::new(10.0, -10.0, -10.0),
+                box_max: Vec3::new(25.0, 10.0, 10.0),
+                cubemap_res: 64,
+            },
+        ];
+        // Inside both radii: nearest center wins.
+        assert_eq!(
+            select_reflection_probe(&probes, Vec3::new(2.0, 0.0, 0.0))
+                .unwrap()
+                .center,
+            Vec3::ZERO
+        );
+        assert_eq!(
+            select_reflection_probe(&probes, Vec3::new(13.0, 0.0, 0.0))
+                .unwrap()
+                .center,
+            Vec3::new(15.0, 0.0, 0.0)
+        );
+        // Outside every box and radius -> None.
+        assert!(select_reflection_probe(&probes, Vec3::new(100.0, 0.0, 0.0)).is_none());
+        // Empty set -> None.
+        assert!(select_reflection_probe(&[], Vec3::ZERO).is_none());
+        // Within radius but outside box still claims the point.
+        let far = Vec3::new(0.0, 0.0, 15.0); // outside box (z>10), dist 15 < radius 20
+        assert_eq!(
+            select_reflection_probe(&probes, far).unwrap().center,
+            Vec3::ZERO
+        );
+    }
+
+    #[test]
+    fn cube_face_views_are_orthonormal_and_look_along_faces() {
+        let center = Vec3::new(3.0, -4.0, 5.0);
+        let views = cube_face_views(center);
+        let dirs = [
+            Vec3::X,
+            Vec3::NEG_X,
+            Vec3::Y,
+            Vec3::NEG_Y,
+            Vec3::Z,
+            Vec3::NEG_Z,
+        ];
+        for (i, view) in views.iter().enumerate() {
+            assert!(view.is_finite(), "face {i} non-finite");
+            let r = view.to_cols_array_2d();
+            let cols = [
+                Vec3::new(r[0][0], r[0][1], r[0][2]),
+                Vec3::new(r[1][0], r[1][1], r[1][2]),
+                Vec3::new(r[2][0], r[2][1], r[2][2]),
+            ];
+            for c in cols {
+                assert_unit(c, "rotation column");
+            }
+            assert!(approx(cols[0].dot(cols[1]), 0.0));
+            assert!(approx(cols[0].dot(cols[2]), 0.0));
+            assert!(approx(cols[1].dot(cols[2]), 0.0));
+            assert!(approx(cols[0].cross(cols[1]).dot(cols[2]), 1.0));
+            // Camera position maps to the view-space origin.
+            let origin = view.transform_point3(center);
+            assert!(origin.length() < 1e-3, "face {i} center -> {origin:?}");
+            // The face direction maps to view-space -Z (look direction).
+            let fwd = view.transform_vector3(dirs[i]);
+            assert!(
+                (fwd - Vec3::NEG_Z).length() < 1e-4,
+                "face {i} dir -> {fwd:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn cube_projection_is_90_degree_wgpu_depth() {
+        let p = cube_projection();
+        assert!(p.is_finite());
+        // Near plane -> depth 0, far plane -> depth 1 (wgpu 0..1 clip depth).
+        let near = p.project_point3(Vec3::new(0.0, 0.0, -CUBE_NEAR));
+        let far = p.project_point3(Vec3::new(0.0, 0.0, -CUBE_FAR));
+        assert!(approx(near.z, 0.0), "near z = {}", near.z);
+        assert!(approx(far.z, 1.0), "far z = {}", far.z);
+        // 90-degree FOV: a 45-degree off-axis ray lands on the face edge.
+        let edge = p.project_point3(Vec3::new(1.0, 0.0, -1.0));
+        assert!(approx(edge.x, 1.0), "edge x = {}", edge.x);
+        let edge_y = p.project_point3(Vec3::new(0.0, 1.0, -1.0));
+        assert!(approx(edge_y.y, 1.0), "edge y = {}", edge_y.y);
+    }
+
+    #[test]
+    fn box_project_dir_is_unit_finite_and_shows_parallax() {
+        let probe = ReflectionProbe {
+            center: Vec3::ZERO,
+            radius: 20.0,
+            box_min: Vec3::splat(-10.0),
+            box_max: Vec3::splat(10.0),
+            cubemap_res: 64,
+        };
+        // Centered ray along +Z hits the +Z face at (0,0,10) -> +Z.
+        let d = box_project_dir(&probe, Vec3::ZERO, Vec3::Z);
+        assert_unit(d, "center +Z");
+        assert!((d - Vec3::Z).length() < 1e-4);
+        // Off-center origin shifts the hit point on the same face (parallax).
+        let shifted = box_project_dir(&probe, Vec3::new(4.0, 0.0, 0.0), Vec3::Z);
+        assert_unit(shifted, "parallax +Z");
+        assert!(shifted.x > 0.2, "expected parallax tilt, got {shifted:?}");
+        assert!((shifted - Vec3::new(4.0, 0.0, 10.0).normalize()).length() < 1e-4);
+        // Zero direction falls back to a finite unit vector (+Y).
+        let zero = box_project_dir(&probe, Vec3::ZERO, Vec3::ZERO);
+        assert_unit(zero, "zero dir");
+        // Points outside the box still yield unit, finite directions.
+        for dir in [
+            Vec3::X,
+            Vec3::NEG_X,
+            Vec3::Y,
+            Vec3::NEG_Y,
+            Vec3::Z,
+            Vec3::NEG_Z,
+            Vec3::new(1.0, 2.0, -3.0),
+        ] {
+            let out = box_project_dir(&probe, Vec3::new(50.0, -40.0, 30.0), dir);
+            assert_unit(out, "outside box");
+        }
+    }
+
+    #[test]
+    fn box_project_dir_is_continuous() {
+        let probe = ReflectionProbe {
+            center: Vec3::new(2.0, 1.0, -3.0),
+            radius: 20.0,
+            box_min: Vec3::new(-8.0, -4.0, -13.0),
+            box_max: Vec3::new(12.0, 6.0, 7.0),
+            cubemap_res: 64,
+        };
+        let origin = Vec3::new(1.0, 1.5, -2.0);
+        let base_dir = Vec3::new(0.3, 0.2, 0.9).normalize();
+        let base = box_project_dir(&probe, origin, base_dir);
+        assert_unit(base, "base");
+        // Small perturbations in direction and origin stay close to the base.
+        for eps in [1e-4_f32, 1e-3, 1e-2] {
+            let d = box_project_dir(
+                &probe,
+                origin + Vec3::new(eps, -eps, eps * 0.5),
+                (base_dir + Vec3::new(eps, eps, -eps)).normalize(),
+            );
+            assert_unit(d, "perturbed");
+            assert!(
+                (d - base).length() < eps * 20.0,
+                "continuity broken at eps {eps}: delta {}",
+                (d - base).length()
+            );
+        }
     }
 }

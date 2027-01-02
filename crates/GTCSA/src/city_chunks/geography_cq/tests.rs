@@ -1256,11 +1256,11 @@ fn v0210_wall_and_gates_survive_the_stone_pass() {
 #[test]
 fn monument_parts_are_multi_material() {
     let parts = monument_meshes();
-    // 9 monument parts + 2 split granite ground zones + 6 plaza zone surfaces
+    // 11 monument parts + 2 split granite ground zones + 6 plaza zone surfaces
     // (field, walkways, tactile pads, inner court, ring band, soil bed).
     assert_eq!(
         parts.len(),
-        17,
+        19,
         "monument materials, split granite zones and plaza ground zones"
     );
     for family in [
@@ -1268,6 +1268,8 @@ fn monument_parts_are_multi_material() {
         "cq_monument_band",
         "cq_monument_dome",
         "cq_monument_spike",
+        "cq_monument_granite",
+        "cq_monument_marble",
         archetypes::GROUND_GRANITE_SLABS,
         archetypes::GROUND_GRANITE_PAVERS_HERRINGBONE,
         archetypes::GROUND_GRANITE_PAVERS_RUNNING_BOND,
@@ -1312,18 +1314,33 @@ fn monument_reads_cream_stone_with_a_copper_dome_and_slim_spike() {
             .find(|prop| prop.texture == Some(family))
             .unwrap_or_else(|| panic!("no monument part draws {family}"))
     };
-    // Cream/beige limestone shaft, not the old near-white marble.
+    // Carved warm limestone shaft, toned down from the old near-white marble.
     let stone = by_texture("cq_monument_stone");
     assert!(
-        stone.tint.x > stone.tint.z && stone.tint.z > 0.7,
-        "shaft tint {:?} is not cream",
+        stone.tint.x > stone.tint.z && stone.tint.z > 0.5 && stone.tint.max_element() < 0.85,
+        "shaft tint {:?} is not carved limestone",
         stone.tint
     );
-    // The clock band is dark, and the red/white banding is gone.
+    // The clock band is dark enamel, and the red/white banding is gone.
     let band = by_texture("cq_monument_band");
     assert!(
-        band.tint.max_element() <= 1.0,
-        "the clock band must not glow"
+        band.tint.max_element() <= 0.5,
+        "the clock band must read dark (tint {:?})",
+        band.tint
+    );
+    // Material breaks: grey-granite trim (cornice/string courses) and the
+    // carved relief frieze are separate stone families from the shaft.
+    let trim = by_texture("cq_monument_granite");
+    assert!(
+        trim.tint.max_element() < stone.tint.min_element(),
+        "trim {:?} does not break off the limestone shaft {:?}",
+        trim.tint,
+        stone.tint
+    );
+    let relief = by_texture("cq_monument_marble");
+    assert!(
+        relief.mesh.indices.len() > 8 * 7 * 12,
+        "the relief frieze has no carved blocks"
     );
     assert!(
         !parts.iter().any(|prop| prop.texture == Some("cq_red_band")),
@@ -1419,6 +1436,74 @@ fn monument_faces_outward_and_its_ribs_are_recessed() {
     assert!(
         ink.mesh.indices.len() > 4 * 24 * 3,
         "clock hands/ticks missing"
+    );
+}
+
+/// v0.3.1 WS-P2C: the stone pass adds chamfered cornice trim at both the
+/// plinth and the crown, a carved relief frieze, and raised clock hour markers.
+#[test]
+fn monument_carves_cornice_bevels_relief_frieze_and_clock_markers() {
+    let parts = monument_meshes();
+    let ground = chunk_ground_y(MONUMENT_X, MONUMENT_Z).unwrap_or(0.0);
+    let trim = parts
+        .iter()
+        .find(|p| p.texture == Some("cq_monument_granite"))
+        .expect("no grey-granite trim part");
+    let chamfer = trim
+        .mesh
+        .verts
+        .iter()
+        .filter(|v| {
+            let ny = v.normal[1].abs();
+            ny > 0.15 && ny < 0.95
+        })
+        .count();
+    assert!(
+        chamfer >= 16 * 8,
+        "trim cornice carries only {chamfer} chamfered vertices"
+    );
+    let trim_y = trim
+        .mesh
+        .verts
+        .iter()
+        .map(|v| v.pos[1] - ground)
+        .fold((f32::INFINITY, f32::NEG_INFINITY), |(lo, hi), y| {
+            (lo.min(y), hi.max(y))
+        });
+    assert!(
+        trim_y.0 < 1.0 && trim_y.1 > 21.0,
+        "trim spans {:.2}..{:.2} m: it must dress both plinth and crown",
+        trim_y.0,
+        trim_y.1
+    );
+    let relief = parts
+        .iter()
+        .find(|p| p.texture == Some("cq_monument_marble"))
+        .expect("no relief frieze part");
+    let relief_y = relief
+        .mesh
+        .verts
+        .iter()
+        .map(|v| v.pos[1] - ground)
+        .fold((f32::INFINITY, f32::NEG_INFINITY), |(lo, hi), y| {
+            (lo.min(y), hi.max(y))
+        });
+    assert!(
+        relief_y.0 > 3.5 && relief_y.1 < 5.5,
+        "relief frieze spans {:.2}..{:.2} m, expected the shaft foot course",
+        relief_y.0,
+        relief_y.1
+    );
+    // Four clock faces with brass bezels, 12 raised hour batons and a chapter
+    // ring: far more than the old 4-panel bezel-only mesh.
+    let gold = parts
+        .iter()
+        .find(|p| p.texture == Some("cq_apple_metal") && p.tint.x > 0.5)
+        .expect("no clock bezel");
+    assert!(
+        gold.mesh.indices.len() / 3 > 2200,
+        "clock gold only has {} triangles; hour markers/chapter ring missing",
+        gold.mesh.indices.len() / 3
     );
 }
 
@@ -1757,6 +1842,107 @@ fn apple_store_cylinder_matches_the_reference_and_clears_the_spawn() {
             prop.texture == Some("cq_apple_glass") && !prop.mesh.indices.is_empty()
         }),
         "the Apple Store glass shell has no mesh collider source"
+    );
+}
+
+/// v0.3.1 WS-P2C: the glass cylinder carries a structural rib frame, a visible
+/// interior mezzanine silhouette and a stepped roof crown above the glazing.
+#[test]
+fn apple_store_glass_cylinder_has_rib_frame_mezzanine_and_crown() {
+    let deck = plaza_deck();
+    let parts = apple_store(deck);
+    let floor = deck + APPLE_PLATFORM_RISE_M;
+    let top = floor + APPLE_GLASS_HEIGHT_M;
+    let metal = parts
+        .iter()
+        .find(|p| p.texture == Some("cq_apple_metal"))
+        .expect("no stainless frame");
+    let metal_top = metal
+        .mesh
+        .verts
+        .iter()
+        .map(|v| v.pos[1])
+        .fold(f32::NEG_INFINITY, f32::max);
+    assert!(
+        metal_top > top + 0.2,
+        "no roof crown above the glazing (metal top {metal_top:.2}, glass top {top:.2})"
+    );
+    let mezz_verts = parts
+        .iter()
+        .filter(|p| p.texture == Some("cq_monument_stone"))
+        .flat_map(|p| &p.mesh.verts)
+        .filter(|v| {
+            let r = ((v.pos[0] - APPLE_X).powi(2) + (v.pos[2] - APPLE_Z).powi(2)).sqrt();
+            r < APPLE_RADIUS_M - 0.2 && (v.pos[1] - (floor + 6.80)).abs() < 0.6
+        })
+        .count();
+    assert!(
+        mezz_verts > 100,
+        "no interior mezzanine ring visible through the glass ({mezz_verts} verts)"
+    );
+}
+
+/// v0.3.1 WS-P2C: the GUCCI storefront has real depth (glazing, dark bronze
+/// frames, 3D sign lettering) and its interior glow reuses the WS-P0B
+/// `cq_shopfronts` calibration instead of inventing brighter values.
+#[test]
+fn cbd_landmarks_carry_gucci_storefront_depth_and_calibrated_glow() {
+    use crate::city_chunks::cq_shopfronts::{
+        GLAZING_LIT_TINT, INTERIOR_PANEL_TINT, SHOP_EMISSIVE_TINT_MAX,
+    };
+    let deck = plaza_deck();
+    let parts = cbd_four_landmarks(deck);
+    let ef_center = Vec2::new(412.0, 688.0);
+    let ef_facing = Vec2::new(MONUMENT_X, MONUMENT_Z) - ef_center;
+    let fwd = ef_facing.normalize();
+    let right = Vec2::new(fwd.y, -fwd.x);
+    let ef_y0 = sample_front_ground(ef_center, right, fwd, 42.0, 11.0, deck);
+    let shop_glass: Vec<_> = parts
+        .iter()
+        .filter(|p| p.texture == Some("cq_apple_glass") && p.alpha_blend)
+        .collect();
+    assert!(
+        shop_glass.iter().any(|p| p.mesh.verts.iter().any(|v| {
+            let r = ((v.pos[0] - ef_center.x).powi(2) + (v.pos[2] - ef_center.y).powi(2)).sqrt();
+            r < 14.0 && v.pos[1] > ef_y0 && v.pos[1] < ef_y0 + 4.5
+        })),
+        "GUCCI storefront has no glazing on the Eagle Fortune frontage"
+    );
+    let lit: Vec<_> = parts
+        .iter()
+        .filter(|p| p.texture == Some("cq_lamp_enamel") && p.tint.max_element() > 1.4)
+        .collect();
+    assert!(
+        lit.iter()
+            .any(|p| (p.tint - GLAZING_LIT_TINT).length() < 1e-4),
+        "missing calibrated glazing glow panels"
+    );
+    assert!(
+        lit.iter()
+            .any(|p| (p.tint - INTERIOR_PANEL_TINT).length() < 1e-4),
+        "missing calibrated interior display panels"
+    );
+    for p in &lit {
+        assert!(
+            p.tint.max_element() <= SHOP_EMISSIVE_TINT_MAX,
+            "storefront emissive {:?} exceeds the WS-P0B calibration ceiling",
+            p.tint
+        );
+    }
+    // Extruded gold GUCCI letters + sign-box rails sit on the sign box face
+    // above the canopy (5.2..6.7 m above the podium floor).
+    let sign_gold = parts
+        .iter()
+        .filter(|p| p.texture == Some("cq_apple_metal"))
+        .flat_map(|p| &p.mesh.verts)
+        .filter(|v| {
+            let r = ((v.pos[0] - ef_center.x).powi(2) + (v.pos[2] - ef_center.y).powi(2)).sqrt();
+            r > 11.0 && r < 14.5 && v.pos[1] > ef_y0 + 5.0 && v.pos[1] < ef_y0 + 6.8
+        })
+        .count();
+    assert!(
+        sign_gold > 200,
+        "GUCCI sign-box lettering geometry missing ({sign_gold} gold verts)"
     );
 }
 

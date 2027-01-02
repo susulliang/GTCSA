@@ -53,7 +53,9 @@ struct VsOut {
 @vertex
 fn vs_main(in: VsIn) -> VsOut {
     let inst = u_instances[in.instance_index];
-    let wp = (inst.model * vec4<f32>(in.pos, 1.0)).xyz;
+    let wp0 = (inst.model * vec4<f32>(in.pos, 1.0)).xyz;
+    // v0.3.1 foliage wind: zero for non-foliage instances (fol_weight = 0).
+    let wp = wp0 + fol_wind_offset(wp0, u_frame.cam_pos.w, fol_weight(inst.tint_snow));
     let n_mat = mat3x3<f32>(
         inst.model[0].xyz,
         inst.model[1].xyz,
@@ -417,7 +419,11 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     // double or stack when viewed from oblique angles.
     var pom_shadow = 1.0;
     let pom_fade = 1.0 - smoothstep(14.0, 36.0, in.view_z);
-    if (!is_interior && alb_s.a > 0.98 && in.tint_snow.w >= -0.5 && in.tint_snow.w < 1.5 && pom_fade > 0.01) {
+    // v0.3.1 clearcoat: the reserved `tint_snow.w in [-0.5, 0)` coat range is
+    // excluded from POM so lacquered car paint never runs the stone/brick
+    // parallax march.
+    let is_clearcoat_flag = in.tint_snow.w < 0.0 && in.tint_snow.w >= -0.5;
+    if (!is_interior && !is_clearcoat_flag && alb_s.a > 0.98 && in.tint_snow.w >= -0.5 && in.tint_snow.w < 1.5 && pom_fade > 0.01) {
         let arm_0 = textureSampleLevel(t_arm, s_linear, surf_uv, 0.0);
         let is_grey_r = abs(arm_0.r - arm_0.b) < 0.04 && abs(arm_0.g - arm_0.b) < 0.04 && arm_0.b > 0.35;
         let use_arm_h = arm_0.a < 0.995 && !is_grey_r && arm_0.g >= 0.58;
@@ -534,7 +540,7 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     // `tint_snow.w == 2.0` and its building-type tone in `tint_snow.rgb`. The
     // flag is stripped from the snow weight below, so weather and atmosphere
     // are unchanged for every other surface.
-    let cream = select(0.0, 1.0, in.tint_snow.w >= 1.5);
+    let cream = select(0.0, 1.0, in.tint_snow.w >= 1.5 && fol_weight(in.tint_snow) < 0.5);
     // Softened normals: a cream plaster wall keeps the pack's window relief at
     // low amplitude instead of a hard normal-mapped bevel.
     n = normalize(mix(n, n_n, cream * 0.35));
@@ -572,7 +578,7 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     let roof_y = textureSampleLevel(t_roof_height, s_linear, clamp(map_uv, vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).r;
     let under_roof = select(0.0, step(in.world_pos.y + 0.35, roof_y), in_roof_map);
     let snow_up = smoothstep(0.45, 0.85, n.y) * (1.0 - under_roof);
-    let snow_w = select(max(in.tint_snow.w, 0.0), 0.0, cream > 0.5);
+    let snow_w = select(max(in.tint_snow.w, 0.0), 0.0, cream > 0.5 || fol_weight(in.tint_snow) > 0.5);
     let snow_amt = snow_up * snow_w * clamp(0.35 + u_frame.sky_zenith.w * 0.65, 0.0, 1.0);
     albedo = mix(albedo, vec3<f32>(0.88, 0.92, 0.98), snow_amt);
     rough = mix(rough, 0.55, snow_amt);
@@ -701,7 +707,7 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     }
     // v0.3.1 hook: inc/wetness.wgsl (puddle mask; neutral stub)
     let wet_puddle = wet_puddle_mask(wp, wet);
-    let wet_up = clamp(wet * pool_w + wet_puddle * 0.0, 0.0, 1.0);
+    let wet_up = clamp(wet * pool_w + wet_puddle * wet * 0.65, 0.0, 1.0);
     if (wet_up > 0.02) {
         albedo *= 1.0 - 0.16 * wet_up;
         // Keep wet stone/plazas reading as damp rough stone rather than mirror glass
@@ -755,16 +761,23 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     albedo = gd_macro_albedo(albedo, wp, surf_uv, s_linear, g_surf) * seam;
     rough = gd_macro_roughness(rough, wp, surf_uv, s_linear, g_surf);
     n = gd_aggregate_normal(n, wp, surf_uv, s_linear, g_surf);
+    // v0.3.1 layered material gates: ground keeps its own dedicated stack;
+    // emissive panels, glass, polished metal and clearcoat surfaces stay clean.
+    // `sl_w` / `dm_w` are 0.0 for those materials, which makes the chunk
+    // functions return their inputs unchanged (bit-exact identity).
+    let sl_w = select(1.0, 0.0, is_ground || is_emissive_panel || is_arch_glass || rough < 0.30 || is_clearcoat_flag);
+    let dm_w = sl_w * (1.0 - smoothstep(18.0, 55.0, in.view_z));
     // v0.3.1 hook: inc/surface_layers.wgsl
-    albedo = sl_albedo(albedo, wp);
-    rough = sl_roughness(rough, wp);
+    albedo = sl_albedo(albedo, wp, n, sl_w);
+    rough = sl_roughness(rough, wp, sl_w);
     n = sl_normal(n, wp);
     // v0.3.1 hook: inc/detail_maps.wgsl
-    albedo = dm_albedo(albedo, surf_uv);
-    n = dm_normal(n, surf_uv);
-    // v0.3.1 hook: inc/wetness.wgsl (surface response; neutral stubs)
-    albedo = wet_surface_albedo(albedo, wet);
-    rough = wet_surface_roughness(rough, wet);
+    albedo = dm_albedo(albedo, surf_uv, dm_w);
+    n = dm_normal(n, surf_uv, dm_w);
+    // v0.3.1 hook: inc/wetness.wgsl (orientation-gated surface response)
+    let wet_hook = clamp(wet * mix(0.45, 1.0, pool_w), 0.0, 1.0);
+    albedo = wet_surface_albedo(albedo, wet_hook);
+    rough = wet_surface_roughness(rough, wet_hook);
 
     // Geometric normal-variance specular AA (Toksvig-style) to prevent shimmering
     // on thin metallic pinstripes, window mullions, and bevelled wet granite.
@@ -776,6 +789,11 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
 
     let f0 = mix(vec3<f32>(0.04), albedo, metallic);
     var lo = vec3<f32>(0.0);
+    // v0.3.1 clearcoat (WS-P1D): `tint_snow.w in [-0.5, 0)` encodes the coat
+    // weight (`w = -0.5 * weight`); `cc_w == 0` for every uncoated material.
+    let cc_w = cc_weight(in.tint_snow);
+    let cc_rough = CC_DEFAULT_ROUGHNESS;
+    let cc_f0 = vec3<f32>(CC_F0_SCALAR);
 
     let cap_active = u_frame.player_shadow_a.w > 0.5;
     let hips_p = u_frame.player_shadow_a.xyz;
@@ -806,6 +824,9 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
         let kd = (vec3<f32>(1.0) - f) * (1.0 - metallic);
         let rad = u_frame.sun_color.rgb * u_frame.sun_dir.w * shadow;
         lo += (kd * albedo / PI * wrap_l + spec * n_dot_l * spec_soft) * rad;
+        if (cc_w > 0.0) {
+            lo += cc_specular(n, v, l_sun, cc_rough, cc_f0, cc_w) * rad;
+        }
     }
 
     // Local point lights (indoor lamps, neon canopies, vehicle taillights, explosions)
@@ -837,6 +858,9 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
                     rad *= mix(0.18, 1.0, occ);
                 }
                 lo += (kd * albedo / PI * nl + spec * nl_raw * spec_soft) * rad;
+                if (cc_w > 0.0) {
+                    lo += cc_specular(n, v, l, cc_rough, cc_f0, cc_w) * rad;
+                }
             }
         }
     }
@@ -860,6 +884,10 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
                 let spec = (ndf * g * f) / (4.0 * max(dot(n, v), 0.0) * max(nl_raw, 0.02) + 0.001);
                 let kd = (vec3<f32>(1.0) - f) * (1.0 - metallic);
                 lo += (kd * albedo / PI * nl + spec * nl_raw * spec_soft) * u_frame.spot_color.rgb * u_frame.spot_color.w * falloff;
+                if (cc_w > 0.0) {
+                    lo += cc_specular(n, v, l, cc_rough, cc_f0, cc_w)
+                        * u_frame.spot_color.rgb * u_frame.spot_color.w * falloff;
+                }
             }
         }
     }
@@ -903,9 +931,12 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     // actually catch the bright midday dome. Skyline mirroring stays off: the
     // patches keep rough >= 0.45, so `gloss`/`skyline_mask` remain zero.
     spec_env = spec_env * (1.0 + sheen_w * 1.2);
-    // v0.3.1 hook: inc/clearcoat.wgsl (neutral stub; call stays live)
-    let cc_w = cc_weight(in.tint_snow);
-    spec_env = spec_env * (1.0 + 0.0 * cc_w);
+    // v0.3.1 hook: inc/clearcoat.wgsl (coat env reflection; neutral at cc_w == 0)
+    if (cc_w > 0.0) {
+        let cc_f_env = cc_fresnel(clamp(dot(n, v), 0.0, 1.0), cc_f0);
+        let cc_env = mix(sky_grad, city_env, skyline_mask * 0.90) * cc_f_env;
+        spec_env = cc_apply_energy(spec_env, cc_env * (1.0 - rough * 0.25), cc_w);
+    }
     let env_strength = clamp(u_frame.debug_params.z, 0.0, 1.0);
     if (env_strength > 0.001) {
         let card = eval_street_env(refl_dir);
@@ -949,10 +980,9 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     // v0.3.1 hook: inc/emissive.wgsl (neutral stub)
     emissive = em_clamp_radiance(emissive);
 
-    // v0.3.1 hook: inc/foliage.wgsl (translucency + wind; neutral stubs)
-    let fol_trans = fol_translucency(albedo, n_dot_l);
-    let fol_wind = fol_wind_offset(wp, t_now, 0.0);
-    lo += fol_trans * 0.0 + fol_wind * 0.0;
+    // v0.3.1 hook: inc/foliage.wgsl (translucency gated by fol_weight)
+    let fol_w = fol_weight(in.tint_snow);
+    lo += fol_translucency(albedo, n_dot_l) * fol_w;
 
     var final_col = clamp(lo + ambient + emissive, vec3<f32>(0.0), vec3<f32>(12.0));
     let fog_t = mist_weight(in.view_z);

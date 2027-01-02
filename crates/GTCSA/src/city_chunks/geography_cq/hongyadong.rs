@@ -771,6 +771,71 @@ pub(super) fn hongyadong_complex() -> Vec<PropMesh> {
                     1.8,
                 );
             }
+            // v0.3.1 WS-P2C: projecting timber bay-window (oriel) massing on a
+            // staggered rhythm across the storeys — a framed timber box with
+            // sill/lintel, glazed front and a vertical glazing bar.
+            if !open_bay && !high_entry && (bay + floor * 2) % 5 == 2 {
+                let bw = (bay_width - 1.20).max(1.30);
+                let br0 = center_r - bw * 0.5;
+                let br1 = center_r + bw * 0.5;
+                push_local_box(
+                    &mut timber,
+                    center,
+                    right,
+                    fwd,
+                    br0,
+                    br1,
+                    front + 0.34,
+                    front + 1.02,
+                    y0 + 0.55,
+                    wall_top - 0.25,
+                    1.6,
+                );
+                for (by0, by1) in [
+                    (y0 + 0.49f32, y0 + 0.64f32),
+                    (wall_top - 0.37, wall_top - 0.22),
+                ] {
+                    push_local_box(
+                        &mut timber,
+                        center,
+                        right,
+                        fwd,
+                        br0 - 0.09,
+                        br1 + 0.09,
+                        front + 0.34,
+                        front + 1.09,
+                        by0,
+                        by1,
+                        1.2,
+                    );
+                }
+                push_local_box(
+                    &mut windows,
+                    center,
+                    right,
+                    fwd,
+                    br0 + 0.12,
+                    br1 - 0.12,
+                    front + 1.02,
+                    front + 1.10,
+                    y0 + 0.80,
+                    wall_top - 0.42,
+                    1.0,
+                );
+                push_local_box(
+                    &mut timber,
+                    center,
+                    right,
+                    fwd,
+                    center_r - 0.05,
+                    center_r + 0.05,
+                    front + 1.08,
+                    front + 1.14,
+                    y0 + 0.80,
+                    wall_top - 0.42,
+                    1.0,
+                );
+            }
         }
 
         push_local_box(
@@ -802,6 +867,23 @@ pub(super) fn hongyadong_complex() -> Vec<PropMesh> {
                 y0 + 1.08,
                 1.0,
             );
+            // v0.3.1 WS-P2C: a rhythmic run of small hanging lanterns under
+            // the gallery rail (every third bay post).
+            if post % 3 == 1 && post + 1 < rail_count {
+                push_local_box(
+                    &mut lanterns,
+                    center,
+                    right,
+                    fwd,
+                    rail_r - 0.11,
+                    rail_r + 0.11,
+                    front + 2.42,
+                    front + 2.62,
+                    y0 + 0.72,
+                    y0 + 0.98,
+                    1.0,
+                );
+            }
         }
         push_local_box(
             &mut timber,
@@ -847,6 +929,44 @@ pub(super) fn hongyadong_complex() -> Vec<PropMesh> {
                     eave_y,
                     3.15 + (group % 2) as f32 * 0.35,
                 );
+                // v0.3.1 WS-P2C: a row of carved timber eave brackets (dougong)
+                // under each roof group's front overhang, plus upturned corner
+                // hip finials at both roof ends.
+                let bracket_n = (((roof_r1 - roof_r0) / 2.6).floor() as usize).clamp(2, 8);
+                for b in 0..=bracket_n {
+                    let br = roof_r0 + (roof_r1 - roof_r0) * b as f32 / bracket_n.max(1) as f32;
+                    push_local_box(
+                        &mut timber,
+                        center,
+                        right,
+                        fwd,
+                        br - 0.11,
+                        br + 0.11,
+                        roof_front - 0.30,
+                        roof_front + 0.42,
+                        eave_y - 0.52,
+                        eave_y - 0.30,
+                        1.0,
+                    );
+                }
+                for (cr0, cr1) in [
+                    (roof_r0 - 0.72, roof_r0 - 0.36),
+                    (roof_r1 + 0.36, roof_r1 + 0.72),
+                ] {
+                    push_local_box(
+                        &mut roof,
+                        center,
+                        right,
+                        fwd,
+                        cr0,
+                        cr1,
+                        roof_front + 0.45,
+                        roof_front + 1.02,
+                        eave_y,
+                        eave_y + 0.52,
+                        2.0,
+                    );
+                }
                 push_local_box(
                     &mut lanterns,
                     center,
