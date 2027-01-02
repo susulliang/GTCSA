@@ -1808,7 +1808,7 @@
      "yaw_rad": -2.5055,
      "floors": 72,
      "height_m": 339.0,
-     "height_source": "osm_height",
+     "height_source": "authored_reference",
      "support_level_m": 102.6,
      "name": "重庆环球金融中心 / WFC",
      "osm_id": 1314075403
@@ -2865,7 +2865,7 @@
      "yaw_rad": -1.0667,
      "floors": 49,
      "height_m": 238.6,
-     "height_source": "osm_height",
+     "height_source": "authored_reference",
      "support_level_m": 81.5,
      "name": "新华国际 / Xinhua International",
      "osm_id": 486221602
