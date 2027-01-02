@@ -259,7 +259,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
 
     let hit_sample = clamp(hit_uv, vec2<f32>(0.001), vec2<f32>(0.999));
     let refl = textureSampleLevel(t_hdr, s_linear, hit_sample, 0.0).rgb;
-    let refl_clamped = min(refl, vec3<f32>(32.0));
+    let refl_clamped = min(refl, vec3<f32>(4.5));
 
     let mask = clamp(
         fresnel * rough_fade * src_edge * dst_edge * dist_fade * surf.conf * hsurf.conf,

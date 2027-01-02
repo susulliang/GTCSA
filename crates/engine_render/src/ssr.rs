@@ -64,6 +64,19 @@ pub const DEFAULT_SSR_THICKNESS: f32 = 0.35;
 /// Default screen-border fade width (fraction of the frame).
 pub const DEFAULT_SSR_FADE: f32 = 0.08;
 
+/// Maps surface wetness (`0.0..=1.0`) to an SSR intensity multiplier.
+/// Dry ground keeps only a subtle dielectric sheen (`<= 0.12` at `wetness <= 0.02`),
+/// ramping smoothly up to `1.0` for rain and monsoon.
+pub fn ssr_wetness_intensity(wetness: f32) -> f32 {
+    if !wetness.is_finite() {
+        return 0.08;
+    }
+    let w = wetness.clamp(0.0, 1.0);
+    let t = (w / 0.55).clamp(0.0, 1.0);
+    let s = t * t * (3.0 - 2.0 * t);
+    0.08 + 0.92 * s
+}
+
 /// Raw WGSL body of `assets/shaders/ssr.wgsl` (expects `common.wgsl` prepended).
 pub const SSR_SHADER_SRC: &str = include_str!("../../../assets/shaders/ssr.wgsl");
 
@@ -751,5 +764,22 @@ mod tests {
         assert_eq!(target_dims(0, 1080, true), (1, 1));
         assert_eq!(target_dims(1920, 0, false), (1, 1));
         assert_eq!(target_dims(0, 0, true), (1, 1));
+    }
+
+    #[test]
+    fn wetness_intensity_clamps_dry_sheen_and_ramps_smoothly() {
+        let dry = ssr_wetness_intensity(0.0);
+        let tiny = ssr_wetness_intensity(0.02);
+        let damp = ssr_wetness_intensity(0.14);
+        let rain = ssr_wetness_intensity(0.35);
+        let wet = ssr_wetness_intensity(1.0);
+        assert!(dry > 0.0 && dry <= 0.12);
+        assert!(tiny >= dry && tiny <= 0.12);
+        assert!(damp > tiny && damp < rain);
+        assert!(rain < wet);
+        assert_eq!(wet, 1.0);
+        assert_eq!(ssr_wetness_intensity(f32::NAN), 0.08);
+        assert_eq!(ssr_wetness_intensity(-1.0), 0.08);
+        assert_eq!(ssr_wetness_intensity(2.0), 1.0);
     }
 }

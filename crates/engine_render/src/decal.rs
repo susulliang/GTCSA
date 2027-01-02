@@ -165,7 +165,35 @@ pub fn upload_len(capacity: u32, requested: usize) -> usize {
     requested.min(capacity as usize)
 }
 
+/// GPU storage-buffer size (bytes) for the decal instance buffer.
+///
+/// When `enabled` is `false` (or `capacity == 0`), the pass keeps a single
+/// 72-byte placeholder slot so `wgpu` bindings remain valid with minimal VRAM.
+pub fn instance_buffer_size(capacity: u32, enabled: bool) -> u64 {
+    let slots = if enabled {
+        effective_capacity(capacity).max(1)
+    } else {
+        1
+    };
+    std::mem::size_of::<DecalInstance>() as u64 * u64::from(slots)
+}
+
+fn create_instance_buffer(device: &wgpu::Device, slots: u32) -> wgpu::Buffer {
+    let instance_bytes = std::mem::size_of::<DecalInstance>() as u64;
+    device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("decal_instances"),
+        size: instance_bytes * u64::from(slots.max(1)),
+        usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    })
+}
+
 /// Projected decal pass. See the module docs for integration steps.
+///
+/// The GPU instance buffer starts as a single 72-byte placeholder record and
+/// only grows to `capacity` when enabled and given instances via
+/// [`Self::upload`] / [`Self::set_enabled`]. Calling `set_enabled(queue, false)`
+/// shrinks the GPU buffer back to the 1-slot placeholder.
 pub struct DecalPass {
     device: wgpu::Device,
     pipeline: wgpu::RenderPipeline,
@@ -176,7 +204,9 @@ pub struct DecalPass {
     albedo_view: wgpu::TextureView,
     normal_view: wgpu::TextureView,
     capacity: u32,
+    buf_capacity: u32,
     count: u32,
+    enabled: bool,
     config: DecalConfig,
     scratch: Vec<DecalInstance>,
 }
@@ -269,15 +299,11 @@ impl DecalPass {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        // Keep one placeholder record even at capacity 0: wgpu forbids
-        // zero-sized buffers and the shader binding must stay valid.
-        let instance_bytes = std::mem::size_of::<DecalInstance>() as u64;
-        let instance_buf = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("decal_instances"),
-            size: instance_bytes * u64::from(capacity.max(1)),
-            usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
+        // Start with a single placeholder record (72 bytes): wgpu forbids
+        // zero-sized buffers and the shader binding must stay valid. The full
+        // `capacity` storage buffer is allocated lazily on the first enabled
+        // non-empty `upload` / `set_enabled(queue, true)`.
+        let instance_buf = create_instance_buffer(device, 1);
 
         Self {
             device: device.clone(),
@@ -289,24 +315,72 @@ impl DecalPass {
             albedo_view: atlas_albedo_view,
             normal_view: atlas_normal_view,
             capacity,
+            buf_capacity: 1,
             count: 0,
+            enabled: true,
             config: DecalConfig::default(),
             scratch: Vec::new(),
         }
     }
 
+    fn ensure_instance_buffer(&mut self) {
+        let target = self.capacity.max(1);
+        if self.buf_capacity < target {
+            self.instance_buf = create_instance_buffer(&self.device, target);
+            self.buf_capacity = target;
+        }
+    }
+
+    /// Toggles GPU storage-buffer residency for the decal pass.
+    ///
+    /// Disabling shrinks `instance_buf` back to a single 72-byte placeholder
+    /// slot while retaining the sanitized CPU cache (`scratch`). Re-enabling
+    /// reallocates `instance_buf` to `capacity` (when cached instances exist)
+    /// and re-uploads them to `queue`.
+    pub fn set_enabled(&mut self, queue: &wgpu::Queue, enabled: bool) {
+        if self.enabled == enabled {
+            return;
+        }
+        self.enabled = enabled;
+        if enabled {
+            if self.capacity > 0 && !self.scratch.is_empty() {
+                self.ensure_instance_buffer();
+                queue.write_buffer(&self.instance_buf, 0, bytemuck::cast_slice(&self.scratch));
+            }
+        } else {
+            self.instance_buf = create_instance_buffer(&self.device, 1);
+            self.buf_capacity = 1;
+        }
+    }
+
+    /// Whether the pass is enabled for GPU buffer residency and drawing.
+    pub fn is_enabled(&self) -> bool {
+        self.enabled
+    }
+
+    /// Current GPU instance-buffer slot count (`1` while lazily deferred or disabled).
+    pub fn allocated_capacity(&self) -> u32 {
+        self.buf_capacity
+    }
+
     /// Writes up to `capacity` sanitised instances to the GPU storage buffer
-    /// and records the active count. Returns the number of instances written.
+    /// (when enabled) and records the active count. Returns the number of
+    /// instances written/cached.
     ///
     /// A zero capacity or an empty slice clears the active count without
-    /// touching the buffer.
+    /// growing the GPU buffer. While disabled, instances are cached on the CPU
+    /// so `set_enabled(queue, true)` can upload them without allocating GPU
+    /// memory prematurely.
     pub fn upload(&mut self, queue: &wgpu::Queue, instances: &[DecalInstance]) -> u32 {
         let take = upload_len(self.capacity, instances.len());
+        self.scratch.clear();
         if take > 0 {
-            self.scratch.clear();
             self.scratch
                 .extend(instances[..take].iter().map(|d| d.sanitized()));
-            queue.write_buffer(&self.instance_buf, 0, bytemuck::cast_slice(&self.scratch));
+            if self.enabled {
+                self.ensure_instance_buffer();
+                queue.write_buffer(&self.instance_buf, 0, bytemuck::cast_slice(&self.scratch));
+            }
         }
         self.count = take as u32;
         self.count
@@ -333,7 +407,7 @@ impl DecalPass {
 
     /// `true` when `encode` would submit a draw for the current state.
     pub fn is_active(&self) -> bool {
-        self.capacity > 0 && self.count > 0
+        self.enabled && self.capacity > 0 && self.count > 0 && self.buf_capacity >= self.count
     }
 
     /// Encodes the full-screen deferred-projection decal pass into `hdr`,
@@ -582,6 +656,23 @@ mod tests {
         assert_eq!(
             upload_len(MAX_DECAL_CAPACITY, 10_000),
             MAX_DECAL_CAPACITY as usize
+        );
+    }
+
+    #[test]
+    fn instance_buffer_size_is_minimal_when_disabled() {
+        let rec = std::mem::size_of::<DecalInstance>() as u64;
+        assert_eq!(rec, 72);
+        assert_eq!(instance_buffer_size(0, false), rec);
+        assert_eq!(instance_buffer_size(256, false), rec);
+        assert_eq!(instance_buffer_size(1600, false), rec);
+        assert_eq!(instance_buffer_size(3400, false), rec);
+        assert_eq!(instance_buffer_size(0, true), rec);
+        assert_eq!(instance_buffer_size(1600, true), rec * 1600);
+        assert_eq!(instance_buffer_size(3400, true), rec * 3400);
+        assert_eq!(
+            instance_buffer_size(u32::MAX, true),
+            rec * u64::from(MAX_DECAL_CAPACITY)
         );
     }
 

@@ -650,17 +650,26 @@ impl VehicleGraph {
         if missing.is_empty() {
             return;
         }
+        let baked_hubs = self.detect_baked_wheel_hubs();
         let tyre_mat =
             self.ensure_procedural_material("proc_tyre", Vec3::new(0.045, 0.043, 0.040), 0.92, 0.0);
         let rim_mat = self.ensure_procedural_material(
             "proc_alloy_rim",
-            Vec3::new(0.62, 0.65, 0.70),
-            0.24,
-            0.92,
+            Vec3::new(0.54, 0.57, 0.62),
+            0.28,
+            0.90,
         );
-        for rig in missing {
+        for mut rig in missing {
+            // If the GLB body already has grounded tyres baked into the mesh
+            // (e.g. `hk_taxi.glb` ships empty `wheel_*` pivots shifted +0.225 m
+            // in Z from the real wheel arches), snap the rig hub to the actual
+            // contact patch centroid instead of the drifted pivot.
+            if let Some(snapped) = baked_hubs[rig.corner.index()] {
+                rig.hub.x = snapped.x;
+                rig.hub.z = snapped.z;
+            }
             let radius = rig.hub.y.max(0.12);
-            let half_width = (radius * 0.34).clamp(0.08, 0.13);
+            let half_width = (radius * 0.30).clamp(0.075, 0.115);
             let tyre = build_tyre_geo(radius, half_width, 24);
             let rim = build_rim_geo(radius, half_width, 5, 24);
             for lod in 0..2u8 {
@@ -689,9 +698,46 @@ impl VehicleGraph {
                 .iter_mut()
                 .find(|wheel| wheel.corner == rig.corner)
             {
+                wheel.hub = rig.hub;
                 wheel.radius = radius;
             }
         }
+    }
+
+    /// Detects baked tyres inside LOD0 `Body` parts by finding grounded
+    /// contact-patch vertex clusters (`y < 0.03`) in each outer wheel quadrant.
+    /// Returns the measured `(x, y, z)` hub centroid per [`WheelCorner`].
+    fn detect_baked_wheel_hubs(&self) -> [Option<Vec3>; 6] {
+        let mut sums = [Vec3::ZERO; 6];
+        let mut counts = [0usize; 6];
+        for part in self
+            .parts
+            .iter()
+            .filter(|p| p.lod == 0 && p.phase == PartPhase::Body)
+        {
+            for pos in &part.positions {
+                let w = part.rest.transform_point3(Vec3::from(*pos));
+                if w.y > 0.03 || w.x.abs() < 0.45 || w.z.abs() < 0.50 {
+                    continue;
+                }
+                let corner = match (w.x < 0.0, w.z < 0.0) {
+                    (true, true) => WheelCorner::FrontLeft,
+                    (false, true) => WheelCorner::FrontRight,
+                    (true, false) => WheelCorner::RearLeft,
+                    (false, false) => WheelCorner::RearRight,
+                };
+                let idx = corner.index();
+                sums[idx] += w;
+                counts[idx] += 1;
+            }
+        }
+        let mut out = [None; 6];
+        for i in 0..6 {
+            if counts[i] >= 4 {
+                out[i] = Some(sums[i] / counts[i] as f32);
+            }
+        }
+        out
     }
 
     fn collect_node(
@@ -1275,6 +1321,7 @@ fn upload_alpha_material(
 }
 
 /// Soft rounded-rectangle blob alpha texture for the per-vehicle contact shadow.
+#[allow(dead_code)]
 fn contact_shadow_rgba(size: u32) -> Vec<u8> {
     let mut out = Vec::with_capacity((size * size * 4) as usize);
     let n = (size.max(2) - 1) as f32;
@@ -1318,6 +1365,7 @@ fn flare_rgba(size: u32, rgb: [u8; 3]) -> Vec<u8> {
 /// Uploads the shared contact-shadow quad mesh + soft alpha material. Returns
 /// `(mesh_id, material_id)`; the unit quad spans `x,z in [-0.5, 0.5]` at `y=0`
 /// with UVs `0..1` so callers scale/translate it to the hull footprint.
+#[allow(dead_code)]
 pub(crate) fn upload_contact_shadow_assets(renderer: &mut Renderer) -> (usize, usize) {
     let shadow_mat = upload_alpha_material(
         renderer,
@@ -1358,31 +1406,108 @@ struct DetailLayout {
     driver_side: f32,
     primitive: bool,
     emergency: bool,
+    /// True when the GLB already authors front and rear emissive lamp meshes
+    /// (so procedural bezels and protruding flare billboards should be skipped).
+    has_authored_lamps: bool,
+    /// Outer emissive housing center `(|x|, y, z)` and inset half-size `(hx, hy)`
+    /// derived from LOD0 `Lamp` vertices so procedural colour lenses sit flush.
+    rear_lamp_pos: Option<(f32, f32, f32)>,
+    rear_lamp_half: Option<(f32, f32)>,
 }
 
 impl DetailLayout {
     fn from_graph(graph: &VehicleGraph) -> Self {
         let min = graph.bounds_min;
         let max = graph.bounds_max;
+        let half_w = (max.x - min.x) * 0.5;
+        let len = max.z - min.z;
+        let center_z = (min.z + max.z) * 0.5;
         let mut glass_front_z: Option<f32> = None;
+        let mut front_pts: Vec<Vec3> = Vec::new();
+        let mut rear_pts: Vec<Vec3> = Vec::new();
         for part in graph.parts.iter().filter(|p| p.lod == 0) {
-            let is_glass = graph
-                .materials
-                .get(part.material)
+            let mat = graph.materials.get(part.material);
+            let is_glass = mat
                 .map(|m| m.surface() == VehicleSurface::Glass)
                 .unwrap_or(false);
-            if !is_glass || part.positions.is_empty() {
+            let is_body_lamp = mat
+                .map(|m| {
+                    let n = m.name.to_ascii_lowercase();
+                    m.surface() == VehicleSurface::Lamp
+                        && !n.contains("vacancy")
+                        && !n.contains("andon")
+                        && !n.contains("display")
+                        && !n.contains("lightbar")
+                        && !n.contains("beacon")
+                })
+                .unwrap_or(false);
+            if part.positions.is_empty() || (!is_glass && !is_body_lamp) {
                 continue;
             }
             let mut zmin = f32::MAX;
             for p in &part.positions {
-                let z = part.rest.transform_point3(Vec3::from(*p)).z;
-                zmin = zmin.min(z);
+                let w = part.rest.transform_point3(Vec3::from(*p));
+                if is_glass {
+                    zmin = zmin.min(w.z);
+                }
+                if is_body_lamp && w.x.abs() > half_w * 0.45 {
+                    if w.z < center_z - len * 0.35 {
+                        front_pts.push(w);
+                    } else if w.z > center_z + len * 0.35 {
+                        rear_pts.push(w);
+                    }
+                }
             }
-            if zmin < f32::MAX {
+            if is_glass && zmin < f32::MAX {
                 glass_front_z = Some(glass_front_z.map_or(zmin, |z| z.min(zmin)));
             }
         }
+        let measure_housing =
+            |pts: &[Vec3], is_rear: bool| -> Option<((f32, f32, f32), (f32, f32))> {
+                if pts.len() < 4 {
+                    return None;
+                }
+                let mut ax_min = f32::MAX;
+                let mut ax_max = f32::MIN;
+                let mut y_min = f32::MAX;
+                let mut y_max = f32::MIN;
+                for w in pts {
+                    ax_min = ax_min.min(w.x.abs());
+                    ax_max = ax_max.max(w.x.abs());
+                    y_min = y_min.min(w.y);
+                    y_max = y_max.max(w.y);
+                }
+                let cx = (ax_min + ax_max) * 0.5;
+                let cy = (y_min + y_max) * 0.5;
+                let hx = ((ax_max - ax_min) * 0.34).clamp(0.055, 0.14);
+                let hy = ((y_max - y_min) * 0.24).clamp(0.024, 0.055);
+                // Measure the outer Z face specifically across the middle of the
+                // housing so wrap-around corner curves never push the lens outward
+                // or leave it floating behind the bumper.
+                let mut face_z = if is_rear { f32::MIN } else { f32::MAX };
+                let mut hit = false;
+                for w in pts {
+                    if (w.x.abs() - cx).abs() <= hx * 0.85 && (w.y - cy).abs() <= hy * 1.15 {
+                        face_z = if is_rear {
+                            face_z.max(w.z)
+                        } else {
+                            face_z.min(w.z)
+                        };
+                        hit = true;
+                    }
+                }
+                if !hit {
+                    face_z = if is_rear {
+                        pts.iter().map(|w| w.z).fold(f32::MIN, f32::max)
+                    } else {
+                        pts.iter().map(|w| w.z).fold(f32::MAX, f32::min)
+                    };
+                }
+                Some(((cx, cy, face_z), (hx, hy)))
+            };
+        let front_measured = measure_housing(&front_pts, false);
+        let rear_measured = measure_housing(&rear_pts, true);
+        let has_authored_lamps = front_measured.is_some() && rear_measured.is_some();
         let driver_side = graph
             .parts
             .iter()
@@ -1418,13 +1543,16 @@ impl DetailLayout {
         DetailLayout {
             min,
             max,
-            half_w: (max.x - min.x) * 0.5,
-            len: max.z - min.z,
+            half_w,
+            len,
             height: max.y - min.y,
             cabin_front_z,
             driver_side,
             primitive,
             emergency: graph.is_emergency(),
+            has_authored_lamps,
+            rear_lamp_pos: rear_measured.map(|(p, _)| p),
+            rear_lamp_half: rear_measured.map(|(_, h)| h),
         }
     }
 
@@ -1450,7 +1578,20 @@ impl VehicleRenderSet {
         let mut mesh_ids: HashMap<(usize, usize), usize> = HashMap::new();
         let mut parts = Vec::with_capacity(graph.parts.len() + 16);
         let mut triangle_count = [0usize; 2];
+        let baked_hubs = graph.detect_baked_wheel_hubs();
         for part in &graph.parts {
+            let mat = graph.materials.get(part.material);
+            // Skip redundant procedural wheel overlays when the GLB body
+            // already bakes real tyres into that wheel arch (e.g. `hk_taxi.glb`),
+            // preventing bright silver/white discs from clipping through fenders.
+            let is_redundant_wheel = part.phase == PartPhase::Spin
+                && mat.is_some_and(|m| m.procedural)
+                && part
+                    .wheel
+                    .is_some_and(|corner| baked_hubs[corner.index()].is_some());
+            if is_redundant_wheel {
+                continue;
+            }
             let mesh_id = *mesh_ids.entry(part.mesh_key).or_insert_with(|| {
                 let cpu = part.cpu_mesh();
                 let label = format!("vehicle_{}", part.node);
@@ -1466,7 +1607,6 @@ impl VehicleRenderSet {
                 id
             });
             triangle_count[part.lod as usize] += part.indices.len() / 3;
-            let mat = graph.materials.get(part.material);
             parts.push(RenderPart {
                 lod: part.lod,
                 phase: part.phase,
@@ -1660,33 +1800,11 @@ impl VehicleRenderSet {
             });
         };
 
-        // 1) Contact shadow: soft rounded-rect alpha quad under the hull.
-        {
-            let (shadow_mesh, shadow_mat) = upload_contact_shadow_assets(renderer);
-            let center = (layout.min + layout.max) * 0.5;
-            let rest = Mat4::from_translation(Vec3::new(center.x, 0.025, center.z))
-                * Mat4::from_scale(Vec3::new(
-                    (layout.half_w * 2.0 * 1.18).max(0.6),
-                    1.0,
-                    (layout.len * 1.08).max(1.0),
-                ));
-            for lod in 0..2u8 {
-                add_extra(
-                    &mut extra,
-                    &mut triangle_count,
-                    lod,
-                    PartPhase::Body,
-                    None,
-                    rest,
-                    shadow_mesh,
-                    shadow_mat,
-                    Vec3::ONE,
-                    0.0,
-                    false,
-                    2,
-                );
-            }
-        }
+        // Note: the floating `vehicle_contact_shadow` decal quad (previously at
+        // y = 0.025, oversized 1.18x/1.08x) is intentionally omitted because it
+        // z-fought with the lifted pavement and caught CSM shadow stripes and
+        // PBR sheen beneath the tyres. Vehicles already cast real CSM shadows
+        // via `cast_shadow: true`.
 
         // 2) Cabin interior silhouettes (seats, dashboard, steering wheel).
         if detail_civilian {
@@ -1795,16 +1913,18 @@ impl VehicleRenderSet {
                     Vec3::new(0.045, 0.055, 0.024),
                 );
             }
-            // Lamp bezels behind the procedural clusters.
-            for side in [-1.0f32, 1.0] {
-                trim_geo.push_box(
-                    Vec3::new(side * lamp_x, head_y, layout.min.z - 0.004),
-                    Vec3::new(layout.half_w * 0.22, 0.075, 0.014),
-                );
-                trim_geo.push_box(
-                    Vec3::new(side * lamp_x, tail_y, layout.max.z + 0.004),
-                    Vec3::new(layout.half_w * 0.22, 0.07, 0.014),
-                );
+            // Lamp bezels only for kits without authored lamp housings.
+            if !layout.has_authored_lamps {
+                for side in [-1.0f32, 1.0] {
+                    trim_geo.push_box(
+                        Vec3::new(side * lamp_x, head_y, layout.min.z - 0.002),
+                        Vec3::new(layout.half_w * 0.22, 0.075, 0.012),
+                    );
+                    trim_geo.push_box(
+                        Vec3::new(side * lamp_x, tail_y, layout.max.z + 0.002),
+                        Vec3::new(layout.half_w * 0.22, 0.07, 0.012),
+                    );
+                }
             }
         }
         if layout.primitive && !layout.emergency {
@@ -1866,50 +1986,68 @@ impl VehicleRenderSet {
             );
         }
 
-        // 4) Emissive head/tail light clusters + flares.
+        // 4) Emissive head/tail light clusters (+ flush flares on primitive kits).
         if detail_civilian {
-            let head_mat = upload_solid_material(renderer, Vec3::new(0.96, 0.93, 0.86), 0.16, 0.0);
-            let tail_mat = upload_solid_material(renderer, Vec3::new(0.92, 0.10, 0.07), 0.18, 0.0);
+            let tail_mat = upload_solid_material(renderer, Vec3::new(0.88, 0.04, 0.03), 0.18, 0.0);
             let mut head_geo = Geo::default();
             let mut tail_geo = Geo::default();
+            let (rx, ry, rz) =
+                layout
+                    .rear_lamp_pos
+                    .unwrap_or((lamp_x, tail_y, layout.max.z - 0.006));
+            let (rhx, rhy) = layout
+                .rear_lamp_half
+                .unwrap_or((layout.half_w * 0.18, 0.050));
             for side in [-1.0f32, 1.0] {
-                let x = side * lamp_x;
-                let z_front = layout.min.z - 0.024;
-                // Twin projector lenses + a thin DRL strip.
-                for dx in [-0.085f32, 0.085] {
-                    head_geo.push_cylinder_z(Vec3::new(x + dx, head_y, z_front), 0.052, 0.016, 14);
+                if !layout.has_authored_lamps {
+                    let x = side * lamp_x;
+                    let z_front = layout.min.z - 0.012;
+                    // Twin projector lenses + a thin DRL strip.
+                    for dx in [-0.085f32, 0.085] {
+                        head_geo.push_cylinder_z(
+                            Vec3::new(x + dx, head_y, z_front),
+                            0.052,
+                            0.012,
+                            14,
+                        );
+                    }
+                    head_geo.push_box(
+                        Vec3::new(x, head_y - 0.062, z_front + 0.004),
+                        Vec3::new(layout.half_w * 0.15, 0.013, 0.010),
+                    );
                 }
-                head_geo.push_box(
-                    Vec3::new(x, head_y - 0.062, z_front + 0.004),
-                    Vec3::new(layout.half_w * 0.15, 0.013, 0.012),
-                );
-                // Tail lens bar with a brighter inner core.
-                let z_rear = layout.max.z + 0.024;
-                tail_geo.push_box(
-                    Vec3::new(x, tail_y, z_rear),
-                    Vec3::new(layout.half_w * 0.20, 0.055, 0.016),
-                );
-                tail_geo.push_box(
-                    Vec3::new(x, tail_y, z_rear + 0.012),
-                    Vec3::new(layout.half_w * 0.15, 0.028, 0.012),
+                // Flush saturated-red tail lens recessed inside the housing.
+                let tx = side * rx;
+                let z_rear = if layout.has_authored_lamps {
+                    // Seat just flush on the measured housing face so the lens
+                    // tints the sculpted lamp red without protruding past the
+                    // rear bumper.
+                    rz - 0.004
+                } else {
+                    rz
+                };
+                tail_geo.push_box(Vec3::new(tx, ry, z_rear), Vec3::new(rhx, rhy, 0.008));
+            }
+            if head_geo.triangle_count() > 0 {
+                let head_mat =
+                    upload_solid_material(renderer, Vec3::new(0.96, 0.93, 0.86), 0.16, 0.0);
+                let head_tris = head_geo.triangle_count();
+                let head_mesh = upload_geo_mesh(renderer, "vehicle_headlights", &head_geo);
+                add_extra(
+                    &mut extra,
+                    &mut triangle_count,
+                    0,
+                    PartPhase::Body,
+                    None,
+                    Mat4::IDENTITY,
+                    head_mesh,
+                    head_mat,
+                    Vec3::new(2.85, 2.66, 2.30),
+                    0.0,
+                    false,
+                    head_tris,
                 );
             }
-            let head_tris = head_geo.triangle_count();
-            let head_mesh = upload_geo_mesh(renderer, "vehicle_headlights", &head_geo);
-            add_extra(
-                &mut extra,
-                &mut triangle_count,
-                0,
-                PartPhase::Body,
-                None,
-                Mat4::IDENTITY,
-                head_mesh,
-                head_mat,
-                Vec3::new(2.85, 2.66, 2.30),
-                0.0,
-                false,
-                head_tris,
-            );
             let tail_tris = tail_geo.triangle_count();
             let tail_mesh = upload_geo_mesh(renderer, "vehicle_taillights", &tail_geo);
             add_extra(
@@ -1921,89 +2059,93 @@ impl VehicleRenderSet {
                 Mat4::IDENTITY,
                 tail_mesh,
                 tail_mat,
-                Vec3::new(2.75, 1.45, 1.40),
+                Vec3::new(2.65, 0.24, 0.14),
                 0.0,
                 false,
                 tail_tris,
             );
 
-            // Soft billboard flares in front of / behind the lamp clusters.
-            let head_flare_mat = upload_alpha_material(
-                renderer,
-                &flare_rgba(48, [255, 236, 200]),
-                48,
-                Vec3::new(1.0, 0.93, 0.78),
-                0.5,
-            );
-            let tail_flare_mat = upload_alpha_material(
-                renderer,
-                &flare_rgba(48, [255, 64, 42]),
-                48,
-                Vec3::new(1.0, 0.25, 0.16),
-                0.5,
-            );
-            let mut head_flare = Geo::default();
-            let mut tail_flare = Geo::default();
-            let (fh, fw) = (0.34f32, 0.30f32);
-            for side in [-1.0f32, 1.0] {
-                let x = side * lamp_x;
-                let zf = layout.min.z - 0.07;
-                head_flare.push_quad_uv(
-                    Vec3::new(x - fh, head_y - fw, zf),
-                    Vec3::new(x - fh, head_y + fw, zf),
-                    Vec3::new(x + fh, head_y + fw, zf),
-                    Vec3::new(x + fh, head_y - fw, zf),
-                    [0.0, 0.0],
-                    [0.0, 1.0],
-                    [1.0, 1.0],
-                    [1.0, 0.0],
+            // Soft billboard flares only on primitive kits without sculpted lamp
+            // housings, tucked close to the bumper so they never read as
+            // protruding pink/red cards.
+            if !layout.has_authored_lamps {
+                let head_flare_mat = upload_alpha_material(
+                    renderer,
+                    &flare_rgba(48, [255, 236, 200]),
+                    48,
+                    Vec3::new(1.0, 0.93, 0.78),
+                    0.5,
                 );
-                let zr = layout.max.z + 0.07;
-                tail_flare.push_quad_uv(
-                    Vec3::new(x + fh, tail_y - fw * 0.7, zr),
-                    Vec3::new(x + fh, tail_y + fw * 0.7, zr),
-                    Vec3::new(x - fh, tail_y + fw * 0.7, zr),
-                    Vec3::new(x - fh, tail_y - fw * 0.7, zr),
-                    [0.0, 0.0],
-                    [0.0, 1.0],
-                    [1.0, 1.0],
-                    [1.0, 0.0],
+                let tail_flare_mat = upload_alpha_material(
+                    renderer,
+                    &flare_rgba(48, [255, 36, 22]),
+                    48,
+                    Vec3::new(1.0, 0.14, 0.09),
+                    0.5,
+                );
+                let mut head_flare = Geo::default();
+                let mut tail_flare = Geo::default();
+                let (fh, fw) = (0.24f32, 0.20f32);
+                for side in [-1.0f32, 1.0] {
+                    let x = side * lamp_x;
+                    let zf = layout.min.z - 0.025;
+                    head_flare.push_quad_uv(
+                        Vec3::new(x - fh, head_y - fw, zf),
+                        Vec3::new(x - fh, head_y + fw, zf),
+                        Vec3::new(x + fh, head_y + fw, zf),
+                        Vec3::new(x + fh, head_y - fw, zf),
+                        [0.0, 0.0],
+                        [0.0, 1.0],
+                        [1.0, 1.0],
+                        [1.0, 0.0],
+                    );
+                    let zr = layout.max.z + 0.020;
+                    tail_flare.push_quad_uv(
+                        Vec3::new(x + fh, tail_y - fw * 0.65, zr),
+                        Vec3::new(x + fh, tail_y + fw * 0.65, zr),
+                        Vec3::new(x - fh, tail_y + fw * 0.65, zr),
+                        Vec3::new(x - fh, tail_y - fw * 0.65, zr),
+                        [0.0, 0.0],
+                        [0.0, 1.0],
+                        [1.0, 1.0],
+                        [1.0, 0.0],
+                    );
+                }
+                let hf_tris = head_flare.triangle_count();
+                let hf_mesh = upload_geo_mesh(renderer, "vehicle_head_flares", &head_flare);
+                renderer.meshes[hf_mesh].double_sided = false;
+                add_extra(
+                    &mut extra,
+                    &mut triangle_count,
+                    0,
+                    PartPhase::Body,
+                    None,
+                    Mat4::IDENTITY,
+                    hf_mesh,
+                    head_flare_mat,
+                    Vec3::new(2.15, 1.95, 1.60),
+                    0.0,
+                    false,
+                    hf_tris,
+                );
+                let tf_tris = tail_flare.triangle_count();
+                let tf_mesh = upload_geo_mesh(renderer, "vehicle_tail_flares", &tail_flare);
+                renderer.meshes[tf_mesh].double_sided = false;
+                add_extra(
+                    &mut extra,
+                    &mut triangle_count,
+                    0,
+                    PartPhase::Body,
+                    None,
+                    Mat4::IDENTITY,
+                    tf_mesh,
+                    tail_flare_mat,
+                    Vec3::new(2.35, 0.30, 0.18),
+                    0.0,
+                    false,
+                    tf_tris,
                 );
             }
-            let hf_tris = head_flare.triangle_count();
-            let hf_mesh = upload_geo_mesh(renderer, "vehicle_head_flares", &head_flare);
-            renderer.meshes[hf_mesh].double_sided = false;
-            add_extra(
-                &mut extra,
-                &mut triangle_count,
-                0,
-                PartPhase::Body,
-                None,
-                Mat4::IDENTITY,
-                hf_mesh,
-                head_flare_mat,
-                Vec3::new(2.15, 1.95, 1.60),
-                0.0,
-                false,
-                hf_tris,
-            );
-            let tf_tris = tail_flare.triangle_count();
-            let tf_mesh = upload_geo_mesh(renderer, "vehicle_tail_flares", &tail_flare);
-            renderer.meshes[tf_mesh].double_sided = false;
-            add_extra(
-                &mut extra,
-                &mut triangle_count,
-                0,
-                PartPhase::Body,
-                None,
-                Mat4::IDENTITY,
-                tf_mesh,
-                tail_flare_mat,
-                Vec3::new(2.25, 1.42, 1.32),
-                0.0,
-                false,
-                tf_tris,
-            );
         }
 
         // 5) Rim/spoke overlay for the primitive kits' plain cylinder wheels.
@@ -2491,6 +2633,21 @@ mod tests {
             );
             assert!(spin.indices.len() / 3 > 100, "wheel has detail geometry");
         }
+        // Hub Z must snap to the baked tyre contact patches in `taxi_body`, not
+        // the drifted empty GLB pivots (-1.265 / +1.495).
+        let fl = graph.wheel(WheelCorner::FrontLeft).unwrap();
+        let rl = graph.wheel(WheelCorner::RearLeft).unwrap();
+        assert!((fl.hub.z - (-1.490)).abs() < 0.03, "FL hub z={}", fl.hub.z);
+        assert!((rl.hub.z - 1.270).abs() < 0.03, "RL hub z={}", rl.hub.z);
+        // Rear taillight housing must sit flush inside the bumper, not protruding.
+        let layout = DetailLayout::from_graph(&graph);
+        assert!(layout.has_authored_lamps, "hk_taxi authors lamp housings");
+        let (_, _, rz) = layout.rear_lamp_pos.expect("rear lamp housing");
+        assert!(
+            rz > 2.17 && rz < graph.bounds_max.z - 0.04,
+            "rear taillight face z={rz} should sit inside bumper z={}",
+            graph.bounds_max.z
+        );
     }
 
     #[test]

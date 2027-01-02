@@ -160,6 +160,13 @@ impl HistoryState {
     }
 }
 
+/// Estimated VRAM (bytes) for the two ping-pong TAA history targets at
+/// `width x height` in `format`.
+pub fn estimated_history_bytes(width: u32, height: u32, format: wgpu::TextureFormat) -> u64 {
+    let bpp = u64::from(format.block_copy_size(None).unwrap_or(0));
+    u64::from(width.max(1)) * u64::from(height.max(1)) * bpp * 2
+}
+
 struct HistoryTarget {
     #[allow(dead_code)]
     texture: wgpu::Texture,
@@ -284,6 +291,30 @@ impl TaaPass {
     pub fn release_history(&mut self) {
         self.history = [None, None];
         self.state.reset();
+    }
+
+    /// Toggles history-target residency (`false` frees both full-res targets
+    /// to 0 bytes VRAM; `true` allocates them at the current target size).
+    pub fn set_enabled(&mut self, device: &wgpu::Device, enabled: bool) {
+        if enabled {
+            self.ensure_history(device);
+        } else {
+            self.release_history();
+        }
+    }
+
+    /// `true` when both ping-pong history targets are currently allocated on the GPU.
+    pub fn is_history_allocated(&self) -> bool {
+        self.history.iter().all(|h| h.is_some())
+    }
+
+    /// Bytes currently held by the ping-pong history targets (`0` when released).
+    pub fn allocated_history_bytes(&self) -> u64 {
+        if self.is_history_allocated() {
+            estimated_history_bytes(self.state.width, self.state.height, self.format)
+        } else {
+            0
+        }
     }
 
     /// Allocates the ping-pong history targets if they are not resident.
@@ -787,5 +818,23 @@ mod tests {
         let u = build_uniforms(&bad, &TaaParams::default(), 16, 16, false);
         assert!(u.params2[2].is_finite() && u.params2[2] > 0.0);
         assert!(u.params2[3].is_finite() && u.params2[3] > u.params2[2]);
+    }
+
+    #[test]
+    fn estimated_history_bytes_matches_rgba16f_ping_pong() {
+        // 1920 * 1080 * 8 bytes/px (RGBA16F) * 2 ping-pong targets = 33,177,600 bytes (~33.18 MB).
+        assert_eq!(
+            estimated_history_bytes(1920, 1080, wgpu::TextureFormat::Rgba16Float),
+            33_177_600
+        );
+        // 1x1 dummy / minimal clamped dimensions.
+        assert_eq!(
+            estimated_history_bytes(0, 0, wgpu::TextureFormat::Rgba16Float),
+            16
+        );
+        assert_eq!(
+            estimated_history_bytes(1280, 720, wgpu::TextureFormat::Rgba16Float),
+            14_745_600
+        );
     }
 }

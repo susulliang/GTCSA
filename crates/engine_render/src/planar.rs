@@ -103,12 +103,32 @@ pub fn mirror_view_proj(view: Mat4, proj: Mat4, plane_y: f32) -> Mat4 {
     mirror_proj * mirror_view
 }
 
+/// Default planar reflection intensity multiplier when wet.
+pub const DEFAULT_PLANAR_INTENSITY: f32 = 1.0;
+
+/// Maps surface wetness (`0.0..=1.0`) to a planar reflection intensity
+/// multiplier. Dry plazas (`wetness <= 0.01`) return `0.0` so matte granite
+/// shows no mirror plane; light dampness stays subtle (`<= 0.06` at `0.02`),
+/// ramping smoothly to `1.0` for rain and monsoon.
+pub fn planar_wetness_intensity(wetness: f32) -> f32 {
+    if !wetness.is_finite() {
+        return 0.0;
+    }
+    let w = wetness.clamp(0.0, 1.0);
+    if w <= 0.01 {
+        return 0.0;
+    }
+    let t = ((w - 0.01) / (0.65 - 0.01)).clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+
 /// Uniform tuning knobs for the planar sampling shader.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PlanarConfig {
     pub roughness: f32,
     pub distort: f32,
     pub fade: f32,
+    pub intensity: f32,
 }
 
 impl Default for PlanarConfig {
@@ -117,6 +137,7 @@ impl Default for PlanarConfig {
             roughness: DEFAULT_PLANAR_ROUGHNESS,
             distort: DEFAULT_PLANAR_DISTORT,
             fade: DEFAULT_PLANAR_FADE,
+            intensity: DEFAULT_PLANAR_INTENSITY,
         }
     }
 }
@@ -129,6 +150,7 @@ impl PlanarConfig {
             roughness: finite(self.roughness, DEFAULT_PLANAR_ROUGHNESS).clamp(0.0, 1.0),
             distort: finite(self.distort, DEFAULT_PLANAR_DISTORT).clamp(0.0, 0.1),
             fade: finite(self.fade, DEFAULT_PLANAR_FADE).clamp(0.0, 0.5),
+            intensity: finite(self.intensity, DEFAULT_PLANAR_INTENSITY).clamp(0.0, 4.0),
         }
     }
 }
@@ -161,7 +183,7 @@ impl PlanarUniforms {
             inv_view: cam.inv_view.to_cols_array_2d(),
             inv_proj: cam.inv_proj.to_cols_array_2d(),
             cam_pos_plane: [cam.pos.x, cam.pos.y, cam.pos.z, params.plane_y],
-            params: [params.height, cfg.roughness, 1.0, cfg.distort],
+            params: [params.height, cfg.roughness, cfg.intensity, cfg.distort],
             params2: [params.res_scale, cfg.fade, frame as f32, cam.far.max(1.0)],
             target_size: [
                 out_size.0 as f32,
@@ -428,10 +450,13 @@ impl PlanarPass {
         params: &PlanarParams,
     ) -> Option<&wgpu::TextureView> {
         let params = params.sanitized();
-        if !pass_should_run(&params, self.width, self.height) || !self.allocated {
+        let cfg = self.config.sanitized();
+        if !pass_should_run(&params, self.width, self.height)
+            || !self.allocated
+            || cfg.intensity <= 0.0
+        {
             return None;
         }
-        let cfg = self.config.sanitized();
         let frame = self.frame.fetch_add(1, Ordering::Relaxed);
         let out_size = self.out_size();
         let uniforms = PlanarUniforms::new(cam, &params, &cfg, frame, out_size, self.planar_size);
@@ -767,21 +792,41 @@ mod tests {
             roughness: f32::NAN,
             distort: -1.0,
             fade: 2.0,
+            intensity: f32::NAN,
         }
         .sanitized();
         assert_eq!(c.roughness, DEFAULT_PLANAR_ROUGHNESS);
         assert_eq!(c.distort, 0.0);
         assert_eq!(c.fade, 0.5);
+        assert_eq!(c.intensity, DEFAULT_PLANAR_INTENSITY);
         let c = PlanarConfig {
             roughness: 9.0,
             distort: 9.0,
             fade: f32::NAN,
+            intensity: 9.0,
         }
         .sanitized();
         assert_eq!(c.roughness, 1.0);
         assert_eq!(c.distort, 0.1);
         assert_eq!(c.fade, DEFAULT_PLANAR_FADE);
+        assert_eq!(c.intensity, 4.0);
         assert!((0.10..=0.25).contains(&DEFAULT_PLANAR_ROUGHNESS));
+    }
+
+    #[test]
+    fn wetness_intensity_gates_dry_plazas_and_ramps_smoothly() {
+        assert_eq!(planar_wetness_intensity(0.0), 0.0);
+        assert_eq!(planar_wetness_intensity(0.01), 0.0);
+        assert!(planar_wetness_intensity(0.02) <= 0.06);
+        assert_eq!(planar_wetness_intensity(f32::NAN), 0.0);
+        assert_eq!(planar_wetness_intensity(-1.0), 0.0);
+        let damp = planar_wetness_intensity(0.14);
+        let rain = planar_wetness_intensity(0.35);
+        let wet = planar_wetness_intensity(1.0);
+        assert!(damp > 0.02 && damp < rain);
+        assert!(rain < wet);
+        assert_eq!(wet, 1.0);
+        assert_eq!(planar_wetness_intensity(2.0), 1.0);
     }
 
     #[test]

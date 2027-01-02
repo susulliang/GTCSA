@@ -2517,16 +2517,23 @@ impl Renderer {
         // 3.5 v0.3.1 P1: SSR + planar reflections + decals + TAA. All of these
         // read the opaque scene colour/depth before the viewmodel pass clears
         // depth, and composite into `post.hdr_view` before bloom/tonemap.
+        let wetness = self.weather.wetness();
+        let ssr_intensity = crate::ssr::ssr_wetness_intensity(wetness);
+        let planar_intensity = crate::planar::planar_wetness_intensity(wetness);
+        let mut planar_cfg = self.planar.config();
+        planar_cfg.intensity = planar_intensity;
+        self.planar.set_config(planar_cfg);
+
         let ssr_cam = SsrCamera::from_params(cam, CAMERA_NEAR, CAMERA_FAR);
         let ssr_params = SsrParams {
             enabled: self.quality.ssr_enabled,
             half_res: self.quality.ssr_half_res,
             steps: self.quality.ssr_steps,
             max_dist: self.quality.ssr_max_dist,
-            intensity: 1.0,
+            intensity: ssr_intensity,
         };
         let planar_params = PlanarParams {
-            enabled: self.quality.planar_reflections,
+            enabled: self.quality.planar_reflections && planar_intensity > 0.0,
             res_scale: self.quality.planar_res_scale,
             plane_y: self.planar_plane_y,
             // 0 -> shader default 0.35 m band above the mirror plane.

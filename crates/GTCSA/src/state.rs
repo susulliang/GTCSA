@@ -27,7 +27,11 @@ impl MatchState {
             timer: 115.0,
             buy_menu_open: false,
             auto_daylight: true,
-            map_name: String::from("DE SNOW"),
+            map_name: if crate::city_chunks::geography_cq::active() {
+                String::from("CHONGQING CBD")
+            } else {
+                String::from("HK CYBERPUNK")
+            },
             status_banner: String::from("ELIMINATE TERRORISTS OR DEFEND SITES"),
             killfeed: Vec::new(),
         }

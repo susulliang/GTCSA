@@ -146,10 +146,6 @@ pub(crate) struct MergedBatch {
 pub(crate) struct UploadedModel {
     pub(crate) batches: Vec<MergedBatch>,
     pub(crate) min_y: f32,
-    /// Half extents of the footprint in X/Z (metres, model space) for the
-    /// contact-shadow quad.
-    pub(crate) half_x: f32,
-    pub(crate) half_z: f32,
 }
 
 /// Holds the 4 uploaded standalone cyber vehicle models, 3 street furniture
@@ -157,8 +153,6 @@ pub(crate) struct UploadedModel {
 pub struct CyberVehicleFleet {
     models: [Option<UploadedModel>; 7],
     placements: Vec<CyberVehiclePlacement>,
-    /// Shared soft contact-shadow quad mesh + alpha material.
-    shadow: Option<(usize, usize)>,
 }
 
 impl CyberVehicleFleet {
@@ -212,12 +206,7 @@ impl CyberVehicleFleet {
                 placements.len()
             );
         }
-        let shadow = Some(crate::vehicle_glb::upload_contact_shadow_assets(renderer));
-        Self {
-            models,
-            placements,
-            shadow,
-        }
+        Self { models, placements }
     }
 
     pub fn append_draws(&self, cam_pos: Vec3, out: &mut Vec<DrawCmd>) {
@@ -232,28 +221,10 @@ impl CyberVehicleFleet {
             let base = Mat4::from_translation(Vec3::new(p.pos.x, p.pos.y + ground_shift, p.pos.z))
                 * Mat4::from_rotation_y(p.yaw)
                 * Mat4::from_scale(Vec3::splat(p.scale));
-            // Parked vehicles (the first four kinds) get a soft grounded contact
-            // shadow quad under the footprint.
-            if let Some((shadow_mesh, shadow_mat)) = self.shadow
-                && p.kind.index() < 4
-            {
-                let shadow_model =
-                    Mat4::from_translation(Vec3::new(p.pos.x, p.pos.y + 0.022, p.pos.z))
-                        * Mat4::from_rotation_y(p.yaw)
-                        * Mat4::from_scale(Vec3::new(
-                            model.half_x * 2.25 * p.scale,
-                            1.0,
-                            model.half_z * 2.12 * p.scale,
-                        ));
-                out.push(DrawCmd {
-                    model: shadow_model,
-                    mesh_id: shadow_mesh,
-                    material_id: shadow_mat,
-                    tint: Vec3::ONE,
-                    snow_weight: 0.0,
-                    cast_shadow: false,
-                });
-            }
+            // Note: the floating contact-shadow decal quad previously drawn at
+            // `p.pos.y + 0.022` (oversized 2.25x/2.12x) is intentionally omitted
+            // because it z-fought with the lifted pavement and caught CSM stripes;
+            // all cyber vehicles cast real shadows via `cast_shadow: true`.
             for batch in &model.batches {
                 out.push(DrawCmd {
                     model: base,
@@ -391,16 +362,6 @@ pub(crate) fn load_and_upload_model(
     }
     if !min_y.is_finite() {
         min_y = 0.0;
-    }
-    // Footprint extents from the collected vertex data (model space, before
-    // the batches are uploaded) so the contact shadow follows the parked hull.
-    let mut half_x = 0.0f32;
-    let mut half_z = 0.0f32;
-    for cpu in by_mat.values() {
-        for v in &cpu.verts {
-            half_x = half_x.max(v.pos[0].abs());
-            half_z = half_z.max(v.pos[2].abs());
-        }
     }
 
     let mut mat_keys: Vec<usize> = by_mat.keys().copied().collect();
@@ -555,12 +516,7 @@ pub(crate) fn load_and_upload_model(
         });
     }
 
-    Some(UploadedModel {
-        batches,
-        min_y,
-        half_x,
-        half_z,
-    })
+    Some(UploadedModel { batches, min_y })
 }
 
 #[cfg(test)]

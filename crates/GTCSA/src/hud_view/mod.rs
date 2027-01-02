@@ -30,6 +30,103 @@ const NEON_AMBER: [f32; 4] = ui_theme::OBJECTIVE_AMBER;
 const NEON_MAGENTA: [f32; 4] = ui_theme::CRITICAL_CORAL;
 const MUTED_TEXT: [f32; 4] = ui_theme::TEXT_SECONDARY;
 
+/// Top-center GTA HUD stack offsets (reference units from `safe.y`).
+/// At 1280x720 (`unit = 2/3`), `12.0` ref units = `8 px` vertical clearance.
+pub const GTA_HINT_ROW_DY: f32 = 50.0;
+pub const GTA_BOSS_BAR_DY: f32 = 78.0;
+pub const GTA_BOSS_BAR_H: f32 = 38.0;
+const GTA_TOP_STACK_GAP: f32 = 12.0;
+
+/// Minimum physical pixel separation between duplicate world-space boss tags.
+const BOSS_TAG_DEDUP_PX: f32 = 36.0;
+
+/// True only for the actual Silver Fox boss unit, excluding ambient crowd
+/// pedestrians or bodyguards that reuse `BotProfile::SilverFox`.
+pub fn is_silver_fox_boss(bot: &Bot) -> bool {
+    bot.alive
+        && bot.profile.is_silver_fox()
+        && bot.cq_pedestrian.is_none()
+        && bot.name == "SILVER FOX"
+        && bot.max_hp >= 500.0
+}
+
+/// Word-wrap `text` into lines that fit within `max_w` reference units.
+fn wrap_text_lines(ui: &mut Ui<'_>, text: &str, scale: f32, max_w: f32) -> Vec<String> {
+    let max_w = max_w.max(24.0);
+    let mut lines = Vec::new();
+    let mut current = String::new();
+    for word in text.split_whitespace() {
+        let candidate = if current.is_empty() {
+            word.to_string()
+        } else {
+            format!("{current} {word}")
+        };
+        if ui.text_w(&candidate, scale) <= max_w {
+            current = candidate;
+            continue;
+        }
+        if !current.is_empty() {
+            lines.push(std::mem::take(&mut current));
+        }
+        if ui.text_w(word, scale) <= max_w {
+            current = word.to_string();
+        } else {
+            // Hard-break an overlong token so it cannot bleed past the panel.
+            let mut chunk = String::new();
+            for ch in word.chars() {
+                chunk.push(ch);
+                if ui.text_w(&chunk, scale) > max_w && chunk.chars().count() > 1 {
+                    let last = chunk.pop().unwrap();
+                    lines.push(std::mem::take(&mut chunk));
+                    chunk.push(last);
+                }
+            }
+            current = chunk;
+        }
+    }
+    if !current.is_empty() || lines.is_empty() {
+        lines.push(current);
+    }
+    lines
+}
+
+/// Resolve a screen-space marker position so it does not overlap already-placed
+/// marker rects. Returns `None` if it cannot be nudged clear inside the viewport.
+pub fn place_non_overlapping_marker(
+    sx: f32,
+    sy: f32,
+    w: f32,
+    h: f32,
+    pad: f32,
+    placed: &mut Vec<UiRect>,
+) -> Option<(f32, f32)> {
+    let mut cur_y = sy;
+    let step = h + pad;
+    for _ in 0..6 {
+        let rect = UiRect {
+            x: (sx - w * 0.5).round(),
+            y: (cur_y - h * 0.5).round(),
+            w,
+            h,
+        };
+        if rect.y < 0.0 {
+            return None;
+        }
+        let expanded = UiRect {
+            x: rect.x - pad * 0.5,
+            y: rect.y - pad * 0.5,
+            w: rect.w + pad,
+            h: rect.h + pad,
+        };
+        if !placed.iter().any(|other| other.intersects(&expanded)) {
+            placed.push(rect);
+            return Some((sx, cur_y));
+        }
+        cur_y -= step;
+    }
+    None
+}
+
 /// Menu / lobby row describing the selected outfit, headwear and back gear.
 ///
 /// `[C]` / `[H]` / `[B]` are live in the splash menu and the lobby (see
@@ -497,7 +594,7 @@ pub fn panel_rect(layout: &UiLayout, mode: HudMode, panel: HudPanel) -> UiRect {
         HudPanel::Health => layout.rect(UiAnchor::BottomLeft, 2.0, 0.0, 270.0, 54.0),
         HudPanel::BodyParts => layout.rect(UiAnchor::BottomLeft, 284.0, 0.0, 250.0, 140.0),
         HudPanel::Weapon => layout.rect(UiAnchor::BottomRight, 0.0, 0.0, 244.0, 100.0),
-        HudPanel::Objective => layout.rect(UiAnchor::TopLeft, 0.0, 178.0, 330.0, 96.0),
+        HudPanel::Objective => layout.rect(UiAnchor::TopLeft, 0.0, 178.0, 390.0, 120.0),
         HudPanel::RaidStatus => layout.rect(UiAnchor::TopLeft, 0.0, 178.0, 304.0, 108.0),
         HudPanel::ModeBadge => {
             let w = match mode {
@@ -2819,94 +2916,132 @@ pub fn build_hud(
     if vis.gta_panels {
         if let Some(gta) = &mode.gta {
             let panel = panel_rect(layout, HudMode::Gta, HudPanel::Objective);
-            ui.fill(panel, [0.05, 0.06, 0.09, 0.82]);
+            let pad_x = 10.0;
+            let unit = ui.layout.unit;
+            let inner_w = (panel.w / unit) - pad_x * 2.0;
+            let line_h = |scale: f32| (scale * 10.0).max(9.0 / unit) + 3.0;
             let mission = gta.state.active_mission();
-            match mission {
+            let (header_lines, detail_lines, payout_lines) = match mission {
                 Some(mission) => {
-                    ui.text_in(
-                        panel,
-                        10.0,
-                        7.0,
-                        1.5,
+                    let header = wrap_text_lines(
+                        &mut ui,
                         &format!(
                             "{}  -  {}",
                             mission.fixer.display_name(),
                             mission.id.title()
                         ),
-                        NEON_AMBER,
+                        1.5,
+                        inner_w,
                     );
-                    ui.text_in(
-                        panel,
-                        10.0,
-                        27.0,
-                        1.35,
+                    let detail = wrap_text_lines(
+                        &mut ui,
                         &format!(
                             "OBJ {}/{}  {}",
                             mission.objective + 1,
                             mission.objective_count(),
                             mission.objective_label()
                         ),
-                        [1.0, 0.9, 0.65, 1.0],
+                        1.35,
+                        inner_w,
                     );
-                    let track = UiRect {
-                        x: panel.x + ui.layout.px(10.0),
-                        y: panel.y + ui.layout.px(48.0),
-                        w: panel.w - ui.layout.px(20.0),
-                        h: ui.layout.px(7.0),
-                    };
-                    ui.fill(track, [0.12, 0.12, 0.15, 1.0]);
-                    ui.fill(
-                        UiRect {
-                            w: (track.w * mission.progress.clamp(0.0, 1.0)).round(),
-                            ..track
-                        },
-                        NEON_TEAL,
-                    );
-                    ui.text_in(
-                        panel,
-                        10.0,
-                        63.0,
-                        1.25,
+                    let payout = wrap_text_lines(
+                        &mut ui,
                         &format!(
                             "PAYOUT ${}  REP {}  STASH ${}   [E] OBJECTIVE  [X] ABANDON",
                             mission.payout.cash, mission.payout.reputation, mission.payout.stash
                         ),
-                        [0.55, 0.95, 0.72, 1.0],
+                        1.25,
+                        inner_w,
                     );
+                    (header, detail, payout)
                 }
                 None => {
-                    ui.text_in(panel, 10.0, 7.0, 1.5, "FREE ROAM", NEON_AMBER);
-                    ui.text_in(
-                        panel,
-                        10.0,
-                        27.0,
-                        1.35,
+                    let header = vec![String::from("FREE ROAM")];
+                    let detail = wrap_text_lines(
+                        &mut ui,
                         "NO ACTIVE CONTRACT - FIND A FIXER OR OPEN THE JOURNAL",
-                        [0.80, 0.86, 0.95, 1.0],
+                        1.35,
+                        inner_w,
                     );
-                    ui.text_in(
-                        panel,
-                        10.0,
-                        47.0,
-                        1.25,
+                    let fixers = wrap_text_lines(
+                        &mut ui,
                         "FIXERS: AUNTIE MEI / KIERAN VANCE / ZERO-NINE / BIG FAI",
-                        [0.55, 0.95, 0.72, 1.0],
+                        1.25,
+                        inner_w,
                     );
+                    (header, detail, fixers)
                 }
-            }
-            ui.text_in(
-                panel,
-                10.0,
-                81.0,
-                1.2,
+            };
+            let footer_lines = wrap_text_lines(
+                &mut ui,
                 &format!(
                     "WANTED {}  HEAT {:.0}%  COHORTS {}  [J] JOURNAL",
                     gta.state.wanted.tier().label(),
                     gta.state.wanted.heat,
                     gta.state.snapshot().cohorts_active
                 ),
-                [0.78, 0.84, 0.94, 1.0],
+                1.2,
+                inner_w,
             );
+            let mut content_h = 7.0 + header_lines.len() as f32 * line_h(1.5) + 2.0;
+            content_h += detail_lines.len() as f32 * line_h(1.35);
+            if mission.is_some() {
+                content_h += 4.0 + 7.0 + 6.0;
+            } else {
+                content_h += 2.0;
+            }
+            content_h += payout_lines.len() as f32 * line_h(1.25) + 3.0;
+            content_h += footer_lines.len() as f32 * line_h(1.2) + 6.0;
+            let bg_rect = UiRect {
+                h: panel.h.max(ui.layout.px(content_h)),
+                ..panel
+            };
+            ui.fill(bg_rect, [0.05, 0.06, 0.09, 0.82]);
+
+            let mut cy = 7.0;
+            for line in &header_lines {
+                ui.text_in(bg_rect, pad_x, cy, 1.5, line, NEON_AMBER);
+                cy += line_h(1.5);
+            }
+            cy += 2.0;
+            let detail_col = if mission.is_some() {
+                [1.0, 0.9, 0.65, 1.0]
+            } else {
+                [0.80, 0.86, 0.95, 1.0]
+            };
+            for line in &detail_lines {
+                ui.text_in(bg_rect, pad_x, cy, 1.35, line, detail_col);
+                cy += line_h(1.35);
+            }
+            if let Some(mission) = mission {
+                cy += 4.0;
+                let track = UiRect {
+                    x: bg_rect.x + ui.layout.px(pad_x),
+                    y: bg_rect.y + ui.layout.px(cy),
+                    w: bg_rect.w - ui.layout.px(pad_x * 2.0),
+                    h: ui.layout.px(7.0),
+                };
+                ui.fill(track, [0.12, 0.12, 0.15, 1.0]);
+                ui.fill(
+                    UiRect {
+                        w: (track.w * mission.progress.clamp(0.0, 1.0)).round(),
+                        ..track
+                    },
+                    NEON_TEAL,
+                );
+                cy += 7.0 + 6.0;
+            } else {
+                cy += 2.0;
+            }
+            for line in &payout_lines {
+                ui.text_in(bg_rect, pad_x, cy, 1.25, line, [0.55, 0.95, 0.72, 1.0]);
+                cy += line_h(1.25);
+            }
+            cy += 3.0;
+            for line in &footer_lines {
+                ui.text_in(bg_rect, pad_x, cy, 1.2, line, [0.78, 0.84, 0.94, 1.0]);
+                cy += line_h(1.2);
+            }
 
             // Street-event markers projected from the anchor catalogue.
             for event in gta.state.active_events() {
@@ -2942,6 +3077,9 @@ pub fn build_hud(
             }
 
             // Fixer nameplates at the four catalogue anchors (v0.2.2 GLB NPCs).
+            // Prioritize nearest fixer with `[E]` and nudge overlapping labels apart
+            // so `[E] ZERO-NINE` and `[E] BIG FAI` never stack on top of each other.
+            let mut visible_fixers = Vec::new();
             for (index, fixer) in crate::map_hk_cyberpunk::v022_gta_anchors::fixers()
                 .iter()
                 .enumerate()
@@ -2960,11 +3098,35 @@ pub fn build_hud(
                     .state
                     .active_mission()
                     .is_some_and(|mission| mission.fixer == id);
-                let label = format!("[E] {}", id.display_name());
+                let dist = gta.player_pos.distance(fixer.anchor.pos);
                 let sx = (ndc.x * 0.5 + 0.5) * w;
                 let sy = (0.5 - ndc.y * 0.5) * h;
+                visible_fixers.push((dist, sx, sy, id, active));
+            }
+            visible_fixers.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let mut placed_fixers: Vec<UiRect> = Vec::new();
+            let marker_h = ui.layout.px(16.0);
+            let marker_pad = ui.layout.px(4.0);
+            let em = ui.layout.text_em(1.3);
+            for (rank, (_dist, sx, sy, id, active)) in visible_fixers.into_iter().enumerate() {
+                let label = if rank == 0 {
+                    format!("[E] {}", id.display_name())
+                } else {
+                    id.display_name().to_string()
+                };
+                let pill_w = ui.hud.measure_text(&label, em) + ui.layout.px(10.0);
+                let Some((px, py)) = place_non_overlapping_marker(
+                    sx,
+                    sy,
+                    pill_w,
+                    marker_h,
+                    marker_pad,
+                    &mut placed_fixers,
+                ) else {
+                    continue;
+                };
                 let col = if active { NEON_AMBER } else { NEON_TEAL };
-                ui.marker(sx, sy, &label, 1.3, [0.04, 0.06, 0.09, 0.78], col);
+                ui.marker(px, py, &label, 1.3, [0.04, 0.06, 0.09, 0.78], col);
             }
 
             // Phase 3b prop markers: register/safe/CCTV/box/breaker/bribe state.
@@ -2987,47 +3149,61 @@ pub fn build_hud(
                 ui.marker(sx, sy, label, 1.2, [0.04, 0.06, 0.09, 0.72], col);
             }
 
-            // Silver Fox boss bar: a 900 HP / 350 armour Black-Lotus master.
-            if let Some(boss) = bots
-                .iter()
-                .find(|bot| bot.alive && bot.profile.is_silver_fox())
-            {
-                let frac = (boss.hp / boss.max_hp.max(1.0)).clamp(0.0, 1.0);
-                let bar = ui.layout.rect(UiAnchor::TopCenter, 0.0, 52.0, 440.0, 38.0);
-                ui.fill(bar, [0.07, 0.05, 0.08, 0.88]);
-                ui.text_in(bar, 12.0, 5.0, 2.05, "SILVER FOX", [0.92, 0.95, 1.0, 1.0]);
-                ui.text_right_in(
-                    bar,
-                    12.0,
-                    6.0,
-                    1.5,
-                    &format!(
-                        "ARMOR {:.0}   HP {:.0}/{:.0}",
-                        boss.armor.max(0.0),
-                        boss.hp.max(0.0),
-                        boss.max_hp
-                    ),
-                    [1.0, 0.72, 0.42, 1.0],
-                );
-                let track = UiRect {
-                    x: bar.x + ui.layout.px(12.0),
-                    y: bar.y + ui.layout.px(25.0),
-                    w: bar.w - ui.layout.px(24.0),
-                    h: ui.layout.px(7.0),
+            // Silver Fox boss bar: only for the actual 900 HP / 350 armour boss,
+            // never for ambient crowd pedestrians that reuse `BotProfile::SilverFox`.
+            let boss_bar_visible =
+                if let Some(boss) = bots.iter().find(|bot| is_silver_fox_boss(bot)) {
+                    let frac = (boss.hp / boss.max_hp.max(1.0)).clamp(0.0, 1.0);
+                    let bar = ui.layout.rect(
+                        UiAnchor::TopCenter,
+                        0.0,
+                        GTA_BOSS_BAR_DY,
+                        440.0,
+                        GTA_BOSS_BAR_H,
+                    );
+                    ui.fill(bar, [0.07, 0.05, 0.08, 0.88]);
+                    ui.text_in(bar, 12.0, 5.0, 2.05, "SILVER FOX", [0.92, 0.95, 1.0, 1.0]);
+                    ui.text_right_in(
+                        bar,
+                        12.0,
+                        6.0,
+                        1.5,
+                        &format!(
+                            "ARMOR {:.0}   HP {:.0}/{:.0}",
+                            boss.armor.max(0.0),
+                            boss.hp.max(0.0),
+                            boss.max_hp
+                        ),
+                        [1.0, 0.72, 0.42, 1.0],
+                    );
+                    let track = UiRect {
+                        x: bar.x + ui.layout.px(12.0),
+                        y: bar.y + ui.layout.px(25.0),
+                        w: bar.w - ui.layout.px(24.0),
+                        h: ui.layout.px(7.0),
+                    };
+                    ui.fill(track, [0.18, 0.10, 0.12, 0.95]);
+                    ui.fill(
+                        UiRect {
+                            w: (track.w * frac).round(),
+                            ..track
+                        },
+                        [0.92, 0.20, 0.24, 1.0],
+                    );
+                    true
+                } else {
+                    false
                 };
-                ui.fill(track, [0.18, 0.10, 0.12, 0.95]);
-                ui.fill(
-                    UiRect {
-                        w: (track.w * frac).round(),
-                        ..track
-                    },
-                    [0.92, 0.20, 0.24, 1.0],
-                );
-            }
+            let mut gta_top_banner_y = if boss_bar_visible {
+                GTA_BOSS_BAR_DY + GTA_BOSS_BAR_H + GTA_TOP_STACK_GAP
+            } else {
+                GTA_BOSS_BAR_DY
+            };
 
-            // Silver Fox world nameplate (the boss bar above is screen-space).
+            // Silver Fox world nameplate (actual boss only; suppress duplicates within 36 px).
+            let mut placed_boss_tags: Vec<(f32, f32)> = Vec::new();
             for bot in bots {
-                if !bot.alive || !bot.profile.is_silver_fox() {
+                if !is_silver_fox_boss(bot) {
                     continue;
                 }
                 let world = bot.pos + Vec3::Y * (bot.height_m + 0.35);
@@ -3041,6 +3217,13 @@ pub fn build_hud(
                 }
                 let sx = (ndc.x * 0.5 + 0.5) * w;
                 let sy = (0.5 - ndc.y * 0.5) * h;
+                if placed_boss_tags
+                    .iter()
+                    .any(|(px, py)| ((sx - px).hypot(sy - py)) < BOSS_TAG_DEDUP_PX)
+                {
+                    continue;
+                }
+                placed_boss_tags.push((sx, sy));
                 let label = format!("SILVER FOX  {:.0}m", gta.player_pos.distance(bot.pos));
                 ui.marker(
                     sx,
@@ -3155,7 +3338,10 @@ pub fn build_hud(
                         transport.doors_fraction() * 100.0
                     );
                     let tw = ui.text_w(&line, 1.55) + 22.0;
-                    let banner = ui.layout.rect(UiAnchor::TopCenter, 0.0, 78.0, tw, 26.0);
+                    let banner =
+                        ui.layout
+                            .rect(UiAnchor::TopCenter, 0.0, gta_top_banner_y, tw, 26.0);
+                    gta_top_banner_y += 26.0 + GTA_TOP_STACK_GAP;
                     ui.fill(banner, [0.20, 0.03, 0.03, 0.88]);
                     ui.text_in(banner, 11.0, 7.0, 1.55, &line, [1.0, 0.42, 0.30, 1.0]);
                 }
@@ -3174,7 +3360,9 @@ pub fn build_hud(
                     ),
                 };
                 let tw = ui.text_w(&line, 1.6) + 20.0;
-                let banner = ui.layout.rect(UiAnchor::TopCenter, 0.0, 48.0, tw, 24.0);
+                let banner = ui
+                    .layout
+                    .rect(UiAnchor::TopCenter, 0.0, gta_top_banner_y, tw, 24.0);
                 ui.fill(banner, [0.10, 0.04, 0.05, 0.86]);
                 ui.text_in(banner, 10.0, 5.0, 1.6, &line, col);
             }
@@ -3272,13 +3460,10 @@ pub fn build_hud(
                 // so the panel still reads as a map.
                 ui.fill(radar, [0.04, 0.06, 0.09, 0.75]);
             }
-            ui.text_at(
-                radar.x + ui.layout.px(6.0),
-                radar.bottom() + ui.layout.px(4.0),
-                1.6,
-                &match_state.map_name,
-                [0.8, 0.9, 1.0, 0.9],
-            );
+            // Do not draw `match_state.map_name` under the radar here: the
+            // ModeBadge pill (`[J] FIXER JOURNAL  [E] INTERACT`) occupies y=150..172
+            // and section 5a already renders the persistent city indicator beside it.
+            let _ = &match_state.map_name;
             if let Some(district) = current_district {
                 let label = format!("DISTRICT · {}", district.to_ascii_uppercase());
                 let width = (ui.text_w(&label, 1.25) + 14.0).min(ui.design().0 - 16.0);
@@ -3557,7 +3742,7 @@ pub fn build_hud(
             ui.text(
                 UiAnchor::TopCenter,
                 -cw * 0.5,
-                44.0,
+                GTA_HINT_ROW_DY,
                 1.45,
                 controls,
                 [0.7, 0.75, 0.82, 0.9],
@@ -4450,3 +4635,46 @@ pub fn build_font_diag(hud: &mut Hud2d, layout: &UiLayout, cjk: bool, missing: u
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod w0e_tests {
+    use super::*;
+
+    #[test]
+    fn gta_top_center_stack_has_8px_clearance_at_720p_and_1080p() {
+        for (w, h) in [(1280u32, 720u32), (1920, 1080)] {
+            let layout = UiLayout::new(w, h, 1.0, None);
+            let top_bar = panel_rect(&layout, HudMode::Gta, HudPanel::TopBar);
+            let hint_y = layout.safe().y + layout.px(GTA_HINT_ROW_DY);
+            let hint_h = layout.text_em(1.45);
+            let boss_bar = layout.rect(
+                UiAnchor::TopCenter,
+                0.0,
+                GTA_BOSS_BAR_DY,
+                440.0,
+                GTA_BOSS_BAR_H,
+            );
+            assert!(
+                hint_y - top_bar.bottom() >= 8.0,
+                "{w}x{h}: TopBar->hint gap {:.1}px < 8px",
+                hint_y - top_bar.bottom()
+            );
+            assert!(
+                boss_bar.y - (hint_y + hint_h) >= 8.0,
+                "{w}x{h}: hint->boss bar gap {:.1}px < 8px",
+                boss_bar.y - (hint_y + hint_h)
+            );
+        }
+    }
+
+    #[test]
+    fn fixer_marker_dedup_prevents_overlap() {
+        let mut placed = Vec::new();
+        let a = place_non_overlapping_marker(640.0, 360.0, 120.0, 16.0, 4.0, &mut placed)
+            .expect("first marker placed");
+        let b = place_non_overlapping_marker(640.0, 360.0, 120.0, 16.0, 4.0, &mut placed)
+            .expect("second marker nudged clear");
+        assert!((a.1 - b.1).abs() >= 20.0, "expected vertical separation");
+        assert!(!placed[0].intersects(&placed[1]));
+    }
+}

@@ -2306,6 +2306,10 @@ mod layered_material_tests {
             "inc/clearcoat.wgsl",
             include_str!("../../../assets/shaders/inc/clearcoat.wgsl"),
         ),
+        (
+            "inc/interior_parallax.wgsl",
+            include_str!("../../../assets/shaders/inc/interior_parallax.wgsl"),
+        ),
     ];
 
     fn validate_wgsl(name: &str, src: &str) {

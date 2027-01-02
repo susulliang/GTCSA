@@ -143,7 +143,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let height = max(u_planar.params.x, 0.35);
     let dy = world.y - plane_y;
     let up_facing = smoothstep(0.72, 0.94, wn.y);
-    let band = smoothstep(-0.15, 0.02, dy) * (1.0 - smoothstep(height * 0.8, height, dy));
+    let band = smoothstep(-0.65, 0.0, dy) * (1.0 - smoothstep(0.15, max(height, 0.85), dy));
     let ground = up_facing * band;
     if (ground < 0.001) {
         return vec4<f32>(0.0);
@@ -151,6 +151,9 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
 
     let roughness = clamp(u_planar.params.y, 0.0, 1.0);
     let intensity = clamp(u_planar.params.z, 0.0, 4.0);
+    if (intensity <= 0.0005) {
+        return vec4<f32>(0.0);
+    }
     let distort = max(u_planar.params.w, 0.0);
     let fade = clamp(u_planar.params2.y, 0.0, 0.5);
     let frame = u_planar.params2.z;
@@ -175,7 +178,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
 
     let rough_fade = 1.0 - smoothstep(0.30, 0.65, roughness);
     let cos_theta = saturate(dot(wn, normalize(u_planar.cam_pos_plane.xyz - world)));
-    let fresnel = 0.04 + 0.96 * pow(1.0 - cos_theta, 5.0);
+    let fresnel = min(0.04 + 0.96 * pow(1.0 - cos_theta, 5.0), 0.72);
 
     let e = max(fade, 0.001);
     let src_edge = smoothstep(0.0, e, uv.x)
@@ -197,6 +200,6 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     if (mask < 0.0005) {
         return vec4<f32>(0.0);
     }
-    let rgb = min(col, vec3<f32>(32.0)) * mask * intensity;
+    let rgb = min(col, vec3<f32>(4.5)) * mask * intensity;
     return vec4<f32>(rgb, mask);
 }

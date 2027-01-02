@@ -35,6 +35,10 @@ const PBR_CHUNK_ORDER: &[(&str, &str)] = &[
         "inc/clearcoat.wgsl",
         include_str!("../../../assets/shaders/inc/clearcoat.wgsl"),
     ),
+    (
+        "inc/interior_parallax.wgsl",
+        include_str!("../../../assets/shaders/inc/interior_parallax.wgsl"),
+    ),
 ];
 
 /// The PBR body, kept so `load_shader_with_common` can recognise it even when
@@ -372,6 +376,7 @@ mod tests {
                 "inc/wetness.wgsl",
                 "inc/foliage.wgsl",
                 "inc/clearcoat.wgsl",
+                "inc/interior_parallax.wgsl",
             ],
             "PBR chunk order is part of the Wave 0 contract"
         );

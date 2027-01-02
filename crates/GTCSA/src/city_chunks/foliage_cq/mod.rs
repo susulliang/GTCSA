@@ -189,10 +189,11 @@ impl Species {
 
     fn leaf_tint(self) -> Vec3 {
         match self {
-            // Deep humid Chongqing olive-green canopy palette (matches Last Remains).
-            Species::Plane => Vec3::new(0.27, 0.38, 0.20),
-            Species::Camphor => Vec3::new(0.23, 0.35, 0.18),
-            Species::Ginkgo => Vec3::new(0.36, 0.43, 0.21),
+            // Deep humid Chongqing dark-green canopy palette so trees read lush
+            // instead of pale/frosted at dusk (18:00) and night (03:00).
+            Species::Plane => Vec3::new(0.19, 0.31, 0.15),
+            Species::Camphor => Vec3::new(0.16, 0.27, 0.15),
+            Species::Ginkgo => Vec3::new(0.25, 0.34, 0.16),
         }
     }
 }
@@ -971,7 +972,7 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
         colour: [1.0, 1.0, 1.0],
         rough: 0.90,
         metallic: 0.0,
-        tint: Vec3::new(0.30, 0.42, 0.26),
+        tint: Vec3::new(0.18, 0.28, 0.15),
         alpha_blend: false,
         cast_shadow: true,
         double_sided: false,
@@ -983,10 +984,10 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
         mesh: beds.into_mesh(),
         texture: Some("cq_leaf_atlas"),
         colour: [1.0, 1.0, 1.0],
-        rough: 0.72,
+        rough: 0.84,
         metallic: 0.0,
-        // v0.2.20 (W6): humid deep-olive hedge foliage, not bright chartreuse.
-        tint: Vec3::new(0.62, 0.84, 0.48),
+        // Deep humid dark-green hedge foliage (no pale/frosted washout).
+        tint: Vec3::new(0.24, 0.36, 0.18),
         alpha_blend: false,
         cast_shadow: true,
         double_sided: true,
@@ -2058,7 +2059,7 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
             colour: [1.0, 1.0, 1.0],
             rough: 0.90,
             metallic: 0.0,
-            tint: Vec3::new(0.30, 0.42, 0.26),
+            tint: Vec3::new(0.18, 0.28, 0.15),
             alpha_blend: false,
             cast_shadow: true,
             double_sided: false,
@@ -2069,9 +2070,9 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
             mesh: hedge_cards.into_mesh(),
             texture: Some("cq_leaf_atlas"),
             colour: [1.0, 1.0, 1.0],
-            rough: 0.72,
+            rough: 0.84,
             metallic: 0.0,
-            tint: Vec3::new(0.62, 0.84, 0.48),
+            tint: Vec3::new(0.24, 0.36, 0.18),
             alpha_blend: false,
             cast_shadow: true,
             double_sided: true,

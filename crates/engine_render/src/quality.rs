@@ -145,7 +145,7 @@ impl QualityPreset {
                 taa_enabled: false,
                 taa_blend: 0.1,
                 decal_enabled: true,
-                decal_capacity: 256,
+                decal_capacity: 1600,
                 auto_exposure: true,
                 exposure_bias: 0.0,
                 dof_enabled: false,
@@ -187,7 +187,7 @@ impl QualityPreset {
                 taa_enabled: false,
                 taa_blend: 0.1,
                 decal_enabled: true,
-                decal_capacity: 512,
+                decal_capacity: 3400,
                 auto_exposure: true,
                 exposure_bias: 0.0,
                 // v0.3.1 hotfix: DOF is opt-in only; the gameplay camera
@@ -586,7 +586,7 @@ mod tests {
         assert!(s.planar_reflections);
         assert_eq!(s.planar_res_scale, 0.5);
         assert!(s.decal_enabled);
-        assert_eq!(s.decal_capacity, 256);
+        assert_eq!(s.decal_capacity, 1600);
         assert!(!s.taa_enabled);
         // v0.3.1 P3D: Standard gets auto-exposure, physical bloom and subtle CA.
         assert!(s.auto_exposure && s.bloom_physical);
@@ -617,7 +617,7 @@ mod tests {
         assert!(u.planar_reflections);
         assert_eq!(u.planar_res_scale, 0.75);
         assert!(u.decal_enabled);
-        assert_eq!(u.decal_capacity, 512);
+        assert_eq!(u.decal_capacity, 3400);
         assert!(!u.taa_enabled);
         // Ultra adds DOF, motion blur, halation and lens dirt on top of Standard.
         assert!(u.auto_exposure && u.bloom_physical);
@@ -936,7 +936,7 @@ mod tests {
         assert!(!c.features);
 
         let decal = QualitySettings {
-            decal_capacity: 512,
+            decal_capacity: 3400,
             ..base
         };
         assert!(base.change_to(&decal).features);

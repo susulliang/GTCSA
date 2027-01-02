@@ -977,6 +977,10 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     let is_practical_bulb = tint_min > 1.4;
     let day_emissive_scale = select(mix(1.0, 0.50, day_fac), mix(1.0, 0.11, day_fac), is_practical_bulb);
     var emissive = max(in.tint_snow.rgb - vec3<f32>(1.4), vec3<f32>(0.0)) * alb_s.rgb * letter * day_emissive_scale;
+    // v0.3.2 hook: inc/interior_parallax.wgsl (fake 3D rooms inside skyscraper windows)
+    if (!is_emissive_panel && cream < 0.5) {
+        emissive += ip_eval_window(in.world_pos, in.world_n, v, rough, metallic, u_frame.cam_pos.xyz, day_fac);
+    }
     // v0.3.1 hook: inc/emissive.wgsl (neutral stub)
     emissive = em_clamp_radiance(emissive);
 

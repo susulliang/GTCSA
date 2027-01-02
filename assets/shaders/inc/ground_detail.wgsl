@@ -247,14 +247,16 @@ fn gd_seam_factor(
         1.0,
     );
 
-    // Joints read dark and slightly dirty; per-stone tone stays within +-10%.
-    let joint_dark = 1.0 - joint * (0.58 + 0.12 * grime);
+    // Joints read as warm weathered grey instead of pure black outlines;
+    // per-stone tone stays within +-10%.
+    let joint_dark = 1.0 - joint * (0.28 + 0.08 * grime);
+    let joint_tint = mix(vec3<f32>(1.0), vec3<f32>(1.04, 1.01, 0.95), joint);
     let tone = 0.90 + brick * 0.20;
     let warm_b = vec3<f32>(1.03, 1.0, 0.95);
     let cool_b = vec3<f32>(0.96, 1.0, 1.05);
     let hue_b = mix(cool_b, warm_b, brick);
-    let bevel_lift = 1.0 + (bevel - 0.5) * 0.10;
-    return hue_b * (tone * joint_dark * bevel_lift);
+    let bevel_lift = 1.0 + (bevel - 0.5) * 0.07;
+    return hue_b * joint_tint * (tone * joint_dark * bevel_lift);
 }
 
 /// Aggregate detail normal perturbation: height-map bevel gradient (faded with
@@ -281,7 +283,7 @@ fn gd_aggregate_normal(
     let g1 = gd_vnoise2(world_pos.xz * (36.0 / tile));
     let g2 = gd_vnoise2(world_pos.xz * (83.0 / tile) + vec2<f32>(4.7, 8.3));
 
-    let strength = 2.4 * fade;
+    let strength = 1.56 * fade;
     var nx = -hx * strength;
     var ny = -hy * strength;
     nx += (g1 - 0.5) * 0.30 * agg_fade;
