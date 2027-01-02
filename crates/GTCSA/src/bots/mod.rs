@@ -1364,21 +1364,35 @@ impl Bot {
     /// Resolves a flush spawn/waypoint ground elevation from `(x, z)` and a
     /// terrain height hint.
     ///
-    /// Probes downward from `hint_y + 2.0 m` (safely beneath 2.6–3.5 m awnings,
-    /// bridges, and roofs) and accepts only walkable surfaces within
-    /// `[hint_y - 3.5, hint_y + 1.2]`, falling back to `hint_y` with no floating
-    /// lift when no physics slab is hit.
+    /// Probes downward from `hint_y + 2.2 m` (safely beneath 2.6–3.5 m awnings,
+    /// bridges, and roofs) and accepts walkable surfaces in
+    /// `[hint_y - 3.5, hint_y + 2.15]` that have at least 2.0 m of standing
+    /// headroom. If a road/deck slab sits above `hint_y` and buries that
+    /// height (headroom blocked), retries from `hint_y + 8.0 m` so NPCs land on
+    /// top of the road instead of spawning waist-deep underneath it.
     pub fn resolve_spawn_ground_y(world: &HybridPhysicsWorld, x: f32, z: f32, hint_y: f32) -> f32 {
-        let probe_origin = Vec3::new(x, hint_y + 2.0, z);
-        if let Some(hit) = cast_ray_world(world, probe_origin, -Vec3::Y, 5.5)
+        let has_headroom =
+            |y: f32| cast_ray_world(world, Vec3::new(x, y + 0.15, z), Vec3::Y, 2.0).is_none();
+        let probe_origin = Vec3::new(x, hint_y + 2.2, z);
+        if let Some(hit) = cast_ray_world(world, probe_origin, -Vec3::Y, 5.7)
             && hit.normal.y >= Self::WALKABLE_NORMAL_MIN_Y
             && hit.pos.y >= hint_y - 3.5
-            && hit.pos.y <= hint_y + 1.2
+            && hit.pos.y <= hint_y + 2.15
+            && has_headroom(hit.pos.y)
         {
-            hit.pos.y
-        } else {
-            hint_y
+            return hit.pos.y;
         }
+        // Fallback for raised roads/plazas sitting > 2.15 m above terrain_y or
+        // burying the underlying terrain mesh: land on the open top surface.
+        let high_origin = Vec3::new(x, hint_y + 8.0, z);
+        if let Some(hit) = cast_ray_world(world, high_origin, -Vec3::Y, 12.0)
+            && hit.normal.y >= Self::WALKABLE_NORMAL_MIN_Y
+            && hit.pos.y >= hint_y - 3.5
+            && has_headroom(hit.pos.y)
+        {
+            return hit.pos.y;
+        }
+        hint_y
     }
 
     fn apply_gravity_and_ground(&mut self, world: &mut HybridPhysicsWorld, dt: f32) {
@@ -1403,6 +1417,34 @@ impl Bot {
         {
             self.pos.y = snapped_y;
             self.vertical_velocity = new_vy;
+        }
+        // Anti-burial recovery: if a pedestrian walked under a raised road slab
+        // so their torso/head intersects a surface within 1.45 m of their feet,
+        // pop them cleanly onto the walkable top of that slab.
+        if let Some(ceil_hit) = cast_ray_world(
+            world,
+            Vec3::new(self.pos.x, self.pos.y + 0.25, self.pos.z),
+            Vec3::Y,
+            1.45,
+        ) && ceil_hit.normal.y <= 0.1
+            && let Some(top_hit) = cast_ray_world(
+                world,
+                Vec3::new(self.pos.x, self.pos.y + 3.5, self.pos.z),
+                -Vec3::Y,
+                3.4,
+            )
+            && top_hit.normal.y >= Self::WALKABLE_NORMAL_MIN_Y
+            && top_hit.pos.y > self.pos.y + 0.35
+            && cast_ray_world(
+                world,
+                Vec3::new(self.pos.x, top_hit.pos.y + 0.15, self.pos.z),
+                Vec3::Y,
+                1.8,
+            )
+            .is_none()
+        {
+            self.pos.y = top_hit.pos.y;
+            self.vertical_velocity = 0.0;
         }
         self.sync_colliders(world);
     }

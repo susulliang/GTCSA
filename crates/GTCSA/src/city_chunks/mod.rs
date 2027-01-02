@@ -609,13 +609,13 @@ fn ground_cbd_streets(document: &mut cq_street_contract::StreetDocument) -> CbdG
             report.max_section = Some(section.id.clone());
         }
     }
-    // Below-grade ways inside the AOI are underground: no visible surface.
+    // Below-grade ways (layer < 0: 解放碑地下环道, 东水门地下道, 千厮门隧道,
+    // 洪崖洞地下道, 朝天门隧道, 石黄隧道, etc.) are underground tunnels whose
+    // OSM xyz_m carries surface DEM elevation. Strip them citywide so
+    // `cq_roads` never builds phantom above-ground viaducts, ramps, piers, or
+    // retaining walls across surface streets.
     for section in &mut document.sections {
         if section.layer >= 0 || section.xyz_m.len() < 2 {
-            continue;
-        }
-        let inside = section.xyz_m.iter().any(|point| in_aoi(point[0], point[2]));
-        if !inside {
             continue;
         }
         if section.access.is_empty() {

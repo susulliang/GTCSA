@@ -851,6 +851,25 @@ fn foot_grounding_rejects_overhead_awnings_and_steep_walls() {
         "should land on sidewalk below awning, got {y:.3}"
     );
 
+    // Raised road deck 1.6 m above buried terrain_y: must land on top of the
+    // road instead of falling back to terrain_y waist-deep beneath the asphalt.
+    world.add_static_box(
+        Vec3::new(20.0, 1.75, 0.0),
+        Vec3::new(6.0, 0.25, 6.0),
+        tag(3),
+    );
+    world.add_static_box(
+        Vec3::new(20.0, 3.45, 0.0),
+        Vec3::new(6.0, 0.15, 6.0),
+        tag(4),
+    );
+    world.step();
+    let road_y = Bot::resolve_spawn_ground_y(&world, 20.0, 0.0, 2.0);
+    assert!(
+        (road_y - 3.6).abs() <= 0.02,
+        "should land on raised road surface above terrain_y, got {road_y:.3}"
+    );
+
     // Pure helper rejects overhead hits & near-vertical walls
     assert!(
         Bot::snap_foot_to_surface(2.0, 2.0, -0.1, 4.6, 1.0, Bot::STEP_UP_M, Bot::STEP_DOWN_M)
