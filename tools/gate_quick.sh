@@ -45,18 +45,17 @@ MANIFEST="$ROOT_DIR/tools/gate_quick_tests.txt"
 CARGO="${CARGO:-cargo}"
 PYTHON="${PYTHON:-python3}"
 # Denominators for the coverage line, measured on this tree with
-# `cargo test --workspace` (the v0.2.14 release tree): 1105 tests pass and 2 are
-# `#[ignore]`d, so 1107 are discovered. The +7 over v0.2.13 1098/2/1100 are the
-# gunship rules and live-batch calibre ladder. The +24 over the v0.2.12 1074/1/1075 come
-# from the four v0.2.13 workstreams (CBD decks and street/footprint
-# reconciliation, the facade library, boot/inventory, the building-number
-# layer); the second ignore is the label-export regenerator. tools/gate_full.sh
-# asserts all three exactly, so a stale baseline fails the release gate instead
-# of skewing the percentage.
-FULL_SUITE_DISCOVERED=1107
-FULL_SUITE_PASSING=1105
-FULL_SUITE_IGNORED=2
-# Curated selection size (22.3% of the 1105-test live suite). tools/gate_quick_tests.txt
+# `cargo test --workspace` (the v0.4.1 release tree): 1349 tests pass and 9 are
+# `#[ignore]`d (2 in the GTCSA bin, 7 `ignore` doctests in engine_render), so
+# 1358 are discovered. They were re-pinned with the v0.4.1 version bump: the
+# previous 1105/2/1107 came from the v0.2.14 tree and had been stale since,
+# which made tools/gate_full.sh red at 68d226d for reasons unrelated to any
+# regression. tools/gate_full.sh asserts all three exactly, so a stale baseline
+# fails the release gate instead of skewing the percentage.
+FULL_SUITE_DISCOVERED=1358
+FULL_SUITE_PASSING=1349
+FULL_SUITE_IGNORED=9
+# Curated selection size (18.8% of the 1349-test live suite). tools/gate_quick_tests.txt
 # must add up to exactly this, so removing a row fails the gate instead of
 # silently shrinking the selection. 231 -> 235 when the four W1
 # district-compilation tests joined the city_chunks::district_plan::tests:: row,
@@ -64,8 +63,12 @@ FULL_SUITE_IGNORED=2
 # when the formerly ignored V repro harness became a passing test, and 237 -> 239
 # when the two v0.2.13 legacy-wearable migration tests joined the same
 # gta_persist::tests:: row (3 -> 5), and 239 -> 246 for the v0.2.14 gunship
-# rules (6) plus its live-batch calibre ladder (1).
-SELECTION_TOTAL=246
+# rules (6) plus its live-batch calibre ladder (1). 246 -> 248 for the v0.4.1
+# re-pin: every row was measured again on the merged tree (district_plan 32 -> 31,
+# pilot 8 -> 7, kit_w3 6 -> 7, metamap 57 -> 59, engine_render context 1 -> 2,
+# character_rig 11 -> 13, vehicles 21 -> 24, gunship 6 -> 7), so the selection
+# grew by eight and no row was added or removed.
+SELECTION_TOTAL=254
 
 LIST_ONLY=0
 if [[ "${1:-}" == "--list" ]]; then
