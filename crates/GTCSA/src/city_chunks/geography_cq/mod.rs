@@ -2805,6 +2805,7 @@ use hongyadong::*;
 mod corridor;
 mod hyd_vertical;
 mod qiansimen_approach;
+mod qiansimen_bridge;
 use corridor::*;
 mod cbd_landmarks;
 use cbd_landmarks::*;

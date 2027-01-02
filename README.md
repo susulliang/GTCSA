@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Open-world third-person tactical shooter & sandbox set in Chongqing Jiefangbei CBD and Cyberpunk Hong Kong.</strong><br>
-  Built from scratch in <strong>Rust</strong> and <strong>wgpu</strong> on the CS3 engine (v0.3.1).
+  Built from scratch in <strong>Rust</strong> and <strong>wgpu</strong> on the CS3 engine (v0.4.3).
 </p>
 
 ---
@@ -18,20 +18,26 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/cbd_taxi_gucci.png" alt="Tokyo Taxi parked in front of GUCCI at sunset in Jiefangbei CBD" width="100%">
-  <br><em>Tokyo Taxi sedan parked beside the GUCCI storefront along Zourong Road at sunset.</em>
+  <img src="docs/screenshots/qiansimen_hongyadong_night.png" alt="Qiansimen Jialing River Bridge and 12-storey Hongyadong at night" width="100%">
+  <br><em>Qiansimen Jialing River Bridge (grey shuttle pylon, orange stay cables, double-deck road-over-rail truss) beside glowing 12-storey Hongyadong at night.</em>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/cbd_minquan_street.png" alt="Drivable Tokyo Taxi and white cyber sedan on Minquan Road with pedestrian signals and streetlights" width="49%">
-  <img src="docs/screenshots/cbd_street_signals.png" alt="Zourong Road NE with pedestrian crossing signals and sidewalk lamps" width="49%">
-  <br><em>Drivable fleet & street furniture along Minquan Road and Zourong Road.</em>
+  <img src="docs/screenshots/plaza_night_v043.png" alt="Jiefangbei Monument plaza at night with four side spotlights and LED skyline" width="49%">
+  <img src="docs/screenshots/hongyadong_river_v043.png" alt="Unobstructed 12-storey Hongyadong stilt-house stack above Jiabin Road" width="49%">
+  <br><em>Side-lit Jiefangbei Monument & night LED skyline (left) and unobstructed 12-storey Hongyadong above Jiabin Road (right).</em>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/cbd_plaza_trees.png" alt="Jiefangbei monument plaza with boulevard trees and surrounding skyscrapers" width="49%">
+  <img src="docs/screenshots/mtr_entrance_v043.png" alt="MTR Line 1 Jiefangbei entrance canopy with boulevard trees" width="49%">
+  <img src="docs/screenshots/mtr_platform_v043.png" alt="Redecorated moody dark MTR Line 1 platform with warm amber ceiling strips" width="49%">
+  <br><em>MTR Line 1 Jiefangbei street entrance (left) and redecorated Line 1 underground platform (right).</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/cbd_taxi_gucci.png" alt="Tokyo Taxi parked in front of GUCCI at sunset in Jiefangbei CBD" width="49%">
   <img src="docs/screenshots/cbd_mall_interior.png" alt="Enterable dark-luxe mall interior with LED lighting and kiosks" width="49%">
-  <br><em>Jiefangbei plaza & boulevard foliage (left) and enterable mall interior (right).</em>
+  <br><em>Tokyo Taxi sedan beside GUCCI at sunset (left) and enterable dark-luxe mall interior (right).</em>
 </p>
 
 ---
@@ -42,7 +48,7 @@
 
 ### Highlights
 
-- **Open-City Exploration & Landmarks** — Real-world-inspired Jiefangbei CBD featuring the People's Liberation Monument, Times Square, Chongqing Department Store, Golden Eagle / GUCCI plaza, Twin Semicircular Hotel Towers, GuoTai Mall entrance, and an enterable glass-cylinder Apple Store with spiral stairs leading underground.
+- **Open-City Exploration & Landmarks** — Real-world-inspired Jiefangbei CBD featuring the side-lit People's Liberation Monument, **Qiansimen Jialing River Bridge** (`千厮门大桥`: single grey weaving-shuttle pylon, orange stay cables, double-deck road-over-rail truss, and Yuzhong Peninsula cliff tunnel portal), unobstructed **12-storey Hongyadong** (`洪崖洞`), **Chongqing Art Museum**, **MTR Line 1** underground stations, Times Square, Chongqing Department Store, Golden Eagle / GUCCI plaza, Twin Semicircular Hotel Towers, GuoTai Mall entrance, and an enterable glass-cylinder Apple Store with spiral stairs leading underground.
 - **Drivable & Deformable Vehicles** — Hijack and drive **Tokyo Taxi sedans**, **futuristic white cyber sedans**, **police patrol cars**, and armored rigs. Vehicles feature hinged swinging doors, timed enter/exit character animations, steering/spinning wheels, and a **soft-body plastic deformation solver**: collisions crunch panels, droop doors, induce steering pull, and progressively disable the engine.
 - **Destructible World** — Shoot or rocket through glass, storefronts, lamp posts, trees, and structural facades with pooled physical debris, lazy toppling physics, and bullet-hole decals.
 - **Tactical Combat & Bullet Time** — Full arsenal including an **AK-47**, **M4**, **AWP**, **MP9**, **Shotgun**, a **silenced pistol** (unlimited 18-round mags with suppressed audio and toned-down tracers), **Rocket Launcher**, and grenades. Hold `Tab` to trigger **Bullet Time** (`0.1×` speed).
