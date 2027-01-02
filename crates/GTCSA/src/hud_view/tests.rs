@@ -1,7 +1,5 @@
 use super::*;
 
-use super::*;
-
 #[test]
 fn hud_visibility_matrix_matches_the_mode_contract() {
     let gta = HudVisibility::for_mode(HudMode::Gta);

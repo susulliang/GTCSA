@@ -1,6 +1,5 @@
 use super::*;
 
-use super::*;
 use std::f32::consts::PI;
 
 fn leaves_count(props: &[PropMesh]) -> usize {

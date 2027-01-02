@@ -1,7 +1,5 @@
 use super::*;
 
-use super::*;
-
 /// Fixture digest of the world compiler.  Plan data is untouched by R1/O1.
 const BASELINE_DIGEST: &str = "260db3be87213efb";
 

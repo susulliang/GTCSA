@@ -1,7 +1,5 @@
 use super::*;
 
-use super::*;
-
 #[test]
 fn every_contract_objective_is_reachable_from_the_gta_spawn() {
     use crate::map_hk_cyberpunk as hk;

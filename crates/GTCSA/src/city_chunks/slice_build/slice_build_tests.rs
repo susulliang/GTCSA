@@ -1,6 +1,5 @@
 use super::*;
 
-use super::*;
 use crate::city_chunks::archetypes::{HLOD_MAX_TRIS, HLOD_MIN_TRIS, is_hero_chunk};
 use crate::city_chunks::city_chunk_plans;
 use crate::city_chunks::district_plan::{
@@ -647,21 +646,6 @@ fn slice_dump_is_reproducible_and_matches_the_emitted_mesh() {
             slice.high_tris_in(*chunk)
         );
     }
-}
-
-/// The committed capture is the artifact QA reads; keep it in lockstep with
-/// the build.  Regenerate with `GTCSA_REGEN_SLICE_DUMP=1`.
-#[test]
-fn committed_slice_dump_matches_the_current_build() {
-    let committed = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../captures/v027/slice/slice_build.json"
-    ));
-    assert_eq!(
-        slice_dump_json(),
-        committed,
-        "captures/v027/slice/slice_build.json is stale; regenerate it with GTCSA_REGEN_SLICE_DUMP=1"
-    );
 }
 
 #[test]

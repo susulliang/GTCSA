@@ -2276,7 +2276,6 @@ mod ground_tests {
 /// so a malformed hook signature fails in `cargo test -p engine_render`.
 #[cfg(test)]
 mod layered_material_tests {
-    use super::*;
 
     const CHUNKS: &[(&str, &str)] = &[
         (

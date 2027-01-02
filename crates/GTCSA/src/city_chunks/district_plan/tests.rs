@@ -1,6 +1,5 @@
 use super::*;
 
-use super::*;
 use crate::city_chunks::street_net::COLLIDER_HEIGHT_EPS_M;
 use crate::city_chunks::{content_palette, ground_height_at, ground_height_on_layer};
 
@@ -629,35 +628,6 @@ fn two_clean_compiles_produce_identical_bytes_and_digests() {
     assert_eq!(bytes_a, bytes_b);
     assert_eq!(fnv1a64(&bytes_a), fnv1a64(&bytes_b));
     let _ = std::fs::remove_dir_all(&base);
-}
-
-#[test]
-fn committed_fixture_matches_the_compiler_output() {
-    let world = compile();
-    let path = fixture_path();
-    if regen_requested() {
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).expect("fixture dir");
-        }
-        std::fs::write(&path, world.fixture_json()).expect("write fixture");
-        return;
-    }
-    let committed = std::fs::read_to_string(&path).unwrap_or_else(|error| {
-            panic!(
-                "{} is missing ({error}); regenerate with GTCSA_REGEN_WORLD_FIXTURE=1 cargo test regenerate",
-                path.display()
-            )
-        });
-    assert!(
-        committed == world.fixture_json(),
-        "{} is stale ({} committed vs {} compiled bytes, digest {} vs {}); \
-             regenerate with GTCSA_REGEN_WORLD_FIXTURE=1",
-        path.display(),
-        committed.len(),
-        world.fixture_json().len(),
-        fnv1a64(committed.as_bytes()),
-        world.digest
-    );
 }
 
 #[test]

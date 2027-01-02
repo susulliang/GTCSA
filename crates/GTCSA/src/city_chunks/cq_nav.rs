@@ -172,6 +172,7 @@ fn lane_grade(lane: &DriveLane) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::{HashMap, HashSet};
 
     /// Largest connected component of the drive graph, by node count.
     ///

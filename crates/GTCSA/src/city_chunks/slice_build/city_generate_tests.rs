@@ -64,7 +64,6 @@ fn subtract_crossing_lane_splits_in_two() {
     assert_eq!(pieces.len(), 2);
     assert!((areas.iter().sum::<f32>() - (4104.0 - 216.0)).abs() < 0.01);
 }
-use super::*;
 use crate::city_chunks::archetypes::{
     Archetype, ContentLotSpec, HLOD_MAX_TRIS, HLOD_MIN_TRIS, LotSpec,
     build_chunk_mesh_with_content, is_hero_chunk,

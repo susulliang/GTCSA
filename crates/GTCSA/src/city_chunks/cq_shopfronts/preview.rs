@@ -1,6 +1,5 @@
 use super::*;
 
-use super::*;
 use image::{Rgba, RgbaImage};
 
 /// Eye height above the pavement the player stands on.

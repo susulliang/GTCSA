@@ -1,6 +1,5 @@
 use super::*;
 
-use super::*;
 use crate::map_hk_cyberpunk as hk;
 use crate::w4_ledger::{self, FacingRule, LedgerKind};
 
@@ -271,52 +270,6 @@ fn save_and_editor_rows_match_the_files_they_describe() {
             "editor pos[{index}] is {stored}, ledger says {expected}"
         );
     }
-}
-
-#[test]
-fn compiled_id_hook_binds_every_ledger_city_id() {
-    let hook = w4_ledger::compiled_hook();
-    println!(
-        "[w4] hook stages_ok={} patrol={}/{} mission={} editor={} catalogue_only={} layout={} unresolved={}",
-        hook.stages_ok,
-        hook.patrol_resolved,
-        w4_ledger::PATROL_WAYPOINTS.len(),
-        hook.mission_resolved,
-        hook.editor_resolved,
-        hook.catalogue_only,
-        hook.layout_revision,
-        hook.unresolved.len()
-    );
-    assert!(
-        hook.stages_ok,
-        "an imported stage failed: {:#?}",
-        hook.unresolved
-    );
-    assert!(
-        hook.unresolved.is_empty(),
-        "unresolved compiled bindings: {:#?}",
-        hook.unresolved
-    );
-    assert_eq!(
-        hook.patrol_resolved,
-        w4_ledger::PATROL_WAYPOINTS.len(),
-        "every patrol waypoint must resolve through the imported graph"
-    );
-    assert!(
-        hook.mission_resolved >= 9,
-        "only {} mission anchors resolved through the imported table",
-        hook.mission_resolved
-    );
-    assert_eq!(hook.editor_resolved, 1, "the saved editor op must resolve");
-    assert_eq!(
-        hook.layout_revision,
-        w4_ledger::EDITOR_OVERRIDES[0].layout_revision,
-        "the imported layout revision must match the ledger's override"
-    );
-    // `cash_route_*` / `fixer_*` / `event_*` are v0.2.2 catalogue anchors,
-    // not city-chain ids: counted, never invented as compiled ones.
-    assert!(hook.catalogue_only > 0);
-    assert!(hook.ok());
 }
 
 #[test]

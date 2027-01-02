@@ -4,8 +4,6 @@ use std::path::{Path, PathBuf};
 
 use glam::Vec3;
 
-use super::*;
-
 const W: u32 = 960;
 const H: u32 = 540;
 

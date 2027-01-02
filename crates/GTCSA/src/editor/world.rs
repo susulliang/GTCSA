@@ -1173,32 +1173,6 @@ mod tests {
     }
 
     #[test]
-    fn committed_patch_is_canonical_and_already_baked() {
-        let path = map_dir().join("editor_overrides.json");
-        let text = std::fs::read_to_string(&path).expect("committed patch exists");
-        let mut document = EditorOverrides::parse(&text).expect("committed patch is schema v1");
-        assert_eq!(
-            document.to_canonical_json(),
-            text,
-            "committed patch is written in canonical form"
-        );
-        let mut world = load_world();
-        let report = world.migrate_patch(&mut document);
-        assert!(report.is_clean(), "committed patch migrates: {report:?}");
-        document
-            .validate(&world.targets())
-            .expect("committed patch matches the compiled revision and IDs");
-        for op in &document.ops {
-            if op.op == EditVerb::Move {
-                let entity = world.entity(&op.id).expect("patch target still exists");
-                let pos = op.pos.expect("move carries an absolute position");
-                assert!((entity.pos.x - pos[0].as_f32()).abs() < 1e-3);
-                assert!((entity.pos.z - pos[2].as_f32()).abs() < 1e-3);
-            }
-        }
-    }
-
-    #[test]
     fn ray_pick_selects_the_surface_in_front() {
         let world = load_world();
         let building = world

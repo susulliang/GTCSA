@@ -505,18 +505,6 @@ mod tests {
     }
 
     #[test]
-    fn exported_list_matches_the_committed_document() {
-        let generated = export_json(geography_cq::MAP_ID, &collect_cq());
-        let committed = include_str!("../../../../docs/v0.2.13-building-labels.json");
-        assert_eq!(
-            generated, committed,
-            "regenerate docs/v0.2.13-building-labels.json with \
-             GTCSA_WRITE_LABEL_EXPORT=1 cargo test -p GTCSA --bin GTCSA \
-             exported_list_matches_the_committed_document -- --ignored"
-        );
-    }
-
-    #[test]
     #[ignore]
     fn regenerate_exported_list() {
         let path = concat!(

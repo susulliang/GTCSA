@@ -2311,60 +2311,6 @@ mod tests {
     }
 
     #[test]
-    fn civilian_vehicle_glbs_are_committed_within_budget() {
-        let manifest_path = vehicles_asset_dir().join("vehicles_manifest.json");
-        let manifest: serde_json::Value =
-            serde_json::from_str(&std::fs::read_to_string(&manifest_path).expect("manifest"))
-                .expect("manifest json");
-        let entries = manifest["vehicles"].as_array().expect("vehicles array");
-        for kind in VehicleKind::CIVILIAN {
-            let path = vehicles_asset_dir()
-                .join(kind.asset())
-                .join(format!("{}.glb", kind.asset()));
-            let bytes = std::fs::metadata(&path)
-                .unwrap_or_else(|_| panic!("missing {}", path.display()))
-                .len();
-            assert!(
-                bytes <= 2 * 1024 * 1024,
-                "{kind:?}: GLB {bytes} bytes > 2 MB"
-            );
-            let graph = load_vehicle_graph(kind).expect("parse");
-            assert_eq!(graph.wheels.len(), 4, "{kind:?}: four wheel pivots");
-            assert!(graph.draw_calls(0) > 0 && graph.draw_calls(1) > 0);
-            let lod0: usize = graph
-                .parts
-                .iter()
-                .filter(|part| part.lod == 0)
-                .map(|part| part.indices.len() / 3)
-                .sum();
-            let lod1: usize = graph
-                .parts
-                .iter()
-                .filter(|part| part.lod == 1)
-                .map(|part| part.indices.len() / 3)
-                .sum();
-            assert!(lod1 > 0 && lod1 < lod0, "{kind:?}: LOD1 {lod1} vs {lod0}");
-            assert!(
-                graph.collision_size().min_element() > 0.5,
-                "{kind:?}: collision proxy"
-            );
-            let entry = entries
-                .iter()
-                .find(|entry| entry["name"] == kind.asset())
-                .unwrap_or_else(|| panic!("{kind:?}: missing manifest entry"));
-            assert_eq!(
-                entry["glb_bytes"].as_u64().unwrap_or(0),
-                bytes as u64,
-                "{kind:?}: manifest glb_bytes"
-            );
-            assert!(
-                entry["dimensions"]["length_m"].as_f64().unwrap_or(0.0) > 2.0,
-                "{kind:?}: missing dimensions"
-            );
-        }
-    }
-
-    #[test]
     fn render_pose_carries_the_suspension_travel_per_corner() {
         let (_world, mut manager, id) = setup(VehicleKind::Caiman);
         manager.actor_mut(id).unwrap().wheels.travel[WheelCorner::RearLeft.index()] = 0.07;

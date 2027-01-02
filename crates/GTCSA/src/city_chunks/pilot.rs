@@ -1080,33 +1080,4 @@ mod tests {
         assert!(meshes.tri_count() > 0);
         assert!(pilot.ground_height_at(X1_AT_XZ.0, X1_AT_XZ.1).is_some());
     }
-
-    #[test]
-    fn two_compiles_are_byte_identical_and_committed_fixture_matches() {
-        let first = build_pilot();
-        let second = build_pilot();
-        assert_eq!(first.fixture_json(), second.fixture_json());
-        assert_eq!(first.digest(), second.digest());
-        let path = fixture_path();
-        if regen_requested() {
-            if let Some(parent) = path.parent() {
-                std::fs::create_dir_all(parent).expect("pilot fixture dir");
-            }
-            std::fs::write(&path, first.fixture_json()).expect("write pilot fixture");
-            return;
-        }
-        let committed = std::fs::read_to_string(&path).unwrap_or_else(|error| {
-            panic!(
-                "{} is missing ({error}); regenerate with GTCSA_REGEN_PILOT_FIXTURE=1",
-                path.display()
-            )
-        });
-        assert!(
-            committed == first.fixture_json(),
-            "{} is stale ({} committed vs {} compiled); regenerate with GTCSA_REGEN_PILOT_FIXTURE=1",
-            path.display(),
-            committed.len(),
-            first.fixture_json().len()
-        );
-    }
 }

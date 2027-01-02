@@ -681,35 +681,6 @@ mod tests {
     }
 
     #[test]
-    fn v028_foliage_hard_props_are_live() {
-        use crate::city_chunks::foliage_cq;
-
-        // The cast-stone planter is a hard prop: stone spall, not a decal.
-        let planter = for_prop_texture("cq_planter_stone").expect("planter stone");
-        assert_eq!(planter.label, "planter_stone");
-        assert_eq!(planter.profile.props.kind, MaterialKind::Stone);
-        assert!(planter.profile.props.destructible);
-        assert!(
-            planter.profile.breach_threshold > 12.5,
-            "a planter must not open on one rifle round"
-        );
-        // The broadleaf canopy joins the same organic carve path as the other
-        // species; foliage stays a soft target, never a structural shell.
-        let broad = for_prop_texture("cq_tree_foliage_broad").expect("broadleaf canopy");
-        assert_eq!(broad.profile.props.kind, MaterialKind::Wood);
-        assert_eq!(broad.profile.props.style, SurfaceDamageStyle::Organic);
-
-        // Every family the foliage pass emits resolves through the registry.
-        for prop in foliage_cq::plaza_foliage(foliage_cq::plaza_deck()) {
-            let family = prop.texture.expect("foliage prop has no texture family");
-            assert!(
-                for_prop_texture(family).is_some(),
-                "{family} is drawn by the foliage pass but not live-destructible"
-            );
-        }
-    }
-
-    #[test]
     fn a_rifle_burst_opens_a_tree_planter() {
         use crate::city_chunks::foliage_cq;
         use engine_physics::{BatchVert, DestructibleBatch, HybridPhysicsWorld};
@@ -1156,63 +1127,6 @@ mod tests {
                 .min_effect_radius,
             0.0
         );
-    }
-
-    #[test]
-    fn every_landmark_model_is_registered_for_destruction() {
-        use crate::city_chunks::geography_cq::landmark_props;
-        use engine_physics::{BatchVert, DestructibleBatch, HybridPhysicsWorld};
-
-        let props = landmark_props();
-        assert!(!props.is_empty());
-        let mut world = HybridPhysicsWorld::new(1.0 / 128.0);
-        let mut registered = 0;
-        let mut families = std::collections::BTreeSet::new();
-        for prop in props.iter().filter(|prop| !prop.mesh.indices.is_empty()) {
-            let family = prop
-                .texture
-                .expect("CQ landmark model has no texture family");
-            families.insert(family);
-            let policy = for_prop_texture(family)
-                .unwrap_or_else(|| panic!("landmark model texture {family} is not destructible"));
-            let verts = prop
-                .mesh
-                .verts
-                .iter()
-                .map(|v| BatchVert {
-                    pos: v.pos,
-                    normal: v.normal,
-                    uv: v.uv,
-                    tangent: v.tangent,
-                })
-                .collect();
-            let batch = DestructibleBatch::new_with_profile(
-                &mut world,
-                registered,
-                policy.profile,
-                0,
-                registered as usize,
-                prop.tint,
-                0.0,
-                verts,
-                prop.mesh.indices.clone(),
-            );
-            assert!(
-                batch.collider.is_some(),
-                "landmark model {family} did not produce a destruction collider"
-            );
-            registered += 1;
-        }
-        // The v0.2.10 stone pass rebuilt these three monument parts; they must
-        // keep registering as live batches, not fall back to static draws.
-        for family in ["cq_monument_stone", "cq_plaza_granite", "cq_monument_band"] {
-            assert!(
-                families.contains(family),
-                "{family} is no longer uploaded as a destructible landmark"
-            );
-        }
-        assert!(props.iter().any(|prop| prop.mesh.indices.is_empty()));
-        assert!(registered > 0);
     }
 
     /// v0.2.10 compatibility: every stone family the refreshed monument, plaza

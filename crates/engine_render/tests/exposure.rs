@@ -258,6 +258,9 @@ fn smoothstep(e0: f32, e1: f32, x: f32) -> f32 {
 // -------------------------------------------------------------------- scene ----
 
 /// Material ids for each variant, so one renderer can draw several masks.
+/// Some variants are kept for before/after comparisons even when a single
+/// test does not read every field.
+#[allow(dead_code)]
 struct Scene {
     ground_masked: usize,
     ground_no_basin: usize,
@@ -499,10 +502,12 @@ fn luma(c: Vec3) -> f32 {
     0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z
 }
 
+#[allow(dead_code)]
 fn point_delta(a: &image::RgbaImage, b: &image::RgbaImage, cam: &CameraParams, p: Vec3) -> f32 {
     (luma(sample(a, cam, p, 5)) - luma(sample(b, cam, p, 5))).abs()
 }
 
+#[allow(dead_code)]
 fn mean_abs_diff(a: &image::RgbaImage, b: &image::RgbaImage) -> f32 {
     let mut acc = 0.0;
     let mut n: f32 = 0.0;

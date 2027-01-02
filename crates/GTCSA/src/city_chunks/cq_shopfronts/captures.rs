@@ -1,7 +1,6 @@
 use super::*;
 
 use super::tests::{document, frontage, section};
-use super::*;
 
 /// A flat pavement / road plate so the eye-height frame has a ground plane.
 fn plate(

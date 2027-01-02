@@ -1,6 +1,5 @@
 use super::*;
 
-use super::*;
 use crate::city_chunks::cq_street_contract::{Coverage, NameEntry, NameKind, Oneway, WidthSource};
 
 pub(crate) fn section(

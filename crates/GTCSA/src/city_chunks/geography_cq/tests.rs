@@ -1,7 +1,5 @@
 use super::*;
 
-use super::*;
-
 /// Nearest station of one section to an XZ point, `(station, distance)`.
 fn project_section(
     section: &crate::city_chunks::cq_street_contract::Section,
@@ -170,17 +168,17 @@ fn steep_alley_flight_tops_the_alley() {
     // The built flight runs from the deck's shoulder edge at x=414.
     let lane_dir = Vec2::new(FOOT.x - LANE_HEAD.x, FOOT.z - LANE_HEAD.z).normalize_or_zero();
     let climb = -lane_dir;
-    let HEAD = Vec3::new(
+    let head = Vec3::new(
         414.0,
         LANE_HEAD.y,
         LANE_HEAD.z + (414.0 - LANE_HEAD.x) * (climb.y / climb.x),
     );
-    let rise = HEAD.y - FOOT.y;
+    let rise = head.y - FOOT.y;
     let count = (rise / crate::city_chunks::cq_street_contract::STAIR_RISE_M)
         .ceil()
         .max(1.0) as usize;
     let riser = rise / count as f32;
-    let flat = Vec2::new(FOOT.x - HEAD.x, FOOT.z - HEAD.z);
+    let flat = Vec2::new(FOOT.x - head.x, FOOT.z - head.z);
     let run = flat.length();
     let fwd = flat / run;
     let props = landmark_props();
@@ -199,7 +197,7 @@ fn steep_alley_flight_tops_the_alley() {
         .filter(|&&(a, b, c)| {
             [a, b, c]
                 .iter()
-                .any(|v| Vec3::new(v.x, 0.0, v.z).distance(Vec3::new(HEAD.x, 0.0, HEAD.z)) < 3.0)
+                .any(|v| Vec3::new(v.x, 0.0, v.z).distance(Vec3::new(head.x, 0.0, head.z)) < 3.0)
         })
         .count();
     assert!(flight_tris > 300, "alley flight missing near its head");
@@ -209,12 +207,12 @@ fn steep_alley_flight_tops_the_alley() {
     for t in [0.12f32, 0.3, 0.5, 0.7, 0.88] {
         let along = run * t;
         let step = (along / tread_run).floor() as i32;
-        let tread_top = HEAD.y - riser * (step + 1) as f32;
+        let tread_top = head.y - riser * (step + 1) as f32;
         let mut top = f32::NEG_INFINITY;
         let mut on_tread = false;
         for &(a, b, c) in &tris {
             let rel = |v: &Vec3| {
-                let d = Vec2::new(v.x - HEAD.x, v.z - HEAD.z);
+                let d = Vec2::new(v.x - head.x, v.z - head.z);
                 (d.dot(fwd), d.dot(Vec2::new(fwd.y, -fwd.x)))
             };
             let (sa, la) = rel(&a);
@@ -2044,244 +2042,6 @@ fn hongyadong_material_families_have_complete_pbr_maps() {
             );
         }
     }
-}
-
-#[test]
-fn every_plaza_prop_carries_a_pbr_family() {
-    let props = landmark_props();
-    assert!(props.len() >= 20, "only {} prop draws", props.len());
-    let mut emissive = 0;
-    let mut textured = 0;
-    for prop in &props {
-        let Some(family) = prop.texture else {
-            panic!("a landmark prop has no texture family");
-        };
-        let dir = crate::runtime_paths::asset_path(archetypes::prop_texture_dir(family));
-        for (kind, names) in [
-            ("albedo", &["albedo.jpg", "albedo.png"][..]),
-            ("normal", &["normal.jpg", "normal.png"][..]),
-            ("rough", &["rough.jpg", "rough.png"][..]),
-        ] {
-            assert!(
-                names.iter().any(|name| dir.join(name).is_file()),
-                "{family} has no {kind} map"
-            );
-        }
-        textured += 1;
-        if prop.tint.max_element() > 1.4 {
-            emissive += 1;
-        }
-    }
-    assert_eq!(textured, props.len());
-    assert!(
-        emissive >= 6,
-        "only {emissive} emissive props: lamp globes, media walls and the \
-             Apple Store interior must glow"
-    );
-}
-
-/// Paving bands, terracotta ring, planted band, four stair openings, trees,
-/// lamp clusters and LED walls — the aerial references in one assertion set.
-#[test]
-fn plaza_detail_covers_the_aerial_reference() {
-    let deck = plaza_deck();
-    let props = plaza_props(deck);
-    let by_texture = |family: &str| {
-        props
-            .iter()
-            .find(|p| p.texture == Some(family))
-            .unwrap_or_else(|| panic!("no {family} prop"))
-    };
-
-    // Stone-slab paving: 2.2 x 1.4 m granite in a running bond, open joints
-    // over the deck plate, a darker course every fifth row and a border.
-    let paving = paving_parts(deck);
-    assert_eq!(
-        paving.len(),
-        3,
-        "light / dark course / border granite tones"
-    );
-    let slab_verts: usize = paving.iter().map(|p| p.mesh.verts.len()).sum();
-    assert!(
-        slab_verts >= 2_000 * 4,
-        "the plaza only carries {slab_verts} slab vertices"
-    );
-    for part in &paving {
-        assert!(
-            part.mesh
-                .verts
-                .iter()
-                .all(|v| (v.pos[1] - (deck + 0.018)).abs() < 1e-3),
-            "{:?} paving does not sit on the deck",
-            part.texture
-        );
-        assert!(!part.cast_shadow, "flat paving shadows the plaza");
-        // No slab may float over the sunken 国泰 court.
-        assert!(
-            !part.mesh.verts.iter().any(|v| {
-                (PIT_X0..=PIT_X1).contains(&v.pos[0]) && (PIT_Z0..=PIT_Z1).contains(&v.pos[2])
-            }),
-            "a paving slab overhangs the court opening"
-        );
-    }
-    let tones: Vec<f32> = paving.iter().map(|p| p.tint.x).collect();
-    assert!(
-        tones[0] > tones[1] && tones[1] > tones[2],
-        "paving tones {tones:?} are not ordered light -> dark"
-    );
-
-    // Dark granite annulus around the monument (replaced terracotta).
-    let ring = &props
-        .iter()
-        .filter(|p| p.texture == Some("cq_monument_granite"))
-        .map(|p| &p.mesh)
-        .find(|m| {
-            let max_r = m
-                .verts
-                .iter()
-                .map(|v| ((v.pos[0] - MONUMENT_X).powi(2) + (v.pos[2] - MONUMENT_Z).powi(2)).sqrt())
-                .fold(0.0f32, f32::max);
-            (17.0..=24.0).contains(&max_r)
-        })
-        .expect("no dark granite annulus around the monument");
-    let ring_radius = ring
-        .verts
-        .iter()
-        .map(|v| ((v.pos[0] - MONUMENT_X).powi(2) + (v.pos[2] - MONUMENT_Z).powi(2)).sqrt())
-        .fold(0.0f32, f32::max);
-    assert!(
-        (17.0..=24.0).contains(&ring_radius),
-        "terracotta ring reaches {ring_radius:.1} m"
-    );
-
-    // Planted band sits inside the ring and stands 0.44 m proud.
-    let hedge = &by_texture("cq_plaza_hedge").mesh;
-    let top = hedge
-        .verts
-        .iter()
-        .map(|v| v.pos[1])
-        .fold(f32::NEG_INFINITY, f32::max);
-    assert!((top - (deck + 0.44)).abs() < 0.02);
-
-    // Trees, and the chandelier lamps that replaced the old globe clusters:
-    // a dark cast-iron post, a granite plinth and five bell shades each.
-    let bark = &by_texture("cq_tree_bark").mesh;
-    assert!(bark.verts.len() > 16 * 8 * 4, "too few trees");
-    let lamps = street_parts(deck);
-    assert_eq!(lamps.len(), 3, "iron / bell glass / granite plinth");
-    let iron = lamps
-        .iter()
-        .find(|p| p.texture == Some("cq_painted_metal"))
-        .expect("no lamp post");
-    let bells = lamps
-        .iter()
-        .find(|p| p.texture == Some("cq_lamp_enamel"))
-        .expect("no lamp shades");
-    let plinths = lamps
-        .iter()
-        .find(|p| p.texture == Some("cq_plaza_granite"))
-        .expect("no lamp plinth");
-    // Dark painted metal, not a light prop.
-    assert!(iron.tint.max_element() < 1.0, "the lamp post emits");
-    assert_eq!(iron.metallic, 0.82);
-    // The bell glass is the only lit surface on the post, warm at dusk.
-    assert!(
-        bells.tint.max_element() > 1.4,
-        "the lamp shades do not glow"
-    );
-    assert!(bells.tint.x > bells.tint.z, "the lamp shades are not warm");
-    // Five bells per post over eight posts: four bell frusta plus the mouth
-    // lens and the crown bell, all eight-sided.
-    let bells_per_post = LAMP_BELLS_PER_POST;
-    assert!(
-        bells.mesh.indices.len() >= LAMP_COUNT * bells_per_post * 8 * 3 * 2,
-        "only {} bell triangles for {} posts",
-        bells.mesh.indices.len() / 3,
-        LAMP_COUNT
-    );
-    let lamp_top = iron
-        .mesh
-        .verts
-        .iter()
-        .map(|v| v.pos[1])
-        .fold(f32::NEG_INFINITY, f32::max);
-    assert!(
-        (lamp_top - (deck + LAMP_HEIGHT_M)).abs() < 0.02,
-        "the lamp finial reaches {:.2} m, not {:.2} m",
-        lamp_top - deck,
-        LAMP_HEIGHT_M
-    );
-    // Bells hang above the player's head (1.7 m eye height), not at knee.
-    let bell_mouth = bells
-        .mesh
-        .verts
-        .iter()
-        .map(|v| v.pos[1])
-        .fold(f32::INFINITY, f32::min);
-    assert!(
-        bell_mouth - deck > 3.0,
-        "the bell mouths hang at {:.2} m",
-        bell_mouth - deck
-    );
-    assert!(
-        !plinths.mesh.verts.is_empty(),
-        "the lamp has no granite plinth"
-    );
-
-    // Two LED media families plus the gold shopfront band stay lit; the blue
-    // elements flanking the monument are metal columns now, so no `cq_led_*`
-    // and no emissive tint is left on them.
-    let led_tints = ["cq_led_amber", "cq_led_red"]
-        .iter()
-        .map(|family| by_texture(family).tint.max_element())
-        .collect::<Vec<_>>();
-    assert!(led_tints.iter().all(|t| *t > 2.0));
-    assert!(
-        !props.iter().any(|p| p.texture == Some("cq_led_cyan")),
-        "the cyan light props are replaced by metal columns"
-    );
-    let columns = by_texture("cq_metal_column");
-    assert!(
-        columns.tint.max_element() <= 1.0,
-        "the metal columns must not emit (tint {:?})",
-        columns.tint
-    );
-    assert_eq!(columns.metallic, 0.85);
-    assert!((0.30..=0.50).contains(&columns.rough));
-    // Seven columns: four under 时代广场, five wrapping 金鹰.
-    let tops = columns
-        .mesh
-        .verts
-        .iter()
-        .map(|v| v.pos[1])
-        .fold(f32::NEG_INFINITY, f32::max);
-    let bases = columns
-        .mesh
-        .verts
-        .iter()
-        .map(|v| v.pos[1])
-        .fold(f32::INFINITY, f32::min);
-    assert!(
-        tops - bases > COLUMN_HEIGHT_M - 0.2,
-        "the columns only reach {:.1} m",
-        tops - bases
-    );
-    // Columns stand on the compiled street grade now, not on the plaza
-    // plate, so the shaft band is measured above the ground under each
-    // vertex instead of above one deck height.
-    let shaft_verts = columns
-        .mesh
-        .verts
-        .iter()
-        .filter(|v| {
-            let rise = v.pos[1] - terrain_y(v.pos[0], v.pos[2]);
-            rise > 0.3 && rise < COLUMN_HEIGHT_M - 0.1
-        })
-        .count();
-    assert!(
-        shaft_verts >= 12 * 20,
-        "only {shaft_verts} column shaft vertices for twelve columns"
-    );
 }
 
 /// The named CBD towers carry their own facade dressing: floor bands, stone

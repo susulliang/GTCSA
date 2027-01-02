@@ -1,7 +1,5 @@
 use super::*;
 
-use super::*;
-
 fn fixture() -> StreetDocument {
     StreetDocument::fixture().expect("the v0.2.12 contract fixture must validate")
 }

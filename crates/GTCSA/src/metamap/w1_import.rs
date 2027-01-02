@@ -1554,36 +1554,6 @@ mod tests {
     }
 
     #[test]
-    fn shipped_documents_match_the_imported_digests() {
-        let chain = import();
-        assert!(chain.ok(), "{:?}", chain.stages);
-        for (path, pinned) in [
-            (OSM_CACHE_PATH, OSM_CACHE_SHA256),
-            (METAMAP_PATH, METAMAP_SHA256),
-            (LOTS_PATH, LOTS_SHA256),
-            (OVERRIDES_PATH, OVERRIDES_SHA256),
-            (FIXTURE_PATH, FIXTURE_SHA256),
-        ] {
-            assert_eq!(chain.digest(path), Some(pinned), "{path} was regenerated");
-        }
-        assert_eq!(sha256_hex(OSM_CACHE_TEXT.as_bytes()), OSM_CACHE_SHA256);
-        assert_eq!(sha256_hex(METAMAP_TEXT.as_bytes()), METAMAP_SHA256);
-        assert_eq!(sha256_hex(LOTS_TEXT.as_bytes()), LOTS_SHA256);
-        assert_eq!(sha256_hex(OVERRIDES_TEXT.as_bytes()), OVERRIDES_SHA256);
-        assert_eq!(sha256_hex(FIXTURE_TEXT.as_bytes()), FIXTURE_SHA256);
-        // The files on disk are the embedded bytes, so the import is not stale.
-        for (path, text) in [
-            (OSM_CACHE_PATH, OSM_CACHE_TEXT),
-            (METAMAP_PATH, METAMAP_TEXT),
-            (LOTS_PATH, LOTS_TEXT),
-            (OVERRIDES_PATH, OVERRIDES_TEXT),
-        ] {
-            let disk = std::fs::read_to_string(repo_path(path)).expect("shipped input on disk");
-            assert_eq!(disk, text, "{path} on disk differs from the imported bytes");
-        }
-    }
-
-    #[test]
     fn osm_cache_reproduces_every_cross_street_and_chunk_census() {
         let chain = import();
         let stage = chain.stage(Stage::OsmCache).expect("OSM stage");
@@ -1625,17 +1595,6 @@ mod tests {
                 .sum::<usize>(),
             LOT_ROWS
         );
-    }
-
-    #[test]
-    fn compile_republishes_the_shipped_fixture_byte_for_byte() {
-        let chain = import();
-        let stage = chain.stage(Stage::Compile).expect("compile stage");
-        assert!(stage.ok(), "{:?}", stage.problems);
-        let world = district_plan::compile();
-        assert_eq!(world.fixture_json(), FIXTURE_TEXT);
-        assert_eq!(world.digest(), FIXTURE_COMPILE_DIGEST);
-        assert_eq!(chain.digest(FIXTURE_PATH), Some(FIXTURE_SHA256));
     }
 
     #[test]

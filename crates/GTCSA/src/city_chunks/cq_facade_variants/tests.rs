@@ -1,7 +1,5 @@
 use super::*;
 
-use super::*;
-
 fn sequence_rows() -> Vec<&'static LotRow> {
     let rows: Vec<&'static LotRow> = geography_cq::lots()
         .chunks
@@ -521,7 +519,7 @@ fn adjacent_buildings_separate_in_greyscale() {
         let nearest = rows
             .iter()
             .enumerate()
-            .filter(|(other_index, other)| *other_index != index)
+            .filter(|(other_index, _other)| *other_index != index)
             .filter_map(|(_, other)| {
                 let distance = Vec2::from(other.center).distance(centre_a);
                 if distance > NEIGHBOUR_SEPARATION_M || distance < 2.0 {

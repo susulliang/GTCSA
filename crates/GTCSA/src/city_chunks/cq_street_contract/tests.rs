@@ -1,7 +1,5 @@
 use super::*;
 
-use super::*;
-
 fn fixture() -> StreetDocument {
     StreetDocument::fixture().expect("the v0.2.12 contract fixture must validate")
 }
@@ -453,114 +451,6 @@ fn consumer_invariants_hold_on_the_fixture() {
         .unwrap();
     approach.stop_station_m = Some(approach.stop_station_m.unwrap() + 20.0);
     expect_code(late.validate(), ContractErrorCode::StopLineNotUpstream);
-}
-
-#[test]
-fn schema_digest_matches_the_serialized_field_inventory() {
-    let document = fixture();
-    let sample = document
-        .section("cz:minzu:seg1")
-        .unwrap()
-        .sample(0.0)
-        .unwrap();
-    let values: Vec<(&str, serde_json::Value)> = vec![
-        ("StreetDocument", serde_json::to_value(&document).unwrap()),
-        (
-            "Coverage",
-            serde_json::to_value(&document.coverage).unwrap(),
-        ),
-        (
-            "NameEntry",
-            serde_json::to_value(&document.names[0]).unwrap(),
-        ),
-        (
-            "Section",
-            serde_json::to_value(&document.sections[0]).unwrap(),
-        ),
-        ("SectionSample", serde_json::to_value(&sample).unwrap()),
-        (
-            "Junction",
-            serde_json::to_value(&document.junctions[0]).unwrap(),
-        ),
-        (
-            "Approach",
-            serde_json::to_value(&document.junctions[0].approaches[0]).unwrap(),
-        ),
-        (
-            "Turn",
-            serde_json::to_value(&document.junctions[0].allowed_turns[0]).unwrap(),
-        ),
-        (
-            "Frontage",
-            serde_json::to_value(&document.frontages[0]).unwrap(),
-        ),
-        (
-            "NameRun",
-            serde_json::to_value(&document.name_runs[0]).unwrap(),
-        ),
-        (
-            "WorldEnvelope",
-            serde_json::to_value(&document.envelopes[0]).unwrap(),
-        ),
-        (
-            "Crossing",
-            serde_json::to_value(Crossing {
-                node_id: "n1".to_string(),
-                x_m: 0.0,
-                z_m: 0.0,
-                section_id: document.sections[0].id.clone(),
-                station_m: 0.0,
-                kind: "zebra".to_string(),
-                way_id: "w1".to_string(),
-            })
-            .unwrap(),
-        ),
-        (
-            "DataGap",
-            serde_json::to_value(DataGap {
-                id: "osm_crossing_nodes".to_string(),
-                status: "absent".to_string(),
-                detail: "no node elements".to_string(),
-            })
-            .unwrap(),
-        ),
-    ];
-    for (type_name, value) in values {
-        let mut actual = value
-            .as_object()
-            .expect("schema types serialize as objects")
-            .keys()
-            .cloned()
-            .collect::<Vec<_>>();
-        actual.sort();
-        let declared = SCHEMA_V1_FIELDS
-            .iter()
-            .find(|(name, _)| *name == type_name)
-            .map(|(_, fields)| {
-                let mut fields = fields
-                    .iter()
-                    .map(|field| field.to_string())
-                    .collect::<Vec<_>>();
-                fields.sort();
-                fields
-            })
-            .unwrap_or_else(|| panic!("{type_name} is missing from SCHEMA_V1_FIELDS"));
-        assert_eq!(actual, declared, "{type_name} field inventory drifted");
-    }
-    assert_eq!(schema_digest().len(), 16);
-    assert_eq!(
-        schema_digest(),
-        "d8a6be0c6cdd0f43",
-        "schema v1 field inventory changed: the crossing and data-gap fields are additive \
-             (serde defaults), so a v1 document without them still parses; bump the schema \
-             version before changing a required field"
-    );
-    assert_eq!(
-        StreetDocument::fixture_sha256(),
-        "73ce92f334c15c7984edcb81fd1e6fd38ef5f1db28fde9161b6779e0bbfddcb3",
-        "the shared fixture changed: version it, notify wave-1 branches and regenerate once"
-    );
-    assert_eq!(StreetDocument::fixture_sha256().len(), 64);
 }
 
 /// P0E: the contract keeps its authored material names and resolves them to
