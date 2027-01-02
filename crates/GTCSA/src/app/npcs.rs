@@ -390,7 +390,14 @@ impl GameApp {
         let mut templates: Vec<Option<RiggedCharacter>> = Vec::with_capacity(glbs.len());
         if let Some(renderer) = self.renderer.as_mut() {
             for glb in &glbs {
-                templates.push(RiggedCharacter::load(renderer, std::path::Path::new(glb)));
+                let path = std::path::Path::new(glb);
+                let loaded = RiggedCharacter::load_with_clips(renderer, path);
+                if loaded.is_none() {
+                    eprintln!(
+                        "[crowd] WARN failed to load crowd rig {glb}; will fall back to another template"
+                    );
+                }
+                templates.push(loaded);
             }
         } else {
             templates.resize_with(glbs.len(), || None);
@@ -500,9 +507,11 @@ impl GameApp {
                 let d = plaza_center - pos;
                 (pos, vec![pos], 0.0, (-d.x).atan2(-d.z))
             };
+            let is_vendor = variant.kind == cq_pedestrian::CqPedestrianKind::StreetVendor;
+            let is_chat_pair = slot < CHAT_PAIR_SLOTS;
             // Vendors hold their stall behind the cart; pedestrians scale their
             // walk by the variant's gait.
-            if variant.kind == cq_pedestrian::CqPedestrianKind::StreetVendor {
+            if is_vendor {
                 route.clear();
                 route.push(spawn);
                 speed_scale = 0.0;
@@ -545,12 +554,15 @@ impl GameApp {
                 bot.patrol_route = route;
                 bot.patrol_speed_scale = speed_scale;
                 bot.waypoint_idx = 1 % bot.patrol_route.len().max(1);
+                apply_cq_crowd_routine(bot, seed ^ 0xA511_E9B3, is_vendor, is_chat_pair);
                 bot.sync_colliders(&mut self.physics);
             }
 
             if self.bots[index].rig.is_none()
                 && let Some(renderer) = self.renderer.as_mut()
-                && let Some(tpl) = templates[template_idx].as_ref()
+                && let Some(tpl) = templates[template_idx]
+                    .as_ref()
+                    .or_else(|| templates.iter().find_map(|t| t.as_ref()))
             {
                 let rig = tpl.instantiate(renderer);
                 self.bots[index].set_rig(rig);
@@ -574,6 +586,34 @@ impl GameApp {
         );
     }
 
+    /// Updates `RiggedCharacter::set_clip_blend` for every alive `CROWD_*` NPC
+    /// so 24-joint crowd rigs switch cleanly between `Walk` and `Run` clips by
+    /// ground speed while idle/talking/dwelling pedestrians stay at weight `0.0`
+    /// (allowing procedural idle/gesture life on 17-bone rigs).
+    fn step_cq_crowd_clip_blends(&mut self) {
+        use crate::character_rig::ClipId;
+        for bot in &mut self.bots {
+            if !bot.alive || !bot.name.starts_with("CROWD_") {
+                continue;
+            }
+            let Some(rig) = bot.rig.as_mut() else {
+                continue;
+            };
+            let horiz_speed = bot.vel.x.hypot(bot.vel.z);
+            let idle_or_talking = bot.patrol_speed_scale <= 0.01 || bot.ambient_dwell_timer > 0.0;
+            let (clip, weight, speed_scale) = cq_crowd_clip_blend(horiz_speed, idle_or_talking);
+            let chosen = if matches!(clip, ClipId::Run)
+                && !rig.has_clip(ClipId::Run)
+                && rig.has_clip(ClipId::Walk)
+            {
+                ClipId::Walk
+            } else {
+                clip
+            };
+            rig.set_clip_blend(chosen, weight, speed_scale);
+        }
+    }
+
     /// GTA-style proximity crowd streaming: every 0.75 s, any `CROWD_*` NPC that
     /// falls more than `95 m` behind the player (or dies and lies far away) is
     /// seamlessly recycled onto a nearby corridor spawn zone (preferring
@@ -584,6 +624,7 @@ impl GameApp {
         if !cq::active() {
             return;
         }
+        self.step_cq_crowd_clip_blends();
         self.cq_crowd_timer += dt;
         if self.cq_crowd_timer < 0.75 {
             return;
@@ -735,6 +776,7 @@ impl GameApp {
             bot.patrol_route = route;
             bot.patrol_speed_scale = speed_scale;
             bot.waypoint_idx = 1 % bot.patrol_route.len().max(1);
+            apply_cq_crowd_routine(bot, seed ^ 0xA511_E9B3, is_vendor, false);
             if let Some(variant) = variant {
                 bot.profile = match variant.kind {
                     crate::character_custom::cq_pedestrian::CqPedestrianKind::Shopper
@@ -756,6 +798,60 @@ impl GameApp {
                 "[crowd] recycled {recycled} distant NPC(s) into player radius (hero bands/corridor 18-90 m)"
             );
         }
+    }
+}
+
+/// Computes `(clip, weight, speed_scale)` for an ambient crowd NPC from its
+/// horizontal ground speed and idle/talking/dwelling state.
+pub(crate) fn cq_crowd_clip_blend(
+    horiz_speed: f32,
+    idle_or_talking: bool,
+) -> (crate::character_rig::ClipId, f32, f32) {
+    use crate::character_rig::ClipId;
+    if idle_or_talking || horiz_speed < 0.15 {
+        return (ClipId::Walk, 0.0, 1.0);
+    }
+    if horiz_speed > 3.2 {
+        let weight = ((horiz_speed - 0.15) / 1.1).clamp(0.0, 1.0);
+        let speed_scale = (horiz_speed / 4.2).clamp(0.75, 1.65);
+        (ClipId::Run, weight, speed_scale)
+    } else {
+        let weight = ((horiz_speed - 0.15) / 0.85).clamp(0.0, 1.0);
+        let speed_scale = (horiz_speed / 1.65).clamp(0.55, 1.65);
+        (ClipId::Walk, weight, speed_scale)
+    }
+}
+
+/// Applies deterministic CBD crowd routine variety (dwell / walk / talk /
+/// loiter cadence) so spawned and recycled pedestrians read as occupied rather
+/// than walking in unison.
+fn apply_cq_crowd_routine(bot: &mut Bot, seed: u32, is_vendor: bool, is_chat_pair: bool) {
+    if is_vendor || is_chat_pair {
+        bot.patrol_speed_scale = 0.0;
+        bot.ambient_dwell_timer = 0.0;
+        return;
+    }
+    let h = seed.wrapping_mul(0x9E37_79B9).wrapping_add(0x85EB_CA6B) ^ (seed >> 13);
+    let bucket = h % 100;
+    let frac = ((h >> 8) & 0xFFFF) as f32 / 65535.0;
+    if bucket < 12 {
+        // Stationary observers / storefront loiterers.
+        let anchor = bot.pos;
+        bot.patrol_route = vec![anchor];
+        bot.patrol_speed_scale = 0.0;
+        bot.waypoint_idx = 0;
+        bot.ambient_dwell_timer = 0.0;
+    } else if bucket < 34 {
+        // Start mid-browse/phone-check before resuming their walk.
+        bot.ambient_dwell_timer = 2.5 + frac * 7.0;
+        bot.patrol_speed_scale *= 0.86 + ((h >> 24) as f32 / 255.0) * 0.28;
+    } else if bucket < 52 {
+        // Short staggered departure so crowds don't step off in unison.
+        bot.ambient_dwell_timer = 0.4 + frac * 2.4;
+        bot.patrol_speed_scale *= 0.82 + ((h >> 24) as f32 / 255.0) * 0.34;
+    } else {
+        bot.ambient_dwell_timer = 0.0;
+        bot.patrol_speed_scale *= 0.84 + ((h >> 24) as f32 / 255.0) * 0.32;
     }
 }
 
@@ -844,5 +940,19 @@ mod tests {
         assert_eq!(cq_crowd_spawn_count(QualityPreset::Standard, 0, busy), 0);
         // Existing crowd at or above the target spawns nothing.
         assert_eq!(cq_crowd_spawn_count(QualityPreset::Performance, 24, 5), 0);
+    }
+
+    #[test]
+    fn cq_crowd_clip_blend_switches_by_speed_and_idle() {
+        use crate::character_rig::ClipId;
+        assert_eq!(cq_crowd_clip_blend(0.0, false), (ClipId::Walk, 0.0, 1.0));
+        assert_eq!(cq_crowd_clip_blend(2.4, true), (ClipId::Walk, 0.0, 1.0));
+        let (walk_clip, walk_w, walk_spd) = cq_crowd_clip_blend(1.6, false);
+        assert_eq!(walk_clip, ClipId::Walk);
+        assert!(walk_w > 0.9 && walk_spd > 0.8 && walk_spd < 1.2);
+        let (run_clip, run_w, run_spd) = cq_crowd_clip_blend(4.2, false);
+        assert_eq!(run_clip, ClipId::Run);
+        assert_eq!(run_w, 1.0);
+        assert!((run_spd - 1.0).abs() < 1e-4);
     }
 }

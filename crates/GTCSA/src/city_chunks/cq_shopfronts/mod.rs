@@ -155,10 +155,10 @@ pub const SHOP_EMISSIVE_TINT_MAX: f32 = 2.4;
 /// Band sign-board tint: moderate emission so the painted sign face glows
 /// softly without clipping. White lettering in the atlas has the highest
 /// albedo and therefore reads hotter than the coloured bars/background.
-pub const SIGN_BOARD_TINT: Vec3 = Vec3::new(2.08, 1.92, 1.68);
+pub const SIGN_BOARD_TINT: Vec3 = Vec3::new(2.14, 1.96, 1.68);
 /// Blade-sign tint: slightly hotter than the band boards so projecting signs
 /// read first at street distance while staying below the soft knee.
-pub const BLADE_SIGN_TINT: Vec3 = Vec3::new(2.24, 2.04, 1.74);
+pub const BLADE_SIGN_TINT: Vec3 = Vec3::new(2.30, 2.08, 1.72);
 /// Lit glazing: a dim warm interior bleed through the glass, not a white board.
 pub const GLAZING_LIT_TINT: Vec3 = Vec3::new(1.62, 1.50, 1.34);
 /// Interior ceiling strip / counter glow: warm practical, calibrated like the
@@ -170,27 +170,27 @@ pub const INTERIOR_PANEL_TINT: Vec3 = Vec3::new(2.02, 1.72, 1.32);
 /// gain under `SHOP_EMISSIVE_KNEE` so the soft-knee limiter remains a safety
 /// net while cyan/magenta LEDs and warm amber neon carry distinct street rhythm.
 pub const TENANT_SIGN_TINTS: [Vec3; 8] = [
-    Vec3::new(2.14, 1.74, 1.48), // 0 steps-noodles: warm chili-amber neon
-    Vec3::new(1.52, 2.08, 2.18), // 1 tikan-convenience: electric cyan LED
-    Vec3::new(1.50, 2.14, 1.88), // 2 wudu-pharmacy: crisp emerald-cyan LED
-    Vec3::new(2.04, 1.86, 1.56), // 3 iron-gate-hardware: industrial warm amber
-    Vec3::new(2.12, 1.54, 1.96), // 4 peninsula-tea: vivid magenta-rose neon
-    Vec3::new(2.12, 1.96, 1.58), // 5 jialing-sundries: warm lantern gold-amber
-    Vec3::new(2.08, 1.68, 1.72), // 6 alley-tailor: vintage rose-amber neon
-    Vec3::new(2.08, 1.94, 1.68), // 7 yudu-books: warm ivory-gold heritage glow
+    Vec3::new(2.18, 1.72, 1.44), // 0 steps-noodles: warm chili-amber neon
+    Vec3::new(1.46, 2.12, 2.24), // 1 tikan-convenience: electric cyan LED
+    Vec3::new(1.46, 2.18, 1.92), // 2 wudu-pharmacy: crisp emerald-cyan LED
+    Vec3::new(2.08, 1.88, 1.50), // 3 iron-gate-hardware: industrial warm amber
+    Vec3::new(2.18, 1.48, 2.02), // 4 peninsula-tea: vivid magenta-rose neon
+    Vec3::new(2.16, 1.98, 1.52), // 5 jialing-sundries: warm lantern gold-amber
+    Vec3::new(2.14, 1.64, 1.74), // 6 alley-tailor: vintage rose-amber neon
+    Vec3::new(2.12, 1.96, 1.64), // 7 yudu-books: warm ivory-gold heritage glow
 ];
 
 /// Per-tenant projecting blade-sign tints (tiles 8..=15): slightly hotter than
-/// the matching fascia board (delta <= 0.16) so vertical signage leads the eye.
+/// the matching fascia board (delta <= 0.18) so vertical signage leads the eye.
 pub const TENANT_BLADE_TINTS: [Vec3; 8] = [
-    Vec3::new(2.30, 1.84, 1.52), // 0 steps-noodles
-    Vec3::new(1.56, 2.22, 2.34), // 1 tikan-convenience
-    Vec3::new(1.54, 2.30, 1.98), // 2 wudu-pharmacy
-    Vec3::new(2.18, 1.96, 1.60), // 3 iron-gate-hardware
-    Vec3::new(2.28, 1.58, 2.10), // 4 peninsula-tea
-    Vec3::new(2.28, 2.08, 1.64), // 5 jialing-sundries
-    Vec3::new(2.22, 1.74, 1.80), // 6 alley-tailor
-    Vec3::new(2.24, 2.06, 1.74), // 7 yudu-books
+    Vec3::new(2.36, 1.82, 1.46), // 0 steps-noodles
+    Vec3::new(1.48, 2.28, 2.38), // 1 tikan-convenience
+    Vec3::new(1.48, 2.34, 2.02), // 2 wudu-pharmacy
+    Vec3::new(2.24, 1.98, 1.54), // 3 iron-gate-hardware
+    Vec3::new(2.34, 1.52, 2.16), // 4 peninsula-tea
+    Vec3::new(2.32, 2.10, 1.56), // 5 jialing-sundries
+    Vec3::new(2.30, 1.70, 1.84), // 6 alley-tailor
+    Vec3::new(2.28, 2.10, 1.70), // 7 yudu-books
 ];
 
 /// Flagship district classification for shopfront framing and LED calibration.
@@ -2751,8 +2751,8 @@ fn emit_band_edges(
         [
             frame.p(x0, y0, z),
             frame.p(x1, y0, z),
-            frame.p(x1, y0 - 0.05, z),
-            frame.p(x0, y0 - 0.05, z),
+            frame.p(x1, y0, z + 0.05),
+            frame.p(x0, y0, z + 0.05),
         ],
         [
             Vec2::new(x0, z),
@@ -2800,17 +2800,19 @@ fn emit_band_edges(
             z_back,
             front + 0.025,
         );
-        // Slim underside soffit accent strip illuminating the fascia frame edge.
+        // Slim underside soffit accent strip illuminating the fascia frame edge,
+        // offset 2 mm below the horizontal bottom lip so it is seated flush and
+        // never coincident or floating below the cabinet.
         let strip_inset = 0.08;
         emit_tiled(
             batches,
             frame,
             ShopSurface::INTERIOR_PANEL,
             [
-                frame.p(x0 + strip_inset, y0 - 0.051, z + 0.005),
-                frame.p(x1 - strip_inset, y0 - 0.051, z + 0.005),
-                frame.p(x1 - strip_inset, y0 - 0.051, z + 0.048),
-                frame.p(x0 + strip_inset, y0 - 0.051, z + 0.048),
+                frame.p(x0 + strip_inset, y0 - 0.002, z + 0.005),
+                frame.p(x1 - strip_inset, y0 - 0.002, z + 0.005),
+                frame.p(x1 - strip_inset, y0 - 0.002, z + 0.048),
+                frame.p(x0 + strip_inset, y0 - 0.002, z + 0.048),
             ],
             [
                 Vec2::new(x0 + strip_inset, 0.0),

@@ -1587,8 +1587,14 @@ fn build_ground(frame: &WalledFrame, stations: &[Station]) -> CpuMesh {
                 1.0,
                 -(hd - hu) / (2.0 * GROUND_STEP_M),
             )
-            .normalize();
-            push_vertex(&mut mesh, Vec3::new(x, y, z), normal, [x / 8.0, z / 8.0]);
+            .normalize_or(Vec3::Y);
+            let tangent = (Vec3::X - normal * normal.x).normalize_or(Vec3::X);
+            mesh.verts.push(Vertex {
+                pos: [x, y, z],
+                normal: normal.to_array(),
+                uv: [x / 8.0, z / 8.0],
+                tangent: [tangent.x, tangent.y, tangent.z, 1.0],
+            });
         }
     }
     for row in 0..rows.saturating_sub(1) {
@@ -1782,7 +1788,27 @@ fn clip_polygon(ring: &[Vec2], min: [f32; 2], max: [f32; 2]) -> Option<Vec<Vec2>
         }
         poly = out;
     }
-    (poly.len() >= 3).then_some(poly)
+    // Drop consecutive near-duplicate vertices created where the polygon grazes
+    // a clip plane so ear_clip never produces zero-area sliver triangles.
+    let mut deduped: Vec<Vec2> = Vec::with_capacity(poly.len());
+    for point in poly {
+        if deduped
+            .last()
+            .is_none_or(|prev| prev.distance_squared(point) > 1e-6)
+        {
+            deduped.push(point);
+        }
+    }
+    if deduped.len() > 1
+        && deduped
+            .first()
+            .unwrap()
+            .distance_squared(*deduped.last().unwrap())
+            <= 1e-6
+    {
+        deduped.pop();
+    }
+    (deduped.len() >= 3).then_some(deduped)
 }
 
 /// Ear clipping for a simple ring; returns index triples wound +Y.
@@ -1801,6 +1827,10 @@ fn ear_clip(poly: &[Vec2]) -> Vec<[u32; 3]> {
     if area < 0.0 {
         indices.reverse();
     }
+    // After the reversal above, `indices` is always positively oriented in XZ
+    // (`perp_dot > 0`). In right-handed 3D (X right, Y up, Z down), a positive
+    // 2D orientation winds `-Y` downward, so every triangle must be flipped to
+    // `[i0, i2, i1]` to face `+Y`.
     let mut out = Vec::new();
     let mut guard = 0;
     while indices.len() > 3 && guard < n * n {
@@ -1829,12 +1859,7 @@ fn ear_clip(poly: &[Vec2]) -> Vec<[u32; 3]> {
             if contains {
                 continue;
             }
-            let flip = area > 0.0;
-            out.push(if flip {
-                [i0 as u32, i2 as u32, i1 as u32]
-            } else {
-                [i0 as u32, i1 as u32, i2 as u32]
-            });
+            out.push([i0 as u32, i2 as u32, i1 as u32]);
             indices.remove(k);
             clipped = true;
             break;
@@ -1844,12 +1869,7 @@ fn ear_clip(poly: &[Vec2]) -> Vec<[u32; 3]> {
         }
     }
     if indices.len() == 3 {
-        let flip = area > 0.0;
-        out.push(if flip {
-            [indices[0] as u32, indices[2] as u32, indices[1] as u32]
-        } else {
-            [indices[0] as u32, indices[1] as u32, indices[2] as u32]
-        });
+        out.push([indices[0] as u32, indices[2] as u32, indices[1] as u32]);
     }
     out
 }
