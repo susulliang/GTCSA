@@ -165,6 +165,100 @@ pub const GLAZING_LIT_TINT: Vec3 = Vec3::new(1.62, 1.50, 1.34);
 /// signs so large panels never read as uniformly self-lit white rectangles.
 pub const INTERIOR_PANEL_TINT: Vec3 = Vec3::new(2.02, 1.72, 1.32);
 
+/// Per-tenant high-contrast bilingual LED fascia tints (tiles 0..=7).
+/// Each hue stays strictly within `[1.0, SHOP_EMISSIVE_TINT_MAX]` with peak
+/// gain under `SHOP_EMISSIVE_KNEE` so the soft-knee limiter remains a safety
+/// net while cyan/magenta LEDs and warm amber neon carry distinct street rhythm.
+pub const TENANT_SIGN_TINTS: [Vec3; 8] = [
+    Vec3::new(2.14, 1.74, 1.48), // 0 steps-noodles: warm chili-amber neon
+    Vec3::new(1.52, 2.08, 2.18), // 1 tikan-convenience: electric cyan LED
+    Vec3::new(1.50, 2.14, 1.88), // 2 wudu-pharmacy: crisp emerald-cyan LED
+    Vec3::new(2.04, 1.86, 1.56), // 3 iron-gate-hardware: industrial warm amber
+    Vec3::new(2.12, 1.54, 1.96), // 4 peninsula-tea: vivid magenta-rose neon
+    Vec3::new(2.12, 1.96, 1.58), // 5 jialing-sundries: warm lantern gold-amber
+    Vec3::new(2.08, 1.68, 1.72), // 6 alley-tailor: vintage rose-amber neon
+    Vec3::new(2.08, 1.94, 1.68), // 7 yudu-books: warm ivory-gold heritage glow
+];
+
+/// Per-tenant projecting blade-sign tints (tiles 8..=15): slightly hotter than
+/// the matching fascia board (delta <= 0.16) so vertical signage leads the eye.
+pub const TENANT_BLADE_TINTS: [Vec3; 8] = [
+    Vec3::new(2.30, 1.84, 1.52), // 0 steps-noodles
+    Vec3::new(1.56, 2.22, 2.34), // 1 tikan-convenience
+    Vec3::new(1.54, 2.30, 1.98), // 2 wudu-pharmacy
+    Vec3::new(2.18, 1.96, 1.60), // 3 iron-gate-hardware
+    Vec3::new(2.28, 1.58, 2.10), // 4 peninsula-tea
+    Vec3::new(2.28, 2.08, 1.64), // 5 jialing-sundries
+    Vec3::new(2.22, 1.74, 1.80), // 6 alley-tailor
+    Vec3::new(2.24, 2.06, 1.74), // 7 yudu-books
+];
+
+/// Flagship district classification for shopfront framing and LED calibration.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ShopDistrict {
+    /// Standard Chongqing street / side-alley frontage.
+    Standard,
+    /// Minzu Rd luxury CBD corridor (`x in 260..=660`, `z in 418..=690`).
+    MinzuCbd,
+    /// Chongqing Times Square podium zone around `(324.5, 644.8)`.
+    TimesSquare,
+    /// Golden Eagle / GUCCI plaza frontage around `(412.0, 688.0)`.
+    GoldenEagle,
+}
+
+/// Times Square landmark centre in slice XZ metres.
+pub const TIMES_SQUARE_CENTER_XZ: (f32, f32) = (324.5, 644.8);
+/// Golden Eagle Fortune Centre landmark centre in slice XZ metres.
+pub const GOLDEN_EAGLE_CENTER_XZ: (f32, f32) = (412.0, 688.0);
+
+/// Classifies a slice XZ position into a flagship LED district or standard street.
+pub fn shop_district(world_x: f32, world_z: f32) -> ShopDistrict {
+    let ts_dx = world_x - TIMES_SQUARE_CENTER_XZ.0;
+    let ts_dz = world_z - TIMES_SQUARE_CENTER_XZ.1;
+    if ts_dx * ts_dx + ts_dz * ts_dz <= 38.0 * 38.0 {
+        return ShopDistrict::TimesSquare;
+    }
+    let ge_dx = world_x - GOLDEN_EAGLE_CENTER_XZ.0;
+    let ge_dz = world_z - GOLDEN_EAGLE_CENTER_XZ.1;
+    if ge_dx * ge_dx + ge_dz * ge_dz <= 40.0 * 40.0 {
+        return ShopDistrict::GoldenEagle;
+    }
+    if (260.0..=660.0).contains(&world_x) && (418.0..=690.0).contains(&world_z) {
+        return ShopDistrict::MinzuCbd;
+    }
+    ShopDistrict::Standard
+}
+
+/// District-calibrated emissive tint for a shopfront surface. On Times Square,
+/// Golden Eagle, and Minzu Rd, sign boards and blades gain slightly stronger
+/// chroma separation while staying strictly inside `[1.0, SHOP_EMISSIVE_TINT_MAX]`
+/// and below `SHOP_EMISSIVE_KNEE` gain.
+pub fn district_emissive_tint(surface: ShopSurface, world_x: f32, world_z: f32) -> Vec3 {
+    let base = surface.emissive_tint();
+    if !matches!(surface.0, 0..=15) {
+        return base;
+    }
+    let district = shop_district(world_x, world_z);
+    if district == ShopDistrict::Standard {
+        return base;
+    }
+    let gain = (base - Vec3::splat(SHOP_EMISSIVE_THRESHOLD)).max(Vec3::ZERO);
+    let luma = gain.dot(Vec3::new(0.2126, 0.7152, 0.0722));
+    let (sat_boost, level_boost) = match district {
+        ShopDistrict::TimesSquare => (1.18, 1.05),
+        ShopDistrict::GoldenEagle => (1.14, 1.04),
+        ShopDistrict::MinzuCbd => (1.10, 1.02),
+        ShopDistrict::Standard => (1.0, 1.0),
+    };
+    let boosted_gain = ((Vec3::splat(luma) + (gain - Vec3::splat(luma)) * sat_boost) * level_boost)
+        .max(Vec3::ZERO);
+    let max_gain =
+        (SHOP_EMISSIVE_TINT_MAX - SHOP_EMISSIVE_THRESHOLD).min(SHOP_EMISSIVE_KNEE - 0.05);
+    let clamped_gain = boosted_gain.min(Vec3::splat(max_gain));
+    (Vec3::splat(SHOP_EMISSIVE_THRESHOLD) + clamped_gain)
+        .clamp(Vec3::ONE, Vec3::splat(SHOP_EMISSIVE_TINT_MAX))
+}
+
 /// One tile of the shop kit atlas.
 ///
 /// Tile 0..=7 are the eight tenant sign boards, 8..=15 their blade signs,
@@ -352,8 +446,8 @@ impl ShopSurface {
     /// `Vec3::ONE`, which leaves the whole kit non-emissive).
     pub fn emissive_tint(self) -> Vec3 {
         match self.0 {
-            0..=7 => SIGN_BOARD_TINT,
-            8..=15 => BLADE_SIGN_TINT,
+            0..=7 => TENANT_SIGN_TINTS[self.0 as usize],
+            8..=15 => TENANT_BLADE_TINTS[(self.0 - 8) as usize],
             16 => GLAZING_LIT_TINT,
             20 => INTERIOR_PANEL_TINT,
             _ => Vec3::ONE,
@@ -1624,6 +1718,8 @@ fn emit_bay(batches: &mut BatchMap, signs: &mut Vec<SignSocket>, section: &Secti
         ),
         0x51C3,
     );
+    let district = shop_district(frame.origin.x, frame.origin.z);
+    let is_flagship_cbd = district != ShopDistrict::Standard;
     let in_corridor =
         (260.0..=660.0).contains(&frame.origin.x) && (60.0..=690.0).contains(&frame.origin.z);
 
@@ -2022,7 +2118,15 @@ fn emit_bay(batches: &mut BatchMap, signs: &mut Vec<SignSocket>, section: &Secti
         ],
         frame.n,
     );
-    emit_band_edges(batches, &frame, band_x0, band_x1, band_bottom, band_top);
+    emit_band_edges(
+        batches,
+        &frame,
+        band_x0,
+        band_x1,
+        band_bottom,
+        band_top,
+        is_flagship_cbd,
+    );
     let centre = board.corners.iter().fold(Vec3::ZERO, |acc, p| acc + *p) / 4.0;
     signs.push(SignSocket {
         id: format!("sign:{}:band:{}", bay.lot_id, bay.index),
@@ -2285,6 +2389,33 @@ fn emit_bay(batches: &mut BatchMap, signs: &mut Vec<SignSocket>, section: &Secti
                 by + 0.04,
                 -0.12,
                 0.14,
+            );
+        }
+        // Flagship CBD blade signs get crisp dark anodized top/bottom cap
+        // bezels for sharper high-contrast silhouette at street distance.
+        if is_flagship_cbd {
+            let cap_pad = 0.025;
+            emit_solid_box(
+                batches,
+                &frame,
+                ShopSurface::MULLION,
+                xa - cap_pad,
+                xb + cap_pad,
+                y1,
+                y1 + 0.045,
+                z0 - 0.01,
+                z1 + 0.02,
+            );
+            emit_solid_box(
+                batches,
+                &frame,
+                ShopSurface::MULLION,
+                xa - cap_pad,
+                xb + cap_pad,
+                y0 - 0.045,
+                y0,
+                z0 - 0.01,
+                z1 + 0.02,
             );
         }
         let centre = frame.p(0.0, (y0 + y1) * 0.5, 0.10 + blade_proj * 0.5);
@@ -2568,7 +2699,18 @@ fn emit_solid_box(
 
 /// Board surround: closed backing cabinet spanning into the pier/lintel line
 /// (`z = -0.10`) plus a crisp front lip so no fascia sign ever hovers in air.
-fn emit_band_edges(batches: &mut BatchMap, frame: &BayGeom, x0: f32, x1: f32, y0: f32, y1: f32) {
+/// Flagship CBD districts (Times Square / Golden Eagle / Minzu Rd) add dark
+/// anodized side/header/sill bezel framing and a slim soffit downlight strip
+/// for crisp bilingual LED contrast.
+fn emit_band_edges(
+    batches: &mut BatchMap,
+    frame: &BayGeom,
+    x0: f32,
+    x1: f32,
+    y0: f32,
+    y1: f32,
+    flagship_frame: bool,
+) {
     let z = 0.07;
     let z_back = -0.10;
     // Closed cabinet box behind the board artwork.
@@ -2620,6 +2762,65 @@ fn emit_band_edges(batches: &mut BatchMap, frame: &BayGeom, x0: f32, x1: f32, y0
         ],
         -Vec3::Y,
     );
+    if flagship_frame && x1 - x0 > 0.4 {
+        let bezel = 0.055;
+        let front = z + 0.065;
+        // Left & right dark anodized end bezels clamping the LED fascia.
+        emit_solid_box(
+            batches,
+            frame,
+            ShopSurface::MULLION,
+            x0 - bezel,
+            x0 + 0.01,
+            y0 - 0.04,
+            y1 + 0.05,
+            z_back,
+            front,
+        );
+        emit_solid_box(
+            batches,
+            frame,
+            ShopSurface::MULLION,
+            x1 - 0.01,
+            x1 + bezel,
+            y0 - 0.04,
+            y1 + 0.05,
+            z_back,
+            front,
+        );
+        // Proud top cornice hood framing the upper edge of the sign cabinet.
+        emit_solid_box(
+            batches,
+            frame,
+            ShopSurface::MULLION,
+            x0 - bezel,
+            x1 + bezel,
+            y1,
+            y1 + 0.055,
+            z_back,
+            front + 0.025,
+        );
+        // Slim underside soffit accent strip illuminating the fascia frame edge.
+        let strip_inset = 0.08;
+        emit_tiled(
+            batches,
+            frame,
+            ShopSurface::INTERIOR_PANEL,
+            [
+                frame.p(x0 + strip_inset, y0 - 0.051, z + 0.005),
+                frame.p(x1 - strip_inset, y0 - 0.051, z + 0.005),
+                frame.p(x1 - strip_inset, y0 - 0.051, z + 0.048),
+                frame.p(x0 + strip_inset, y0 - 0.051, z + 0.048),
+            ],
+            [
+                Vec2::new(x0 + strip_inset, 0.0),
+                Vec2::new(x1 - strip_inset, 0.0),
+                Vec2::new(x1 - strip_inset, 0.043),
+                Vec2::new(x0 + strip_inset, 0.043),
+            ],
+            -Vec3::Y,
+        );
+    }
 }
 
 /// Frame the shop's own door, recessed into the opening.
@@ -3460,6 +3661,62 @@ mod emissive_tests {
             );
             if !emissive {
                 assert_eq!(surface.emissive_gain(), Vec3::ZERO);
+            }
+        }
+    }
+
+    #[test]
+    fn tenant_signs_carry_distinct_high_contrast_led_hues() {
+        let mut saw_cool = false;
+        let mut saw_magenta = false;
+        let mut saw_warm = false;
+        for tenant in 0..8 {
+            let gain = ShopSurface::sign_board(tenant).emissive_gain();
+            if gain.z > gain.x + 0.25 && gain.y > gain.x + 0.25 {
+                saw_cool = true;
+            }
+            if gain.x > gain.y + 0.25 && gain.z > gain.y + 0.25 {
+                saw_magenta = true;
+            }
+            if gain.x > gain.z + 0.25 {
+                saw_warm = true;
+            }
+        }
+        assert!(saw_cool, "expected at least one cyan LED signage tint");
+        assert!(saw_magenta, "expected at least one magenta neon tint");
+        assert!(saw_warm, "expected at least one warm amber neon tint");
+    }
+
+    #[test]
+    fn flagship_districts_classify_and_stay_calibrated() {
+        assert_eq!(
+            shop_district(TIMES_SQUARE_CENTER_XZ.0, TIMES_SQUARE_CENTER_XZ.1),
+            ShopDistrict::TimesSquare
+        );
+        assert_eq!(
+            shop_district(GOLDEN_EAGLE_CENTER_XZ.0, GOLDEN_EAGLE_CENTER_XZ.1),
+            ShopDistrict::GoldenEagle
+        );
+        assert_eq!(shop_district(388.1, 500.0), ShopDistrict::MinzuCbd);
+        assert_eq!(shop_district(100.0, 100.0), ShopDistrict::Standard);
+
+        for (x, z) in [
+            TIMES_SQUARE_CENTER_XZ,
+            GOLDEN_EAGLE_CENTER_XZ,
+            (388.1, 500.0),
+            (100.0, 100.0),
+        ] {
+            for surface in ShopSurface::ALL {
+                let tint = district_emissive_tint(surface, x, z);
+                assert!(
+                    tint.min_element() >= 1.0 && tint.max_element() <= SHOP_EMISSIVE_TINT_MAX,
+                    "{} district tint {:?} out of range at ({x}, {z})",
+                    surface.id(),
+                    tint
+                );
+                let gain = (tint - Vec3::splat(SHOP_EMISSIVE_THRESHOLD)).max(Vec3::ZERO);
+                assert!(gain.max_element() < SHOP_EMISSIVE_KNEE);
+                assert!(rec709(gain) < SHOP_EMISSIVE_KNEE);
             }
         }
     }

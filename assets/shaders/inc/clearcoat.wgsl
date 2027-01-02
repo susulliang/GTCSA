@@ -125,3 +125,56 @@ fn cc_apply_energy(base_spec: vec3<f32>, coat: vec3<f32>, weight: f32) -> vec3<f
     let coated = base_spec * CC_BASE_TRANSMITTANCE + coat;
     return mix(base_spec, coated, w);
 }
+
+/// Parallax-corrected box-projected reflection direction for a local probe
+/// axis-aligned box `[box_min, box_max]` captured at `probe_center`.
+///
+/// Mirrors `engine_render::gi::box_project_dir`: clamps `world_pos` into the
+/// probe bounds, marches along normalized `refl_dir` to the exit face, and
+/// returns the unit direction from `probe_center` to that hit point. Degenerate
+/// directions fall back to `+Y`; degenerate boxes return normalized `refl_dir`.
+/// Callers guard this behind `cc_w > 0.0` so uncoated pixels remain strictly
+/// neutral.
+fn cc_box_project_env(
+    world_pos: vec3<f32>,
+    refl_dir: vec3<f32>,
+    probe_center: vec3<f32>,
+    box_min: vec3<f32>,
+    box_max: vec3<f32>,
+) -> vec3<f32> {
+    let dir_len2 = dot(refl_dir, refl_dir);
+    if (dir_len2 <= 1e-10) {
+        return vec3<f32>(0.0, 1.0, 0.0);
+    }
+    let d = refl_dir * inverseSqrt(dir_len2);
+    let lo = min(box_min, box_max);
+    let hi = max(box_min, box_max);
+    let span = hi - lo;
+    if (min(span.x, min(span.y, span.z)) <= 1e-4) {
+        return d;
+    }
+    let origin = clamp(world_pos, lo, hi);
+    let inv_d = vec3<f32>(
+        select(1e12, 1.0 / d.x, abs(d.x) > 1e-6),
+        select(1e12, 1.0 / d.y, abs(d.y) > 1e-6),
+        select(1e12, 1.0 / d.z, abs(d.z) > 1e-6),
+    );
+    let t_max_axis = (hi - origin) * inv_d;
+    let t_min_axis = (lo - origin) * inv_d;
+    let t_exit = vec3<f32>(
+        select(select(1e12, t_min_axis.x, d.x < -1e-6), t_max_axis.x, d.x > 1e-6),
+        select(select(1e12, t_min_axis.y, d.y < -1e-6), t_max_axis.y, d.y > 1e-6),
+        select(select(1e12, t_min_axis.z, d.z < -1e-6), t_max_axis.z, d.z > 1e-6),
+    );
+    let t_hit = max(min(t_exit.x, min(t_exit.y, t_exit.z)), 0.0);
+    if (t_hit >= 1e11) {
+        return d;
+    }
+    let hit = clamp(origin + d * t_hit, lo, hi);
+    let v = hit - probe_center;
+    let v_len2 = dot(v, v);
+    if (v_len2 <= 1e-10) {
+        return d;
+    }
+    return v * inverseSqrt(v_len2);
+}

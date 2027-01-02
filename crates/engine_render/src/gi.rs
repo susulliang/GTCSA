@@ -21,6 +21,12 @@ pub const REFLECTION_PROBE_DEFAULT_RES: u32 = 256;
 pub const REFLECTION_PROBE_MIN_RES: u32 = 16;
 /// Maximum accepted per-face cubemap resolution.
 pub const REFLECTION_PROBE_MAX_RES: u32 = 2048;
+/// Standard-tier per-face cubemap resolution for the lazy reflection probe atlas.
+pub const REFLECTION_PROBE_ATLAS_STANDARD_RES: u32 = 128;
+/// Ultra-tier per-face cubemap resolution for the lazy reflection probe atlas.
+pub const REFLECTION_PROBE_ATLAS_ULTRA_RES: u32 = 256;
+/// Bytes per texel for RGBA8 cubemap faces.
+const REFLECTION_PROBE_ATLAS_BYTES_PER_TEXEL: u64 = 4;
 
 /// A local reflection probe: a capture point plus an axis-aligned box region
 /// the captured cubemap represents. Sampled with parallax-corrected box
@@ -258,6 +264,135 @@ pub fn box_project_dir(probe: &ReflectionProbe, world_pos: Vec3, dir: Vec3) -> V
         v.normalize()
     } else {
         d
+    }
+}
+
+/// Lazy-allocated RGBA8 cubemap array backing the local reflection probes
+/// (e.g. the 5 hero anchors from [`hero_reflection_probes`]).
+///
+/// No GPU memory is allocated until [`Self::allocate_on_demand`] is called, and
+/// [`Self::release`] drops both the texture and its `CubeArray` view cleanly.
+/// Standard tier uses `128²` faces (~1.97 MB for 5 probes); Ultra tier uses
+/// `256²` faces (~7.86 MB for 5 probes).
+pub struct ReflectionProbeAtlas {
+    face_size: u32,
+    layer_count: u32,
+    texture: Option<wgpu::Texture>,
+    view: Option<wgpu::TextureView>,
+}
+
+impl ReflectionProbeAtlas {
+    /// Creates an unallocated atlas descriptor for `layer_count` cubemaps at
+    /// `face_size` texels per face (0 maps to [`REFLECTION_PROBE_ATLAS_STANDARD_RES`],
+    /// otherwise clamped to `[REFLECTION_PROBE_MIN_RES, REFLECTION_PROBE_MAX_RES]`).
+    pub fn new(face_size: u32, layer_count: u32) -> Self {
+        let clamped_face = if face_size == 0 {
+            REFLECTION_PROBE_ATLAS_STANDARD_RES
+        } else {
+            face_size.clamp(REFLECTION_PROBE_MIN_RES, REFLECTION_PROBE_MAX_RES)
+        };
+        Self {
+            face_size: clamped_face,
+            layer_count,
+            texture: None,
+            view: None,
+        }
+    }
+
+    /// Creates an unallocated atlas sized for [`hero_reflection_probes`]
+    /// (`128²` Standard when `ultra == false`, `256²` Ultra when `ultra == true`).
+    pub fn for_hero_probes(ultra: bool) -> Self {
+        let face_size = if ultra {
+            REFLECTION_PROBE_ATLAS_ULTRA_RES
+        } else {
+            REFLECTION_PROBE_ATLAS_STANDARD_RES
+        };
+        Self::new(face_size, hero_reflection_probes().len() as u32)
+    }
+
+    /// Estimated RGBA8 VRAM usage in bytes for a cubemap array of `layers`
+    /// probes with `face_size × face_size` faces (6 faces × 4 bytes/texel).
+    pub fn estimated_vram_bytes(face_size: u32, layers: u32) -> u64 {
+        let f = face_size as u64;
+        f.saturating_mul(f)
+            .saturating_mul(REFLECTION_PROBE_ATLAS_BYTES_PER_TEXEL)
+            .saturating_mul(CUBE_FACE_COUNT as u64)
+            .saturating_mul(layers as u64)
+    }
+
+    /// Allocates the backing RGBA8 cubemap array on first use. Calling this
+    /// when already allocated or when `layer_count == 0` is a no-op.
+    pub fn allocate_on_demand(&mut self, device: &wgpu::Device) {
+        if self.texture.is_some() || self.layer_count == 0 {
+            return;
+        }
+        let array_layers = (CUBE_FACE_COUNT as u32).saturating_mul(self.layer_count);
+        let texture = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("reflection_probe_atlas"),
+            size: wgpu::Extent3d {
+                width: self.face_size,
+                height: self.face_size,
+                depth_or_array_layers: array_layers,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING
+                | wgpu::TextureUsages::RENDER_ATTACHMENT
+                | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        });
+        let view = texture.create_view(&wgpu::TextureViewDescriptor {
+            label: Some("reflection_probe_atlas_view"),
+            dimension: Some(wgpu::TextureViewDimension::CubeArray),
+            array_layer_count: Some(array_layers),
+            ..Default::default()
+        });
+        self.texture = Some(texture);
+        self.view = Some(view);
+    }
+
+    /// Releases the GPU texture and view, returning the atlas to its lazy
+    /// unallocated state.
+    pub fn release(&mut self) {
+        self.view = None;
+        self.texture = None;
+    }
+
+    /// Whether the backing cubemap array texture is currently allocated.
+    pub fn is_allocated(&self) -> bool {
+        self.texture.is_some()
+    }
+
+    /// Per-face square resolution in texels.
+    pub fn face_size(&self) -> u32 {
+        self.face_size
+    }
+
+    /// Number of cubemap probe layers managed by this atlas.
+    pub fn layer_count(&self) -> u32 {
+        self.layer_count
+    }
+
+    /// The allocated `CubeArray` texture view, if allocated.
+    pub fn view(&self) -> Option<&wgpu::TextureView> {
+        self.view.as_ref()
+    }
+
+    /// The allocated backing texture, if allocated.
+    pub fn texture(&self) -> Option<&wgpu::Texture> {
+        self.texture.as_ref()
+    }
+
+    /// Bytes currently held on the GPU (`0` while unallocated).
+    pub fn allocated_vram_bytes(&self) -> u64 {
+        if self.is_allocated() {
+            Self::estimated_vram_bytes(self.face_size, self.layer_count)
+        } else {
+            0
+        }
     }
 }
 
@@ -1051,5 +1186,52 @@ mod tests {
                 (d - base).length()
             );
         }
+    }
+
+    #[test]
+    fn reflection_probe_atlas_vram_budget_matches_rgba8_cubemaps() {
+        let layers = hero_reflection_probes().len() as u32;
+        assert_eq!(layers, 5);
+
+        let std_bytes =
+            ReflectionProbeAtlas::estimated_vram_bytes(REFLECTION_PROBE_ATLAS_STANDARD_RES, layers);
+        assert_eq!(std_bytes, 128 * 128 * 4 * 6 * 5);
+        assert!(
+            std_bytes <= 2_600_000,
+            "standard atlas exceeded 2.6 MB budget: {std_bytes} bytes"
+        );
+
+        let ultra_bytes =
+            ReflectionProbeAtlas::estimated_vram_bytes(REFLECTION_PROBE_ATLAS_ULTRA_RES, layers);
+        assert_eq!(ultra_bytes, 256 * 256 * 4 * 6 * 5);
+        assert!(
+            ultra_bytes <= 10_500_000,
+            "ultra atlas exceeded 10.5 MB budget: {ultra_bytes} bytes"
+        );
+
+        assert_eq!(ReflectionProbeAtlas::estimated_vram_bytes(0, layers), 0);
+        assert_eq!(ReflectionProbeAtlas::estimated_vram_bytes(128, 0), 0);
+    }
+
+    #[test]
+    fn reflection_probe_atlas_is_lazy_before_allocation() {
+        let mut std_atlas = ReflectionProbeAtlas::for_hero_probes(false);
+        assert!(!std_atlas.is_allocated());
+        assert_eq!(std_atlas.face_size(), REFLECTION_PROBE_ATLAS_STANDARD_RES);
+        assert_eq!(std_atlas.layer_count(), 5);
+        assert_eq!(std_atlas.allocated_vram_bytes(), 0);
+        assert!(std_atlas.view().is_none());
+        assert!(std_atlas.texture().is_none());
+        std_atlas.release();
+        assert!(!std_atlas.is_allocated());
+
+        let ultra_atlas = ReflectionProbeAtlas::for_hero_probes(true);
+        assert!(!ultra_atlas.is_allocated());
+        assert_eq!(ultra_atlas.face_size(), REFLECTION_PROBE_ATLAS_ULTRA_RES);
+        assert_eq!(ultra_atlas.layer_count(), 5);
+        assert_eq!(ultra_atlas.allocated_vram_bytes(), 0);
+
+        let clamped = ReflectionProbeAtlas::new(0, 5);
+        assert_eq!(clamped.face_size(), REFLECTION_PROBE_ATLAS_STANDARD_RES);
     }
 }

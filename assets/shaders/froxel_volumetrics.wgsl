@@ -13,6 +13,17 @@
 const FOG_PHASE_G_SCALE: f32 = 0.66;
 const FOG_PHASE_G_MAX: f32 = 0.62;
 
+// Local-light volumetric halo tuning. Keeps practical streetlamps, vehicle
+// headlights, Hongyadong crimson/amber lanterns, and Jiefangbei cyan/magenta
+// screens legible as soft anisotropic halos in dusk/night haze without blowout.
+const LOCAL_LIGHT_PHASE_BASE: f32 = 0.32;
+const LOCAL_LIGHT_PHASE_GAIN: f32 = 0.35;
+const LOCAL_LIGHT_PHASE_MAX: f32 = 0.54;
+const LOCAL_LIGHT_SCATTER_GAIN: f32 = 0.62;
+const LOCAL_LIGHT_INTENSITY_MAX: f32 = 12.0;
+const LOCAL_LIGHT_SAMPLE_MAX: f32 = 2.4;
+const LOCAL_LIGHT_SCATTER_MAX: f32 = 4.2;
+
 struct VsOut {
     @builtin(position) clip_pos: vec4<f32>,
     @location(0) uv: vec2<f32>,
@@ -155,23 +166,45 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
             let ambient_far = mix(ambient_tint, far_slate, far_t * 0.55);
             var light_in = sun_far + ambient_far * (0.14 + 0.06 * far_t);
 
-            // Lamps and signs illuminate the haze. Warm scatter near the source
-            // with a soft falloff; unlit haze stays on the cool ambient side, so
-            // pools read as warm pockets against a cool medium. Same light loop,
-            // no extra taps.
+            // Practical lamps, vehicle headlights, lanterns, and neon screens
+            // scatter into the haze with a soft anisotropic forward lobe and
+            // windowed inverse-square attenuation. White/low-chroma lamps keep
+            // a warm pocket tint (`lamp_warm`), while saturated neon (crimson,
+            // amber, cyan, magenta) preserves its hue. Contributions are clamped
+            // per light and per step so clusters never blow out. Same light
+            // loop, no extra taps.
             let n_l = min(u32(clamp(u_frame.quality1.z, 0.0, 8.0)), 8u);
+            let local_g = clamp(LOCAL_LIGHT_PHASE_BASE + phase_g * LOCAL_LIGHT_PHASE_GAIN, LOCAL_LIGHT_PHASE_BASE, LOCAL_LIGHT_PHASE_MAX);
+            let local_g2 = local_g * local_g;
+            var local_scatter = vec3<f32>(0.0);
             for (var li = 0u; li < n_l; li++) {
                 let lt = u_lights[li];
-                let d = length(lt.pos_radius.xyz - wp);
+                let to_lt = lt.pos_radius.xyz - wp;
+                let d = length(to_lt);
                 let r = max(lt.pos_radius.w, 0.001);
                 if (d < r) {
                     let nd = d / r;
-                    let inv = 1.0 - nd;
-                    let att = inv * inv * (1.0 + 0.6 * inv);
-                    let lamp_warm = lt.color_int.rgb * vec3<f32>(1.04, 0.99, 0.92);
-                    light_in += lamp_warm * lt.color_int.w * att * 0.42 * (1.0 - 0.35 * far_t);
+                    let win = clamp(1.0 - nd * nd, 0.0, 1.0);
+                    let att = (win * win) / (1.0 + 5.0 * nd * nd);
+                    let l_dir = to_lt / max(d, 0.001);
+                    let cos_l = dot(dir, l_dir);
+                    let denom = max(1.0 + local_g2 - 2.0 * local_g * cos_l, 0.001);
+                    let hg_l = (1.0 - local_g2) / (4.0 * 3.14159 * denom * sqrt(denom));
+                    let phase_l = mix(0.65, clamp(hg_l * 4.0, 0.15, 3.2), 0.72);
+                    let max_c = max(lt.color_int.r, max(lt.color_int.g, lt.color_int.b));
+                    let min_c = min(lt.color_int.r, min(lt.color_int.g, lt.color_int.b));
+                    let chroma = clamp((max_c - min_c) / max(max_c, 0.001), 0.0, 1.0);
+                    let lamp_warm = mix(
+                        lt.color_int.rgb * vec3<f32>(1.04, 0.99, 0.92),
+                        lt.color_int.rgb,
+                        chroma * 0.85,
+                    );
+                    let intensity = clamp(lt.color_int.w, 0.0, LOCAL_LIGHT_INTENSITY_MAX);
+                    let contrib = lamp_warm * intensity * att * phase_l * LOCAL_LIGHT_SCATTER_GAIN * (1.0 - 0.30 * far_t);
+                    local_scatter += clamp(contrib, vec3<f32>(0.0), vec3<f32>(LOCAL_LIGHT_SAMPLE_MAX));
                 }
             }
+            light_in += clamp(local_scatter, vec3<f32>(0.0), vec3<f32>(LOCAL_LIGHT_SCATTER_MAX));
 
             // Flashlight beam scatters on the dust medium inside the cone.
             if (spot_on && spot_cone > 0.002) {

@@ -981,8 +981,8 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     if (!is_emissive_panel && cream < 0.5) {
         emissive += ip_eval_window(in.world_pos, in.world_n, v, rough, metallic, u_frame.cam_pos.xyz, day_fac);
     }
-    // v0.3.1 hook: inc/emissive.wgsl (neutral stub)
-    emissive = em_clamp_radiance(emissive);
+    // v0.3.2 hook: inc/emissive.wgsl (kinetic LED shimmer/flicker + soft-knee clamp)
+    emissive = em_kinetic_neon(emissive, in.world_pos, u_frame.cam_pos.w);
 
     // v0.3.1 hook: inc/foliage.wgsl (translucency gated by fol_weight)
     let fol_w = fol_weight(in.tint_snow);

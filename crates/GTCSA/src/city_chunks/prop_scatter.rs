@@ -557,6 +557,76 @@ fn box_local(
     );
 }
 
+/// Chamfered octagonal prism oriented in local `(u, v)` coordinates with
+/// exact outward right-handed normals so granite plinths, caps, and steel
+/// housings catch rim/specular highlights instead of reading as sharp boxes.
+#[allow(clippy::too_many_arguments)]
+fn beveled_box_local(
+    out: &mut CpuMesh,
+    center: Vec2,
+    right: Vec2,
+    fwd: Vec2,
+    u0: f32,
+    u1: f32,
+    v0: f32,
+    v1: f32,
+    y0: f32,
+    y1: f32,
+    chamfer: f32,
+) {
+    let ch = chamfer.clamp(0.0, ((u1 - u0).min(v1 - v0) * 0.45).max(0.0));
+    if ch < 1e-4 {
+        box_local(out, center, right, fwd, u0, u1, v0, v1, y0, y1);
+        return;
+    }
+    let at = |u: f32, v: f32, y: f32| {
+        Vec3::new(
+            center.x + right.x * u + fwd.x * v,
+            y,
+            center.y + right.y * u + fwd.y * v,
+        )
+    };
+    let ring = [
+        (u0 + ch, v0),
+        (u1 - ch, v0),
+        (u1, v0 + ch),
+        (u1, v1 - ch),
+        (u1 - ch, v1),
+        (u0 + ch, v1),
+        (u0, v1 - ch),
+        (u0, v0 + ch),
+    ];
+    let n = ring.len();
+    for i in 0..n {
+        let (ua, va) = ring[i];
+        let (ub, vb) = ring[(i + 1) % n];
+        let du = ub - ua;
+        let dv = vb - va;
+        let normal_xz = (right * dv - fwd * du).normalize_or_zero();
+        let normal = Vec3::new(normal_xz.x, 0.0, normal_xz.y);
+        quad(
+            out,
+            [
+                at(ua, va, y0),
+                at(ub, vb, y0),
+                at(ub, vb, y1),
+                at(ua, va, y1),
+            ],
+            normal,
+        );
+    }
+    let cu = (u0 + u1) * 0.5;
+    let cv = (v0 + v1) * 0.5;
+    let top_c = at(cu, cv, y1);
+    let bot_c = at(cu, cv, y0);
+    for i in 0..n {
+        let (ua, va) = ring[i];
+        let (ub, vb) = ring[(i + 1) % n];
+        tri(out, [top_c, at(ua, va, y1), at(ub, vb, y1)], Vec3::Y);
+        tri(out, [bot_c, at(ub, vb, y0), at(ua, va, y0)], Vec3::NEG_Y);
+    }
+}
+
 fn disc(out: &mut CpuMesh, center: Vec3, u: Vec3, v: Vec3, r: f32, segs: usize, normal: Vec3) {
     let segs = segs.max(3);
     let ring: Vec<Vec3> = (0..segs)
@@ -693,89 +763,253 @@ fn build_bench(b: &mut Buckets, c: Vec2, yaw: f32, ground: f32) {
 fn build_bin(b: &mut Buckets, c: Vec2, yaw: f32, ground: f32) {
     let base = ground - SCATTER_SKIRT_M;
     let (fwd, right) = frame(yaw);
-    box_local(
+    // Stepped chamfered dark-granite plinth + recessed shadow kick.
+    beveled_box_local(
         b.bucket(Bucket::Stone),
         c,
         right,
         fwd,
-        -0.30,
-        0.30,
-        -0.26,
-        0.26,
+        -0.32,
+        0.32,
+        -0.27,
+        0.27,
         base,
-        ground + 0.10,
+        ground + 0.09,
+        0.045,
     );
-    for (u0, u1) in [(-0.26f32, -0.02f32), (0.02, 0.26)] {
-        box_local(
+    beveled_box_local(
+        b.bucket(Bucket::MetalDark),
+        c,
+        right,
+        fwd,
+        -0.28,
+        0.28,
+        -0.22,
+        0.22,
+        ground + 0.09,
+        ground + 0.14,
+        0.03,
+    );
+    // Dual-compartment dark-metal body with brushed-steel corner pilasters.
+    for (u0, u1) in [(-0.275f32, -0.025f32), (0.025, 0.275)] {
+        beveled_box_local(
             b.bucket(Bucket::MetalDark),
             c,
             right,
             fwd,
             u0,
             u1,
-            -0.20,
-            0.20,
-            ground + 0.10,
+            -0.21,
+            0.21,
+            ground + 0.14,
+            ground + 0.85,
+            0.03,
+        );
+    }
+    for u in [-0.285f32, 0.0, 0.285] {
+        box_local(
+            b.bucket(Bucket::MetalLight),
+            c,
+            right,
+            fwd,
+            u - 0.018,
+            u + 0.018,
+            -0.22,
+            0.22,
+            ground + 0.14,
             ground + 0.86,
         );
     }
-    box_local(
+    // Recessed brushed-steel aperture bezels + subtle warm indicator strips.
+    for side in [-1.0f32, 1.0] {
+        let v_in = side * 0.21;
+        let v_out = side * 0.224;
+        let (v0, v1) = if side > 0.0 {
+            (v_in, v_out)
+        } else {
+            (v_out, v_in)
+        };
+        for (u0, u1) in [(-0.24f32, -0.05f32), (0.05, 0.24)] {
+            box_local(
+                b.bucket(Bucket::MetalLight),
+                c,
+                right,
+                fwd,
+                u0,
+                u1,
+                v0,
+                v1,
+                ground + 0.56,
+                ground + 0.585,
+            );
+            box_local(
+                b.bucket(Bucket::MetalLight),
+                c,
+                right,
+                fwd,
+                u0,
+                u1,
+                v0,
+                v1,
+                ground + 0.76,
+                ground + 0.785,
+            );
+        }
+        box_local(
+            b.bucket(Bucket::LedAmber),
+            c,
+            right,
+            fwd,
+            -0.23,
+            0.23,
+            v0,
+            v1,
+            ground + 0.815,
+            ground + 0.835,
+        );
+    }
+    // Chamfered granite coping collar, beveled cap, and brushed-steel ridge.
+    beveled_box_local(
         b.bucket(Bucket::Stone),
         c,
         right,
         fwd,
-        -0.31,
-        0.31,
-        -0.27,
-        0.27,
-        ground + 0.86,
-        ground + 0.96,
+        -0.33,
+        0.33,
+        -0.28,
+        0.28,
+        ground + 0.85,
+        ground + 0.93,
+        0.045,
     );
-    box_local(
+    beveled_box_local(
+        b.bucket(Bucket::Stone),
+        c,
+        right,
+        fwd,
+        -0.29,
+        0.29,
+        -0.24,
+        0.24,
+        ground + 0.93,
+        ground + 0.97,
+        0.04,
+    );
+    beveled_box_local(
         b.bucket(Bucket::MetalLight),
         c,
         right,
         fwd,
-        -0.06,
-        0.06,
+        -0.08,
+        0.08,
         -0.21,
         0.21,
-        ground + 0.94,
-        ground + 0.99,
+        ground + 0.965,
+        ground + 0.995,
+        0.02,
     );
 }
 
-fn build_bollard(b: &mut Buckets, c: Vec2, _yaw: f32, ground: f32) {
+fn build_bollard(b: &mut Buckets, c: Vec2, yaw: f32, ground: f32) {
     let base = ground - SCATTER_SKIRT_M;
+    let (fwd, right) = frame(yaw);
+    // Chamfered dark-granite base plinth.
+    beveled_box_local(
+        b.bucket(Bucket::Stone),
+        c,
+        right,
+        fwd,
+        -0.175,
+        0.175,
+        -0.175,
+        0.175,
+        base,
+        ground + 0.055,
+        0.05,
+    );
+    // Brushed-steel base collar.
+    cyl_y(
+        b.bucket(Bucket::MetalLight),
+        c,
+        ground + 0.055,
+        ground + 0.115,
+        0.145,
+        0.132,
+        12,
+        true,
+    );
+    // 12-sided tapered dark-granite shaft.
     cyl_y(
         b.bucket(Bucket::Stone),
         c,
-        base,
-        ground + 0.72,
-        0.14,
-        0.12,
-        8,
+        ground + 0.115,
+        ground + 0.52,
+        0.128,
+        0.112,
+        12,
+        true,
+    );
+    // Lower brushed-steel reveal ring, subtle warm amber LED band, upper ring.
+    cyl_y(
+        b.bucket(Bucket::MetalLight),
+        c,
+        ground + 0.52,
+        ground + 0.555,
+        0.118,
+        0.118,
+        12,
         true,
     );
     cyl_y(
+        b.bucket(Bucket::LedAmber),
+        c,
+        ground + 0.555,
+        ground + 0.595,
+        0.106,
+        0.106,
+        12,
+        false,
+    );
+    cyl_y(
+        b.bucket(Bucket::MetalLight),
+        c,
+        ground + 0.595,
+        ground + 0.635,
+        0.118,
+        0.114,
+        12,
+        true,
+    );
+    // Dark-granite crown neck + beveled brushed-steel dome cap.
+    cyl_y(
         b.bucket(Bucket::MetalDark),
         c,
-        ground + 0.72,
-        ground + 0.80,
-        0.15,
-        0.09,
-        8,
+        ground + 0.635,
+        ground + 0.71,
+        0.112,
+        0.105,
+        12,
         true,
     );
     cyl_y(
         b.bucket(Bucket::MetalLight),
         c,
-        ground + 0.54,
-        ground + 0.61,
-        0.135,
-        0.135,
-        8,
-        false,
+        ground + 0.71,
+        ground + 0.765,
+        0.112,
+        0.072,
+        12,
+        true,
+    );
+    cyl_y(
+        b.bucket(Bucket::MetalLight),
+        c,
+        ground + 0.765,
+        ground + 0.785,
+        0.072,
+        0.025,
+        12,
+        true,
     );
 }
 
@@ -936,45 +1170,25 @@ fn build_bike_dock(b: &mut Buckets, c: Vec2, yaw: f32, ground: f32) {
     }
 }
 
-fn build_vending(b: &mut Buckets, c: Vec2, yaw: f32, ground: f32, variant: u32) {
+fn build_vending(b: &mut Buckets, c: Vec2, yaw: f32, ground: f32, _variant: u32) {
     let base = ground - SCATTER_SKIRT_M;
     let (fwd, right) = frame(yaw);
-    let body = if variant % 2 == 0 {
-        Bucket::EnamelTeal
-    } else {
-        Bucket::EnamelRed
-    };
-    let screen = if variant % 3 == 0 {
-        Bucket::LedRed
-    } else {
-        Bucket::LedAmber
-    };
-    box_local(
+    // Stepped chamfered dark-granite base plinth + brushed-steel kick collar.
+    beveled_box_local(
         b.bucket(Bucket::Stone),
         c,
         right,
         fwd,
-        -0.50,
-        0.50,
-        -0.40,
-        0.40,
+        -0.52,
+        0.52,
+        -0.41,
+        0.41,
         base,
-        ground + 0.08,
+        ground + 0.11,
+        0.055,
     );
-    box_local(
-        b.bucket(body),
-        c,
-        right,
-        fwd,
-        -0.45,
-        0.45,
-        -0.34,
-        0.34,
-        ground + 0.08,
-        ground + 1.92,
-    );
-    box_local(
-        b.bucket(Bucket::MetalDark),
+    beveled_box_local(
+        b.bucket(Bucket::MetalLight),
         c,
         right,
         fwd,
@@ -982,32 +1196,135 @@ fn build_vending(b: &mut Buckets, c: Vec2, yaw: f32, ground: f32, variant: u32) 
         0.48,
         -0.37,
         0.37,
-        ground + 1.92,
-        ground + 2.00,
+        ground + 0.11,
+        ground + 0.155,
+        0.04,
     );
-    box_local(
-        b.bucket(screen),
+    // Chamfered dark anodized architectural cabinet body (no bare red box).
+    beveled_box_local(
+        b.bucket(Bucket::MetalDark),
         c,
         right,
         fwd,
-        -0.32,
-        0.32,
+        -0.45,
+        0.45,
+        -0.34,
         0.34,
-        0.37,
-        ground + 0.82,
-        ground + 1.76,
+        ground + 0.155,
+        ground + 1.88,
+        0.045,
     );
+    // Brushed-steel corner pilasters and horizontal fascia trim bands.
+    for u in [-0.435f32, 0.435] {
+        box_local(
+            b.bucket(Bucket::MetalLight),
+            c,
+            right,
+            fwd,
+            u - 0.025,
+            u + 0.025,
+            -0.352,
+            0.352,
+            ground + 0.155,
+            ground + 1.88,
+        );
+    }
+    for (y0, y1) in [
+        (ground + 0.72, ground + 0.76),
+        (ground + 1.72, ground + 1.77),
+    ] {
+        box_local(
+            b.bucket(Bucket::MetalLight),
+            c,
+            right,
+            fwd,
+            -0.46,
+            0.46,
+            0.335,
+            0.362,
+            y0,
+            y1,
+        );
+    }
+    // Subtle warm amber indicator header & slim display shelf strips.
     box_local(
-        b.bucket(Bucket::MetalLight),
+        b.bucket(Bucket::LedAmber),
         c,
         right,
         fwd,
         -0.36,
         0.36,
         0.34,
-        0.365,
-        ground + 0.24,
-        ground + 0.72,
+        0.358,
+        ground + 1.78,
+        ground + 1.82,
+    );
+    for sy in [ground + 0.96, ground + 1.24, ground + 1.52] {
+        box_local(
+            b.bucket(Bucket::LedAmber),
+            c,
+            right,
+            fwd,
+            -0.34,
+            0.34,
+            0.34,
+            0.355,
+            sy,
+            sy + 0.025,
+        );
+    }
+    // Brushed-steel dispensing bay frame.
+    beveled_box_local(
+        b.bucket(Bucket::MetalLight),
+        c,
+        right,
+        fwd,
+        -0.35,
+        0.35,
+        0.335,
+        0.362,
+        ground + 0.25,
+        ground + 0.65,
+        0.02,
+    );
+    box_local(
+        b.bucket(Bucket::MetalDark),
+        c,
+        right,
+        fwd,
+        -0.31,
+        0.31,
+        0.355,
+        0.368,
+        ground + 0.30,
+        ground + 0.60,
+    );
+    // Stepped chamfered dark-granite cornice cap.
+    beveled_box_local(
+        b.bucket(Bucket::Stone),
+        c,
+        right,
+        fwd,
+        -0.50,
+        0.50,
+        -0.39,
+        0.39,
+        ground + 1.88,
+        ground + 1.98,
+        0.05,
+    );
+    beveled_box_local(
+        b.bucket(Bucket::MetalLight),
+        c,
+        right,
+        fwd,
+        -0.46,
+        0.46,
+        -0.35,
+        0.35,
+        ground + 1.98,
+        ground + 2.02,
+        0.04,
     );
 }
 
@@ -1015,7 +1332,7 @@ fn build_stall(b: &mut Buckets, c: Vec2, yaw: f32, ground: f32, variant: u32) {
     let base = ground - SCATTER_SKIRT_M;
     let (fwd, right) = frame(yaw);
     let canopy = if variant % 2 == 0 {
-        Bucket::EnamelRed
+        Bucket::EnamelTeal
     } else {
         Bucket::EnamelCream
     };
@@ -1105,7 +1422,7 @@ fn build_umbrella(b: &mut Buckets, c: Vec2, _yaw: f32, ground: f32, variant: u32
     let canopy = if variant % 2 == 0 {
         Bucket::EnamelCream
     } else {
-        Bucket::EnamelRed
+        Bucket::EnamelTeal
     };
     cyl_y(
         b.bucket(Bucket::Stone),
@@ -1327,79 +1644,131 @@ fn build_barrier(b: &mut Buckets, c: Vec2, yaw: f32, ground: f32) {
 fn build_sign_stand(b: &mut Buckets, c: Vec2, yaw: f32, ground: f32) {
     let base = ground - SCATTER_SKIRT_M;
     let (fwd, right) = frame(yaw);
-    for u in [-0.34f32, 0.34] {
+    // Weighted chamfered dark-granite plinth + brushed-steel seat collar.
+    beveled_box_local(
+        b.bucket(Bucket::Stone),
+        c,
+        right,
+        fwd,
+        -0.44,
+        0.44,
+        -0.24,
+        0.24,
+        base,
+        ground + 0.11,
+        0.045,
+    );
+    beveled_box_local(
+        b.bucket(Bucket::MetalLight),
+        c,
+        right,
+        fwd,
+        -0.39,
+        0.39,
+        -0.19,
+        0.19,
+        ground + 0.11,
+        ground + 0.14,
+        0.03,
+    );
+    // Brushed-steel side uprights and top/bottom frame rails.
+    for u in [-0.35f32, 0.35] {
         box_local(
-            b.bucket(Bucket::MetalDark),
+            b.bucket(Bucket::MetalLight),
             c,
             right,
             fwd,
-            u - 0.025,
-            u + 0.025,
-            0.10,
-            0.18,
-            base,
-            ground + 0.96,
-        );
-        box_local(
-            b.bucket(Bucket::MetalDark),
-            c,
-            right,
-            fwd,
-            u - 0.025,
-            u + 0.025,
-            -0.18,
-            -0.10,
-            base,
-            ground + 0.96,
+            u - 0.03,
+            u + 0.03,
+            -0.065,
+            0.065,
+            ground + 0.14,
+            ground + 1.15,
         );
     }
     box_local(
-        b.bucket(Bucket::Timber),
+        b.bucket(Bucket::MetalLight),
         c,
         right,
         fwd,
-        -0.36,
-        0.36,
-        0.12,
-        0.16,
-        ground + 0.24,
-        ground + 1.00,
+        -0.38,
+        0.38,
+        -0.07,
+        0.07,
+        ground + 0.25,
+        ground + 0.30,
     );
     box_local(
-        b.bucket(Bucket::Timber),
+        b.bucket(Bucket::MetalLight),
         c,
         right,
         fwd,
-        -0.36,
-        0.36,
-        -0.16,
-        -0.12,
-        ground + 0.24,
-        ground + 1.00,
+        -0.38,
+        0.38,
+        -0.07,
+        0.07,
+        ground + 1.09,
+        ground + 1.15,
     );
-    box_local(
+    // Double-sided dark directory core with brushed-steel bezel and subtle
+    // warm amber header indicator strip.
+    beveled_box_local(
         b.bucket(Bucket::MetalDark),
+        c,
+        right,
+        fwd,
+        -0.32,
+        0.32,
+        -0.045,
+        0.045,
+        ground + 0.30,
+        ground + 1.09,
+        0.015,
+    );
+    box_local(
+        b.bucket(Bucket::Timber),
         c,
         right,
         fwd,
         -0.30,
         0.30,
-        0.16,
-        0.172,
-        ground + 0.32,
-        ground + 0.94,
+        -0.055,
+        0.055,
+        ground + 0.31,
+        ground + 0.38,
     );
-    box_local(
+    for side in [-1.0f32, 1.0] {
+        let (v0, v1) = if side > 0.0 {
+            (0.045, 0.058)
+        } else {
+            (-0.058, -0.045)
+        };
+        box_local(
+            b.bucket(Bucket::LedAmber),
+            c,
+            right,
+            fwd,
+            -0.28,
+            0.28,
+            v0,
+            v1,
+            ground + 0.99,
+            ground + 1.03,
+        );
+    }
+    // Chamfered brushed-steel cornice cap.
+    beveled_box_local(
         b.bucket(Bucket::MetalDark),
         c,
         right,
         fwd,
-        -0.30,
-        0.30,
-        -0.172,
-        -0.16,
-        ground + 0.32,
-        ground + 0.94,
+        -0.41,
+        0.41,
+        -0.095,
+        0.095,
+        ground + 1.15,
+        ground + 1.21,
+        0.03,
     );
 }
 
@@ -1485,85 +1854,171 @@ fn build_neon_board(b: &mut Buckets, c: Vec2, yaw: f32, ground: f32, variant: u3
     );
 }
 
-fn build_info_totem(b: &mut Buckets, c: Vec2, yaw: f32, ground: f32, variant: u32) {
+fn build_info_totem(b: &mut Buckets, c: Vec2, yaw: f32, ground: f32, _variant: u32) {
     let base = ground - SCATTER_SKIRT_M;
     let (fwd, right) = frame(yaw);
-    let panel = if variant % 4 == 0 {
-        Bucket::LedRed
-    } else {
-        Bucket::LedAmber
-    };
-    box_local(
+    // Two-tier chamfered dark-granite plinth + brushed-steel reveal collar.
+    beveled_box_local(
         b.bucket(Bucket::Stone),
         c,
         right,
         fwd,
-        -0.48,
-        0.48,
+        -0.50,
+        0.50,
         -0.34,
         0.34,
         base,
-        ground + 0.24,
+        ground + 0.15,
+        0.07,
     );
-    box_local(
-        b.bucket(Bucket::MetalDark),
+    beveled_box_local(
+        b.bucket(Bucket::Stone),
         c,
         right,
         fwd,
-        -0.36,
-        0.36,
-        -0.19,
-        0.19,
-        ground + 0.24,
-        ground + 2.62,
+        -0.43,
+        0.43,
+        -0.27,
+        0.27,
+        ground + 0.15,
+        ground + 0.27,
+        0.055,
     );
-    box_local(
-        b.bucket(panel),
-        c,
-        right,
-        fwd,
-        -0.29,
-        0.29,
-        0.19,
-        0.205,
-        ground + 0.86,
-        ground + 2.32,
-    );
-    box_local(
-        b.bucket(panel),
-        c,
-        right,
-        fwd,
-        -0.29,
-        0.29,
-        -0.205,
-        -0.19,
-        ground + 0.86,
-        ground + 2.32,
-    );
-    box_local(
-        b.bucket(Bucket::MetalDark),
-        c,
-        right,
-        fwd,
-        -0.40,
-        0.40,
-        -0.22,
-        0.22,
-        ground + 2.62,
-        ground + 2.72,
-    );
-    box_local(
+    beveled_box_local(
         b.bucket(Bucket::MetalLight),
         c,
         right,
         fwd,
-        -0.30,
-        0.30,
-        0.19,
-        0.20,
-        ground + 0.55,
-        ground + 0.72,
+        -0.38,
+        0.38,
+        -0.22,
+        0.22,
+        ground + 0.27,
+        ground + 0.32,
+        0.04,
+    );
+    // Chamfered dark-metal monolith core (replaces flat pillar + red LED face).
+    beveled_box_local(
+        b.bucket(Bucket::MetalDark),
+        c,
+        right,
+        fwd,
+        -0.34,
+        0.34,
+        -0.16,
+        0.16,
+        ground + 0.32,
+        ground + 2.54,
+        0.045,
+    );
+    // Brushed-steel edge pilasters + horizontal bezel dividers.
+    for u in [-0.335f32, 0.335] {
+        beveled_box_local(
+            b.bucket(Bucket::MetalLight),
+            c,
+            right,
+            fwd,
+            u - 0.03,
+            u + 0.03,
+            -0.175,
+            0.175,
+            ground + 0.32,
+            ground + 2.54,
+            0.015,
+        );
+    }
+    for (y0, y1) in [
+        (ground + 0.72, ground + 0.77),
+        (ground + 1.56, ground + 1.60),
+        (ground + 2.34, ground + 2.39),
+    ] {
+        box_local(
+            b.bucket(Bucket::MetalLight),
+            c,
+            right,
+            fwd,
+            -0.36,
+            0.36,
+            -0.18,
+            0.18,
+            y0,
+            y1,
+        );
+    }
+    // Subtle warm amber wayfinding indicator strips on both faces (never LedRed).
+    for side in [-1.0f32, 1.0] {
+        let (v0, v1) = if side > 0.0 {
+            (0.16, 0.178)
+        } else {
+            (-0.178, -0.16)
+        };
+        // Header strip.
+        box_local(
+            b.bucket(Bucket::LedAmber),
+            c,
+            right,
+            fwd,
+            -0.27,
+            0.27,
+            v0,
+            v1,
+            ground + 2.41,
+            ground + 2.455,
+        );
+        // Slim mid-level indicator bar + side vertical accent ticks.
+        box_local(
+            b.bucket(Bucket::LedAmber),
+            c,
+            right,
+            fwd,
+            -0.24,
+            0.24,
+            v0,
+            v1,
+            ground + 1.48,
+            ground + 1.51,
+        );
+        for u in [-0.27f32, 0.27] {
+            box_local(
+                b.bucket(Bucket::LedAmber),
+                c,
+                right,
+                fwd,
+                u - 0.016,
+                u + 0.016,
+                v0,
+                v1,
+                ground + 0.86,
+                ground + 1.38,
+            );
+        }
+    }
+    // Stepped chamfered dark-granite cornice cap + brushed-steel crown trim.
+    beveled_box_local(
+        b.bucket(Bucket::Stone),
+        c,
+        right,
+        fwd,
+        -0.41,
+        0.41,
+        -0.22,
+        0.22,
+        ground + 2.54,
+        ground + 2.64,
+        0.055,
+    );
+    beveled_box_local(
+        b.bucket(Bucket::MetalLight),
+        c,
+        right,
+        fwd,
+        -0.37,
+        0.37,
+        -0.18,
+        0.18,
+        ground + 2.64,
+        ground + 2.70,
+        0.04,
     );
 }
 

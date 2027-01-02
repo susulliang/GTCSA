@@ -12,7 +12,78 @@
 //! All three are uploaded in `FrameUniforms` and default to values that keep the
 //! pre-workstream appearance: no card, the legacy mist curve and no debug view.
 
+use crate::gi::LocalLightGpu;
 use glam::Vec3;
+
+/// Maximum distance (metres) from the camera for practical hero lights
+/// (streetlamps, neon clusters, lanterns, headlights) to qualify for priority
+/// local-light slots.
+pub const HERO_LIGHT_MAX_DIST_M: f32 = 65.0;
+
+/// Ranks nearest and highest-intensity local lights within
+/// [`HERO_LIGHT_MAX_DIST_M`] (65 m) so practical streetlamps and neon clusters
+/// always win local-light slots.
+///
+/// Lights with non-finite fields, non-positive radius or intensity, or distance
+/// beyond [`HERO_LIGHT_MAX_DIST_M`] are filtered out. Scoring combines
+/// intensity, luminance (with a floor so saturated crimson/cyan/magenta neon is
+/// not starved), radius reach, and smooth inverse-square distance falloff.
+pub fn prioritize_hero_lights(
+    lights: &[LocalLightGpu],
+    camera_pos: Vec3,
+    max_slots: usize,
+) -> Vec<LocalLightGpu> {
+    if max_slots == 0 || lights.is_empty() || !camera_pos.is_finite() {
+        return Vec::new();
+    }
+
+    let mut ranked: Vec<(usize, f32, f32, LocalLightGpu)> = lights
+        .iter()
+        .enumerate()
+        .filter_map(|(idx, &light)| {
+            let pos = Vec3::new(
+                light.pos_radius[0],
+                light.pos_radius[1],
+                light.pos_radius[2],
+            );
+            let radius = light.pos_radius[3];
+            let color = Vec3::new(light.color_int[0], light.color_int[1], light.color_int[2]);
+            let intensity = light.color_int[3];
+
+            if !pos.is_finite()
+                || !color.is_finite()
+                || !radius.is_finite()
+                || !intensity.is_finite()
+                || radius <= 0.0
+                || intensity <= 0.0
+            {
+                return None;
+            }
+
+            let dist = pos.distance(camera_pos);
+            if !dist.is_finite() || dist > HERO_LIGHT_MAX_DIST_M {
+                return None;
+            }
+
+            let r = color.x.max(0.0);
+            let g = color.y.max(0.0);
+            let b = color.z.max(0.0);
+            let luma = (0.2126 * r + 0.7152 * g + 0.0722 * b).max(0.25);
+            let reach_boost = 1.0 + (radius / 25.0).clamp(0.0, 1.0) * 0.25;
+            let score = (intensity * luma * reach_boost) / (1.0 + dist * dist * 0.04);
+
+            Some((idx, dist, score, light))
+        })
+        .collect();
+
+    ranked.sort_by(|a, b| {
+        b.2.total_cmp(&a.2)
+            .then_with(|| a.1.total_cmp(&b.1))
+            .then_with(|| a.0.cmp(&b.0))
+    });
+    ranked.truncate(max_slots);
+    ranked.into_iter().map(|(_, _, _, light)| light).collect()
+}
 
 /// Share of the far mist mix reached at the end of the mid distance band.
 /// Kept identical to `MIST_MID_SHARE` in `assets/shaders/pbr.wgsl`.
@@ -515,5 +586,94 @@ mod tests {
         assert!(composite.contains("debug_params.x"));
         let grade = include_str!("../../../assets/shaders/post_grade.wgsl");
         assert!(grade.contains("debug_params.w"));
+    }
+
+    #[test]
+    fn froxel_local_lights_use_anisotropic_phase_and_clamps() {
+        let froxel = include_str!("../../../assets/shaders/froxel_volumetrics.wgsl");
+        for token in [
+            "LOCAL_LIGHT_PHASE_BASE",
+            "LOCAL_LIGHT_PHASE_GAIN",
+            "LOCAL_LIGHT_SCATTER_GAIN",
+            "LOCAL_LIGHT_SAMPLE_MAX",
+            "LOCAL_LIGHT_SCATTER_MAX",
+            "local_scatter",
+            "phase_l",
+            "lamp_warm",
+        ] {
+            assert!(
+                froxel.contains(token),
+                "froxel_volumetrics.wgsl is missing {token}"
+            );
+        }
+    }
+
+    fn test_light(pos: [f32; 3], radius: f32, color: [f32; 3], intensity: f32) -> LocalLightGpu {
+        LocalLightGpu {
+            pos_radius: [pos[0], pos[1], pos[2], radius],
+            color_int: [color[0], color[1], color[2], intensity],
+        }
+    }
+
+    #[test]
+    fn prioritize_hero_lights_filters_beyond_65m_and_invalid_entries() {
+        let cam = Vec3::ZERO;
+        let near = test_light([15.0, 2.0, 0.0], 14.0, [1.0, 0.85, 0.6], 3.0);
+        let at_limit = test_light(
+            [HERO_LIGHT_MAX_DIST_M, 0.0, 0.0],
+            12.0,
+            [0.2, 0.9, 1.0],
+            5.0,
+        );
+        let beyond = test_light([65.5, 0.0, 0.0], 25.0, [1.0, 1.0, 1.0], 100.0);
+        let nan_light = test_light([f32::NAN, 0.0, 0.0], 10.0, [1.0, 1.0, 1.0], 5.0);
+        let zero_int = test_light([5.0, 0.0, 0.0], 10.0, [1.0, 1.0, 1.0], 0.0);
+        let zero_rad = test_light([5.0, 0.0, 0.0], 0.0, [1.0, 1.0, 1.0], 5.0);
+
+        let out = prioritize_hero_lights(
+            &[beyond, nan_light, zero_int, zero_rad, at_limit, near],
+            cam,
+            8,
+        );
+        assert_eq!(out.len(), 2);
+        assert_eq!(out[0].pos_radius, near.pos_radius);
+        assert_eq!(out[1].pos_radius, at_limit.pos_radius);
+
+        assert!(prioritize_hero_lights(&[near], cam, 0).is_empty());
+        assert!(prioritize_hero_lights(&[], cam, 8).is_empty());
+        assert!(prioritize_hero_lights(&[near], Vec3::splat(f32::NAN), 8).is_empty());
+    }
+
+    #[test]
+    fn prioritize_hero_lights_ranks_practical_near_and_bright_clusters_first() {
+        let cam = Vec3::ZERO;
+        let streetlamp_near = test_light([10.0, 4.0, 0.0], 12.0, [1.0, 0.85, 0.65], 3.5);
+        let neon_mid_bright = test_light([18.0, 6.0, 0.0], 20.0, [0.95, 0.15, 0.85], 12.0);
+        let lantern_mid_dim = test_light([18.0, 3.0, 0.0], 12.0, [1.0, 0.28, 0.12], 1.5);
+        let far_headlight = test_light([55.0, 1.0, 0.0], 18.0, [1.0, 0.96, 0.88], 6.0);
+
+        let out = prioritize_hero_lights(
+            &[
+                far_headlight,
+                lantern_mid_dim,
+                neon_mid_bright,
+                streetlamp_near,
+            ],
+            cam,
+            2,
+        );
+        assert_eq!(out.len(), 2);
+        assert_eq!(out[0].pos_radius, streetlamp_near.pos_radius);
+        assert_eq!(out[1].pos_radius, neon_mid_bright.pos_radius);
+    }
+
+    #[test]
+    fn prioritize_hero_lights_breaks_ties_deterministically_by_distance_then_index() {
+        let cam = Vec3::ZERO;
+        let a = test_light([0.0, 0.0, 10.0], 12.0, [1.0, 1.0, 1.0], 4.0);
+        let b = test_light([10.0, 0.0, 0.0], 12.0, [1.0, 1.0, 1.0], 4.0);
+        let out = prioritize_hero_lights(&[a, b], cam, 2);
+        assert_eq!(out[0].pos_radius, a.pos_radius);
+        assert_eq!(out[1].pos_radius, b.pos_radius);
     }
 }
