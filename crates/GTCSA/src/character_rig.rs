@@ -589,6 +589,9 @@ pub struct RiggedCharacter {
     pub height_m: f32,
     pub skeleton_profile: SkeletonProfile,
     joint_parent_idx: Vec<Option<usize>>,
+    /// World transform of non-joint ancestor nodes above each root joint
+    /// (e.g. Mixamo/Blender `Armature` carrying a `0.01` cm→m scale).
+    joint_root_parent_mats: Vec<Mat4>,
     joint_rest_t: Vec<Vec3>,
     joint_rest_r: Vec<Quat>,
     joint_rest_s: Vec<Vec3>,
@@ -803,6 +806,26 @@ impl RiggedCharacter {
             node_to_joint[jn.index()] = Some(ji);
         }
 
+        let node_count = doc.nodes().len();
+        let mut node_parent = vec![None; node_count];
+        let mut node_local = vec![Mat4::IDENTITY; node_count];
+        for n in doc.nodes() {
+            node_local[n.index()] = Mat4::from_cols_array_2d(&n.transform().matrix());
+            for ch in n.children() {
+                node_parent[ch.index()] = Some(n.index());
+            }
+        }
+        let mut joint_root_parent_mats = vec![Mat4::IDENTITY; joint_count];
+        for (ji, jn) in joint_nodes.iter().enumerate() {
+            let mut m = Mat4::IDENTITY;
+            let mut cur = node_parent[jn.index()];
+            while let Some(pi) = cur {
+                m = node_local[pi] * m;
+                cur = node_parent[pi];
+            }
+            joint_root_parent_mats[ji] = m;
+        }
+
         let mut joint_parent_idx = vec![None; joint_count];
         let mut joint_rest_t = vec![Vec3::ZERO; joint_count];
         let mut joint_rest_r = vec![Quat::IDENTITY; joint_count];
@@ -986,6 +1009,7 @@ impl RiggedCharacter {
             height_m: DEFAULT_CHARACTER_HEIGHT_M,
             skeleton_profile,
             joint_parent_idx,
+            joint_root_parent_mats,
             joint_rest_t,
             joint_rest_r,
             joint_rest_s,
@@ -1032,6 +1056,7 @@ impl RiggedCharacter {
             height_m: self.height_m,
             skeleton_profile: self.skeleton_profile,
             joint_parent_idx: self.joint_parent_idx.clone(),
+            joint_root_parent_mats: self.joint_root_parent_mats.clone(),
             joint_rest_t: self.joint_rest_t.clone(),
             joint_rest_r: self.joint_rest_r.clone(),
             joint_rest_s: self.joint_rest_s.clone(),
@@ -1158,7 +1183,7 @@ impl RiggedCharacter {
                     Mat4::from_scale_rotation_translation(local_s[ji], local_r[ji], local_t[ji]);
                 match self.joint_parent_idx[ji] {
                     None => {
-                        self.joint_global_mats[ji] = local;
+                        self.joint_global_mats[ji] = self.joint_root_parent_mats[ji] * local;
                         evaluated[ji] = true;
                         progressed = true;
                     }
