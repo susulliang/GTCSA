@@ -14,6 +14,10 @@
 ## Screenshots
 
 <p align="center">
+  <img src="docs/media/gtcsa-social-preview.png" alt="GTCSA social preview banner" width="100%">
+</p>
+
+<p align="center">
   <img src="docs/screenshots/cbd_taxi_gucci.png" alt="Tokyo Taxi parked in front of GUCCI at sunset in Jiefangbei CBD" width="100%">
   <br><em>Tokyo Taxi sedan parked beside the GUCCI storefront along Zourong Road at sunset.</em>
 </p>
@@ -99,5 +103,7 @@ The workspace (`CS3`) is split into five focused Rust crates:
 ---
 
 ## License
+
+App icons live under `assets/icon/` and are regenerated with `python3 tools/gen_game_icon.py`.
 
 Dual-licensed under **MIT** or **Apache-2.0**.

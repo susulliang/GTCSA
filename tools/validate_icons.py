@@ -258,10 +258,12 @@ def check_sources() -> None:
                 "icon_assets.rs falls back when decoding fails")
 
     main_rs = ROOT / "crates" / "GTCSA" / "src" / "main.rs"
+    window_events_rs = ROOT / "crates" / "GTCSA" / "src" / "app" / "window_events.rs"
     if require(main_rs.exists(), "crates/GTCSA/src/main.rs exists"):
         text = main_rs.read_text()
         require("mod icon_assets;" in text, "main.rs declares the icon module")
-        require(".with_window_icon(crate::icon_assets::window_icon())" in text,
+        window_text = text + ("\n" + window_events_rs.read_text() if window_events_rs.exists() else "")
+        require(".with_window_icon(crate::icon_assets::window_icon())" in window_text,
                 "main.rs applies the window icon")
 
     build_rs = ROOT / "crates" / "GTCSA" / "build.rs"
