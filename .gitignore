@@ -11,6 +11,8 @@ v0.2.2-shots/
 v0.2.2-smoke/
 # v0.2.3 hands-on fix captures (player texture, seam walk/drive, firing bots)
 v0.2.3-smoke/
+# v0.4.1 Hongyadong stack: Xvfb + lavapipe software-raster hero captures
+v0.4.1-smoke/
 # v0.2.2 HUD-scale capture montages (delivered outside the source tree)
 artifacts/
 
