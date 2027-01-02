@@ -218,7 +218,7 @@ impl CyberVehicleFleet {
                 });
             }
             println!(
-                "[cq-road-solver] 1km street props placed: signals={sigs} streetlights={lights} total={}",
+                "[cq-road-solver] walled-city street props placed: signals={sigs} streetlights={lights} total={}",
                 placements.len()
             );
         }

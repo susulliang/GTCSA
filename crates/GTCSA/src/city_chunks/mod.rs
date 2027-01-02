@@ -747,7 +747,7 @@ pub fn cq_street_document() -> Option<&'static cq_street_contract::StreetDocumen
             let _ = CBD_GROUNDING.set(grounding);
             let smooth = cq_road_solver::smooth_drivable_network(&mut document);
             println!(
-                "[cq-road-solver] 1km smooth: sections={} (drive={}) welded_nodes={} grade={:.1}%->{:.1}% node_step={:.2}m->{:.3}m",
+                "[cq-road-solver] walled-city smooth: sections={} (drive={}) welded_nodes={} grade={:.1}%->{:.1}% node_step={:.2}m->{:.3}m",
                 smooth.active_sections,
                 smooth.drivable_sections,
                 smooth.welded_nodes,

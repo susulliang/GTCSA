@@ -1,4 +1,4 @@
-//! v0.2.22 Global Road Generation Solver for Inner-City Chongqing (1 km+ radius).
+//! v0.2.22+ Global Road Generation Solver for Walled-City Chongqing.
 //!
 //! Solves drivable continuity, smooth vertical curvature, bold road markings,
 //! and curb-aligned street furniture directly on [`StreetDocument`]:
@@ -35,8 +35,9 @@ use super::cq_roads::{CROWN_RISE_M, CURB_RISE_M, LANE_NOMINAL_M};
 use super::cq_street_contract::{Access, Oneway, Section, SectionEnd, StreetDocument};
 use super::geography_cq::{APPLE_X, APPLE_Z, MONUMENT_X, MONUMENT_Z};
 
-/// Solver coverage radius around the Jiefangbei Monument (metres).
-pub const SOLVER_RADIUS_M: f32 = 1050.0;
+/// Solver coverage radius around the Jiefangbei Monument (metres): covers 100%
+/// of the walled-city road network (`[-896..1536] x [-384..1664]`, max ~1565 m).
+pub const SOLVER_RADIUS_M: f32 = 2000.0;
 /// Maximum allowed longitudinal grade on smoothed drivable roads (12%).
 pub const MAX_DRIVABLE_GRADE: f32 = 0.12;
 /// Target plaza deck elevation near the Monument core (metres).
@@ -1248,8 +1249,9 @@ mod tests {
 
         let smooth = smooth_drivable_network(&mut doc);
         println!("[road-solver test] smooth={smooth:?}");
-        assert!(smooth.drivable_sections > 400);
-        assert!(smooth.welded_nodes > 200);
+        assert!(smooth.active_sections >= 700);
+        assert!(smooth.drivable_sections > 550);
+        assert!(smooth.welded_nodes > 250);
         assert!(
             smooth.max_node_step_after < 0.005,
             "node step remained {:.4}",
