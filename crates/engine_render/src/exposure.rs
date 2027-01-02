@@ -313,7 +313,11 @@ impl ExposurePass {
             })
         };
 
-        let luma_bg = Some(make_bg("exposure_luma_bg", hdr_view, &luma_view, &e0_view));
+        // The luma pass writes `luma_view`, so its bind group must NOT also
+        // bind `luma_view` as a sampled resource (wgpu rejects RESOURCE +
+        // COLOR_TARGET in one render pass). Bind the 1x1 eye target instead;
+        // `fs_luma` never samples bindings 3/4.
+        let luma_bg = Some(make_bg("exposure_luma_bg", hdr_view, &e0_view, &e0_view));
         let reduce_bg = make_bg("exposure_reduce_bg", &luma_view, &luma_view, &e0_view);
         // adapt_bg[i] reads exposure target i and writes target 1 - i.
         let adapt_bg = [
@@ -362,7 +366,9 @@ impl ExposurePass {
                 },
                 wgpu::BindGroupEntry {
                     binding: 3,
-                    resource: wgpu::BindingResource::TextureView(&self.luma_view),
+                    // Placeholder, never `luma_view`: this pass renders INTO
+                    // `luma_view` (no RESOURCE/COLOR_TARGET aliasing).
+                    resource: wgpu::BindingResource::TextureView(&self.exposure_view[0]),
                 },
                 wgpu::BindGroupEntry {
                     binding: 4,
