@@ -3097,6 +3097,315 @@ pub(crate) fn push_tower(
     }
 }
 
+/// Builds 4 batched GPU-ready meshes (neon orange, yellow, green, blue) of
+/// minimal night LED strips strictly attached to the exact rounded wall faces
+/// produced by [`push_tower`] and [`push_parcel`].
+///
+/// Every strip uses the exact `lot_base_y`, `lot_height`, `lot_tiers`,
+/// `TIER_SCALES`, `TIER_SHARES`, `yaw_rad`, and `round_convex_corners` ring so
+/// no crown halo or vertical strip can ever float detached from a skyscraper.
+pub fn build_cq_skyscraper_led_meshes() -> ([CpuMesh; 4], usize) {
+    let mut buckets: [CpuMesh; 4] = std::array::from_fn(|_| CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    });
+
+    let push_quad = |mesh: &mut CpuMesh, p0: Vec3, p1: Vec3, p2: Vec3, p3: Vec3, n: Vec3| {
+        let base = mesh.verts.len() as u32;
+        let t = (p1 - p0).normalize_or_zero();
+        let tangent = [t.x, t.y, t.z, 1.0];
+        let norm = [n.x, n.y, n.z];
+        mesh.verts.push(Vertex {
+            pos: p0.to_array(),
+            normal: norm,
+            uv: [0.0, 0.0],
+            tangent,
+        });
+        mesh.verts.push(Vertex {
+            pos: p1.to_array(),
+            normal: norm,
+            uv: [1.0, 0.0],
+            tangent,
+        });
+        mesh.verts.push(Vertex {
+            pos: p2.to_array(),
+            normal: norm,
+            uv: [1.0, 1.0],
+            tangent,
+        });
+        mesh.verts.push(Vertex {
+            pos: p3.to_array(),
+            normal: norm,
+            uv: [0.0, 1.0],
+            tangent,
+        });
+        mesh.indices
+            .extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
+    };
+
+    // Wraps a thin horizontal LED band flush (+0.07 m) around the exact rounded
+    // wall ring of one tower tier.
+    let push_tier_ring =
+        |mesh: &mut CpuMesh, center: [f32; 2], half: (f32, f32), yaw: f32, y0: f32, y1: f32| {
+            let (sin, cos) = yaw.sin_cos();
+            let to_world = |p: Vec2, y: f32| {
+                Vec3::new(
+                    center[0] + p.x * cos - p.y * sin,
+                    y,
+                    center[1] + p.x * sin + p.y * cos,
+                )
+            };
+            let to_world_dir =
+                |p: Vec2| Vec3::new(p.x * cos - p.y * sin, 0.0, p.x * sin + p.y * cos);
+            let corners = [
+                Vec2::new(-half.0, -half.1),
+                Vec2::new(half.0, -half.1),
+                Vec2::new(half.0, half.1),
+                Vec2::new(-half.0, half.1),
+            ];
+            let radius = corner_radius_m(half);
+            let ring =
+                massing_proto::round_convex_corners(&corners, radius, corner_segments(radius));
+            let n = ring.len();
+            if n < 3 {
+                return;
+            }
+            let lift = 0.07f32;
+            for i in 0..n {
+                let a = ring[i];
+                let b = ring[(i + 1) % n];
+                if (b - a).length_squared() < 1e-6 {
+                    continue;
+                }
+                let out_local = massing_proto::edge_normal(a, b);
+                let a_out = a + out_local * lift;
+                let b_out = b + out_local * lift;
+                let wn = to_world_dir(out_local).normalize_or_zero();
+                push_quad(
+                    mesh,
+                    to_world(a_out, y0),
+                    to_world(b_out, y0),
+                    to_world(b_out, y1),
+                    to_world(a_out, y1),
+                    wn,
+                );
+            }
+        };
+
+    // Places flush (+0.07 m) vertical LED strips on the 4 flat wall faces of a
+    // tower tier (either centered mid-wall or hugging the flat edge near corners).
+    let push_tier_verticals = |mesh: &mut CpuMesh,
+                               center: [f32; 2],
+                               half: (f32, f32),
+                               yaw: f32,
+                               y0: f32,
+                               y1: f32,
+                               at_corners: bool| {
+        if y1 <= y0 + 2.0 {
+            return;
+        }
+        let (sin, cos) = yaw.sin_cos();
+        let to_world = |p: Vec2, y: f32| {
+            Vec3::new(
+                center[0] + p.x * cos - p.y * sin,
+                y,
+                center[1] + p.x * sin + p.y * cos,
+            )
+        };
+        let to_world_dir = |p: Vec2| Vec3::new(p.x * cos - p.y * sin, 0.0, p.x * sin + p.y * cos);
+        let radius = corner_radius_m(half);
+        let lift = 0.07f32;
+        let strip_half = 0.17f32;
+        // 4 flat faces of the tier box, staying strictly inside the flat span
+        // between rounded corners (`half - radius`).
+        let flat_x = (half.0 - radius - strip_half - 0.15).max(0.0);
+        let flat_z = (half.1 - radius - strip_half - 0.15).max(0.0);
+
+        let emit_on_face = |mesh: &mut CpuMesh, p_a: Vec2, p_b: Vec2, n_local: Vec2| {
+            let wn = to_world_dir(n_local).normalize_or_zero();
+            push_quad(
+                mesh,
+                to_world(p_a, y0),
+                to_world(p_b, y0),
+                to_world(p_b, y1),
+                to_world(p_a, y1),
+                wn,
+            );
+        };
+
+        if at_corners {
+            // Pair of vertical edge strips near opposite corners on each wall.
+            for &sign_z in &[-1.0f32, 1.0] {
+                let z = sign_z * (half.1 + lift);
+                let n = Vec2::new(0.0, sign_z);
+                for &sx in &[-flat_x, flat_x] {
+                    let (x0, x1) = if sign_z > 0.0 {
+                        (sx - strip_half, sx + strip_half)
+                    } else {
+                        (sx + strip_half, sx - strip_half)
+                    };
+                    emit_on_face(mesh, Vec2::new(x0, z), Vec2::new(x1, z), n);
+                }
+            }
+            for &sign_x in &[-1.0f32, 1.0] {
+                let x = sign_x * (half.0 + lift);
+                let n = Vec2::new(sign_x, 0.0);
+                for &sz in &[-flat_z, flat_z] {
+                    let (z0, z1) = if sign_x > 0.0 {
+                        (sz + strip_half, sz - strip_half)
+                    } else {
+                        (sz - strip_half, sz + strip_half)
+                    };
+                    emit_on_face(mesh, Vec2::new(x, z0), Vec2::new(x, z1), n);
+                }
+            }
+        } else {
+            // Clean single vertical LED spine centered on each of the 4 walls.
+            for &sign_z in &[-1.0f32, 1.0] {
+                let z = sign_z * (half.1 + lift);
+                let n = Vec2::new(0.0, sign_z);
+                let (x0, x1) = if sign_z > 0.0 {
+                    (-strip_half, strip_half)
+                } else {
+                    (strip_half, -strip_half)
+                };
+                emit_on_face(mesh, Vec2::new(x0, z), Vec2::new(x1, z), n);
+            }
+            for &sign_x in &[-1.0f32, 1.0] {
+                let x = sign_x * (half.0 + lift);
+                let n = Vec2::new(sign_x, 0.0);
+                let (z0, z1) = if sign_x > 0.0 {
+                    (strip_half, -strip_half)
+                } else {
+                    (-strip_half, strip_half)
+                };
+                emit_on_face(mesh, Vec2::new(x, z0), Vec2::new(x, z1), n);
+            }
+        }
+    };
+
+    let mut towers_lit = 0usize;
+    for chunk in &lots().chunks {
+        for row in &chunk.lots {
+            if row.osm_id == Some(939_578_294) {
+                continue;
+            }
+            let height = lot_height(row).max(3.0);
+            if height < 42.0 || row.size[0] < 12.0 || row.size[1] < 12.0 {
+                continue;
+            }
+            let h = row
+                .id
+                .wrapping_mul(2_654_435_761)
+                .wrapping_add((row.center[0].round() as i32 as u32).wrapping_mul(374_761_393));
+            // Keep the skyline minimal & curated (~55% of tall towers).
+            if h % 11 >= 6 {
+                continue;
+            }
+            let palette_idx = ((h >> 4) as usize) % 4;
+            let style = ((h >> 8) as usize) % 4;
+            let base = lot_base_y(row);
+            let tiers = lot_tiers(row).clamp(1, 3) as usize;
+            let scales = TIER_SCALES[tiers - 1];
+            let shares = TIER_SHARES[tiers - 1];
+
+            // Compute exact tier bounds matching `push_tower`.
+            let y_start = base - 0.05;
+            let h_total = height + 0.05;
+            let mut tier_boxes: Vec<((f32, f32), f32, f32)> = Vec::with_capacity(tiers);
+            let mut cur_y = y_start;
+            for tier in 0..tiers {
+                let top_y = if tier + 1 == tiers {
+                    y_start + h_total
+                } else {
+                    cur_y + h_total * shares[tier]
+                };
+                tier_boxes.push((
+                    (
+                        row.size[0] * 0.5 * scales[tier],
+                        row.size[1] * 0.5 * scales[tier],
+                    ),
+                    cur_y,
+                    top_y,
+                ));
+                cur_y = top_y;
+            }
+
+            let &(top_half, top_y0, top_y1) = tier_boxes.last().unwrap();
+            let mesh = &mut buckets[palette_idx];
+            match style {
+                0 => {
+                    // Clean roofline crown halo attached flush to the top tier.
+                    push_tier_ring(
+                        mesh,
+                        row.center,
+                        top_half,
+                        row.yaw_rad,
+                        top_y1 - 1.15,
+                        top_y1 - 0.70,
+                    );
+                }
+                1 => {
+                    // Full-height vertical LED wall spines across every tier.
+                    for &(thalf, ty0, ty1) in &tier_boxes {
+                        let vy0 = ty0.max(base + 5.0);
+                        let vy1 = ty1 - 0.65;
+                        push_tier_verticals(mesh, row.center, thalf, row.yaw_rad, vy0, vy1, false);
+                    }
+                }
+                2 => {
+                    // Vertical corner edge strips on every tier + top crown halo.
+                    push_tier_ring(
+                        mesh,
+                        row.center,
+                        top_half,
+                        row.yaw_rad,
+                        top_y1 - 1.05,
+                        top_y1 - 0.65,
+                    );
+                    for &(thalf, ty0, ty1) in &tier_boxes {
+                        let vy0 = ty0.max(base + height * 0.35);
+                        let vy1 = ty1 - 0.65;
+                        push_tier_verticals(mesh, row.center, thalf, row.yaw_rad, vy0, vy1, true);
+                    }
+                }
+                _ => {
+                    // Twin crown bands + vertical mid-wall accent on the top tier.
+                    push_tier_ring(
+                        mesh,
+                        row.center,
+                        top_half,
+                        row.yaw_rad,
+                        top_y1 - 1.05,
+                        top_y1 - 0.72,
+                    );
+                    if top_y1 - top_y0 > 6.0 {
+                        push_tier_ring(
+                            mesh,
+                            row.center,
+                            top_half,
+                            row.yaw_rad,
+                            top_y1 - 4.55,
+                            top_y1 - 4.22,
+                        );
+                    }
+                    push_tier_verticals(
+                        mesh,
+                        row.center,
+                        top_half,
+                        row.yaw_rad,
+                        top_y0.max(base + 5.0),
+                        top_y1 - 0.72,
+                        false,
+                    );
+                }
+            }
+            towers_lit += 1;
+        }
+    }
+    (buckets, towers_lit)
+}
+
 /// Appends `src` to `dst`, rebasing indices. Used for the far HLOD, which must
 /// carry every facade family instead of only the first batch.
 pub(crate) fn merge_meshes(dst: &mut CpuMesh, src: &CpuMesh) {

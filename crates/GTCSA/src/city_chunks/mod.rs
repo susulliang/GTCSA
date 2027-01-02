@@ -970,13 +970,8 @@ pub fn building_lots() -> &'static BuildingLotsDocument {
     })
 }
 
-/// Builds 4 batched GPU meshes (one per minimal night-LED palette colour:
-/// neon orange, yellow, green, blue) of architectural roofline crown halos and
-/// vertical corner ribs on tall Chongqing skyscrapers (`height >= 44 m`).
-///
-/// Every palette tint keeps `min(r, g, b) > 1.4` so `pbr.wgsl`'s practical-bulb
-/// daylight curve automatically dims the strips during the day and illuminates
-/// them at dusk/night.
+/// Uploads the 4 batched minimal night-LED skyscraper strip meshes (built flush
+/// to the exact rounded tower tiers in `geography_cq::build_cq_skyscraper_led_meshes`).
 fn append_cq_skyscraper_led_strips(
     renderer: &mut Renderer,
     landmark_draws: &mut Vec<LandmarkDraw>,
@@ -991,147 +986,7 @@ fn append_cq_skyscraper_led_strips(
         ("cq_skyline_led_blue", Vec3::new(1.48, 2.55, 4.60)),
     ];
 
-    let mut buckets: [CpuMesh; 4] = std::array::from_fn(|_| CpuMesh {
-        verts: Vec::new(),
-        indices: Vec::new(),
-    });
-
-    let push_quad = |mesh: &mut CpuMesh, p0: Vec3, p1: Vec3, p2: Vec3, p3: Vec3, n: Vec3| {
-        let base = mesh.verts.len() as u32;
-        let t = (p1 - p0).normalize_or_zero();
-        let tangent = [t.x, t.y, t.z, 1.0];
-        let norm = [n.x, n.y, n.z];
-        mesh.verts.push(engine_render::Vertex {
-            pos: p0.to_array(),
-            normal: norm,
-            uv: [0.0, 0.0],
-            tangent,
-        });
-        mesh.verts.push(engine_render::Vertex {
-            pos: p1.to_array(),
-            normal: norm,
-            uv: [1.0, 0.0],
-            tangent,
-        });
-        mesh.verts.push(engine_render::Vertex {
-            pos: p2.to_array(),
-            normal: norm,
-            uv: [1.0, 1.0],
-            tangent,
-        });
-        mesh.verts.push(engine_render::Vertex {
-            pos: p3.to_array(),
-            normal: norm,
-            uv: [0.0, 1.0],
-            tangent,
-        });
-        mesh.indices
-            .extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
-    };
-
-    let push_band = |mesh: &mut CpuMesh,
-                     center: Vec2,
-                     hx: f32,
-                     hz: f32,
-                     right: Vec3,
-                     fwd: Vec3,
-                     y0: f32,
-                     y1: f32| {
-        let c = Vec3::new(center.x, 0.0, center.y);
-        let c00 = c - right * hx - fwd * hz;
-        let c10 = c + right * hx - fwd * hz;
-        let c11 = c + right * hx + fwd * hz;
-        let c01 = c - right * hx + fwd * hz;
-        let faces = [
-            (c00, c10, -fwd),
-            (c10, c11, right),
-            (c11, c01, fwd),
-            (c01, c00, -right),
-        ];
-        for (a, b, n) in faces {
-            push_quad(
-                mesh,
-                Vec3::new(a.x, y0, a.z),
-                Vec3::new(b.x, y0, b.z),
-                Vec3::new(b.x, y1, b.z),
-                Vec3::new(a.x, y1, a.z),
-                n,
-            );
-        }
-    };
-
-    let mut towers_lit = 0usize;
-    for chunk in &geography_cq::lots().chunks {
-        for lot in &chunk.lots {
-            if lot.height_m < 44.0 || lot.size[0] < 12.0 || lot.size[1] < 12.0 {
-                continue;
-            }
-            let h = lot
-                .id
-                .wrapping_mul(2_654_435_761)
-                .wrapping_add((lot.center[0].round() as i32 as u32).wrapping_mul(374_761_393));
-            // Keep the skyline minimal & curated (~55% of tall towers).
-            if h % 11 >= 6 {
-                continue;
-            }
-            let palette_idx = ((h >> 4) as usize) % PALETTE.len();
-            let style = ((h >> 8) as usize) % 3;
-            let base_y = geography_cq::terrain_y(lot.center[0], lot.center[1]);
-            let top_y = base_y + lot.height_m;
-            let (s, c_rot) = lot.yaw_rad.sin_cos();
-            let right = Vec3::new(c_rot, 0.0, s);
-            let fwd = Vec3::new(-s, 0.0, c_rot);
-            let hx = lot.size[0] * 0.5 + 0.16;
-            let hz = lot.size[1] * 0.5 + 0.16;
-            let center = Vec2::from(lot.center);
-            let mesh = &mut buckets[palette_idx];
-
-            match style {
-                0 => {
-                    // Clean horizontal roofline crown halo.
-                    push_band(mesh, center, hx, hz, right, fwd, top_y - 1.15, top_y - 0.70);
-                }
-                1 => {
-                    // Roofline crown + twin slim vertical corner ribs on top 38%.
-                    push_band(mesh, center, hx, hz, right, fwd, top_y - 1.05, top_y - 0.65);
-                    let rib_y0 = top_y - (lot.height_m * 0.38).clamp(16.0, 42.0);
-                    let rib_y1 = top_y - 0.65;
-                    let w = 0.34;
-                    let c0 = Vec3::new(center.x, 0.0, center.y);
-                    for &(sx, sz) in &[(1.0f32, 1.0f32), (-1.0, -1.0)] {
-                        let corner = c0 + right * (sx * hx) + fwd * (sz * hz);
-                        let p_a = corner - right * (sx * w);
-                        let p_b = corner - fwd * (sz * w);
-                        let n1 = fwd * sz;
-                        let n2 = right * sx;
-                        push_quad(
-                            mesh,
-                            Vec3::new(p_a.x, rib_y0, p_a.z),
-                            Vec3::new(corner.x, rib_y0, corner.z),
-                            Vec3::new(corner.x, rib_y1, corner.z),
-                            Vec3::new(p_a.x, rib_y1, p_a.z),
-                            n1,
-                        );
-                        push_quad(
-                            mesh,
-                            Vec3::new(corner.x, rib_y0, corner.z),
-                            Vec3::new(p_b.x, rib_y0, p_b.z),
-                            Vec3::new(p_b.x, rib_y1, p_b.z),
-                            Vec3::new(corner.x, rib_y1, corner.z),
-                            n2,
-                        );
-                    }
-                }
-                _ => {
-                    // Twin slim horizontal crown bands near the parapet.
-                    push_band(mesh, center, hx, hz, right, fwd, top_y - 1.05, top_y - 0.72);
-                    push_band(mesh, center, hx, hz, right, fwd, top_y - 4.55, top_y - 4.22);
-                }
-            }
-            towers_lit += 1;
-        }
-    }
-
+    let (buckets, towers_lit) = geography_cq::build_cq_skyscraper_led_meshes();
     if towers_lit == 0 {
         return;
     }
@@ -1162,7 +1017,7 @@ fn append_cq_skyscraper_led_strips(
             foliage: false,
         });
     }
-    println!("[cq-skyline-led] minimal night LED strips: towers={towers_lit} tris={total_tris}");
+    println!("[cq-skyline-led] flush night LED strips: towers={towers_lit} tris={total_tris}");
 }
 
 /// Lot document of the active city (the HK plan compiler keeps calling
@@ -2884,24 +2739,96 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
                         });
                         road_support = Some(support);
 
-                        // v0.2.22 Scalable Road Markings Solver (yellow/white lines,
-                        // zebra crosswalks, stop bars, and directional arrows within 1 km).
+                        // v0.2.22+ Scalable Road Markings Solver (walled-city yellow/white
+                        // lines, zebra crosswalks, stop bars, and directional arrows).
+                        // Partitioned into 256 m spatial blocks with `surface_lod_group`
+                        // so frustum + distance culling skips ~90% of off-screen markings.
                         let markings = cq_road_solver::build_road_markings(document);
+                        let push_partitioned_markings =
+                            |renderer: &mut Renderer,
+                             draws: &mut Vec<(usize, usize)>,
+                             prefix: &str,
+                             src: &CpuMesh,
+                             mat_id: usize| {
+                                const BLOCK_M: f32 = 256.0;
+                                let mut cells: std::collections::HashMap<
+                                    (i32, i32),
+                                    (CpuMesh, Vec3, Vec3),
+                                > = std::collections::HashMap::new();
+                                for tri in src.indices.chunks_exact(3) {
+                                    let v0 = src.verts[tri[0] as usize];
+                                    let v1 = src.verts[tri[1] as usize];
+                                    let v2 = src.verts[tri[2] as usize];
+                                    let cx = ((v0.pos[0] + v1.pos[0] + v2.pos[0]) / (3.0 * BLOCK_M))
+                                        .floor()
+                                        as i32;
+                                    let cz = ((v0.pos[2] + v1.pos[2] + v2.pos[2]) / (3.0 * BLOCK_M))
+                                        .floor()
+                                        as i32;
+                                    let entry = cells.entry((cx, cz)).or_insert_with(|| {
+                                        (
+                                            CpuMesh {
+                                                verts: Vec::new(),
+                                                indices: Vec::new(),
+                                            },
+                                            Vec3::splat(f32::INFINITY),
+                                            Vec3::splat(f32::NEG_INFINITY),
+                                        )
+                                    });
+                                    let base = entry.0.verts.len() as u32;
+                                    for v in [v0, v1, v2] {
+                                        let p = Vec3::from(v.pos);
+                                        entry.1 = entry.1.min(p);
+                                        entry.2 = entry.2.max(p);
+                                        entry.0.verts.push(v);
+                                    }
+                                    entry
+                                        .0
+                                        .indices
+                                        .extend_from_slice(&[base, base + 1, base + 2]);
+                                }
+                                let mut keys: Vec<(i32, i32)> = cells.keys().copied().collect();
+                                keys.sort_unstable();
+                                for key in keys {
+                                    let (mesh, mn, mx) = cells.remove(&key).unwrap();
+                                    if mesh.indices.is_empty() {
+                                        continue;
+                                    }
+                                    let label = format!("{prefix}_{}_{}", key.0, key.1);
+                                    let mesh_id = renderer.add_mesh(GpuMesh::from_cpu(
+                                        &renderer.ctx.device,
+                                        &label,
+                                        &mesh,
+                                    ));
+                                    let center = (mn + mx) * 0.5;
+                                    let half = ((mx - mn) * 0.5).max(Vec3::splat(0.5));
+                                    renderer.set_lod_group(
+                                        mesh_id,
+                                        surface_lod_group(
+                                            mesh_id,
+                                            Aabb::from_center_half(center, half),
+                                        ),
+                                    );
+                                    draws.push((mesh_id, mat_id));
+                                }
+                            };
                         if !markings.yellow_mesh.indices.is_empty() {
-                            let mesh_id = renderer.add_mesh(GpuMesh::from_cpu(
-                                &renderer.ctx.device,
+                            push_partitioned_markings(
+                                renderer,
+                                &mut draws,
                                 "cq_road_paint_yellow",
                                 &markings.yellow_mesh,
-                            ));
-                            draws.push((mesh_id, materials.paint_yellow));
+                                materials.paint_yellow,
+                            );
                         }
                         if !markings.white_mesh.indices.is_empty() {
-                            let mesh_id = renderer.add_mesh(GpuMesh::from_cpu(
-                                &renderer.ctx.device,
+                            push_partitioned_markings(
+                                renderer,
+                                &mut draws,
                                 "cq_road_paint_white",
                                 &markings.white_mesh,
-                            ));
-                            draws.push((mesh_id, materials.paint_white));
+                                materials.paint_white,
+                            );
                         }
                         println!(
                             "[city] cq road-solver markings sections={} yellow_quads={} white_quads={} zebra={} stop_bars={} arrows={}",

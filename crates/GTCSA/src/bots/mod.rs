@@ -413,6 +413,9 @@ pub struct Bot {
     fire_hold_t: f32,
     /// Smoothed locomotion multiplier for the fire / reposition cycle.
     fire_move_scale: f32,
+    /// Staggered cooldown for anti-burial ceiling checks so we don't cast
+    /// extra trimesh rays on every single bot every frame.
+    burial_check_cd: f32,
 }
 
 /// Hard cap on locomotion while the bot is shooting: 20% of its walk speed.
@@ -542,6 +545,7 @@ impl Bot {
             blocked_timer: 0.0,
             fire_hold_t: 0.0,
             fire_move_scale: 1.0,
+            burial_check_cd: (id % 15) as f32 * 0.03,
         }
     }
 
@@ -1418,33 +1422,36 @@ impl Bot {
             self.pos.y = snapped_y;
             self.vertical_velocity = new_vy;
         }
-        // Anti-burial recovery: if a pedestrian walked under a raised road slab
-        // so their torso/head intersects a surface within 1.45 m of their feet,
-        // pop them cleanly onto the walkable top of that slab.
-        if let Some(ceil_hit) = cast_ray_world(
-            world,
-            Vec3::new(self.pos.x, self.pos.y + 0.25, self.pos.z),
-            Vec3::Y,
-            1.45,
-        ) && ceil_hit.normal.y <= 0.1
-            && let Some(top_hit) = cast_ray_world(
+        // Anti-burial recovery (staggered every ~0.45 s per bot to avoid
+        // per-frame trimesh raycast spam across large crowds).
+        self.burial_check_cd -= dt;
+        if self.burial_check_cd <= 0.0 {
+            self.burial_check_cd = 0.45;
+            if let Some(ceil_hit) = cast_ray_world(
                 world,
-                Vec3::new(self.pos.x, self.pos.y + 3.5, self.pos.z),
-                -Vec3::Y,
-                3.4,
-            )
-            && top_hit.normal.y >= Self::WALKABLE_NORMAL_MIN_Y
-            && top_hit.pos.y > self.pos.y + 0.35
-            && cast_ray_world(
-                world,
-                Vec3::new(self.pos.x, top_hit.pos.y + 0.15, self.pos.z),
+                Vec3::new(self.pos.x, self.pos.y + 0.25, self.pos.z),
                 Vec3::Y,
-                1.8,
-            )
-            .is_none()
-        {
-            self.pos.y = top_hit.pos.y;
-            self.vertical_velocity = 0.0;
+                1.45,
+            ) && ceil_hit.normal.y <= 0.1
+                && let Some(top_hit) = cast_ray_world(
+                    world,
+                    Vec3::new(self.pos.x, self.pos.y + 3.5, self.pos.z),
+                    -Vec3::Y,
+                    3.4,
+                )
+                && top_hit.normal.y >= Self::WALKABLE_NORMAL_MIN_Y
+                && top_hit.pos.y > self.pos.y + 0.35
+                && cast_ray_world(
+                    world,
+                    Vec3::new(self.pos.x, top_hit.pos.y + 0.15, self.pos.z),
+                    Vec3::Y,
+                    1.8,
+                )
+                .is_none()
+            {
+                self.pos.y = top_hit.pos.y;
+                self.vertical_velocity = 0.0;
+            }
         }
         self.sync_colliders(world);
     }
@@ -1921,7 +1928,7 @@ pub fn apply_ambient_crowd_separation(bots: &mut [Bot], min_dist: f32) {
 /// Performance-preset ambient CQ pedestrian target (lean budget).
 pub const CQ_CROWD_TARGET_PERFORMANCE: usize = 24;
 /// Standard-preset ambient CQ pedestrian target.
-pub const CQ_CROWD_TARGET_STANDARD: usize = 64;
+pub const CQ_CROWD_TARGET_STANDARD: usize = 40;
 /// Ultra-preset ambient CQ pedestrian target.
 pub const CQ_CROWD_TARGET_ULTRA: usize = 88;
 /// Hard cap on ambient `CROWD_*` pedestrians so police / boss / gang slots are

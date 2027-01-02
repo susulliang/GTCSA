@@ -860,6 +860,32 @@ impl GameApp {
         self.ballistics.append_lights(&mut lights);
         self.explosives.append_lights(&mut lights);
 
+        // `pbr.wgsl` evaluates local lights in a forward loop per fragment;
+        // cull out-of-range lights and cap to the most influential nearest
+        // lights per quality preset so Standard stays fast at night.
+        let max_forward_lights = match self.quality_preset {
+            QualityPreset::Performance => 20usize,
+            QualityPreset::Standard => 32usize,
+            QualityPreset::Ultra => 52usize,
+        };
+        lights.retain(|l| {
+            let p = Vec3::new(l.pos_radius[0], l.pos_radius[1], l.pos_radius[2]);
+            let r = l.pos_radius[3].max(0.5);
+            l.color_int[3] > 0.02 && p.distance_squared(cam_pos) <= (r + 95.0) * (r + 95.0)
+        });
+        if lights.len() > max_forward_lights {
+            lights.sort_by(|a, b| {
+                let da = Vec3::new(a.pos_radius[0], a.pos_radius[1], a.pos_radius[2])
+                    .distance(cam_pos)
+                    - a.pos_radius[3];
+                let db = Vec3::new(b.pos_radius[0], b.pos_radius[1], b.pos_radius[2])
+                    .distance(cam_pos)
+                    - b.pos_radius[3];
+                da.total_cmp(&db)
+            });
+            lights.truncate(max_forward_lights);
+        }
+
         self.occluders_scratch.clear();
         self.occluders_scratch.extend_from_slice(&map.static_aabbs);
         self.destruction

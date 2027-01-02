@@ -823,7 +823,7 @@ mod tests {
             );
         }
         assert_eq!(cq_crowd_target_for_preset(QualityPreset::Performance), 24);
-        assert_eq!(cq_crowd_target_for_preset(QualityPreset::Standard), 64);
+        assert_eq!(cq_crowd_target_for_preset(QualityPreset::Standard), 40);
         assert_eq!(cq_crowd_target_for_preset(QualityPreset::Ultra), 88);
     }
 
@@ -831,11 +831,11 @@ mod tests {
     fn cq_crowd_spawn_count_respects_cap_and_reserves_police_slots() {
         // Fresh sandbox: 4 base slots + RONAN = 5 non-crowd bots.
         assert_eq!(cq_crowd_spawn_count(QualityPreset::Performance, 0, 5), 24);
-        assert_eq!(cq_crowd_spawn_count(QualityPreset::Standard, 0, 5), 64);
+        assert_eq!(cq_crowd_spawn_count(QualityPreset::Standard, 0, 5), 40);
         assert_eq!(cq_crowd_spawn_count(QualityPreset::Ultra, 0, 5), 88);
         assert!(cq_crowd_spawn_count(QualityPreset::Ultra, 0, 5) <= bots::CQ_CROWD_CAP);
         // Re-entry with an existing crowd only spawns the missing delta.
-        assert_eq!(cq_crowd_spawn_count(QualityPreset::Standard, 40, 45), 24);
+        assert_eq!(cq_crowd_spawn_count(QualityPreset::Standard, 24, 29), 16);
         // Roster room caps spawning when non-crowd bots tighten the budget.
         let tight = CQ_ROSTER_BOT_BUDGET - CQ_RESERVED_BOT_SLOTS - 40;
         assert_eq!(cq_crowd_spawn_count(QualityPreset::Ultra, 0, tight), 40);
