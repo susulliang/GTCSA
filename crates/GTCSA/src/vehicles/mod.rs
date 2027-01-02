@@ -22,6 +22,7 @@
 #![allow(dead_code)]
 
 pub mod camera;
+pub mod entry;
 pub mod physics;
 pub mod prop_impact;
 pub mod registry;

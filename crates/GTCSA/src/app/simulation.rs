@@ -1173,20 +1173,18 @@ impl GameApp {
 
         // Physics, Destruction, Ballistics, Explosives (scaled by 10x bullet-time slowdown)
         self.physics.step();
-        // Seat the on-foot player in the driven cabin so the camera, HUD and
-        // objective beacon all read the real vehicle position.
-        if let Some(id) = self.vehicles.driven
-            && let Some(kin) = self
-                .vehicles
-                .actor(id)
-                .and_then(|actor| actor.body_kinematics(&self.physics))
-        {
-            self.player.controller.pos = kin.pos + Vec3::Y * 0.85;
+        // Seat the on-foot player at the vehicle's pelvis seat socket so the
+        // camera, HUD and objective beacon track the cabin interior rather than
+        // floating above the roof.
+        if let Some(id) = self.vehicles.driven {
+            if let Some((seat_pos, seat_yaw)) = self.vehicles.seat_world_pose(&self.physics, id) {
+                self.player.controller.pos = seat_pos;
+                self.player.body_yaw = seat_yaw;
+            }
             // Keep the on-foot controller at rest: the chassis carries the
             // motion, and feeding its velocity into the walk anim would stretch
             // the seated character's bones.
             self.player.controller.vel = Vec3::ZERO;
-            self.player.body_yaw = kin.rot.to_euler(glam::EulerRot::YXZ).0;
         }
         self.destruction.step_debris(&mut self.physics, sim_dt);
 

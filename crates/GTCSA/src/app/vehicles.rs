@@ -354,14 +354,16 @@ impl GameApp {
                     {
                         let yaw = kin.rot.to_euler(glam::EulerRot::YXZ).0;
                         self.chase_camera = Some(ChaseCamera::new(kin.pos, yaw));
-                        self.vehicle_door_anim = Some((
-                            id,
-                            0.0,
-                            0.72,
-                            false,
-                            self.player.controller.pos,
-                            kin.pos + Vec3::Y * 0.85,
-                        ));
+                        let start_pos = self
+                            .vehicles
+                            .enter_stand_world_pose(&self.physics, id)
+                            .unwrap_or(self.player.controller.pos);
+                        let seat_pos = self
+                            .vehicles
+                            .seat_world_pose(&self.physics, id)
+                            .map(|(p, _)| p)
+                            .unwrap_or(kin.pos);
+                        self.vehicle_door_anim = Some((id, 0.0, 0.72, false, start_pos, seat_pos));
                     }
                     self.match_state
                         .killfeed
@@ -385,21 +387,24 @@ impl GameApp {
                             })
                             .map(|a| a.id)
                     });
+                    let mut exit_pos = placement.position;
                     if let Some(vid) = prev_id {
-                        self.vehicle_door_anim = Some((
-                            vid,
-                            0.0,
-                            0.68,
-                            true,
-                            self.player.controller.pos,
-                            placement.position,
-                        ));
+                        let start_pos = self
+                            .vehicles
+                            .seat_world_pose(&self.physics, vid)
+                            .map(|(p, _)| p)
+                            .unwrap_or(self.player.controller.pos);
+                        exit_pos = self
+                            .vehicles
+                            .exit_stand_world_pose(&self.physics, vid)
+                            .unwrap_or(placement.position);
+                        self.vehicle_door_anim = Some((vid, 0.0, 0.68, true, start_pos, exit_pos));
                     }
                     self.chase_camera = None;
                     self.match_state
                         .killfeed
                         .push(("VEHICLE EXIT".to_string(), 2.0));
-                    self.player.controller.pos = placement.position;
+                    self.player.controller.pos = exit_pos;
                 }
                 VehicleEvent::Exploded {
                     id,

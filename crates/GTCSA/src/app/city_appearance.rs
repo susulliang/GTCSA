@@ -79,6 +79,20 @@ impl GameApp {
                 "[city] cq terrain trimesh collider installed={}",
                 collider.is_some()
             );
+            let hyd_boxes = crate::city_chunks::geography_cq::hongyadong_walk_colliders();
+            for &(center, half, yaw) in &hyd_boxes {
+                let _ = self.physics.add_static_box_oriented(
+                    center,
+                    half,
+                    yaw,
+                    engine_physics::ColliderTag {
+                        kind: engine_physics::ColliderKind::StaticWorld,
+                        id: 0,
+                        material: engine_core::MaterialKind::Concrete,
+                    },
+                );
+            }
+            println!("[city] hongyadong walk/stair colliders={}", hyd_boxes.len());
 
             // v0.2.12: the compiled document's asphalt, gutters, pavements and
             // junction caps are the surface the player and tyres stand on. It is

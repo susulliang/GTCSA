@@ -592,17 +592,48 @@ pub(super) fn hongyadong_complex() -> Vec<PropMesh> {
         verts: Vec::new(),
         indices: Vec::new(),
     };
+    let mut cliff_rock = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
     let mut roof = CpuMesh {
         verts: Vec::new(),
         indices: Vec::new(),
     };
-    let mut windows = CpuMesh {
+    let mut win_amber = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut win_gold = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut win_dark = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut neon_trim = CpuMesh {
         verts: Vec::new(),
         indices: Vec::new(),
     };
     let mut lanterns = CpuMesh {
         verts: Vec::new(),
         indices: Vec::new(),
+    };
+
+    // Simple deterministic window lighting selector: ~40% warm-amber, ~30% soft-gold,
+    // ~30% dark unlit recessed glazing so the 12-storey facade reads as real lit rooms.
+    let pick_win = |floor: usize, bay: usize, salt: usize| -> usize {
+        let h = bay
+            .wrapping_mul(37)
+            .wrapping_add(floor.wrapping_mul(91))
+            .wrapping_add(salt.wrapping_mul(53))
+            ^ bay.wrapping_mul(floor.wrapping_add(13));
+        match h % 10 {
+            0..=3 => 0, // warm amber
+            4..=6 => 1, // soft gold
+            _ => 2,     // dark unlit
+        }
     };
 
     let floor_y =
@@ -660,6 +691,33 @@ pub(super) fn hongyadong_complex() -> Vec<PropMesh> {
             wall_top,
             3.2,
         );
+        // Textured cliff-rock backing mass behind the lower recessed stilt-house
+        // bays (L1–L6), stepped naturally into the Jialing River rock face.
+        if floor < 6 {
+            let rock_depth = 6.2 - floor as f32 * 0.65;
+            let rock_y0 = if floor == 0 { y0 - 4.0 } else { y0 - 0.2 };
+            let rock_y1 = y1 + 0.35;
+            let segs = 4usize;
+            let seg_w = (width + 3.2) / segs as f32;
+            for seg in 0..segs {
+                let sr0 = r0 - 1.6 + seg as f32 * seg_w;
+                let sr1 = sr0 + seg_w + 0.4;
+                let jut = ((seg + floor * 2) % 3) as f32 * 0.55;
+                push_local_box(
+                    &mut cliff_rock,
+                    center,
+                    right,
+                    fwd,
+                    sr0,
+                    sr1,
+                    back - rock_depth - jut,
+                    back - 0.20,
+                    rock_y0,
+                    rock_y1,
+                    4.0,
+                );
+            }
+        }
 
         for bay in 0..=bay_count {
             let post_r = r0 + bay as f32 * bay_width;
@@ -709,19 +767,47 @@ pub(super) fn hongyadong_complex() -> Vec<PropMesh> {
                 let glass1 = bay1 - post_w * 0.5 - 0.22;
                 let glass_y0 = y0 + 0.95;
                 let glass_y1 = wall_top - 0.66;
-                push_local_box(
-                    &mut windows,
-                    center,
-                    right,
-                    fwd,
-                    glass0,
-                    glass1,
-                    front + 0.035,
-                    front + 0.16,
-                    glass_y0,
-                    glass_y1,
-                    1.0,
-                );
+                match pick_win(floor, bay, 0) {
+                    0 => push_local_box(
+                        &mut win_amber,
+                        center,
+                        right,
+                        fwd,
+                        glass0,
+                        glass1,
+                        front + 0.035,
+                        front + 0.16,
+                        glass_y0,
+                        glass_y1,
+                        1.0,
+                    ),
+                    1 => push_local_box(
+                        &mut win_gold,
+                        center,
+                        right,
+                        fwd,
+                        glass0,
+                        glass1,
+                        front + 0.035,
+                        front + 0.16,
+                        glass_y0,
+                        glass_y1,
+                        1.0,
+                    ),
+                    _ => push_local_box(
+                        &mut win_dark,
+                        center,
+                        right,
+                        fwd,
+                        glass0,
+                        glass1,
+                        front + 0.005,
+                        front + 0.08,
+                        glass_y0,
+                        glass_y1,
+                        1.0,
+                    ),
+                }
                 for (beam_y0, beam_y1) in [
                     (glass_y0 - 0.22, glass_y0 - 0.06),
                     (glass_y1 + 0.06, glass_y1 + 0.22),
@@ -809,19 +895,47 @@ pub(super) fn hongyadong_complex() -> Vec<PropMesh> {
                         1.2,
                     );
                 }
-                push_local_box(
-                    &mut windows,
-                    center,
-                    right,
-                    fwd,
-                    br0 + 0.12,
-                    br1 - 0.12,
-                    front + 1.02,
-                    front + 1.10,
-                    y0 + 0.80,
-                    wall_top - 0.42,
-                    1.0,
-                );
+                match pick_win(floor, bay, 1) {
+                    0 => push_local_box(
+                        &mut win_amber,
+                        center,
+                        right,
+                        fwd,
+                        br0 + 0.12,
+                        br1 - 0.12,
+                        front + 1.02,
+                        front + 1.10,
+                        y0 + 0.80,
+                        wall_top - 0.42,
+                        1.0,
+                    ),
+                    1 => push_local_box(
+                        &mut win_gold,
+                        center,
+                        right,
+                        fwd,
+                        br0 + 0.12,
+                        br1 - 0.12,
+                        front + 1.02,
+                        front + 1.10,
+                        y0 + 0.80,
+                        wall_top - 0.42,
+                        1.0,
+                    ),
+                    _ => push_local_box(
+                        &mut win_dark,
+                        center,
+                        right,
+                        fwd,
+                        br0 + 0.12,
+                        br1 - 0.12,
+                        front + 0.985,
+                        front + 1.06,
+                        y0 + 0.80,
+                        wall_top - 0.42,
+                        1.0,
+                    ),
+                }
                 push_local_box(
                     &mut timber,
                     center,
@@ -967,19 +1081,51 @@ pub(super) fn hongyadong_complex() -> Vec<PropMesh> {
                         2.0,
                     );
                 }
-                push_local_box(
-                    &mut lanterns,
-                    center,
-                    right,
-                    fwd,
-                    roof_r0 + 1.0,
-                    roof_r1 - 1.0,
-                    roof_front + 0.66,
-                    roof_front + 0.82,
-                    eave_y - 0.10,
-                    eave_y + 0.015,
-                    1.0,
-                );
+                // Flush red-orange roof-edge neon trim following the upturned eave
+                // profile so there are zero floating gaps at the pavilion corners.
+                let trim_r0 = roof_r0 - 0.72;
+                let trim_r1 = roof_r1 + 0.72;
+                let trim_span = trim_r1 - trim_r0;
+                let trim_segs = ((trim_span / 3.5).ceil() as usize).clamp(2, 64);
+                let upturn = |r: f32| {
+                    let t = ((r - trim_r0).min(trim_r1 - r) / 2.8).clamp(0.0, 1.0);
+                    (1.0 - t * t * (3.0 - 2.0 * t)) * 1.30
+                };
+                for seg in 0..trim_segs {
+                    let sa = trim_r0 + trim_span * seg as f32 / trim_segs as f32;
+                    let sb = trim_r0 + trim_span * (seg + 1) as f32 / trim_segs as f32;
+                    let sm = (sa + sb) * 0.5;
+                    let ty = eave_y + upturn(sm);
+                    push_local_box(
+                        &mut neon_trim,
+                        center,
+                        right,
+                        fwd,
+                        sa,
+                        sb,
+                        roof_front + 0.68,
+                        roof_front + 0.84,
+                        ty - 0.13,
+                        ty + 0.03,
+                        1.0,
+                    );
+                }
+                // Flush side eave trim along left and right roof edges.
+                for (sr0, sr1) in [(trim_r0, trim_r0 + 0.16), (trim_r1 - 0.16, trim_r1)] {
+                    push_local_box(
+                        &mut neon_trim,
+                        center,
+                        right,
+                        fwd,
+                        sr0,
+                        sr1,
+                        back + 0.13,
+                        roof_front + 0.80,
+                        eave_y - 0.12,
+                        eave_y + 0.03,
+                        1.0,
+                    );
+                }
                 if group == 0 || group + 1 == groups {
                     let lamp_r = (roof_r0 + roof_r1) * 0.5;
                     push_local_box(
@@ -998,7 +1144,7 @@ pub(super) fn hongyadong_complex() -> Vec<PropMesh> {
                 }
             }
         } else {
-            // The smaller eave remains a real beam; it is not an emissive stripe.
+            // Intervening floor eave beam with flush red-orange edge trim.
             push_local_box(
                 &mut timber,
                 center,
@@ -1011,6 +1157,19 @@ pub(super) fn hongyadong_complex() -> Vec<PropMesh> {
                 y1 - 0.48,
                 y1 - 0.24,
                 1.8,
+            );
+            push_local_box(
+                &mut neon_trim,
+                center,
+                right,
+                fwd,
+                r0 - 0.45,
+                r1 + 0.45,
+                front + 2.28,
+                front + 2.37,
+                y1 - 0.42,
+                y1 - 0.28,
+                1.2,
             );
         }
 
@@ -1168,6 +1327,14 @@ pub(super) fn hongyadong_complex() -> Vec<PropMesh> {
             false,
         ),
         PropMesh::textured(
+            cliff_rock,
+            "cq_fv_pier_stone_dark",
+            0.90,
+            0.0,
+            Vec3::new(0.46, 0.43, 0.40),
+            false,
+        ),
+        PropMesh::textured(
             roof,
             "cq_fv_mixed_tile_cream",
             0.82,
@@ -1175,21 +1342,194 @@ pub(super) fn hongyadong_complex() -> Vec<PropMesh> {
             Vec3::new(0.40, 0.29, 0.22),
             false,
         ),
+        // Warm-amber lit windows: practical-bulb HDR tint (min > 1.4) stays
+        // restrained by day and glows warmly at dusk/night.
         PropMesh::textured(
-            windows,
-            "cq_lamp_enamel",
-            0.28,
-            0.0,
-            Vec3::new(1.82, 1.64, 1.43),
-            false,
-        ),
-        PropMesh::textured(
-            lanterns,
+            win_amber,
             "cq_lamp_enamel",
             0.24,
             0.0,
-            Vec3::new(1.82, 1.64, 1.36),
+            Vec3::new(3.65, 2.55, 1.62),
+            false,
+        ),
+        // Soft-gold lit windows for multi-room variation.
+        PropMesh::textured(
+            win_gold,
+            "cq_lamp_enamel",
+            0.24,
+            0.0,
+            Vec3::new(3.25, 2.72, 1.85),
+            false,
+        ),
+        // Unlit recessed window glazing for contrast against lit rooms.
+        PropMesh::textured(
+            win_dark,
+            "cq_lamp_enamel",
+            0.14,
+            0.35,
+            Vec3::new(0.16, 0.14, 0.13),
+            false,
+        ),
+        // Flush red-orange roof-edge neon trim (practical-bulb HDR tint, min > 1.4).
+        PropMesh::textured(
+            neon_trim,
+            "cq_lamp_enamel",
+            0.18,
+            0.0,
+            Vec3::new(4.40, 1.82, 1.44),
+            false,
+        ),
+        // Rich red-orange hanging lanterns & signs (practical-bulb HDR tint, min > 1.4).
+        PropMesh::textured(
+            lanterns,
+            "cq_lamp_enamel",
+            0.22,
+            0.0,
+            Vec3::new(4.20, 1.95, 1.48),
             false,
         ),
     ]
+}
+
+/// Oriented walkable box collider for Hongyadong aprons, galleries, landings,
+/// and exterior stair flights.
+#[derive(Clone, Copy, Debug)]
+pub struct HongyadongWalkBox {
+    pub center: Vec3,
+    pub half: Vec3,
+    pub yaw: f32,
+}
+
+/// Returns oriented `(center, half, yaw)` walk colliders covering Hongyadong's
+/// lower apron (`嘉陵江滨江路` / L1), upper apron (`沧白路` / L12), all 12 gallery
+/// walkways, and both east/west exterior stair flights and landings.
+pub fn hongyadong_walk_colliders() -> Vec<(Vec3, Vec3, f32)> {
+    let Some((low_road, high_road)) = hongyadong_road_levels() else {
+        return Vec::new();
+    };
+    let center = HONGYADONG_CENTER;
+    let yaw = -0.351_f32;
+    let (sy, cy) = yaw.sin_cos();
+    let fwd = Vec2::new(sy, -cy);
+    let right = Vec2::new(-fwd.y, fwd.x);
+    let y_low = low_road.pos.y + 0.12;
+    let y_high = high_road.pos.y + 0.12;
+    let front_low = low_road.depth - 6.5;
+    let front_high = high_road.depth - 6.5;
+
+    let floor_y =
+        |floor: usize| y_low + (y_high - y_low) * floor as f32 / (HONGYADONG_FLOORS - 1) as f32;
+    let floor_front = |floor: usize| {
+        front_low + (front_high - front_low) * floor as f32 / (HONGYADONG_FLOORS - 1) as f32
+    };
+    let floor_lateral = |floor: usize| {
+        low_road.lateral
+            + (high_road.lateral - low_road.lateral) * floor as f32 / (HONGYADONG_FLOORS - 1) as f32
+    };
+
+    let push_local_collider =
+        |out: &mut Vec<(Vec3, Vec3, f32)>, r0: f32, r1: f32, f0: f32, f1: f32, y0: f32, y1: f32| {
+            let rc = (r0 + r1) * 0.5;
+            let fc = (f0 + f1) * 0.5;
+            let yc = (y0 + y1) * 0.5;
+            let half = Vec3::new(
+                ((r1 - r0) * 0.5).max(0.05),
+                ((y1 - y0) * 0.5).max(0.05),
+                ((f1 - f0) * 0.5).max(0.05),
+            );
+            let world_center = Vec3::new(
+                center.x + right.x * rc + fwd.x * fc,
+                yc,
+                center.y + right.y * rc + fwd.y * fc,
+            );
+            out.push((world_center, half, yaw));
+        };
+
+    let mut out = Vec::new();
+
+    // Lower apron connecting Jiabin Rd (L1) to the frontage.
+    push_local_collider(
+        &mut out,
+        low_road.lateral - 11.0,
+        low_road.lateral + 11.0,
+        front_low + 2.65,
+        low_road.depth - 0.45,
+        y_low - 0.25,
+        y_low + 0.08,
+    );
+    // Upper apron connecting Cangbai Rd (L12) to the level-12 landing.
+    push_local_collider(
+        &mut out,
+        high_road.lateral - 11.0,
+        high_road.lateral + 11.0,
+        front_high + 2.65,
+        high_road.depth - 0.45,
+        y_high - 0.25,
+        y_high + 0.08,
+    );
+
+    // Public gallery floor slabs across all 12 storeys.
+    for floor in 0..HONGYADONG_FLOORS {
+        let y0 = floor_y(floor);
+        let front = floor_front(floor);
+        let lateral = floor_lateral(floor);
+        let width = 154.0 - floor as f32 * 3.2;
+        let r0 = lateral - width * 0.5;
+        let r1 = lateral + width * 0.5;
+        push_local_collider(
+            &mut out,
+            r0 - 0.5,
+            r1 + 0.5,
+            front,
+            front + 2.65,
+            y0 - 0.26,
+            y0 + 0.16,
+        );
+    }
+
+    // West & east exterior stair flights and landings connecting L1 <-> L12.
+    for side in [-1.0f32, 1.0] {
+        for floor in 0..HONGYADONG_FLOORS - 1 {
+            let y0 = floor_y(floor) + 0.24;
+            let y1 = floor_y(floor + 1) + 0.24;
+            let r0 = floor_lateral(floor) + side * (77.0 - floor as f32 * 1.5);
+            let r1 = floor_lateral(floor + 1) + side * (77.0 - (floor + 1) as f32 * 1.5);
+            let f0 = floor_front(floor) + 1.7;
+            let f1 = floor_front(floor + 1) + 1.7;
+            let planar = Vec2::new(r1 - r0, f1 - f0);
+            let rise = y1 - y0;
+            // ~0.28 m step boxes keep every flight walkable without flooding colliders.
+            let steps = ((rise / 0.28).ceil() as usize).max(1);
+            let step_len = (planar.length() / steps as f32).max(0.32);
+            let flight_dir = planar.normalize_or_zero();
+            let flight_world_dir = right * flight_dir.x + fwd * flight_dir.y;
+            let flight_yaw = flight_world_dir.x.atan2(-flight_world_dir.y);
+            for step in 0..steps {
+                let a = step as f32 / steps as f32;
+                let b = (step + 1) as f32 / steps as f32;
+                let t = (a + b) * 0.5;
+                let p = Vec2::new(r0, f0).lerp(Vec2::new(r1, f1), t);
+                let tread_y = y0 + rise * b;
+                let world_center = Vec3::new(
+                    center.x + right.x * p.x + fwd.x * p.y,
+                    tread_y - 0.14,
+                    center.y + right.y * p.x + fwd.y * p.y,
+                );
+                let half = Vec3::new(0.82, 0.14, step_len * 0.55);
+                out.push((world_center, half, flight_yaw));
+            }
+            let landing = Vec2::new(r1, f1);
+            push_local_collider(
+                &mut out,
+                landing.x - 1.3,
+                landing.x + 1.3,
+                landing.y - 1.1,
+                landing.y + 1.8,
+                y1 - 0.20,
+                y1 + 0.10,
+            );
+        }
+    }
+
+    out
 }

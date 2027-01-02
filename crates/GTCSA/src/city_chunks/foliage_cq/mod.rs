@@ -189,11 +189,12 @@ impl Species {
 
     fn leaf_tint(self) -> Vec3 {
         match self {
-            // Deep humid Chongqing dark-green canopy palette so trees read lush
-            // instead of pale/frosted at dusk (18:00) and night (03:00).
-            Species::Plane => Vec3::new(0.19, 0.31, 0.15),
-            Species::Camphor => Vec3::new(0.16, 0.27, 0.15),
-            Species::Ginkgo => Vec3::new(0.25, 0.34, 0.16),
+            // Balanced Chongqing canopy palette: rich natural green that stays
+            // readable under dusk (18:00) and night (03:00) streetlighting
+            // without reading as black cardboard or pale/frosted foliage.
+            Species::Plane => Vec3::new(0.29, 0.44, 0.22),
+            Species::Camphor => Vec3::new(0.24, 0.39, 0.22),
+            Species::Ginkgo => Vec3::new(0.36, 0.47, 0.23),
         }
     }
 }
@@ -728,6 +729,7 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
     let mut soil = MeshBuilder::new();
     let mut grates = MeshBuilder::new();
     let mut beds = MeshBuilder::new();
+    let mut corridor_beds = MeshBuilder::new();
     let mut bed_base = MeshBuilder::new();
 
     let add_tree = |tree: &TreePlacement,
@@ -736,6 +738,7 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
                     soil: &mut MeshBuilder,
                     grates: &mut MeshBuilder,
                     beds: &mut MeshBuilder,
+                    corridor_beds: &mut MeshBuilder,
                     bed_base: &mut MeshBuilder,
                     leaf_props: &mut Vec<PropMesh>| {
         // Keep Jiefangbei plaza-square trees locked to the flat plaza deck;
@@ -776,9 +779,14 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
             // Clipped creeping bed inside the planter: four low runs with a
             // small opening for the trunk keep the soil covered without ever
             // growing tree cards through the grate.
-            // Keep corridor low shrub cards in `corridor_story_props()` so the
-            // Jiefangbei plaza `beds` mesh stays bounded to the plaza deck.
-            let emit_plaza_bed = in_plaza;
+            // Keep corridor creeping cards in `corridor_beds` so the
+            // Jiefangbei plaza `beds` mesh stays bounded to `deck` while no
+            // outer boulevard/corridor planter renders as a bare dark box.
+            let target_beds = if in_plaza {
+                &mut *beds
+            } else {
+                &mut *corridor_beds
+            };
             for (index, (local_centre, half)) in [
                 (Vec2::new(0.0, 0.84), Vec2::new(1.06, 0.26)),
                 (Vec2::new(0.0, -0.84), Vec2::new(1.06, 0.26)),
@@ -797,18 +805,16 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
                     rim_base + 0.40,
                     rim_base + 0.66,
                 );
-                if emit_plaza_bed {
-                    push_bed_run(
-                        beds,
-                        centre,
-                        0.0,
-                        local_centre,
-                        half,
-                        rim_base + 0.48,
-                        seed ^ (index as u32).wrapping_mul(977),
-                        (half.x * 2.0).ceil() as usize * 2,
-                    );
-                }
+                push_bed_run(
+                    target_beds,
+                    centre,
+                    0.0,
+                    local_centre,
+                    half,
+                    rim_base + 0.48,
+                    seed ^ (index as u32).wrapping_mul(977),
+                    (half.x * 2.0).ceil() as usize * 2,
+                );
             }
         }
     };
@@ -821,6 +827,7 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
             &mut soil,
             &mut grates,
             &mut beds,
+            &mut corridor_beds,
             &mut bed_base,
             &mut leaf_props,
         );
@@ -901,6 +908,7 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
     grates.finish(GRATE_TILE_M);
     bed_base.finish(SOIL_TILE_M);
     beds.finish_leaf();
+    corridor_beds.finish_leaf();
 
     let mut props = Vec::new();
     for (index, species) in Species::ALL.iter().enumerate() {
@@ -972,22 +980,38 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
         colour: [1.0, 1.0, 1.0],
         rough: 0.90,
         metallic: 0.0,
-        tint: Vec3::new(0.26, 0.40, 0.22),
+        tint: Vec3::new(0.28, 0.44, 0.24),
         alpha_blend: false,
         cast_shadow: true,
         double_sided: false,
         alpha_test: false,
         lods: None,
     });
-    // Creeping hedge sprigs: low, mostly horizontal cards over the bed base.
+    // Creeping hedge sprigs: low, mostly horizontal cards over the plaza bed base.
     props.push(PropMesh {
         mesh: beds.into_mesh(),
         texture: Some("cq_leaf_atlas"),
         colour: [1.0, 1.0, 1.0],
         rough: 0.84,
         metallic: 0.0,
-        // Deep humid dark-green hedge foliage (no pale/frosted washout).
-        tint: Vec3::new(0.24, 0.36, 0.18),
+        // Rich natural green hedge foliage legible at dusk and night.
+        tint: Vec3::new(0.30, 0.46, 0.23),
+        alpha_blend: false,
+        cast_shadow: true,
+        double_sided: true,
+        alpha_test: true,
+        lods: None,
+    });
+    // Creeping hedge sprigs for corridor/boulevard planters outside the plaza
+    // deck so no `bed_base` box renders bare. Kept separate from `beds` so the
+    // Jiefangbei plaza bed mesh stays bounded to `deck`.
+    props.push(PropMesh {
+        mesh: corridor_beds.into_mesh(),
+        texture: Some("cq_leaf_atlas"),
+        colour: [1.0, 1.0, 1.0],
+        rough: 0.84,
+        metallic: 0.0,
+        tint: Vec3::new(0.30, 0.46, 0.23),
         alpha_blend: false,
         cast_shadow: true,
         double_sided: true,
@@ -2059,7 +2083,7 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
             colour: [1.0, 1.0, 1.0],
             rough: 0.90,
             metallic: 0.0,
-            tint: Vec3::new(0.26, 0.40, 0.22),
+            tint: Vec3::new(0.28, 0.44, 0.24),
             alpha_blend: false,
             cast_shadow: true,
             double_sided: false,
@@ -2072,7 +2096,7 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
             colour: [1.0, 1.0, 1.0],
             rough: 0.84,
             metallic: 0.0,
-            tint: Vec3::new(0.24, 0.36, 0.18),
+            tint: Vec3::new(0.30, 0.46, 0.23),
             alpha_blend: false,
             cast_shadow: true,
             double_sided: true,
@@ -2203,7 +2227,7 @@ static PLANE: SpeciesShape = SpeciesShape {
     },
     near: LeafTier {
         cards: 3,
-        len: 1.00,
+        len: 0.88,
         width: 0.82,
         fold: 0.52,
         droop: 0.30,
@@ -2212,7 +2236,7 @@ static PLANE: SpeciesShape = SpeciesShape {
     },
     mid: LeafTier {
         cards: 5,
-        len: 1.60,
+        len: 1.38,
         width: 0.66,
         fold: 0.42,
         droop: 0.34,
@@ -2222,7 +2246,7 @@ static PLANE: SpeciesShape = SpeciesShape {
     inner_cards: 24,
     mid_fill: 24,
     far_cards: 44,
-    far_len: 1.95,
+    far_len: 1.68,
     far_width: 0.86,
 };
 
@@ -2246,7 +2270,7 @@ static CAMPHOR: SpeciesShape = SpeciesShape {
     },
     near: LeafTier {
         cards: 3,
-        len: 0.85,
+        len: 0.76,
         width: 0.76,
         fold: 0.58,
         droop: 0.26,
@@ -2255,7 +2279,7 @@ static CAMPHOR: SpeciesShape = SpeciesShape {
     },
     mid: LeafTier {
         cards: 5,
-        len: 1.35,
+        len: 1.18,
         width: 0.62,
         fold: 0.46,
         droop: 0.30,
@@ -2265,7 +2289,7 @@ static CAMPHOR: SpeciesShape = SpeciesShape {
     inner_cards: 16,
     mid_fill: 18,
     far_cards: 36,
-    far_len: 1.60,
+    far_len: 1.40,
     far_width: 0.84,
 };
 
@@ -2289,7 +2313,7 @@ static GINKGO: SpeciesShape = SpeciesShape {
     },
     near: LeafTier {
         cards: 3,
-        len: 0.70,
+        len: 0.64,
         width: 0.92,
         fold: 0.46,
         droop: 0.22,
@@ -2298,7 +2322,7 @@ static GINKGO: SpeciesShape = SpeciesShape {
     },
     mid: LeafTier {
         cards: 5,
-        len: 1.10,
+        len: 0.98,
         width: 0.78,
         fold: 0.40,
         droop: 0.26,
@@ -2308,7 +2332,7 @@ static GINKGO: SpeciesShape = SpeciesShape {
     inner_cards: 16,
     mid_fill: 18,
     far_cards: 42,
-    far_len: 1.35,
+    far_len: 1.20,
     far_width: 1.05,
 };
 
@@ -2373,6 +2397,9 @@ fn grow_branches(bark: &mut MeshBuilder, base: Vec3, species: Species, seed: u32
             out * 0.05,
         );
     }
+    let lean_a = hash01(seed, 5, 41) * TAU;
+    let trunk_bend =
+        Vec3::new(lean_a.cos(), 0.0, lean_a.sin()) * (0.14 + 0.10 * hash01(seed, 7, 43));
     bark.tube(
         base + Vec3::Y * 0.92,
         Vec3::Y,
@@ -2380,10 +2407,14 @@ fn grow_branches(bark: &mut MeshBuilder, base: Vec3, species: Species, seed: u32
         shape.trunk_r0,
         shape.trunk_r1,
         8,
-        2,
-        Vec3::new(0.02, 0.0, 0.01),
+        3,
+        trunk_bend,
     );
-    // Central leader: the fork above the limbs stays visible under the crown.
+    // Central leader: seeded organic curve above the fork so trees read less
+    // like straight rigid sticks.
+    let leader_a = lean_a + 1.8 + hash01(seed, 11, 47) * 1.6;
+    let leader_bend =
+        Vec3::new(leader_a.cos(), 0.0, leader_a.sin()) * (0.30 + 0.18 * hash01(seed, 13, 53));
     bark.tube(
         base + Vec3::Y * shape.trunk_split,
         Vec3::Y,
@@ -2391,18 +2422,23 @@ fn grow_branches(bark: &mut MeshBuilder, base: Vec3, species: Species, seed: u32
         shape.trunk_r1 * 0.86,
         shape.leader_r1,
         7,
-        2,
-        Vec3::new(0.14, 0.0, -0.10),
+        3,
+        leader_bend,
     );
 
     for limb in 0..shape.limbs {
         let a = TAU * limb as f32 / shape.limbs as f32 + 0.35 + hash01(seed, limb as u32, 7) * 0.30;
         let out = Vec3::new(a.cos(), 0.0, a.sin());
+        let lat = Vec3::new(-out.z, 0.0, out.x);
         let dir = (out * 0.72 + Vec3::Y * 0.70).normalize_or_zero();
         let start =
             base + Vec3::Y * (shape.limb_start + (hash01(seed, limb as u32, 11) - 0.5) * 0.35);
         let len = shape.limb_len * (0.90 + 0.20 * hash01(seed, limb as u32, 13));
         let tip = start + dir * len;
+        let sway = (hash01(seed, limb as u32, 29) - 0.5) * 0.42;
+        let limb_bend = out * (0.34 + 0.16 * hash01(seed, limb as u32, 31))
+            + lat * sway
+            + Vec3::Y * (0.12 - 0.22 * hash01(seed, limb as u32, 37));
         bark.tube(
             start,
             dir,
@@ -2410,8 +2446,8 @@ fn grow_branches(bark: &mut MeshBuilder, base: Vec3, species: Species, seed: u32
             shape.limb_r0,
             shape.limb_r1,
             6,
-            2,
-            out * 0.15,
+            3,
+            limb_bend,
         );
         let edge = (0.35 + 0.45 * hash01(seed, limb as u32, 19)).clamp(0.0, 1.0);
         limbs.push(LimbFrame {
@@ -2428,6 +2464,8 @@ fn grow_branches(bark: &mut MeshBuilder, base: Vec3, species: Species, seed: u32
             let tdir = (tw * 0.55 + Vec3::Y * 0.82).normalize_or_zero();
             let tstart = start + dir * (len * 0.62) + Vec3::Y * 0.08;
             let tlen = shape.twig_len * (0.80 + 0.35 * hash01(seed, limb as u32, twig as u32 + 23));
+            let tw_bend = tw * (0.20 + 0.12 * hash01(seed, limb as u32, twig as u32 + 41))
+                + Vec3::Y * ((hash01(seed, limb as u32, twig as u32 + 43) - 0.35) * 0.18);
             bark.tube(
                 tstart,
                 tdir,
@@ -2435,8 +2473,8 @@ fn grow_branches(bark: &mut MeshBuilder, base: Vec3, species: Species, seed: u32
                 shape.limb_r1 * 0.85,
                 shape.limb_r1 * 0.28,
                 5,
-                1,
-                tw * 0.08,
+                2,
+                tw_bend,
             );
             terminals.push(Terminal {
                 start: tstart,
@@ -2449,6 +2487,7 @@ fn grow_branches(bark: &mut MeshBuilder, base: Vec3, species: Species, seed: u32
         let tip_dir = (out * 0.45 + Vec3::Y * 0.88).normalize_or_zero();
         let shoot_start = tip - Vec3::Y * 0.05;
         let shoot_len = shape.twig_len * 0.75;
+        let shoot_bend = out * (0.16 + 0.10 * hash01(seed, limb as u32, 59)) + Vec3::Y * 0.08;
         bark.tube(
             shoot_start,
             tip_dir,
@@ -2456,8 +2495,8 @@ fn grow_branches(bark: &mut MeshBuilder, base: Vec3, species: Species, seed: u32
             shape.limb_r1 * 0.55,
             shape.limb_r1 * 0.22,
             5,
-            1,
-            Vec3::ZERO,
+            2,
+            shoot_bend,
         );
         terminals.push(Terminal {
             start: shoot_start,

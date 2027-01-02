@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "kind": "minibus_red",
+  "forward_axis": "-Z",
+  "seats": [
+    {
+      "id": "driver",
+      "role": "driver",
+      "door_id": "door_fl",
+      "seat_origin": [-0.52, 0.78, -1.55],
+      "seat_yaw_rad": 3.1415927,
+      "exit_point": [-1.48, 0.0, -1.55],
+      "enter_stand": [-1.44, 0.0, -1.55],
+      "handle_point": [-1.04, 1.18, -1.55],
+      "steering_wheel": [-0.52, 1.12, -2.10]
+    },
+    {
+      "id": "passenger_fr",
+      "role": "passenger",
+      "door_id": "door_fr",
+      "seat_origin": [0.52, 0.78, -1.55],
+      "seat_yaw_rad": 3.1415927,
+      "exit_point": [1.48, 0.0, -1.55],
+      "enter_stand": [1.44, 0.0, -1.55],
+      "handle_point": [1.04, 1.18, -1.55]
+    }
+  ],
+  "doors": [
+    {
+      "id": "door_fl",
+      "kind": "hinged",
+      "node": "door_fl",
+      "hinge_local": [-1.04, 0.85, -2.25],
+      "open_axis": [0.0, 1.0, 0.0],
+      "open_angle_rad": -1.05,
+      "slide_offset": [0.0, 0.0, 0.0],
+      "side": "left"
+    },
+    {
+      "id": "door_fr",
+      "kind": "hinged",
+      "node": "door_fr",
+      "hinge_local": [1.04, 0.85, -2.25],
+      "open_axis": [0.0, 1.0, 0.0],
+      "open_angle_rad": 1.05,
+      "slide_offset": [0.0, 0.0, 0.0],
+      "side": "right"
+    }
+  ],
+  "fallback_policy": "box_derived"
+}

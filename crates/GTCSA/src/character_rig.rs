@@ -104,6 +104,335 @@ pub const BONE_FOOT_L: usize = 15;
 pub const BONE_FOOT_R: usize = 16;
 
 // ---------------------------------------------------------------------------
+// Embedded glTF clip runtime & skeleton retarget profile (v0.4.0 AN-0)
+// ---------------------------------------------------------------------------
+
+/// Embedded skeletal animation clip identifiers supported by [`RiggedCharacter`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ClipId {
+    Walk,
+    Run,
+}
+
+impl ClipId {
+    const COUNT: usize = 2;
+
+    #[inline]
+    fn index(self) -> usize {
+        match self {
+            ClipId::Walk => 0,
+            ClipId::Run => 1,
+        }
+    }
+
+    fn from_gltf_name(name: &str) -> Option<Self> {
+        let lower = name.trim().to_ascii_lowercase();
+        if lower == "walk" || lower.contains("walk") {
+            Some(ClipId::Walk)
+        } else if lower == "run" || lower.contains("run") || lower.contains("sprint") {
+            Some(ClipId::Run)
+        } else {
+            None
+        }
+    }
+}
+
+/// Describes the joint layout of a loaded [`RiggedCharacter`] and maps its skin
+/// joints onto the canonical 17-bone indices (`BONE_*`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SkeletonProfile {
+    pub joint_count: usize,
+    pub canonical_map: [Option<usize>; BONE_COUNT],
+    pub is_crowd_24: bool,
+}
+
+impl SkeletonProfile {
+    pub fn canonical_17() -> Self {
+        Self {
+            joint_count: BONE_COUNT,
+            canonical_map: std::array::from_fn(Some),
+            is_crowd_24: false,
+        }
+    }
+}
+
+fn canonical_bone_for_joint_name(name: &str) -> Option<usize> {
+    let lower = name.trim().to_ascii_lowercase();
+    match lower.as_str() {
+        "hips" | "pelvis" => Some(BONE_HIPS),
+        "spine02" | "spine_01" | "spine1" => Some(BONE_SPINE),
+        "spine" | "chest" | "spine_02" | "spine2" | "upperchest" => Some(BONE_CHEST),
+        "neck" => Some(BONE_NECK),
+        "head" => Some(BONE_HEAD),
+        "upperarml" | "leftarm" | "leftupperarm" | "arm_l" => Some(BONE_UPPER_ARM_L),
+        "forearml" | "leftforearm" | "leftlowerarm" | "forearm_l" => Some(BONE_FORE_ARM_L),
+        "handl" | "lefthand" | "hand_l" => Some(BONE_HAND_L),
+        "upperarmr" | "rightarm" | "rightupperarm" | "arm_r" => Some(BONE_UPPER_ARM_R),
+        "forearmr" | "rightforearm" | "rightlowerarm" | "forearm_r" => Some(BONE_FORE_ARM_R),
+        "handr" | "righthand" | "hand_r" => Some(BONE_HAND_R),
+        "thighl" | "leftupleg" | "leftthigh" | "thigh_l" => Some(BONE_THIGH_L),
+        "shinl" | "leftleg" | "leftcalf" | "shin_l" => Some(BONE_SHIN_L),
+        "thighr" | "rightupleg" | "rightthigh" | "thigh_r" => Some(BONE_THIGH_R),
+        "shinr" | "rightleg" | "rightcalf" | "shin_r" => Some(BONE_SHIN_R),
+        "footl" | "leftfoot" | "foot_l" => Some(BONE_FOOT_L),
+        "footr" | "rightfoot" | "foot_r" => Some(BONE_FOOT_R),
+        _ => None,
+    }
+}
+
+fn build_skeleton_profile(joint_nodes: &[gltf::Node<'_>]) -> SkeletonProfile {
+    let joint_count = joint_nodes.len();
+    if joint_count == BONE_COUNT {
+        return SkeletonProfile::canonical_17();
+    }
+    let mut canonical_map = [None; BONE_COUNT];
+    for (ji, jn) in joint_nodes.iter().enumerate() {
+        if let Some(name) = jn.name() {
+            if let Some(bi) = canonical_bone_for_joint_name(name) {
+                if canonical_map[bi].is_none() {
+                    canonical_map[bi] = Some(ji);
+                }
+            }
+        }
+    }
+    let is_crowd_24 = joint_count == 24 && canonical_map[BONE_HIPS].is_some();
+    SkeletonProfile {
+        joint_count,
+        canonical_map,
+        is_crowd_24,
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+enum ClipInterp {
+    Linear,
+    Step,
+}
+
+#[derive(Clone, Debug)]
+struct Vec3Track {
+    joint_idx: usize,
+    times: Vec<f32>,
+    values: Vec<Vec3>,
+    interp: ClipInterp,
+}
+
+impl Vec3Track {
+    fn sample(&self, t: f32) -> Option<Vec3> {
+        let n = self.times.len();
+        if n == 0 || self.values.len() < n {
+            return None;
+        }
+        if n == 1 || t <= self.times[0] {
+            return Some(self.values[0]);
+        }
+        if t >= self.times[n - 1] {
+            return Some(self.values[n - 1]);
+        }
+        let idx = self.times.partition_point(|&kt| kt <= t).saturating_sub(1);
+        let next = (idx + 1).min(n - 1);
+        match self.interp {
+            ClipInterp::Step => Some(self.values[idx]),
+            ClipInterp::Linear => {
+                let dt = (self.times[next] - self.times[idx]).max(1e-6);
+                let a = ((t - self.times[idx]) / dt).clamp(0.0, 1.0);
+                Some(self.values[idx].lerp(self.values[next], a))
+            }
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+struct QuatTrack {
+    joint_idx: usize,
+    times: Vec<f32>,
+    values: Vec<Quat>,
+    interp: ClipInterp,
+}
+
+impl QuatTrack {
+    fn sample(&self, t: f32) -> Option<Quat> {
+        let n = self.times.len();
+        if n == 0 || self.values.len() < n {
+            return None;
+        }
+        if n == 1 || t <= self.times[0] {
+            return Some(self.values[0]);
+        }
+        if t >= self.times[n - 1] {
+            return Some(self.values[n - 1]);
+        }
+        let idx = self.times.partition_point(|&kt| kt <= t).saturating_sub(1);
+        let next = (idx + 1).min(n - 1);
+        match self.interp {
+            ClipInterp::Step => Some(self.values[idx]),
+            ClipInterp::Linear => {
+                let dt = (self.times[next] - self.times[idx]).max(1e-6);
+                let a = ((t - self.times[idx]) / dt).clamp(0.0, 1.0);
+                Some(self.values[idx].slerp(self.values[next], a))
+            }
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+struct ParsedClip {
+    duration: f32,
+    translations: Vec<Vec3Track>,
+    rotations: Vec<QuatTrack>,
+    scales: Vec<Vec3Track>,
+}
+
+impl ParsedClip {
+    fn sample_into(&self, time_s: f32, t: &mut [Vec3], r: &mut [Quat], s: &mut [Vec3]) {
+        let sample_t = if self.duration > 1e-4 {
+            time_s.rem_euclid(self.duration)
+        } else {
+            0.0
+        };
+        for track in &self.translations {
+            if track.joint_idx < t.len() {
+                if let Some(v) = track.sample(sample_t) {
+                    t[track.joint_idx] = v;
+                }
+            }
+        }
+        for track in &self.rotations {
+            if track.joint_idx < r.len() {
+                if let Some(q) = track.sample(sample_t) {
+                    r[track.joint_idx] = q;
+                }
+            }
+        }
+        for track in &self.scales {
+            if track.joint_idx < s.len() {
+                if let Some(v) = track.sample(sample_t) {
+                    s[track.joint_idx] = v;
+                }
+            }
+        }
+    }
+}
+
+fn parse_gltf_clips(
+    doc: &gltf::Document,
+    buffers: &[gltf::buffer::Data],
+    node_to_joint: &[Option<usize>],
+) -> [Option<ParsedClip>; ClipId::COUNT] {
+    let mut out: [Option<ParsedClip>; ClipId::COUNT] = [None, None];
+    for anim in doc.animations() {
+        let Some(name) = anim.name() else {
+            continue;
+        };
+        let Some(clip_id) = ClipId::from_gltf_name(name) else {
+            continue;
+        };
+        if out[clip_id.index()].is_some() {
+            continue;
+        }
+        let mut duration = 0.0_f32;
+        let mut translations = Vec::new();
+        let mut rotations = Vec::new();
+        let mut scales = Vec::new();
+
+        for ch in anim.channels() {
+            let node_idx = ch.target().node().index();
+            let Some(Some(joint_idx)) = node_to_joint.get(node_idx) else {
+                continue;
+            };
+            let joint_idx = *joint_idx;
+            let raw_interp = ch.sampler().interpolation();
+            let is_cubic = matches!(raw_interp, gltf::animation::Interpolation::CubicSpline);
+            let interp = match raw_interp {
+                gltf::animation::Interpolation::Step => ClipInterp::Step,
+                _ => ClipInterp::Linear,
+            };
+            let reader = ch.reader(|b| Some(&buffers[b.index()]));
+            let Some(times_iter) = reader.read_inputs() else {
+                continue;
+            };
+            let times: Vec<f32> = times_iter.collect();
+            if times.is_empty() {
+                continue;
+            }
+            if let Some(&last_t) = times.last() {
+                duration = duration.max(last_t);
+            }
+            let Some(outputs) = reader.read_outputs() else {
+                continue;
+            };
+            match outputs {
+                gltf::animation::util::ReadOutputs::Translations(iter) => {
+                    let raw: Vec<[f32; 3]> = iter.collect();
+                    let values: Vec<Vec3> = if is_cubic && raw.len() == times.len() * 3 {
+                        raw.chunks_exact(3).map(|c| Vec3::from(c[1])).collect()
+                    } else {
+                        raw.into_iter().map(Vec3::from).collect()
+                    };
+                    if values.len() >= times.len() {
+                        translations.push(Vec3Track {
+                            joint_idx,
+                            times,
+                            values,
+                            interp,
+                        });
+                    }
+                }
+                gltf::animation::util::ReadOutputs::Rotations(rot) => {
+                    let raw: Vec<[f32; 4]> = rot.into_f32().collect();
+                    let values: Vec<Quat> = if is_cubic && raw.len() == times.len() * 3 {
+                        raw.chunks_exact(3)
+                            .map(|c| {
+                                Quat::from_xyzw(c[1][0], c[1][1], c[1][2], c[1][3]).normalize()
+                            })
+                            .collect()
+                    } else {
+                        raw.into_iter()
+                            .map(|q| Quat::from_xyzw(q[0], q[1], q[2], q[3]).normalize())
+                            .collect()
+                    };
+                    if values.len() >= times.len() {
+                        rotations.push(QuatTrack {
+                            joint_idx,
+                            times,
+                            values,
+                            interp,
+                        });
+                    }
+                }
+                gltf::animation::util::ReadOutputs::Scales(iter) => {
+                    let raw: Vec<[f32; 3]> = iter.collect();
+                    let values: Vec<Vec3> = if is_cubic && raw.len() == times.len() * 3 {
+                        raw.chunks_exact(3).map(|c| Vec3::from(c[1])).collect()
+                    } else {
+                        raw.into_iter().map(Vec3::from).collect()
+                    };
+                    if values.len() >= times.len() {
+                        scales.push(Vec3Track {
+                            joint_idx,
+                            times,
+                            values,
+                            interp,
+                        });
+                    }
+                }
+                gltf::animation::util::ReadOutputs::MorphTargetWeights(_) => {}
+            }
+        }
+
+        if !translations.is_empty() || !rotations.is_empty() || !scales.is_empty() {
+            out[clip_id.index()] = Some(ParsedClip {
+                duration,
+                translations,
+                rotations,
+                scales,
+            });
+        }
+    }
+    out
+}
+
+// ---------------------------------------------------------------------------
 // Crowd animation LOD (v0.2.3 Workstream D)
 // ---------------------------------------------------------------------------
 
@@ -258,6 +587,20 @@ pub struct RiggedCharacter {
     /// Authored character height in metres. Keep the GLB visual scale; only
     /// gameplay metrics and weapon reach derive from this value.
     pub height_m: f32,
+    pub skeleton_profile: SkeletonProfile,
+    joint_parent_idx: Vec<Option<usize>>,
+    joint_rest_t: Vec<Vec3>,
+    joint_rest_r: Vec<Quat>,
+    joint_rest_s: Vec<Vec3>,
+    joint_inv_bind_mats: Vec<Mat4>,
+    joint_global_mats: Vec<Mat4>,
+    joint_skin_mats: Vec<Mat4>,
+    joint_severed: Vec<bool>,
+    clips: [Option<ParsedClip>; ClipId::COUNT],
+    clip_blend_target: Option<ClipId>,
+    clip_blend_weight: f32,
+    clip_speed_scale: f32,
+    clip_phase: f32,
 }
 
 fn smoothstep01(t: f32) -> f32 {
@@ -421,6 +764,18 @@ fn solve_arm_ik(
 
 impl RiggedCharacter {
     pub fn load(renderer: &mut Renderer, path: &Path) -> Option<Self> {
+        Self::load_inner(renderer, path, false)
+    }
+
+    /// Loads either a canonical 17-bone rig OR a 24-joint crowd GLB (such as
+    /// `assets/characters/crowd/*.glb`) along with any embedded `walk`/`run`
+    /// animation clips. Missing or unparseable clips transparently fall back
+    /// to the procedural `evaluate_pose()`.
+    pub fn load_with_clips(renderer: &mut Renderer, path: &Path) -> Option<Self> {
+        Self::load_inner(renderer, path, true)
+    }
+
+    fn load_inner(renderer: &mut Renderer, path: &Path, allow_clips: bool) -> Option<Self> {
         let resolved_path = resolve_character_asset_path(path);
         let (doc, buffers, images) = match gltf::import(&resolved_path) {
             Ok(imported) => imported,
@@ -434,34 +789,67 @@ impl RiggedCharacter {
         };
         let skin = doc.skins().next()?;
         let joint_nodes: Vec<gltf::Node<'_>> = skin.joints().collect();
-        if joint_nodes.len() != BONE_COUNT {
+        let joint_count = joint_nodes.len();
+        if !allow_clips && joint_count != BONE_COUNT {
+            return None;
+        }
+        if joint_count == 0 || joint_count > u8::MAX as usize + 1 {
             return None;
         }
 
-        let mut node_to_bone = vec![None; doc.nodes().len()];
-        for (bi, jn) in joint_nodes.iter().enumerate() {
-            node_to_bone[jn.index()] = Some(bi);
+        let skeleton_profile = build_skeleton_profile(&joint_nodes);
+        let mut node_to_joint = vec![None; doc.nodes().len()];
+        for (ji, jn) in joint_nodes.iter().enumerate() {
+            node_to_joint[jn.index()] = Some(ji);
         }
 
-        let mut parent_idx = [None; BONE_COUNT];
-        let mut rest_translations = [Vec3::ZERO; BONE_COUNT];
-        for (bi, jn) in joint_nodes.iter().enumerate() {
-            let (t, _, _) = jn.transform().decomposed();
-            rest_translations[bi] = Vec3::from(t);
+        let mut joint_parent_idx = vec![None; joint_count];
+        let mut joint_rest_t = vec![Vec3::ZERO; joint_count];
+        let mut joint_rest_r = vec![Quat::IDENTITY; joint_count];
+        let mut joint_rest_s = vec![Vec3::ONE; joint_count];
+        for (ji, jn) in joint_nodes.iter().enumerate() {
+            let (t, r, s) = jn.transform().decomposed();
+            joint_rest_t[ji] = Vec3::from(t);
+            joint_rest_r[ji] = Quat::from_xyzw(r[0], r[1], r[2], r[3]).normalize();
+            joint_rest_s[ji] = Vec3::from(s);
             for ch in jn.children() {
-                if let Some(child_bi) = node_to_bone[ch.index()] {
-                    parent_idx[child_bi] = Some(bi);
+                if let Some(child_ji) = node_to_joint[ch.index()] {
+                    joint_parent_idx[child_ji] = Some(ji);
                 }
             }
         }
 
-        let mut inv_bind_mats = [Mat4::IDENTITY; BONE_COUNT];
+        let mut joint_inv_bind_mats = vec![Mat4::IDENTITY; joint_count];
         let sreader = skin.reader(|b| Some(&buffers[b.index()]));
         if let Some(ibms) = sreader.read_inverse_bind_matrices() {
-            for (bi, m) in ibms.enumerate().take(BONE_COUNT) {
-                inv_bind_mats[bi] = Mat4::from_cols_array_2d(&m);
+            for (ji, m) in ibms.enumerate().take(joint_count) {
+                joint_inv_bind_mats[ji] = Mat4::from_cols_array_2d(&m);
             }
         }
+
+        let mut parent_idx = [None; BONE_COUNT];
+        let mut rest_translations = [Vec3::ZERO; BONE_COUNT];
+        let mut inv_bind_mats = [Mat4::IDENTITY; BONE_COUNT];
+        if joint_count == BONE_COUNT {
+            for bi in 0..BONE_COUNT {
+                parent_idx[bi] = joint_parent_idx[bi];
+                rest_translations[bi] = joint_rest_t[bi];
+                inv_bind_mats[bi] = joint_inv_bind_mats[bi];
+            }
+        } else {
+            for bi in 0..BONE_COUNT {
+                if let Some(ji) = skeleton_profile.canonical_map[bi] {
+                    rest_translations[bi] = joint_rest_t[ji];
+                    inv_bind_mats[bi] = joint_inv_bind_mats[ji];
+                }
+            }
+        }
+
+        let clips = if allow_clips {
+            parse_gltf_clips(&doc, &buffers, &node_to_joint)
+        } else {
+            [None, None]
+        };
 
         let mesh = doc.meshes().next()?;
         let prim = mesh.primitives().next()?;
@@ -596,6 +984,20 @@ impl RiggedCharacter {
             weapon_char_mat: Mat4::IDENTITY,
             graph: AnimGraphState::default(),
             height_m: DEFAULT_CHARACTER_HEIGHT_M,
+            skeleton_profile,
+            joint_parent_idx,
+            joint_rest_t,
+            joint_rest_r,
+            joint_rest_s,
+            joint_inv_bind_mats,
+            joint_global_mats: vec![Mat4::IDENTITY; joint_count],
+            joint_skin_mats: vec![Mat4::IDENTITY; joint_count],
+            joint_severed: vec![false; joint_count],
+            clips,
+            clip_blend_target: None,
+            clip_blend_weight: 0.0,
+            clip_speed_scale: 1.0,
+            clip_phase: 0.0,
         })
     }
 
@@ -609,6 +1011,7 @@ impl RiggedCharacter {
             &self.indices,
         ));
         renderer.meshes[mesh_id].double_sided = true;
+        let joint_count = self.joint_parent_idx.len();
         Self {
             mesh_id,
             material_id: self.material_id,
@@ -627,7 +1030,41 @@ impl RiggedCharacter {
             weapon_char_mat: Mat4::IDENTITY,
             graph: AnimGraphState::default(),
             height_m: self.height_m,
+            skeleton_profile: self.skeleton_profile,
+            joint_parent_idx: self.joint_parent_idx.clone(),
+            joint_rest_t: self.joint_rest_t.clone(),
+            joint_rest_r: self.joint_rest_r.clone(),
+            joint_rest_s: self.joint_rest_s.clone(),
+            joint_inv_bind_mats: self.joint_inv_bind_mats.clone(),
+            joint_global_mats: vec![Mat4::IDENTITY; joint_count],
+            joint_skin_mats: vec![Mat4::IDENTITY; joint_count],
+            joint_severed: vec![false; joint_count],
+            clips: self.clips.clone(),
+            clip_blend_target: None,
+            clip_blend_weight: 0.0,
+            clip_speed_scale: 1.0,
+            clip_phase: 0.0,
         }
+    }
+
+    /// Configures blending toward an embedded animation clip (`Walk` or `Run`).
+    /// Calling this with a clip for which `has_clip(clip)` is `false` clears
+    /// the override so the character transparently uses procedural posing.
+    pub fn set_clip_blend(&mut self, clip: ClipId, weight: f32, speed_scale: f32) {
+        if self.has_clip(clip) {
+            self.clip_blend_target = Some(clip);
+            self.clip_blend_weight = weight.clamp(0.0, 1.0);
+            self.clip_speed_scale = speed_scale.max(0.0);
+        } else {
+            self.clip_blend_target = None;
+            self.clip_blend_weight = 0.0;
+            self.clip_speed_scale = 1.0;
+        }
+    }
+
+    /// Returns `true` if `clip` was parsed from this character's GLB.
+    pub fn has_clip(&self, clip: ClipId) -> bool {
+        self.clips[clip.index()].is_some()
     }
 
     /// Sets the authored height used by collision, eye and weapon-reach maths.
@@ -662,10 +1099,118 @@ impl RiggedCharacter {
         self.graph.gait_cycle
     }
 
+    fn evaluate_clip_pose(&mut self, anim: &CharacterAnimState, phase_override: Option<f32>) {
+        let dt = anim.dt.clamp(0.0005, 0.05);
+        let joint_count = self.joint_parent_idx.len();
+        let mut local_t = self.joint_rest_t.clone();
+        let mut local_r = self.joint_rest_r.clone();
+        let mut local_s = self.joint_rest_s.clone();
+
+        let horiz_speed = Vec2::new(anim.world_vel.x, anim.world_vel.z).length();
+        let (active_clip, weight, speed_scale) = if let Some(clip_id) = self.clip_blend_target {
+            (Some(clip_id), self.clip_blend_weight, self.clip_speed_scale)
+        } else {
+            // Automatic fallback clip selection for crowd rigs based on ground speed.
+            let auto_clip = if horiz_speed > 3.2 && self.has_clip(ClipId::Run) {
+                Some(ClipId::Run)
+            } else if self.has_clip(ClipId::Walk) {
+                Some(ClipId::Walk)
+            } else if self.has_clip(ClipId::Run) {
+                Some(ClipId::Run)
+            } else {
+                None
+            };
+            let w = (horiz_speed / 1.2).clamp(0.0, 1.0);
+            let spd = (horiz_speed / 1.8).clamp(0.5, 2.0);
+            (auto_clip, w, spd)
+        };
+
+        if let Some(clip_id) = active_clip {
+            if let Some(clip) = &self.clips[clip_id.index()] {
+                if let Some(phase) = phase_override {
+                    self.clip_phase = phase.rem_euclid(1.0);
+                } else if clip.duration > 1e-4 {
+                    self.clip_phase =
+                        (self.clip_phase + dt * speed_scale / clip.duration).rem_euclid(1.0);
+                }
+                let sample_time = self.clip_phase * clip.duration;
+                let mut clip_t = local_t.clone();
+                let mut clip_r = local_r.clone();
+                let mut clip_s = local_s.clone();
+                clip.sample_into(sample_time, &mut clip_t, &mut clip_r, &mut clip_s);
+                for ji in 0..joint_count {
+                    local_t[ji] = local_t[ji].lerp(clip_t[ji], weight);
+                    local_r[ji] = local_r[ji].slerp(clip_r[ji], weight);
+                    local_s[ji] = local_s[ji].lerp(clip_s[ji], weight);
+                }
+            }
+        }
+
+        // Evaluate full joint hierarchy (multiple passes keep evaluation order-agnostic).
+        let mut evaluated = vec![false; joint_count];
+        for _ in 0..8 {
+            let mut progressed = false;
+            for ji in 0..joint_count {
+                if evaluated[ji] {
+                    continue;
+                }
+                let local =
+                    Mat4::from_scale_rotation_translation(local_s[ji], local_r[ji], local_t[ji]);
+                match self.joint_parent_idx[ji] {
+                    None => {
+                        self.joint_global_mats[ji] = local;
+                        evaluated[ji] = true;
+                        progressed = true;
+                    }
+                    Some(p) if evaluated[p] => {
+                        self.joint_global_mats[ji] = self.joint_global_mats[p] * local;
+                        evaluated[ji] = true;
+                        progressed = true;
+                    }
+                    Some(_) => {}
+                }
+            }
+            if !progressed {
+                break;
+            }
+        }
+        for ji in 0..joint_count {
+            if self.joint_severed[ji] {
+                let stump_ji = self.joint_parent_idx[ji].unwrap_or(0).min(joint_count - 1);
+                let stump_pos = self.joint_global_mats[stump_ji].w_axis.truncate();
+                self.joint_skin_mats[ji] =
+                    Mat4::from_translation(stump_pos) * Mat4::from_scale(Vec3::ZERO);
+            } else {
+                self.joint_skin_mats[ji] =
+                    self.joint_global_mats[ji] * self.joint_inv_bind_mats[ji];
+            }
+        }
+
+        // Mirror mapped canonical bones into the 17-bone arrays so bone_world_pos,
+        // bone_world_matrix, weapon_hand_matrix, and shadow_proxies work seamlessly.
+        for bi in 0..BONE_COUNT {
+            if let Some(ji) = self.skeleton_profile.canonical_map[bi] {
+                if ji < joint_count {
+                    self.global_mats[bi] = self.joint_global_mats[ji];
+                    self.skin_mats[bi] = self.joint_skin_mats[ji];
+                }
+            }
+        }
+        self.weapon_char_mat = self.global_mats[BONE_HAND_R];
+        self.graph.gait_cycle = self.clip_phase;
+    }
+
     /// Evaluates the AnimGraph pose into `global_mats` / `skin_mats` /
     /// `weapon_char_mat`. `phase_override` lets the walk-kit baker pin an exact
     /// gait key instead of the integrated cycle.
     fn evaluate_pose(&mut self, anim: &CharacterAnimState, phase_override: Option<f32>) {
+        if self.skeleton_profile.is_crowd_24
+            || self.skeleton_profile.joint_count != BONE_COUNT
+            || (self.clip_blend_target.is_some() && self.clip_blend_weight > 0.001)
+        {
+            self.evaluate_clip_pose(anim, phase_override);
+            return;
+        }
         let mut rots = [Quat::IDENTITY; BONE_COUNT];
         let mut hip_offset = Vec3::ZERO;
         let dt = anim.dt.clamp(0.0005, 0.05);
@@ -935,8 +1480,10 @@ impl RiggedCharacter {
         let v_fore_r = self.rest_translations[BONE_HAND_R];
 
         let pole_l = Vec3::new(0.45, -0.85, -0.15);
-        let pole_r_base = Vec3::new(-0.65, -0.75, -0.30);
-        let pole_r = pole_r_base.lerp(Vec3::new(-0.88, -0.35, -0.18), anim.aim_blend);
+        // Loosen right elbow pole outward so the upper arm does not pinch into the
+        // ribcage on the clavicle-less 17-bone rig.
+        let pole_r_base = Vec3::new(-0.82, -0.68, -0.12);
+        let pole_r = pole_r_base.lerp(Vec3::new(-0.96, -0.32, -0.06), anim.aim_blend);
 
         let sway_x = cycle_rad.sin() * (0.032 + 0.025 * sprint_t) * run_t * mw;
         let sway_y = (cycle_rad * 2.0).cos().abs() * (0.028 + 0.022 * sprint_t) * run_t * mw;
@@ -1015,13 +1562,14 @@ impl RiggedCharacter {
             Mat4::IDENTITY
         } else {
             // Two-handed rifle grip: Idle/Walk low-ready -> Run/Sprint chest port -> Aim shouldered
-            let idle_pos = Vec3::new(-0.02, -0.15 + breath_y, 0.25);
-            let idle_dir = Vec3::new(0.56, -0.28, 0.78).normalize();
-            let run_pos = Vec3::new(sway_x, -0.08 + sway_y, 0.26);
-            let run_dir = Vec3::new(0.68, 0.08 + sway_y * 0.5, 0.72).normalize();
+            // Shifted slightly forward & outward from torso midline to relieve shoulder pinch.
+            let idle_pos = Vec3::new(-0.08, -0.13 + breath_y, 0.31);
+            let idle_dir = Vec3::new(0.56, -0.26, 0.79).normalize();
+            let run_pos = Vec3::new(-0.06 + sway_x, -0.07 + sway_y, 0.31);
+            let run_dir = Vec3::new(0.66, 0.08 + sway_y * 0.5, 0.74).normalize();
 
-            let sh_piv = Vec3::new(-0.11, 0.22, 0.04);
-            let aim_off = Vec3::new(-0.065, 0.245, 0.34 - anim.recoil_kick * 0.045) - sh_piv;
+            let sh_piv = Vec3::new(-0.13, 0.21, 0.05);
+            let aim_off = Vec3::new(-0.105, 0.235, 0.39 - anim.recoil_kick * 0.045) - sh_piv;
             let aim_rot = Quat::from_rotation_x(-pitch_rad);
             let aim_pos = sh_piv + aim_rot * aim_off;
             let aim_dir = (aim_rot * Vec3::Z).normalize();
@@ -1075,10 +1623,20 @@ impl RiggedCharacter {
 
     /// Linear-blend skinning of the rest mesh into `skinned_verts` (no upload).
     fn fill_skinned_vertices(&mut self) {
+        let palette = if self.skeleton_profile.joint_count == BONE_COUNT
+            && !self.skeleton_profile.is_crowd_24
+        {
+            &self.skin_mats[..]
+        } else {
+            &self.joint_skin_mats[..]
+        };
+        if palette.is_empty() {
+            return;
+        }
+        let max_j = palette.len() - 1;
         // Normal/tangent transforms are precomputed once per skinning pass, so the
         // per-vertex loop only pays for four mat3 multiplies.
-        let skin_norm_mats: [Mat3; BONE_COUNT] =
-            std::array::from_fn(|i| Mat3::from_mat4(self.skin_mats[i]));
+        let skin_norm_mats: Vec<Mat3> = palette.iter().map(|m| Mat3::from_mat4(*m)).collect();
         for i in 0..self.base_verts.len() {
             let bv = self.base_verts[i];
             let p = Vec3::from(bv.pos);
@@ -1086,14 +1644,19 @@ impl RiggedCharacter {
             let j = self.joints[i];
             let w = self.weights[i];
 
-            let m0 = self.skin_mats[j[0] as usize];
-            let m1 = self.skin_mats[j[1] as usize];
-            let m2 = self.skin_mats[j[2] as usize];
-            let m3 = self.skin_mats[j[3] as usize];
-            let n0 = skin_norm_mats[j[0] as usize];
-            let n1 = skin_norm_mats[j[1] as usize];
-            let n2 = skin_norm_mats[j[2] as usize];
-            let n3 = skin_norm_mats[j[3] as usize];
+            let j0 = (j[0] as usize).min(max_j);
+            let j1 = (j[1] as usize).min(max_j);
+            let j2 = (j[2] as usize).min(max_j);
+            let j3 = (j[3] as usize).min(max_j);
+
+            let m0 = palette[j0];
+            let m1 = palette[j1];
+            let m2 = palette[j2];
+            let m3 = palette[j3];
+            let n0 = skin_norm_mats[j0];
+            let n1 = skin_norm_mats[j1];
+            let n2 = skin_norm_mats[j2];
+            let n3 = skin_norm_mats[j3];
 
             let sp = m0.transform_point3(p) * w[0]
                 + m1.transform_point3(p) * w[1]
@@ -1123,6 +1686,7 @@ impl RiggedCharacter {
 
     pub fn reset_dismemberment(&mut self) {
         self.severed_bones = [false; BONE_COUNT];
+        self.joint_severed.fill(false);
     }
 
     /// Severs `bone` and all child bones below it in the skeleton hierarchy.
@@ -1137,6 +1701,20 @@ impl RiggedCharacter {
                 if let Some(p) = self.parent_idx[bi] {
                     if self.severed_bones[p] {
                         self.severed_bones[bi] = true;
+                    }
+                }
+            }
+        }
+        if let Some(root_ji) = self.skeleton_profile.canonical_map[bone] {
+            if root_ji < self.joint_severed.len() {
+                self.joint_severed[root_ji] = true;
+                for _ in 0..8 {
+                    for ji in 0..self.joint_parent_idx.len() {
+                        if let Some(p) = self.joint_parent_idx[ji] {
+                            if self.joint_severed[p] {
+                                self.joint_severed[ji] = true;
+                            }
+                        }
                     }
                 }
             }
@@ -1717,6 +2295,55 @@ mod tests {
                     "{name}: joint index in range"
                 );
             }
+        }
+    }
+
+    #[test]
+    fn crowd_24_joint_glb_parses_walk_and_run_clips_and_canonical_map() {
+        let path = crate::runtime_paths::asset_path("assets/characters/crowd/boxer.glb");
+        let (doc, buffers, _imgs) = gltf::import(&path).expect("import crowd/boxer.glb");
+        let skin = doc.skins().next().expect("skin");
+        let joint_nodes: Vec<gltf::Node<'_>> = skin.joints().collect();
+        let profile = build_skeleton_profile(&joint_nodes);
+        assert_eq!(profile.joint_count, 24);
+        assert!(profile.is_crowd_24);
+
+        // Every canonical 17 bone should map cleanly into the 24-joint skeleton.
+        for bi in 0..BONE_COUNT {
+            let mapped = profile.canonical_map[bi];
+            assert!(
+                mapped.is_some_and(|ji| ji < profile.joint_count),
+                "canonical bone {bi} failed to map on boxer.glb"
+            );
+        }
+        assert_eq!(profile.canonical_map[BONE_HIPS], Some(0));
+        assert_eq!(profile.canonical_map[BONE_SPINE], Some(9));
+        assert_eq!(profile.canonical_map[BONE_CHEST], Some(11));
+        assert_eq!(profile.canonical_map[BONE_NECK], Some(16));
+        assert_eq!(profile.canonical_map[BONE_HEAD], Some(17));
+
+        let mut node_to_joint = vec![None; doc.nodes().len()];
+        for (ji, jn) in joint_nodes.iter().enumerate() {
+            node_to_joint[jn.index()] = Some(ji);
+        }
+        let clips = parse_gltf_clips(&doc, &buffers, &node_to_joint);
+        let walk = clips[ClipId::Walk.index()].as_ref().expect("walk clip");
+        let run = clips[ClipId::Run.index()].as_ref().expect("run clip");
+        assert!(walk.duration > 0.1, "walk duration: {}", walk.duration);
+        assert!(run.duration > 0.1, "run duration: {}", run.duration);
+        assert!(!walk.rotations.is_empty(), "walk rotation tracks");
+        assert!(!run.rotations.is_empty(), "run rotation tracks");
+
+        // Sampling at midpoint must succeed without panicking and produce unit quaternions.
+        let mut t = vec![Vec3::ZERO; profile.joint_count];
+        let mut r = vec![Quat::IDENTITY; profile.joint_count];
+        let mut s = vec![Vec3::ONE; profile.joint_count];
+        walk.sample_into(walk.duration * 0.5, &mut t, &mut r, &mut s);
+        for q in &r {
+            assert!(
+                (q.length() - 1.0).abs() < 1e-3,
+                "sampled rotation not unit: {q:?}"
+            );
         }
     }
 }

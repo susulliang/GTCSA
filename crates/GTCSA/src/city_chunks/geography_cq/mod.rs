@@ -2612,11 +2612,18 @@ pub fn expansion_colliders() -> Vec<ExpansionCollider> {
                 // The shell batch collider owns this parcel.
                 continue;
             }
-            // Oriented parcels get the inscribed box so the street grid stays
-            // walkable; the visual shell is the full rotated footprint.
+            // Compute the true axis-aligned half-extents of the yaw-rotated
+            // parcel footprint so any non-destructible fallback matches the
+            // visual bounding box instead of shrinking to an inscribed square.
             let height = lot_height(row).max(3.0);
-            let inset = row.size[0].min(row.size[1]) * 0.5;
-            let half = Vec3::new(inset, height * 0.5, inset);
+            let hx = row.size[0] * 0.5;
+            let hz = row.size[1] * 0.5;
+            let (sin, cos) = row.yaw_rad.sin_cos();
+            let half = Vec3::new(
+                cos.abs() * hx + sin.abs() * hz,
+                height * 0.5,
+                sin.abs() * hx + cos.abs() * hz,
+            );
             let base = lot_base_y(row);
             out.push(ExpansionCollider {
                 center: Vec3::new(row.center[0], base + half.y, row.center[1]),
@@ -2722,6 +2729,7 @@ mod art_museum;
 use art_museum::*;
 mod hongyadong;
 use hongyadong::*;
+pub use hongyadong::{HongyadongWalkBox, hongyadong_walk_colliders};
 mod corridor;
 use corridor::*;
 mod cbd_landmarks;

@@ -3129,9 +3129,17 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
         > = std::collections::HashMap::new();
         for prop in geography_cq::landmark_props() {
             let dir = prop.texture.map(|family| {
-                crate::runtime_paths::asset_path(format!(
+                let primary = crate::runtime_paths::asset_path(format!(
                     "assets/maps/chongqing_cbd/textures/{family}"
-                ))
+                ));
+                if primary.is_dir() {
+                    primary
+                } else {
+                    let fallback = crate::runtime_paths::asset_path(format!(
+                        "assets/textures/ground/{family}"
+                    ));
+                    if fallback.is_dir() { fallback } else { primary }
+                }
             });
             let material_key = prop.texture.map(|family| {
                 (
@@ -3281,8 +3289,8 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
             &renderer.ctx.queue,
             &renderer.mat_layout,
             None,
-            Vec3::new(0.05, 0.12, 0.14),
-            0.12,
+            Vec3::new(0.09, 0.18, 0.22),
+            0.10,
             0.0,
         ));
         let mut wall_tris = 0usize;
@@ -3421,18 +3429,25 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
             });
         }
         if !walled_city::water_mesh().indices.is_empty() {
+            let water_mesh = walled_city::water_mesh();
             let mesh_id = renderer.add_mesh(GpuMesh::from_cpu(
                 &renderer.ctx.device,
                 "cq_walled_water",
-                walled_city::water_mesh(),
+                water_mesh,
             ));
-            renderer.set_lod_group(
-                mesh_id,
-                surface_lod_group(
-                    mesh_id,
-                    Aabb::from_center_half(Vec3::ZERO, Vec3::splat(2_000.0)),
-                ),
-            );
+            let water_aabb = water_mesh
+                .verts
+                .iter()
+                .fold(Option::<(Vec3, Vec3)>::None, |acc, v| {
+                    let p = Vec3::from(v.pos);
+                    Some(match acc {
+                        Some((min, max)) => (min.min(p), max.max(p)),
+                        None => (p, p),
+                    })
+                })
+                .map(|(min, max)| Aabb { min, max })
+                .unwrap_or_else(|| Aabb::from_center_half(Vec3::ZERO, Vec3::splat(2_000.0)));
+            renderer.set_lod_group(mesh_id, surface_lod_group(mesh_id, water_aabb));
             walled_near.push(LandmarkDraw {
                 mesh_id,
                 material_id: water_material,

@@ -668,7 +668,12 @@ impl GameApp {
                     let delta = target_pos - start_pos;
                     if delta.length_squared() > 0.01 {
                         char_yaw = delta.x.atan2(delta.z);
-                        pose_vel = delta.normalize() * (2.6 * (1.0 - smooth));
+                        let ease = if is_exit {
+                            1.0 - smooth
+                        } else {
+                            (1.0 - smooth) * (1.0 - ((step_t - 0.65) / 0.35).clamp(0.0, 1.0))
+                        };
+                        pose_vel = delta.normalize() * (2.4 * ease);
                     }
                     // Duck into the doorway when entering; stand up smoothly when exiting.
                     crouch_t = if is_exit {
@@ -677,7 +682,7 @@ impl GameApp {
                         (u * 1.45).clamp(0.0, 1.0)
                     };
                     door_lean =
-                        (u * std::f32::consts::PI).sin() * if is_exit { 0.22 } else { 0.30 };
+                        (u * std::f32::consts::PI).sin() * if is_exit { 0.16 } else { 0.22 };
                     pose_aim = 0.0;
                     door_unarmed = true;
                 }
@@ -727,7 +732,7 @@ impl GameApp {
                     Mat4::from_translation(self.player.controller.pos)
                         * Mat4::from_rotation_y(self.player.body_yaw)
                 };
-                player_shadow = Some(rig.shadow_proxies(char_world, self.player.controller.pos.y));
+                player_shadow = Some(rig.shadow_proxies(char_world, char_pos.y));
                 world_draws.push(DrawCmd {
                     mesh_id: rig.mesh_id,
                     material_id: rig.material_id,

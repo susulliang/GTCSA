@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "kind": "cyber_coupe",
+  "forward_axis": "-Z",
+  "seats": [
+    {
+      "id": "driver",
+      "role": "driver",
+      "door_id": "door_fl",
+      "seat_origin": [-0.40, 0.36, 0.12],
+      "seat_yaw_rad": 3.1415927,
+      "exit_point": [-1.36, 0.0, 0.12],
+      "enter_stand": [-1.32, 0.0, 0.12],
+      "handle_point": [-0.95, 0.72, 0.05],
+      "steering_wheel": [-0.40, 0.68, -0.45]
+    },
+    {
+      "id": "passenger_fr",
+      "role": "passenger",
+      "door_id": "door_fr",
+      "seat_origin": [0.40, 0.36, 0.12],
+      "seat_yaw_rad": 3.1415927,
+      "exit_point": [1.36, 0.0, 0.12],
+      "enter_stand": [1.32, 0.0, 0.12],
+      "handle_point": [0.95, 0.72, 0.05]
+    }
+  ],
+  "doors": [
+    {
+      "id": "door_fl",
+      "kind": "hinged",
+      "node": "door_fl",
+      "hinge_local": [-0.87, 0.30, -0.80],
+      "open_axis": [0.0, 1.0, 0.0],
+      "open_angle_rad": -1.05,
+      "slide_offset": [0.0, 0.0, 0.0],
+      "side": "left"
+    },
+    {
+      "id": "door_fr",
+      "kind": "hinged",
+      "node": "door_fr",
+      "hinge_local": [0.87, 0.30, -0.80],
+      "open_axis": [0.0, 1.0, 0.0],
+      "open_angle_rad": 1.05,
+      "slide_offset": [0.0, 0.0, 0.0],
+      "side": "right"
+    }
+  ],
+  "fallback_policy": "box_derived"
+}

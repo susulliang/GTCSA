@@ -814,13 +814,12 @@ impl VehicleGraph {
                     PartPhase::Spin
                 } else if steer {
                     PartPhase::Steer
-                } else if bare == "door_fl" || bare == "door_fr" {
+                } else if matches!(bare.as_str(), "door_fl" | "door_fr" | "door_rl" | "door_rr") {
                     let hinge_x = world.w_axis.x;
-                    // Driver door on `-X` swings outward with negative Y rot? Keep sign based on side.
-                    if hinge_x < 0.0 {
-                        PartPhase::DoorDriver { swing_pos: false }
-                    } else {
-                        PartPhase::Body
+                    // Swing symmetrically outward around each door's vertical hinge:
+                    // left-side (`-X`) hinges rotate by `-angle`, right-side (`+X`) by `+angle`.
+                    PartPhase::DoorDriver {
+                        swing_pos: hinge_x >= 0.0,
                     }
                 } else {
                     PartPhase::Body
