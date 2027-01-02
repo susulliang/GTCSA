@@ -15,7 +15,7 @@
 //! The scan is brute force on purpose: no spatial hash, no interpolation off the
 //! section spine, so a hole in the built surface cannot hide behind an index.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 
 use glam::Vec3;
 

@@ -262,13 +262,15 @@ impl CyberVehicleFleet {
                 } else {
                     batch.tint
                 };
+                let cast_shadow =
+                    !batch.emissive_lamp && p.pos.distance_squared(cam_pos) <= 75.0 * 75.0;
                 out.push(DrawCmd {
                     model: base,
                     mesh_id: batch.mesh_id,
                     material_id: batch.material_id,
                     tint,
                     snow_weight: batch.snow_weight,
-                    cast_shadow: true,
+                    cast_shadow,
                 });
             }
         }
