@@ -389,15 +389,15 @@ pub fn compile_slice(world: &CompiledWorld) -> SliceBuild {
                     // massing reaches the ground plate so nothing slips under the
                     // kerb.
                     let top = (proxy.center.y + proxy.half.y).max(1.0);
-                    colliders.push(ExpansionCollider {
-                        center: Vec3::new(proxy.center.x, top * 0.5, proxy.center.z),
-                        half: Vec3::new(
+                    colliders.push(ExpansionCollider::axis(
+                        Vec3::new(proxy.center.x, top * 0.5, proxy.center.z),
+                        Vec3::new(
                             (proxy.half.x * cos.abs() + proxy.half.z * sin.abs()).max(0.25),
                             top * 0.5,
                             (proxy.half.x * sin.abs() + proxy.half.z * cos.abs()).max(0.25),
                         ),
-                        kind: ExpansionColliderKind::Building,
-                    });
+                        ExpansionColliderKind::Building,
+                    ));
                 }
                 owners.push(owner);
             }
@@ -2676,15 +2676,15 @@ pub fn compile_city_from(world: &CompiledWorld) -> SliceBuild {
         for proxy in &owner.proxies {
             let (sin, cos) = proxy.yaw_rad.sin_cos();
             let top = (proxy.center.y + proxy.half.y).max(1.0);
-            colliders.push(ExpansionCollider {
-                center: Vec3::new(proxy.center.x, top * 0.5, proxy.center.z),
-                half: Vec3::new(
+            colliders.push(ExpansionCollider::axis(
+                Vec3::new(proxy.center.x, top * 0.5, proxy.center.z),
+                Vec3::new(
                     (proxy.half.x * cos.abs() + proxy.half.z * sin.abs()).max(0.25),
                     top * 0.5,
                     (proxy.half.x * sin.abs() + proxy.half.z * cos.abs()).max(0.25),
                 ),
-                kind: ExpansionColliderKind::Building,
-            });
+                ExpansionColliderKind::Building,
+            ));
         }
         owners.push(owner.clone());
     }

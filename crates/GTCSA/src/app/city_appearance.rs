@@ -40,24 +40,39 @@ impl GameApp {
         let mut ground_colliders = 0usize;
         let mut building_colliders = 0usize;
         let mut backstop_colliders = 0usize;
+        let mut deck_colliders = 0usize;
+        let mut parapet_colliders = 0usize;
         for collider in &colliders {
-            let _ = self.physics.add_static_box(
-                collider.center,
-                collider.half,
-                engine_physics::ColliderTag {
-                    kind: engine_physics::ColliderKind::StaticWorld,
-                    id: 0,
-                    material: engine_core::MaterialKind::Concrete,
-                },
-            );
+            let tag = engine_physics::ColliderTag {
+                kind: engine_physics::ColliderKind::StaticWorld,
+                id: 0,
+                material: engine_core::MaterialKind::Concrete,
+            };
+            if collider.yaw_rad == 0.0 && collider.pitch_rad == 0.0 {
+                let _ = self
+                    .physics
+                    .add_static_box(collider.center, collider.half, tag);
+            } else {
+                let _ = self.physics.add_static_box_tilted(
+                    collider.center,
+                    collider.half,
+                    collider.yaw_rad,
+                    collider.pitch_rad,
+                    tag,
+                );
+            }
             match collider.kind {
                 crate::city_chunks::ExpansionColliderKind::Ground => ground_colliders += 1,
                 crate::city_chunks::ExpansionColliderKind::Building => building_colliders += 1,
                 crate::city_chunks::ExpansionColliderKind::Backstop => backstop_colliders += 1,
+                crate::city_chunks::ExpansionColliderKind::Deck => deck_colliders += 1,
+                crate::city_chunks::ExpansionColliderKind::Parapet => parapet_colliders += 1,
             }
         }
         println!(
-            "[city] ground colliders ground={ground_colliders} backstop={backstop_colliders} buildings={building_colliders} total={}",
+            "[city] expansion colliders ground={ground_colliders} backstop={backstop_colliders} \
+             buildings={building_colliders} decks={deck_colliders} parapets={parapet_colliders} \
+             total={}",
             colliders.len()
         );
 
@@ -79,20 +94,11 @@ impl GameApp {
                 "[city] cq terrain trimesh collider installed={}",
                 collider.is_some()
             );
-            let hyd_boxes = crate::city_chunks::geography_cq::hongyadong_walk_colliders();
-            for &(center, half, yaw) in &hyd_boxes {
-                let _ = self.physics.add_static_box_oriented(
-                    center,
-                    half,
-                    yaw,
-                    engine_physics::ColliderTag {
-                        kind: engine_physics::ColliderKind::StaticWorld,
-                        id: 0,
-                        material: engine_core::MaterialKind::Concrete,
-                    },
-                );
-            }
-            println!("[city] hongyadong walk/stair colliders={}", hyd_boxes.len());
+            // The 洪崖洞 walk/stair boxes used to be installed here through a
+            // second, private list.  They are published by
+            // `expansion_colliders()` now (kind `Deck`), so the loop above is
+            // their only install path and the decks/parapets counters below
+            // account for them.
 
             // v0.2.12: the compiled document's asphalt, gutters, pavements and
             // junction caps are the surface the player and tyres stand on. It is

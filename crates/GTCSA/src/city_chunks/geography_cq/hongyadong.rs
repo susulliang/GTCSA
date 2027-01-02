@@ -80,6 +80,80 @@ pub(super) struct HongyadongRoadLevel {
     pub(super) depth: f32,
 }
 
+/// The stack's local frame, shared with the vertical-circulation stream so a
+/// lift core lands on the galleries it is supposed to serve instead of on a
+/// copy of the storey maths.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct HongyadongFrame {
+    pub center: Vec2,
+    pub right: Vec2,
+    pub fwd: Vec2,
+    pub yaw: f32,
+    pub y_low: f32,
+    pub y_high: f32,
+    pub front_low: f32,
+    pub front_high: f32,
+    pub lateral_low: f32,
+    pub lateral_high: f32,
+}
+
+impl HongyadongFrame {
+    pub(super) fn floor_y(&self, floor: usize) -> f32 {
+        self.y_low + (self.y_high - self.y_low) * floor as f32 / (HONGYADONG_FLOORS - 1) as f32
+    }
+
+    pub(super) fn floor_front(&self, floor: usize) -> f32 {
+        self.front_low
+            + (self.front_high - self.front_low) * floor as f32 / (HONGYADONG_FLOORS - 1) as f32
+    }
+
+    pub(super) fn floor_lateral(&self, floor: usize) -> f32 {
+        self.lateral_low
+            + (self.lateral_high - self.lateral_low) * floor as f32 / (HONGYADONG_FLOORS - 1) as f32
+    }
+
+    /// Half width of the public gallery at `floor` (the terrace narrows 0.8 m
+    /// per side per storey).
+    pub(super) fn gallery_half_width(&self, floor: usize) -> f32 {
+        77.0 - floor as f32 * 1.6
+    }
+
+    pub(super) fn to_world(&self, lateral: f32, depth: f32, y: f32) -> Vec3 {
+        Vec3::new(
+            self.center.x + self.right.x * lateral + self.fwd.x * depth,
+            y,
+            self.center.y + self.right.y * lateral + self.fwd.y * depth,
+        )
+    }
+
+    /// Box bearing for the physics boxes built on this frame.  Rapier turns
+    /// about +Y, so the yaw that lays a box's local +Z along [`Self::fwd`] is
+    /// `atan2(fwd.x, fwd.z)`; [`Self::yaw`] is the *mesh* angle, whose
+    /// `fwd = (sin, −cos)` mirrors a box by twice the yaw.
+    pub(super) fn bearing(&self) -> f32 {
+        self.fwd.x.atan2(self.fwd.y)
+    }
+}
+
+pub(super) fn hongyadong_frame() -> Option<HongyadongFrame> {
+    let (low_road, high_road) = hongyadong_road_levels()?;
+    let yaw = -0.351_f32;
+    let (sy, cy) = yaw.sin_cos();
+    let fwd = Vec2::new(sy, -cy);
+    Some(HongyadongFrame {
+        center: HONGYADONG_CENTER,
+        right: Vec2::new(-fwd.y, fwd.x),
+        fwd,
+        yaw,
+        y_low: low_road.pos.y + 0.12,
+        y_high: high_road.pos.y + 0.12,
+        front_low: low_road.depth - 6.5,
+        front_high: high_road.depth - 6.5,
+        lateral_low: low_road.lateral,
+        lateral_high: high_road.lateral,
+    })
+}
+
 pub(super) fn push_hongyadong_triangle(
     out: &mut CpuMesh,
     corners: [Vec3; 3],
@@ -1224,12 +1298,16 @@ pub(super) fn hongyadong_complex() -> Vec<PropMesh> {
     // Exterior flights trace the storey setbacks and join each gallery landing.
     for side in [-1.0f32, 1.0] {
         for floor in 0..HONGYADONG_FLOORS - 1 {
-            let y0 = floor_y(floor) + 0.24;
-            let y1 = floor_y(floor + 1) + 0.24;
+            let y0 = floor_y(floor) + 0.16;
+            let y1 = floor_y(floor + 1) + 0.16;
             let r0 = floor_lateral(floor) + side * (77.0 - floor as f32 * 1.5);
             let r1 = floor_lateral(floor + 1) + side * (77.0 - (floor + 1) as f32 * 1.5);
-            let f0 = floor_front(floor) + 1.7;
-            let f1 = floor_front(floor + 1) + 1.7;
+            // Flights hang off the *outer* edge of each terrace (0.1 m inside
+            // the 2.65 m gallery band).  At +1.7 m the head sat under the slab
+            // above, so the first metre of every flight was buried and the walk
+            // stepped down 0.30 m onto it.
+            let f0 = floor_front(floor) + 2.55;
+            let f1 = floor_front(floor + 1) + 2.55;
             let planar = Vec2::new(r1 - r0, f1 - f0);
             let rise = y1 - y0;
             let steps = ((rise / 0.165).ceil() as usize).max(1);
@@ -1289,8 +1367,8 @@ pub(super) fn hongyadong_complex() -> Vec<PropMesh> {
                 landing.x + 1.3,
                 landing.y - 1.1,
                 landing.y + 1.8,
-                y1 - 0.12,
-                y1 + 0.10,
+                y1 - 0.16,
+                y1,
                 1.5,
             );
         }
@@ -1427,6 +1505,8 @@ pub fn hongyadong_walk_colliders() -> Vec<(Vec3, Vec3, f32)> {
             + (high_road.lateral - low_road.lateral) * floor as f32 / (HONGYADONG_FLOORS - 1) as f32
     };
 
+    let frame_bearing = fwd.x.atan2(fwd.y);
+    let _ = yaw;
     let push_local_collider =
         |out: &mut Vec<(Vec3, Vec3, f32)>, r0: f32, r1: f32, f0: f32, f1: f32, y0: f32, y1: f32| {
             let rc = (r0 + r1) * 0.5;
@@ -1442,7 +1522,11 @@ pub fn hongyadong_walk_colliders() -> Vec<(Vec3, Vec3, f32)> {
                 yc,
                 center.y + right.y * rc + fwd.y * fc,
             );
-            out.push((world_center, half, yaw));
+            // Box bearing: rapier turns about +Y, so the yaw that puts the
+            // box's local +Z along `fwd` is `atan2(fwd.x, fwd.z)`.  The frame
+            // angle itself is a *mesh* convention (`fwd = (sin, -cos)`) and
+            // mirrors the box if used here.
+            out.push((world_center, half, frame_bearing));
         };
 
     let mut out = Vec::new();
@@ -1455,7 +1539,7 @@ pub fn hongyadong_walk_colliders() -> Vec<(Vec3, Vec3, f32)> {
         front_low + 2.65,
         low_road.depth - 0.45,
         y_low - 0.25,
-        y_low + 0.08,
+        y_low + 0.16,
     );
     // Upper apron connecting Cangbai Rd (L12) to the level-12 landing.
     push_local_collider(
@@ -1465,7 +1549,7 @@ pub fn hongyadong_walk_colliders() -> Vec<(Vec3, Vec3, f32)> {
         front_high + 2.65,
         high_road.depth - 0.45,
         y_high - 0.25,
-        y_high + 0.08,
+        y_high + 0.16,
     );
 
     // Public gallery floor slabs across all 12 storeys.
@@ -1490,20 +1574,27 @@ pub fn hongyadong_walk_colliders() -> Vec<(Vec3, Vec3, f32)> {
     // West & east exterior stair flights and landings connecting L1 <-> L12.
     for side in [-1.0f32, 1.0] {
         for floor in 0..HONGYADONG_FLOORS - 1 {
-            let y0 = floor_y(floor) + 0.24;
-            let y1 = floor_y(floor + 1) + 0.24;
+            let y0 = floor_y(floor) + 0.16;
+            let y1 = floor_y(floor + 1) + 0.16;
             let r0 = floor_lateral(floor) + side * (77.0 - floor as f32 * 1.5);
             let r1 = floor_lateral(floor + 1) + side * (77.0 - (floor + 1) as f32 * 1.5);
-            let f0 = floor_front(floor) + 1.7;
-            let f1 = floor_front(floor + 1) + 1.7;
+            // Flights hang off the *outer* edge of each terrace (0.1 m inside
+            // the 2.65 m gallery band).  At +1.7 m the head sat under the slab
+            // above, so the first metre of every flight was buried and the walk
+            // stepped down 0.30 m onto it.
+            let f0 = floor_front(floor) + 2.55;
+            let f1 = floor_front(floor + 1) + 2.55;
             let planar = Vec2::new(r1 - r0, f1 - f0);
             let rise = y1 - y0;
-            // ~0.28 m step boxes keep every flight walkable without flooding colliders.
-            let steps = ((rise / 0.28).ceil() as usize).max(1);
-            let step_len = (planar.length() / steps as f32).max(0.32);
+            // One collider step per *visible* tread (0.165 m riser, the mesh
+            // above), so the box the player stands on is the stone they see.
+            // At 0.28 m the collider ran 0.11 m proud of the flight, which read
+            // as a floating player on every landing (v0.4.1 §2.5).
+            let steps = ((rise / 0.165).ceil() as usize).max(1);
+            let step_len = (planar.length() / steps as f32).max(0.24);
             let flight_dir = planar.normalize_or_zero();
             let flight_world_dir = right * flight_dir.x + fwd * flight_dir.y;
-            let flight_yaw = flight_world_dir.x.atan2(-flight_world_dir.y);
+            let flight_yaw = flight_world_dir.x.atan2(flight_world_dir.y);
             for step in 0..steps {
                 let a = step as f32 / steps as f32;
                 let b = (step + 1) as f32 / steps as f32;
@@ -1518,15 +1609,21 @@ pub fn hongyadong_walk_colliders() -> Vec<(Vec3, Vec3, f32)> {
                 let half = Vec3::new(0.82, 0.14, step_len * 0.55);
                 out.push((world_center, half, flight_yaw));
             }
+            // Head landing: bridges the 0.6 m lateral step from the flight head
+            // to the gallery above, but it must not overhang the flight.  A
+            // landing centred on `f1` reached 1.45 m down the flight at the
+            // *upper* level, so a player walking down fell 0.65 m onto the
+            // fourth tread.  It now stops 0.10 m past the head, which is still
+            // inside the gallery band above (`front .. front + 2.65`).
             let landing = Vec2::new(r1, f1);
             push_local_collider(
                 &mut out,
                 landing.x - 1.3,
                 landing.x + 1.3,
-                landing.y - 1.1,
-                landing.y + 1.8,
-                y1 - 0.20,
-                y1 + 0.10,
+                landing.y - 1.8,
+                landing.y + 0.10,
+                y1 - 0.30,
+                y1,
             );
         }
     }

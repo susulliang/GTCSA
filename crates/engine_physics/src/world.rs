@@ -173,6 +173,30 @@ impl HybridPhysicsWorld {
         ch
     }
 
+    /// Static box at its own bearing *and* grade (v0.4.1 vertical stream).
+    ///
+    /// `pitch` is measured about the box's own `+X` after the yaw and is
+    /// positive when the box's local `+Z` end lifts: a ramp deck therefore
+    /// carries its grade in one collider instead of a staircase of boxes that
+    /// a vehicle would rattle across.
+    pub fn add_static_box_tilted(
+        &mut self,
+        center: Vec3,
+        half: Vec3,
+        yaw: f32,
+        pitch: f32,
+        tag: ColliderTag,
+    ) -> ColliderHandle {
+        let rotation = Quat::from_rotation_y(yaw) * Quat::from_rotation_x(-pitch);
+        let (axis, angle) = rotation.to_axis_angle();
+        let rb = RigidBodyBuilder::fixed()
+            .translation(to_rapier(center))
+            .rotation(to_rapier(axis * angle));
+        let col = ColliderBuilder::cuboid(half.x, half.y, half.z).user_data(tag.pack());
+        let (_rbh, ch) = self.inner.insert(rb, col);
+        ch
+    }
+
     pub fn add_dynamic_box(
         &mut self,
         center: Vec3,
