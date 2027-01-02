@@ -178,18 +178,7 @@ pub fn cq_corridor_spawn_zones() -> &'static [CorridorSpawnZone] {
 }
 
 // ---------------------------------------------------------------------------
-// v0.3.1 WS-P3B — hero-zone crowd bands
-// ---------------------------------------------------------------------------
-
-/// Performance-preset ambient CQ pedestrian target (20–50 band).
-pub const CQ_CROWD_TARGET_PERFORMANCE: usize = 20;
-/// Standard-preset ambient CQ pedestrian target.
-pub const CQ_CROWD_TARGET_STANDARD: usize = 32;
-/// Ultra-preset ambient CQ pedestrian target.
-pub const CQ_CROWD_TARGET_ULTRA: usize = 48;
-/// Hard cap on ambient `CROWD_*` pedestrians so police / boss / gang slots are
-/// never starved (the crowd only ever occupies its own named slots).
-pub const CQ_CROWD_CAP: usize = 48;
+// v0.3.1 WS-P3B / v0.3.2 W3-A — hero-zone crowd bands (constants live in `bots/mod.rs`).
 
 /// Minquan Rd paver corridor sidewalk zones south-west of the plaza.
 const CQ_MINQUAN_CROWD_ZONES: &[CorridorSpawnZone] = &[

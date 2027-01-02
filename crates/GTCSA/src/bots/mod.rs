@@ -1839,7 +1839,7 @@ pub fn is_safe_from_cliff_drop(
 /// Applies soft lateral separation between nearby patrolling neutral NPCs so
 /// narrow sidewalks (Linjiang Branch Rd, Cangbai Rd) do not stack actors.
 ///
-/// O(n^2) with zero allocations; intended for small ambient crowds (~10–40 bots).
+/// O(n^2) with zero allocations; intended for small ambient crowds (~24–96 bots).
 pub fn apply_ambient_crowd_separation(bots: &mut [Bot], min_dist: f32) {
     let min_dist = min_dist.max(0.4);
     let min_sq = min_dist * min_dist;
@@ -1876,11 +1876,18 @@ pub fn apply_ambient_crowd_separation(bots: &mut [Bot], min_dist: f32) {
     }
 }
 
+/// Performance-preset ambient CQ pedestrian target (lean budget).
+pub const CQ_CROWD_TARGET_PERFORMANCE: usize = 24;
+/// Standard-preset ambient CQ pedestrian target.
+pub const CQ_CROWD_TARGET_STANDARD: usize = 64;
+/// Ultra-preset ambient CQ pedestrian target.
+pub const CQ_CROWD_TARGET_ULTRA: usize = 88;
+/// Hard cap on ambient `CROWD_*` pedestrians so police / boss / gang slots are
+/// never starved (the crowd only ever occupies its own named slots).
+pub const CQ_CROWD_CAP: usize = 96;
+
 mod corridor;
-pub use corridor::{
-    CQ_CROWD_CAP, CQ_CROWD_TARGET_PERFORMANCE, CQ_CROWD_TARGET_STANDARD, CQ_CROWD_TARGET_ULTRA,
-    sample_cq_corridor_spawn, sample_cq_hero_crowd_spawn,
-};
+pub use corridor::{sample_cq_corridor_spawn, sample_cq_hero_crowd_spawn};
 // Test-only helpers (the crowd tests reach them through `use super::*`).
 #[cfg(test)]
 pub use corridor::{cq_corridor_spawn_zones, cq_plaza_ring_route};

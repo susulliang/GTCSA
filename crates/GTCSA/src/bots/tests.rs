@@ -965,10 +965,10 @@ fn cq_pedestrian_variants_are_deterministic_and_umbrella_only_in_rain() {
 
 #[test]
 fn cq_crowd_cap_is_respected_across_quality_presets() {
-    assert_eq!(CQ_CROWD_CAP, 48);
-    assert!((20..=50).contains(&CQ_CROWD_TARGET_PERFORMANCE));
-    assert!((20..=50).contains(&CQ_CROWD_TARGET_STANDARD));
-    assert!((20..=50).contains(&CQ_CROWD_TARGET_ULTRA));
+    assert_eq!(CQ_CROWD_CAP, 96);
+    assert_eq!(CQ_CROWD_TARGET_PERFORMANCE, 24);
+    assert_eq!(CQ_CROWD_TARGET_STANDARD, 64);
+    assert_eq!(CQ_CROWD_TARGET_ULTRA, 88);
     assert!(CQ_CROWD_TARGET_PERFORMANCE <= CQ_CROWD_TARGET_STANDARD);
     assert!(CQ_CROWD_TARGET_STANDARD <= CQ_CROWD_TARGET_ULTRA);
     assert!(CQ_CROWD_TARGET_ULTRA <= CQ_CROWD_CAP);

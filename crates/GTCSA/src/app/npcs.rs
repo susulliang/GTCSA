@@ -354,15 +354,18 @@ impl GameApp {
                 .is_some_and(|renderer| renderer.weather.mode.is_rain())
     }
 
-    /// Spawns the v0.3.1 WS-P3B ambient CQ crowd: 20 / 32 / 48 pedestrians
-    /// (Performance / Standard / Ultra) drawn from six variant silhouettes and
-    /// distributed across the Jiefangbei plaza rings, Minzu / Minquan sidewalk
-    /// corridors, street-document sidewalks and the Hongyadong approach.
+    /// Spawns the ambient CQ crowd: 24 / 64 / 88 pedestrians
+    /// (Performance / Standard / Ultra, capped at [`bots::CQ_CROWD_CAP`] = 96)
+    /// drawn from six variant silhouettes and distributed proportionally across
+    /// the Jiefangbei plaza rings, Minzu / Minquan sidewalk corridors,
+    /// street-document sidewalks and the Hongyadong approach.
     ///
     /// Templates are loaded once per unique variant GLB so extra pedestrians
     /// never duplicate texture VRAM on 16 GB machines; accessories reuse the
     /// map's shared box/sphere meshes. Non-`CROWD_` slots (police, boss, gang)
-    /// are never touched, and the crowd respects [`bots::CQ_CROWD_CAP`].
+    /// are never touched, and the crowd respects [`bots::CQ_CROWD_CAP`] and the
+    /// reserved roster slots. Distant LOD (`AnimLodBand::SharedWalkKit` in
+    /// `character_rig.rs` / `app/render.rs`) handles zero-skinning culling.
     pub(crate) fn spawn_cq_ambient_npcs(&mut self) {
         use crate::character_custom::cq_pedestrian;
         use crate::city_chunks::geography_cq as cq;
@@ -555,6 +558,7 @@ impl GameApp {
             {
                 let bot = &mut self.bots[index];
                 bot.set_cq_pedestrian(variant, umbrella_open);
+                bot.tint = subtle_crowd_tint(variant.tint, seed ^ 0x517C_C1B7);
                 bot.sync_colliders(&mut self.physics);
             }
             spawned += 1;
@@ -742,6 +746,7 @@ impl GameApp {
                 bot.weapon = WeaponKind::Deagle;
                 // Umbrella opens only while Monsoon rain is active.
                 bot.set_cq_pedestrian(variant, rain && variant.umbrella);
+                bot.tint = subtle_crowd_tint(variant.tint, seed ^ 0x517C_C1B7);
             }
             bot.sync_colliders(&mut self.physics);
             recycled += 1;
@@ -754,8 +759,19 @@ impl GameApp {
     }
 }
 
-/// Ambient CQ pedestrian target for a quality preset (20 / 32 / 48, all inside
-/// the 20–50 band and capped by [`bots::CQ_CROWD_CAP`]).
+/// Subtle deterministic per-slot tint modulation so larger crowds (64–88 NPCs)
+/// sharing six variant GLBs avoid looking identical while preserving each
+/// variant's palette.
+fn subtle_crowd_tint(base: Vec3, seed: u32) -> Vec3 {
+    let h = seed.wrapping_mul(0x9E37_79B9) ^ (seed >> 13);
+    let r = 0.90 + ((h & 0xFF) as f32 / 255.0) * 0.18;
+    let g = 0.90 + (((h >> 8) & 0xFF) as f32 / 255.0) * 0.18;
+    let b = 0.90 + (((h >> 16) & 0xFF) as f32 / 255.0) * 0.18;
+    (base * Vec3::new(r, g, b)).clamp(Vec3::splat(0.50), Vec3::splat(1.12))
+}
+
+/// Ambient CQ pedestrian target for a quality preset (24 / 64 / 88, capped by
+/// [`bots::CQ_CROWD_CAP`] = 96).
 pub(crate) fn cq_crowd_target_for_preset(preset: QualityPreset) -> usize {
     match preset {
         QualityPreset::Performance => bots::CQ_CROWD_TARGET_PERFORMANCE,
@@ -766,10 +782,10 @@ pub(crate) fn cq_crowd_target_for_preset(preset: QualityPreset) -> usize {
 }
 
 /// Total roster budget the CQ sandbox leaves for every bodied bot (base
-/// players, Ronan, crowd, police, boss and gang slots). The crowd never fills
-/// the last [`CQ_RESERVED_BOT_SLOTS`] slots, so police / boss spawns always find
-/// room.
-pub(crate) const CQ_ROSTER_BOT_BUDGET: usize = 64;
+/// players, Ronan, crowd, police, boss and gang slots). Sized so up to
+/// [`bots::CQ_CROWD_CAP`] (96) crowd NPCs fit alongside the base/Ronan bots and
+/// [`CQ_RESERVED_BOT_SLOTS`] reserved police / boss / gang slots.
+pub(crate) const CQ_ROSTER_BOT_BUDGET: usize = 128;
 /// Slots reserved for non-crowd bots (police officers, bosses, gang patrols).
 pub(crate) const CQ_RESERVED_BOT_SLOTS: usize = 8;
 
@@ -794,31 +810,35 @@ mod tests {
     use super::*;
 
     #[test]
-    fn cq_crowd_targets_stay_inside_the_20_to_50_band() {
+    fn cq_crowd_targets_match_wave3_budgets() {
         for preset in [
             QualityPreset::Performance,
             QualityPreset::Standard,
             QualityPreset::Ultra,
         ] {
             let target = cq_crowd_target_for_preset(preset);
-            assert!((20..=50).contains(&target), "{preset:?} target {target}");
+            assert!(
+                (24..=bots::CQ_CROWD_CAP).contains(&target),
+                "{preset:?} target {target}"
+            );
         }
-        assert_eq!(cq_crowd_target_for_preset(QualityPreset::Performance), 20);
-        assert_eq!(cq_crowd_target_for_preset(QualityPreset::Standard), 32);
-        assert_eq!(cq_crowd_target_for_preset(QualityPreset::Ultra), 48);
+        assert_eq!(cq_crowd_target_for_preset(QualityPreset::Performance), 24);
+        assert_eq!(cq_crowd_target_for_preset(QualityPreset::Standard), 64);
+        assert_eq!(cq_crowd_target_for_preset(QualityPreset::Ultra), 88);
     }
 
     #[test]
     fn cq_crowd_spawn_count_respects_cap_and_reserves_police_slots() {
         // Fresh sandbox: 4 base slots + RONAN = 5 non-crowd bots.
-        assert_eq!(cq_crowd_spawn_count(QualityPreset::Standard, 0, 5), 32);
+        assert_eq!(cq_crowd_spawn_count(QualityPreset::Performance, 0, 5), 24);
+        assert_eq!(cq_crowd_spawn_count(QualityPreset::Standard, 0, 5), 64);
+        assert_eq!(cq_crowd_spawn_count(QualityPreset::Ultra, 0, 5), 88);
+        assert!(cq_crowd_spawn_count(QualityPreset::Ultra, 0, 5) <= bots::CQ_CROWD_CAP);
         // Re-entry with an existing crowd only spawns the missing delta.
-        assert_eq!(cq_crowd_spawn_count(QualityPreset::Standard, 20, 25), 12);
-        // Never exceeds the hard crowd cap.
-        assert_eq!(
-            cq_crowd_spawn_count(QualityPreset::Ultra, 0, 5),
-            bots::CQ_CROWD_CAP
-        );
+        assert_eq!(cq_crowd_spawn_count(QualityPreset::Standard, 40, 45), 24);
+        // Roster room caps spawning when non-crowd bots tighten the budget.
+        let tight = CQ_ROSTER_BOT_BUDGET - CQ_RESERVED_BOT_SLOTS - 40;
+        assert_eq!(cq_crowd_spawn_count(QualityPreset::Ultra, 0, tight), 40);
         // A full roster leaves room reserved for police / bosses.
         let busy = CQ_ROSTER_BOT_BUDGET - CQ_RESERVED_BOT_SLOTS;
         assert_eq!(cq_crowd_spawn_count(QualityPreset::Standard, 0, busy), 0);

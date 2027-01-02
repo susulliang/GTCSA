@@ -20,6 +20,85 @@ pub fn effective_phase_g(raw: f32) -> f32 {
     (raw * FOG_PHASE_G_SCALE).clamp(0.0, FOG_PHASE_G_MAX)
 }
 
+/// Near-field distance (metres) kept crisp at sunset/dusk so street-level
+/// silhouettes, hero characters, and foreground props retain sharp contrast.
+pub const AERIAL_HAZE_NEAR_CLEAR_END_M: f32 = 45.0;
+
+/// Distance band (metres) where Chongqing basin aerial haze ramps to its full
+/// long-distance depth density.
+pub const AERIAL_HAZE_BASIN_FAR_START_M: f32 = 120.0;
+pub const AERIAL_HAZE_BASIN_FAR_END_M: f32 = 340.0;
+
+/// Residual haze gain allowed inside `0..AERIAL_HAZE_NEAR_CLEAR_END_M` at dusk.
+pub const SUNSET_AERIAL_HAZE_NEAR_FLOOR: f32 = 0.08;
+
+/// Far-field basin depth multiplier applied beyond `AERIAL_HAZE_BASIN_FAR_START_M`.
+pub const SUNSET_AERIAL_HAZE_BASIN_GAIN: f32 = 1.28;
+
+/// Sunset/dusk aerial haze depth weight at `distance_m`.
+/// Keeps the near field (`0..45 m`) crisp while smoothly enriching long-distance
+/// basin depth across `45..340 m`.
+pub fn aerial_haze_depth_gain(distance_m: f32, near_clear: f32) -> f32 {
+    let d = if distance_m.is_finite() {
+        distance_m.max(0.0)
+    } else {
+        0.0
+    };
+    let clear = if near_clear.is_finite() {
+        near_clear.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let near_base = (1.0 - clear).max(SUNSET_AERIAL_HAZE_NEAR_FLOOR);
+    let mid_ramp = smoothstep(
+        AERIAL_HAZE_NEAR_CLEAR_END_M,
+        AERIAL_HAZE_BASIN_FAR_START_M,
+        d,
+    );
+    let far_ramp = smoothstep(
+        AERIAL_HAZE_BASIN_FAR_START_M,
+        AERIAL_HAZE_BASIN_FAR_END_M,
+        d,
+    );
+    let base = near_base + (1.0 - near_base) * mid_ramp;
+    base + (SUNSET_AERIAL_HAZE_BASIN_GAIN - 1.0) * far_ramp
+}
+
+/// Refines sunset/dusk `(density, height_falloff, near_clear)` parameters so the
+/// near field stays crisp (`near_clear` lifted toward `0.58`) while long-distance
+/// basin depth retains rich atmospheric layering.
+pub fn refine_sunset_aerial_haze(
+    density: f32,
+    height_falloff: f32,
+    near_clear: f32,
+    dusk_weight: f32,
+) -> (f32, f32, f32) {
+    let w = if dusk_weight.is_finite() {
+        dusk_weight.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let d = if density.is_finite() {
+        density.max(0.0)
+    } else {
+        0.0
+    };
+    let hf = if height_falloff.is_finite() {
+        height_falloff.max(0.0)
+    } else {
+        0.0
+    };
+    let nc = if near_clear.is_finite() {
+        near_clear.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let crisp_near = nc + (nc.max(0.58) - nc) * w;
+    let basin_density = d * (1.0 + 0.12 * w);
+    let basin_falloff = hf * (1.0 - 0.14 * w);
+    (basin_density, basin_falloff, crisp_near)
+}
+
 #[derive(Clone, Copy, Debug)]
 struct BlastCloud {
     radius: f32,
@@ -595,6 +674,34 @@ mod tests {
         }
         // Higher preset anisotropy still yields a higher effective lobe.
         assert!(effective_phase_g(0.84) > effective_phase_g(0.52));
+    }
+
+    #[test]
+    fn sunset_aerial_haze_keeps_near_field_crisp_and_enriches_basin_depth() {
+        let (_, _, crisp_near) = refine_sunset_aerial_haze(0.0046, 0.052, 0.38, 1.0);
+        assert!(crisp_near >= 0.58, "crisp_near={crisp_near}");
+
+        let g0 = aerial_haze_depth_gain(0.0, crisp_near);
+        let g30 = aerial_haze_depth_gain(30.0, crisp_near);
+        let g45 = aerial_haze_depth_gain(AERIAL_HAZE_NEAR_CLEAR_END_M, crisp_near);
+        let g180 = aerial_haze_depth_gain(180.0, crisp_near);
+        let g360 = aerial_haze_depth_gain(360.0, crisp_near);
+
+        // Near field (0..45 m) stays flat and crisp.
+        assert!((g0 - g30).abs() < 1e-6);
+        assert!((g30 - g45).abs() < 1e-6);
+        assert!(g45 <= 0.45, "near-field gain too hazy: {g45}");
+
+        // Far basin depth ramps smoothly above 1.0.
+        assert!(g180 > 1.0, "mid-far basin gain={g180}");
+        assert!(g360 > g180 && (g360 - SUNSET_AERIAL_HAZE_BASIN_GAIN).abs() < 1e-5);
+
+        // Sunset refinement lifts basin density and softens vertical falloff
+        // while keeping day (dusk_weight = 0) untouched.
+        let (day_d, day_hf, day_nc) = refine_sunset_aerial_haze(0.0032, 0.048, 0.28, 0.0);
+        assert_eq!((day_d, day_hf, day_nc), (0.0032, 0.048, 0.28));
+        let (dusk_d, dusk_hf, _) = refine_sunset_aerial_haze(0.0046, 0.052, 0.38, 1.0);
+        assert!(dusk_d > 0.0046 && dusk_hf < 0.052);
     }
 
     #[test]
