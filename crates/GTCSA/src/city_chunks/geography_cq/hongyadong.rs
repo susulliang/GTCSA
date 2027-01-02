@@ -1034,10 +1034,15 @@ pub(super) fn hongyadong_complex() -> Vec<PropMesh> {
             Vec3::new(0.88, 0.68, 0.46),
             false,
         ),
+        // v0.3.1 WS-P0F: the stepped plaza stone (floor plates, galleries,
+        // approach aprons, exterior flights and landings) binds the Wave-0
+        // `granite_pavers_herringbone` ground set (0.3 x 0.15 m pavers, 2.4 m
+        // tile) so the whole stack reads as real stone instead of board
+        // concrete.
         PropMesh::textured(
             stone,
-            "cq_board_concrete",
-            0.88,
+            archetypes::GROUND_GRANITE_PAVERS_HERRINGBONE,
+            0.82,
             0.0,
             Vec3::new(0.52, 0.47, 0.39),
             false,

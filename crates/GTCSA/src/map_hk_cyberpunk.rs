@@ -1813,6 +1813,14 @@ struct HkMats {
     asphalt: usize,
     pavement: usize,
     concrete: usize,
+    /// v0.3.1 WS-P0F ground set: granite kerb stones along the sidewalks.
+    curb: usize,
+    /// v0.3.1 WS-P0F ground set: yellow tactile warning pads at crossings.
+    tactile: usize,
+    /// v0.3.1 WS-P0F ground set: polished terrazzo interior floors.
+    interior_floor: usize,
+    /// v0.3.1 WS-P0F ground set: concrete paver aprons / service yards.
+    ground_concrete: usize,
     megablock_facade: usize,
     megablock_rust: usize,
     megablock_glass: usize,
@@ -1916,19 +1924,54 @@ pub fn build_hk_cyberpunk_map(
                 0.30,
                 0.08,
             ),
+            // v0.3.1 WS-P0F: the sidewalk/plaza ground now binds the Wave-0
+            // `granite_pavers_running_bond` set (2.4 m tile, 0.6 x 0.3 m setts)
+            // so the ground stack supplies macro variation, seams and
+            // world-space stochastic tiling instead of a flat checker grid.
             pavement: load_dir_mat(
                 renderer,
-                "assets/textures/checkered_pavement_tiles",
-                Vec3::splat(0.32),
-                0.32,
-                0.08,
+                "assets/textures/ground/granite_pavers_running_bond",
+                Vec3::splat(0.42),
+                0.72,
+                0.0,
             ),
+            // Structural concrete keeps its brushed-concrete pack (facades and
+            // buildings are unchanged); the ground concrete sets below are the
+            // paving variants used on walkable surfaces.
             concrete: load_dir_mat(
                 renderer,
                 "assets/textures/brushed_concrete_03",
                 Vec3::splat(0.28),
                 0.68,
                 0.06,
+            ),
+            curb: load_dir_mat(
+                renderer,
+                "assets/textures/ground/curb_granite",
+                Vec3::splat(0.42),
+                0.66,
+                0.0,
+            ),
+            tactile: load_dir_mat(
+                renderer,
+                "assets/textures/ground/tactile_yellow",
+                Vec3::new(0.82, 0.68, 0.12),
+                0.72,
+                0.0,
+            ),
+            interior_floor: load_dir_mat(
+                renderer,
+                "assets/textures/ground/terrazzo_interior",
+                Vec3::new(0.62, 0.60, 0.55),
+                0.32,
+                0.0,
+            ),
+            ground_concrete: load_dir_mat(
+                renderer,
+                "assets/textures/ground/concrete_pavers",
+                Vec3::new(0.50, 0.48, 0.45),
+                0.78,
+                0.0,
             ),
             megablock_facade: load_dir_mat(
                 renderer,
@@ -2495,11 +2538,12 @@ pub fn build_hk_cyberpunk_map(
         );
     }
     // East Market paved bazaar courtyard (X = [32.4, 42.0], Z = [-5, +19])
+    // v0.3.1 WS-P0F: concrete-paver ground set (0.4 x 0.2 m units).
     add_destruct_box!(
         Vec3::new(37.2, 0.10, 7.0),
         Vec3::new(4.8, 0.10, 12.0),
         MaterialKind::Concrete,
-        mats.pavement,
+        mats.ground_concrete,
         Vec3::new(0.82, 0.86, 0.90),
         Vec2::new(3.0, 6.0),
         [2, 1, 4],
@@ -2575,6 +2619,20 @@ pub fn build_hk_cyberpunk_map(
         );
     }
 
+    // v0.3.1 WS-P0F: yellow tactile warning pads where the Central crosswalks
+    // meet the sidewalks, sitting 4 mm proud of the paver field.
+    for &cz in &[-12.0f32, 26.0] {
+        for &sx in &[-7.95f32, 7.95] {
+            batcher.push_static(
+                &box_cpu,
+                mats.tactile,
+                Mat4::from_translation(Vec3::new(sx, 0.202, cz))
+                    * Mat4::from_scale(Vec3::new(0.90, 0.004, 3.6)),
+                Vec3::ONE,
+            );
+        }
+    }
+
     // Beveled curbs & refined tubular steel guardrails along sidewalks
     for &(z0, z1) in &[(-42.0f32, -20.5), (-3.5, 17.5), (34.0, 42.5)] {
         let len = z1 - z0;
@@ -2582,7 +2640,7 @@ pub fn build_hk_cyberpunk_map(
         batcher.push_destructible(
             &bevel_cpu,
             MaterialKind::Concrete,
-            mats.concrete,
+            mats.curb,
             Mat4::from_translation(Vec3::new(-7.32, 0.11, cz))
                 * Mat4::from_scale(Vec3::new(0.28, 0.22, len)),
             Vec3::splat(0.75),
@@ -2590,7 +2648,7 @@ pub fn build_hk_cyberpunk_map(
         batcher.push_destructible(
             &bevel_cpu,
             MaterialKind::Concrete,
-            mats.concrete,
+            mats.curb,
             Mat4::from_translation(Vec3::new(7.32, 0.11, cz))
                 * Mat4::from_scale(Vec3::new(0.28, 0.22, len)),
             Vec3::splat(0.75),

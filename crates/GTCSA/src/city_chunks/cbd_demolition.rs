@@ -240,6 +240,29 @@ pub fn for_shop_hard_panel() -> CbdDemolition {
 /// shades, the copper dome and the slim spike. Every other prop keeps its
 /// authored look.
 pub fn for_prop_texture(family: &str) -> Option<CbdDemolition> {
+    // v0.3.1 ground families (`../../../textures/ground/<set>`) are the plaza /
+    // street paving props emitted by the ground overhaul. They chip and breach
+    // like plaza granite so every landmark model stays live-destructible.
+    if family.starts_with(crate::city_chunks::archetypes::GROUND_FAMILY_PREFIX) {
+        return Some(tuned(
+            "ground_paving",
+            MaterialKind::Stone,
+            SurfaceDamageStyle::ChipAndBreach,
+            0.72,
+            46.0,
+        ));
+    }
+    // Board-formed concrete props (planter walls, kerb blocks) reuse the
+    // facade policy so every prop family the landmark pass draws resolves.
+    if family == "cq_board_concrete" {
+        return Some(tuned(
+            "concrete_board",
+            MaterialKind::Concrete,
+            SurfaceDamageStyle::Crumble,
+            0.90,
+            50.0,
+        ));
+    }
     if family.starts_with("cq_led_") {
         // LED media wall: a diode sheet over the podium face. It bursts on the
         // first round and falls as lit slabs, so it reads as glass with a

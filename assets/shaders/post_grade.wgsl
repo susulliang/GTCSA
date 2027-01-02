@@ -38,6 +38,18 @@ fn fetch(uv: vec2<f32>) -> vec3<f32> {
     return textureSampleLevel(t_ldr, s_linear, clamp(uv, vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).rgb;
 }
 
+// C1-continuous highlight shoulder: identity below the knee, then an
+// exponential roll-off that approaches 1.0 asymptotically, so grade contrast
+// and tint gains can never hard-clip a channel.
+fn soft_shoulder(c: vec3<f32>) -> vec3<f32> {
+    let knee = 0.82;
+    let span = 1.0 - knee;
+    let x = max(c, vec3<f32>(0.0));
+    let over = max(x - vec3<f32>(knee), vec3<f32>(0.0));
+    let rolled = vec3<f32>(knee) + vec3<f32>(span) * (vec3<f32>(1.0) - exp(-over / span));
+    return select(x, rolled, x > vec3<f32>(knee));
+}
+
 @fragment
 fn fs_grade(in: VsOut) -> @location(0) vec4<f32> {
     let dims = vec2<f32>(textureDimensions(t_ldr));
@@ -168,29 +180,39 @@ fn fs_grade(in: VsOut) -> @location(0) vec4<f32> {
     // `grade_params.x` and stays at the pinned 0.94 desaturation value (v0.2.21).
     if (u_frame.post_params.z > 0.5 && u_frame.post_params.w < 0.5 && u_frame.debug_params.w > 0.5) {
         let l = luma(rgb);
+        // Ambient cool/warm split kept subtle so the time-of-day preset owns
+        // the palette instead of double-tinting shadows purple.
         let tint = mix(
             vec3<f32>(0.93, 0.99, 1.08),
             vec3<f32>(1.07, 1.01, 0.93),
             smoothstep(0.10, 0.85, l)
         );
-        rgb *= mix(vec3<f32>(1.0), tint, 0.60);
+        rgb *= mix(vec3<f32>(1.0), tint, 0.32);
 
         // Preset split toning: cool shadow end, warm highlight end. The weights are
         // luminance-only so saturated neon keeps its hue while the ramp is tinted.
         let split = clamp(u_frame.grade_params.z, 0.0, 1.0);
-        let shadow_w = (1.0 - smoothstep(0.05, 0.50, l)) * split;
-        let highlight_w = smoothstep(0.50, 1.0, l) * split;
+        let shadow_w = (1.0 - smoothstep(0.02, 0.42, l)) * split;
+        let highlight_w = smoothstep(0.45, 0.95, l) * split;
         rgb *= mix(vec3<f32>(1.0), u_frame.grade_shadows.rgb, shadow_w);
         rgb *= mix(vec3<f32>(1.0), u_frame.grade_highlights.rgb, highlight_w);
 
         rgb = mix(vec3<f32>(luma(rgb)), rgb, clamp(u_frame.grade_params.x, 0.0, 1.0));
 
-        // Controlled contrast about the 0.5 pivot, then a black lift so the tower
-        // silhouettes stay readable instead of crushing to pure black.
-        rgb = clamp((rgb - vec3<f32>(0.5)) * u_frame.grade_params.y + vec3<f32>(0.5), vec3<f32>(0.0), vec3<f32>(1.0));
+        // Contrast as a smoothstep S-curve blend: adds punch in the mids and
+        // highlights without the hard 0.5-pivot crush on the darks, so the
+        // foreground stays readable at sunset.
+        let contrast = max(u_frame.grade_params.y, 0.0);
+        let s_curve = smoothstep(vec3<f32>(0.0), vec3<f32>(1.0), rgb);
+        let punch = clamp((contrast - 1.0) * 1.8, 0.0, 0.85);
+        rgb = mix(rgb, s_curve, punch);
+
+        // Fine black toe deepens the shadow floor slightly, then a fixed gentle
+        // S-curve; the soft shoulder rolls off highlights instead of clipping.
         let toe = clamp(u_frame.grade_params.w, 0.0, 0.1);
         rgb = mix(rgb, smoothstep(vec3<f32>(0.0), vec3<f32>(1.0), rgb), toe * 8.0);
-        rgb = mix(rgb, smoothstep(vec3<f32>(0.0), vec3<f32>(1.0), rgb), 0.04);
+        rgb = mix(rgb, smoothstep(vec3<f32>(0.0), vec3<f32>(1.0), rgb), 0.03);
+        rgb = soft_shoulder(rgb);
         let d_center = length(in.uv - vec2<f32>(0.5));
         rgb *= 1.0 - smoothstep(0.45, 0.95, d_center) * 0.14;
     }

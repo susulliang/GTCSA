@@ -743,7 +743,7 @@ pub(super) fn apple_store(ground: f32) -> Vec<PropMesh> {
     ] {
         repair_winding(part);
     }
-    reproject_uvs(&mut stone, 2.4);
+    reproject_uvs(&mut stone, 1.2);
     reproject_uvs(&mut glass, 3.0);
     reproject_uvs(&mut stair_glass, 1.4);
     reproject_uvs(&mut metal, 1.0);
@@ -753,9 +753,11 @@ pub(super) fn apple_store(ground: f32) -> Vec<PropMesh> {
     reproject_uvs(&mut logo, 2.0);
 
     vec![
+        // v0.3.1 WS-P0F: the stepped platform treads, risers and landing deck
+        // bind the honed `granite_slabs` ground set (1.2 m slabs, 2.4 m tile).
         PropMesh::textured(
             stone,
-            "cq_plaza_granite",
+            archetypes::GROUND_GRANITE_SLABS,
             0.64,
             0.0,
             Vec3::new(0.46, 0.48, 0.50),
@@ -1325,7 +1327,7 @@ pub(super) fn sunken_court(deck: f32) -> Vec<PropMesh> {
     ] {
         repair_winding(part);
     }
-    reproject_uvs(&mut paving, 3.2);
+    reproject_uvs(&mut paving, 1.6);
     reproject_uvs(&mut walls, 2.0);
     reproject_uvs(&mut bronze, 2.0);
     reproject_uvs(&mut amber_glass, 1.5);
@@ -1335,12 +1337,15 @@ pub(super) fn sunken_court(deck: f32) -> Vec<PropMesh> {
     reproject_uvs(&mut rail_metal, 1.0);
 
     vec![
+        // v0.3.1 WS-P0F: the sunken 国泰 court floor and subway steps bind the
+        // `concrete_pavers` ground set (0.4 x 0.2 m units, 1.6 m tile); the
+        // vertical retaining walls keep the legacy per-face granite.
         PropMesh::textured(
             paving,
-            "cq_plaza_granite",
-            0.66,
+            archetypes::GROUND_CONCRETE_PAVERS,
+            0.78,
             0.0,
-            Vec3::new(0.66, 0.65, 0.62),
+            Vec3::new(0.60, 0.59, 0.56),
             false,
         ),
         PropMesh::textured(

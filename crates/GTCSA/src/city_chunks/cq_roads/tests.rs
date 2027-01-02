@@ -473,7 +473,11 @@ fn asphalt_is_a_material_with_patches_and_gutters() {
         !ASPHALT.lane_lines_in_albedo,
         "lane lines must follow the lane geometry, not the albedo"
     );
-    assert!(ASPHALT.tile_m <= 2.0, "aggregate must read at metre scale");
+    assert!(
+        (ASPHALT.tile_m - 2.4).abs() < 1e-6,
+        "asphalt_fine tiles every 2.4 m (manifest tile_metres)"
+    );
+    assert!(ASPHALT.tile_m <= 2.5, "aggregate must read at metre scale");
     assert!(ASPHALT.aggregate_m < ASPHALT.tile_m);
     let document = fixture();
     let network = network_of(&document);

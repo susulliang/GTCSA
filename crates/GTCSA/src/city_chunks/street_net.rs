@@ -51,15 +51,54 @@ pub const PARCEL_CLEARANCE_M: f32 = 0.5;
 pub const MIN_TURN_RADIUS_M: f32 = 12.0;
 /// Ribbon tessellation step (metres).
 pub const RIBBON_STEP_M: f32 = 2.0;
+/// Wave-0 ground texture set bound to a legacy street ground family.
+///
+/// P0D/P0E ground overhaul: every street surface (carriageway, footway,
+/// kerb and bridge deck) resolves to a set baked under
+/// `assets/textures/ground/` (`tools/fixtures/ground_textures.json`), not the
+/// old `hk_facades` ground reuse.  `CorrugatedRollShutter` is the bridge-deck
+/// structure slot in this module, never a shop wall; it binds the same granite
+/// family as `cq_roads::RoadMaterial::Structure`.
+pub const fn ground_set_for(material: FacadeMaterial) -> Option<&'static str> {
+    match material {
+        FacadeMaterial::WetHkAsphalt => Some("asphalt_fine"),
+        FacadeMaterial::SidewalkPavingBlocks => Some("granite_pavers_running_bond"),
+        FacadeMaterial::GraniteRetainingWall | FacadeMaterial::CorrugatedRollShutter => {
+            Some("curb_granite")
+        }
+        _ => None,
+    }
+}
+
+/// Physical tile repeat of the Wave-0 ground set bound to `material`, metres.
+///
+/// Values are the `tile_metres` field of `tools/fixtures/ground_textures.json`:
+/// `asphalt_fine` 2.4, `granite_pavers_running_bond` 2.4, `curb_granite` 2.0.
+/// `None` for a wall family that has no ground set.
+pub const fn ground_tile_m(material: FacadeMaterial) -> Option<f32> {
+    match material {
+        FacadeMaterial::WetHkAsphalt | FacadeMaterial::SidewalkPavingBlocks => Some(2.4),
+        FacadeMaterial::GraniteRetainingWall | FacadeMaterial::CorrugatedRollShutter => Some(2.0),
+        _ => None,
+    }
+}
+
 /// Physical repeat of a street surface family, in metres.
 ///
 /// v0.2.7 W1: street UVs read the same `metres_per_repeat_uv` the facades use,
 /// so a stone is one size along the street, up the curb and on the deck.  The
 /// previous single `STREET_UV_REPEAT_M = 4` was a second, independent guess and
 /// made the footway disagree with the ground plate about how big a paver is.
+///
+/// v0.3.1 P0E: a ground family now repeats at its Wave-0 ground set's
+/// `tile_metres` ([`ground_tile_m`]) so the mesh UVs line up with the texture
+/// the renderer binds, instead of the retired facade-pack extent.
 #[inline]
 fn street_repeat(material: FacadeMaterial) -> Vec2 {
-    material.metres_per_repeat_uv()
+    match ground_tile_m(material) {
+        Some(tile_m) => Vec2::splat(tile_m),
+        None => material.metres_per_repeat_uv(),
+    }
 }
 /// Collider step on a ramp: `0.5 m` at 1:12 stays inside the 3 cm tolerance.
 pub const RAMP_STEP_M: f32 = 0.5;
@@ -2427,6 +2466,12 @@ pub fn v027_slice_meshes() -> StreetMeshes {
     let mut asphalt = MeshAcc::default();
     let mut paving = MeshAcc::default();
     let mut curb = MeshAcc::default();
+    // Wave-0 ground set tile metres: `asphalt_fine` 2.4 m,
+    // `granite_pavers_running_bond` 2.4 m, `curb_granite` 2.0 m.
+    let asphalt_tile = ground_tile_m(FacadeMaterial::WetHkAsphalt).expect("asphalt ground set");
+    let paving_tile =
+        ground_tile_m(FacadeMaterial::SidewalkPavingBlocks).expect("paving ground set");
+    let curb_tile = ground_tile_m(FacadeMaterial::GraniteRetainingWall).expect("curb ground set");
     for run in slice
         .collector
         .iter()
@@ -2443,7 +2488,7 @@ pub fn v027_slice_meshes() -> StreetMeshes {
                 run.section.carriageway_half_m,
                 y,
                 y,
-                6.0,
+                asphalt_tile,
             );
             for side in 0..2 {
                 if !run.span_contains(&run.walk_spans_m, side, a.station_m)
@@ -2455,7 +2500,7 @@ pub fn v027_slice_meshes() -> StreetMeshes {
                 let inner = run.section.walk_inner_offset_m(side) * sign;
                 let outer = run.section.walk_outer_offset_m(side) * sign;
                 let top = y + run.section.curb_height_m;
-                emit_section_band(&mut paving, a, b, inner, outer, top, top, 3.0);
+                emit_section_band(&mut paving, a, b, inner, outer, top, top, paving_tile);
             }
             for side in 0..2 {
                 if !run.span_contains(&run.curb_spans_m, side, a.station_m)
@@ -2468,7 +2513,7 @@ pub fn v027_slice_meshes() -> StreetMeshes {
                 let inner = run.section.carriageway_half_m * sign;
                 let outer = run.section.walk_inner_offset_m(side) * sign;
                 let top = y + run.section.curb_height_m;
-                emit_section_band(&mut curb, a, b, inner, outer, top, top, 2.0);
+                emit_section_band(&mut curb, a, b, inner, outer, top, top, curb_tile);
                 let face = [
                     a.offset_at(inner, y),
                     b.offset_at(inner, y),
@@ -2478,10 +2523,10 @@ pub fn v027_slice_meshes() -> StreetMeshes {
                 curb.quad(
                     face,
                     [
-                        Vec2::new(a.station_m / 2.0, 0.0),
-                        Vec2::new(b.station_m / 2.0, 0.0),
-                        Vec2::new(b.station_m / 2.0, run.section.curb_height_m),
-                        Vec2::new(a.station_m / 2.0, run.section.curb_height_m),
+                        Vec2::new(a.station_m / curb_tile, 0.0),
+                        Vec2::new(b.station_m / curb_tile, 0.0),
+                        Vec2::new(b.station_m / curb_tile, run.section.curb_height_m),
+                        Vec2::new(a.station_m / curb_tile, run.section.curb_height_m),
                     ],
                     Vec3::new(
                         -run.stations[0].normal.x * sign,
@@ -2505,10 +2550,10 @@ pub fn v027_slice_meshes() -> StreetMeshes {
             Vec3::new(apron[3].x, apron_y, apron[3].y),
         ],
         [
-            Vec2::new(apron[0].x / 6.0, apron[0].y / 6.0),
-            Vec2::new(apron[1].x / 6.0, apron[1].y / 6.0),
-            Vec2::new(apron[2].x / 6.0, apron[2].y / 6.0),
-            Vec2::new(apron[3].x / 6.0, apron[3].y / 6.0),
+            Vec2::new(apron[0].x / asphalt_tile, apron[0].y / asphalt_tile),
+            Vec2::new(apron[1].x / asphalt_tile, apron[1].y / asphalt_tile),
+            Vec2::new(apron[2].x / asphalt_tile, apron[2].y / asphalt_tile),
+            Vec2::new(apron[3].x / asphalt_tile, apron[3].y / asphalt_tile),
         ],
         Vec3::Y,
         Vec3::X,
@@ -2517,7 +2562,7 @@ pub fn v027_slice_meshes() -> StreetMeshes {
     // Curb returns are kerb-top strips at walk height.
     let return_y = slice.mouth.level.y_m() + CURB_HEIGHT_M + 0.001;
     for ret in &slice.mouth.curb_returns {
-        emit_polyline_strip(&mut curb, &ret.points, 0.5, return_y, 2.0);
+        emit_polyline_strip(&mut curb, &ret.points, 0.5, return_y, curb_tile);
     }
     // The crossing is a dropped-kerb paving band at road level.
     for crossing in &slice.mouth.crossings {
@@ -2531,10 +2576,10 @@ pub fn v027_slice_meshes() -> StreetMeshes {
                 Vec3::new(band[3].x, y, band[3].y),
             ],
             [
-                Vec2::new(band[0].x / 3.0, band[0].y / 3.0),
-                Vec2::new(band[1].x / 3.0, band[1].y / 3.0),
-                Vec2::new(band[2].x / 3.0, band[2].y / 3.0),
-                Vec2::new(band[3].x / 3.0, band[3].y / 3.0),
+                Vec2::new(band[0].x / paving_tile, band[0].y / paving_tile),
+                Vec2::new(band[1].x / paving_tile, band[1].y / paving_tile),
+                Vec2::new(band[2].x / paving_tile, band[2].y / paving_tile),
+                Vec2::new(band[3].x / paving_tile, band[3].y / paving_tile),
             ],
             Vec3::Y,
             Vec3::X,
@@ -3565,17 +3610,66 @@ mod tests {
             "a 40 m walk spans {u_span} paver repeats, expected {}",
             40.0 / repeat.x
         );
-        // Pavers are square: the across-walk repeat and the along-walk repeat
-        // imply the same 300 mm block.
-        let module_along = repeat.x / 12.0;
-        let module_across = repeat.y / 7.0;
-        assert!(
-            (module_along - module_across).abs() < 0.01,
-            "paver is {module_along} m along the run but {module_across} m across it"
+        // v0.3.1 P0E: the footway binds the Wave-0 `granite_pavers_running_bond`
+        // set, whose manifest tile is 2.4 m on both axes (square).
+        assert_eq!(
+            ground_set_for(FacadeMaterial::SidewalkPavingBlocks),
+            Some("granite_pavers_running_bond")
         );
+        assert!((repeat.x - 2.4).abs() < 1e-6 && (repeat.y - 2.4).abs() < 1e-6);
         assert!(
-            (module_along - 0.30).abs() < 0.02,
-            "paver unit is {module_along} m, expected the 0.30 m HyD block"
+            (repeat.x - repeat.y).abs() < 1e-6,
+            "the ground set tile is square: {repeat:?}"
         );
+    }
+
+    /// Every street ground family maps to a Wave-0 ground set and repeats at
+    /// that set's manifest `tile_metres` (`tools/fixtures/ground_textures.json`).
+    #[test]
+    fn street_ground_families_bind_wave0_sets_and_tile_metres() {
+        let expected = [
+            (FacadeMaterial::WetHkAsphalt, "asphalt_fine", 2.4),
+            (
+                FacadeMaterial::SidewalkPavingBlocks,
+                "granite_pavers_running_bond",
+                2.4,
+            ),
+            (FacadeMaterial::GraniteRetainingWall, "curb_granite", 2.0),
+            (FacadeMaterial::CorrugatedRollShutter, "curb_granite", 2.0),
+        ];
+        for (material, set, tile_m) in expected {
+            assert_eq!(ground_set_for(material), Some(set), "{material:?}");
+            assert_eq!(ground_tile_m(material), Some(tile_m), "{material:?}");
+            let repeat = street_repeat(material);
+            assert!((repeat.x - tile_m).abs() < 1e-6 && (repeat.y - tile_m).abs() < 1e-6);
+        }
+        // Wall families keep their facade extent, not a ground tile.
+        assert_eq!(ground_set_for(FacadeMaterial::HkMosaicTileCream), None);
+        assert_eq!(ground_tile_m(FacadeMaterial::HkMosaicTileCream), None);
+    }
+
+    /// The v0.2.7 slice section uses the same ground-set tile metres as the
+    /// lane ribbons instead of its old 6 m / 3 m / 2 m local repeats.
+    #[test]
+    fn slice_section_bands_follow_the_ground_set_tiles() {
+        let meshes = v027_slice_meshes();
+        let asphalt_tile = ground_tile_m(FacadeMaterial::WetHkAsphalt).unwrap();
+        let paving_tile = ground_tile_m(FacadeMaterial::SidewalkPavingBlocks).unwrap();
+        for (label, verts, tile) in [
+            ("asphalt", &meshes.asphalt.verts, asphalt_tile),
+            ("paving", &meshes.paving.verts, paving_tile),
+        ] {
+            assert!(!verts.is_empty(), "{label} mesh is empty");
+            let min_u = verts.iter().map(|v| v.uv[0]).fold(f32::INFINITY, f32::min);
+            let max_u = verts
+                .iter()
+                .map(|v| v.uv[0])
+                .fold(f32::NEG_INFINITY, f32::max);
+            let span_m = (max_u - min_u) * tile;
+            assert!(
+                span_m > 1.0,
+                "{label} UVs span {span_m} m at a {tile} m tile; expected a real ribbon"
+            );
+        }
     }
 }

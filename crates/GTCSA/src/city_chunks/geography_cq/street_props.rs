@@ -192,6 +192,134 @@ pub const LAMP_RING_R_M: f32 = 27.0;
 /// Radius of the four-arm chandelier ring at the arm tips.
 pub(super) const LAMP_ARM_REACH_M: f32 = 0.92;
 
+/// Warm frosted-glass tint shared by every lamp lens (the chandelier bells and
+/// the single-arm road-lamp heads).
+///
+/// `pbr.wgsl` uses the tint as both albedo gain and emissive source:
+/// `emissive = max(tint - 1.4, 0) * albedo * day_scale`. The blue channel stays
+/// just above the 1.4 practical-bulb threshold so the existing daylight dimming
+/// still recognises the globes as lamps. The emissive headroom is
+/// `(0.80, 0.45, 0.12)` — a warm amber glass, not a white 1,1,1 disc — and its
+/// luminance stays below the 0.92 bloom threshold and the 1.8 soft knee in
+/// `inc/emissive.wgsl`, so the shade keeps a visible silhouette instead of
+/// clipping to a flat white disc.
+pub const LAMP_GLASS_TINT: Vec3 = Vec3::new(2.20, 1.85, 1.52);
+
+/// Amber LED media-wall tint. Previously 3.05/2.35/1.55, which pushed the
+/// 24 x 12 m podium screen into a clipped white board; 2.15 max keeps the
+/// panel a lit warm screen (emissive headroom 0.75, below the soft knee).
+pub const LED_AMBER_TINT: Vec3 = Vec3::new(2.15, 1.80, 1.45);
+
+/// Red LED media-wall tint, calibrated like [`LED_AMBER_TINT`] (previously
+/// 3.05/1.65/1.55).
+pub const LED_RED_TINT: Vec3 = Vec3::new(2.15, 1.52, 1.45);
+
+/// Warm point-light calibration for the plaza chandelier lamps.
+pub const CHANDELIER_LAMP_LIGHT_COLOR: Vec3 = Vec3::new(1.0, 0.70, 0.40);
+pub const CHANDELIER_LAMP_LIGHT_RADIUS_M: f32 = 11.0;
+pub const CHANDELIER_LAMP_LIGHT_INTENSITY: f32 = 3.0;
+/// Warm point-light calibration for the single-arm road lamps.
+pub const ROAD_LAMP_LIGHT_COLOR: Vec3 = Vec3::new(1.0, 0.72, 0.44);
+pub const ROAD_LAMP_LIGHT_RADIUS_M: f32 = 13.0;
+pub const ROAD_LAMP_LIGHT_INTENSITY: f32 = 2.8;
+
+/// Single-arm municipal road lamp sites: `(offset_x, offset_z, yaw)` in metres
+/// relative to the monument centre. Shared by geometry and light anchors so
+/// the two never drift apart.
+const ROAD_LAMP_SITES: [(f32, f32, f32); 8] = [
+    (-10.5, 34.0, 0.0),
+    (10.5, 34.0, std::f32::consts::PI),
+    (-10.5, -34.0, 0.0),
+    (10.5, -34.0, std::f32::consts::PI),
+    (-36.0, -10.5, std::f32::consts::FRAC_PI_2),
+    (-36.0, 10.5, -std::f32::consts::FRAC_PI_2),
+    (36.0, -10.5, std::f32::consts::FRAC_PI_2),
+    (36.0, 10.5, -std::f32::consts::FRAC_PI_2),
+];
+
+/// Chandelier lamp positions on the monument ring, at their base height.
+fn chandelier_lamp_sites(ground: f32) -> Vec<Vec3> {
+    use std::f32::consts::TAU;
+    let mut sites = Vec::new();
+    for k in 0..LAMP_COUNT {
+        let a = TAU * k as f32 / LAMP_COUNT as f32 + TAU / 16.0;
+        let lx = MONUMENT_X + a.cos() * LAMP_RING_R_M;
+        let lz = MONUMENT_Z + a.sin() * LAMP_RING_R_M;
+        // Skip the lamp that would stand inside the GuoTai Mall entrance pavilion.
+        if lx >= PIT_X0 - 1.5 && lx <= PIT_X1 + 1.5 && lz >= PIT_Z0 - 1.5 && lz <= PIT_Z1 + 2.5 {
+            continue;
+        }
+        sites.push(Vec3::new(lx, ground, lz));
+    }
+    sites
+}
+
+/// One lamp's local-light anchor: where the pool originates, its warm colour,
+/// falloff radius and intensity (the same units `engine_render::LocalLightGpu`
+/// expects).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LampLightAnchor {
+    pub position: Vec3,
+    pub color: Vec3,
+    pub radius: f32,
+    pub intensity: f32,
+}
+
+/// Local-light anchors for every built plaza lamp (chandelier bells plus the
+/// single-arm road lamps), given the plaza deck height. Kept engine-agnostic so
+/// tests can verify the calibration without a GPU.
+pub fn lamp_light_anchors(ground: f32) -> Vec<LampLightAnchor> {
+    let mut anchors = Vec::new();
+    // Chandelier lamps: one pool per post, centred on the crown bell above the
+    // four arm bells (~3.7 m above the deck).
+    for site in chandelier_lamp_sites(ground) {
+        anchors.push(LampLightAnchor {
+            position: Vec3::new(site.x, site.y + 3.72, site.z),
+            color: CHANDELIER_LAMP_LIGHT_COLOR,
+            radius: CHANDELIER_LAMP_LIGHT_RADIUS_M,
+            intensity: CHANDELIER_LAMP_LIGHT_INTENSITY,
+        });
+    }
+    // Road lamps: pool under the arm tip where the lens box sits.
+    for &(lx, lz, yaw) in &ROAD_LAMP_SITES {
+        let fwd = Vec3::new(yaw.cos(), 0.0, yaw.sin());
+        let head =
+            Vec3::new(MONUMENT_X + lx, ground + 5.8 + 1.35 - 0.06, MONUMENT_Z + lz) + fwd * 1.75;
+        anchors.push(LampLightAnchor {
+            position: head,
+            color: ROAD_LAMP_LIGHT_COLOR,
+            radius: ROAD_LAMP_LIGHT_RADIUS_M,
+            intensity: ROAD_LAMP_LIGHT_INTENSITY,
+        });
+    }
+    anchors
+}
+
+/// GPU-ready lamp lights for the Chongqing plaza, using the deck height the
+/// plaza props are built on. Host patch request: extend `lights` in
+/// `app/render.rs::draw_frame` with this inside the `geography_cq::active()`
+/// branch so lamp pools land on the pavement at sunset.
+pub fn plaza_lamp_local_lights() -> Vec<engine_render::LocalLightGpu> {
+    let ground = chunk_ground_y(MONUMENT_X, MONUMENT_Z).unwrap_or(PLAZA_DECK_Y);
+    lamp_light_anchors(ground)
+        .into_iter()
+        .map(|anchor| engine_render::LocalLightGpu {
+            pos_radius: [
+                anchor.position.x,
+                anchor.position.y,
+                anchor.position.z,
+                anchor.radius,
+            ],
+            color_int: [
+                anchor.color.x,
+                anchor.color.y,
+                anchor.color.z,
+                anchor.intensity,
+            ],
+        })
+        .collect()
+}
+
 /// Square-section bar from `a` to `b` whose faces look along `out_dir`.
 ///
 /// Six of these chained together read as the photo's curved wrought-iron arm
@@ -324,15 +452,8 @@ pub fn street_parts(ground: f32) -> Vec<PropMesh> {
         verts: Vec::new(),
         indices: Vec::new(),
     };
-    for k in 0..LAMP_COUNT {
-        let a = TAU * k as f32 / LAMP_COUNT as f32 + TAU / 16.0;
-        let lx = MONUMENT_X + a.cos() * LAMP_RING_R_M;
-        let lz = MONUMENT_Z + a.sin() * LAMP_RING_R_M;
-        // Skip the lamp that would stand inside the GuoTai Mall entrance pavilion.
-        if lx >= PIT_X0 - 1.5 && lx <= PIT_X1 + 1.5 && lz >= PIT_Z0 - 1.5 && lz <= PIT_Z1 + 2.5 {
-            continue;
-        }
-        push_lamp(&mut stone, &mut iron, &mut bells, lx, lz, ground);
+    for site in chandelier_lamp_sites(ground) {
+        push_lamp(&mut stone, &mut iron, &mut bells, site.x, site.z, site.y);
     }
     // Granite plaza bollards ringing the outer pedestrian promenade.
     for k in 0..16 {
@@ -525,14 +646,7 @@ pub fn street_parts(ground: f32) -> Vec<PropMesh> {
             Vec3::new(0.24, 0.25, 0.27),
             "cq_painted_metal",
         ),
-        (
-            bells,
-            0.5,
-            0.34,
-            0.15,
-            Vec3::new(3.8, 3.3, 2.5),
-            "cq_lamp_enamel",
-        ),
+        (bells, 0.5, 0.34, 0.15, LAMP_GLASS_TINT, "cq_lamp_enamel"),
         (
             stone,
             1.2,
@@ -581,16 +695,7 @@ pub(super) fn street_accents(ground: f32) -> Vec<PropMesh> {
         indices: Vec::new(),
     };
     // Curved single-arm municipal road streetlamps (`单臂路灯`) along CBD street approaches.
-    for &(lx, lz, yaw) in &[
-        (-10.5f32, 34.0f32, 0.0f32),
-        (10.5, 34.0, std::f32::consts::PI),
-        (-10.5, -34.0, 0.0),
-        (10.5, -34.0, std::f32::consts::PI),
-        (-36.0, -10.5, std::f32::consts::FRAC_PI_2),
-        (-36.0, 10.5, -std::f32::consts::FRAC_PI_2),
-        (36.0, -10.5, std::f32::consts::FRAC_PI_2),
-        (36.0, 10.5, -std::f32::consts::FRAC_PI_2),
-    ] {
+    for &(lx, lz, yaw) in &ROAD_LAMP_SITES {
         let px = MONUMENT_X + lx;
         let pz = MONUMENT_Z + lz;
         let fwd = Vec3::new(yaw.cos(), 0.0, yaw.sin());
@@ -705,14 +810,7 @@ pub(super) fn street_accents(ground: f32) -> Vec<PropMesh> {
             Vec3::new(0.24, 0.25, 0.27),
             "cq_painted_metal",
         ),
-        (
-            bells,
-            0.5,
-            0.34,
-            0.15,
-            Vec3::new(3.8, 3.3, 2.5),
-            "cq_lamp_enamel",
-        ),
+        (bells, 0.5, 0.34, 0.15, LAMP_GLASS_TINT, "cq_lamp_enamel"),
         (
             sign_blue,
             0.8,
@@ -997,22 +1095,8 @@ pub(super) fn plaza_props(ground: f32) -> Vec<PropMesh> {
         // Decorative anodized metal columns: metallic, mid roughness, and a tint
         // at 1.0 so `pbr.wgsl` never adds an emissive term.
         PropMesh::textured(columns, "cq_metal_column", 0.38, 0.85, Vec3::ONE, false),
-        PropMesh::textured(
-            led_amber,
-            "cq_led_amber",
-            0.24,
-            0.0,
-            Vec3::new(3.05, 2.35, 1.55),
-            false,
-        ),
-        PropMesh::textured(
-            led_red,
-            "cq_led_red",
-            0.24,
-            0.0,
-            Vec3::new(3.05, 1.65, 1.55),
-            false,
-        ),
+        PropMesh::textured(led_amber, "cq_led_amber", 0.24, 0.0, LED_AMBER_TINT, false),
+        PropMesh::textured(led_red, "cq_led_red", 0.24, 0.0, LED_RED_TINT, false),
     ]);
     // The v0.2.8 foliage pass: three tree species, shrubs and planters.
     props.extend(crate::city_chunks::foliage_cq::plaza_foliage(deck));
@@ -1527,4 +1611,71 @@ pub(super) fn facade_dressing() -> Vec<PropMesh> {
         // metal columns at night instead of a lit media wall.
         PropMesh::textured(columns, "cq_metal_column", 0.38, 0.85, Vec3::ONE, false),
     ]
+}
+
+#[cfg(test)]
+mod lamp_light_tests {
+    use super::*;
+
+    fn rec709(v: Vec3) -> f32 {
+        v.dot(Vec3::new(0.2126, 0.7152, 0.0722))
+    }
+
+    #[test]
+    fn lamp_glass_tint_is_warm_calibrated_glass() {
+        // Keeps the practical-bulb daylight dimming path in pbr.wgsl alive.
+        assert!(LAMP_GLASS_TINT.min_element() > 1.4);
+        assert!(
+            LAMP_GLASS_TINT.x > LAMP_GLASS_TINT.y && LAMP_GLASS_TINT.y > LAMP_GLASS_TINT.z,
+            "lamp glass must stay warm, got {:?}",
+            LAMP_GLASS_TINT
+        );
+        let gain = (LAMP_GLASS_TINT - Vec3::splat(1.4)).max(Vec3::ZERO);
+        assert!(
+            rec709(gain) < 0.92,
+            "lamp emissive luma {:.2} crosses the bloom threshold",
+            rec709(gain)
+        );
+        assert!(gain.max_element() < 1.8, "lamp emissive reaches the knee");
+    }
+
+    #[test]
+    fn led_tints_stay_under_the_soft_knee() {
+        for (name, tint) in [("amber", LED_AMBER_TINT), ("red", LED_RED_TINT)] {
+            // Existing plaza test contract: media walls stay lit.
+            assert!(tint.max_element() > 2.0, "{name} wall stopped emitting");
+            assert!(
+                tint.max_element() <= 2.2,
+                "{name} wall tint {:?} drifted back toward a white board",
+                tint
+            );
+            let gain = (tint - Vec3::splat(1.4)).max(Vec3::ZERO);
+            assert!(gain.max_element() < 1.8, "{name} gain reaches the knee");
+        }
+        assert!(LED_RED_TINT.x > LED_RED_TINT.y && LED_RED_TINT.y > LED_RED_TINT.z);
+    }
+
+    #[test]
+    fn lamp_light_anchors_cover_every_built_lamp() {
+        let ground = PLAZA_DECK_Y + 0.6;
+        let sites = chandelier_lamp_sites(ground);
+        let anchors = lamp_light_anchors(ground);
+        assert_eq!(anchors.len(), sites.len() + ROAD_LAMP_SITES.len());
+        assert!(!sites.is_empty());
+        for anchor in &anchors {
+            assert!(
+                anchor.color.x > anchor.color.y && anchor.color.y > anchor.color.z,
+                "anchor colour {:?} is not warm",
+                anchor.color
+            );
+            assert!((8.0..=16.0).contains(&anchor.radius));
+            assert!((2.0..=5.0).contains(&anchor.intensity));
+        }
+        // Chandelier pools sit at crown-bell height above each post.
+        for (site, anchor) in sites.iter().zip(anchors.iter()) {
+            assert!((anchor.position.x - site.x).abs() < 1e-3);
+            assert!((anchor.position.z - site.z).abs() < 1e-3);
+            assert!((anchor.position.y - (site.y + 3.72)).abs() < 1e-3);
+        }
+    }
 }

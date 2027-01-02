@@ -19,6 +19,447 @@ use super::*;
 /// 4. **Cangbai Rd → Hongyadong 11F**: grand Bayu timber entrance archway,
 ///    dense glowing red-orange lantern strings, night-market stalls, and lush
 ///    spreading banyan trees (*huangge shu*).
+/// One corridor segment sampled from `streets_v012.json`.
+struct Seg {
+    a: Vec2,
+    b: Vec2,
+    half_w: f32,
+    zone: u8,
+}
+
+/// Exact centerlines & half-widths sampled directly from `streets_v012.json`
+/// (Minzu Rd -> Linjiang Branch Rd -> Cangbai Rd -> Hongyadong 11F).
+const CORRIDOR_SEGS: &[Seg] = &[
+    // Zone 1: Minzu Rd (民族路, 30 m wide) luxury CBD corridor
+    Seg {
+        a: Vec2::new(371.0, 671.7),
+        b: Vec2::new(388.1, 647.6),
+        half_w: 15.0,
+        zone: 1,
+    },
+    Seg {
+        a: Vec2::new(388.1, 647.6),
+        b: Vec2::new(398.7, 632.5),
+        half_w: 15.0,
+        zone: 1,
+    },
+    Seg {
+        a: Vec2::new(398.7, 632.5),
+        b: Vec2::new(440.5, 571.0),
+        half_w: 15.0,
+        zone: 1,
+    },
+    Seg {
+        a: Vec2::new(440.5, 571.0),
+        b: Vec2::new(499.9, 492.4),
+        half_w: 15.0,
+        zone: 1,
+    },
+    Seg {
+        a: Vec2::new(499.9, 492.4),
+        b: Vec2::new(555.2, 418.4),
+        half_w: 15.0,
+        zone: 1,
+    },
+    // Zone 2: Linjiang Branch Rd (临江支路, 7–14 m wide) local food/neon district
+    Seg {
+        a: Vec2::new(555.2, 418.4),
+        b: Vec2::new(564.7, 378.1),
+        half_w: 5.0,
+        zone: 2,
+    },
+    Seg {
+        a: Vec2::new(564.7, 378.1),
+        b: Vec2::new(550.1, 352.8),
+        half_w: 7.0,
+        zone: 2,
+    },
+    Seg {
+        a: Vec2::new(550.1, 352.8),
+        b: Vec2::new(540.8, 336.4),
+        half_w: 7.0,
+        zone: 2,
+    },
+    Seg {
+        a: Vec2::new(540.8, 336.4),
+        b: Vec2::new(523.3, 317.4),
+        half_w: 7.0,
+        zone: 2,
+    },
+    Seg {
+        a: Vec2::new(523.3, 317.4),
+        b: Vec2::new(501.0, 305.7),
+        half_w: 7.0,
+        zone: 2,
+    },
+    Seg {
+        a: Vec2::new(501.0, 305.7),
+        b: Vec2::new(467.4, 297.7),
+        half_w: 7.0,
+        zone: 2,
+    },
+    Seg {
+        a: Vec2::new(467.4, 297.7),
+        b: Vec2::new(444.3, 297.7),
+        half_w: 7.0,
+        zone: 2,
+    },
+    Seg {
+        a: Vec2::new(444.3, 297.7),
+        b: Vec2::new(424.5, 280.7),
+        half_w: 7.0,
+        zone: 2,
+    },
+    // Zone 3: Cangbai Rd West (沧白路, 14 m wide) Daijiaxiang red-brick café & lantern alley
+    Seg {
+        a: Vec2::new(424.5, 280.7),
+        b: Vec2::new(449.0, 255.5),
+        half_w: 7.0,
+        zone: 3,
+    },
+    Seg {
+        a: Vec2::new(449.0, 255.5),
+        b: Vec2::new(474.2, 233.6),
+        half_w: 7.0,
+        zone: 3,
+    },
+    Seg {
+        a: Vec2::new(474.2, 233.6),
+        b: Vec2::new(508.2, 213.6),
+        half_w: 7.0,
+        zone: 3,
+    },
+    // Zone 4: Cangbai Rd -> Hongyadong 11F (沧白路, 14 m wide) night-market & Bayu gate
+    Seg {
+        a: Vec2::new(508.2, 213.6),
+        b: Vec2::new(544.8, 198.0),
+        half_w: 7.0,
+        zone: 4,
+    },
+    Seg {
+        a: Vec2::new(544.8, 198.0),
+        b: Vec2::new(597.2, 180.0),
+        half_w: 7.0,
+        zone: 4,
+    },
+];
+
+/// One dressed corridor station: world centre, tangent, right vector, road
+/// half-width, zone and running station index.
+struct CorridorStation {
+    p: Vec2,
+    fwd: Vec2,
+    right: Vec2,
+    half_w: f32,
+    zone: u8,
+    index: usize,
+}
+
+/// Walk every real road segment and return the dressed stations, shared by the
+/// builder and the grounding tests so both use the same layout.
+fn corridor_stations() -> Vec<CorridorStation> {
+    let mut out = Vec::new();
+    let mut prop_idx = 0usize;
+    for seg in CORRIDOR_SEGS {
+        let delta = seg.b - seg.a;
+        let len = delta.length();
+        if len < 1.0 {
+            continue;
+        }
+        let fwd = delta / len;
+        let right = Vec2::new(-fwd.y, fwd.x);
+        let steps = (len / 16.0).floor().max(1.0) as usize;
+        let ds = len / steps as f32;
+        for k in 0..steps {
+            let s = (k as f32 + 0.5) * ds;
+            prop_idx += 1;
+            out.push(CorridorStation {
+                p: seg.a + fwd * s,
+                fwd,
+                right,
+                half_w: seg.half_w,
+                zone: seg.zone,
+                index: prop_idx,
+            });
+        }
+    }
+    out
+}
+
+fn corridor_inside_lot(x: f32, z: f32, pad: f32) -> bool {
+    let lots = lots();
+    lots.chunks.iter().flat_map(|c| c.lots.iter()).any(|r| {
+        let dx = x - r.center[0];
+        let dz = z - r.center[1];
+        let (s, c) = (-r.yaw_rad).sin_cos();
+        let lx = dx * c - dz * s;
+        let lz = dx * s + dz * c;
+        lx.abs() < r.size[0] * 0.5 + pad && lz.abs() < r.size[1] * 0.5 + pad
+    })
+}
+
+/// Buried foundation skirt: a box whose bottom sits below the sampled ground
+/// so the base never floats on a sloped pavement.
+fn push_plinth(
+    out: &mut CpuMesh,
+    center: Vec2,
+    right: Vec2,
+    fwd: Vec2,
+    half_r: f32,
+    half_f: f32,
+    ground: f32,
+    top: f32,
+) {
+    push_local_box(
+        out,
+        center,
+        right,
+        fwd,
+        -half_r,
+        half_r,
+        -half_f,
+        half_f,
+        ground - 0.35,
+        top,
+        1.2,
+    );
+}
+
+const TOTEM_FACE_R: f32 = 0.24;
+const TOTEM_SCREEN_F: f32 = 0.52;
+const TOTEM_SCREEN_Y0: f32 = 0.95;
+const TOTEM_SCREEN_Y1: f32 = 2.45;
+
+/// Illuminated CBD ad totem: granite plinth with buried skirt, dark steel
+/// housing, and a recessed display screen enclosed by a proud steel bezel so
+/// an edge-on view reads as a framed cabinet instead of a floating glow strip.
+fn push_ad_totem(
+    dark_steel: &mut CpuMesh,
+    stone: &mut CpuMesh,
+    screen: &mut CpuMesh,
+    edge: Vec2,
+    right: Vec2,
+    fwd: Vec2,
+    side: f32,
+    ey: f32,
+) {
+    push_plinth(stone, edge, right, fwd, 0.36, 0.94, ey, ey + 0.30);
+    push_local_box(
+        dark_steel,
+        edge,
+        right,
+        fwd,
+        -0.22,
+        0.22,
+        -0.80,
+        0.80,
+        ey + 0.26,
+        ey + 3.0,
+        1.5,
+    );
+    let face_off = -side * TOTEM_FACE_R;
+    push_local_box(
+        screen,
+        edge,
+        right,
+        fwd,
+        face_off - 0.03,
+        face_off + 0.03,
+        -TOTEM_SCREEN_F,
+        TOTEM_SCREEN_F,
+        ey + TOTEM_SCREEN_Y0,
+        ey + TOTEM_SCREEN_Y1,
+        1.0,
+    );
+    let bezel = 0.07;
+    for f in [-TOTEM_SCREEN_F - bezel, TOTEM_SCREEN_F + bezel] {
+        push_local_box(
+            dark_steel,
+            edge,
+            right,
+            fwd,
+            face_off - bezel,
+            face_off + bezel,
+            f - 0.06,
+            f + 0.06,
+            ey + TOTEM_SCREEN_Y0 - bezel,
+            ey + TOTEM_SCREEN_Y1 + bezel,
+            1.0,
+        );
+    }
+    for y in [ey + TOTEM_SCREEN_Y0 - bezel, ey + TOTEM_SCREEN_Y1 + bezel] {
+        push_local_box(
+            dark_steel,
+            edge,
+            right,
+            fwd,
+            face_off - bezel,
+            face_off + bezel,
+            -TOTEM_SCREEN_F - bezel - 0.06,
+            TOTEM_SCREEN_F + bezel + 0.06,
+            y - 0.06,
+            y + 0.06,
+            1.0,
+        );
+    }
+}
+
+/// Vertical neon street blade sign: grounded post with plinth, steel brackets
+/// carrying the blade panel, and dark frame caps above and below the glow.
+fn push_blade_sign(
+    dark_steel: &mut CpuMesh,
+    screen: &mut CpuMesh,
+    edge: Vec2,
+    right: Vec2,
+    fwd: Vec2,
+    side: f32,
+    ey: f32,
+) {
+    push_plinth(dark_steel, edge, right, fwd, 0.24, 0.24, ey, ey + 0.36);
+    push_local_box(
+        dark_steel,
+        edge,
+        right,
+        fwd,
+        -0.15,
+        0.15,
+        -0.15,
+        0.15,
+        ey + 0.30,
+        ey + 5.0,
+        1.0,
+    );
+    let c = -side * 0.55;
+    let (r0, r1) = ((c - 0.38).min(c + 0.38), (c - 0.38).max(c + 0.38));
+    for y in [ey + 2.86, ey + 4.54] {
+        let p0 = (-side * 0.15).min(c);
+        let p1 = (-side * 0.15).max(c);
+        push_local_box(
+            dark_steel,
+            edge,
+            right,
+            fwd,
+            p0 - 0.04,
+            p1 + 0.04,
+            -0.05,
+            0.05,
+            y - 0.06,
+            y + 0.06,
+            1.0,
+        );
+    }
+    push_local_box(
+        dark_steel,
+        edge,
+        right,
+        fwd,
+        r0 - 0.04,
+        r1 + 0.04,
+        -0.14,
+        0.14,
+        ey + 2.66,
+        ey + 2.74,
+        1.0,
+    );
+    push_local_box(
+        dark_steel,
+        edge,
+        right,
+        fwd,
+        r0 - 0.04,
+        r1 + 0.04,
+        -0.14,
+        0.14,
+        ey + 4.66,
+        ey + 4.74,
+        1.0,
+    );
+    push_local_box(
+        screen,
+        edge,
+        right,
+        fwd,
+        r0,
+        r1,
+        -0.12,
+        0.12,
+        ey + 2.74,
+        ey + 4.66,
+        1.0,
+    );
+}
+
+/// Overhead lantern arch spanning the road. Both posts are seated on the
+/// terrain under themselves with a buried skirt, and the cross-beam hangs at
+/// the highest post grade so neither end floats above its post on a slope.
+/// Returns `(arch_y, [post_y_left, post_y_right])`.
+fn push_lantern_arch(
+    dark_steel: &mut CpuMesh,
+    lantern_a: &mut CpuMesh,
+    lantern_b: &mut CpuMesh,
+    p: Vec2,
+    right: Vec2,
+    fwd: Vec2,
+    half_w: f32,
+    py: f32,
+) -> (f32, [f32; 2]) {
+    let arch_span = half_w + 0.3;
+    let mut post_y = [0.0f32; 2];
+    for (i, side) in [-1.0f32, 1.0].into_iter().enumerate() {
+        let post_p = p + right * (side * arch_span);
+        post_y[i] = terrain_y(post_p.x, post_p.y);
+    }
+    let arch_y = py.max(post_y[0]).max(post_y[1]) + 5.8;
+    for (i, side) in [-1.0f32, 1.0].into_iter().enumerate() {
+        let post_p = p + right * (side * arch_span);
+        push_local_box(
+            dark_steel,
+            post_p,
+            right,
+            fwd,
+            -0.14,
+            0.14,
+            -0.14,
+            0.14,
+            post_y[i] - 0.50,
+            arch_y + 0.4,
+            1.5,
+        );
+    }
+    push_local_box(
+        dark_steel,
+        p,
+        right,
+        fwd,
+        -arch_span - 0.2,
+        arch_span + 0.2,
+        -0.08,
+        0.08,
+        arch_y,
+        arch_y + 0.14,
+        2.0,
+    );
+    let count = 7usize;
+    for li in 0..count {
+        let t = (li as f32 / (count - 1) as f32) * 2.0 - 1.0;
+        let lr = t * (arch_span - 1.2);
+        push_local_box(
+            if li % 2 == 0 { lantern_a } else { lantern_b },
+            p,
+            right,
+            fwd,
+            lr - 0.26,
+            lr + 0.26,
+            -0.26,
+            0.26,
+            arch_y - 0.78,
+            arch_y - 0.06,
+            1.0,
+        );
+    }
+    (arch_y, post_y)
+}
+
 pub(super) fn jiefangbei_hongyadong_corridor() -> Vec<PropMesh> {
     let mut timber = CpuMesh {
         verts: Vec::new(),
@@ -57,164 +498,17 @@ pub(super) fn jiefangbei_hongyadong_corridor() -> Vec<PropMesh> {
         indices: Vec::new(),
     };
 
-    // Exact centerlines & half-widths sampled directly from `streets_v012.json`
-    // (Minzu Rd -> Linjiang Branch Rd -> Cangbai Rd -> Hongyadong 11F).
-    struct Seg {
-        a: Vec2,
-        b: Vec2,
-        half_w: f32,
-        zone: u8,
-    }
-    let segs: &[Seg] = &[
-        // Zone 1: Minzu Rd (民族路, 30 m wide) luxury CBD corridor
-        Seg {
-            a: Vec2::new(371.0, 671.7),
-            b: Vec2::new(388.1, 647.6),
-            half_w: 15.0,
-            zone: 1,
-        },
-        Seg {
-            a: Vec2::new(388.1, 647.6),
-            b: Vec2::new(398.7, 632.5),
-            half_w: 15.0,
-            zone: 1,
-        },
-        Seg {
-            a: Vec2::new(398.7, 632.5),
-            b: Vec2::new(440.5, 571.0),
-            half_w: 15.0,
-            zone: 1,
-        },
-        Seg {
-            a: Vec2::new(440.5, 571.0),
-            b: Vec2::new(499.9, 492.4),
-            half_w: 15.0,
-            zone: 1,
-        },
-        Seg {
-            a: Vec2::new(499.9, 492.4),
-            b: Vec2::new(555.2, 418.4),
-            half_w: 15.0,
-            zone: 1,
-        },
-        // Zone 2: Linjiang Branch Rd (临江支路, 7–14 m wide) local food/neon district
-        Seg {
-            a: Vec2::new(555.2, 418.4),
-            b: Vec2::new(564.7, 378.1),
-            half_w: 5.0,
-            zone: 2,
-        },
-        Seg {
-            a: Vec2::new(564.7, 378.1),
-            b: Vec2::new(550.1, 352.8),
-            half_w: 7.0,
-            zone: 2,
-        },
-        Seg {
-            a: Vec2::new(550.1, 352.8),
-            b: Vec2::new(540.8, 336.4),
-            half_w: 7.0,
-            zone: 2,
-        },
-        Seg {
-            a: Vec2::new(540.8, 336.4),
-            b: Vec2::new(523.3, 317.4),
-            half_w: 7.0,
-            zone: 2,
-        },
-        Seg {
-            a: Vec2::new(523.3, 317.4),
-            b: Vec2::new(501.0, 305.7),
-            half_w: 7.0,
-            zone: 2,
-        },
-        Seg {
-            a: Vec2::new(501.0, 305.7),
-            b: Vec2::new(467.4, 297.7),
-            half_w: 7.0,
-            zone: 2,
-        },
-        Seg {
-            a: Vec2::new(467.4, 297.7),
-            b: Vec2::new(444.3, 297.7),
-            half_w: 7.0,
-            zone: 2,
-        },
-        Seg {
-            a: Vec2::new(444.3, 297.7),
-            b: Vec2::new(424.5, 280.7),
-            half_w: 7.0,
-            zone: 2,
-        },
-        // Zone 3: Cangbai Rd West (沧白路, 14 m wide) Daijiaxiang red-brick café & lantern alley
-        Seg {
-            a: Vec2::new(424.5, 280.7),
-            b: Vec2::new(449.0, 255.5),
-            half_w: 7.0,
-            zone: 3,
-        },
-        Seg {
-            a: Vec2::new(449.0, 255.5),
-            b: Vec2::new(474.2, 233.6),
-            half_w: 7.0,
-            zone: 3,
-        },
-        Seg {
-            a: Vec2::new(474.2, 233.6),
-            b: Vec2::new(508.2, 213.6),
-            half_w: 7.0,
-            zone: 3,
-        },
-        // Zone 4: Cangbai Rd -> Hongyadong 11F (沧白路, 14 m wide) night-market & Bayu gate
-        Seg {
-            a: Vec2::new(508.2, 213.6),
-            b: Vec2::new(544.8, 198.0),
-            half_w: 7.0,
-            zone: 4,
-        },
-        Seg {
-            a: Vec2::new(544.8, 198.0),
-            b: Vec2::new(597.2, 180.0),
-            half_w: 7.0,
-            zone: 4,
-        },
-    ];
-
-    let lots = lots();
-    let is_inside_lot = |x: f32, z: f32, pad: f32| -> bool {
-        lots.chunks.iter().flat_map(|c| c.lots.iter()).any(|r| {
-            let dx = x - r.center[0];
-            let dz = z - r.center[1];
-            let (s, c) = (-r.yaw_rad).sin_cos();
-            let lx = dx * c - dz * s;
-            let lz = dx * s + dz * c;
-            lx.abs() < r.size[0] * 0.5 + pad && lz.abs() < r.size[1] * 0.5 + pad
-        })
-    };
-
     // Walk every real road segment and dress BOTH sidewalks according to its zone
-    let mut prop_idx = 0usize;
-    for seg in segs {
-        let a = seg.a;
-        let b = seg.b;
-        let delta = b - a;
-        let len = delta.length();
-        if len < 1.0 {
-            continue;
-        }
-        let fwd = delta / len;
-        let right = Vec2::new(-fwd.y, fwd.x);
-        let steps = (len / 16.0).floor().max(1.0) as usize;
-        let ds = len / steps as f32;
-        let zone = seg.zone;
-        let half_w = seg.half_w;
+    for st in corridor_stations() {
+        let p = st.p;
+        let fwd = st.fwd;
+        let right = st.right;
+        let half_w = st.half_w;
+        let zone = st.zone;
+        let prop_idx = st.index;
+        let py = terrain_y(p.x, p.y);
 
-        for k in 0..steps {
-            let s = (k as f32 + 0.5) * ds;
-            let p = a + fwd * s;
-            let py = terrain_y(p.x, p.y);
-            prop_idx += 1;
-
+        {
             // Curbside props on both left & right sidewalks relative to TRUE road half_w
             for side in [-1.0f32, 1.0] {
                 let edge_off = match zone {
@@ -224,29 +518,17 @@ pub(super) fn jiefangbei_hongyadong_corridor() -> Vec<PropMesh> {
                     _ => half_w + 1.0, // Cangbai Rd night-market stalls
                 };
                 let edge = p + right * (side * edge_off);
-                if is_inside_lot(edge.x, edge.y, 0.8) {
+                if corridor_inside_lot(edge.x, edge.y, 0.8) {
                     continue;
                 }
                 let ey = terrain_y(edge.x, edge.y);
                 match zone {
                     1 => {
-                        // Modern CBD: sleek illuminated digital ad totem & granite bollard
+                        // Modern CBD: framed illuminated ad totem & granite planter
                         if prop_idx % 2 == 0 {
-                            push_local_box(
+                            push_ad_totem(
                                 &mut dark_steel,
-                                edge,
-                                right,
-                                fwd,
-                                -0.22,
-                                0.22,
-                                -0.80,
-                                0.80,
-                                ey - 1.2,
-                                ey + 3.0,
-                                1.5,
-                            );
-                            let face_off = -side * 0.24;
-                            push_local_box(
+                                &mut stone,
                                 if prop_idx % 4 == 0 {
                                     &mut neon_teal
                                 } else {
@@ -255,13 +537,8 @@ pub(super) fn jiefangbei_hongyadong_corridor() -> Vec<PropMesh> {
                                 edge,
                                 right,
                                 fwd,
-                                face_off - 0.04,
-                                face_off + 0.04,
-                                -0.64,
-                                0.64,
-                                ey + 0.7,
-                                ey + 2.7,
-                                1.0,
+                                side,
+                                ey,
                             );
                         } else {
                             // Low granite planter curb (no boxy trees — real trees come from foliage_cq)
@@ -341,21 +618,9 @@ pub(super) fn jiefangbei_hongyadong_corridor() -> Vec<PropMesh> {
                                 1.5,
                             );
                         } else {
-                            // Vertical neon street blade sign
-                            push_local_box(
+                            // Vertical neon street blade sign carried by its post
+                            push_blade_sign(
                                 &mut dark_steel,
-                                edge,
-                                right,
-                                fwd,
-                                -0.15,
-                                0.15,
-                                -0.15,
-                                0.15,
-                                ey - 1.2,
-                                ey + 5.0,
-                                1.0,
-                            );
-                            push_local_box(
                                 if side > 0.0 {
                                     &mut neon_orange
                                 } else {
@@ -364,13 +629,8 @@ pub(super) fn jiefangbei_hongyadong_corridor() -> Vec<PropMesh> {
                                 edge,
                                 right,
                                 fwd,
-                                -side * 0.55 - 0.38,
-                                -side * 0.55 + 0.38,
-                                -0.12,
-                                0.12,
-                                ey + 2.7,
-                                ey + 4.7,
-                                1.0,
+                                side,
+                                ey,
                             );
                         }
                     }
@@ -415,6 +675,24 @@ pub(super) fn jiefangbei_hongyadong_corridor() -> Vec<PropMesh> {
                             ey + 2.95,
                             1.5,
                         );
+                        // Two grounded timber posts carrying the outer canopy edge.
+                        for pf in [-2.6f32, 2.6] {
+                            let post_p = edge + right * -1.45 + fwd * pf;
+                            let post_y = terrain_y(post_p.x, post_p.y);
+                            push_local_box(
+                                &mut timber,
+                                post_p,
+                                right,
+                                fwd,
+                                -0.10,
+                                0.10,
+                                -0.10,
+                                0.10,
+                                post_y - 0.30,
+                                ey + 2.95,
+                                1.0,
+                            );
+                        }
                     }
                     _ => {
                         // Cangbai Rd -> Hongyadong 11F: glowing night-market stalls & orange awnings
@@ -463,60 +741,16 @@ pub(super) fn jiefangbei_hongyadong_corridor() -> Vec<PropMesh> {
 
             // Overhead crimson lantern festival string arches spanning the real road width
             if (zone == 3 || zone == 4) && prop_idx % 2 == 0 {
-                let arch_span = half_w + 0.3;
-                let arch_y = py + 5.8;
-                for side in [-1.0f32, 1.0] {
-                    let post_p = p + right * (side * arch_span);
-                    let post_y = terrain_y(post_p.x, post_p.y);
-                    push_local_box(
-                        &mut dark_steel,
-                        post_p,
-                        right,
-                        fwd,
-                        -0.14,
-                        0.14,
-                        -0.14,
-                        0.14,
-                        post_y - 1.5,
-                        arch_y + 0.4,
-                        1.5,
-                    );
-                }
-                push_local_box(
+                push_lantern_arch(
                     &mut dark_steel,
+                    &mut crimson,
+                    &mut neon_orange,
                     p,
                     right,
                     fwd,
-                    -arch_span - 0.2,
-                    arch_span + 0.2,
-                    -0.08,
-                    0.08,
-                    arch_y,
-                    arch_y + 0.14,
-                    2.0,
+                    half_w,
+                    py,
                 );
-                let count = 7usize;
-                for li in 0..count {
-                    let t = (li as f32 / (count - 1) as f32) * 2.0 - 1.0;
-                    let lr = t * (arch_span - 1.2);
-                    push_local_box(
-                        if li % 2 == 0 {
-                            &mut crimson
-                        } else {
-                            &mut neon_orange
-                        },
-                        p,
-                        right,
-                        fwd,
-                        lr - 0.26,
-                        lr + 0.26,
-                        -0.26,
-                        0.26,
-                        arch_y - 0.78,
-                        arch_y - 0.06,
-                        1.0,
-                    );
-                }
             }
         }
     }
@@ -525,8 +759,14 @@ pub(super) fn jiefangbei_hongyadong_corridor() -> Vec<PropMesh> {
     let gate_c = Vec2::new(544.8, 190.5);
     let gate_fwd = Vec2::new(0.0, -1.0);
     let gate_right = Vec2::new(1.0, 0.0);
-    let gate_y = terrain_y(gate_c.x, gate_c.y);
-    for side in [-1.0f32, 1.0] {
+    let mut gate_y = terrain_y(gate_c.x, gate_c.y);
+    let mut gate_post_y = [0.0f32; 2];
+    for (i, side) in [-1.0f32, 1.0].into_iter().enumerate() {
+        let post_p = gate_c + gate_right * (side * 6.8);
+        gate_post_y[i] = terrain_y(post_p.x, post_p.y);
+        gate_y = gate_y.max(gate_post_y[i]);
+    }
+    for (i, side) in [-1.0f32, 1.0].into_iter().enumerate() {
         push_local_box(
             &mut timber,
             gate_c,
@@ -536,7 +776,7 @@ pub(super) fn jiefangbei_hongyadong_corridor() -> Vec<PropMesh> {
             side * 6.8 + 0.55,
             -0.55,
             0.55,
-            gate_y - 1.5,
+            gate_post_y[i] - 0.60,
             gate_y + 6.4,
             2.0,
         );
@@ -655,4 +895,268 @@ pub(super) fn jiefangbei_hongyadong_corridor() -> Vec<PropMesh> {
             false,
         ),
     ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn empty_mesh() -> CpuMesh {
+        CpuMesh {
+            verts: Vec::new(),
+            indices: Vec::new(),
+        }
+    }
+
+    fn find_prop<'a>(props: &'a [PropMesh], texture: &str, tint: Vec3) -> &'a PropMesh {
+        props
+            .iter()
+            .find(|p| p.texture == Some(texture) && (p.tint - tint).length_squared() < 1e-6)
+            .unwrap_or_else(|| panic!("missing corridor prop {texture} {tint:?}"))
+    }
+
+    /// `(min_y, max_y)` of mesh vertices whose XZ lies within `radius` of `(x, z)`.
+    fn y_range_near(mesh: &CpuMesh, x: f32, z: f32, radius: f32) -> Option<(f32, f32)> {
+        let mut lo = f32::MAX;
+        let mut hi = f32::MIN;
+        let mut found = false;
+        for v in &mesh.verts {
+            let p = Vec3::from(v.pos);
+            if (p.x - x).powi(2) + (p.z - z).powi(2) <= radius * radius {
+                found = true;
+                lo = lo.min(p.y);
+                hi = hi.max(p.y);
+            }
+        }
+        found.then_some((lo, hi))
+    }
+
+    #[test]
+    fn corridor_arch_spans_have_grounded_posts() {
+        let props = jiefangbei_hongyadong_corridor();
+        let steel = find_prop(&props, "cq_lamp_enamel", Vec3::new(0.10, 0.11, 0.13));
+        let mut arches = 0usize;
+        for st in corridor_stations() {
+            if !(st.zone == 3 || st.zone == 4) || st.index % 2 != 0 {
+                continue;
+            }
+            let py = terrain_y(st.p.x, st.p.y);
+            let mut arch_steel = empty_mesh();
+            let mut lantern_a = empty_mesh();
+            let mut lantern_b = empty_mesh();
+            let (arch_y, post_y) = push_lantern_arch(
+                &mut arch_steel,
+                &mut lantern_a,
+                &mut lantern_b,
+                st.p,
+                st.right,
+                st.fwd,
+                st.half_w,
+                py,
+            );
+            let arch_span = st.half_w + 0.3;
+            for (i, side) in [-1.0f32, 1.0].into_iter().enumerate() {
+                let post_p = st.p + st.right * (side * arch_span);
+                let ground = terrain_y(post_p.x, post_p.y);
+                assert!(
+                    (post_y[i] - ground).abs() < 1e-4,
+                    "arch post height {:.3} is not seated on terrain {ground:.3}",
+                    post_y[i]
+                );
+                let (lo, hi) = y_range_near(&arch_steel, post_p.x, post_p.y, 0.35)
+                    .expect("arch post missing at span end");
+                assert!(
+                    lo <= ground - 0.2,
+                    "arch post at ({:.1},{:.1}) floats: base {lo:.3} vs terrain {ground:.3}",
+                    post_p.x,
+                    post_p.y
+                );
+                assert!(
+                    hi >= arch_y + 0.3,
+                    "arch post at ({:.1},{:.1}) stops short of the beam: top {hi:.3} vs beam {arch_y:.3}",
+                    post_p.x,
+                    post_p.y
+                );
+                // The generated corridor mesh carries the same supporting post.
+                let (glo, ghi) = y_range_near(&steel.mesh, post_p.x, post_p.y, 0.35)
+                    .expect("generated corridor is missing an arch post");
+                assert!(
+                    glo <= ground - 0.2 && ghi >= arch_y + 0.3,
+                    "generated arch post not seated between terrain {ground:.3} and beam {arch_y:.3}: [{glo:.3}, {ghi:.3}]"
+                );
+            }
+            // Cross-beam sits at `arch_y` and reaches both posts.
+            let beam_reach = arch_steel
+                .verts
+                .iter()
+                .filter_map(|v| {
+                    let p = Vec3::from(v.pos);
+                    ((p.y - arch_y).abs() < 0.01)
+                        .then(|| (p.x - st.p.x) * st.right.x + (p.z - st.p.y) * st.right.y)
+                })
+                .fold(0.0f32, |acc, r| acc.max(r.abs()));
+            assert!(
+                beam_reach >= arch_span,
+                "arch beam reaches {beam_reach:.2} m, short of the {arch_span:.2} m posts"
+            );
+            arches += 1;
+        }
+        assert!(arches > 0, "corridor must carry lantern arches");
+    }
+
+    #[test]
+    fn corridor_props_are_grounded_with_skirts() {
+        let props = jiefangbei_hongyadong_corridor();
+        let timber = find_prop(&props, "cq_board_concrete", Vec3::new(0.28, 0.17, 0.10));
+        let steel = find_prop(&props, "cq_lamp_enamel", Vec3::new(0.10, 0.11, 0.13));
+        let stone = find_prop(&props, "cq_plaza_granite", Vec3::new(0.54, 0.52, 0.49));
+        let brick = find_prop(&props, "cq_stone_cladding_red", Vec3::new(0.58, 0.28, 0.20));
+        let neon_orange = find_prop(&props, "cq_lamp_enamel", Vec3::new(2.2, 0.62, 0.12));
+        let neon_teal = find_prop(&props, "cq_lamp_enamel", Vec3::new(0.18, 1.55, 1.75));
+        let warm_glow = find_prop(&props, "cq_lamp_enamel", Vec3::new(1.55, 1.12, 0.55));
+
+        let mut checked = 0usize;
+        for st in corridor_stations() {
+            for side in [-1.0f32, 1.0] {
+                let edge_off = match st.zone {
+                    1 => st.half_w - 0.8,
+                    2 => st.half_w + 1.1,
+                    3 => st.half_w + 0.9,
+                    _ => st.half_w + 1.0,
+                };
+                let edge = st.p + st.right * (side * edge_off);
+                if corridor_inside_lot(edge.x, edge.y, 0.8) {
+                    continue;
+                }
+                let ey = terrain_y(edge.x, edge.y);
+                match st.zone {
+                    1 if st.index % 2 == 0 => {
+                        // Ad totem: granite plinth and steel housing both skirt
+                        // below the terrain; the screen is framed, not a bare strip.
+                        let (lo, hi) = y_range_near(&stone.mesh, edge.x, edge.y, 1.1)
+                            .expect("ad totem plinth missing");
+                        assert!(
+                            lo <= ey - 0.15 && hi >= ey + 0.2,
+                            "totem plinth not seated on terrain {ey:.3}: [{lo:.3}, {hi:.3}]"
+                        );
+                        let (slo, _) = y_range_near(&steel.mesh, edge.x, edge.y, 1.1)
+                            .expect("ad totem housing missing");
+                        // The steel housing is seated on the granite plinth
+                        // (ey..ey+0.30), not buried in the terrain: it must not
+                        // float above the plinth and must not hang below terrain.
+                        assert!(
+                            slo <= ey + 0.30 && slo >= ey - 0.05,
+                            "totem housing not seated on its plinth: {slo:.3} vs ey {ey:.3}"
+                        );
+                        let screen = if st.index % 4 == 0 {
+                            &neon_teal.mesh
+                        } else {
+                            &warm_glow.mesh
+                        };
+                        let (scr_lo, scr_hi) = y_range_near(screen, edge.x, edge.y, 1.1)
+                            .expect("ad totem screen missing");
+                        assert!(
+                            scr_lo >= ey + 0.8 && scr_hi <= ey + 2.6,
+                            "ad screen should stay recessed in its frame: [{scr_lo:.3}, {scr_hi:.3}] vs ey {ey:.3}"
+                        );
+                        // Steel bezel bars stand proud of the screen at both f ends.
+                        // The bars extend one bezel width past the screen edges, so
+                        // the vertex window allows the 0.07 m bezel overhang.
+                        let face_off = -side * TOTEM_FACE_R;
+                        let bezel_covers = steel.mesh.verts.iter().any(|v| {
+                            let p = Vec3::from(v.pos);
+                            let rel = Vec2::new(p.x - edge.x, p.z - edge.y);
+                            let r = rel.dot(st.right);
+                            let f = rel.dot(st.fwd);
+                            (r - face_off).abs() <= 0.08
+                                && f.abs() >= TOTEM_SCREEN_F + 0.05
+                                && p.y >= ey + TOTEM_SCREEN_Y0 - 0.08
+                                && p.y <= ey + TOTEM_SCREEN_Y1 + 0.08
+                        });
+                        assert!(
+                            bezel_covers,
+                            "ad totem screen is not framed by a steel bezel at ({:.1},{:.1})",
+                            edge.x, edge.y
+                        );
+                    }
+                    1 => {
+                        let (lo, hi) = y_range_near(&stone.mesh, edge.x, edge.y, 2.0)
+                            .expect("zone 1 planter missing");
+                        assert!(
+                            lo <= ey - 0.3 && hi >= ey + 0.4,
+                            "zone 1 planter not seated on terrain {ey:.3}: [{lo:.3}, {hi:.3}]"
+                        );
+                    }
+                    2 if st.index % 2 == 0 => {
+                        let (lo, _) = y_range_near(&timber.mesh, edge.x, edge.y, 2.6)
+                            .expect("zone 2 kiosk missing");
+                        assert!(lo <= ey - 0.5, "zone 2 kiosk floats: {lo:.3} vs {ey:.3}");
+                    }
+                    2 => {
+                        let (lo, _) = y_range_near(&steel.mesh, edge.x, edge.y, 0.4)
+                            .expect("blade sign post missing");
+                        assert!(
+                            lo <= ey - 0.15,
+                            "blade sign post floats: {lo:.3} vs {ey:.3}"
+                        );
+                        let screen = if side > 0.0 {
+                            &neon_orange.mesh
+                        } else {
+                            &neon_teal.mesh
+                        };
+                        let (slo, shi) = y_range_near(screen, edge.x, edge.y, 1.1)
+                            .expect("blade sign panel missing");
+                        assert!(
+                            slo >= ey + 2.5 && shi <= ey + 4.8,
+                            "blade panel not carried above the post base: [{slo:.3}, {shi:.3}] vs ey {ey:.3}"
+                        );
+                    }
+                    3 => {
+                        let (lo, _) = y_range_near(&brick.mesh, edge.x, edge.y, 3.0)
+                            .expect("zone 3 brick wall missing");
+                        assert!(
+                            lo <= ey - 0.5,
+                            "zone 3 brick wall floats: {lo:.3} vs {ey:.3}"
+                        );
+                        for pf in [-2.6f32, 2.6] {
+                            let post_p = edge + st.right * -1.45 + st.fwd * pf;
+                            let ground = terrain_y(post_p.x, post_p.y);
+                            let (plo, phi) = y_range_near(&timber.mesh, post_p.x, post_p.y, 0.3)
+                                .expect("pergola post missing");
+                            assert!(
+                                plo <= ground - 0.2 && phi >= ey + 2.7,
+                                "pergola post not seated on terrain {ground:.3}: [{plo:.3}, {phi:.3}]"
+                            );
+                        }
+                    }
+                    _ => {
+                        let (lo, _) = y_range_near(&timber.mesh, edge.x, edge.y, 2.6)
+                            .expect("zone 4 stall missing");
+                        assert!(lo <= ey - 0.5, "zone 4 stall floats: {lo:.3} vs {ey:.3}");
+                    }
+                }
+                checked += 1;
+            }
+        }
+        assert!(checked > 0, "corridor has no dressable stations");
+
+        // Bayu gate posts are seated on the terrain under each post.
+        let gate_c = Vec2::new(544.8, 190.5);
+        let gate_right = Vec2::new(1.0, 0.0);
+        let mut gate_y = terrain_y(gate_c.x, gate_c.y);
+        for side in [-1.0f32, 1.0] {
+            let post_p = gate_c + gate_right * (side * 6.8);
+            gate_y = gate_y.max(terrain_y(post_p.x, post_p.y));
+        }
+        for side in [-1.0f32, 1.0] {
+            let post_p = gate_c + gate_right * (side * 6.8);
+            let ground = terrain_y(post_p.x, post_p.y);
+            let (lo, hi) = y_range_near(&timber.mesh, post_p.x, post_p.y, 0.8)
+                .expect("Bayu gate post missing");
+            assert!(
+                lo <= ground - 0.3 && hi >= gate_y + 6.0,
+                "Bayu gate post not seated on terrain {ground:.3}: [{lo:.3}, {hi:.3}]"
+            );
+        }
+    }
 }

@@ -400,7 +400,7 @@ fn paint_never_lands_on_an_unrelated_deck() {
                 stroke.section_id,
                 point.pos
             );
-            let deck = sample.xyz[1] + paint_crown_rise(section, lateral);
+            let deck = sample.xyz[1] + paint_deck_rise(section, lateral);
             assert!(
                 (point.pos[1] - (deck + design.deck_lift_m)).abs() < 0.03,
                 "{} {point:?} does not sit on its own deck ({deck})",
@@ -1000,4 +1000,90 @@ fn corridor_lamp_brackets_and_high_contrast_preset() {
     assert!(hc.stop_line_m >= def.stop_line_m);
     assert!(hc.zebra_bar_m >= def.zebra_bar_m);
     assert!(hc.roughness <= def.roughness);
+}
+
+/// P0E: paint must sit on the deck `cq_roads` actually builds, including the
+/// gutter channel the rebuilt profile drops 4 cm to the kerb.  The old bare
+/// crown parabola clamped flat past the lane edge, so an edge line hovered over
+/// the gutter invert.
+#[test]
+fn paint_sits_on_the_cq_roads_deck_including_the_gutter() {
+    use super::super::cq_roads::{
+        GUTTER_DROP_M, GUTTER_WIDTH_M, RoadTuning, SurfaceIndex, build_network,
+    };
+    let document = fixture();
+    let details = compile(&document);
+    let design = PaintDesignValues::default();
+    let network = build_network(&document, &RoadTuning::default()).expect("fixture roads mesh");
+    let vertices: Vec<glam::Vec3> = network
+        .support
+        .vertices
+        .iter()
+        .map(|v| glam::Vec3::from_array(*v))
+        .collect();
+    let triangles: Vec<[usize; 3]> = network
+        .support
+        .triangles
+        .iter()
+        .map(|tri| [tri[0] as usize, tri[1] as usize, tri[2] as usize])
+        .collect();
+    let index = SurfaceIndex::new(&vertices, &triangles);
+    let mut gutter_points = 0usize;
+    for stroke in &details.paint.strokes {
+        let section = document
+            .section(&stroke.section_id)
+            .expect("owning section");
+        let width = section.width_m.expect("painted sections are measured");
+        let half = width * 0.5;
+        let gutter = GUTTER_WIDTH_M.min((half * 0.35).max(0.1));
+        let lift_expected = if stroke.kind == PaintKind::Zebra {
+            design.deck_lift_m + CROSSING_LIFT_M
+        } else {
+            design.deck_lift_m
+        };
+        for point in &stroke.points {
+            let [station, lateral] = project_xz_to_section(section, [point.pos[0], point.pos[2]]);
+            let sample = section.sample(station).expect("paint stays on its section");
+            let deck = index
+                .height_near(point.pos[0], point.pos[2], point.pos[1] - lift_expected)
+                .expect("paint lies over the built deck");
+            let lift = point.pos[1] - deck;
+            assert!(
+                lift > 0.003 && lift < lift_expected + 0.006,
+                "{} {:?} floats/sinks {lift} m over the built deck",
+                stroke.section_id,
+                point.pos
+            );
+            let formula = sample.xyz[1] + paint_deck_rise(section, lateral) + lift_expected;
+            // A curved section's projected lateral can differ a few millimetres
+            // from the sampled side offset, so the formula check allows 1 cm;
+            // the support-index check above is the tight one.
+            assert!(
+                (formula - point.pos[1]).abs() < 0.01,
+                "{} formula {formula} vs point {}",
+                stroke.section_id,
+                point.pos[1]
+            );
+            if lateral.abs() > half - gutter {
+                gutter_points += 1;
+                assert!(
+                    paint_deck_rise(section, lateral) < -1e-4,
+                    "lateral {lateral} in the gutter must follow the channel drop"
+                );
+            }
+        }
+    }
+    assert!(
+        gutter_points > 0,
+        "fixture edge lines should reach into the gutter channel"
+    );
+    // The gutter invert is the kerb-side deck height, GUTTER_DROP_M below the
+    // lane edge.
+    let section = document
+        .sections
+        .iter()
+        .find(|s| s.width_m.is_some() && s.access.contains(&Access::Drive))
+        .expect("a measured drive section");
+    let half = section.width_m.unwrap() * 0.5;
+    assert!((paint_deck_rise(section, half) + GUTTER_DROP_M).abs() < 1e-5);
 }

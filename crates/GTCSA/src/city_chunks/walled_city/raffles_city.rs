@@ -1,8 +1,21 @@
 //! Raffles City Chongqing (`来福士广场`) custom 8-tower sail landmark & 300 m
 //! "Crystal" skybridge emitted into walled-city chunk `(9, -2)`.
 
-use engine_render::mesh::CpuMesh;
+use engine_render::mesh::{CpuMesh, Vertex};
 use glam::{Vec2, Vec3};
+
+/// Wave-0 ground texture set the Raffles City forecourt / plaza apron is
+/// authored for (`tools/fixtures/ground_textures.json#granite_slabs`).
+pub(super) const RAFFLES_PLAZA_GROUND_SET: &str = "granite_slabs";
+/// Physical tile repeat of [`RAFFLES_PLAZA_GROUND_SET`], metres.
+pub(super) const RAFFLES_PLAZA_TILE_M: f32 = 2.4;
+/// Width of the granite plaza apron around the retail podium, metres.
+pub(super) const RAFFLES_PLAZA_APRON_M: f32 = 14.0;
+/// Width kept on the podium's inner (landward) side, narrower than the river
+/// apron so the slab does not push toward the Chaotianmen subway entrance.
+const RAFFLES_PLAZA_NORTH_APRON_M: f32 = 4.0;
+/// Depth the plaza's outer skirt reaches below the terrace to meet the slope.
+const RAFFLES_PLAZA_SKIRT_M: f32 = 1.5;
 
 /// Emits an oriented quad guaranteeing outward normal orientation against
 /// `outward_dir` (zero extra textures, immune to basis handedness).
@@ -35,6 +48,31 @@ fn rc_push_quad(
     push_v(mesh, b, [u_len, 0.0]);
     push_v(mesh, c, [u_len, v_len]);
     push_v(mesh, d, [0.0, v_len]);
+    mesh.indices
+        .extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
+}
+
+/// Emits an upward-facing plaza/ground quad on the Wave-0 ground stack.
+///
+/// UVs are world metres divided by [`RAFFLES_PLAZA_TILE_M`] (the bound set's
+/// `tile_metres`), matching the P0D world-space top-down ground projection;
+/// the face is always wound upward and carries a +Y normal and a tangent along
+/// world +X.
+fn rc_push_plaza_quad(mesh: &mut CpuMesh, a: Vec3, mut b: Vec3, c: Vec3, mut d: Vec3) {
+    let mut n = (b - a).cross(c - a).normalize_or_zero();
+    if n.y < 0.0 {
+        std::mem::swap(&mut b, &mut d);
+        n = -n;
+    }
+    let base = mesh.verts.len() as u32;
+    for p in [a, b, c, d] {
+        mesh.verts.push(Vertex {
+            pos: p.to_array(),
+            normal: n.to_array(),
+            uv: [p.x / RAFFLES_PLAZA_TILE_M, p.z / RAFFLES_PLAZA_TILE_M],
+            tangent: [1.0, 0.0, 0.0, 1.0],
+        });
+    }
     mesh.indices
         .extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
 }
@@ -285,6 +323,102 @@ pub(super) fn append_raffles_city(families: &mut [CpuMesh], podium: &mut CpuMesh
         let p_center = Vec3::new(origin.x, cy, origin.y) + n3 * n_off;
         rc_push_box(podium, p_center, t3, n3, up, ht, hn, (y1 - y0) * 0.5, 14.0);
     }
+
+    // 1b. Granite forecourt / plaza apron wrapping the podium at its base
+    // terrace (y = base_y).  UVs are in the Wave-0 `granite_slabs` 2.4 m tile,
+    // the outer edge drops a skirt into the slope so the slab never floats,
+    // and the north apron stays 4 m wide to keep the Chaotianmen subway
+    // entrance stair well (z > -155 m) clear.
+    let (inner_ht, inner_hn, inner_n) = (podium_tiers[0].1, podium_tiers[0].2, podium_tiers[0].0);
+    let outer_ht = inner_ht + RAFFLES_PLAZA_APRON_M;
+    let outer_n_max = inner_n + inner_hn + RAFFLES_PLAZA_APRON_M;
+    let outer_n_min = inner_n - inner_hn - RAFFLES_PLAZA_NORTH_APRON_M;
+    let inner_n_min = inner_n - inner_hn;
+    let inner_n_max = inner_n + inner_hn;
+    let plaza_point = |s: f32, n: f32| -> Vec3 {
+        let xz = origin + t_xz * s + n_river_xz * n;
+        let y = base_y.max(super::terrain_y(xz.x, xz.y) + 0.06);
+        Vec3::new(xz.x, y, xz.y)
+    };
+    let plaza_quad = |podium: &mut CpuMesh, corners: [(f32, f32); 4]| {
+        let [a, b, c, d] = corners.map(|(s, n)| plaza_point(s, n));
+        rc_push_plaza_quad(podium, a, b, c, d);
+    };
+    // East and west aprons span the full n range; the river apron closes the
+    // south side and the narrow north apron sits between the subway and the
+    // podium.
+    plaza_quad(
+        podium,
+        [
+            (inner_ht, outer_n_min),
+            (outer_ht, outer_n_min),
+            (outer_ht, outer_n_max),
+            (inner_ht, outer_n_max),
+        ],
+    );
+    plaza_quad(
+        podium,
+        [
+            (-outer_ht, outer_n_min),
+            (-inner_ht, outer_n_min),
+            (-inner_ht, outer_n_max),
+            (-outer_ht, outer_n_max),
+        ],
+    );
+    plaza_quad(
+        podium,
+        [
+            (-inner_ht, inner_n_max),
+            (inner_ht, inner_n_max),
+            (inner_ht, outer_n_max),
+            (-inner_ht, outer_n_max),
+        ],
+    );
+    plaza_quad(
+        podium,
+        [
+            (-inner_ht, outer_n_min),
+            (inner_ht, outer_n_min),
+            (inner_ht, inner_n_min),
+            (-inner_ht, inner_n_min),
+        ],
+    );
+    // Outer skirt: four vertical stone faces from the plaza edge down into the
+    // slope, so the terrace reads as built retaining work rather than a slab.
+    let skirt = |podium: &mut CpuMesh, a: (f32, f32), b: (f32, f32), outward: Vec3| {
+        let top_a = plaza_point(a.0, a.1);
+        let top_b = plaza_point(b.0, b.1);
+        let bottom =
+            |p: Vec3| Vec3::new(p.x, super::terrain_y(p.x, p.z) - RAFFLES_PLAZA_SKIRT_M, p.z);
+        rc_push_quad(
+            podium,
+            top_a,
+            top_b,
+            bottom(top_b),
+            bottom(top_a),
+            outward,
+            RAFFLES_PLAZA_TILE_M,
+        );
+    };
+    skirt(podium, (outer_ht, outer_n_min), (outer_ht, outer_n_max), t3);
+    skirt(
+        podium,
+        (-outer_ht, outer_n_max),
+        (-outer_ht, outer_n_min),
+        -t3,
+    );
+    skirt(
+        podium,
+        (outer_ht, outer_n_max),
+        (-outer_ht, outer_n_max),
+        n3,
+    );
+    skirt(
+        podium,
+        (-outer_ht, outer_n_min),
+        (outer_ht, outer_n_min),
+        -n3,
+    );
 
     // 2. Four main curved sail towers (250 m) supporting the 300 m "Crystal" skybridge
     let main_towers: [(f32, f32, f32, f32); 4] = [

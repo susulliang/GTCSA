@@ -1039,9 +1039,21 @@ pub fn monument_meshes() -> Vec<PropMesh> {
     // slots a tighter 0.9 m sheet so the jambs keep their own grain, and the
     // gilded trim, dome panels and enamel dials keep their tighter repeats. One
     // shared 2 m tile washed the stone joints out at eye level.
+    //
+    // v0.3.1 WS-P0F: the granite base is split into material zones. Horizontal
+    // step treads become honed `granite_slabs` (1.2 m module) and the plinth
+    // cap band `granite_pavers_herringbone` (2.4 m tile); vertical risers,
+    // buttresses and the entrance surround stay on the legacy per-face
+    // `cq_plaza_granite` family. All three are reprojected at their own module.
+    let (granite_steps, granite_cap, granite_walls) = split_granite_zones(&granite, my);
+    let mut granite = granite_walls;
+    let mut granite_steps = granite_steps;
+    let mut granite_cap = granite_cap;
     for (part, tile) in [
         (&mut stone, 1.5f32),
         (&mut granite, 1.5),
+        (&mut granite_steps, 1.2),
+        (&mut granite_cap, 2.4),
         (&mut rib_shadow, 0.9),
         (&mut band, 1.2),
         (&mut gold, 0.8),
@@ -1053,7 +1065,7 @@ pub fn monument_meshes() -> Vec<PropMesh> {
         repair_winding(part);
         reproject_uvs(part, tile);
     }
-    vec![
+    let mut out = vec![
         // Crisp warm off-white octagonal limestone shaft matching reference photo.
         PropMesh::textured(
             stone,
@@ -1070,6 +1082,24 @@ pub fn monument_meshes() -> Vec<PropMesh> {
             0.84,
             0.0,
             Vec3::new(0.58, 0.58, 0.56),
+            false,
+        ),
+        // v0.3.1 WS-P0F: honed granite slab step rings (ground stack).
+        PropMesh::textured(
+            granite_steps,
+            archetypes::GROUND_GRANITE_SLABS,
+            0.72,
+            0.0,
+            Vec3::new(0.58, 0.58, 0.56),
+            false,
+        ),
+        // v0.3.1 WS-P0F: granite herringbone plinth cap band (ground stack).
+        PropMesh::textured(
+            granite_cap,
+            archetypes::GROUND_GRANITE_PAVERS_HERRINGBONE,
+            0.80,
+            0.0,
+            Vec3::new(0.56, 0.56, 0.54),
             false,
         ),
         // Recessed rib slots & inner core: darker warm grey-beige limestone.
@@ -1126,7 +1156,309 @@ pub fn monument_meshes() -> Vec<PropMesh> {
             Vec3::new(0.88, 0.90, 0.92),
             false,
         ),
-    ]
+    ];
+    out.extend(plaza_zone_parts(my + PLAZA_PAVEMENT_LIFT_M));
+    out
+}
+
+/// Splits the monument's granite base into horizontal stone zones.
+///
+/// Returns `(step_treads, plinth_cap, vertical_walls)`. Upward faces below the
+/// plinth cap (`my + 1.25`) are the three shallow step rings and the platform
+/// tread; upward faces above it are the plinth cap band. Every other triangle
+/// (risers, buttress faces, entrance surround, soffits) stays on the legacy
+/// per-face granite family, whose UVs are projected along the wall tangent
+/// rather than the ground stack's top-down XZ projection.
+fn split_granite_zones(mesh: &CpuMesh, my: f32) -> (CpuMesh, CpuMesh, CpuMesh) {
+    let mut steps = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut cap = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut walls = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    for tri in mesh.indices.chunks_exact(3) {
+        let v0 = mesh.verts[tri[0] as usize];
+        let v1 = mesh.verts[tri[1] as usize];
+        let v2 = mesh.verts[tri[2] as usize];
+        let up = Vec3::from(v0.normal).y > 0.5
+            && Vec3::from(v1.normal).y > 0.5
+            && Vec3::from(v2.normal).y > 0.5;
+        let cy = (v0.pos[1] + v1.pos[1] + v2.pos[1]) / 3.0;
+        let target = if up && cy < my + 1.25 {
+            &mut steps
+        } else if up {
+            &mut cap
+        } else {
+            &mut walls
+        };
+        let base = target.verts.len() as u32;
+        target.verts.push(v0);
+        target.verts.push(v1);
+        target.verts.push(v2);
+        target
+            .indices
+            .extend_from_slice(&[base, base + 1, base + 2]);
+    }
+    (steps, cap, walls)
+}
+
+/// Flat upward-facing XZ rectangle at height `y`.
+fn push_flat_rect(out: &mut CpuMesh, x0: f32, x1: f32, z0: f32, z1: f32, y: f32) {
+    prop_quad(
+        out,
+        [
+            Vec3::new(x0, y, z1),
+            Vec3::new(x1, y, z1),
+            Vec3::new(x1, y, z0),
+            Vec3::new(x0, y, z0),
+        ],
+        Vec3::Y,
+    );
+}
+
+/// 解放碑 plaza ground zones (v0.3.1 WS-P0F).
+///
+/// Lays the Wave-0 ground-material zones over the surveyed plaza deck at
+/// authored lifts above the legacy slab field and ring, without touching the
+/// collider or the [`plaza_walk_y`] datum:
+///
+/// * field — `granite_pavers_running_bond` (0.6 x 0.3 m setts, 2.4 m tile),
+/// * ring band — `granite_pavers_herringbone` framing the planted ring,
+/// * inner court — `granite_slabs` inside the planted band,
+/// * cardinal approaches — `concrete_pavers` walkways,
+/// * crossing strips — `tactile_yellow` pads at the walkway ends,
+/// * planted ring — `soil_mulch` on the planter bed top.
+///
+/// Every zone is horizontal (normal +Y), casts no shadow, and skips the sunken
+/// 国泰 court, the Apple Store stairwell well and the Line 1 subway openings.
+fn plaza_zone_parts(deck: f32) -> Vec<PropMesh> {
+    use std::f32::consts::TAU;
+    let field_y = deck + 0.034;
+    let ring_y = deck + 0.076;
+    let soil_y = deck + 0.452;
+
+    let (px0, px1) = (
+        MONUMENT_X - PLAZA_SIZE_X_M * 0.5,
+        MONUMENT_X + PLAZA_SIZE_X_M * 0.5,
+    );
+    let (pz0, pz1) = (
+        MONUMENT_Z - PLAZA_SIZE_Z_M * 0.5,
+        MONUMENT_Z + PLAZA_SIZE_Z_M * 0.5,
+    );
+    // Inset one border course so the zones never overhang the deck edge.
+    let inset = PAVING_BORDER_M;
+    let (ix0, ix1, iz0, iz1) = (px0 + inset, px1 - inset, pz0 + inset, pz1 - inset);
+
+    let mut field = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut walkways = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut tactile = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut inner = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut ring = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+    let mut soil = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
+
+    let tile = 2.4f32; // `granite_pavers_running_bond` tile_metres
+    let half = tile * 0.5;
+    let ox = MONUMENT_X - half;
+    let oz = MONUMENT_Z - half;
+    let i_min = ((ix0 - ox) / tile).ceil() as i32;
+    let i_max = ((ix1 - ox) / tile).floor() as i32 - 1;
+    let j_min = ((iz0 - oz) / tile).ceil() as i32;
+    let j_max = ((iz1 - oz) / tile).floor() as i32 - 1;
+    let cell_open = |x0: f32, x1: f32, z0: f32, z1: f32| -> bool {
+        // Sunken 国泰 court opening (with one-cell clearance).
+        let pit_clear = 1.0;
+        if x1 > PIT_X0 - pit_clear
+            && x0 < PIT_X1 + pit_clear
+            && z1 > PIT_Z0 - pit_clear
+            && z0 < PIT_Z1 + pit_clear
+        {
+            return false;
+        }
+        let (cx, cz) = ((x0 + x1) * 0.5, (z0 + z1) * 0.5);
+        if (cx - APPLE_X).hypot(cz - APPLE_Z) < APPLE_WELL_R_M + 1.6 {
+            return false;
+        }
+        !crate::subway_line1::inside_entrance_well(cx, cz, 1.0)
+    };
+    for j in j_min..=j_max {
+        for i in i_min..=i_max {
+            let x0 = ox + i as f32 * tile;
+            let x1 = x0 + tile;
+            let z0 = oz + j as f32 * tile;
+            let z1 = z0 + tile;
+            let (cx, cz) = (x0 + half, z0 + half);
+            let r = (cx - MONUMENT_X).hypot(cz - MONUMENT_Z);
+            // Field starts at the outer edge of the ring band.
+            if r < 22.0 {
+                continue;
+            }
+            // The four cardinal walkways replace the field cells they cover.
+            if j == 0 && i.abs() >= 10 {
+                continue;
+            }
+            if i == 0 && j.abs() >= 10 {
+                continue;
+            }
+            if !cell_open(x0, x1, z0, z1) {
+                continue;
+            }
+            push_flat_rect(&mut field, x0, x1, z0, z1, field_y);
+        }
+    }
+
+    // Cardinal approaches: 2.4 m wide concrete-paver walkways from the ring
+    // band to the deck edge, ending in a 2.4 m yellow tactile pad.
+    let edge_i = 20;
+    let edge_j = 19;
+    for (axis_x, sign) in [(true, 1i32), (true, -1), (false, 1), (false, -1)] {
+        let n = if axis_x { edge_i } else { edge_j };
+        for k in 10..=n {
+            let idx = k * sign;
+            let (x0, x1, z0, z1) = if axis_x {
+                let x0 = ox + idx as f32 * tile;
+                (x0, x0 + tile, MONUMENT_Z - half, MONUMENT_Z + half)
+            } else {
+                let z0 = oz + idx as f32 * tile;
+                (MONUMENT_X - half, MONUMENT_X + half, z0, z0 + tile)
+            };
+            if !cell_open(x0, x1, z0, z1) {
+                continue;
+            }
+            if k == n {
+                push_flat_rect(&mut tactile, x0, x1, z0, z1, field_y);
+            } else {
+                push_flat_rect(&mut walkways, x0, x1, z0, z1, field_y);
+            }
+        }
+    }
+
+    // Inner court between the monument base and the planted band.
+    let segs = 64usize;
+    for k in 0..segs {
+        let a0 = TAU * k as f32 / segs as f32;
+        let a1 = TAU * (k + 1) as f32 / segs as f32;
+        let mid = (a0 + a1) * 0.5;
+        let r0 = 4.2f32;
+        let r1 = 12.0f32;
+        let at =
+            |a: f32, r: f32| Vec3::new(MONUMENT_X + a.cos() * r, field_y, MONUMENT_Z + a.sin() * r);
+        let cx = MONUMENT_X + mid.cos() * r1;
+        let cz = MONUMENT_Z + mid.sin() * r1;
+        if crate::subway_line1::inside_entrance_well(cx, cz, 1.0) {
+            continue;
+        }
+        prop_quad(
+            &mut inner,
+            [at(a0, r0), at(a0, r1), at(a1, r1), at(a1, r0)],
+            Vec3::Y,
+        );
+    }
+
+    // Herringbone ring band framing the planted ring (over the legacy ring).
+    prop_annulus(
+        &mut ring, MONUMENT_X, MONUMENT_Z, 17.2, 23.6, ring_y, 72, true,
+    );
+
+    // Planted ring bed top: dark soil/mulch between the inner court and the
+    // outer ring, broken by the four stair openings like the hedge arcs.
+    let band_inner = 12.0f32;
+    let band_outer = 15.6f32;
+    let gap = 1.9 / band_inner;
+    for k in 0..4 {
+        let centre_angle = k as f32 * TAU / 4.0;
+        let a0 = centre_angle + gap;
+        let a1 = centre_angle + TAU / 4.0 - gap;
+        let arcs = 10usize;
+        for s in 0..arcs {
+            let b0 = a0 + (a1 - a0) * s as f32 / arcs as f32;
+            let b1 = a0 + (a1 - a0) * (s + 1) as f32 / arcs as f32;
+            let at = |a: f32, r: f32| {
+                Vec3::new(MONUMENT_X + a.cos() * r, soil_y, MONUMENT_Z + a.sin() * r)
+            };
+            prop_quad(
+                &mut soil,
+                [
+                    at(b0, band_inner),
+                    at(b0, band_outer),
+                    at(b1, band_outer),
+                    at(b1, band_inner),
+                ],
+                Vec3::Y,
+            );
+        }
+    }
+
+    let mut out = Vec::new();
+    for (mut mesh, family, rough, tint) in [
+        (
+            field,
+            archetypes::GROUND_GRANITE_PAVERS_RUNNING_BOND,
+            0.80f32,
+            Vec3::new(0.46, 0.46, 0.45),
+        ),
+        (
+            walkways,
+            archetypes::GROUND_CONCRETE_PAVERS,
+            0.82,
+            Vec3::new(0.52, 0.50, 0.47),
+        ),
+        (
+            tactile,
+            archetypes::GROUND_TACTILE_YELLOW,
+            0.72,
+            Vec3::new(0.82, 0.68, 0.12),
+        ),
+        (
+            inner,
+            archetypes::GROUND_GRANITE_SLABS,
+            0.66,
+            Vec3::new(0.52, 0.52, 0.51),
+        ),
+        (
+            ring,
+            archetypes::GROUND_GRANITE_PAVERS_HERRINGBONE,
+            0.78,
+            Vec3::new(0.40, 0.40, 0.39),
+        ),
+        (
+            soil,
+            archetypes::GROUND_SOIL_MULCH,
+            0.94,
+            Vec3::new(0.24, 0.21, 0.17),
+        ),
+    ] {
+        if mesh.indices.is_empty() {
+            continue;
+        }
+        repair_winding(&mut mesh);
+        reproject_uvs(&mut mesh, 2.4);
+        out.push(PropMesh::textured(mesh, family, rough, 0.0, tint, false).no_shadow());
+    }
+    out
 }
 /// One textured prop draw of the second city.
 ///

@@ -138,6 +138,33 @@ pub const ATLAS_TILE_PX: u32 = 256;
 /// Inset kept clear inside every tile so bilinear filtering cannot bleed.
 const TILE_INSET: f32 = 0.006;
 
+// ---------------------------------------------------------------------------
+// Emissive calibration (v0.3.1 WS-P0B)
+// ---------------------------------------------------------------------------
+
+/// Shader tint threshold above which `pbr.wgsl` starts emitting:
+/// `emissive = max(tint - 1.4, 0) * albedo * mask`.
+pub const SHOP_EMISSIVE_THRESHOLD: f32 = 1.4;
+/// Soft-knee luminance of `inc/emissive.wgsl`. Calibrated shop tints stay
+/// below this so the hue-preserving limiter is a safety net, not the look.
+pub const SHOP_EMISSIVE_KNEE: f32 = 1.8;
+/// Ceiling on any shop-kit tint; keeps every surface well under the
+/// 12.0 hard clamp and below the 6.0 asymptotic ceiling of the shader chunk.
+pub const SHOP_EMISSIVE_TINT_MAX: f32 = 2.4;
+
+/// Band sign-board tint: moderate emission so the painted sign face glows
+/// softly without clipping. White lettering in the atlas has the highest
+/// albedo and therefore reads hotter than the coloured bars/background.
+pub const SIGN_BOARD_TINT: Vec3 = Vec3::new(2.08, 1.92, 1.68);
+/// Blade-sign tint: slightly hotter than the band boards so projecting signs
+/// read first at street distance while staying below the soft knee.
+pub const BLADE_SIGN_TINT: Vec3 = Vec3::new(2.24, 2.04, 1.74);
+/// Lit glazing: a dim warm interior bleed through the glass, not a white board.
+pub const GLAZING_LIT_TINT: Vec3 = Vec3::new(1.62, 1.50, 1.34);
+/// Interior ceiling strip / counter glow: warm practical, calibrated like the
+/// signs so large panels never read as uniformly self-lit white rectangles.
+pub const INTERIOR_PANEL_TINT: Vec3 = Vec3::new(2.02, 1.72, 1.32);
+
 /// One tile of the shop kit atlas.
 ///
 /// Tile 0..=7 are the eight tenant sign boards, 8..=15 their blade signs,
@@ -308,6 +335,35 @@ impl ShopSurface {
     /// Blade tile for tenant `index` (0..8).
     pub fn blade(index: usize) -> Self {
         Self(8 + (index % 8) as u8)
+    }
+
+    /// Calibrated emissive tint for this kit surface, in the same tint space
+    /// `pbr.wgsl` reads (`tint > 1.4` emits `(tint - 1.4) * albedo * mask`).
+    ///
+    /// * Band sign boards (0..=7): moderate warm emission; the atlas artwork is
+    ///   the mask, so letters/bars stay readable instead of a flat white board.
+    /// * Blade signs (8..=15): slightly hotter than the band boards.
+    /// * Lit glazing (16) and interior panels (20): dim warm practical glow.
+    /// * Every housing/stone/trim surface (17..=19, 21..=31) returns
+    ///   `Vec3::ONE`: no emissive channel at all.
+    ///
+    /// Host patch request: pass `batch.surface.emissive_tint()` as the `tint`
+    /// when registering each shop batch in `city_chunks/mod.rs` (currently
+    /// `Vec3::ONE`, which leaves the whole kit non-emissive).
+    pub fn emissive_tint(self) -> Vec3 {
+        match self.0 {
+            0..=7 => SIGN_BOARD_TINT,
+            8..=15 => BLADE_SIGN_TINT,
+            16 => GLAZING_LIT_TINT,
+            20 => INTERIOR_PANEL_TINT,
+            _ => Vec3::ONE,
+        }
+    }
+
+    /// Emissive headroom `max(tint - 1.4, 0)` fed to `pbr.wgsl` before albedo
+    /// and emission mask. Zero for non-emissive surfaces.
+    pub fn emissive_gain(self) -> Vec3 {
+        (self.emissive_tint() - Vec3::splat(SHOP_EMISSIVE_THRESHOLD)).max(Vec3::ZERO)
     }
 }
 
@@ -3342,3 +3398,69 @@ mod captures;
 mod preview;
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod emissive_tests {
+    use super::*;
+
+    fn rec709(v: Vec3) -> f32 {
+        v.dot(Vec3::new(0.2126, 0.7152, 0.0722))
+    }
+
+    #[test]
+    fn shop_tints_are_calibrated_under_the_soft_knee() {
+        for surface in ShopSurface::ALL {
+            let tint = surface.emissive_tint();
+            assert!(
+                tint.min_element() >= 1.0 && tint.max_element() <= SHOP_EMISSIVE_TINT_MAX,
+                "{} tint {:?} out of range",
+                surface.id(),
+                tint
+            );
+            let gain = surface.emissive_gain();
+            // Peak emissive headroom (before albedo/mask <= 1) stays below the
+            // 1.8 soft knee of inc/emissive.wgsl, so the limiter never has to
+            // clip a calibrated shop surface.
+            assert!(
+                gain.max_element() < SHOP_EMISSIVE_KNEE,
+                "{} gain {:?} reaches the knee",
+                surface.id(),
+                gain
+            );
+            assert!(rec709(gain) < SHOP_EMISSIVE_KNEE);
+        }
+    }
+
+    #[test]
+    fn blade_signs_are_slightly_hotter_than_band_boards() {
+        for tenant in 0..8 {
+            let band = ShopSurface::sign_board(tenant).emissive_gain();
+            let blade = ShopSurface::blade(tenant).emissive_gain();
+            assert!(band.max_element() > 0.0, "band boards must emit");
+            assert!(
+                blade.max_element() > band.max_element(),
+                "blade {blade:?} is not hotter than band {band:?}"
+            );
+            assert!(
+                blade.max_element() - band.max_element() <= 0.25,
+                "blade {blade:?} runs away from band {band:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn only_signs_and_practicals_emit() {
+        for surface in ShopSurface::ALL {
+            let emissive = matches!(surface.0, 0..=16 | 20);
+            assert_eq!(
+                surface.emissive_tint() != Vec3::ONE,
+                emissive,
+                "{} emissive policy drifted",
+                surface.id()
+            );
+            if !emissive {
+                assert_eq!(surface.emissive_gain(), Vec3::ZERO);
+            }
+        }
+    }
+}

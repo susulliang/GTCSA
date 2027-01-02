@@ -1935,13 +1935,38 @@ pub const FACADE_FAMILIES: [&str; 11] = [
 /// (`tools/make_cq_proc_textures.py`): the verified square is light grey granite.
 pub const CQ_GROUND_FAMILY: &str = "cq_plaza_granite";
 
-/// Carriageway family. No CQ asphalt pack exists, so the dark `cq_old_tiles`
-/// family is reused as wet asphalt (its albedo is the only dark road-scale
-/// surface in the slice); no facade texture is authored by this workstream.
-pub const CQ_ROAD_FAMILY: &str = "cq_old_tiles";
+/// Root of the Wave-0 ground texture bake (`tools/fixtures/ground_textures.json`
+/// / `tools/fixtures/v031_visual_contract.json`).  Every ground family below is
+/// a directory under this root, not a slice facade pack.
+pub const CQ_GROUND_TEXTURES_ROOT: &str = "assets/textures/ground";
+
+/// Carriageway family (dry crown).  Replaces the retired `cq_old_tiles` reuse:
+/// the Wave-0 bake ships `asphalt_fine` (2.4 m tile) for the road deck.
+pub const CQ_ROAD_FAMILY: &str = "asphalt_fine";
+
+/// Repair-patch family: coarse asphalt with exposed aggregate (2.4 m tile).
+pub const CQ_PATCH_FAMILY: &str = "asphalt_coarse";
+
+/// Footway / pavement family: granite setts in running bond (2.4 m tile).
+pub const CQ_PAVEMENT_FAMILY: &str = "granite_pavers_running_bond";
+
+/// Kerb family: long granite kerb stones 1.0 x 0.5 m (2.0 m tile).
+pub const CQ_CURB_FAMILY: &str = "curb_granite";
+
+/// Tactile warning paving family (0.6 m tile).
+pub const CQ_TACTILE_FAMILY: &str = "tactile_yellow";
+
+/// Brick edging family used for the kerb-side border band (1.6 m tile).
+pub const CQ_BRICK_FAMILY: &str = "brick_herringbone";
+
+/// Asset-relative directory of one ground texture set under
+/// [`CQ_GROUND_TEXTURES_ROOT`].
+pub fn ground_set_dir(family: &str) -> String {
+    format!("{CQ_GROUND_TEXTURES_ROOT}/{family}")
+}
 
 /// Asphalt fallback albedo / roughness / metallic.
-pub const ROAD_FALLBACK: (Vec3, f32, f32) = (Vec3::new(0.22, 0.22, 0.21), 0.84, 0.0);
+pub const ROAD_FALLBACK: (Vec3, f32, f32) = (Vec3::new(0.16, 0.16, 0.155), 0.86, 0.0);
 
 /// Fallback albedo, roughness and metallic for each facade family, used when a
 /// texture pack is absent. Keep the fallback palette varied like the authored
@@ -2274,18 +2299,20 @@ pub fn street_mesh() -> CpuMesh {
             .iter()
             .map(|point| Vec3::from_array(*point))
             .collect();
+        let tile_m = crate::city_chunks::cq_roads::ASPHALT.tile_m;
+        let mut station_base = 0.0f32;
         for pair in points.windows(2) {
             let (a, b) = (pair[0], pair[1]);
             let dir = Vec2::new(b.x - a.x, b.z - a.z);
             if dir.length_squared() < 0.25 {
                 continue;
             }
+            let length = dir.length();
             let dir = dir.normalize();
             let side = Vec2::new(-dir.y, dir.x) * width;
             // Subdivide long segments: a 60-100 m control-point span would be a
             // flat quad that dips under an undulating terrain in its middle, so
             // the ribbon is resampled every 4 m and follows the field.
-            let length = Vec2::new(b.x - a.x, b.z - a.z).length();
             let steps = (length / 4.0).ceil().max(1.0) as usize;
             for step in 0..steps {
                 let t0 = step as f32 / steps as f32;
@@ -2320,22 +2347,27 @@ pub fn street_mesh() -> CpuMesh {
                         p1.z + side.y,
                     ),
                 ];
+                let s0 = station_base + length * t0;
+                let s1 = station_base + length * t1;
                 let base = verts.len() as u32;
+                // Street-aligned metre UVs: U along the lane, V across it,
+                // divided by the asphalt set's tile_metres.
                 for (corner, uv) in corners.into_iter().zip([
-                    [0.0, 0.0],
-                    [width / 3.0, 0.0],
-                    [width / 3.0, 1.0],
-                    [0.0, 1.0],
+                    [s0 / tile_m, width / tile_m],
+                    [s0 / tile_m, -width / tile_m],
+                    [s1 / tile_m, -width / tile_m],
+                    [s1 / tile_m, width / tile_m],
                 ]) {
                     verts.push(Vertex {
                         pos: corner.to_array(),
                         normal: [0.0, 1.0, 0.0],
                         uv,
-                        tangent: [1.0, 0.0, 0.0, 1.0],
+                        tangent: [dir.x, 0.0, dir.y, 1.0],
                     });
                 }
                 indices.extend_from_slice(&[base, base + 2, base + 1, base, base + 3, base + 2]);
             }
+            station_base += length;
         }
     }
     CpuMesh { verts, indices }

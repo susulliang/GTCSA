@@ -130,12 +130,16 @@ pub struct AsphaltRecipe {
 }
 
 /// The asphalt material recipe handed to C.
+///
+/// `tile_m` matches `tools/fixtures/ground_textures.json#asphalt_fine`
+/// (`tile_metres = 2.4`): the UVs divide world metres by this value so one
+/// texture tile covers 2.4 m of deck.
 pub const ASPHALT: AsphaltRecipe = AsphaltRecipe {
     family: "cq_asphalt_worn",
     fallback_rgb: [0.145, 0.142, 0.138],
     roughness: 0.86,
     metallic: 0.0,
-    tile_m: 1.5,
+    tile_m: 2.4,
     aggregate_m: 0.22,
     normal_strength: 0.75,
     patch_family: "cq_asphalt_patch",
@@ -143,9 +147,52 @@ pub const ASPHALT: AsphaltRecipe = AsphaltRecipe {
 };
 
 /// Physical UV repeat per emitted batch, metres.
-pub const PAVEMENT_TILE_M: f32 = 0.9;
+///
+/// Wave-0 ground sets: `granite_pavers_running_bond` 2.4 m, `curb_granite`
+/// 2.0 m, `tactile_yellow` 0.6 m, `brick_herringbone` 1.6 m, `asphalt_coarse`
+/// 2.4 m.  The mesh UVs divide world metres by these values.
+pub const PAVEMENT_TILE_M: f32 = 2.4;
 /// Kerb stone UV repeat, metres.
-pub const CURB_TILE_M: f32 = 0.6;
+pub const CURB_TILE_M: f32 = 2.0;
+/// Tactile paving UV repeat, metres (`tactile_yellow`).
+pub const TACTILE_TILE_M: f32 = 0.6;
+/// Brick edging UV repeat, metres (`brick_herringbone`).
+pub const BRICK_TILE_M: f32 = 1.6;
+/// Drain grate / manhole cover UV repeat, metres.
+pub const DRAIN_TILE_M: f32 = 0.5;
+
+/// Kerb chamfer width and rise on the road-side top edge (metres).
+pub const KERB_BEVEL_M: f32 = 0.03;
+/// Kerb stone length along the street (metres): `curb_granite` is 1.0 x 0.5 m.
+pub const KERB_STONE_LENGTH_M: f32 = 1.0;
+/// Width of the dark joint seam band at each kerb stone joint (metres).
+pub const KERB_JOINT_WIDTH_M: f32 = 0.012;
+/// Lift of the joint seam band above the kerb top (metres).
+pub const KERB_JOINT_LIFT_M: f32 = 0.002;
+/// Brick edging band width behind the kerb (metres).
+pub const BRICK_BAND_WIDTH_M: f32 = 0.20;
+/// Lift of the brick edging band above the pavement (metres).
+pub const BRICK_BAND_LIFT_M: f32 = 0.003;
+/// Tactile paving strip depth along the street, one 0.6 m tile (metres).
+pub const TACTILE_DEPTH_M: f32 = 0.6;
+/// Tactile strip inset from the kerb and pavement edges (metres).
+pub const TACTILE_INSET_M: f32 = 0.08;
+/// Lift of the tactile strip above the pavement (metres).
+pub const TACTILE_LIFT_M: f32 = 0.004;
+/// Setback of a junction tactile pad from the junction port (metres).
+pub const TACTILE_PORT_SETBACK_M: f32 = 0.9;
+/// Gully drain grate length along the street (metres).
+pub const DRAIN_LENGTH_M: f32 = 0.45;
+/// Gully drain grate width across the gutter (metres).
+pub const DRAIN_WIDTH_M: f32 = 0.30;
+/// Nominal spacing of gully drains along a kerb (metres).
+pub const DRAIN_SPACING_M: f32 = 24.0;
+/// Manhole cover diameter (metres).
+pub const MANHOLE_DIAMETER_M: f32 = 0.65;
+/// Nominal spacing of manhole covers along a carriageway (metres).
+pub const MANHOLE_SPACING_M: f32 = 34.0;
+/// Lift of a drain grate / manhole cover above its deck (metres).
+pub const COVER_LIFT_M: f32 = 0.004;
 
 // ---------------------------------------------------------------------------
 // Errors
@@ -734,172 +781,74 @@ fn profile_layout(section: &Section, tuning: &RoadTuning) -> ProfileLayout {
     let crown_mid = crown * 0.75;
     let curb_outer = half + CURB_WIDTH_M;
     let walk_edge = curb_outer + walk;
+    // Road-side top corner of each kerb is a real 45-degree chamfer: the flat
+    // kerb top stops `bevel` short of the carriageway edge and the face starts
+    // `bevel` below the top, so grazing light catches the edge instead of a
+    // razor-thin 90-degree arris.
+    let bevel = KERB_BEVEL_M.min(CURB_WIDTH_M * 0.4);
+    let line = |lateral_m: f32, rise_m: f32, tile_m: f32| ProfileLine {
+        lateral_m,
+        rise_m,
+        tex_u: lateral_m / tile_m,
+        tile_m,
+    };
+    let asphalt_tile = ASPHALT.tile_m;
     let lines = vec![
         // 0 pavement outer (left)
-        ProfileLine {
-            lateral_m: -walk_edge,
-            rise_m: walk_outer,
-            tex_u: -walk_edge / PAVEMENT_TILE_M,
-            tile_m: PAVEMENT_TILE_M,
-        },
+        line(-walk_edge, walk_outer, PAVEMENT_TILE_M),
         // 1 kerb outer edge (left)
-        ProfileLine {
-            lateral_m: -curb_outer,
-            rise_m: kerb_top,
-            tex_u: -curb_outer / CURB_TILE_M,
-            tile_m: CURB_TILE_M,
-        },
-        // 2 kerb top inner edge (left)
-        ProfileLine {
-            lateral_m: -half,
-            rise_m: kerb_top,
-            tex_u: -half / CURB_TILE_M,
-            tile_m: CURB_TILE_M,
-        },
-        // 3 gutter invert (left)
-        ProfileLine {
-            lateral_m: -half,
-            rise_m: -GUTTER_DROP_M,
-            tex_u: -half / ASPHALT.tile_m,
-            tile_m: ASPHALT.tile_m,
-        },
-        // 4 lane edge (left)
-        ProfileLine {
-            lateral_m: -lane_edge,
-            rise_m: 0.0,
-            tex_u: -lane_edge / ASPHALT.tile_m,
-            tile_m: ASPHALT.tile_m,
-        },
-        // 5 crown quarter (left)
-        ProfileLine {
-            lateral_m: -lane_edge * 0.5,
-            rise_m: crown_mid,
-            tex_u: -lane_edge * 0.5 / ASPHALT.tile_m,
-            tile_m: ASPHALT.tile_m,
-        },
-        // 6 crown
-        ProfileLine {
-            lateral_m: 0.0,
-            rise_m: crown,
-            tex_u: 0.0,
-            tile_m: ASPHALT.tile_m,
-        },
-        // 7 crown quarter (right)
-        ProfileLine {
-            lateral_m: lane_edge * 0.5,
-            rise_m: crown_mid,
-            tex_u: lane_edge * 0.5 / ASPHALT.tile_m,
-            tile_m: ASPHALT.tile_m,
-        },
-        // 8 lane edge (right)
-        ProfileLine {
-            lateral_m: lane_edge,
-            rise_m: 0.0,
-            tex_u: lane_edge / ASPHALT.tile_m,
-            tile_m: ASPHALT.tile_m,
-        },
-        // 9 gutter invert (right)
-        ProfileLine {
-            lateral_m: half,
-            rise_m: -GUTTER_DROP_M,
-            tex_u: half / ASPHALT.tile_m,
-            tile_m: ASPHALT.tile_m,
-        },
-        // 10 kerb top inner edge (right)
-        ProfileLine {
-            lateral_m: half,
-            rise_m: kerb_top,
-            tex_u: half / CURB_TILE_M,
-            tile_m: CURB_TILE_M,
-        },
-        // 11 kerb outer edge (right)
-        ProfileLine {
-            lateral_m: curb_outer,
-            rise_m: kerb_top,
-            tex_u: curb_outer / CURB_TILE_M,
-            tile_m: CURB_TILE_M,
-        },
-        // 12 pavement outer (right)
-        ProfileLine {
-            lateral_m: walk_edge,
-            rise_m: walk_outer,
-            tex_u: walk_edge / PAVEMENT_TILE_M,
-            tile_m: PAVEMENT_TILE_M,
-        },
+        line(-curb_outer, kerb_top, CURB_TILE_M),
+        // 2 kerb top, road-side chamfer start (left)
+        line(-half + bevel, kerb_top, CURB_TILE_M),
+        // 3 kerb face top, chamfer end (left)
+        line(-half, kerb_top - bevel, CURB_TILE_M),
+        // 4 gutter invert (left)
+        line(-half, -GUTTER_DROP_M, asphalt_tile),
+        // 5 lane edge (left)
+        line(-lane_edge, 0.0, asphalt_tile),
+        // 6 crown quarter (left)
+        line(-lane_edge * 0.5, crown_mid, asphalt_tile),
+        // 7 crown
+        line(0.0, crown, asphalt_tile),
+        // 8 crown quarter (right)
+        line(lane_edge * 0.5, crown_mid, asphalt_tile),
+        // 9 lane edge (right)
+        line(lane_edge, 0.0, asphalt_tile),
+        // 10 gutter invert (right)
+        line(half, -GUTTER_DROP_M, asphalt_tile),
+        // 11 kerb face top, chamfer start (right)
+        line(half, kerb_top - bevel, CURB_TILE_M),
+        // 12 kerb top, road-side chamfer end (right)
+        line(half - bevel, kerb_top, CURB_TILE_M),
+        // 13 kerb outer edge (right)
+        line(curb_outer, kerb_top, CURB_TILE_M),
+        // 14 pavement outer (right)
+        line(walk_edge, walk_outer, PAVEMENT_TILE_M),
     ];
+    let band =
+        |left: usize, right: usize, class: SurfaceClass, face_sign: Option<f32>| ProfileBand {
+            left,
+            right,
+            class,
+            face_sign,
+        };
     let bands = vec![
-        ProfileBand {
-            left: 0,
-            right: 1,
-            class: SurfaceClass::Pavement,
-            face_sign: None,
-        },
-        ProfileBand {
-            left: 1,
-            right: 2,
-            class: SurfaceClass::Curb,
-            face_sign: None,
-        },
-        ProfileBand {
-            left: 2,
-            right: 3,
-            class: SurfaceClass::Curb,
-            face_sign: Some(-1.0),
-        },
-        ProfileBand {
-            left: 3,
-            right: 4,
-            class: SurfaceClass::Gutter,
-            face_sign: None,
-        },
-        ProfileBand {
-            left: 4,
-            right: 5,
-            class: SurfaceClass::Asphalt,
-            face_sign: None,
-        },
-        ProfileBand {
-            left: 5,
-            right: 6,
-            class: SurfaceClass::Asphalt,
-            face_sign: None,
-        },
-        ProfileBand {
-            left: 6,
-            right: 7,
-            class: SurfaceClass::Asphalt,
-            face_sign: None,
-        },
-        ProfileBand {
-            left: 7,
-            right: 8,
-            class: SurfaceClass::Asphalt,
-            face_sign: None,
-        },
-        ProfileBand {
-            left: 8,
-            right: 9,
-            class: SurfaceClass::Gutter,
-            face_sign: None,
-        },
-        ProfileBand {
-            left: 9,
-            right: 10,
-            class: SurfaceClass::Curb,
-            face_sign: Some(1.0),
-        },
-        ProfileBand {
-            left: 10,
-            right: 11,
-            class: SurfaceClass::Curb,
-            face_sign: None,
-        },
-        ProfileBand {
-            left: 11,
-            right: 12,
-            class: SurfaceClass::Pavement,
-            face_sign: None,
-        },
+        band(0, 1, SurfaceClass::Pavement, None),
+        band(1, 2, SurfaceClass::Curb, None),
+        // 45-degree kerb chamfer on the carriageway side.
+        band(2, 3, SurfaceClass::Curb, None),
+        band(3, 4, SurfaceClass::Curb, Some(-1.0)),
+        band(4, 5, SurfaceClass::Gutter, None),
+        band(5, 6, SurfaceClass::Asphalt, None),
+        band(6, 7, SurfaceClass::Asphalt, None),
+        band(7, 8, SurfaceClass::Asphalt, None),
+        band(8, 9, SurfaceClass::Asphalt, None),
+        band(9, 10, SurfaceClass::Gutter, None),
+        band(10, 11, SurfaceClass::Curb, Some(1.0)),
+        // 45-degree kerb chamfer on the carriageway side.
+        band(11, 12, SurfaceClass::Curb, None),
+        band(12, 13, SurfaceClass::Curb, None),
+        band(13, 14, SurfaceClass::Pavement, None),
     ];
     ProfileLayout {
         width_m: width,
@@ -1556,6 +1505,437 @@ fn crown_rise(lateral: f32, lane_edge: f32) -> f32 {
 }
 
 // ---------------------------------------------------------------------------
+// Micro-geometry: kerb joints, brick edging, tactile pads, drains, manholes
+// ---------------------------------------------------------------------------
+
+/// Cross-section dimensions of a drivable corridor, shared by the profile
+/// layout and the micro-geometry builders so they cannot disagree.
+#[derive(Clone, Copy, Debug)]
+struct WalkProfile {
+    half: f32,
+    lane_edge: f32,
+    gutter: f32,
+    curb_outer: f32,
+    walk_edge: f32,
+    kerb_top: f32,
+    bevel: f32,
+}
+
+fn walk_profile(section: &Section, tuning: &RoadTuning) -> Option<WalkProfile> {
+    if !section.access.contains(&Access::Drive) {
+        return None;
+    }
+    let half = carriageway_width(section) * 0.5;
+    let gutter = GUTTER_WIDTH_M.min((half * 0.35).max(0.1));
+    let lane_edge = (half - gutter).max(0.1);
+    let walk = tuning.walk_width_m.max(0.6);
+    let kerb_top = -GUTTER_DROP_M + CURB_RISE_M;
+    let curb_outer = half + CURB_WIDTH_M;
+    Some(WalkProfile {
+        half,
+        lane_edge,
+        gutter,
+        curb_outer,
+        walk_edge: curb_outer + walk,
+        kerb_top,
+        bevel: KERB_BEVEL_M.min(CURB_WIDTH_M * 0.4),
+    })
+}
+
+impl WalkProfile {
+    /// Rise of the footway surface at `lateral` (kerb top down to walk outer).
+    fn walk_rise(&self, lateral: f32) -> f32 {
+        let span = (self.walk_edge - self.curb_outer).max(1e-3);
+        let t = ((lateral.abs() - self.curb_outer) / span).clamp(0.0, 1.0);
+        self.kerb_top - WALK_FALL_M * t
+    }
+
+    /// Rise of the gutter channel surface at `lateral` (lane edge to invert).
+    fn gutter_rise(&self, lateral: f32) -> f32 {
+        let t = ((lateral.abs() - self.lane_edge) / self.gutter.max(1e-3)).clamp(0.0, 1.0);
+        -GUTTER_DROP_M * t
+    }
+}
+
+fn station_is_stairs(surfaces: &SectionSurfaces, station: f32) -> bool {
+    if surfaces.span_classes.is_empty() {
+        return false;
+    }
+    let span = surfaces
+        .plan
+        .stations
+        .partition_point(|s| *s <= station)
+        .saturating_sub(1)
+        .min(surfaces.span_classes.len() - 1);
+    surfaces.span_classes[span] == GradeClass::Stairs
+}
+
+fn polygon_centroid_xz(polygon: &[[f32; 2]]) -> Option<(f32, f32)> {
+    if polygon.is_empty() {
+        return None;
+    }
+    let (mut sx, mut sz) = (0.0f32, 0.0f32);
+    for point in polygon {
+        sx += point[0];
+        sz += point[1];
+    }
+    Some((sx / polygon.len() as f32, sz / polygon.len() as f32))
+}
+
+/// Push one upward-facing quad built from station/lateral coordinates, with
+/// metre-scaled UVs (`uv = lateral / tile, station / tile`) and a lift above
+/// the sampled surface so it never z-fights the deck it decorates.
+#[allow(clippy::too_many_arguments)]
+fn push_surface_quad(
+    builder: &mut MeshBuilder,
+    section: &Section,
+    stations: (f32, f32),
+    laterals: (f32, f32),
+    rise: impl Fn(f32) -> f32,
+    tile_m: f32,
+    lift_m: f32,
+    uv_offset: (f32, f32),
+) -> bool {
+    let mut corners: Vec<SurfaceVertex> = Vec::with_capacity(4);
+    for (station, lateral) in [
+        (stations.0, laterals.0),
+        (stations.0, laterals.1),
+        (stations.1, laterals.1),
+        (stations.1, laterals.0),
+    ] {
+        let Ok(sample) = section.sample(station) else {
+            return false;
+        };
+        let base = Vec3::from_array(sample.xyz);
+        let side = Vec3::from_array(sample.side);
+        let normal = Vec3::from_array(sample.normal);
+        let pos = base + side * lateral + normal * (rise(lateral) + lift_m);
+        let uv = Vec2::new(
+            lateral / tile_m + uv_offset.0,
+            station / tile_m + uv_offset.1,
+        );
+        corners.push(SurfaceVertex::new(pos, normal, uv));
+    }
+    builder.push(&corners, Some(Vec3::Y));
+    true
+}
+
+/// Dark mortar seam bands across the kerb top at every kerb stone joint.
+fn emit_kerb_joints(
+    section: &Section,
+    surfaces: &SectionSurfaces,
+    tuning: &RoadTuning,
+    out: &mut MeshBuilder,
+) -> usize {
+    let Some(profile) = walk_profile(section, tuning) else {
+        return 0;
+    };
+    let flat_inner = profile.half + profile.bevel + 0.002;
+    let flat_outer = profile.curb_outer - 0.002;
+    if flat_outer - flat_inner < 0.02 {
+        return 0;
+    }
+    let mut count = 0usize;
+    for span in 0..surfaces.plan.stations.len().saturating_sub(1) {
+        if surfaces.span_classes.get(span) == Some(&GradeClass::Stairs) {
+            continue;
+        }
+        let (s0, s1) = (
+            surfaces.plan.stations[span],
+            surfaces.plan.stations[span + 1],
+        );
+        let mut station = ((s0 / KERB_STONE_LENGTH_M).floor() + 1.0) * KERB_STONE_LENGTH_M;
+        while station < s1 - 1e-3 {
+            if station > s0 + 0.05 && station < s1 - 0.05 {
+                for side in [-1.0f32, 1.0] {
+                    let (la, lb) = (side * flat_inner, side * flat_outer);
+                    if push_surface_quad(
+                        out,
+                        section,
+                        (
+                            station - KERB_JOINT_WIDTH_M * 0.5,
+                            station + KERB_JOINT_WIDTH_M * 0.5,
+                        ),
+                        (la.min(lb), la.max(lb)),
+                        |_| profile.kerb_top,
+                        CURB_TILE_M,
+                        KERB_JOINT_LIFT_M,
+                        (0.0, 0.0),
+                    ) {
+                        count += 1;
+                    }
+                }
+            }
+            station += KERB_STONE_LENGTH_M;
+        }
+    }
+    count
+}
+
+/// Brick paver edging band laid on the footway behind the kerb.
+fn emit_brick_band(
+    section: &Section,
+    surfaces: &SectionSurfaces,
+    tuning: &RoadTuning,
+    out: &mut MeshBuilder,
+) -> usize {
+    let Some(profile) = walk_profile(section, tuning) else {
+        return 0;
+    };
+    let mut tris = 0usize;
+    for span in 0..surfaces.plan.stations.len().saturating_sub(1) {
+        if surfaces.span_classes.get(span) == Some(&GradeClass::Stairs) {
+            continue;
+        }
+        let (s0, s1) = (
+            surfaces.plan.stations[span],
+            surfaces.plan.stations[span + 1],
+        );
+        for side in [-1.0f32, 1.0] {
+            let la = side * profile.curb_outer;
+            let outer = (profile.curb_outer + BRICK_BAND_WIDTH_M).min(profile.walk_edge - 0.05);
+            let lb = side * outer;
+            if (lb - la).abs() < 0.02 {
+                continue;
+            }
+            let before = out.triangles();
+            if push_surface_quad(
+                out,
+                section,
+                (s0, s1),
+                (la.min(lb), la.max(lb)),
+                |lateral| profile.walk_rise(lateral),
+                BRICK_TILE_M,
+                BRICK_BAND_LIFT_M,
+                (0.0, 0.0),
+            ) {
+                tris += out.triangles() - before;
+            }
+        }
+    }
+    tris
+}
+
+/// Stations where a section receives a tactile warning strip: crossing
+/// envelopes on its deck, plus the footway just upstream of every junction
+/// approach port.
+fn tactile_stations(
+    document: &StreetDocument,
+    section: &Section,
+    surfaces: &SectionSurfaces,
+) -> Vec<f32> {
+    let start = section.station0_m;
+    let end = start + section.length_m();
+    let in_range = |station: f32| {
+        station > start + 0.2 && station < end - 0.2 && !station_is_stairs(surfaces, station)
+    };
+    let mut stations: Vec<f32> = Vec::new();
+    let y_min = section
+        .xyz_m
+        .iter()
+        .map(|point| point[1])
+        .fold(f32::INFINITY, f32::min);
+    let y_max = section
+        .xyz_m
+        .iter()
+        .map(|point| point[1])
+        .fold(f32::NEG_INFINITY, f32::max);
+    for envelope in &document.envelopes {
+        if envelope.purpose != EnvelopePurpose::Crossing {
+            continue;
+        }
+        if envelope.y_max_m < y_min - 2.0 || envelope.y_min_m > y_max + 2.0 {
+            continue;
+        }
+        let Some((cx, cz)) = polygon_centroid_xz(&envelope.polygon_xz) else {
+            continue;
+        };
+        let mut best: Option<(f32, f32)> = None;
+        for station in &surfaces.plan.stations {
+            let Ok(sample) = section.sample(*station) else {
+                continue;
+            };
+            let dx = sample.xyz[0] - cx;
+            let dz = sample.xyz[2] - cz;
+            let d2 = dx * dx + dz * dz;
+            if best.is_none_or(|(best_d2, _)| d2 < best_d2) {
+                best = Some((d2, *station));
+            }
+        }
+        if let Some((d2, station)) = best {
+            let reach = corridor_half_m(section, &RoadTuning::default()) + 3.0;
+            if d2 <= reach * reach && in_range(station) {
+                stations.push(station);
+            }
+        }
+    }
+    for junction in &document.junctions {
+        if junction.layer != section.layer {
+            continue;
+        }
+        for approach in &junction.approaches {
+            if approach.section_id != section.id {
+                continue;
+            }
+            let port = section.port_station(approach.end);
+            let station = match approach.end {
+                SectionEnd::Start => port + TACTILE_PORT_SETBACK_M,
+                SectionEnd::End => port - TACTILE_PORT_SETBACK_M,
+            };
+            if in_range(station) {
+                stations.push(station);
+            }
+        }
+    }
+    stations.sort_by(f32::total_cmp);
+    stations.dedup_by(|a, b| (*a - *b).abs() < TACTILE_DEPTH_M * 0.9);
+    stations
+}
+
+/// Yellow tactile warning pads on both footways at crossings and junction
+/// approaches, lifted a few millimetres above the pavement.
+fn emit_tactile_pads(
+    document: &StreetDocument,
+    section: &Section,
+    surfaces: &SectionSurfaces,
+    tuning: &RoadTuning,
+    out: &mut MeshBuilder,
+) -> usize {
+    let Some(profile) = walk_profile(section, tuning) else {
+        return 0;
+    };
+    let lateral_lo = profile.curb_outer + TACTILE_INSET_M;
+    let lateral_hi = profile.walk_edge - TACTILE_INSET_M;
+    if lateral_hi - lateral_lo < 0.3 {
+        return 0;
+    }
+    let start = section.station0_m;
+    let end = start + section.length_m();
+    let mut pads = 0usize;
+    for station in tactile_stations(document, section, surfaces) {
+        let s0 = (station - TACTILE_DEPTH_M * 0.5).max(start);
+        let s1 = (station + TACTILE_DEPTH_M * 0.5).min(end);
+        if s1 - s0 < 0.2 {
+            continue;
+        }
+        for side in [-1.0f32, 1.0] {
+            let (la, lb) = (side * lateral_lo, side * lateral_hi);
+            if push_surface_quad(
+                out,
+                section,
+                (s0, s1),
+                (la.min(lb), la.max(lb)),
+                |lateral| profile.walk_rise(lateral),
+                TACTILE_TILE_M,
+                TACTILE_LIFT_M,
+                (0.0, 0.0),
+            ) {
+                pads += 1;
+            }
+        }
+    }
+    pads
+}
+
+/// Gully drain grates in the gutter channel and manhole covers on the
+/// carriageway, both deterministic per section.
+fn emit_drains(
+    section: &Section,
+    surfaces: &SectionSurfaces,
+    tuning: &RoadTuning,
+    out: &mut MeshBuilder,
+) -> usize {
+    let Some(profile) = walk_profile(section, tuning) else {
+        return 0;
+    };
+    let start = section.station0_m;
+    let end = start + section.length_m();
+    let mut count = 0usize;
+    // Gully grates along both gutters.
+    for side in [-1.0f32, 1.0] {
+        let seed = stable_hash(format!("{}:drain:{side}", section.id).as_bytes());
+        let phase = (seed % 1000) as f32 / 1000.0 * DRAIN_SPACING_M;
+        let mut k = ((start - phase) / DRAIN_SPACING_M).ceil() as i64;
+        loop {
+            let station = k as f32 * DRAIN_SPACING_M + phase;
+            if station >= end {
+                break;
+            }
+            k += 1;
+            if station <= start + 1.0
+                || station >= end - 1.0
+                || station_is_stairs(surfaces, station)
+            {
+                continue;
+            }
+            let centre = profile.half - profile.gutter * 0.5;
+            let half_w = (DRAIN_WIDTH_M * 0.5).min(profile.gutter * 0.42);
+            let (la, lb) = (side * (centre - half_w), side * (centre + half_w));
+            if push_surface_quad(
+                out,
+                section,
+                (
+                    station - DRAIN_LENGTH_M * 0.5,
+                    station + DRAIN_LENGTH_M * 0.5,
+                ),
+                (la.min(lb), la.max(lb)),
+                |lateral| profile.gutter_rise(lateral),
+                DRAIN_TILE_M,
+                COVER_LIFT_M,
+                (0.0, 0.0),
+            ) {
+                count += 1;
+            }
+        }
+    }
+    // Manhole covers on the carriageway.
+    let seed = stable_hash(format!("{}:manhole", section.id).as_bytes());
+    let phase = (seed % 1000) as f32 / 1000.0 * MANHOLE_SPACING_M;
+    let radius = MANHOLE_DIAMETER_M * 0.5;
+    let max_lateral = profile.lane_edge - radius - 0.05;
+    let mut k = ((start - phase) / MANHOLE_SPACING_M).ceil() as i64;
+    while max_lateral > 0.0 {
+        let station = k as f32 * MANHOLE_SPACING_M + phase;
+        if station >= end {
+            break;
+        }
+        k += 1;
+        if station <= start + 1.5 || station >= end - 1.5 || station_is_stairs(surfaces, station) {
+            continue;
+        }
+        let lateral_c = (((seed >> 12) % 1000) as f32 / 1000.0 - 0.5) * max_lateral * 1.2;
+        let lateral_c = lateral_c.clamp(-max_lateral, max_lateral);
+        let mut ring: Vec<SurfaceVertex> = Vec::with_capacity(8);
+        let mut ok = true;
+        for index in 0..8 {
+            let angle = std::f32::consts::TAU * index as f32 / 8.0;
+            let s = station + angle.cos() * radius;
+            let lateral = lateral_c + angle.sin() * radius;
+            if s <= start || s >= end {
+                ok = false;
+                break;
+            }
+            let Ok(sample) = section.sample(s) else {
+                ok = false;
+                break;
+            };
+            let base = Vec3::from_array(sample.xyz);
+            let side = Vec3::from_array(sample.side);
+            let normal = Vec3::from_array(sample.normal);
+            let rise = crown_rise(lateral, profile.lane_edge) + COVER_LIFT_M;
+            let pos = base + side * lateral + normal * rise;
+            let uv = Vec2::new(lateral / DRAIN_TILE_M, s / DRAIN_TILE_M);
+            ring.push(SurfaceVertex::new(pos, normal, uv));
+        }
+        if ok && ring.len() >= 3 {
+            out.push(&ring, Some(Vec3::Y));
+            count += 1;
+        }
+    }
+    count
+}
+
+// ---------------------------------------------------------------------------
 // Chunk ownership
 // ---------------------------------------------------------------------------
 
@@ -1813,11 +2193,12 @@ fn convex_hull(points: &[CapPoint]) -> Vec<CapPoint> {
 /// One upward cap triangle with the pavement UV grid.
 fn cap_triangle(pieces: &mut Vec<SurfacePiece>, a: CapPoint, b: CapPoint, c: CapPoint) {
     let normal = Vec3::Y;
+    // Caps draw with the asphalt material, so their UVs use its tile scale.
     let vertex = |point: CapPoint| {
         SurfaceVertex::new(
             Vec3::new(point.xz.x, point.y, point.xz.y),
             normal,
-            Vec2::new(point.xz.x / PAVEMENT_TILE_M, point.xz.y / PAVEMENT_TILE_M),
+            Vec2::new(point.xz.x / ASPHALT.tile_m, point.xz.y / ASPHALT.tile_m),
         )
     };
     pieces.push(SurfacePiece {
@@ -2917,6 +3298,14 @@ pub struct RoadStats {
     pub max_step_m: f32,
     pub max_chord_error_m: f32,
     pub bevels: usize,
+    /// Tactile paving pads emitted at crossings / junction mouths.
+    pub tactile_pads: usize,
+    /// Brick edging band triangles.
+    pub brick_tris: usize,
+    /// Gully drain grates and manhole covers emitted.
+    pub drains: usize,
+    /// Kerb stone joint seam bands emitted.
+    pub kerb_joints: usize,
     /// Treads emitted by the stair builder on foot sections above the drive
     /// grade: a stair street is steps, not an asphalt slope.
     pub stairs: usize,
@@ -2937,6 +3326,14 @@ pub struct RoadNetwork {
     pub caps: CpuMesh,
     /// Fascia, soffit, parapet and pier geometry of every elevated deck.
     pub structure: CpuMesh,
+    /// Yellow tactile paving pads at crossings and junction mouths.
+    pub tactile: CpuMesh,
+    /// Brick edging band along the footway behind the kerb.
+    pub brick: CpuMesh,
+    /// Gully drain grates and manhole covers.
+    pub drains: CpuMesh,
+    /// Dark seam bands at kerb stone joints.
+    pub kerb_joints: CpuMesh,
     pub support: SupportMesh,
     pub lanes: Vec<DirectedLane>,
     pub lane_links: Vec<LaneLink>,
@@ -2955,6 +3352,14 @@ pub enum RoadMaterial {
     Curb,
     /// Deck structure: the same stone family as the kerb.
     Structure,
+    /// Yellow tactile warning strip at crossings and junction mouths.
+    Tactile,
+    /// Brick edging band on the footway behind the kerb.
+    Brick,
+    /// Cast-iron drain grates and manhole covers.
+    Drain,
+    /// Dark mortar seam bands at kerb stone joints.
+    Joint,
 }
 
 /// One draw submission of the road bundle.
@@ -2983,6 +3388,14 @@ impl RoadNetwork {
                 "cq_roads_structure",
                 &self.structure,
                 RoadMaterial::Structure,
+            ),
+            ("cq_roads_tactile", &self.tactile, RoadMaterial::Tactile),
+            ("cq_roads_brick_band", &self.brick, RoadMaterial::Brick),
+            ("cq_roads_drains", &self.drains, RoadMaterial::Drain),
+            (
+                "cq_roads_kerb_joints",
+                &self.kerb_joints,
+                RoadMaterial::Joint,
             ),
         ] {
             if !mesh.indices.is_empty() {
@@ -3609,6 +4022,10 @@ pub fn build_network_with_ground(
     let mut curb = MeshBuilder::new();
     let mut patches = MeshBuilder::new();
     let mut cap_mesh = MeshBuilder::new();
+    let mut tactile_mesh = MeshBuilder::new();
+    let mut brick_mesh = MeshBuilder::new();
+    let mut drain_mesh = MeshBuilder::new();
+    let mut kerb_joint_mesh = MeshBuilder::new();
     let mut bevels = 0usize;
     let mut render_surface_pieces: Vec<SurfacePiece> = Vec::new();
     for assembly in &render {
@@ -3624,6 +4041,25 @@ pub fn build_network_with_ground(
             );
             render_surface_pieces.push(piece.clone());
         }
+    }
+    // Micro-geometry is decoration on top of the deck: it never enters the
+    // support pieces, so collision/height parity is unchanged.
+    let mut micro = RoadStats::default();
+    for assembly in &render {
+        let Some(section) = document.section(&assembly.surfaces.id) else {
+            continue;
+        };
+        micro.kerb_joints +=
+            emit_kerb_joints(section, &assembly.surfaces, tuning, &mut kerb_joint_mesh);
+        micro.brick_tris += emit_brick_band(section, &assembly.surfaces, tuning, &mut brick_mesh);
+        micro.tactile_pads += emit_tactile_pads(
+            document,
+            section,
+            &assembly.surfaces,
+            tuning,
+            &mut tactile_mesh,
+        );
+        micro.drains += emit_drains(section, &assembly.surfaces, tuning, &mut drain_mesh);
     }
     for piece in &cap_pieces {
         cap_mesh.push(&piece.verts, piece.hint);
@@ -3766,6 +4202,10 @@ pub fn build_network_with_ground(
         deck_piers: deck_stats.piers,
         deck_retaining_walls: deck_stats.retaining_walls,
         deck_structure_tris: deck_stats.tris,
+        tactile_pads: micro.tactile_pads,
+        brick_tris: micro.brick_tris,
+        drains: micro.drains,
+        kerb_joints: micro.kerb_joints,
         ..RoadStats::default()
     };
     for assembly in &render {
@@ -3808,6 +4248,10 @@ pub fn build_network_with_ground(
         patches: patches.mesh,
         caps: cap_mesh.mesh,
         structure: structure_mesh.mesh,
+        tactile: tactile_mesh.mesh,
+        brick: brick_mesh.mesh,
+        drains: drain_mesh.mesh,
+        kerb_joints: kerb_joint_mesh.mesh,
         support,
         lanes,
         lane_links,

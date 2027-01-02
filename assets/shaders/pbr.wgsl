@@ -359,19 +359,38 @@ fn pom_height(uv: vec2<f32>, use_arm: bool) -> f32 {
 fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0) vec4<f32> {
     let face_sign = select(-1.0, 1.0, front_facing);
     let n_n = normalize(in.world_n) * face_sign;
-    let t_n = normalize(in.world_t);
-    let b_n = normalize(in.world_b);
+    var t_n = normalize(in.world_t);
+    var b_n = normalize(in.world_b);
     let v = normalize(u_frame.cam_pos.xyz - in.world_pos);
-    let uv_dx = dpdx(in.uv);
-    let uv_dy = dpdy(in.uv);
 
-    var sample_uv = in.uv;
+    // v0.3.1 ground stack: materials loaded from `assets/textures/ground/` are
+    // projected top-down in world space (`uv = world_xz / tile_metres`) with a
+    // stochastic per-cell rotation/flip/offset (`gd_tile`). The tangent frame is
+    // rotated by the same per-cell transform so normal-map bevels stay aligned
+    // with the sun. Non-ground materials keep their mesh UVs and tangent frame
+    // byte-for-byte; `is_ground` comes from the per-material uniform so this
+    // branch is uniform per draw.
+    let is_ground = u_ground.params.x > 0.5;
+    let g_tile = max(u_ground.params.y, 0.05);
+    var surf_uv = in.uv;
+    if (is_ground) {
+        let gt0 = gd_tile(in.world_pos.xz, g_tile);
+        t_n = gd_world_tangent(gt0.tangent_xz, n_n);
+        b_n = gd_world_tangent(gt0.bitangent_xz, n_n);
+        surf_uv = gt0.uv;
+    }
+    let uv_dx = dpdx(surf_uv);
+    let uv_dy = dpdy(surf_uv);
+    let g_uv_dx = dpdx(in.world_pos.xz / g_tile);
+    let g_uv_dy = dpdy(in.world_pos.xz / g_tile);
+
+    var sample_uv = surf_uv;
     var interior_depth = 0.0;
     let is_interior = in.tint_snow.w < -0.5 && in.tint_snow.w > -1.5;
     if (is_interior) {
         let v_ts = vec3<f32>(dot(v, t_n), dot(v, b_n), max(dot(v, n_n), 0.24));
         let p_step = vec2<f32>(v_ts.x, -v_ts.y) / v_ts.z * (0.18 / 5.0);
-        var cur_uv = in.uv;
+        var cur_uv = surf_uv;
         var cur_layer = 0.0;
         for (var s = 0; s < 5; s++) {
             let h_depth = textureSampleLevel(t_arm, s_linear, clamp(cur_uv, vec2<f32>(0.01), vec2<f32>(0.99)), 0.0).a;
@@ -399,7 +418,7 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
     var pom_shadow = 1.0;
     let pom_fade = 1.0 - smoothstep(14.0, 36.0, in.view_z);
     if (!is_interior && alb_s.a > 0.98 && in.tint_snow.w >= -0.5 && in.tint_snow.w < 1.5 && pom_fade > 0.01) {
-        let arm_0 = textureSampleLevel(t_arm, s_linear, in.uv, 0.0);
+        let arm_0 = textureSampleLevel(t_arm, s_linear, surf_uv, 0.0);
         let is_grey_r = abs(arm_0.r - arm_0.b) < 0.04 && abs(arm_0.g - arm_0.b) < 0.04 && arm_0.b > 0.35;
         let use_arm_h = arm_0.a < 0.995 && !is_grey_r && arm_0.g >= 0.58;
         if (use_arm_h) {
@@ -409,7 +428,7 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
             let layer_depth = 1.0 / num_layers;
             let p_delta = (v_ts.xy / v_ts.z) * (depth_scale / num_layers);
 
-            var cur_uv = in.uv;
+            var cur_uv = surf_uv;
             var cur_layer = 0.0;
             var cur_h = 1.0 - pom_height(cur_uv, true);
             var prev_uv = cur_uv;
@@ -445,6 +464,59 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
                 }
                 pom_shadow = 1.0 - clamp(occ, 0.0, 0.28) * pom_fade;
             }
+        }
+    }
+
+    // v0.3.1 ground POM: ground sets ship a dedicated height map (group(1)
+    // binding 6) instead of an ARM alpha channel. March in world XZ so the
+    // stochastic tile bombing (`gd_tile`) is honoured at every step; 4 layers
+    // plus a 2-tap sun self-shadow keeps the added cost well inside the ground
+    // stack budget while joints and bevels read with real depth up close.
+    if (is_ground && alb_s.a > 0.98 && pom_fade > 0.01) {
+        let depth_scale = 0.014 * pom_fade;
+        let v_ts_g = vec3<f32>(dot(v, t_n), dot(v, b_n), max(dot(v, n_n), 0.55));
+        let num_layers_g = 4.0;
+        let layer_depth_g = 1.0 / num_layers_g;
+        let delta_uv_g = (v_ts_g.xy / v_ts_g.z) * (depth_scale / num_layers_g);
+        let delta_w = delta_uv_g * g_tile;
+
+        var cur_w = in.world_pos.xz;
+        var cur_layer = 0.0;
+        var cur_h = 1.0 - gd_tile_height(cur_w, g_tile, s_linear);
+        var prev_w = cur_w;
+        var prev_h = cur_h;
+        for (var s = 0; s < 4; s++) {
+            if (cur_layer >= cur_h) {
+                break;
+            }
+            prev_w = cur_w;
+            prev_h = cur_h;
+            cur_w -= delta_w;
+            cur_layer += layer_depth_g;
+            cur_h = 1.0 - gd_tile_height(cur_w, g_tile, s_linear);
+        }
+        let after_d = cur_h - cur_layer;
+        let before_d = prev_h - (cur_layer - layer_depth_g);
+        let weight = clamp(after_d / max(after_d - before_d, 1e-4), 0.0, 1.0);
+        let hit_w = mix(cur_w, prev_w, weight);
+        let gt_hit = gd_tile(hit_w, g_tile);
+        surf_uv = gt_hit.uv;
+        sample_uv = surf_uv;
+        alb_s = textureSampleGrad(t_albedo, s_linear, sample_uv, uv_dx, uv_dy);
+
+        let l_sun_pom_g = normalize(u_frame.sun_dir.xyz);
+        let sun_ts_z_g = dot(l_sun_pom_g, n_n);
+        if (sun_ts_z_g > 0.08) {
+            let sun_delta_g = (vec2<f32>(dot(l_sun_pom_g, t_n), dot(l_sun_pom_g, b_n))
+                / max(sun_ts_z_g, 0.35)) * (depth_scale * 0.4);
+            let h_hit = 1.0 - gd_tile_height(hit_w, g_tile, s_linear);
+            var occ_g = 0.0;
+            for (var k = 1; k <= 2; k++) {
+                let f = f32(k) / 2.0;
+                let h_s = 1.0 - gd_tile_height(hit_w + sun_delta_g * f * g_tile, g_tile, s_linear);
+                occ_g = max(occ_g, (h_hit - h_s - f * 0.14) * 1.2);
+            }
+            pom_shadow = 1.0 - clamp(occ_g, 0.0, 0.24) * pom_fade;
         }
     }
 
@@ -663,18 +735,33 @@ fn fs_main(in: VsOut, @builtin(front_facing) front_facing: bool) -> @location(0)
         rough = mix(rough, 0.45, sheen_w);
     }
 
-    // ---- v0.3.1 material chunk hook chain (all stubs neutral) ----------------
+    // ---- v0.3.1 material chunk hook chain ------------------------------------
+    // Ground stack context: per-material flag, tile scale, view distance and
+    // the world tangent frame (rotated by the stochastic tile transform for
+    // ground surfaces). Non-ground materials evaluate the `is_ground < 0.5`
+    // early-out in every `gd_*` function and stay neutral.
+    let g_surf = GdSurface(
+        select(0.0, 1.0, is_ground),
+        g_tile,
+        in.view_z,
+        n,
+        t_n,
+        b_n,
+        g_uv_dx,
+        g_uv_dy,
+    );
     // v0.3.1 hook: inc/ground_detail.wgsl
-    let seam = gd_seam_factor(in.uv, wp);
-    albedo = gd_macro_albedo(albedo, wp, in.uv) * seam;
-    rough = gd_macro_roughness(rough, wp);
+    let seam = gd_seam_factor(surf_uv, wp, s_linear, g_surf);
+    albedo = gd_macro_albedo(albedo, wp, surf_uv, s_linear, g_surf) * seam;
+    rough = gd_macro_roughness(rough, wp, surf_uv, s_linear, g_surf);
+    n = gd_aggregate_normal(n, wp, surf_uv, s_linear, g_surf);
     // v0.3.1 hook: inc/surface_layers.wgsl
     albedo = sl_albedo(albedo, wp);
     rough = sl_roughness(rough, wp);
     n = sl_normal(n, wp);
     // v0.3.1 hook: inc/detail_maps.wgsl
-    albedo = dm_albedo(albedo, in.uv);
-    n = dm_normal(n, in.uv);
+    albedo = dm_albedo(albedo, surf_uv);
+    n = dm_normal(n, surf_uv);
     // v0.3.1 hook: inc/wetness.wgsl (surface response; neutral stubs)
     albedo = wet_surface_albedo(albedo, wet);
     rough = wet_surface_roughness(rough, wet);

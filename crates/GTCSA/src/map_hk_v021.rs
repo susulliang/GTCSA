@@ -977,11 +977,12 @@ pub(super) fn colonial_stone_arch_bank(
         );
     }
     // Hall floor slab (the plinth ring stays open at ground level).
+    // v0.3.1 WS-P0F: interior floor binds the polished terrazzo ground set.
     ctx.solid(
         Vec3::new(center_xz.x, 0.10, center_xz.y),
         Vec3::new(half_xz.x, 0.10, half_xz.y),
         MaterialKind::Concrete,
-        ctx.mats.pavement,
+        ctx.mats.interior_floor,
         stone,
         false,
     );
@@ -2259,11 +2260,12 @@ pub(super) fn build_midlevels(ctx: &mut DistrictCtx) {
     let roof_y = 18.10f32;
 
     // Ground slab + interior floor rings around a central atrium void.
+    // v0.3.1 WS-P0F: mall floors bind the polished terrazzo ground set.
     ctx.solid(
         Vec3::new(cx, 0.10, cz),
         Vec3::new(hx, 0.10, hz),
         MaterialKind::Concrete,
-        ctx.mats.pavement,
+        ctx.mats.interior_floor,
         Vec3::splat(0.80),
         false,
     );
@@ -2275,7 +2277,7 @@ pub(super) fn build_midlevels(ctx: &mut DistrictCtx) {
                 Vec3::new(sx, yc, cz),
                 Vec3::new(shx, 0.16, hz),
                 MaterialKind::Concrete,
-                ctx.mats.pavement,
+                ctx.mats.interior_floor,
                 Vec3::splat(0.74),
                 false,
             );
@@ -2286,7 +2288,7 @@ pub(super) fn build_midlevels(ctx: &mut DistrictCtx) {
                 Vec3::new(cx, yc, sz),
                 Vec3::new(hx, 0.16, shz),
                 MaterialKind::Concrete,
-                ctx.mats.pavement,
+                ctx.mats.interior_floor,
                 Vec3::splat(0.74),
                 false,
             );
@@ -2551,7 +2553,7 @@ pub(super) fn build_midlevels(ctx: &mut DistrictCtx) {
         Vec3::new(cx - 2.0, l2 - 0.14, cz + 8.9),
         Vec3::new(1.2, 0.14, 0.9),
         MaterialKind::Concrete,
-        ctx.mats.pavement,
+        ctx.mats.interior_floor,
         Vec3::splat(0.75),
         false,
     );
@@ -2559,7 +2561,7 @@ pub(super) fn build_midlevels(ctx: &mut DistrictCtx) {
         Vec3::new(cx - 2.0, l3 - 0.14, cz - 9.9),
         Vec3::new(1.2, 0.14, 0.9),
         MaterialKind::Concrete,
-        ctx.mats.pavement,
+        ctx.mats.interior_floor,
         Vec3::splat(0.75),
         false,
     );
@@ -2568,7 +2570,7 @@ pub(super) fn build_midlevels(ctx: &mut DistrictCtx) {
         Vec3::new(cx + 2.0, l2 - 0.14, cz + 8.2),
         Vec3::new(1.2, 0.14, 1.2),
         MaterialKind::Concrete,
-        ctx.mats.pavement,
+        ctx.mats.interior_floor,
         Vec3::splat(0.75),
         false,
     );
@@ -2576,7 +2578,7 @@ pub(super) fn build_midlevels(ctx: &mut DistrictCtx) {
         Vec3::new(cx + 2.0, l1 - 0.14, cz - 1.5),
         Vec3::new(1.2, 0.14, 1.2),
         MaterialKind::Concrete,
-        ctx.mats.pavement,
+        ctx.mats.interior_floor,
         Vec3::splat(0.75),
         false,
     );

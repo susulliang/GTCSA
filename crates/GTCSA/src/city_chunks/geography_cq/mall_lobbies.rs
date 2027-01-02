@@ -1524,12 +1524,15 @@ pub(super) fn push_mall_lobby(out: &mut Vec<PropMesh>, lobby: &MallLobby) {
         1.5,
     );
 
+    // v0.3.1 WS-P0F: polished `terrazzo_interior` floor (2.4 m tile with 1.2 m
+    // brass divider strips); the ground stack supplies macro variation, seams
+    // and world-space tile projection, so no noisy enamel speckle remains.
     out.push(PropMesh::textured(
         floor,
-        "cq_lamp_enamel",
+        archetypes::GROUND_TERRAZZO_INTERIOR,
         0.28,
         0.08,
-        Vec3::new(0.18, 0.20, 0.23),
+        Vec3::new(0.30, 0.31, 0.33),
         false,
     ));
     out.push(PropMesh::textured(
@@ -1793,8 +1796,8 @@ pub(super) fn push_entrance_flight(
     }
     out.push(PropMesh::textured(
         flight,
-        "cq_monument_granite",
-        0.9,
+        archetypes::GROUND_GRANITE_SLABS,
+        0.78,
         0.0,
         Vec3::new(0.47, 0.47, 0.46),
         false,
@@ -1906,14 +1909,17 @@ pub(super) fn steep_alley_stairs() -> Vec<PropMesh> {
             );
         }
     }
-    let mut out = vec![PropMesh::textured(
-        flight,
-        "cq_monument_granite",
-        0.92,
-        0.0,
-        Vec3::new(0.45, 0.45, 0.44),
-        false,
-    )];
+    let mut out = vec![
+        // v0.3.1 WS-P0F: the steep-alley flight is stepped stone paving.
+        PropMesh::textured(
+            flight,
+            archetypes::GROUND_GRANITE_SLABS,
+            0.86,
+            0.0,
+            Vec3::new(0.45, 0.45, 0.44),
+            false,
+        ),
+    ];
     // Embankment shoulder carrying the deck end. The notch (z 132.3..136.0,
     // west of the deck edge at x=414) leaves the flight open to the sky; the
     // shoulder blocks sit wholly under the kept deck, or north of the notch
@@ -1936,8 +1942,8 @@ pub(super) fn steep_alley_stairs() -> Vec<PropMesh> {
     );
     out.push(PropMesh::textured(
         shoulder,
-        "cq_monument_granite",
-        0.92,
+        archetypes::GROUND_CONCRETE_PAVERS,
+        0.86,
         0.0,
         Vec3::new(0.45, 0.45, 0.44),
         false,

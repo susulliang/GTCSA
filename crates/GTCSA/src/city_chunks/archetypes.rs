@@ -168,6 +168,95 @@ impl FacadeMaterial {
 }
 
 // ---------------------------------------------------------------------------
+// Ground material mapping (v0.3.1 WS-P0F)
+// ---------------------------------------------------------------------------
+
+/// Wave-0 ground texture bake root (`tools/fixtures/ground_textures.json`).
+pub const GROUND_TEXTURES_ROOT: &str = "assets/textures/ground";
+
+/// Relative path from the Chongqing prop texture family directory
+/// (`assets/maps/chongqing_cbd/textures/<family>`) to the ground bake root.
+///
+/// `PropMesh::texture` families are resolved as
+/// `assets/maps/chongqing_cbd/textures/<family>` by the map builder, while the
+/// Wave-0 ground sets live under `assets/textures/ground/<set>`. A ground
+/// family is therefore the prefix below plus the set directory name; the
+/// resolved path contains the `textures/ground/` segment that
+/// `PbrMaterial::from_dir_*` recognises, so the full ground stack (macro
+/// variation, seam map, height/POM, world-space stochastic tiling) binds with
+/// no map-builder change.
+pub const GROUND_FAMILY_PREFIX: &str = "../../../textures/ground/";
+
+/// Ground family: grey granite setts 0.6 x 0.3 m, running bond (2.4 m tile).
+pub const GROUND_GRANITE_PAVERS_RUNNING_BOND: &str =
+    "../../../textures/ground/granite_pavers_running_bond";
+/// Ground family: grey granite pavers 0.3 x 0.15 m, herringbone (2.4 m tile).
+pub const GROUND_GRANITE_PAVERS_HERRINGBONE: &str =
+    "../../../textures/ground/granite_pavers_herringbone";
+/// Ground family: honed light-grey granite slabs 1.2 x 1.2 m (2.4 m tile).
+pub const GROUND_GRANITE_SLABS: &str = "../../../textures/ground/granite_slabs";
+/// Ground family: concrete pavers 0.4 x 0.2 m, running bond (1.6 m tile).
+pub const GROUND_CONCRETE_PAVERS: &str = "../../../textures/ground/concrete_pavers";
+/// Ground family: clay brick herringbone 0.2 x 0.1 m (1.6 m tile).
+pub const GROUND_BRICK_HERRINGBONE: &str = "../../../textures/ground/brick_herringbone";
+/// Ground family: polished terrazzo with brass divider strips (2.4 m tile).
+pub const GROUND_TERRAZZO_INTERIOR: &str = "../../../textures/ground/terrazzo_interior";
+/// Ground family: yellow tactile warning paving 0.3 m tiles (0.6 m tile).
+pub const GROUND_TACTILE_YELLOW: &str = "../../../textures/ground/tactile_yellow";
+/// Ground family: dark planting soil with bark mulch (2.0 m tile).
+pub const GROUND_SOIL_MULCH: &str = "../../../textures/ground/soil_mulch";
+/// Ground family: long granite kerb stones 1.0 x 0.5 m (2.0 m tile).
+pub const GROUND_CURB_GRANITE: &str = "../../../textures/ground/curb_granite";
+/// Ground family: loose roof-ballast gravel (2.0 m tile).
+pub const GROUND_ROOF_GRAVEL: &str = "../../../textures/ground/roof_gravel";
+/// Ground family: fine dense-graded asphalt (2.4 m tile).
+pub const GROUND_ASPHALT_FINE: &str = "../../../textures/ground/asphalt_fine";
+/// Ground family: coarse exposed-aggregate asphalt (2.4 m tile).
+pub const GROUND_ASPHALT_COARSE: &str = "../../../textures/ground/asphalt_coarse";
+
+/// Every ground texture set shipped by the Wave-0 bake, in manifest order.
+pub const GROUND_FAMILIES: [&str; 12] = [
+    GROUND_GRANITE_PAVERS_RUNNING_BOND,
+    GROUND_GRANITE_PAVERS_HERRINGBONE,
+    GROUND_GRANITE_SLABS,
+    GROUND_CONCRETE_PAVERS,
+    GROUND_BRICK_HERRINGBONE,
+    GROUND_CURB_GRANITE,
+    GROUND_TACTILE_YELLOW,
+    GROUND_ASPHALT_FINE,
+    GROUND_ASPHALT_COARSE,
+    GROUND_TERRAZZO_INTERIOR,
+    GROUND_SOIL_MULCH,
+    GROUND_ROOF_GRAVEL,
+];
+
+/// Ground set directory name for a prop texture family, when `family` is a
+/// ground family (e.g. `granite_slabs`), or `None` for a legacy CQ family.
+pub fn ground_family_set(family: &str) -> Option<&str> {
+    family.strip_prefix(GROUND_FAMILY_PREFIX)
+}
+
+/// Asset-relative directory a prop texture family resolves to.
+///
+/// Ground families resolve to `assets/textures/ground/<set>`; every other
+/// family keeps the legacy `assets/maps/chongqing_cbd/textures/<family>` path.
+pub fn prop_texture_dir(family: &str) -> String {
+    match ground_family_set(family) {
+        Some(set) => format!("{GROUND_TEXTURES_ROOT}/{set}"),
+        None => format!("assets/maps/chongqing_cbd/textures/{family}"),
+    }
+}
+
+/// World metres covered by one tile of a ground set (manifest `tile_metres`),
+/// falling back to the modal 2.4 m for unknown sets.
+pub fn ground_family_tile_metres(family: &str) -> f32 {
+    match ground_family_set(family) {
+        Some(set) => engine_render::material::ground_tile_metres(set),
+        None => engine_render::material::GROUND_DEFAULT_TILE_METRES,
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Physical extents (`metres_per_repeat_uv`), v0.2.7 W1
 // ---------------------------------------------------------------------------
 
@@ -4231,5 +4320,69 @@ mod tests {
         );
         // ... and no chunk outside the slice changed its far ground.
         assert!(street_net::v027_slice().hlod_ground(6, 1).is_none());
+    }
+
+    /// Every ground family maps onto a shipped Wave-0 set directory carrying
+    /// all six maps, and the tile scale matches the bake manifest.
+    #[test]
+    fn ground_families_resolve_to_baked_sets_and_tile_scales() {
+        let manifest: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../tools/fixtures/ground_textures.json"
+        ))
+        .expect("ground manifest parses");
+        let entries = manifest["sets"].as_array().expect("sets array");
+        assert_eq!(GROUND_FAMILIES.len(), entries.len());
+        for family in GROUND_FAMILIES {
+            let set = ground_family_set(family).expect("family carries the ground prefix");
+            assert!(
+                family.starts_with(GROUND_FAMILY_PREFIX),
+                "{family} is not a ground family"
+            );
+            let dir = prop_texture_dir(family);
+            assert_eq!(dir, format!("{GROUND_TEXTURES_ROOT}/{set}"));
+            assert!(
+                engine_render::material::is_ground_material_dir(std::path::Path::new(&dir)),
+                "{dir} does not trigger the ground material stack"
+            );
+            // The resolved prop path (legacy root + family) must exist on disk.
+            let resolved = crate::runtime_paths::asset_path(format!(
+                "assets/maps/chongqing_cbd/textures/{family}"
+            ));
+            for map in [
+                "albedo.jpg",
+                "normal.jpg",
+                "rough.jpg",
+                "macro.png",
+                "seams.png",
+                "height.png",
+            ] {
+                assert!(
+                    resolved.join(map).is_file(),
+                    "{set} is missing {map} at {}",
+                    resolved.display()
+                );
+            }
+            let entry = entries
+                .iter()
+                .find(|e| e["name"].as_str() == Some(set))
+                .unwrap_or_else(|| panic!("manifest has no set {set}"));
+            let manifest_tile = entry["tile_metres"].as_f64().expect("tile_metres") as f32;
+            let mapped = ground_family_tile_metres(family);
+            assert!(
+                (mapped - manifest_tile).abs() < 1e-6,
+                "{set}: mapped tile {mapped} vs manifest {manifest_tile}"
+            );
+            // Realistic paver/slab module: one tile spans 0.6..2.4 m.
+            assert!(
+                (0.6..=2.4).contains(&mapped),
+                "{set} tile {mapped} m is outside the authored range"
+            );
+        }
+        // Legacy families keep the slice texture directory and neutral tile.
+        assert_eq!(ground_family_set("cq_monument_granite"), None);
+        assert_eq!(
+            prop_texture_dir("cq_monument_granite"),
+            "assets/maps/chongqing_cbd/textures/cq_monument_granite"
+        );
     }
 }

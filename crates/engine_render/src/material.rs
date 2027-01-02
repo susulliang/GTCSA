@@ -35,16 +35,219 @@ pub const SURFACE_MASK_NEUTRAL: [u8; 4] = [255, 0, 255, 0];
 /// A = presence. ARM alpha (height) is never repurposed for this.
 pub const SURFACE_MASK_FILE: &str = "surface_mask.png";
 
+/// Neutral texels bound at group(1) bindings 4..6 for every material that is
+/// not loaded from `assets/textures/ground/`. The shader never samples them
+/// while the ground flag (`u_ground.params.x`) is 0, but the bind group layout
+/// is shared by every material, so the entries must always be present.
+pub const GROUND_MACRO_NEUTRAL: [u8; 4] = [128, 128, 0, 255];
+pub const GROUND_SEAMS_NEUTRAL: [u8; 4] = [0, 128, 255, 255];
+pub const GROUND_HEIGHT_NEUTRAL: [u8; 4] = [255, 255, 255, 255];
+
+/// Tile size (metres) used when a ground set directory is not listed in the
+/// bake manifest. Matches the modal `tile_metres` of the shipped sets.
+pub const GROUND_DEFAULT_TILE_METRES: f32 = 2.4;
+
+/// Manifest emitted by `tools/bake_ground_textures.py` (Wave 0 contract). It is
+/// baked in at compile time so `tile_metres` resolves deterministically without
+/// runtime path lookup, exactly like the shader chunks are included.
+const GROUND_TEXTURE_MANIFEST: &str = include_str!("../../../tools/fixtures/ground_textures.json");
+
+#[derive(serde::Deserialize)]
+struct GroundManifestFile {
+    sets: Vec<GroundManifestEntry>,
+}
+
+#[derive(serde::Deserialize)]
+struct GroundManifestEntry {
+    name: String,
+    tile_metres: f32,
+}
+
+/// World metres covered by one texture tile of a ground set (`<set_name>` is the
+/// directory name under `assets/textures/ground/`). The shader projects world
+/// XZ onto UV as `world_xz / tile_metres`, so this is the single source of
+/// truth for that scale. Unknown sets fall back to [`GROUND_DEFAULT_TILE_METRES`].
+pub fn ground_tile_metres(set_name: &str) -> f32 {
+    static TILE_MAP: std::sync::OnceLock<std::collections::HashMap<String, f32>> =
+        std::sync::OnceLock::new();
+    let map = TILE_MAP.get_or_init(|| {
+        serde_json::from_str::<GroundManifestFile>(GROUND_TEXTURE_MANIFEST)
+            .map(|manifest| {
+                manifest
+                    .sets
+                    .into_iter()
+                    .map(|set| (set.name, set.tile_metres))
+                    .collect()
+            })
+            .unwrap_or_default()
+    });
+    map.get(set_name)
+        .copied()
+        .filter(|v| v.is_finite() && *v > 0.0)
+        .unwrap_or(GROUND_DEFAULT_TILE_METRES)
+}
+
+/// True when `dir` is a ground texture set directory (`assets/textures/ground/...`).
+/// Accepts either path separator so Windows and POSIX paths behave identically,
+/// and requires a path segment boundary so `textures/groundcover/...` is not
+/// mistaken for the ground root.
+pub fn is_ground_material_dir(dir: &Path) -> bool {
+    let normalized = dir.to_string_lossy().replace('\\', "/");
+    normalized.contains("textures/ground/") || normalized.ends_with("textures/ground")
+}
+
+/// Per-material ground stack: the three Wave 0 companion maps plus the small
+/// uniform block that tells the shader this material is a ground surface and
+/// how many world metres one texture tile spans.
+pub struct GroundTextures {
+    pub macro_map: wgpu::Texture,
+    pub seams: wgpu::Texture,
+    pub height: wgpu::Texture,
+    /// `GroundParams { params: vec4<f32> }`; x = is_ground, y = tile_metres.
+    pub params: wgpu::Buffer,
+    pub tile_metres: f32,
+}
+
+/// Allocates and fills the 16-byte `u_ground` uniform block.
+fn create_ground_params_buffer(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    is_ground: f32,
+    tile_metres: f32,
+) -> wgpu::Buffer {
+    let buffer = device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("ground_params"),
+        size: 16,
+        usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
+    let mut bytes = [0u8; 16];
+    for (i, value) in [is_ground, tile_metres, 0.0f32, 0.0f32].iter().enumerate() {
+        bytes[i * 4..i * 4 + 4].copy_from_slice(&value.to_le_bytes());
+    }
+    queue.write_buffer(&buffer, 0, &bytes);
+    buffer
+}
+
+/// Shared bind-group builder for every material constructor. Bindings 4..7 are
+/// the ground stack: real maps + flagged params for ground sets, neutral 1x1
+/// texels + zero flag for every other material, so the layout stays identical.
+#[allow(clippy::too_many_arguments)]
+fn create_material_bind_group(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    layout: &wgpu::BindGroupLayout,
+    label: &str,
+    av: &wgpu::TextureView,
+    nv: &wgpu::TextureView,
+    rv: &wgpu::TextureView,
+    mv: &wgpu::TextureView,
+    ground: Option<&GroundTextures>,
+) -> wgpu::BindGroup {
+    let owned_neutral = if ground.is_none() {
+        Some((
+            solid_tex(
+                device,
+                queue,
+                "neutral_ground_macro",
+                GROUND_MACRO_NEUTRAL,
+                false,
+            ),
+            solid_tex(
+                device,
+                queue,
+                "neutral_ground_seams",
+                GROUND_SEAMS_NEUTRAL,
+                false,
+            ),
+            solid_tex(
+                device,
+                queue,
+                "neutral_ground_height",
+                GROUND_HEIGHT_NEUTRAL,
+                false,
+            ),
+            create_ground_params_buffer(device, queue, 0.0, GROUND_DEFAULT_TILE_METRES),
+        ))
+    } else {
+        None
+    };
+    let (macro_tex, seams_tex, height_tex, params_buf) = match ground {
+        Some(g) => (&g.macro_map, &g.seams, &g.height, &g.params),
+        None => {
+            let n = owned_neutral.as_ref().expect("neutral ground resources");
+            (&n.0, &n.1, &n.2, &n.3)
+        }
+    };
+    let macro_view = macro_tex.create_view(&wgpu::TextureViewDescriptor::default());
+    let seams_view = seams_tex.create_view(&wgpu::TextureViewDescriptor::default());
+    let height_view = height_tex.create_view(&wgpu::TextureViewDescriptor::default());
+    device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: Some(label),
+        layout,
+        entries: &[
+            wgpu::BindGroupEntry {
+                binding: 0,
+                resource: wgpu::BindingResource::TextureView(av),
+            },
+            wgpu::BindGroupEntry {
+                binding: 1,
+                resource: wgpu::BindingResource::TextureView(nv),
+            },
+            wgpu::BindGroupEntry {
+                binding: 2,
+                resource: wgpu::BindingResource::TextureView(rv),
+            },
+            wgpu::BindGroupEntry {
+                binding: 3,
+                resource: wgpu::BindingResource::TextureView(mv),
+            },
+            wgpu::BindGroupEntry {
+                binding: 4,
+                resource: wgpu::BindingResource::TextureView(&macro_view),
+            },
+            wgpu::BindGroupEntry {
+                binding: 5,
+                resource: wgpu::BindingResource::TextureView(&seams_view),
+            },
+            wgpu::BindGroupEntry {
+                binding: 6,
+                resource: wgpu::BindingResource::TextureView(&height_view),
+            },
+            wgpu::BindGroupEntry {
+                binding: 7,
+                resource: params_buf.as_entire_binding(),
+            },
+        ],
+    })
+}
+
 impl MaterialTextures {
     /// Builds a bind group over three channel textures plus the packed surface
     /// mask. When `mask` is `None` a 1x1 neutral stand-in is bound so the layout
     /// stays identical for every material and no shader permutation is needed.
+    ///
+    /// Kept with its original signature because the streaming residency rebuilds
+    /// bind groups through this entry point; it binds neutral ground maps.
     pub fn bind_group(
         device: &wgpu::Device,
         queue: &wgpu::Queue,
         layout: &wgpu::BindGroupLayout,
         textures: &MaterialTextures,
         mask: Option<&wgpu::Texture>,
+    ) -> wgpu::BindGroup {
+        Self::bind_group_with_ground(device, queue, layout, textures, mask, None)
+    }
+
+    /// Same as [`Self::bind_group`] but binds the real ground stack when the
+    /// material was loaded from `assets/textures/ground/`.
+    pub fn bind_group_with_ground(
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        layout: &wgpu::BindGroupLayout,
+        textures: &MaterialTextures,
+        mask: Option<&wgpu::Texture>,
+        ground: Option<&GroundTextures>,
     ) -> wgpu::BindGroup {
         let av = textures
             .albedo
@@ -70,28 +273,17 @@ impl MaterialTextures {
             }
         };
         let mv = mask_texture.create_view(&wgpu::TextureViewDescriptor::default());
-        device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("pbr_mat_bg"),
+        create_material_bind_group(
+            device,
+            queue,
             layout,
-            entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: wgpu::BindingResource::TextureView(&av),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: wgpu::BindingResource::TextureView(&nv),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 2,
-                    resource: wgpu::BindingResource::TextureView(&rv),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 3,
-                    resource: wgpu::BindingResource::TextureView(&mv),
-                },
-            ],
-        })
+            "pbr_mat_bg",
+            &av,
+            &nv,
+            &rv,
+            &mv,
+            ground,
+        )
     }
 }
 
@@ -114,14 +306,41 @@ pub struct PbrMaterial {
     /// sample the same albedo and apply the same cutoff. Off for every material
     /// that has no authored alpha, so its shadow pass stays vertex-only.
     pub alpha_test: bool,
+    /// Ground material stack (macro/seams/height + params) when the source dir
+    /// is under `assets/textures/ground/`; `None` for every other material.
+    pub ground: Option<GroundTextures>,
 }
 
 impl PbrMaterial {
     pub fn bind_group_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
         device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("pbr_mat_layout"),
-            entries: &[tex_entry(0), tex_entry(1), tex_entry(2), tex_entry(3)],
+            entries: &[
+                tex_entry(0),
+                tex_entry(1),
+                tex_entry(2),
+                tex_entry(3),
+                // v0.3.1 ground stack: macro variation, seam mask, height, params.
+                tex_entry(4),
+                tex_entry(5),
+                tex_entry(6),
+                wgpu::BindGroupLayoutEntry {
+                    binding: 7,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: wgpu::BufferSize::new(16),
+                    },
+                    count: None,
+                },
+            ],
         })
+    }
+
+    /// True for materials loaded from `assets/textures/ground/`.
+    pub fn is_ground(&self) -> bool {
+        self.ground.is_some()
     }
 
     pub fn from_dir_or_solid(
@@ -185,6 +404,13 @@ impl PbrMaterial {
         metallic: f32,
         max_size: Option<u32>,
     ) -> Self {
+        // Ground sets under `assets/textures/ground/` get the full ground stack
+        // (macro/seams/height + per-material params). Their source maps are only
+        // 512 px, and the streaming residency rebuild only carries the 3 base
+        // channels, so ground materials bypass the low-mip/streaming path and
+        // stay resident at full resolution with all companion maps bound.
+        let is_ground = dir.is_some_and(is_ground_material_dir);
+        let max_size = if is_ground { None } else { max_size };
         let albedo_tex = dir
             .and_then(|d| {
                 load_tex_from_candidates(
@@ -294,20 +520,96 @@ impl PbrMaterial {
         let mask = dir
             .and_then(|d| load_surface_mask(device, queue, &d.join(SURFACE_MASK_FILE), max_size));
 
+        let ground = dir.filter(|d| is_ground_material_dir(d)).map(|d| {
+            let set_name = d
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or_default();
+            let tile_metres = ground_tile_metres(set_name);
+            let macro_map = load_tex_from_candidates(
+                device,
+                queue,
+                &[d.join("macro.png"), d.join("macro.jpg")],
+                false,
+                max_size,
+            )
+            .unwrap_or_else(|| {
+                solid_tex(
+                    device,
+                    queue,
+                    "neutral_ground_macro",
+                    GROUND_MACRO_NEUTRAL,
+                    false,
+                )
+            });
+            let seams = load_tex_from_candidates(
+                device,
+                queue,
+                &[d.join("seams.png"), d.join("seams.jpg")],
+                false,
+                max_size,
+            )
+            .unwrap_or_else(|| {
+                solid_tex(
+                    device,
+                    queue,
+                    "neutral_ground_seams",
+                    GROUND_SEAMS_NEUTRAL,
+                    false,
+                )
+            });
+            let height = load_tex_from_candidates(
+                device,
+                queue,
+                &[d.join("height.png"), d.join("height.jpg")],
+                false,
+                max_size,
+            )
+            .unwrap_or_else(|| {
+                solid_tex(
+                    device,
+                    queue,
+                    "neutral_ground_height",
+                    GROUND_HEIGHT_NEUTRAL,
+                    false,
+                )
+            });
+            let params = create_ground_params_buffer(device, queue, 1.0, tile_metres);
+            GroundTextures {
+                macro_map,
+                seams,
+                height,
+                params,
+                tile_metres,
+            }
+        });
+
         let textures = MaterialTextures {
             albedo: albedo_tex,
             normal: normal_tex,
             arm: arm_tex,
         };
-        let bind_group =
-            MaterialTextures::bind_group(device, queue, layout, &textures, mask.as_ref());
+        let bind_group = MaterialTextures::bind_group_with_ground(
+            device,
+            queue,
+            layout,
+            &textures,
+            mask.as_ref(),
+            ground.as_ref(),
+        );
+        let streamable = ground.is_none();
         Self {
             bind_group,
-            textures: Some(textures),
+            textures: if streamable { Some(textures) } else { None },
             mask,
-            source_dir: dir.map(Path::to_path_buf),
+            source_dir: if streamable {
+                dir.map(Path::to_path_buf)
+            } else {
+                None
+            },
             alpha_blend: false,
             alpha_test: false,
+            ground,
         }
     }
 
@@ -394,28 +696,17 @@ impl PbrMaterial {
         );
         let mv = neutral_mask.create_view(&wgpu::TextureViewDescriptor::default());
 
-        let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("ceramic_mat_bg"),
+        let bind_group = create_material_bind_group(
+            device,
+            queue,
             layout,
-            entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: wgpu::BindingResource::TextureView(&av),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: wgpu::BindingResource::TextureView(&nv),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 2,
-                    resource: wgpu::BindingResource::TextureView(&rv),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 3,
-                    resource: wgpu::BindingResource::TextureView(&mv),
-                },
-            ],
-        });
+            "ceramic_mat_bg",
+            &av,
+            &nv,
+            &rv,
+            &mv,
+            None,
+        );
         Self {
             bind_group,
             textures: None,
@@ -423,6 +714,7 @@ impl PbrMaterial {
             source_dir: None,
             alpha_blend: false,
             alpha_test: false,
+            ground: None,
         }
     }
 
@@ -662,28 +954,8 @@ impl PbrMaterial {
         );
         let mv = neutral_mask.create_view(&wgpu::TextureViewDescriptor::default());
 
-        let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some(&tag),
-            layout,
-            entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: wgpu::BindingResource::TextureView(&av),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: wgpu::BindingResource::TextureView(&nv),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 2,
-                    resource: wgpu::BindingResource::TextureView(&rv),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 3,
-                    resource: wgpu::BindingResource::TextureView(&mv),
-                },
-            ],
-        });
+        let bind_group =
+            create_material_bind_group(device, queue, layout, &tag, &av, &nv, &rv, &mv, None);
         Self {
             bind_group,
             textures: None,
@@ -691,6 +963,7 @@ impl PbrMaterial {
             source_dir: None,
             alpha_blend: false,
             alpha_test: false,
+            ground: None,
         }
     }
 
@@ -791,28 +1064,17 @@ impl PbrMaterial {
             .create_view(&wgpu::TextureViewDescriptor::default()),
         };
 
-        let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("cs2_mat_bg"),
+        let bind_group = create_material_bind_group(
+            device,
+            queue,
             layout,
-            entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: wgpu::BindingResource::TextureView(&av),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: wgpu::BindingResource::TextureView(&nv),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 2,
-                    resource: wgpu::BindingResource::TextureView(&rv),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 3,
-                    resource: wgpu::BindingResource::TextureView(&mv),
-                },
-            ],
-        });
+            "cs2_mat_bg",
+            &av,
+            &nv,
+            &rv,
+            &mv,
+            None,
+        );
         Self {
             bind_group,
             textures: None,
@@ -820,6 +1082,7 @@ impl PbrMaterial {
             source_dir: None,
             alpha_blend: false,
             alpha_test: false,
+            ground: None,
         }
     }
 
@@ -842,7 +1105,14 @@ impl PbrMaterial {
             return false;
         };
         let tex = upload_rgba(device, queue, "surface_mask", w, h, &rgba, false);
-        self.bind_group = MaterialTextures::bind_group(device, queue, layout, textures, Some(&tex));
+        self.bind_group = MaterialTextures::bind_group_with_ground(
+            device,
+            queue,
+            layout,
+            textures,
+            Some(&tex),
+            self.ground.as_ref(),
+        );
         self.mask = Some(tex);
         true
     }
@@ -1898,5 +2168,102 @@ mod mask_tests {
         assert_eq!(facade_atlas_manifest(&root.join("bare_family")), None);
         assert!(facade_atlas_manifest(&root).is_none());
         let _ = std::fs::remove_dir_all(&root);
+    }
+}
+
+#[cfg(test)]
+mod ground_tests {
+    use super::*;
+
+    /// Detection must catch both POSIX and Windows separators and reject every
+    /// other texture family so non-ground materials stay on the legacy path.
+    #[test]
+    fn ground_detection_matches_only_the_ground_root() {
+        assert!(is_ground_material_dir(Path::new(
+            "assets/textures/ground/granite_slabs"
+        )));
+        assert!(is_ground_material_dir(Path::new(
+            r"C:\GTCSA\assets\textures\ground\asphalt_fine"
+        )));
+        assert!(is_ground_material_dir(Path::new(
+            "assets/textures/ground/tactile_yellow/"
+        )));
+        assert!(!is_ground_material_dir(Path::new(
+            "assets/textures/hk_facades/family_a"
+        )));
+        assert!(!is_ground_material_dir(Path::new(
+            "assets/textures/groundcover/foo"
+        )));
+        assert!(!is_ground_material_dir(Path::new(
+            "assets/textures/asphalt_fine"
+        )));
+    }
+
+    /// `tile_metres` comes from the frozen Wave 0 manifest; the shader projects
+    /// world XZ onto UV with it (`uv = world_xz / tile_metres`).
+    #[test]
+    fn ground_tile_metres_reads_the_manifest() {
+        assert!((ground_tile_metres("granite_pavers_running_bond") - 2.4).abs() < 1e-6);
+        assert!((ground_tile_metres("tactile_yellow") - 0.6).abs() < 1e-6);
+        assert!((ground_tile_metres("concrete_pavers") - 1.6).abs() < 1e-6);
+        assert!((ground_tile_metres("curb_granite") - 2.0).abs() < 1e-6);
+        assert_eq!(
+            ground_tile_metres("no_such_set"),
+            GROUND_DEFAULT_TILE_METRES
+        );
+    }
+
+    /// Neutral fallbacks must be no-op for the ground stack: macro is neutral
+    /// value/hue with zero wear, seams have no joint and full height, height is
+    /// full. Presence bytes are always 255 so the layout matches.
+    #[test]
+    fn neutral_ground_texels_are_no_ops() {
+        assert_eq!(GROUND_MACRO_NEUTRAL, [128, 128, 0, 255]);
+        assert_eq!(GROUND_SEAMS_NEUTRAL, [0, 128, 255, 255]);
+        assert_eq!(GROUND_HEIGHT_NEUTRAL, [255, 255, 255, 255]);
+        assert_eq!(SURFACE_MASK_NEUTRAL[3], 0, "mask neutral stays absent");
+    }
+
+    /// Every shipped ground set must carry the companion maps the loader binds.
+    #[test]
+    fn shipped_ground_sets_have_companion_maps() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/textures/ground");
+        if !root.is_dir() {
+            eprintln!(
+                "skipping: ground textures not present at {}",
+                root.display()
+            );
+            return;
+        }
+        let manifest: GroundManifestFile =
+            serde_json::from_str(GROUND_TEXTURE_MANIFEST).expect("ground manifest parses");
+        assert_eq!(manifest.sets.len(), 12);
+        for set in &manifest.sets {
+            let dir = root.join(&set.name);
+            assert!(
+                is_ground_material_dir(&dir),
+                "manifest set {} must be detected as ground",
+                set.name
+            );
+            assert!(
+                (ground_tile_metres(&set.name) - set.tile_metres).abs() < 1e-6,
+                "tile_metres mismatch for {}",
+                set.name
+            );
+            for file in [
+                "albedo.jpg",
+                "normal.jpg",
+                "rough.jpg",
+                "macro.png",
+                "seams.png",
+                "height.png",
+            ] {
+                assert!(
+                    dir.join(file).is_file(),
+                    "ground set {} is missing {file}",
+                    set.name
+                );
+            }
+        }
     }
 }

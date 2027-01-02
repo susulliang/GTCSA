@@ -26,13 +26,22 @@ fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
     return out;
 }
 
+// ACES fit with the white point normalized by the curve's asymptote (a / c)
+// so the shoulder approaches 1.0 smoothly instead of hard-clipping around HDR
+// ~7.2. The input gain keeps mid-tones calibrated to the previous fit while
+// giving HDR values up to ~16 a clean roll-off (HDR 16 -> ~0.987 linear).
+const TONEMAP_GAIN: f32 = 1.13;
+const ACES_A: f32 = 2.51;
+const ACES_B: f32 = 0.03;
+const ACES_C: f32 = 2.43;
+const ACES_D: f32 = 0.59;
+const ACES_E: f32 = 0.14;
+
 fn aces_filmic(x: vec3<f32>) -> vec3<f32> {
-    let a = 2.51;
-    let b = 0.03;
-    let c = 2.43;
-    let d = 0.59;
-    let e = 0.14;
-    return clamp((x * (a * x + b)) / (x * (c * x + d) + e), vec3<f32>(0.0), vec3<f32>(1.0));
+    let v = max(x, vec3<f32>(0.0));
+    let n = v * (ACES_A * v + ACES_B);
+    let d = v * (ACES_C * v + ACES_D) + ACES_E;
+    return (n / d) * (ACES_C / ACES_A);
 }
 
 fn luma(c: vec3<f32>) -> f32 {
@@ -45,16 +54,17 @@ fn hash12(p: vec2<f32>) -> f32 {
     return fract((p3.x + p3.y) * p3.z);
 }
 
-/// ACES base curve + a gentle S-curve for mid-tone punch, then a hue-preserving
-/// highlight rolloff so saturated neon does not clip to flat white.
+/// ACES base curve (asymptote-normalized, no hard clip) + a gentle S-curve for
+/// mid-tone punch, then a hue-preserving highlight rolloff so saturated neon
+/// does not clip to flat white.
 fn tonemap(x: vec3<f32>) -> vec3<f32> {
-    let t = aces_filmic(x);
+    let t = aces_filmic(max(x, vec3<f32>(0.0)) * TONEMAP_GAIN);
     let s = smoothstep(vec3<f32>(0.0), vec3<f32>(1.0), t);
     var c = mix(t, s, 0.10);
     let l = luma(c);
-    let hi = smoothstep(0.55, 1.0, l) * 0.20;
+    let hi = smoothstep(0.55, 1.0, l) * 0.22;
     c = mix(c, vec3<f32>(l), hi);
-    return c;
+    return clamp(c, vec3<f32>(0.0), vec3<f32>(1.0));
 }
 
 /// Stage 1: HDR scene + volumetrics + bloom + anamorphic streak + GTAO/contact

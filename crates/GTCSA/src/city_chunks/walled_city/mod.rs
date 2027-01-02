@@ -1615,15 +1615,30 @@ fn build_ground(frame: &WalledFrame, stations: &[Station]) -> CpuMesh {
 }
 
 fn build_streets(frame: &WalledFrame) -> CpuMesh {
+    // Wave-0 ground set: `asphalt_fine` tiles every 2.4 m.  The ribbon UVs are
+    // street-aligned (U along the centreline, V across the deck), so the
+    // aggregate never stretches on a long span and the tangent follows the
+    // street instead of world +X.
+    let tile_m = crate::city_chunks::cq_roads::ASPHALT.tile_m;
+    let crown = crate::city_chunks::cq_roads::CROWN_RISE_M;
     let mut mesh = CpuMesh {
         verts: Vec::new(),
         indices: Vec::new(),
+    };
+    let push_vertex_tangent = |out: &mut CpuMesh, p: Vec3, uv: [f32; 2], tangent: [f32; 4]| {
+        out.verts.push(Vertex {
+            pos: p.to_array(),
+            normal: [0.0, 1.0, 0.0],
+            uv,
+            tangent,
+        });
     };
     for street in &frame.streets {
         if street.tunnel || street.points.len() < 2 {
             continue;
         }
         let half = (street.width_m.max(3.0) * 0.5).clamp(1.5, 13.0);
+        let mut station_base = 0.0f32;
         for pair in street.points.windows(2) {
             let a = Vec2::from(pair[0]);
             let b = Vec2::from(pair[1]);
@@ -1633,7 +1648,8 @@ fn build_streets(frame: &WalledFrame) -> CpuMesh {
                 continue;
             }
             let dir = dir / len;
-            let side = Vec2::new(-dir.y, dir.x) * half;
+            let perp = Vec2::new(-dir.y, dir.x);
+            let tangent = [dir.x, 0.0, dir.y, 1.0];
             let steps = (len / STREET_STEP_M).ceil().max(1.0) as usize;
             for step in 0..steps {
                 let t0 = step as f32 / steps as f32;
@@ -1645,36 +1661,53 @@ fn build_streets(frame: &WalledFrame) -> CpuMesh {
                     continue;
                 }
                 let lift = 0.1;
-                let corners = [
-                    Vec3::new(
-                        p0.x + side.x,
-                        terrain_y(p0.x + side.x, p0.y + side.y) + lift,
-                        p0.y + side.y,
-                    ),
-                    Vec3::new(
-                        p1.x + side.x,
-                        terrain_y(p1.x + side.x, p1.y + side.y) + lift,
-                        p1.y + side.y,
-                    ),
-                    Vec3::new(
-                        p1.x - side.x,
-                        terrain_y(p1.x - side.x, p1.y - side.y) + lift,
-                        p1.y - side.y,
-                    ),
-                    Vec3::new(
-                        p0.x - side.x,
-                        terrain_y(p0.x - side.x, p0.y - side.y) + lift,
-                        p0.y - side.y,
-                    ),
-                ];
-                let uv = [
-                    [p0.x / 8.0, p0.y / 8.0],
-                    [p1.x / 8.0, p1.y / 8.0],
-                    [p1.x / 8.0, p1.y / 8.0],
-                    [p0.x / 8.0, p0.y / 8.0],
-                ];
-                push_quad(&mut mesh, corners, Vec3::Y, uv);
+                let s0 = station_base + len * t0;
+                let s1 = station_base + len * t1;
+                // Three cross-section rows: lane edge, crowned centre, lane edge.
+                let rows = |point: Vec2, out: &mut Vec<[Vec3; 3]>| {
+                    let mut row = [Vec3::ZERO; 3];
+                    for (index, lateral) in [-half, 0.0, half].into_iter().enumerate() {
+                        let x = point.x + perp.x * lateral;
+                        let z = point.y + perp.y * lateral;
+                        let t = (lateral / half).abs();
+                        let rise = crown * (1.0 - t * t);
+                        row[index] = Vec3::new(x, terrain_y(x, z) + lift + rise, z);
+                    }
+                    out.push(row);
+                };
+                let mut row0 = Vec::new();
+                let mut row1 = Vec::new();
+                rows(p0, &mut row0);
+                rows(p1, &mut row1);
+                let (row0, row1) = (row0[0], row1[0]);
+                for band in 0..2 {
+                    let lat0 = [-half, 0.0][band];
+                    let lat1 = [0.0, half][band];
+                    let base = mesh.verts.len() as u32;
+                    for (row, station, lateral) in [
+                        (row0[band], s0, lat0),
+                        (row1[band], s1, lat0),
+                        (row1[band + 1], s1, lat1),
+                        (row0[band + 1], s0, lat1),
+                    ] {
+                        push_vertex_tangent(
+                            &mut mesh,
+                            row,
+                            [station / tile_m, lateral / tile_m],
+                            tangent,
+                        );
+                    }
+                    mesh.indices.extend_from_slice(&[
+                        base,
+                        base + 1,
+                        base + 2,
+                        base,
+                        base + 2,
+                        base + 3,
+                    ]);
+                }
             }
+            station_base += len;
         }
     }
     mesh

@@ -985,7 +985,20 @@ fn push_strip(
         UvMode::Tiled,
         material,
     );
-    let mesh = builder.into_cpu();
+    let mut mesh = builder.into_cpu();
+    // v0.3.1 P0E: a ground strip binds a Wave-0 ground set whose tile is
+    // 2.4 m (`granite_pavers_running_bond`), not the retired facade-pack
+    // extent `push_box` divides by.  Rescale the metre-based UVs so one tile
+    // is one set tile, while walls keep their own family repeat.
+    if material == FacadeMaterial::SidewalkPavingBlocks {
+        if let Some(tile_m) = super::street_net::ground_tile_m(material) {
+            let legacy = material.metres_per_repeat_uv();
+            for vertex in &mut mesh.verts {
+                vertex.uv[0] *= legacy.x / tile_m;
+                vertex.uv[1] *= legacy.y / tile_m;
+            }
+        }
+    }
     match batches.iter_mut().find(|batch| batch.material == material) {
         Some(batch) => append_mesh(&mut batch.mesh, &mesh),
         None => batches.push(ChunkBatch { material, mesh }),

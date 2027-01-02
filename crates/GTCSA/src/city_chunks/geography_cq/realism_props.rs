@@ -108,7 +108,9 @@ pub(super) fn push_parked_car(
     let center = Vec2::new(cx, cz);
     let fwd = fwd.normalize_or_zero();
     let right = Vec2::new(-fwd.y, fwd.x);
-    let y = ground + 0.02;
+    // Wheels have radius 0.33 m and sit at `y + 0.33`, so the tyre contact
+    // patch is exactly `y`: keep it on the sampled ground, never 2 cm above.
+    let y = ground;
     // Lower body with subtle tumblehome taper.
     realism_frustum(
         body,
@@ -728,4 +730,83 @@ pub fn landmark_props() -> Vec<PropMesh> {
     out.extend(steep_alley_stairs());
     out.extend(v0220_realism_props(deck));
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn empty_mesh() -> CpuMesh {
+        CpuMesh {
+            verts: Vec::new(),
+            indices: Vec::new(),
+        }
+    }
+
+    fn min_y(mesh: &CpuMesh) -> f32 {
+        mesh.verts.iter().map(|v| v.pos[1]).fold(f32::MAX, f32::min)
+    }
+
+    #[test]
+    fn parked_car_wheels_sit_on_sampled_ground() {
+        let ground = 42.0f32;
+        let mut body = empty_mesh();
+        let mut trim = empty_mesh();
+        let mut sign = empty_mesh();
+        push_parked_car(
+            &mut body,
+            &mut trim,
+            &mut sign,
+            10.0,
+            20.0,
+            Vec2::new(1.0, 0.0),
+            ground,
+            true,
+        );
+        // The lower body rides on 0.26 m ground clearance above the wheel
+        // contact patch; the wheels in `trim` are the parts that touch the
+        // sampled ground, and the roof taxi lamp rides on the cabin roof.
+        let body_lo = min_y(&body);
+        assert!(
+            (body_lo - (ground + 0.26)).abs() <= 0.01,
+            "body min_y {body_lo:.3} is not at the 0.26 m ride height over {ground:.3}"
+        );
+        let trim_lo = min_y(&trim);
+        assert!(
+            (trim_lo - ground).abs() <= 0.02,
+            "tyre contact patch {trim_lo:.3} is not seated on ground {ground:.3}"
+        );
+        // The roof taxi lamp rides on the cabin roof.
+        assert!(sign.verts.iter().any(|v| v.pos[1] > ground + 1.4));
+    }
+
+    #[test]
+    fn plaza_street_clusters_are_grounded_on_deck() {
+        let deck = plaza_deck();
+        let props = v0220_realism_props(deck);
+        let find = |tint: Vec3| {
+            props
+                .iter()
+                .find(|p| (p.tint - tint).length_squared() < 1e-6)
+                .unwrap_or_else(|| panic!("missing realism prop {tint:?}"))
+        };
+        let wood = find(Vec3::new(1.12, 0.92, 0.72));
+        let granite = find(Vec3::new(0.52, 0.52, 0.53));
+        let cabinet = find(Vec3::new(0.46, 0.49, 0.47));
+
+        // Bench legs, bin lids and utility cabinets stand directly on the deck.
+        for (name, mesh) in [("granite", &granite.mesh), ("cabinet", &cabinet.mesh)] {
+            let lo = min_y(mesh);
+            assert!(
+                (lo - deck).abs() <= 0.02,
+                "{name} base {lo:.3} is not grounded on deck {deck:.3}"
+            );
+        }
+        // Timber slats sit on the grounded granite legs (never floating).
+        let wood_lo = min_y(&wood.mesh);
+        assert!(
+            wood_lo >= deck + 0.30 && wood_lo <= deck + 0.50,
+            "bench timber slats at {wood_lo:.3} are detached from the deck {deck:.3}"
+        );
+    }
 }

@@ -48,12 +48,16 @@ impl GradeLook {
 
     pub const SUNSET: Self = Self {
         saturation: GRADE_SATURATION,
-        contrast: 1.12,
-        split: 0.42,
-        toe: 0.008,
-        shadow_tint: Vec3::new(0.96, 0.99, 1.05),
-        highlight_tint: Vec3::new(1.06, 1.01, 0.95),
-        bloom_gain: 1.15,
+        // Calibrated for the default 17.8 h sunset: richer S-curve contrast,
+        // a stronger warm-highlight / cool-shadow split and a slightly deeper
+        // toe, with bloom pulled back so hot emissives roll off instead of
+        // smearing across the frame.
+        contrast: 1.22,
+        split: 0.52,
+        toe: 0.010,
+        shadow_tint: Vec3::new(0.93, 0.98, 1.08),
+        highlight_tint: Vec3::new(1.09, 1.01, 0.92),
+        bloom_gain: 1.08,
         sun_gain: 1.0,
     };
 
@@ -1592,6 +1596,83 @@ mod tests {
         // Bloom leans slightly harder into the sunset sun; night drops the disk.
         assert!(sunset.bloom_gain > day.bloom_gain);
         assert_eq!(grade_look(1.0).sun_gain, 0.0);
+    }
+
+    #[test]
+    fn sunset_look_is_calibrated_for_the_default_hour() {
+        // 17.8 h is the locked default look; it must resolve to the SUNSET preset.
+        let look = grade_look(17.8);
+        assert_eq!(grade_preset_label(17.8), "sunset");
+        assert!((look.contrast - GradeLook::SUNSET.contrast).abs() < 1e-4);
+        assert!((look.split - GradeLook::SUNSET.split).abs() < 1e-4);
+        assert!((look.toe - GradeLook::SUNSET.toe).abs() < 1e-4);
+        assert!((look.bloom_gain - GradeLook::SUNSET.bloom_gain).abs() < 1e-4);
+        assert!((look.highlight_tint - GradeLook::SUNSET.highlight_tint).length() < 1e-4);
+        assert!((look.shadow_tint - GradeLook::SUNSET.shadow_tint).length() < 1e-4);
+
+        // Rich sunset contrast: punchier than both day and night, with a wider
+        // warm-highlight / cool-shadow separation than the day preset.
+        assert!(GradeLook::SUNSET.contrast > GradeLook::DAY.contrast);
+        assert!(GradeLook::SUNSET.contrast > GradeLook::NIGHT.contrast);
+        assert!(GradeLook::SUNSET.split > GradeLook::NIGHT.split);
+        let sunset_warmth = GradeLook::SUNSET.highlight_tint.x - GradeLook::SUNSET.highlight_tint.z;
+        let day_warmth = GradeLook::DAY.highlight_tint.x - GradeLook::DAY.highlight_tint.z;
+        assert!(sunset_warmth > day_warmth);
+        assert!(GradeLook::SUNSET.toe > GradeLook::DAY.toe);
+
+        // Bloom is pulled back from the old 1.15 blowout but still above day.
+        assert!(GradeLook::SUNSET.bloom_gain > GradeLook::DAY.bloom_gain);
+        assert!(GradeLook::SUNSET.bloom_gain < 1.15);
+    }
+
+    #[test]
+    fn grade_presets_stay_finite_and_in_shader_range() {
+        for look in [GradeLook::DAY, GradeLook::SUNSET, GradeLook::NIGHT] {
+            assert_eq!(look.saturation, GRADE_SATURATION);
+            for v in [
+                look.saturation,
+                look.contrast,
+                look.split,
+                look.toe,
+                look.bloom_gain,
+                look.sun_gain,
+                look.shadow_tint.x,
+                look.shadow_tint.y,
+                look.shadow_tint.z,
+                look.highlight_tint.x,
+                look.highlight_tint.y,
+                look.highlight_tint.z,
+            ] {
+                assert!(v.is_finite());
+            }
+            // Ranges the grade shader clamps to.
+            assert!((0.0..=0.1).contains(&look.toe));
+            assert!((0.0..=1.0).contains(&look.split));
+            assert!(look.contrast >= 1.0 && look.contrast <= 1.5);
+            assert!(look.bloom_gain >= 0.0 && look.bloom_gain <= 2.0);
+            assert!(look.sun_gain >= 0.0 && look.sun_gain <= 1.0);
+            assert!(look.shadow_tint.min_element() > 0.5);
+            assert!(look.highlight_tint.min_element() > 0.5);
+        }
+        // Every hour (including degenerate inputs) blends to finite uniforms.
+        for hour in [
+            -3.0,
+            0.0,
+            6.5,
+            13.0,
+            17.8,
+            19.4,
+            23.9,
+            f32::NAN,
+            f32::INFINITY,
+        ] {
+            let look = grade_look(hour);
+            let (params, shadows, highlights) = grade_uniforms(&look);
+            for v in params.iter().chain(shadows.iter()).chain(highlights.iter()) {
+                assert!(v.is_finite(), "hour {hour} produced non-finite uniform");
+            }
+            assert_eq!(look.saturation, GRADE_SATURATION);
+        }
     }
 
     #[test]

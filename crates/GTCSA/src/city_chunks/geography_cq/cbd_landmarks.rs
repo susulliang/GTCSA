@@ -714,6 +714,98 @@ pub(super) fn cbd_four_landmarks(deck: f32) -> Vec<PropMesh> {
         false,
     ));
 
+    // v0.3.1 WS-P0F: GUCCI forecourt paving. A honed `granite_slabs` apron
+    // laid on the street grade in front of the podium, with a `curb_granite`
+    // threshold strip along the storefront base and a kerb course at the
+    // apron's street edge. World-space ground projection supplies the tile
+    // scale (2.4 m / 2.0 m manifest tiles), so no giant UV repeat remains.
+    {
+        let mut ef_forecourt = CpuMesh {
+            verts: Vec::new(),
+            indices: Vec::new(),
+        };
+        let mut ef_threshold = CpuMesh {
+            verts: Vec::new(),
+            indices: Vec::new(),
+        };
+        let mut ef_kerb = CpuMesh {
+            verts: Vec::new(),
+            indices: Vec::new(),
+        };
+        let apron_depth = 4.6f32;
+        push_local_box(
+            &mut ef_forecourt,
+            ef_center,
+            ef_r,
+            ef_f,
+            -16.0,
+            16.0,
+            ef_hd,
+            ef_hd + apron_depth,
+            ef_y0 - 0.22,
+            ef_y0 + 0.012,
+            2.4,
+        );
+        push_local_box(
+            &mut ef_threshold,
+            ef_center,
+            ef_r,
+            ef_f,
+            -16.0,
+            16.0,
+            ef_hd,
+            ef_hd + 0.35,
+            ef_y0 + 0.012,
+            ef_y0 + 0.034,
+            2.0,
+        );
+        push_local_box(
+            &mut ef_kerb,
+            ef_center,
+            ef_r,
+            ef_f,
+            -16.0,
+            16.0,
+            ef_hd + apron_depth - 0.20,
+            ef_hd + apron_depth,
+            ef_y0 - 0.24,
+            ef_y0 + 0.06,
+            2.0,
+        );
+        for (part, tile) in [
+            (&mut ef_forecourt, 2.4f32),
+            (&mut ef_threshold, 2.0),
+            (&mut ef_kerb, 2.0),
+        ] {
+            repair_winding(part);
+            reproject_uvs(part, tile);
+        }
+        out.push(PropMesh::textured(
+            ef_forecourt,
+            archetypes::GROUND_GRANITE_SLABS,
+            0.64,
+            0.0,
+            Vec3::new(0.56, 0.54, 0.51),
+            false,
+        ));
+        out.push(PropMesh::textured(
+            ef_threshold,
+            archetypes::GROUND_CURB_GRANITE,
+            0.62,
+            0.0,
+            Vec3::new(0.50, 0.49, 0.47),
+            false,
+        ));
+        out.push(PropMesh::textured(
+            ef_kerb,
+            archetypes::GROUND_CURB_GRANITE,
+            0.66,
+            0.0,
+            Vec3::new(0.46, 0.45, 0.43),
+            false,
+        ));
+    }
+
     // ------------------------------------------------------------------
     // 3. SE Corner Mall (Colorful Glass + Corner LED + ROLEX + ABC Bank)
     // ------------------------------------------------------------------

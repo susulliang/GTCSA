@@ -20,20 +20,32 @@ fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
     return out;
 }
 
+// Soft-knee prefilter calibrated for the sunset HDR range: only genuinely hot
+// pixels (lamps, neon tubes, the sun disc) bloom, not lit facades. The knee
+// spreads the transition over [THRESHOLD - KNEE, THRESHOLD + KNEE] so there is
+// no visible step where bloom turns on.
+const BLOOM_THRESHOLD: f32 = 1.05;
+const BLOOM_KNEE: f32 = 0.50;
+// Firefly guard: clamp a single sample's radiance before the Karis average so
+// one stray ultra-bright pixel cannot dominate its 2x2 neighbourhood.
+const BLOOM_MAX_SAMPLE: f32 = 8.0;
+
+fn bloom_luma(c: vec3<f32>) -> f32 {
+    return dot(c, vec3<f32>(0.2126, 0.7152, 0.0722));
+}
+
 fn karis_weight(c: vec3<f32>) -> f32 {
-    let l = dot(c, vec3<f32>(0.2126, 0.7152, 0.0722));
+    let l = bloom_luma(c);
     return 1.0 / (1.0 + l);
 }
 
 fn soft_threshold(c: vec3<f32>) -> vec3<f32> {
-    let threshold = 0.92;
-    let knee = 0.55;
-    let br = max(c.r, max(c.g, c.b));
-    var soft = br - threshold + knee;
-    soft = clamp(soft, 0.0, 2.0 * knee);
-    soft = soft * soft / (4.0 * knee + 0.0001);
-    let contrib = max(soft, br - threshold) / max(br, 0.0001);
-    return c * max(contrib, 0.0);
+    let clamped = max(c, vec3<f32>(0.0));
+    let br = bloom_luma(clamped);
+    let soft = clamp(br - BLOOM_THRESHOLD + BLOOM_KNEE, 0.0, 2.0 * BLOOM_KNEE);
+    let knee_term = soft * soft / (4.0 * BLOOM_KNEE + 0.0001);
+    let contrib = max(knee_term, br - BLOOM_THRESHOLD) / max(br, 0.0001);
+    return clamped * max(contrib, 0.0);
 }
 
 fn tap(uv: vec2<f32>, off: vec2<f32>, texel: vec2<f32>) -> vec3<f32> {
@@ -44,12 +56,15 @@ fn tap(uv: vec2<f32>, off: vec2<f32>, texel: vec2<f32>) -> vec3<f32> {
 @fragment
 fn fs_downsample_karis(in: VsOut) -> @location(0) vec4<f32> {
     let texel = 1.0 / vec2<f32>(textureDimensions(t_src));
-    let a = soft_threshold(tap(in.uv, vec2<f32>(-1.0, -1.0), texel));
-    let b = soft_threshold(tap(in.uv, vec2<f32>( 1.0, -1.0), texel));
-    let c = soft_threshold(tap(in.uv, vec2<f32>(-1.0,  1.0), texel));
-    let d = soft_threshold(tap(in.uv, vec2<f32>( 1.0,  1.0), texel));
-    let e = soft_threshold(tap(in.uv, vec2<f32>( 0.0,  0.0), texel));
+    let cap = vec3<f32>(BLOOM_MAX_SAMPLE);
+    let a = min(soft_threshold(tap(in.uv, vec2<f32>(-1.0, -1.0), texel)), cap);
+    let b = min(soft_threshold(tap(in.uv, vec2<f32>( 1.0, -1.0), texel)), cap);
+    let c = min(soft_threshold(tap(in.uv, vec2<f32>(-1.0,  1.0), texel)), cap);
+    let d = min(soft_threshold(tap(in.uv, vec2<f32>( 1.0,  1.0), texel)), cap);
+    let e = min(soft_threshold(tap(in.uv, vec2<f32>( 0.0,  0.0), texel)), cap);
 
+    // Karis average: luminance-weighted 2x2 resolve suppresses fireflies and
+    // keeps small hot lamps from flickering as the camera moves.
     let wa = karis_weight(a);
     let wb = karis_weight(b);
     let wc = karis_weight(c);

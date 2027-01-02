@@ -1439,16 +1439,37 @@ fn dash_intervals(s0: f32, s1: f32, design: &PaintDesignValues) -> Vec<(f32, f32
     out
 }
 
-fn paint_crown_rise(section: &Section, lateral: f32) -> f32 {
-    let width = match section.width_m {
-        Some(w) if w.is_finite() && w > 0.0 => w,
-        _ => 7.0,
-    };
+/// Height of the built road deck at `lateral` above the section centreline.
+///
+/// Mirrors `cq_roads::profile_layout` exactly: a crown whose quarter point is
+/// at 75 % of the rise, then a linear gutter channel falling
+/// [`GUTTER_DROP_M`](super::cq_roads::GUTTER_DROP_M) to the carriageway edge.
+/// Edge lines, stop bars and zebra bars reach into that gutter channel, so the
+/// old bare parabola (clamped flat past the lane edge) floated up to 4 cm over
+/// the new gutter invert and z-fought nothing while hovering.  A walk-only
+/// section is flat at zero.
+fn paint_deck_rise(section: &Section, lateral: f32) -> f32 {
+    use super::cq_roads::{CROWN_RISE_M, GUTTER_DROP_M, GUTTER_WIDTH_M, carriageway_width};
+    if !section.access.contains(&Access::Drive) {
+        return 0.0;
+    }
+    let width = carriageway_width(section);
     let half = width * 0.5;
-    let gutter = (0.45f32).min((half * 0.35).max(0.1));
+    let gutter = GUTTER_WIDTH_M.min((half * 0.35).max(0.1));
     let lane_edge = (half - gutter).max(0.1);
-    let t = (lateral / lane_edge).abs().min(1.0);
-    0.05 * (1.0 - t * t)
+    let lateral = lateral.abs();
+    if lateral <= lane_edge * 0.5 {
+        let t = lateral / (lane_edge * 0.5).max(1e-3);
+        CROWN_RISE_M * (1.0 - 0.25 * t)
+    } else if lateral <= lane_edge {
+        let t = (lateral - lane_edge * 0.5) / (lane_edge * 0.5).max(1e-3);
+        CROWN_RISE_M * 0.75 * (1.0 - t)
+    } else if lateral <= half {
+        let t = ((lateral - lane_edge) / gutter.max(1e-3)).min(1.0);
+        -GUTTER_DROP_M * t
+    } else {
+        -GUTTER_DROP_M
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1465,7 +1486,7 @@ fn make_stroke(
 ) -> Option<PaintStroke> {
     let stations = station_path(section, s0, s1, design.max_station_step_m);
     let mut points = Vec::with_capacity(stations.len());
-    let crown = paint_crown_rise(section, lateral);
+    let crown = paint_deck_rise(section, lateral);
     for station in stations {
         let sample = section.sample(station).ok()?;
         let side = normalize_xz(sample.side);
@@ -1526,7 +1547,7 @@ fn push_stop_bar(
     let mut points = Vec::with_capacity(steps + 1);
     for index in 0..=steps {
         let u = lateral.0 + (lateral.1 - lateral.0) * index as f32 / steps as f32;
-        let crown = paint_crown_rise(section, u);
+        let crown = paint_deck_rise(section, u);
         points.push(PaintPoint {
             pos: [
                 sample.xyz[0] + sample.side[0] * u,
@@ -1686,7 +1707,7 @@ fn push_zebra(
                 match section.sample(station) {
                     Ok(sample) => {
                         let side = normalize_xz(sample.side);
-                        let crown = paint_crown_rise(section, u);
+                        let crown = paint_deck_rise(section, u);
                         points.push(PaintPoint {
                             pos: [
                                 sample.xyz[0] + sample.side[0] * u,
@@ -1875,7 +1896,7 @@ fn push_arrow(
             match section.sample(station) {
                 Ok(sample) => {
                     let u = lateral + across;
-                    let crown = paint_crown_rise(section, u);
+                    let crown = paint_deck_rise(section, u);
                     out[index] = [
                         sample.xyz[0] + sample.side[0] * u,
                         sample.xyz[1] + crown + design.deck_lift_m,

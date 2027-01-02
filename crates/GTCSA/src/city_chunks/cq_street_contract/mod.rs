@@ -80,6 +80,76 @@ pub const CQ_WORLD_Y_M: [f32; 2] = [100.0, 400.0];
 /// A whole section whose XZ components stay inside ±180 m is degrees, not metres.
 pub const DEGREE_SUSPICION_M: f32 = 180.0;
 
+// ---------------------------------------------------------------------------
+// Wave-0 ground sets (v0.3.1 P0E)
+// ---------------------------------------------------------------------------
+
+/// Ground texture root every contract ground family resolves to
+/// (`tools/fixtures/ground_textures.json`).
+pub const GROUND_TEXTURES_ROOT: &str = "assets/textures/ground";
+/// Carriageway family: `asphalt_fine`, 2.4 m tile.
+pub const GROUND_ASPHALT_FAMILY: &str = "asphalt_fine";
+/// Repair-patch family: `asphalt_coarse`, 2.4 m tile.
+pub const GROUND_PATCH_FAMILY: &str = "asphalt_coarse";
+/// Footway / pavement / stair tread family: `granite_pavers_running_bond`,
+/// 2.4 m tile.  Stair risers use `curb_granite` (2.0 m) in `cq_roads`.
+pub const GROUND_PAVING_FAMILY: &str = "granite_pavers_running_bond";
+/// Kerb and deck-structure family: `curb_granite`, 2.0 m tile.
+pub const GROUND_CURB_FAMILY: &str = "curb_granite";
+
+/// Wave-0 ground set a contract `Section::material` name resolves to.
+///
+/// The document keeps its authored names (`asphalt`, `foot`, `stairs`, …) so
+/// existing bakes stay valid; consumers read the texture set through this
+/// resolver instead of matching strings themselves.  `None` means the name is
+/// not a ground surface (or is unknown) and the caller should keep its own
+/// fallback.
+pub fn ground_family_for_material(material: &str) -> Option<&'static str> {
+    Some(match material {
+        "asphalt" | "road" | "carriageway" | "asphalt_fine" => GROUND_ASPHALT_FAMILY,
+        "patch" | "repair" | "asphalt_coarse" => GROUND_PATCH_FAMILY,
+        "foot"
+        | "footway"
+        | "pavement"
+        | "sidewalk"
+        | "paving"
+        | "stairs"
+        | "granite_pavers_running_bond" => GROUND_PAVING_FAMILY,
+        "curb" | "kerb" | "curb_granite" | "deck" | "bridge" => GROUND_CURB_FAMILY,
+        "granite_pavers_herringbone" => "granite_pavers_herringbone",
+        "granite_slabs" => "granite_slabs",
+        "concrete_pavers" => "concrete_pavers",
+        "brick_herringbone" => "brick_herringbone",
+        "tactile_yellow" => "tactile_yellow",
+        "terrazzo_interior" => "terrazzo_interior",
+        "soil_mulch" => "soil_mulch",
+        "roof_gravel" => "roof_gravel",
+        _ => return None,
+    })
+}
+
+/// Physical tile repeat of a Wave-0 ground set, metres
+/// (`tools/fixtures/ground_textures.json` `tile_metres`).
+pub fn ground_family_tile_m(family: &str) -> Option<f32> {
+    Some(match family {
+        "asphalt_fine"
+        | "asphalt_coarse"
+        | "granite_pavers_running_bond"
+        | "granite_pavers_herringbone"
+        | "granite_slabs"
+        | "terrazzo_interior" => 2.4,
+        "curb_granite" | "soil_mulch" | "roof_gravel" => 2.0,
+        "concrete_pavers" | "brick_herringbone" => 1.6,
+        "tactile_yellow" => 0.6,
+        _ => return None,
+    })
+}
+
+/// Asset-relative directory of a Wave-0 ground set.
+pub fn ground_family_dir(family: &str) -> String {
+    format!("{GROUND_TEXTURES_ROOT}/{family}")
+}
+
 /// Steepest gradient a carriageway may carry and still be built as a road.
 ///
 /// `0.20` is 1 in 5, about 11.3°: past it a tyre loses the deck and the slice's
@@ -490,6 +560,8 @@ pub struct Section {
     #[serde(default)]
     pub width_m: Option<f32>,
     pub width_source: WidthSource,
+    /// Authored surface name (`asphalt`, `foot`, `stairs`, …).  Resolve it to a
+    /// Wave-0 ground texture set with [`Section::ground_material_family`].
     pub material: String,
     /// Lanes travelling `from -> to`.
     pub forward_lanes: u8,
@@ -541,6 +613,21 @@ impl Section {
     /// Total horizontal length in metres.
     pub fn length_m(&self) -> f32 {
         self.stations().last().copied().unwrap_or(self.station0_m) - self.station0_m
+    }
+
+    /// Wave-0 ground texture set this deck is drawn with.
+    ///
+    /// Resolves the authored `material` name (`asphalt` → `asphalt_fine`,
+    /// `foot`/`stairs` → `granite_pavers_running_bond`, …); an unknown name
+    /// falls back to the carriageway set, because a driveable way is asphalt
+    /// unless it says otherwise.
+    pub fn ground_material_family(&self) -> &'static str {
+        ground_family_for_material(&self.material).unwrap_or(GROUND_ASPHALT_FAMILY)
+    }
+
+    /// Physical tile repeat of [`Section::ground_material_family`], metres.
+    pub fn ground_tile_m(&self) -> f32 {
+        ground_family_tile_m(self.ground_material_family()).unwrap_or(2.4)
     }
 
     /// Station at one end.

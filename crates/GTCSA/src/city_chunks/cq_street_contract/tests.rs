@@ -562,3 +562,68 @@ fn schema_digest_matches_the_serialized_field_inventory() {
     );
     assert_eq!(StreetDocument::fixture_sha256().len(), 64);
 }
+
+/// P0E: the contract keeps its authored material names and resolves them to
+/// the Wave-0 ground sets (and their manifest tile metres).
+#[test]
+fn ground_materials_resolve_to_wave0_sets() {
+    assert_eq!(ground_family_for_material("asphalt"), Some("asphalt_fine"));
+    assert_eq!(
+        ground_family_for_material("foot"),
+        Some("granite_pavers_running_bond")
+    );
+    assert_eq!(
+        ground_family_for_material("stairs"),
+        Some("granite_pavers_running_bond")
+    );
+    assert_eq!(ground_family_for_material("patch"), Some("asphalt_coarse"));
+    assert_eq!(ground_family_for_material("curb"), Some("curb_granite"));
+    assert_eq!(
+        ground_family_for_material("granite_slabs"),
+        Some("granite_slabs")
+    );
+    assert_eq!(ground_family_for_material("nonsense"), None);
+    assert_eq!(ground_family_tile_m("asphalt_fine"), Some(2.4));
+    assert_eq!(
+        ground_family_tile_m("granite_pavers_running_bond"),
+        Some(2.4)
+    );
+    assert_eq!(ground_family_tile_m("curb_granite"), Some(2.0));
+    assert_eq!(ground_family_tile_m("tactile_yellow"), Some(0.6));
+    assert_eq!(ground_family_tile_m("nonsense"), None);
+    assert_eq!(
+        ground_family_dir("granite_slabs"),
+        "assets/textures/ground/granite_slabs"
+    );
+    let document = fixture();
+    for section in &document.sections {
+        let family = section.ground_material_family();
+        assert!(
+            ground_family_tile_m(family).is_some(),
+            "{} resolves to an unregistered ground set {family}",
+            section.id
+        );
+        assert!((section.ground_tile_m() - ground_family_tile_m(family).unwrap()).abs() < 1e-6);
+    }
+    // Every ground set the contract names exists in the checked-in bake.
+    for family in [
+        GROUND_ASPHALT_FAMILY,
+        GROUND_PATCH_FAMILY,
+        GROUND_PAVING_FAMILY,
+        GROUND_CURB_FAMILY,
+        "granite_pavers_herringbone",
+        "granite_slabs",
+        "concrete_pavers",
+        "brick_herringbone",
+        "tactile_yellow",
+        "terrazzo_interior",
+        "soil_mulch",
+        "roof_gravel",
+    ] {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../")
+            .join(ground_family_dir(family))
+            .join("albedo.jpg");
+        assert!(path.exists(), "ground set {family} missing at {path:?}");
+    }
+}

@@ -555,11 +555,12 @@ pub(super) fn build_neon_dragon(ctx: &mut DistrictCtx) {
     let trim = Vec3::new(0.30, 0.22, 0.26);
 
     // Floor deck: 15 mm proud of the lane pavement so the slabs never z-fight.
+    // v0.3.1 WS-P0F: interior floor binds the polished terrazzo ground set.
     block(
         ctx,
         Vec3::new(9.30, 0.00, -78.00),
         Vec3::new(16.10, 0.215, -71.00),
-        ctx.mats.pavement,
+        ctx.mats.interior_floor,
         Vec3::splat(0.78),
         false,
     );
@@ -987,12 +988,12 @@ pub(super) fn build_bank_internals(ctx: &mut DistrictCtx) {
     let stone = Vec3::new(0.62, 0.58, 0.50);
     let steel = Vec3::splat(0.34);
 
-    // Banking-hall floor.
+    // Banking-hall floor. v0.3.1 WS-P0F: terrazzo interior floor ground set.
     block(
         ctx,
         Vec3::new(-75.00, 0.00, -34.00),
         Vec3::new(-49.00, 0.215, -20.05),
-        ctx.mats.pavement,
+        ctx.mats.interior_floor,
         Vec3::splat(0.86),
         false,
     );

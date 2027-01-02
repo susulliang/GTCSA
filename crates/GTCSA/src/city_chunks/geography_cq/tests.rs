@@ -1038,38 +1038,51 @@ fn monument_has_complete_treads_and_valid_normal_frames() {
         assert!(t.is_normalized() && n.dot(t).abs() < 1e-4);
         assert_eq!(v.tangent[3].abs(), 1.0);
     }
-    let base = &parts
+    // v0.3.1 WS-P0F: the granite base is split into the legacy vertical
+    // `cq_plaza_granite` walls plus the `granite_slabs` step rings and
+    // `granite_pavers_herringbone` cap band; the treads live in the slab zone.
+    let base = parts
         .iter()
-        .find(|part| part.texture == Some("cq_plaza_granite"))
-        .unwrap()
-        .mesh;
+        .filter(|part| {
+            part.texture == Some("cq_plaza_granite")
+                || part.texture == Some(archetypes::GROUND_GRANITE_SLABS)
+                || part.texture == Some(archetypes::GROUND_GRANITE_PAVERS_HERRINGBONE)
+        })
+        .map(|part| &part.mesh)
+        .collect::<Vec<_>>();
+    assert!(
+        base.iter().any(|m| !m.verts.is_empty()),
+        "monument granite base missing"
+    );
     let ground = chunk_ground_y(MONUMENT_X, MONUMENT_Z).unwrap_or(0.0);
     for height in [0.20, 0.40, 0.60] {
         let mut tops = 0usize;
-        for tri in base.indices.chunks_exact(3) {
-            let (a, b, c) = (
-                Vec3::from(base.verts[tri[0] as usize].pos),
-                Vec3::from(base.verts[tri[1] as usize].pos),
-                Vec3::from(base.verts[tri[2] as usize].pos),
-            );
-            let cross = (b - a).cross(c - a);
-            // A collapsed quad still carries the +Y vertex normal the
-            // frustum writes, so counting vertices alone would accept a
-            // tread that draws no pixels.
-            if cross.length() * 0.5 < 1e-5 {
-                continue;
+        for mesh in &base {
+            for tri in mesh.indices.chunks_exact(3) {
+                let (a, b, c) = (
+                    Vec3::from(mesh.verts[tri[0] as usize].pos),
+                    Vec3::from(mesh.verts[tri[1] as usize].pos),
+                    Vec3::from(mesh.verts[tri[2] as usize].pos),
+                );
+                let cross = (b - a).cross(c - a);
+                // A collapsed quad still carries the +Y vertex normal the
+                // frustum writes, so counting vertices alone would accept a
+                // tread that draws no pixels.
+                if cross.length() * 0.5 < 1e-5 {
+                    continue;
+                }
+                let on_tread = [a, b, c]
+                    .iter()
+                    .all(|p| (p.y - ground - height).abs() < 1e-4);
+                if !on_tread {
+                    continue;
+                }
+                assert!(
+                    cross.normalize().y > 0.999,
+                    "tread at {height} is not wound upward"
+                );
+                tops += 1;
             }
-            let on_tread = [a, b, c]
-                .iter()
-                .all(|p| (p.y - ground - height).abs() < 1e-4);
-            if !on_tread {
-                continue;
-            }
-            assert!(
-                cross.normalize().y > 0.999,
-                "tread at {height} is not wound upward"
-            );
-            tops += 1;
         }
         assert!(tops >= 16, "missing octagonal tread at {height}");
     }
@@ -1243,11 +1256,30 @@ fn v0210_wall_and_gates_survive_the_stone_pass() {
 #[test]
 fn monument_parts_are_multi_material() {
     let parts = monument_meshes();
+    // 9 monument parts + 2 split granite ground zones + 6 plaza zone surfaces
+    // (field, walkways, tactile pads, inner court, ring band, soil bed).
     assert_eq!(
         parts.len(),
-        9,
-        "cream stone, granite, rib shadow, clock band, gold, dial, ink, dome, spike"
+        17,
+        "monument materials, split granite zones and plaza ground zones"
     );
+    for family in [
+        "cq_monument_stone",
+        "cq_monument_band",
+        "cq_monument_dome",
+        "cq_monument_spike",
+        archetypes::GROUND_GRANITE_SLABS,
+        archetypes::GROUND_GRANITE_PAVERS_HERRINGBONE,
+        archetypes::GROUND_GRANITE_PAVERS_RUNNING_BOND,
+        archetypes::GROUND_CONCRETE_PAVERS,
+        archetypes::GROUND_TACTILE_YELLOW,
+        archetypes::GROUND_SOIL_MULCH,
+    ] {
+        assert!(
+            parts.iter().any(|p| p.texture == Some(family)),
+            "monument/plaza lost the {family} material zone"
+        );
+    }
     for prop in &parts {
         assert!(!prop.mesh.verts.is_empty() && !prop.mesh.indices.is_empty());
         assert!(prop.tint.min_element() > 0.0);
@@ -1762,7 +1794,7 @@ fn hongyadong_uses_twelve_levels_between_the_named_roads() {
     for family in [
         "cq_painted_metal",
         "cq_fv_mixed_render_warm",
-        "cq_board_concrete",
+        archetypes::GROUND_GRANITE_PAVERS_HERRINGBONE,
         "cq_fv_mixed_tile_cream",
         "cq_lamp_enamel",
     ] {
@@ -1786,7 +1818,7 @@ fn hongyadong_uses_twelve_levels_between_the_named_roads() {
     );
     let stone = parts
         .iter()
-        .find(|part| part.texture == Some("cq_board_concrete"))
+        .find(|part| part.texture == Some(archetypes::GROUND_GRANITE_PAVERS_HERRINGBONE))
         .unwrap();
     let min_y = stone
         .mesh
@@ -1814,9 +1846,7 @@ fn hongyadong_material_families_have_complete_pbr_maps() {
     assert_eq!(parts.len(), 6);
     for part in parts {
         let family = part.texture.expect("Hongyadong part has a family");
-        let dir = crate::runtime_paths::asset_path(format!(
-            "assets/maps/chongqing_cbd/textures/{family}"
-        ));
+        let dir = crate::runtime_paths::asset_path(archetypes::prop_texture_dir(family));
         for (kind, names) in [
             ("albedo", &["albedo.jpg", "albedo.png"][..]),
             ("normal", &["normal.jpg", "normal.png"][..]),
@@ -1840,9 +1870,7 @@ fn every_plaza_prop_carries_a_pbr_family() {
         let Some(family) = prop.texture else {
             panic!("a landmark prop has no texture family");
         };
-        let dir = crate::runtime_paths::asset_path(format!(
-            "assets/maps/chongqing_cbd/textures/{family}"
-        ));
+        let dir = crate::runtime_paths::asset_path(archetypes::prop_texture_dir(family));
         for (kind, names) in [
             ("albedo", &["albedo.jpg", "albedo.png"][..]),
             ("normal", &["normal.jpg", "normal.png"][..]),
@@ -2164,6 +2192,105 @@ fn paving_has_a_border_grid_and_a_pbr_family() {
     for name in ["albedo.jpg", "normal.jpg", "rough.jpg"] {
         assert!(dir.join(name).is_file(), "granite missing {name}");
     }
+}
+
+/// v0.3.1 WS-P0F: every non-road ground surface (monument plaza zones,
+/// Apple Store platform, Hongyadong stepped plaza, art museum steps/deck,
+/// GUCCI forecourt) binds a Wave-0 ground set and the plaza zones sit on the
+/// deck datum without casting shadows.
+#[test]
+fn landmark_ground_zones_bind_the_wave0_ground_stack() {
+    let props = landmark_props();
+    let ground_props: Vec<_> = props
+        .iter()
+        .filter(|p| {
+            p.texture
+                .is_some_and(|f| archetypes::ground_family_set(f).is_some())
+        })
+        .collect();
+    for family in [
+        archetypes::GROUND_GRANITE_PAVERS_RUNNING_BOND,
+        archetypes::GROUND_GRANITE_PAVERS_HERRINGBONE,
+        archetypes::GROUND_GRANITE_SLABS,
+        archetypes::GROUND_CONCRETE_PAVERS,
+        archetypes::GROUND_TACTILE_YELLOW,
+        archetypes::GROUND_SOIL_MULCH,
+        archetypes::GROUND_TERRAZZO_INTERIOR,
+        archetypes::GROUND_CURB_GRANITE,
+    ] {
+        assert!(
+            ground_props.iter().any(|p| p.texture == Some(family)),
+            "no landmark ground surface binds {family}"
+        );
+    }
+    for prop in &ground_props {
+        let family = prop.texture.unwrap();
+        let set = archetypes::ground_family_set(family).unwrap();
+        let dir = crate::runtime_paths::asset_path(archetypes::prop_texture_dir(family));
+        for map in [
+            "albedo.jpg",
+            "normal.jpg",
+            "rough.jpg",
+            "macro.png",
+            "seams.png",
+            "height.png",
+        ] {
+            assert!(dir.join(map).is_file(), "ground set {set} is missing {map}");
+        }
+        let tile = archetypes::ground_family_tile_metres(family);
+        assert!(
+            (0.6..=2.4).contains(&tile),
+            "{set} tile {tile} m is not a realistic paver scale"
+        );
+    }
+    // Monument plaza zones: flat, shadowless and above the paving deck.
+    let deck = plaza_deck();
+    let monument = monument_meshes();
+    let field = monument
+        .iter()
+        .find(|p| p.texture == Some(archetypes::GROUND_GRANITE_PAVERS_RUNNING_BOND))
+        .expect("plaza field zone");
+    assert!(!field.cast_shadow, "plaza field casts shadows");
+    assert!(
+        field.mesh.verts.len() > 1_000 * 4,
+        "plaza field only carries {} verts",
+        field.mesh.verts.len()
+    );
+    let mut plaza_zones = 0usize;
+    for prop in &monument {
+        let Some(family) = prop.texture else { continue };
+        if archetypes::ground_family_set(family).is_none() {
+            continue;
+        }
+        let max_y = prop
+            .mesh
+            .verts
+            .iter()
+            .map(|v| v.pos[1])
+            .fold(f32::NEG_INFINITY, f32::max);
+        // The monument's own split step/cap meshes rise above the deck; the
+        // plaza zones are the flat surfaces lying on it.
+        if max_y > deck + 0.6 {
+            continue;
+        }
+        plaza_zones += 1;
+        assert!(!prop.cast_shadow, "{family} plaza zone casts shadows");
+        for v in &prop.mesh.verts {
+            assert!(
+                (deck..=deck + 0.5).contains(&v.pos[1]),
+                "{family} vertex at y={:.3} is off the plaza deck {deck:.3}",
+                v.pos[1]
+            );
+            assert!(
+                !(PIT_X0..=PIT_X1).contains(&v.pos[0]) || !(PIT_Z0..=PIT_Z1).contains(&v.pos[2]),
+                "{family} floats over the sunken court opening"
+            );
+        }
+    }
+    assert!(
+        plaza_zones >= 6,
+        "expected field, walkways, tactile, inner court, ring and soil zones; got {plaza_zones}"
+    );
 }
 
 /// CQ is a map-only build: no vehicle, bot or NPC anchor may survive from

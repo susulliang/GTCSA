@@ -343,3 +343,46 @@ fn raffles_city_replaces_placeholders_with_8_towers_and_300m_crystal() {
         ctm[1]
     );
 }
+
+/// P0E: the Raffles City podium batch carries a granite plaza apron around the
+/// tower base, UV-tiled to the Wave-0 `granite_slabs` 2.4 m set and kept clear
+/// of the Chaotianmen subway entrance.
+#[test]
+fn raffles_city_plaza_uses_the_wave0_ground_tile() {
+    let c = city();
+    let rc_plan = c
+        .chunk_plans
+        .iter()
+        .find(|p| p.cx == 9 && p.cz == -2)
+        .expect("chunk (9, -2) must contain Raffles City");
+    let podium = rc_plan
+        .mesh
+        .high_batches
+        .iter()
+        .find(|b| b.material == FacadeMaterial::TerrazzoPodiumStone)
+        .expect("Raffles City podium batch");
+    let mut plaza_verts = 0usize;
+    let mut plaza_max_z = f32::MIN;
+    for v in &podium.mesh.verts {
+        let upward = v.normal[1] > 0.99;
+        let at_terrace = (v.pos[1] - 36.0).abs() < 3.0;
+        let tile_uv = (v.uv[0] * super::raffles_city::RAFFLES_PLAZA_TILE_M - v.pos[0]).abs() < 1e-2
+            && (v.uv[1] * super::raffles_city::RAFFLES_PLAZA_TILE_M - v.pos[2]).abs() < 1e-2;
+        if upward && at_terrace && tile_uv {
+            plaza_verts += 1;
+            plaza_max_z = plaza_max_z.max(v.pos[2]);
+        }
+    }
+    assert!(
+        plaza_verts >= 16,
+        "expected a plaza apron ring in the podium batch, found {plaza_verts} verts"
+    );
+    assert_eq!(
+        super::raffles_city::RAFFLES_PLAZA_GROUND_SET,
+        "granite_slabs"
+    );
+    assert!(
+        plaza_max_z < -128.0,
+        "Raffles City plaza must stay inside its chunk (north of z = -128), got z={plaza_max_z}"
+    );
+}

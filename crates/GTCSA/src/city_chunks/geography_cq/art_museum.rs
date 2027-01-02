@@ -60,6 +60,12 @@ pub(super) fn chongqing_art_museum(deck: f32) -> Vec<PropMesh> {
         verts: Vec::new(),
         indices: Vec::new(),
     };
+    // v0.3.1 WS-P0F: the grand entrance staircase is its own `granite_slabs`
+    // ground zone so the treads read as honed stone at 1.2 m slab scale.
+    let mut steps_mesh = CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    };
     let mut sign_white = CpuMesh {
         verts: Vec::new(),
         indices: Vec::new(),
@@ -89,7 +95,7 @@ pub(super) fn chongqing_art_museum(deck: f32) -> Vec<PropMesh> {
         let f_front = f_back + step_run + 0.02;
         let top_y = y0 + 2.2 - k as f32 * step_rise;
         push_local_box(
-            &mut stone,
+            &mut steps_mesh,
             center,
             right,
             fwd,
@@ -494,6 +500,46 @@ pub(super) fn chongqing_art_museum(deck: f32) -> Vec<PropMesh> {
         2.5,
     );
 
+    // v0.3.1 WS-P0F: split the podium/penthouse stone into its horizontal deck
+    // faces (`granite_pavers_running_bond` ground zone) and its vertical walls
+    // (legacy per-face granite so the facade relief keeps its UV projection).
+    let (stone_deck, stone_walls) = {
+        let mut deck = CpuMesh {
+            verts: Vec::new(),
+            indices: Vec::new(),
+        };
+        let mut walls = CpuMesh {
+            verts: Vec::new(),
+            indices: Vec::new(),
+        };
+        for tri in stone.indices.chunks_exact(3) {
+            let v0 = stone.verts[tri[0] as usize];
+            let v1 = stone.verts[tri[1] as usize];
+            let v2 = stone.verts[tri[2] as usize];
+            let up = Vec3::from(v0.normal).y > 0.5
+                && Vec3::from(v1.normal).y > 0.5
+                && Vec3::from(v2.normal).y > 0.5;
+            let target = if up { &mut deck } else { &mut walls };
+            let base = target.verts.len() as u32;
+            target.verts.push(v0);
+            target.verts.push(v1);
+            target.verts.push(v2);
+            target
+                .indices
+                .extend_from_slice(&[base, base + 1, base + 2]);
+        }
+        (deck, walls)
+    };
+    let mut steps_mesh = steps_mesh;
+    let mut stone_deck = stone_deck;
+    let mut stone_walls = stone_walls;
+    for part in [&mut steps_mesh, &mut stone_deck, &mut stone_walls] {
+        repair_winding(part);
+    }
+    reproject_uvs(&mut steps_mesh, 1.2);
+    reproject_uvs(&mut stone_deck, 2.4);
+    reproject_uvs(&mut stone_walls, 3.0);
+
     // Note: pass `destructible: false` and explicit solid red/charcoal tints
     // so every face renders crisp and vermilion red with zero unintended culling.
     vec![
@@ -533,9 +579,27 @@ pub(super) fn chongqing_art_museum(deck: f32) -> Vec<PropMesh> {
             Vec3::new(0.14, 0.22, 0.28),
             false,
         ),
-        // Weathered dark-grey granite plinth, staircase & rooftop penthouse
+        // v0.3.1 WS-P0F: entrance staircase treads bind the `granite_slabs`
+        // ground set; the podium/penthouse horizontal deck binds
+        // `granite_pavers_running_bond`; vertical stone keeps the legacy family.
         PropMesh::textured(
-            stone,
+            steps_mesh,
+            archetypes::GROUND_GRANITE_SLABS,
+            0.80,
+            0.0,
+            Vec3::new(0.48, 0.46, 0.44),
+            false,
+        ),
+        PropMesh::textured(
+            stone_deck,
+            archetypes::GROUND_GRANITE_PAVERS_RUNNING_BOND,
+            0.84,
+            0.0,
+            Vec3::new(0.46, 0.44, 0.42),
+            false,
+        ),
+        PropMesh::textured(
+            stone_walls,
             "cq_plaza_granite",
             0.84,
             0.0,

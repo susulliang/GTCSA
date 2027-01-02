@@ -1888,6 +1888,10 @@ struct CqRoadMaterials {
     patch: usize,
     pavement: usize,
     curb: usize,
+    tactile: usize,
+    brick: usize,
+    drain: usize,
+    joint: usize,
     paint_yellow: usize,
     paint_white: usize,
     shop_atlas: Option<usize>,
@@ -1901,12 +1905,17 @@ struct CqRoadMaterials {
 /// street ribbons keep binding the legacy carriageway.
 fn register_cq_road_materials(
     renderer: &mut Renderer,
-    facade_materials: &[usize],
+    _facade_materials: &[usize],
 ) -> CqRoadMaterials {
-    // The v0.2.12 road material names are new, but the authored aggregate packs
-    // already ship with the slice. Bind those instead of falling back to a flat
-    // colour: `asphalt_04` is the dry crown, `asphalt_repair` the patch.
-    let asphalt_dir = crate::runtime_paths::asset_path("assets/textures/asphalt_04");
+    // The v0.2.12 road material names are new, but the Wave-0 ground bake
+    // already ships with the slice. Bind those instead of falling back to a
+    // flat colour: `asphalt_fine` is the dry crown, `asphalt_coarse` the patch,
+    // `granite_pavers_running_bond` the footway, `curb_granite` the kerb,
+    // `tactile_yellow` the crossing strip and `brick_herringbone` the kerb-side
+    // edging band. Each mesh's UVs already divide by that set's `tile_metres`.
+    let ground_dir =
+        |family: &str| crate::runtime_paths::asset_path(&geography_cq::ground_set_dir(family));
+    let asphalt_dir = ground_dir(geography_cq::CQ_ROAD_FAMILY);
     let asphalt_material = PbrMaterial::from_dir_streaming(
         &renderer.ctx.device,
         &renderer.ctx.queue,
@@ -1918,7 +1927,7 @@ fn register_cq_road_materials(
         LOW_MIP_SIZE,
     );
     let asphalt = renderer.add_streaming_material(asphalt_material);
-    let patch_dir = crate::runtime_paths::asset_path("assets/textures/hk_surfaces/asphalt_repair");
+    let patch_dir = ground_dir(geography_cq::CQ_PATCH_FAMILY);
     let patch_material = PbrMaterial::from_dir_streaming(
         &renderer.ctx.device,
         &renderer.ctx.queue,
@@ -1930,17 +1939,82 @@ fn register_cq_road_materials(
         LOW_MIP_SIZE,
     );
     let patch = renderer.add_streaming_material(patch_material);
+    let pavement_dir = ground_dir(geography_cq::CQ_PAVEMENT_FAMILY);
+    let pavement = renderer.add_streaming_material(PbrMaterial::from_dir_streaming(
+        &renderer.ctx.device,
+        &renderer.ctx.queue,
+        &renderer.mat_layout,
+        Some(&pavement_dir),
+        Vec3::new(0.46, 0.46, 0.45),
+        0.72,
+        0.0,
+        LOW_MIP_SIZE,
+    ));
+    let curb_dir = ground_dir(geography_cq::CQ_CURB_FAMILY);
+    let curb = renderer.add_streaming_material(PbrMaterial::from_dir_streaming(
+        &renderer.ctx.device,
+        &renderer.ctx.queue,
+        &renderer.mat_layout,
+        Some(&curb_dir),
+        Vec3::new(0.42, 0.42, 0.40),
+        0.66,
+        0.0,
+        LOW_MIP_SIZE,
+    ));
+    let tactile_dir = ground_dir(geography_cq::CQ_TACTILE_FAMILY);
+    let tactile = renderer.add_streaming_material(PbrMaterial::from_dir_streaming(
+        &renderer.ctx.device,
+        &renderer.ctx.queue,
+        &renderer.mat_layout,
+        Some(&tactile_dir),
+        Vec3::new(0.82, 0.68, 0.12),
+        0.72,
+        0.0,
+        LOW_MIP_SIZE,
+    ));
+    let brick_dir = ground_dir(geography_cq::CQ_BRICK_FAMILY);
+    let brick = renderer.add_streaming_material(PbrMaterial::from_dir_streaming(
+        &renderer.ctx.device,
+        &renderer.ctx.queue,
+        &renderer.mat_layout,
+        Some(&brick_dir),
+        Vec3::new(0.45, 0.26, 0.19),
+        0.82,
+        0.0,
+        LOW_MIP_SIZE,
+    ));
+    // Drain grates and manhole covers are cast iron; no ground set covers
+    // metal, so they use a solid PBR recipe.
+    let drain = renderer.add_material(PbrMaterial::from_dir_or_solid(
+        &renderer.ctx.device,
+        &renderer.ctx.queue,
+        &renderer.mat_layout,
+        None,
+        Vec3::new(0.075, 0.075, 0.08),
+        0.48,
+        0.65,
+    ));
+    // Kerb joint seams read as dark mortar grooves proud of the kerb top.
+    let joint = renderer.add_material(PbrMaterial::from_dir_or_solid(
+        &renderer.ctx.device,
+        &renderer.ctx.queue,
+        &renderer.mat_layout,
+        None,
+        Vec3::new(0.055, 0.055, 0.055),
+        0.92,
+        0.0,
+    ));
     println!(
-        "[materials] cq road packs asphalt={} ({}) patch={} ({})",
+        "[materials] cq road ground packs asphalt={} ({}) patch={} ({}) pavement={} curb={} tactile={} brick={}",
         asphalt_dir.display(),
         cq_roads::ASPHALT.family,
         patch_dir.display(),
-        cq_roads::ASPHALT.patch_family
+        cq_roads::ASPHALT.patch_family,
+        pavement_dir.display(),
+        curb_dir.display(),
+        tactile_dir.display(),
+        brick_dir.display(),
     );
-    let pavement = geography_cq::ground_material_index(facade_materials);
-    // Curb granite is the same procedural family as the plaza paving; the mesh
-    // already carries the 0.6 m kerb UV repeat, so one material serves both.
-    let curb = pavement;
     let paint_yellow = renderer.add_material(PbrMaterial::from_dir_or_solid(
         &renderer.ctx.device,
         &renderer.ctx.queue,
@@ -1977,14 +2051,28 @@ fn register_cq_road_materials(
         );
     }
     println!(
-        "[materials] cq v0212 road materials: asphalt={} patch={} pavement={} curb={} paint={}/{} shop_atlas={:?}",
-        asphalt, patch, pavement, curb, paint_yellow, paint_white, shop_atlas
+        "[materials] cq v0212 road materials: asphalt={} patch={} pavement={} curb={} tactile={} brick={} drain={} joint={} paint={}/{} shop_atlas={:?}",
+        asphalt,
+        patch,
+        pavement,
+        curb,
+        tactile,
+        brick,
+        drain,
+        joint,
+        paint_yellow,
+        paint_white,
+        shop_atlas
     );
     CqRoadMaterials {
         asphalt,
         patch,
         pavement,
         curb,
+        tactile,
+        brick,
+        drain,
+        joint,
         paint_yellow,
         paint_white,
         shop_atlas,
@@ -2016,14 +2104,13 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
             );
             ids.push(renderer.add_streaming_material(material));
         }
-        // Carriageway family: no CQ asphalt pack exists, so the dark
-        // `cq_old_tiles` family is reused as wet asphalt. It registers before
-        // the paving slot so the paving family stays last
-        // (`ground_material_index`).
+        // Carriageway family: the Wave-0 `asphalt_fine` ground set is the real
+        // CQ asphalt pack (`CQ_ROAD_FAMILY`, no longer the retired
+        // `cq_old_tiles` reuse). It registers before the paving slot so the
+        // paving family stays last (`ground_material_index`).
         let (fallback, rough, metallic) = geography_cq::ROAD_FALLBACK;
-        let dir = crate::runtime_paths::asset_path(format!(
-            "assets/maps/chongqing_cbd/textures/{}",
-            geography_cq::CQ_ROAD_FAMILY
+        let dir = crate::runtime_paths::asset_path(&geography_cq::ground_set_dir(
+            geography_cq::CQ_ROAD_FAMILY,
         ));
         ids.push(
             renderer.add_streaming_material(PbrMaterial::from_dir_streaming(
@@ -2456,6 +2543,10 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
                                 cq_roads::RoadMaterial::Pavement => materials.pavement,
                                 cq_roads::RoadMaterial::Curb => materials.curb,
                                 cq_roads::RoadMaterial::Structure => materials.curb,
+                                cq_roads::RoadMaterial::Tactile => materials.tactile,
+                                cq_roads::RoadMaterial::Brick => materials.brick,
+                                cq_roads::RoadMaterial::Drain => materials.drain,
+                                cq_roads::RoadMaterial::Joint => materials.joint,
                             };
                             let blocks_store_opening = |a: Vec3, b: Vec3, c: Vec3| -> bool {
                                 let tri_pts = [
