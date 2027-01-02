@@ -144,6 +144,15 @@ const CORRIDOR_SEGS: &[Seg] = &[
     },
 ];
 
+/// Centreline segments of the dressed corridor, in world XZ.
+///
+/// Exposed read-only so the frontage census (`corridor_frontage`) can measure
+/// "which parcels front this corridor" against the same 19 segments the dressing
+/// uses, instead of keeping a second copy of the polyline.
+pub(super) fn corridor_route() -> Vec<(Vec2, Vec2)> {
+    CORRIDOR_SEGS.iter().map(|seg| (seg.a, seg.b)).collect()
+}
+
 /// One dressed corridor station: world centre, tangent, right vector, road
 /// half-width, zone and running station index.
 struct CorridorStation {

@@ -339,11 +339,11 @@
       25.7
      ],
      "yaw_rad": 2.3589,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 4,
+     "height_m": 15.0,
+     "height_source": "authored_reference",
      "support_level_m": 86.9,
-     "name": "",
+     "name": "沧白路地块 06 / Cangbai lot 06",
      "osm_id": 809713541
     },
     {
@@ -358,11 +358,11 @@
       16.8
      ],
      "yaw_rad": -0.3052,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 6,
+     "height_m": 21.0,
+     "height_source": "authored_reference",
      "support_level_m": 88.5,
-     "name": "",
+     "name": "沧白路地块 10 / Cangbai lot 10",
      "osm_id": 809713507
     }
    ],
@@ -391,10 +391,10 @@
      ],
      "yaw_rad": 1.4528,
      "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "height_m": 45.0,
+     "height_source": "authored_reference",
      "support_level_m": 79.4,
-     "name": "",
+     "name": "沧白路地块 14 / Cangbai lot 14",
      "osm_id": 809713486
     },
     {
@@ -411,9 +411,9 @@
      "yaw_rad": -0.3511,
      "floors": 12,
      "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "height_source": "authored_reference",
      "support_level_m": 53.8,
-     "name": "洪崖洞",
+     "name": "洪崖洞 / Hongyadong",
      "osm_id": 939578294
     },
     {
@@ -447,11 +447,11 @@
       68.8
      ],
      "yaw_rad": 1.222,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 18,
+     "height_m": 63.0,
+     "height_source": "authored_reference",
      "support_level_m": 73.9,
-     "name": "",
+     "name": "沧白路地块 18 / Cangbai lot 18",
      "osm_id": 809713485
     },
     {
@@ -485,11 +485,11 @@
       13.4
      ],
      "yaw_rad": 2.78,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 8,
+     "height_m": 28.0,
+     "height_source": "authored_reference",
      "support_level_m": 93.1,
-     "name": "",
+     "name": "沧白路地块 22 / Cangbai lot 22",
      "osm_id": 809713472
     },
     {
@@ -1196,11 +1196,11 @@
       19.4
      ],
      "yaw_rad": -0.6164,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 7,
+     "height_m": 25.0,
+     "height_source": "authored_reference",
      "support_level_m": 82.9,
-     "name": "",
+     "name": "临江支路地块 08 / Linjiang lot 08",
      "osm_id": 809713540
     },
     {
@@ -1215,11 +1215,11 @@
       31.3
      ],
      "yaw_rad": -2.7014,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 6,
+     "height_m": 21.0,
+     "height_source": "authored_reference",
      "support_level_m": 83.4,
-     "name": "",
+     "name": "沧白路地块 04 / Cangbai lot 04",
      "osm_id": 809713539
     },
     {
@@ -1253,11 +1253,11 @@
       40.3
      ],
      "yaw_rad": 1.4316,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 5,
+     "height_m": 18.0,
+     "height_source": "authored_reference",
      "support_level_m": 100.8,
-     "name": "",
+     "name": "沧白路地块 08 / Cangbai lot 08",
      "osm_id": 11154724
     }
    ],
@@ -1285,11 +1285,11 @@
       22.2
      ],
      "yaw_rad": 1.4453,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 16,
+     "height_m": 56.0,
+     "height_source": "authored_reference",
      "support_level_m": 89.6,
-     "name": "",
+     "name": "临江支路地块 04 / Linjiang lot 04",
      "osm_id": 809713482
     },
     {
@@ -1323,11 +1323,11 @@
       26.5
      ],
      "yaw_rad": -0.1434,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 13,
+     "height_m": 46.0,
+     "height_source": "authored_reference",
      "support_level_m": 85.2,
-     "name": "",
+     "name": "临江支路地块 06 / Linjiang lot 06",
      "osm_id": 809713480
     },
     {
@@ -1342,11 +1342,11 @@
       27.6
      ],
      "yaw_rad": -2.0119,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 24,
+     "height_m": 84.0,
+     "height_source": "authored_reference",
      "support_level_m": 96.4,
-     "name": "",
+     "name": "临江支路地块 02 / Linjiang lot 02",
      "osm_id": 809713457
     },
     {
@@ -1807,10 +1807,10 @@
      ],
      "yaw_rad": -2.5055,
      "floors": 72,
-     "height_m": 340.0,
+     "height_m": 339.0,
      "height_source": "osm_height",
      "support_level_m": 102.6,
-     "name": "重庆环球金融中心",
+     "name": "重庆环球金融中心 / WFC",
      "osm_id": 1314075403
     },
     {
@@ -1825,11 +1825,11 @@
       46.2
      ],
      "yaw_rad": 2.2264,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 10,
+     "height_m": 38.0,
+     "height_source": "authored_reference",
      "support_level_m": 105.6,
-     "name": "",
+     "name": "民族路地块 03 / Minzu Rd lot 03",
      "osm_id": 1423606094
     },
     {
@@ -1876,11 +1876,11 @@
       32.6
      ],
      "yaw_rad": -0.9074,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 26,
+     "height_m": 90.0,
+     "height_source": "authored_reference",
      "support_level_m": 107.3,
-     "name": "",
+     "name": "民族路地块 07 / Minzu Rd lot 07",
      "osm_id": 846586993
     },
     {
@@ -1895,11 +1895,11 @@
       5.9
      ],
      "yaw_rad": -2.4827,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 8,
+     "height_m": 30.0,
+     "height_source": "authored_reference",
      "support_level_m": 99.1,
-     "name": "",
+     "name": "民族路地块 09 / Minzu Rd lot 09",
      "osm_id": 846586992
     },
     {
@@ -2118,11 +2118,11 @@
       70.9
      ],
      "yaw_rad": -0.988,
-     "floors": 61,
+     "floors": 43,
      "height_m": 195.0,
      "height_source": "osm_height",
      "support_level_m": 75.0,
-     "name": "重庆时代广场",
+     "name": "重庆时代广场 / Times Square",
      "osm_id": 412612144
     }
    ],
@@ -2150,11 +2150,11 @@
       39.7
      ],
      "yaw_rad": 2.127,
-     "floors": 71,
+     "floors": 46,
      "height_m": 228.0,
      "height_source": "osm_height",
      "support_level_m": 105.0,
-     "name": "金渝大厦",
+     "name": "金渝大厦 / Jinyu Building",
      "osm_id": 439938678
     },
     {
@@ -2173,7 +2173,7 @@
      "height_m": 89.6,
      "height_source": "osm_levels",
      "support_level_m": 127.1,
-     "name": "",
+     "name": "民族路地块 11 / Minzu Rd lot 11",
      "osm_id": 846586995
     }
    ],
@@ -2205,7 +2205,7 @@
      "height_m": 25.6,
      "height_source": "osm_levels",
      "support_level_m": 117.3,
-     "name": "",
+     "name": "民族路地块 13 / Minzu Rd lot 13",
      "osm_id": 846586994
     },
     {
@@ -2564,11 +2564,11 @@
       87.8
      ],
      "yaw_rad": 2.0458,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 34,
+     "height_m": 144.7,
+     "height_source": "authored_reference",
      "support_level_m": 111.0,
-     "name": "重庆大都会广场",
+     "name": "重庆大都会广场 / Metropolitan Plaza",
      "osm_id": 412612147
     }
    ],
@@ -2774,11 +2774,11 @@
       66.4
      ],
      "yaw_rad": 0.6009,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 10,
+     "height_m": 44.0,
+     "height_source": "authored_reference",
      "support_level_m": 72.7,
-     "name": "英利国际购物中心",
+     "name": "英利国际购物中心裙楼 / Yingli podium",
      "osm_id": 412612160
     },
     {
@@ -2793,11 +2793,11 @@
       31.2
      ],
      "yaw_rad": 0.5465,
-     "floors": 65,
+     "floors": 58,
      "height_m": 288.0,
      "height_source": "osm_height",
      "support_level_m": 69.5,
-     "name": "英利国际购物中心",
+     "name": "英利国际金融中心 / Yingli IFC",
      "osm_id": 704026256
     },
     {
@@ -2863,11 +2863,11 @@
       23.4
      ],
      "yaw_rad": -1.0667,
-     "floors": 75,
-     "height_m": 239.0,
+     "floors": 49,
+     "height_m": 238.6,
      "height_source": "osm_height",
      "support_level_m": 81.5,
-     "name": "新华国际",
+     "name": "新华国际 / Xinhua International",
      "osm_id": 486221602
     },
     {

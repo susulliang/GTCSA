@@ -1876,9 +1876,13 @@ pub fn lot_height(row: &LotRow) -> f32 {
     if let Some(tower) = skyline_tower(row.osm_id) {
         return tower.height_m;
     }
+    // `authored_reference` is the v0.4.1 corridor frontage row: no OSM height
+    // tag exists, but the figure is measured from the published record or
+    // derived from the surveyed neighbours, so it must not be re-profiled by the
+    // district estimate bands.
     let measured = matches!(
         row.height_source.as_deref(),
-        Some("osm_height") | Some("osm_levels")
+        Some("osm_height") | Some("osm_levels") | Some("authored_reference")
     );
     if measured {
         row.height_m.max(3.0)
@@ -2734,6 +2738,8 @@ mod corridor;
 use corridor::*;
 mod cbd_landmarks;
 use cbd_landmarks::*;
+mod corridor_frontage;
+pub use corridor_frontage::corridor_frontage_facades;
 
 /// Closed axis box around a parcel footprint (walls only, roof cap included),
 /// wound outward so the opaque pass keeps every face.
@@ -3063,8 +3069,10 @@ pub(crate) fn push_parcel(
 }
 
 /// Footprint scale and height share of each setback tier (1-3 tiers).
-const TIER_SCALES: [[f32; 3]; 3] = [[1.0, 0.78, 0.58], [1.0, 0.78, 0.58], [1.0, 0.68, 0.52]];
-const TIER_SHARES: [[f32; 3]; 3] = [[1.0, 0.0, 0.0], [0.68, 0.32, 0.0], [0.55, 0.30, 0.15]];
+pub(crate) const TIER_SCALES: [[f32; 3]; 3] =
+    [[1.0, 0.78, 0.58], [1.0, 0.78, 0.58], [1.0, 0.68, 0.52]];
+pub(crate) const TIER_SHARES: [[f32; 3]; 3] =
+    [[1.0, 0.0, 0.0], [0.68, 0.32, 0.0], [0.55, 0.30, 0.15]];
 
 /// One parcel as a stack of setback tiers: each tier keeps the parcel's yaw but
 /// steps its footprint in, so landmark towers get a real crown instead of one
