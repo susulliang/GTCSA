@@ -146,6 +146,23 @@ pub(super) fn chongqing_art_museum(deck: f32) -> Vec<PropMesh> {
         3.0,
     );
 
+    // 1b. Paved granite plaza apron flush around the museum base so the
+    //     landmark never sits in a bare black bowl (deep 8 m skirt keeps every
+    //     edge grounded on the surrounding hillside).
+    push_local_box(
+        &mut stone,
+        center,
+        right,
+        fwd,
+        -27.0,
+        27.0,
+        -24.0,
+        28.0,
+        y0 - 8.0,
+        y0 + 0.04,
+        2.4,
+    );
+
     // 2. Broad grand stone entrance staircase (`+fwd`, 12 crisp steps)
     let steps = 12usize;
     let step_run = 0.45f32;

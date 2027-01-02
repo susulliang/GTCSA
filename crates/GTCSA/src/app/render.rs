@@ -852,6 +852,45 @@ impl GameApp {
                 lamp.color_int[3] *= plaza_lamp_scale;
                 lights.push(lamp);
             }
+            // 4 warm architectural uplights around the Jiefangbei Monument base
+            // (r ≈ 5.5 m) aiming slightly up toward the shaft and clock face.
+            let mx = crate::city_chunks::geography_cq::MONUMENT_X;
+            let mz = crate::city_chunks::geography_cq::MONUMENT_Z;
+            let mg = crate::city_chunks::geography_cq::chunk_ground_y(mx, mz)
+                .unwrap_or(crate::city_chunks::geography_cq::PLAZA_DECK_Y);
+            for k in 0..4 {
+                let a = std::f32::consts::FRAC_PI_4 + std::f32::consts::FRAC_PI_2 * k as f32;
+                lights.push(LocalLightGpu {
+                    pos_radius: [mx + a.cos() * 5.5, mg + 4.8, mz + a.sin() * 5.5, 22.0],
+                    color_int: [1.0, 0.80, 0.48, 7.5 * plaza_lamp_scale],
+                });
+            }
+            // 6 warm exterior uplights around Chongqing Art Museum
+            // (ART_MUSEUM_CENTER = (307.0, 539.3962)) framing the cantilevered
+            // red cubes and crisscrossed chopstick roof.
+            let am_center = glam::Vec2::new(307.0, 539.3962);
+            let (am_sy, am_cy) = (-1.768359f32).sin_cos();
+            let am_fwd = glam::Vec2::new(am_sy, am_cy);
+            let am_right = glam::Vec2::new(am_fwd.y, -am_fwd.x);
+            let am_y0 = crate::city_chunks::geography_cq::chunk_ground_y(am_center.x, am_center.y)
+                .unwrap_or_else(|| {
+                    crate::city_chunks::geography_cq::terrain_y(am_center.x, am_center.y)
+                });
+            for &(r, f, dy, radius, intensity) in &[
+                (-15.5f32, 16.5f32, 5.5f32, 26.0f32, 8.5f32),
+                (15.5, 16.5, 5.5, 26.0, 8.5),
+                (0.0, 19.0, 6.5, 28.0, 9.0),
+                (-18.5, -2.0, 7.5, 28.0, 8.5),
+                (18.5, -2.0, 7.5, 28.0, 8.5),
+                (0.0, -18.0, 8.5, 30.0, 9.0),
+            ] {
+                let wx = am_center.x + am_right.x * r + am_fwd.x * f;
+                let wz = am_center.y + am_right.y * r + am_fwd.y * f;
+                lights.push(LocalLightGpu {
+                    pos_radius: [wx, am_y0 + dy, wz, radius],
+                    color_int: [1.0, 0.78, 0.48, intensity * plaza_lamp_scale],
+                });
+            }
         }
         lights.extend(raid_lights);
         lights.extend(police_lights);

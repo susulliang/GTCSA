@@ -98,7 +98,11 @@ fn footprint_ground_range(centre: Vec2, yaw: f32, half: Vec2) -> (f32, f32, f32)
 }
 
 /// UV metres per texture tile for the bark this module emits.
-const BARK_TILE_M: f32 = 1.10;
+/// Wide lateral tiling (`BARK_TILE_M`) avoids harsh corrugated vertical
+/// stripes on close-up trunks, while `BARK_V_TILE_M` keeps natural vertical
+/// grain density along trunks and limbs.
+const BARK_TILE_M: f32 = 2.60;
+const BARK_V_TILE_M: f32 = 1.25;
 const PLANTER_TILE_M: f32 = 1.30;
 const SOIL_TILE_M: f32 = 1.10;
 const GRATE_TILE_M: f32 = 0.85;
@@ -123,14 +127,14 @@ pub const VARIANT_SPRAY: usize = 3;
 /// camera clears the switch by 14%.
 pub const TIER_HYSTERESIS: f32 = 0.14;
 
-/// Leaf-card layers per near-tier cluster (v0.3.1). Each cluster fans three
-/// cards around its axis so a crown reads as a volume from any yaw instead of
-/// a single flat paper quad.
-pub const NEAR_CLUSTER_LAYERS: usize = 3;
-/// Leaf-card layers per mid-tier cluster (cheap two-card cross).
-pub const MID_CLUSTER_LAYERS: usize = 2;
+/// Leaf-card layers per near-tier cluster (v0.4.2). Four crossed cards fan
+/// around the cluster axis so crowns read as lush, full volumes from any yaw
+/// without showing sparse disconnected triangles.
+pub const NEAR_CLUSTER_LAYERS: usize = 4;
+/// Leaf-card layers per mid-tier cluster (three-card volume cross).
+pub const MID_CLUSTER_LAYERS: usize = 3;
 /// Extra branch-seated clusters per structural limb in the near tier.
-pub const BRANCH_CARDS_PER_LIMB: usize = 2;
+pub const BRANCH_CARDS_PER_LIMB: usize = 3;
 
 /// Per-tree uniform scale range (v0.3.1 variation). Adjacent trees never share
 /// a height: the seed drives the scale across this range.
@@ -804,9 +808,9 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
                     centre,
                     0.0,
                     local_centre,
-                    half,
+                    half * 0.68,
                     rim_base + 0.40,
-                    rim_base + 0.66,
+                    rim_base + 0.50,
                 );
                 push_bed_run(
                     target_beds,
@@ -814,9 +818,9 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
                     0.0,
                     local_centre,
                     half,
-                    rim_base + 0.48,
+                    rim_base + 0.46,
                     seed ^ (index as u32).wrapping_mul(977),
-                    (half.x * 2.0).ceil() as usize * 2,
+                    (half.x.max(half.y) * 2.0).ceil() as usize * 6,
                 );
             }
         }
@@ -859,9 +863,9 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
                     strip.centre,
                     strip.yaw,
                     local,
-                    half,
+                    half * 0.68,
                     deck + 0.50,
-                    deck + 0.78,
+                    deck + 0.60,
                 );
                 push_bed_run(
                     &mut beds,
@@ -869,9 +873,9 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
                     strip.yaw,
                     local,
                     half,
-                    deck + 0.56,
+                    deck + 0.52,
                     0xBED0_0000 ^ (index as u32).wrapping_mul(2_654_435_761) ^ sign.to_bits(),
-                    (half.x * 2.0).ceil() as usize * 2,
+                    (half.x * 2.0).ceil() as usize * 6,
                 );
             }
         } else {
@@ -881,9 +885,9 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
                 strip.centre,
                 strip.yaw,
                 Vec2::ZERO,
-                half,
+                half * 0.68,
                 deck + 0.50,
-                deck + 0.78,
+                deck + 0.60,
             );
             push_bed_run(
                 &mut beds,
@@ -891,9 +895,9 @@ pub fn plaza_foliage(deck: f32) -> Vec<PropMesh> {
                 strip.yaw,
                 Vec2::ZERO,
                 half,
-                deck + 0.56,
+                deck + 0.52,
                 0xBED0_0000 ^ (index as u32).wrapping_mul(2_246_822_519),
-                (half.x * 2.0).ceil() as usize * 2,
+                (half.x * 2.0).ceil() as usize * 6,
             );
         }
         if strip.tree {
@@ -1651,9 +1655,9 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                                     p,
                                     yaw,
                                     Vec2::ZERO,
-                                    hedge_half,
+                                    hedge_half * 0.68,
                                     rim_base + 0.42,
-                                    rim_base + 0.68,
+                                    rim_base + 0.52,
                                 );
                                 push_bed_run(
                                     &mut hedge_cards,
@@ -1661,9 +1665,9 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                                     yaw,
                                     Vec2::ZERO,
                                     hedge_half,
-                                    rim_base + 0.48,
+                                    rim_base + 0.46,
                                     tree_seed(p.x, p.y, Species::Camphor) ^ seq,
-                                    7,
+                                    20,
                                 );
                             }
                             2 => {
@@ -1707,9 +1711,9 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                                     p,
                                     yaw,
                                     Vec2::ZERO,
-                                    hedge_half,
+                                    hedge_half * 0.68,
                                     rim_base + 0.40,
-                                    rim_base + 0.66,
+                                    rim_base + 0.50,
                                 );
                                 push_bed_run(
                                     &mut hedge_cards,
@@ -1717,9 +1721,9 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                                     yaw,
                                     Vec2::ZERO,
                                     hedge_half,
-                                    rim_base + 0.46,
+                                    rim_base + 0.44,
                                     tree_seed(p.x, p.y, Species::Plane) ^ seq,
-                                    6,
+                                    18,
                                 );
                             }
                         }
@@ -1830,9 +1834,9 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                                     p,
                                     yaw,
                                     Vec2::ZERO,
-                                    hedge_half,
+                                    hedge_half * 0.68,
                                     rim_base + 0.40,
-                                    rim_base + 0.65,
+                                    rim_base + 0.50,
                                 );
                                 push_bed_run(
                                     &mut hedge_cards,
@@ -1840,9 +1844,9 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                                     yaw,
                                     Vec2::ZERO,
                                     hedge_half,
-                                    rim_base + 0.46,
+                                    rim_base + 0.44,
                                     tree_seed(p.x, p.y, Species::Ginkgo) ^ seq,
-                                    5,
+                                    16,
                                 );
                             }
                             _ => {
@@ -1929,9 +1933,9 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                 p,
                 yaw,
                 Vec2::ZERO,
-                hedge_half,
+                hedge_half * 0.68,
                 rim_base + 0.44,
-                rim_base + 0.72,
+                rim_base + 0.54,
             );
             push_bed_run(
                 &mut hedge_cards,
@@ -1939,9 +1943,9 @@ pub fn corridor_story_props() -> Vec<PropMesh> {
                 yaw,
                 Vec2::ZERO,
                 hedge_half,
-                rim_base + 0.50,
+                rim_base + 0.48,
                 tree_seed(px, pz, Species::Camphor),
-                8,
+                24,
             );
             let bp = p + Vec2::new(2.2, 1.4);
             if let Some(by) = ground_surface_y(bp.x, bp.y) {
@@ -2229,28 +2233,28 @@ static PLANE: SpeciesShape = SpeciesShape {
         ry: 2.00,
     },
     near: LeafTier {
-        cards: 3,
-        len: 0.88,
-        width: 0.82,
-        fold: 0.52,
+        cards: 4,
+        len: 1.10,
+        width: 0.92,
+        fold: 0.50,
         droop: 0.30,
-        spread: 0.95,
+        spread: 1.10,
         variants: &[VARIANT_SPRAY, VARIANT_SPRAY, VARIANT_SPRIG],
     },
     mid: LeafTier {
-        cards: 5,
-        len: 1.38,
-        width: 0.66,
+        cards: 6,
+        len: 1.56,
+        width: 0.78,
         fold: 0.42,
-        droop: 0.34,
+        droop: 0.32,
         spread: 0.0,
         variants: &[VARIANT_SPRAY, VARIANT_SPRIG],
     },
-    inner_cards: 24,
-    mid_fill: 24,
-    far_cards: 44,
-    far_len: 1.68,
-    far_width: 0.86,
+    inner_cards: 32,
+    mid_fill: 30,
+    far_cards: 54,
+    far_len: 1.92,
+    far_width: 0.94,
 };
 
 static CAMPHOR: SpeciesShape = SpeciesShape {
@@ -2268,32 +2272,32 @@ static CAMPHOR: SpeciesShape = SpeciesShape {
     twig_len: 2.1,
     crown: CrownShape {
         y: 6.05,
-        rx: 3.75,
-        ry: 1.95,
+        rx: 3.65,
+        ry: 2.10,
     },
     near: LeafTier {
-        cards: 3,
-        len: 0.76,
-        width: 0.76,
-        fold: 0.58,
+        cards: 4,
+        len: 0.90,
+        width: 0.84,
+        fold: 0.54,
         droop: 0.26,
-        spread: 0.50,
+        spread: 0.45,
         variants: &[VARIANT_SPRAY, VARIANT_SPRAY, VARIANT_SPRIG],
     },
     mid: LeafTier {
-        cards: 5,
-        len: 1.18,
-        width: 0.62,
-        fold: 0.46,
-        droop: 0.30,
+        cards: 6,
+        len: 1.36,
+        width: 0.74,
+        fold: 0.44,
+        droop: 0.28,
         spread: 0.0,
         variants: &[VARIANT_SPRAY, VARIANT_SPRIG],
     },
-    inner_cards: 16,
-    mid_fill: 18,
-    far_cards: 36,
-    far_len: 1.40,
-    far_width: 0.84,
+    inner_cards: 26,
+    mid_fill: 24,
+    far_cards: 46,
+    far_len: 1.66,
+    far_width: 0.92,
 };
 
 static GINKGO: SpeciesShape = SpeciesShape {
@@ -2315,28 +2319,28 @@ static GINKGO: SpeciesShape = SpeciesShape {
         ry: 1.80,
     },
     near: LeafTier {
-        cards: 3,
-        len: 0.64,
-        width: 0.92,
-        fold: 0.46,
+        cards: 4,
+        len: 0.82,
+        width: 0.98,
+        fold: 0.44,
         droop: 0.22,
         spread: 0.30,
         variants: &[VARIANT_SPRAY, VARIANT_SPRAY, VARIANT_SPRIG],
     },
     mid: LeafTier {
-        cards: 5,
-        len: 0.98,
-        width: 0.78,
-        fold: 0.40,
-        droop: 0.26,
+        cards: 6,
+        len: 1.18,
+        width: 0.88,
+        fold: 0.38,
+        droop: 0.24,
         spread: 0.0,
         variants: &[VARIANT_SPRAY, VARIANT_SPRIG],
     },
-    inner_cards: 16,
-    mid_fill: 18,
-    far_cards: 42,
-    far_len: 1.20,
-    far_width: 1.05,
+    inner_cards: 24,
+    mid_fill: 22,
+    far_cards: 48,
+    far_len: 1.48,
+    far_width: 1.10,
 };
 
 // ---------------------------------------------------------------------------
@@ -2801,8 +2805,9 @@ fn place_far_tier(out: &mut MeshBuilder, species: Species, seed: u32, base: Vec3
     }
 }
 
-/// Low creeping bed run: hedge sprig cards laid nearly flat over a strip, with
-/// a little lift so the bed is not a second flat decal.
+/// Dense rounded shrub bed run: overlapping hedge sprig cards mounded over
+/// the recessed inner shadow core so planters read as lush natural shrubs
+/// rather than bare flat rectangular cubes.
 fn push_bed_run(
     out: &mut MeshBuilder,
     centre: Vec2,
@@ -2813,31 +2818,52 @@ fn push_bed_run(
     seed: u32,
     count: usize,
 ) {
+    let count = count.max(4);
     for slot in 0..count {
+        let tag = slot as u32;
         let t = (slot as f32 + 0.5) / count as f32;
-        let local = Vec2::new(
-            local_centre.x + (t * 2.0 - 1.0) * half.x * 0.86,
-            local_centre.y + (hash01(seed, slot as u32, 3) - 0.5) * half.y * 1.3,
-        );
+        // Distribute along the longer axis of the bed so narrow N/S planter
+        // runs stay densely filled end-to-end instead of clumping laterally.
+        let along_x = half.x >= half.y;
+        let u_long = (t * 2.0 - 1.0) * 0.90;
+        let u_cross = (hash01(seed, tag, 3) * 2.0 - 1.0) * 0.78;
+        let (dx, dz) = if along_x {
+            (u_long * half.x, u_cross * half.y)
+        } else {
+            (u_cross * half.x, u_long * half.y)
+        };
+        let local = Vec2::new(local_centre.x + dx, local_centre.y + dz);
+        // Parabolic mound height so the bed silhouette crowns gently in the
+        // centre and drapes softly over the planter edges.
+        let nx = (dx / half.x.max(0.05)).clamp(-1.0, 1.0);
+        let nz = (dz / half.y.max(0.05)).clamp(-1.0, 1.0);
+        let mound = (1.0 - 0.55 * (nx * nx + nz * nz).min(1.0)).max(0.0);
+        let lift = 0.02 + 0.10 * mound + 0.04 * hash01(seed, tag, 5);
         let p = local_to_world(centre, yaw, local);
-        let anchor = Vec3::new(p.x, y + 0.06 + 0.10 * hash01(seed, slot as u32, 5), p.y);
-        // Creeping: mostly horizontal, rolled around the surface normal.
-        let heading = yaw + (hash01(seed, slot as u32, 7) - 0.5) * 1.6;
-        let pitch = 0.10 + 0.45 * hash01(seed, slot as u32, 11);
+        let anchor = Vec3::new(p.x, y + lift, p.y);
+        // Fan cards radially outward around the mound with gentle pitch so
+        // sprigs overlap densely and cover the recessed shadow core from every
+        // angle without towering past the low-creeping bed height cap.
+        let heading = if (nx * nx + nz * nz) > 0.08 {
+            yaw + nz.atan2(nx) + (hash01(seed, tag, 7) - 0.5) * 1.1
+        } else {
+            TAU * hash01(seed, tag, 7)
+        };
+        let pitch = 0.04 + 0.28 * hash01(seed, tag, 11) + 0.10 * mound;
         let axis = Vec3::new(
             heading.cos() * pitch.cos(),
             pitch.sin(),
             heading.sin() * pitch.cos(),
         );
-        let len = 0.34 + 0.26 * hash01(seed, slot as u32, 13);
+        let len = 0.40 + 0.20 * hash01(seed, tag, 13);
         let card = CardFrame {
             origin: anchor,
             axis,
-            roll: TAU * hash01(seed, slot as u32, 17),
+            roll: TAU * hash01(seed, tag, 17),
             half_len: len * 0.5,
-            half_width: len * 0.70 * 0.5,
-            fold: 0.55,
-            droop: len * 0.10,
+            half_width: len * 0.80 * 0.5,
+            fold: 0.48 + 0.16 * hash01(seed, tag, 19),
+            droop: len * (0.14 + 0.10 * (1.0 - mound)),
             cell: Cell {
                 row: ROW_HEDGE,
                 col: 1 + (slot % 3),
@@ -3343,27 +3369,31 @@ impl MeshBuilder {
             prev = centre;
             rings.push((centre, r0 + (r1 - r0) * t, along));
         }
-        // Cylindrical bark UVs: U wraps around the trunk (whole tiles around so
-        // the seam lands on the back), V runs along the tube in metres / tile.
-        let tile = BARK_TILE_M;
+        // Cylindrical bark UVs: wide lateral tiling (`BARK_TILE_M`) keeps U
+        // smooth instead of corrugated vertical stripes, while `BARK_V_TILE_M`
+        // preserves vertical grain along trunks and limbs. Emit `sides + 1`
+        // vertices per ring to close the wrap seam cleanly without snapping U
+        // back to 0 across the last quad.
         let avg_r = ((r0 + r1) * 0.5).max(0.02);
-        let u_tiles = ((TAU * avg_r) / tile).round().max(1.0);
+        let u_tiles = ((TAU * avg_r) / BARK_TILE_M).round().max(1.0);
+        let v_tile = BARK_V_TILE_M;
         let tilt = (r0 - r1) / length;
         let mut ring_verts: Vec<Vec<(Vec3, Vec3, Vec2)>> = Vec::with_capacity(rings.len());
         for (centre, radius, v_along) in &rings {
-            let mut ring = Vec::with_capacity(sides);
-            for side in 0..sides {
-                let angle = TAU * side as f32 / sides as f32;
+            let mut ring = Vec::with_capacity(sides + 1);
+            for side in 0..=sides {
+                let frac = side as f32 / sides as f32;
+                let angle = TAU * frac;
                 let radial = u * angle.cos() + v * angle.sin();
                 let normal = (radial + axis * tilt).normalize_or_zero();
-                let uv = Vec2::new(side as f32 / sides as f32 * u_tiles, v_along / tile);
+                let uv = Vec2::new(frac * u_tiles, v_along / v_tile);
                 ring.push((*centre + radial * *radius, normal, uv));
             }
             ring_verts.push(ring);
         }
         for step in 0..segments {
             for side in 0..sides {
-                let next = (side + 1) % sides;
+                let next = side + 1;
                 let a = ring_verts[step][side];
                 let b = ring_verts[step][next];
                 let c = ring_verts[step + 1][next];
@@ -3389,11 +3419,11 @@ impl MeshBuilder {
         let tip = last_centre + axis * (last_radius.max(0.02) * 1.4);
         let tip_uv = Vec2::new(
             0.5 * u_tiles,
-            (last_along + last_radius.max(0.02) * 1.4) / tile,
+            (last_along + last_radius.max(0.02) * 1.4) / v_tile,
         );
         let last = &ring_verts[segments];
         for side in 0..sides {
-            let next = (side + 1) % sides;
+            let next = side + 1;
             self.tri_uv_n(
                 [last[side].0, last[next].0, tip],
                 [last[side].1, last[next].1, axis],

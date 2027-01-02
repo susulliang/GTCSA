@@ -589,6 +589,28 @@ pub(crate) fn load_and_upload_model(
             .and_then(|i| decoded_images.get(&i))
             .map(|(w, h, d)| (*w, *h, d.as_slice()));
 
+        let lower_name = mat_name.to_ascii_lowercase();
+        let is_ped_signal = label.contains("pedestrian_signal");
+        let is_emissive_named = lower_name.contains("emissive") || lower_name.contains("-led");
+        // For pedestrian signals, only actual `*-Emissive` lens materials may glow;
+        // the metallic pole body (`mat 0`) stays muted matte metal.
+        let emissive_lamp = if is_ped_signal {
+            is_emissive_named && emissive.max_element() > 0.05 && !is_glass
+        } else {
+            emissive.max_element() > 0.05 && !is_glass
+        };
+        let is_signal_body = is_ped_signal && !emissive_lamp && !is_glass;
+        let mat_rough = if is_signal_body {
+            rough.max(0.62)
+        } else {
+            rough.clamp(0.06, 1.0)
+        };
+        let mat_metal = if is_signal_body {
+            metal.min(0.35)
+        } else {
+            metal.clamp(0.0, 1.0)
+        };
+
         let mut gpu_mat = if is_glass {
             // Dark tinted, smooth metallic glazing: reflects the sky/skyline.
             PbrMaterial::from_rgba_images(
@@ -611,8 +633,8 @@ pub(crate) fn load_and_upload_model(
                 normal,
                 orm,
                 base_col,
-                rough.clamp(0.06, 1.0),
-                metal.clamp(0.0, 1.0),
+                mat_rough,
+                mat_metal,
             )
         };
         if is_glass {
@@ -622,14 +644,15 @@ pub(crate) fn load_and_upload_model(
 
         // Calibrated HDR lift on emissive strips / instrument displays so they
         // glow crisply at sunset without blowing out under the bloom knee.
-        let emissive_lamp = emissive.max_element() > 0.05 && !is_glass;
         let tint = if emissive_lamp {
             emissive.clamp(Vec3::ZERO, Vec3::splat(2.8))
+        } else if is_signal_body {
+            Vec3::splat(0.32)
         } else {
             Vec3::ONE
         };
-        // Baked body paint opts into the clearcoat lobe; glass/emissive stay out.
-        let snow_weight = if is_glass || emissive_lamp {
+        // Baked body paint opts into the clearcoat lobe; glass/emissive/signal poles stay out.
+        let snow_weight = if is_glass || emissive_lamp || is_signal_body {
             0.0
         } else {
             -0.35
