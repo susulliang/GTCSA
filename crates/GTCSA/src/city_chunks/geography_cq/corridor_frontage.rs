@@ -1098,6 +1098,16 @@ mod tests {
             .fold(f32::MAX, f32::min)
     }
 
+    /// The committed lot row for one parcel.
+    fn lot_row(osm_id: u64) -> &'static LotRow {
+        lots()
+            .chunks
+            .iter()
+            .flat_map(|chunk| chunk.lots.iter())
+            .find(|row| row.osm_id == Some(osm_id))
+            .unwrap_or_else(|| panic!("no lot row for osm {osm_id}"))
+    }
+
     /// Every lot within [`FRONTAGE_RADIUS_M`] of the dressed corridor.
     fn corridor_lots() -> Vec<&'static LotRow> {
         let route = corridor_route();
@@ -1178,6 +1188,257 @@ mod tests {
         }
     }
 
+    /// The height the engine *builds* must be the authored one, not a district
+    /// band. `lot_height` is what `push_parcel` and the label layer read, so this
+    /// is the end-to-end form of "no lot on the route resolves to
+    /// `district_median_estimate`".
+    #[test]
+    fn corridor_lots_build_at_their_authored_height() {
+        for row in corridor_lots() {
+            let built = lot_height(row);
+            assert!(
+                (built - row.height_m.max(3.0)).abs() < 0.05,
+                "corridor lot {:?} builds at {built} m, not its authored {} m",
+                row.name,
+                row.height_m
+            );
+            assert_ne!(
+                row.height_source.as_deref(),
+                Some("district_median_estimate"),
+                "corridor lot {:?} is still re-profiled from an estimate",
+                row.name
+            );
+        }
+    }
+
+    /// 重庆大都会广场 is the named exception the brief calls out: 16,000 m² of
+    /// parcel committed as a 38.4 m / 12 F mid-rise. Its parcel is unchanged
+    /// (182.1 × 87.8 m) and its massing is now the 144.7 m / 34 F office tower
+    /// over the department-store podium.
+    ///
+    /// The loaded document is 182.1 × 86.33 m, not 87.8 m: the v0.2.13 street ↔
+    /// footprint reconciliation trims 1.47 m of depth off the 八一路 face to clear
+    /// the carriageway, before this module ever sees the row. The test pins the
+    /// *committed* parcel through the fix record, so the trim cannot hide a
+    /// different parcel.
+    #[test]
+    fn metropolitan_plaza_carries_its_real_massing_on_its_real_parcel() {
+        let row = lot_row(412_612_147);
+        let fix = footprint_fix_report()
+            .iter()
+            .find(|fix| fix.osm_id == Some(412_612_147));
+        match fix {
+            Some(fix) => {
+                assert!(
+                    (fix.before_size[0] - 182.1).abs() < 0.05
+                        && (fix.before_size[1] - 87.8).abs() < 0.05,
+                    "大都会 was committed as {:?}, not 182.1 x 87.8",
+                    fix.before_size
+                );
+                assert_eq!(fix.kind, "resize", "大都会 left its parcel");
+                println!(
+                    "大都会 parcel: committed {:.1} x {:.1} m, loaded {:.1} x {:.1} m ({})",
+                    fix.before_size[0],
+                    fix.before_size[1],
+                    row.size[0],
+                    row.size[1],
+                    fix.roads.join(", ")
+                );
+            }
+            None => assert_eq!(row.size, [182.1, 87.8], "大都会 parcel was resized"),
+        }
+        assert!(
+            (row.size[0] - 182.1).abs() < 0.05,
+            "大都会 frontage width {} m",
+            row.size[0]
+        );
+        assert!(
+            row.size[1] > 86.0 && row.size[1] <= 87.85,
+            "大都会 depth {} m left the committed 87.8 m parcel",
+            row.size[1]
+        );
+        assert!(
+            (row.height_m - 144.7).abs() < 0.05,
+            "大都会 height {} m",
+            row.height_m
+        );
+        assert_eq!(row.floors, 34, "大都会 floor count");
+        assert_eq!(row.name, "重庆大都会广场 / Metropolitan Plaza");
+        assert_ne!(
+            row.height_source.as_deref(),
+            Some("district_median_estimate")
+        );
+        let spec = frontage_for(row.osm_id).expect("大都会 is a route landmark");
+        assert_eq!(spec.provenance, Provenance::Surveyed);
+        assert!(spec.source.starts_with("http"), "大都会 needs a citation");
+        // The planned twin towers sit inside the parcel, not over the street.
+        assert!(row.size[0] / row.size[1] > 2.0, "podium plan is 182 x 88 m");
+    }
+
+    /// Night signage must reach the renderer on a practical (HDR) tint, not just
+    /// sit in the palette: `pbr.wgsl` only emits above `min(r,g,b) > 1.4` and dims
+    /// by `day_emissive_scale`, so a tint at or below 1.4 is a dead sign by night.
+    #[test]
+    fn emitted_night_sign_meshes_carry_hdr_tints() {
+        let sign_families: Vec<&'static str> = [
+            FacadeStyle::GlassTower,
+            FacadeStyle::DepartmentStore,
+            FacadeStyle::OfficeHotel,
+            FacadeStyle::CliffLowRise,
+        ]
+        .into_iter()
+        .map(|style| palette(style).sign)
+        .collect();
+        let mut signs = 0;
+        for spec in frontage_rows() {
+            if spec.osm_id == 939_578_294 {
+                continue;
+            }
+            let mut parts = Vec::new();
+            dress_lot(lot_row(spec.osm_id), spec, &mut parts);
+            for part in parts {
+                let family = part.texture.expect("frontage prop family");
+                if !sign_families.contains(&family) {
+                    continue;
+                }
+                signs += 1;
+                let min = part.tint.x.min(part.tint.y).min(part.tint.z);
+                assert!(
+                    min > 1.4,
+                    "{} sign {family} carries tint {:?}, min {min}",
+                    spec.label,
+                    part.tint
+                );
+            }
+        }
+        assert!(signs >= 18, "only {signs} lit signs on the whole corridor");
+    }
+
+    /// Every triangle's winding agrees with the normal it was authored with, which
+    /// is what `repair_winding` guarantees and what keeps the opaque pass from
+    /// culling the facade away. A reversed triangle would face into the building.
+    #[test]
+    fn facade_winding_agrees_with_the_authored_normal() {
+        for part in corridor_frontage_facades() {
+            for tri in part.mesh.indices.chunks_exact(3) {
+                let v = [
+                    &part.mesh.verts[tri[0] as usize],
+                    &part.mesh.verts[tri[1] as usize],
+                    &part.mesh.verts[tri[2] as usize],
+                ];
+                let p: Vec<Vec3> = v.iter().map(|v| Vec3::from(v.pos)).collect();
+                let n: Vec<Vec3> = v.iter().map(|v| Vec3::from(v.normal)).collect();
+                let geo = (p[1] - p[0]).cross(p[2] - p[0]);
+                if geo.length_squared() < 1e-9 {
+                    continue;
+                }
+                let authored = n[0] + n[1] + n[2];
+                assert!(
+                    geo.dot(authored) > 0.0,
+                    "inward-wound triangle in {:?}",
+                    part.texture
+                );
+            }
+        }
+    }
+
+    /// `reproject_uvs` must project in metres: on every triangle, one UV unit is
+    /// exactly [`UV_TILE_M`] of surface, so texel density is inside the 1.0-2.4 m
+    /// band the roadmap asks for and the normal map does not shear with height.
+    #[test]
+    fn facade_uvs_are_projected_in_metres() {
+        let mut edges = 0;
+        for part in corridor_frontage_facades() {
+            for tri in part.mesh.indices.chunks_exact(3) {
+                for (a, b) in [(tri[0], tri[1]), (tri[1], tri[2]), (tri[0], tri[2])] {
+                    let va = &part.mesh.verts[a as usize];
+                    let vb = &part.mesh.verts[b as usize];
+                    let world = (Vec3::from(va.pos) - Vec3::from(vb.pos)).length();
+                    let uv = (Vec2::from(va.uv) - Vec2::from(vb.uv)).length() * UV_TILE_M;
+                    assert!(
+                        (world - uv).abs() <= 0.02 + world * 0.01,
+                        "{:?}: a {world:.3} m edge projects to {uv:.3} m of UV",
+                        part.texture
+                    );
+                    edges += 1;
+                }
+            }
+        }
+        assert!(edges > 1_000, "only {edges} facade edges measured");
+    }
+
+    /// The facade pass is wired into the landmark prop list, not merely available:
+    /// `landmark_props` must contain at least the meshes this module builds.
+    #[test]
+    fn frontage_facades_are_registered_in_landmark_props() {
+        let mine = corridor_frontage_facades();
+        assert!(mine.len() >= 60, "only {} frontage meshes", mine.len());
+        let scene = landmark_props();
+        for family in [
+            "cq_fv_retail_stone_limestone",
+            "cq_fv_retail_fin_bronze",
+            "cq_fv_office_curtain_teal",
+            "cq_led_amber",
+        ] {
+            let built = mine
+                .iter()
+                .filter(|part| part.texture == Some(family))
+                .count();
+            let registered = scene
+                .iter()
+                .filter(|part| part.texture == Some(family))
+                .count();
+            assert!(
+                registered >= built,
+                "{family}: {built} frontage meshes but only {registered} in the scene"
+            );
+        }
+    }
+
+    /// Numeric census of what the tables encode: height, floors, surveyed parcel
+    /// and the extent the cladding actually reaches in the parcel's own frame.
+    /// Run with `--nocapture` to print the table the report quotes.
+    #[test]
+    fn frontage_census_report() {
+        println!(
+            "{:<42} {:>11} {:>6} {:>3} {:>15} {:>15} {:>9}",
+            "label", "osm_id", "h_m", "fl", "parcel_w x d", "facade_w x d", "prov"
+        );
+        let mut tall = 0;
+        for spec in frontage_rows() {
+            let row = lot_row(spec.osm_id);
+            let site = Site::from_row(row);
+            let mut parts = Vec::new();
+            dress_lot(row, spec, &mut parts);
+            let mut wu = 0.0f32;
+            let mut wv = 0.0f32;
+            for part in &parts {
+                for vertex in &part.mesh.verts {
+                    let p = Vec3::from(vertex.pos);
+                    let d = Vec2::new(p.x, p.z) - site.center;
+                    wu = wu.max(d.dot(site.x_axis).abs());
+                    wv = wv.max(d.dot(site.z_axis).abs());
+                }
+            }
+            if spec.height_m >= 100.0 {
+                tall += 1;
+            }
+            println!(
+                "{:<42} {:>11} {:>6.1} {:>3} {:>7.1}x{:<7.1} {:>7.1}x{:<7.1} {:>9?}",
+                spec.label,
+                spec.osm_id,
+                spec.height_m,
+                spec.floors,
+                row.size[0],
+                row.size[1],
+                2.0 * wu,
+                2.0 * wv,
+                spec.provenance
+            );
+        }
+        assert!(tall >= 6, "only {tall} buildings over 100 m on the route");
+    }
+
     #[test]
     fn every_hero_building_is_reachable_by_its_stable_label() {
         let labels = crate::city_chunks::building_labels::collect_cq();
@@ -1202,10 +1463,25 @@ mod tests {
         ] {
             let pal = palette(style);
             for family in [pal.stone, pal.metal, pal.glass, pal.sign] {
+                let policy = cbd_demolition::for_prop_texture(family).unwrap_or_else(|| {
+                    panic!(
+                        "facade family {family} has no demolition policy, so the building \
+                         would be static geometry and never open when shot"
+                    )
+                });
                 assert!(
-                    cbd_demolition::for_prop_texture(family).is_some(),
-                    "facade family {family} has no demolition policy, so the building \
-                     would be static geometry and never open when shot"
+                    policy.profile.props.destructible,
+                    "{family} resolves but is marked indestructible"
+                );
+                assert!(
+                    policy.profile.breach_threshold.is_finite()
+                        && policy.profile.breach_threshold > 0.0,
+                    "{family} has no finite breach threshold ({})",
+                    policy.profile.breach_threshold
+                );
+                assert!(
+                    policy.profile.thin_shell,
+                    "{family} is not a cladding shell"
                 );
             }
         }

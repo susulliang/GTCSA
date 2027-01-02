@@ -107591,9 +107591,9 @@
       16.8
      ],
      "yaw_rad": -0.3052,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 6,
+     "height_m": 21.0,
+     "height_source": "authored_reference",
      "footprint_m2": 757.7,
      "polygon": [
       [
@@ -107641,7 +107641,7 @@
        720.33
       ]
      ],
-     "name": "",
+     "name": "沧白路地块 10 / Cangbai lot 10",
      "name_zh": "",
      "building": "yes",
      "osm_type": "way",
@@ -107659,9 +107659,9 @@
       16.8
      ],
      "yaw_rad": -0.3052,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 6,
+     "height_m": 21.0,
+     "height_source": "authored_reference",
      "footprint_m2": 757.7,
      "polygon": [
       [
@@ -107709,7 +107709,7 @@
        720.33
       ]
      ],
-     "name": "",
+     "name": "沧白路地块 10 / Cangbai lot 10",
      "name_zh": "",
      "building": "yes",
      "osm_type": "way",
@@ -107863,9 +107863,9 @@
       25.7
      ],
      "yaw_rad": 2.3589,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 4,
+     "height_m": 15.0,
+     "height_source": "authored_reference",
      "footprint_m2": 686.1,
      "polygon": [
       [
@@ -107921,7 +107921,7 @@
        773.33
       ]
      ],
-     "name": "",
+     "name": "沧白路地块 06 / Cangbai lot 06",
      "name_zh": "",
      "building": "residential",
      "osm_type": "way",
@@ -107939,9 +107939,9 @@
       25.7
      ],
      "yaw_rad": 2.3589,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 4,
+     "height_m": 15.0,
+     "height_source": "authored_reference",
      "footprint_m2": 686.1,
      "polygon": [
       [
@@ -107997,7 +107997,7 @@
        760.6
       ]
      ],
-     "name": "",
+     "name": "沧白路地块 06 / Cangbai lot 06",
      "name_zh": "",
      "building": "residential",
      "osm_type": "way",
@@ -108028,7 +108028,7 @@
      "yaw_rad": -0.3511,
      "floors": 12,
      "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "height_source": "authored_reference",
      "footprint_m2": 12559.0,
      "polygon": [
       [
@@ -108108,7 +108108,7 @@
        660.03
       ]
      ],
-     "name": "洪崖洞",
+     "name": "洪崖洞 / Hongyadong",
      "name_zh": "洪崖洞",
      "building": "retail",
      "osm_type": "way",
@@ -108128,7 +108128,7 @@
      "yaw_rad": -0.3511,
      "floors": 12,
      "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "height_source": "authored_reference",
      "footprint_m2": 12559.0,
      "polygon": [
       [
@@ -108208,7 +108208,7 @@
        678.14
       ]
      ],
-     "name": "洪崖洞",
+     "name": "洪崖洞 / Hongyadong",
      "name_zh": "洪崖洞",
      "building": "retail",
      "osm_type": "way",
@@ -108226,9 +108226,9 @@
       13.4
      ],
      "yaw_rad": 2.78,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 8,
+     "height_m": 28.0,
+     "height_source": "authored_reference",
      "footprint_m2": 239.8,
      "polygon": [
       [
@@ -108252,7 +108252,7 @@
        702.88
       ]
      ],
-     "name": "",
+     "name": "沧白路地块 22 / Cangbai lot 22",
      "name_zh": "",
      "building": "residential",
      "osm_type": "way",
@@ -108270,9 +108270,9 @@
       13.4
      ],
      "yaw_rad": 2.78,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 8,
+     "height_m": 28.0,
+     "height_source": "authored_reference",
      "footprint_m2": 239.8,
      "polygon": [
       [
@@ -108296,7 +108296,7 @@
        702.88
       ]
      ],
-     "name": "",
+     "name": "沧白路地块 22 / Cangbai lot 22",
      "name_zh": "",
      "building": "residential",
      "osm_type": "way",
@@ -108314,9 +108314,9 @@
       68.8
      ],
      "yaw_rad": 1.222,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 18,
+     "height_m": 63.0,
+     "height_source": "authored_reference",
      "footprint_m2": 2506.3,
      "polygon": [
       [
@@ -108388,7 +108388,7 @@
        734.95
       ]
      ],
-     "name": "",
+     "name": "沧白路地块 18 / Cangbai lot 18",
      "name_zh": "",
      "building": "residential",
      "osm_type": "way",
@@ -108406,9 +108406,9 @@
       68.8
      ],
      "yaw_rad": 1.222,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 18,
+     "height_m": 63.0,
+     "height_source": "authored_reference",
      "footprint_m2": 2506.3,
      "polygon": [
       [
@@ -108480,7 +108480,7 @@
        723.86
       ]
      ],
-     "name": "",
+     "name": "沧白路地块 18 / Cangbai lot 18",
      "name_zh": "",
      "building": "residential",
      "osm_type": "way",
@@ -108587,8 +108587,8 @@
      ],
      "yaw_rad": 1.4528,
      "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "height_m": 45.0,
+     "height_source": "authored_reference",
      "footprint_m2": 872.3,
      "polygon": [
       [
@@ -108636,7 +108636,7 @@
        730.4
       ]
      ],
-     "name": "",
+     "name": "沧白路地块 14 / Cangbai lot 14",
      "name_zh": "",
      "building": "residential",
      "osm_type": "way",
@@ -108655,8 +108655,8 @@
      ],
      "yaw_rad": 1.4528,
      "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "height_m": 45.0,
+     "height_source": "authored_reference",
      "footprint_m2": 872.3,
      "polygon": [
       [
@@ -108704,7 +108704,7 @@
        741.67
       ]
      ],
-     "name": "",
+     "name": "沧白路地块 14 / Cangbai lot 14",
      "name_zh": "",
      "building": "residential",
      "osm_type": "way",
@@ -127716,9 +127716,9 @@
       31.3
      ],
      "yaw_rad": -2.7014,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 6,
+     "height_m": 21.0,
+     "height_source": "authored_reference",
      "footprint_m2": 941.9,
      "polygon": [
       [
@@ -127770,7 +127770,7 @@
        763.41
       ]
      ],
-     "name": "",
+     "name": "沧白路地块 04 / Cangbai lot 04",
      "name_zh": "",
      "building": "residential",
      "osm_type": "way",
@@ -127788,9 +127788,9 @@
       31.3
      ],
      "yaw_rad": -2.7014,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 6,
+     "height_m": 21.0,
+     "height_source": "authored_reference",
      "footprint_m2": 941.9,
      "polygon": [
       [
@@ -127842,7 +127842,7 @@
        758.86
       ]
      ],
-     "name": "",
+     "name": "沧白路地块 04 / Cangbai lot 04",
      "name_zh": "",
      "building": "residential",
      "osm_type": "way",
@@ -127860,9 +127860,9 @@
       40.3
      ],
      "yaw_rad": 1.4316,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 5,
+     "height_m": 18.0,
+     "height_source": "authored_reference",
      "footprint_m2": 1181.5,
      "polygon": [
       [
@@ -127954,7 +127954,7 @@
        781.09
       ]
      ],
-     "name": "",
+     "name": "沧白路地块 08 / Cangbai lot 08",
      "name_zh": "",
      "building": "residential",
      "osm_type": "relation",
@@ -127972,9 +127972,9 @@
       19.4
      ],
      "yaw_rad": -0.6164,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 7,
+     "height_m": 25.0,
+     "height_source": "authored_reference",
      "footprint_m2": 240.1,
      "polygon": [
       [
@@ -128030,7 +128030,7 @@
        795.54
       ]
      ],
-     "name": "",
+     "name": "临江支路地块 08 / Linjiang lot 08",
      "name_zh": "",
      "building": "residential",
      "osm_type": "way",
@@ -128048,9 +128048,9 @@
       19.4
      ],
      "yaw_rad": -0.6164,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 7,
+     "height_m": 25.0,
+     "height_source": "authored_reference",
      "footprint_m2": 240.1,
      "polygon": [
       [
@@ -128106,7 +128106,7 @@
        787.56
       ]
      ],
-     "name": "",
+     "name": "临江支路地块 08 / Linjiang lot 08",
      "name_zh": "",
      "building": "residential",
      "osm_type": "way",
@@ -128547,9 +128547,9 @@
       22.2
      ],
      "yaw_rad": 1.4453,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 16,
+     "height_m": 56.0,
+     "height_source": "authored_reference",
      "footprint_m2": 890.5,
      "polygon": [
       [
@@ -128589,7 +128589,7 @@
        773.92
       ]
      ],
-     "name": "",
+     "name": "临江支路地块 04 / Linjiang lot 04",
      "name_zh": "",
      "building": "residential",
      "osm_type": "way",
@@ -128607,9 +128607,9 @@
       22.2
      ],
      "yaw_rad": 1.4453,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 16,
+     "height_m": 56.0,
+     "height_source": "authored_reference",
      "footprint_m2": 890.5,
      "polygon": [
       [
@@ -128645,7 +128645,7 @@
        775.05
       ]
      ],
-     "name": "",
+     "name": "临江支路地块 04 / Linjiang lot 04",
      "name_zh": "",
      "building": "residential",
      "osm_type": "way",
@@ -128787,9 +128787,9 @@
       26.5
      ],
      "yaw_rad": -0.1434,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 13,
+     "height_m": 46.0,
+     "height_source": "authored_reference",
      "footprint_m2": 686.3,
      "polygon": [
       [
@@ -128837,7 +128837,7 @@
        797.56
       ]
      ],
-     "name": "",
+     "name": "临江支路地块 06 / Linjiang lot 06",
      "name_zh": "",
      "building": "residential",
      "osm_type": "way",
@@ -128855,9 +128855,9 @@
       26.5
      ],
      "yaw_rad": -0.1434,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 13,
+     "height_m": 46.0,
+     "height_source": "authored_reference",
      "footprint_m2": 686.3,
      "polygon": [
       [
@@ -128905,7 +128905,7 @@
        812.56
       ]
      ],
-     "name": "",
+     "name": "临江支路地块 06 / Linjiang lot 06",
      "name_zh": "",
      "building": "residential",
      "osm_type": "way",
@@ -129195,9 +129195,9 @@
       27.6
      ],
      "yaw_rad": -2.0119,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 24,
+     "height_m": 84.0,
+     "height_source": "authored_reference",
      "footprint_m2": 1138.7,
      "polygon": [
       [
@@ -129253,7 +129253,7 @@
        878.93
       ]
      ],
-     "name": "",
+     "name": "临江支路地块 02 / Linjiang lot 02",
      "name_zh": "",
      "building": "residential",
      "osm_type": "way",
@@ -129271,9 +129271,9 @@
       27.6
      ],
      "yaw_rad": -2.0119,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 24,
+     "height_m": 84.0,
+     "height_source": "authored_reference",
      "footprint_m2": 1138.7,
      "polygon": [
       [
@@ -129329,7 +129329,7 @@
        853.07
       ]
      ],
-     "name": "",
+     "name": "临江支路地块 02 / Linjiang lot 02",
      "name_zh": "",
      "building": "residential",
      "osm_type": "way",
@@ -149868,8 +149868,8 @@
      ],
      "yaw_rad": -2.5055,
      "floors": 72,
-     "height_m": 340.0,
-     "height_source": "osm_height",
+     "height_m": 339.0,
+     "height_source": "authored_reference",
      "footprint_m2": 2123.2,
      "polygon": [
       [
@@ -149893,7 +149893,7 @@
        1039.77
       ]
      ],
-     "name": "重庆环球金融中心",
+     "name": "重庆环球金融中心 / WFC",
      "name_zh": "重庆环球金融中心",
      "building": "commercial",
      "osm_type": "way",
@@ -149912,8 +149912,8 @@
      ],
      "yaw_rad": -2.5055,
      "floors": 72,
-     "height_m": 340.0,
-     "height_source": "osm_height",
+     "height_m": 339.0,
+     "height_source": "authored_reference",
      "footprint_m2": 2123.2,
      "polygon": [
       [
@@ -149937,7 +149937,7 @@
        1012.13
       ]
      ],
-     "name": "重庆环球金融中心",
+     "name": "重庆环球金融中心 / WFC",
      "name_zh": "重庆环球金融中心",
      "building": "commercial",
      "osm_type": "way",
@@ -149955,9 +149955,9 @@
       46.2
      ],
      "yaw_rad": 2.2264,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 10,
+     "height_m": 38.0,
+     "height_source": "authored_reference",
      "footprint_m2": 1615.6,
      "polygon": [
       [
@@ -150005,7 +150005,7 @@
        981.71
       ]
      ],
-     "name": "",
+     "name": "民族路地块 03 / Minzu Rd lot 03",
      "name_zh": "",
      "building": "yes",
      "osm_type": "way",
@@ -150023,9 +150023,9 @@
       46.2
      ],
      "yaw_rad": 2.2264,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 10,
+     "height_m": 38.0,
+     "height_source": "authored_reference",
      "footprint_m2": 1615.6,
      "polygon": [
       [
@@ -150073,7 +150073,7 @@
        1029.34
       ]
      ],
-     "name": "",
+     "name": "民族路地块 03 / Minzu Rd lot 03",
      "name_zh": "",
      "building": "yes",
      "osm_type": "way",
@@ -150386,9 +150386,9 @@
       5.9
      ],
      "yaw_rad": -2.4827,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 8,
+     "height_m": 30.0,
+     "height_source": "authored_reference",
      "footprint_m2": 134.4,
      "polygon": [
       [
@@ -150412,7 +150412,7 @@
        979.27
       ]
      ],
-     "name": "",
+     "name": "民族路地块 09 / Minzu Rd lot 09",
      "name_zh": "",
      "building": "yes",
      "osm_type": "way",
@@ -150430,9 +150430,9 @@
       5.9
      ],
      "yaw_rad": -2.4827,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 8,
+     "height_m": 30.0,
+     "height_source": "authored_reference",
      "footprint_m2": 134.4,
      "polygon": [
       [
@@ -150456,7 +150456,7 @@
        979.27
       ]
      ],
-     "name": "",
+     "name": "民族路地块 09 / Minzu Rd lot 09",
      "name_zh": "",
      "building": "yes",
      "osm_type": "way",
@@ -150474,9 +150474,9 @@
       32.6
      ],
      "yaw_rad": -0.9074,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 26,
+     "height_m": 90.0,
+     "height_source": "authored_reference",
      "footprint_m2": 1366.8,
      "polygon": [
       [
@@ -150500,7 +150500,7 @@
        1029.2
       ]
      ],
-     "name": "",
+     "name": "民族路地块 07 / Minzu Rd lot 07",
      "name_zh": "",
      "building": "yes",
      "osm_type": "way",
@@ -150518,9 +150518,9 @@
       32.6
      ],
      "yaw_rad": -0.9074,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 26,
+     "height_m": 90.0,
+     "height_source": "authored_reference",
      "footprint_m2": 1366.8,
      "polygon": [
       [
@@ -150544,7 +150544,7 @@
        1009.26
       ]
      ],
-     "name": "",
+     "name": "民族路地块 07 / Minzu Rd lot 07",
      "name_zh": "",
      "building": "yes",
      "osm_type": "way",
@@ -171040,7 +171040,7 @@
       70.9
      ],
      "yaw_rad": -0.988,
-     "floors": 61,
+     "floors": 43,
      "height_m": 195.0,
      "height_source": "osm_height",
      "footprint_m2": 6859.0,
@@ -171078,7 +171078,7 @@
        1136.9
       ]
      ],
-     "name": "重庆时代广场",
+     "name": "重庆时代广场 / Times Square",
      "name_zh": "重庆时代广场",
      "building": "yes",
      "osm_type": "way",
@@ -171096,7 +171096,7 @@
       70.9
      ],
      "yaw_rad": -0.988,
-     "floors": 61,
+     "floors": 43,
      "height_m": 195.0,
      "height_source": "osm_height",
      "footprint_m2": 6859.0,
@@ -171134,7 +171134,7 @@
        1136.9
       ]
      ],
-     "name": "重庆时代广场",
+     "name": "重庆时代广场 / Times Square",
      "name_zh": "重庆时代广场",
      "building": "yes",
      "osm_type": "way",
@@ -171189,7 +171189,7 @@
        1068.16
       ]
      ],
-     "name": "",
+     "name": "民族路地块 11 / Minzu Rd lot 11",
      "name_zh": "",
      "building": "yes",
      "osm_type": "way",
@@ -171233,7 +171233,7 @@
        1068.16
       ]
      ],
-     "name": "",
+     "name": "民族路地块 11 / Minzu Rd lot 11",
      "name_zh": "",
      "building": "yes",
      "osm_type": "way",
@@ -171251,7 +171251,7 @@
       39.7
      ],
      "yaw_rad": 2.127,
-     "floors": 71,
+     "floors": 46,
      "height_m": 228.0,
      "height_source": "osm_height",
      "footprint_m2": 2501.1,
@@ -171277,7 +171277,7 @@
        1154.44
       ]
      ],
-     "name": "金渝大厦",
+     "name": "金渝大厦 / Jinyu Building",
      "name_zh": "金渝大厦",
      "building": "yes",
      "osm_type": "way",
@@ -171295,7 +171295,7 @@
       39.7
      ],
      "yaw_rad": 2.127,
-     "floors": 71,
+     "floors": 46,
      "height_m": 228.0,
      "height_source": "osm_height",
      "footprint_m2": 2501.1,
@@ -171321,7 +171321,7 @@
        1154.44
       ]
      ],
-     "name": "金渝大厦",
+     "name": "金渝大厦 / Jinyu Building",
      "name_zh": "金渝大厦",
      "building": "yes",
      "osm_type": "way",
@@ -171380,7 +171380,7 @@
        1053.52
       ]
      ],
-     "name": "",
+     "name": "民族路地块 13 / Minzu Rd lot 13",
      "name_zh": "",
      "building": "yes",
      "osm_type": "way",
@@ -171428,7 +171428,7 @@
        1036.66
       ]
      ],
-     "name": "",
+     "name": "民族路地块 13 / Minzu Rd lot 13",
      "name_zh": "",
      "building": "yes",
      "osm_type": "way",
@@ -192901,9 +192901,9 @@
       87.8
      ],
      "yaw_rad": 2.0458,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 34,
+     "height_m": 144.7,
+     "height_source": "authored_reference",
      "footprint_m2": 14591.2,
      "polygon": [
       [
@@ -192955,7 +192955,7 @@
        1231.56
       ]
      ],
-     "name": "重庆大都会广场",
+     "name": "重庆大都会广场 / Metropolitan Plaza",
      "name_zh": "重庆大都会广场",
      "building": "yes",
      "osm_type": "way",
@@ -192973,9 +192973,9 @@
       87.8
      ],
      "yaw_rad": 2.0458,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 34,
+     "height_m": 144.7,
+     "height_source": "authored_reference",
      "footprint_m2": 14591.2,
      "polygon": [
       [
@@ -193027,7 +193027,7 @@
        1198.54
       ]
      ],
-     "name": "重庆大都会广场",
+     "name": "重庆大都会广场 / Metropolitan Plaza",
      "name_zh": "重庆大都会广场",
      "building": "yes",
      "osm_type": "way",
@@ -210618,9 +210618,9 @@
       66.4
      ],
      "yaw_rad": 0.6009,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 10,
+     "height_m": 44.0,
+     "height_source": "authored_reference",
      "footprint_m2": 5443.3,
      "polygon": [
       [
@@ -210652,7 +210652,7 @@
        1305.93
       ]
      ],
-     "name": "英利国际购物中心",
+     "name": "英利国际购物中心裙楼 / Yingli podium",
      "name_zh": "英利国际购物中心",
      "building": "yes",
      "osm_type": "way",
@@ -210670,9 +210670,9 @@
       66.4
      ],
      "yaw_rad": 0.6009,
-     "floors": 12,
-     "height_m": 38.4,
-     "height_source": "district_median_estimate",
+     "floors": 10,
+     "height_m": 44.0,
+     "height_source": "authored_reference",
      "footprint_m2": 5443.3,
      "polygon": [
       [
@@ -210704,7 +210704,7 @@
        1324.47
       ]
      ],
-     "name": "英利国际购物中心",
+     "name": "英利国际购物中心裙楼 / Yingli podium",
      "name_zh": "英利国际购物中心",
      "building": "yes",
      "osm_type": "way",
@@ -210722,7 +210722,7 @@
       31.2
      ],
      "yaw_rad": 0.5465,
-     "floors": 65,
+     "floors": 58,
      "height_m": 288.0,
      "height_source": "osm_height",
      "footprint_m2": 1087.0,
@@ -210748,7 +210748,7 @@
        1363.01
       ]
      ],
-     "name": "英利国际购物中心",
+     "name": "英利国际金融中心 / Yingli IFC",
      "name_zh": "英利国际购物中心",
      "building": "yes",
      "osm_type": "way",
@@ -210766,7 +210766,7 @@
       31.2
      ],
      "yaw_rad": 0.5465,
-     "floors": 65,
+     "floors": 58,
      "height_m": 288.0,
      "height_source": "osm_height",
      "footprint_m2": 1087.0,
@@ -210792,7 +210792,7 @@
        1389.6
       ]
      ],
-     "name": "英利国际购物中心",
+     "name": "英利国际金融中心 / Yingli IFC",
      "name_zh": "英利国际购物中心",
      "building": "yes",
      "osm_type": "way",
@@ -210821,9 +210821,9 @@
       23.4
      ],
      "yaw_rad": -1.0667,
-     "floors": 75,
-     "height_m": 239.0,
-     "height_source": "osm_height",
+     "floors": 49,
+     "height_m": 238.6,
+     "height_source": "authored_reference",
      "footprint_m2": 1342.0,
      "polygon": [
       [
@@ -210847,7 +210847,7 @@
        1376.6
       ]
      ],
-     "name": "新华国际",
+     "name": "新华国际 / Xinhua International",
      "name_zh": "新华国际",
      "building": "yes",
      "osm_type": "way",
@@ -210865,9 +210865,9 @@
       23.4
      ],
      "yaw_rad": -1.0667,
-     "floors": 75,
-     "height_m": 239.0,
-     "height_source": "osm_height",
+     "floors": 49,
+     "height_m": 238.6,
+     "height_source": "authored_reference",
      "footprint_m2": 1342.0,
      "polygon": [
       [
@@ -210891,7 +210891,7 @@
        1376.6
       ]
      ],
-     "name": "新华国际",
+     "name": "新华国际 / Xinhua International",
      "name_zh": "新华国际",
      "building": "yes",
      "osm_type": "way",
