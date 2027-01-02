@@ -238,6 +238,7 @@ impl CyberVehicleFleet {
                 p.kind,
                 CyberVehicleKind::StreetlightSingle | CyberVehicleKind::StreetlightDouble
             );
+            let is_signal = p.kind == CyberVehicleKind::PedestrianSignal;
             let ground_shift = -model.min_y * p.scale;
             let base = Mat4::from_translation(Vec3::new(p.pos.x, p.pos.y + ground_shift, p.pos.z))
                 * Mat4::from_rotation_y(p.yaw)
@@ -247,14 +248,17 @@ impl CyberVehicleFleet {
             // because it z-fought with the lifted pavement and caught CSM stripes;
             // all cyber vehicles cast real shadows via `cast_shadow: true`.
             for batch in &model.batches {
-                // Boost streetlight LED heads dynamically at dusk/night so the
-                // fixtures visibly illuminate alongside their local light pools.
+                // Boost streetlight LED heads dynamically at dusk/night and push
+                // pedestrian signal red/green/amber lenses well above pbr.wgsl's
+                // 1.4 emissive threshold so crossings visibly glow.
                 let tint = if is_lamp && batch.emissive_lamp {
                     if nf > 0.01 {
                         (batch.tint * (0.35 + 2.8 * nf)).clamp(Vec3::ZERO, Vec3::splat(8.0))
                     } else {
                         batch.tint * 0.25
                     }
+                } else if is_signal && batch.emissive_lamp {
+                    (batch.tint * (2.6 + 2.8 * nf)).clamp(Vec3::ZERO, Vec3::splat(7.0))
                 } else {
                     batch.tint
                 };
@@ -329,6 +333,35 @@ impl CyberVehicleFleet {
                 }
                 _ => {}
             }
+        }
+        // Subtle red/green pedestrian crossing glow from the nearest 8 signals.
+        const MAX_SIG_DIST_SQ: f32 = 65.0 * 65.0;
+        const MAX_SIGNALS: usize = 8;
+        let mut nearby_sigs: Vec<(f32, &CyberVehiclePlacement)> = Vec::new();
+        for p in &self.placements {
+            if p.kind != CyberVehicleKind::PedestrianSignal {
+                continue;
+            }
+            let d2 = p.pos.distance_squared(cam_pos);
+            if d2 <= MAX_SIG_DIST_SQ {
+                nearby_sigs.push((d2, p));
+            }
+        }
+        nearby_sigs.sort_by(|a, b| a.0.total_cmp(&b.0));
+        for (idx, (_, p)) in nearby_sigs.into_iter().take(MAX_SIGNALS).enumerate() {
+            let head = p.pos + Vec3::Y * (3.15 * p.scale);
+            // Alternate red stop and teal-green walk hues per signal pole.
+            let walk_green =
+                ((p.pos.x.round() as i32 + p.pos.z.round() as i32 + idx as i32) & 1) == 0;
+            let col = if walk_green {
+                [0.12, 1.0, 0.72, 2.2 * nf]
+            } else {
+                [1.0, 0.18, 0.12, 2.2 * nf]
+            };
+            out.push(engine_render::LocalLightGpu {
+                pos_radius: [head.x, head.y, head.z, 9.0],
+                color_int: col,
+            });
         }
     }
 }

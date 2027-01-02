@@ -92,14 +92,17 @@ fn ip_eval_window(
     let hit_v = clamp(uv.y + inv_v * t_hit, 0.0, 1.0);
     let hit_d = clamp(inv_d * t_hit, 0.0, 1.0);
 
-    // Deterministic per-room traits.
+    // Deterministic per-room traits with subtle per-floor clustering so late
+    // at night only ~18% of skyscraper windows are lit (realistic quiet offices).
     let rnd_occ = ip_hash21(cell + vec2<f32>(11.7, 3.1));
+    let floor_occ = ip_hash21(vec2<f32>(cell.y * 0.71, floor(cell.x * 0.25) + 5.3));
+    let occ_score = rnd_occ * 0.78 + floor_occ * 0.22;
     let rnd_col = ip_hash21(cell * 1.37 + vec2<f32>(4.9, 19.3));
     let rnd_bld = ip_hash21(cell * 0.73 + vec2<f32>(29.1, 7.4));
 
-    // Occupancy: ~54% softly or brightly lit rooms at dusk/night, dimmer during midday.
-    let is_lit = rnd_occ > 0.44;
-    let lit_gain = select(0.06, mix(0.28, 1.05, smoothstep(0.44, 0.96, rnd_occ)), is_lit);
+    // Occupancy: ~18% lit rooms at night, most offices dark.
+    let is_lit = occ_score > 0.78;
+    let lit_gain = select(0.025, mix(0.32, 1.05, smoothstep(0.78, 0.96, occ_score)), is_lit);
 
     // Interior light temperature palette (warm apartment, cool office, subtle cyan/amber accent).
     let warm = vec3<f32>(1.00, 0.72, 0.40);

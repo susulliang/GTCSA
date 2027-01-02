@@ -841,6 +841,12 @@ impl GameApp {
             // v0.3.1 P3C: mall lobby, Apple Store and art museum interior pools
             // (capped at 24 lights; cached across frames).
             lights.extend_from_slice(cq_interior_lights());
+            // Bright Jiefangbei plaza chandelier and perimeter road lamp pools.
+            let plaza_lamp_scale = night_factor.max(0.45);
+            for mut lamp in crate::city_chunks::geography_cq::plaza_lamp_local_lights() {
+                lamp.color_int[3] *= plaza_lamp_scale;
+                lights.push(lamp);
+            }
         }
         lights.extend(raid_lights);
         lights.extend(police_lights);

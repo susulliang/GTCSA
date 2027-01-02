@@ -217,11 +217,11 @@ pub const LED_RED_TINT: Vec3 = Vec3::new(2.15, 1.52, 1.45);
 /// Warm point-light calibration for the plaza chandelier lamps.
 pub const CHANDELIER_LAMP_LIGHT_COLOR: Vec3 = Vec3::new(1.0, 0.70, 0.40);
 pub const CHANDELIER_LAMP_LIGHT_RADIUS_M: f32 = 11.0;
-pub const CHANDELIER_LAMP_LIGHT_INTENSITY: f32 = 3.0;
+pub const CHANDELIER_LAMP_LIGHT_INTENSITY: f32 = 6.2;
 /// Warm point-light calibration for the single-arm road lamps.
-pub const ROAD_LAMP_LIGHT_COLOR: Vec3 = Vec3::new(1.0, 0.72, 0.44);
-pub const ROAD_LAMP_LIGHT_RADIUS_M: f32 = 13.0;
-pub const ROAD_LAMP_LIGHT_INTENSITY: f32 = 2.8;
+pub const ROAD_LAMP_LIGHT_COLOR: Vec3 = Vec3::new(1.0, 0.76, 0.48);
+pub const ROAD_LAMP_LIGHT_RADIUS_M: f32 = 20.0;
+pub const ROAD_LAMP_LIGHT_INTENSITY: f32 = 5.4;
 
 /// Single-arm municipal road lamp sites: `(offset_x, offset_z, yaw)` in metres
 /// relative to the monument centre. Shared by geometry and light anchors so
@@ -1668,8 +1668,8 @@ mod lamp_light_tests {
                 "anchor colour {:?} is not warm",
                 anchor.color
             );
-            assert!((8.0..=16.0).contains(&anchor.radius));
-            assert!((2.0..=5.0).contains(&anchor.intensity));
+            assert!((8.0..=22.0).contains(&anchor.radius));
+            assert!((2.0..=8.0).contains(&anchor.intensity));
         }
         // Chandelier pools sit at crown-bell height above each post.
         for (site, anchor) in sites.iter().zip(anchors.iter()) {

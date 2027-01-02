@@ -970,6 +970,201 @@ pub fn building_lots() -> &'static BuildingLotsDocument {
     })
 }
 
+/// Builds 4 batched GPU meshes (one per minimal night-LED palette colour:
+/// neon orange, yellow, green, blue) of architectural roofline crown halos and
+/// vertical corner ribs on tall Chongqing skyscrapers (`height >= 44 m`).
+///
+/// Every palette tint keeps `min(r, g, b) > 1.4` so `pbr.wgsl`'s practical-bulb
+/// daylight curve automatically dims the strips during the day and illuminates
+/// them at dusk/night.
+fn append_cq_skyscraper_led_strips(
+    renderer: &mut Renderer,
+    landmark_draws: &mut Vec<LandmarkDraw>,
+) {
+    // Minimal Chongqing night skyline palette: orange, yellow, green, blue.
+    // `pbr.wgsl` subtracts 1.4 per channel for emission and dims bulbs with
+    // `min(r, g, b) > 1.4` to 11% in bright daylight.
+    const PALETTE: [(&str, Vec3); 4] = [
+        ("cq_skyline_led_orange", Vec3::new(4.40, 2.15, 1.48)),
+        ("cq_skyline_led_yellow", Vec3::new(4.20, 3.65, 1.52)),
+        ("cq_skyline_led_green", Vec3::new(1.52, 4.10, 2.30)),
+        ("cq_skyline_led_blue", Vec3::new(1.48, 2.55, 4.60)),
+    ];
+
+    let mut buckets: [CpuMesh; 4] = std::array::from_fn(|_| CpuMesh {
+        verts: Vec::new(),
+        indices: Vec::new(),
+    });
+
+    let push_quad = |mesh: &mut CpuMesh, p0: Vec3, p1: Vec3, p2: Vec3, p3: Vec3, n: Vec3| {
+        let base = mesh.verts.len() as u32;
+        let t = (p1 - p0).normalize_or_zero();
+        let tangent = [t.x, t.y, t.z, 1.0];
+        let norm = [n.x, n.y, n.z];
+        mesh.verts.push(engine_render::Vertex {
+            pos: p0.to_array(),
+            normal: norm,
+            uv: [0.0, 0.0],
+            tangent,
+        });
+        mesh.verts.push(engine_render::Vertex {
+            pos: p1.to_array(),
+            normal: norm,
+            uv: [1.0, 0.0],
+            tangent,
+        });
+        mesh.verts.push(engine_render::Vertex {
+            pos: p2.to_array(),
+            normal: norm,
+            uv: [1.0, 1.0],
+            tangent,
+        });
+        mesh.verts.push(engine_render::Vertex {
+            pos: p3.to_array(),
+            normal: norm,
+            uv: [0.0, 1.0],
+            tangent,
+        });
+        mesh.indices
+            .extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
+    };
+
+    let push_band = |mesh: &mut CpuMesh,
+                     center: Vec2,
+                     hx: f32,
+                     hz: f32,
+                     right: Vec3,
+                     fwd: Vec3,
+                     y0: f32,
+                     y1: f32| {
+        let c = Vec3::new(center.x, 0.0, center.y);
+        let c00 = c - right * hx - fwd * hz;
+        let c10 = c + right * hx - fwd * hz;
+        let c11 = c + right * hx + fwd * hz;
+        let c01 = c - right * hx + fwd * hz;
+        let faces = [
+            (c00, c10, -fwd),
+            (c10, c11, right),
+            (c11, c01, fwd),
+            (c01, c00, -right),
+        ];
+        for (a, b, n) in faces {
+            push_quad(
+                mesh,
+                Vec3::new(a.x, y0, a.z),
+                Vec3::new(b.x, y0, b.z),
+                Vec3::new(b.x, y1, b.z),
+                Vec3::new(a.x, y1, a.z),
+                n,
+            );
+        }
+    };
+
+    let mut towers_lit = 0usize;
+    for chunk in &geography_cq::lots().chunks {
+        for lot in &chunk.lots {
+            if lot.height_m < 44.0 || lot.size[0] < 12.0 || lot.size[1] < 12.0 {
+                continue;
+            }
+            let h = lot
+                .id
+                .wrapping_mul(2_654_435_761)
+                .wrapping_add((lot.center[0].round() as i32 as u32).wrapping_mul(374_761_393));
+            // Keep the skyline minimal & curated (~55% of tall towers).
+            if h % 11 >= 6 {
+                continue;
+            }
+            let palette_idx = ((h >> 4) as usize) % PALETTE.len();
+            let style = ((h >> 8) as usize) % 3;
+            let base_y = geography_cq::terrain_y(lot.center[0], lot.center[1]);
+            let top_y = base_y + lot.height_m;
+            let (s, c_rot) = lot.yaw_rad.sin_cos();
+            let right = Vec3::new(c_rot, 0.0, s);
+            let fwd = Vec3::new(-s, 0.0, c_rot);
+            let hx = lot.size[0] * 0.5 + 0.16;
+            let hz = lot.size[1] * 0.5 + 0.16;
+            let center = Vec2::from(lot.center);
+            let mesh = &mut buckets[palette_idx];
+
+            match style {
+                0 => {
+                    // Clean horizontal roofline crown halo.
+                    push_band(mesh, center, hx, hz, right, fwd, top_y - 1.15, top_y - 0.70);
+                }
+                1 => {
+                    // Roofline crown + twin slim vertical corner ribs on top 38%.
+                    push_band(mesh, center, hx, hz, right, fwd, top_y - 1.05, top_y - 0.65);
+                    let rib_y0 = top_y - (lot.height_m * 0.38).clamp(16.0, 42.0);
+                    let rib_y1 = top_y - 0.65;
+                    let w = 0.34;
+                    let c0 = Vec3::new(center.x, 0.0, center.y);
+                    for &(sx, sz) in &[(1.0f32, 1.0f32), (-1.0, -1.0)] {
+                        let corner = c0 + right * (sx * hx) + fwd * (sz * hz);
+                        let p_a = corner - right * (sx * w);
+                        let p_b = corner - fwd * (sz * w);
+                        let n1 = fwd * sz;
+                        let n2 = right * sx;
+                        push_quad(
+                            mesh,
+                            Vec3::new(p_a.x, rib_y0, p_a.z),
+                            Vec3::new(corner.x, rib_y0, corner.z),
+                            Vec3::new(corner.x, rib_y1, corner.z),
+                            Vec3::new(p_a.x, rib_y1, p_a.z),
+                            n1,
+                        );
+                        push_quad(
+                            mesh,
+                            Vec3::new(corner.x, rib_y0, corner.z),
+                            Vec3::new(p_b.x, rib_y0, p_b.z),
+                            Vec3::new(p_b.x, rib_y1, p_b.z),
+                            Vec3::new(corner.x, rib_y1, corner.z),
+                            n2,
+                        );
+                    }
+                }
+                _ => {
+                    // Twin slim horizontal crown bands near the parapet.
+                    push_band(mesh, center, hx, hz, right, fwd, top_y - 1.05, top_y - 0.72);
+                    push_band(mesh, center, hx, hz, right, fwd, top_y - 4.55, top_y - 4.22);
+                }
+            }
+            towers_lit += 1;
+        }
+    }
+
+    if towers_lit == 0 {
+        return;
+    }
+    let mat = renderer.add_material(PbrMaterial::from_rgba_images(
+        &renderer.ctx.device,
+        &renderer.ctx.queue,
+        &renderer.mat_layout,
+        None,
+        None,
+        None,
+        Vec3::ONE,
+        0.22,
+        0.04,
+    ));
+    let mut total_tris = 0usize;
+    for ((label, tint), cpu) in PALETTE.into_iter().zip(buckets.into_iter()) {
+        if cpu.indices.is_empty() {
+            continue;
+        }
+        total_tris += cpu.indices.len() / 3;
+        let mesh_id = renderer.add_mesh(GpuMesh::from_cpu(&renderer.ctx.device, label, &cpu));
+        renderer.meshes[mesh_id].double_sided = true;
+        landmark_draws.push(LandmarkDraw {
+            mesh_id,
+            material_id: mat,
+            tint,
+            cast_shadow: false,
+            foliage: false,
+        });
+    }
+    println!("[cq-skyline-led] minimal night LED strips: towers={towers_lit} tris={total_tris}");
+}
+
 /// Lot document of the active city (the HK plan compiler keeps calling
 /// [`building_lots`] directly, so HK validation stays on HK data).
 pub fn active_lots() -> &'static BuildingLotsDocument {
@@ -3331,6 +3526,7 @@ pub fn build_hk_city_map(renderer: &mut Renderer) -> HkCityMap {
             walled_city::gate_doors().len(),
             door_tris,
         );
+        append_cq_skyscraper_led_strips(renderer, &mut landmark_draws);
     }
 
     HkCityMap {

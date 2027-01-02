@@ -589,7 +589,7 @@ pub fn panel_rect(layout: &UiLayout, mode: HudMode, panel: HudPanel) -> UiRect {
             };
             layout.rect(UiAnchor::TopCenter, 0.0, 40.0, w, 34.0)
         }
-        HudPanel::Telemetry => layout.rect(UiAnchor::TopRight, 0.0, 0.0, 294.0, 44.0),
+        HudPanel::Telemetry => layout.rect(UiAnchor::TopRight, 0.0, 0.0, 294.0, 52.0),
         HudPanel::Killfeed => layout.rect(UiAnchor::TopRight, 0.0, 54.0, 264.0, 68.0),
         HudPanel::Health => layout.rect(UiAnchor::BottomLeft, 2.0, 0.0, 270.0, 54.0),
         HudPanel::BodyParts => layout.rect(UiAnchor::BottomLeft, 284.0, 0.0, 250.0, 140.0),
@@ -3731,19 +3731,19 @@ pub fn build_hud(
             ui.text_in(
                 telemetry,
                 10.0,
-                25.0,
-                1.3,
+                26.0,
+                1.85,
                 &pos_txt,
-                [0.68, 0.84, 0.92, 0.88],
+                [0.80, 0.96, 1.0, 0.98],
             );
         } else {
             ui.text_in(
                 telemetry,
                 10.0,
-                25.0,
-                1.2,
+                26.0,
+                1.6,
                 &pos_txt,
-                [0.68, 0.84, 0.92, 0.82],
+                [0.78, 0.94, 1.0, 0.92],
             );
         }
     }
