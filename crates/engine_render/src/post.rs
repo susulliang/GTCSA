@@ -810,10 +810,16 @@ impl PostSystem {
             post_params_buf,
             lut,
             exposure_pass,
+            // v0.3.1 hotfix: the GPU auto-exposure EV window is bounded to a
+            // conservative photographic range (2^-1.25 = 0.42x .. 2^0.25 =
+            // 1.19x). The old -8..+8 EV window let a night scene be lifted up
+            // to 256x, washing 22:00 out into daylight. The renderer narrows
+            // `ev_max` further at night and applies an artistic night bias.
             exposure_state: ExposureState {
                 exposure: 0.0,
+                ev_min: -1.25,
+                ev_max: 0.25,
                 bias: quality.exposure_bias.clamp(-8.0, 8.0),
-                ..ExposureState::default()
             },
             lut_params: LutParams::default(),
             auto_exposure_enabled: quality.auto_exposure,
@@ -894,6 +900,8 @@ impl PostSystem {
         self.auto_exposure_enabled = quality.auto_exposure;
         self.exposure_bias = quality.exposure_bias.clamp(-8.0, 8.0);
         self.exposure_state.bias = self.exposure_bias;
+        self.exposure_state.ev_min = -1.25;
+        self.exposure_state.ev_max = 0.25;
         self.halation = quality.halation.clamp(0.0, 2.0);
         self.lens_dirt_enabled = quality.lens_dirt;
         self.chromatic_aberration = quality.chromatic_aberration.clamp(0.0, 1.0);

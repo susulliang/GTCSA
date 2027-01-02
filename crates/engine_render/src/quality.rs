@@ -190,7 +190,10 @@ impl QualityPreset {
                 decal_capacity: 512,
                 auto_exposure: true,
                 exposure_bias: 0.0,
-                dof_enabled: true,
+                // v0.3.1 hotfix: DOF is opt-in only; the gameplay camera
+                // (3 m behind the player) blurred everything with the old
+                // 20 m / 10 m focus band.
+                dof_enabled: false,
                 motion_blur_enabled: true,
                 motion_blur_shutter: 0.5,
                 bloom_physical: true,
@@ -619,7 +622,7 @@ mod tests {
         // Ultra adds DOF, motion blur, halation and lens dirt on top of Standard.
         assert!(u.auto_exposure && u.bloom_physical);
         assert_eq!(u.chromatic_aberration, 0.15);
-        assert!(u.dof_enabled && u.motion_blur_enabled);
+        assert!(!u.dof_enabled && u.motion_blur_enabled);
         assert_eq!(u.motion_blur_shutter, 0.5);
         assert_eq!(u.halation, 0.35);
         assert!(u.lens_dirt);
@@ -838,7 +841,7 @@ mod tests {
         assert!(ultra.auto_exposure && ultra.bloom_physical);
         assert_eq!(ultra.exposure_bias, 0.0);
         assert_eq!(ultra.chromatic_aberration, 0.15);
-        assert!(ultra.dof_enabled && ultra.motion_blur_enabled && ultra.lens_dirt);
+        assert!(!ultra.dof_enabled && ultra.motion_blur_enabled && ultra.lens_dirt);
         assert_eq!(ultra.motion_blur_shutter, 0.5);
         assert_eq!(ultra.halation, 0.35);
     }

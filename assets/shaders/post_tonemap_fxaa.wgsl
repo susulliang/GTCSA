@@ -177,7 +177,8 @@ fn fs_composite(in: VsOut) -> @location(0) vec4<f32> {
     // Lens dirt: procedural dust pattern masked by the wide bloom.
     let dirt_amt = clamp(u_post.params1.w, 0.0, 1.0);
     if (dirt_amt > 0.001) {
-        col += bloom_wide * lens_dirt_pattern(suv) * dirt_amt * 0.85;
+        // v0.3.1 hotfix: 0.85 added a heavy haze veil over bright night scenes.
+        col += bloom_wide * lens_dirt_pattern(suv) * dirt_amt * 0.30;
     }
 
     // Anamorphic neon streak: cool-tinted, energy-limited horizontal smear.

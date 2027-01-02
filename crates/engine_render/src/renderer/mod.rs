@@ -1860,6 +1860,18 @@ impl Renderer {
             self.weather.evaluate_daylight();
         self.post
             .update_exposure(frame.indoor_factor, sun_int, frame.dt);
+        // v0.3.1 hotfix: keep night exposure moody. The GPU auto-exposure EV
+        // ceiling is shaped per time of day (day 1.19x, dusk 1.0x, night 0.78x)
+        // with a small night bias, so a dark 22:00 scene can never be lifted to
+        // daylight the way the old +8 EV window did.
+        {
+            let (day_w, dusk_w, night_w) =
+                crate::weather::time_of_day_weights(self.weather.time_of_day);
+            self.post.exposure_state.ev_min = -1.25;
+            self.post.exposure_state.ev_max = 0.25 * day_w - 0.35 * night_w + 0.0 * dusk_w;
+            self.post.exposure_state.bias =
+                (self.post.exposure_bias - 0.5 * night_w).clamp(-8.0, 8.0);
+        }
         self.gi.update_and_upload(
             &self.ctx.queue,
             sun_dir,
@@ -2730,19 +2742,29 @@ impl Renderer {
             &MotionBlurParams {
                 enabled: self.quality.motion_blur_enabled,
                 shutter: self.quality.motion_blur_shutter,
-                max_velocity: 64.0,
+                max_velocity: 32.0,
             },
         );
         self.pass_timers.mark(&mut encoder, 7);
         let dof_cam = DofCamera::from_ssr(&ssr_cam, 0.0);
-        self.post.render_dof(
-            &mut encoder,
-            dof_cam,
-            &DofParams {
-                enabled: self.quality.dof_enabled,
-                ..DofParams::default()
-            },
-        );
+        // v0.3.1 hotfix: gameplay DOF focuses on the player body with a wide
+        // in-focus band and a tiny max CoC, so only the far skyline softens.
+        // The old fixed 20 m focus / 10 m range / 4 px CoC blurred the whole
+        // third-person frame (foreground character AND background) at once.
+        let dof_focus = frame
+            .player_shadow
+            .map(|(hips, _, _, _, _)| (hips - cam.pos).length())
+            .filter(|d| d.is_finite() && *d > 0.2)
+            .unwrap_or(12.0)
+            .clamp(2.0, 24.0);
+        let dof_params = DofParams {
+            enabled: self.quality.dof_enabled,
+            focus_dist: dof_focus,
+            focus_range: (dof_focus * 0.9).max(6.0),
+            aperture: 1.4,
+            max_coc: 1.5,
+        };
+        self.post.render_dof(&mut encoder, dof_cam, &dof_params);
 
         // 4. Froxel Volumetric Lighting + 3D Smoke Pass
         self.pass_timers.mark(&mut encoder, 8);

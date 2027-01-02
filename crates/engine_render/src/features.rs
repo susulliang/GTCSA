@@ -603,8 +603,9 @@ mod tests {
     fn feature_flags_match_preset_defaults() {
         // v0.3.1 Wave 2/4 (I2/I4): Performance keeps every feature off; Standard
         // enables SSR + planar + decals + auto-exposure + physical bloom + CA;
-        // Ultra adds DOF + motion blur + halation + lens dirt. TAA stays off in
-        // every preset until its perf gate passes.
+        // Ultra adds motion blur + halation + lens dirt (DOF is opt-in only
+        // since the v0.3.1 hotfix). TAA stays off in every preset until its
+        // perf gate passes.
         let perf = RenderFeatureFlags::from_quality(&QualityPreset::Performance.settings());
         assert_eq!(perf, RenderFeatureFlags::NONE);
         assert!(perf.is_empty());
@@ -612,7 +613,7 @@ mod tests {
         assert!(perf.contains(RenderFeatureFlags::NONE));
         let standard_bits = 1 | 2 | 8 | 16 | 128 | 1024;
         let standard = RenderFeatureFlags(standard_bits);
-        let ultra = RenderFeatureFlags(standard_bits | 32 | 64 | 256 | 512);
+        let ultra = RenderFeatureFlags(standard_bits | 64 | 256 | 512);
         for (preset, expected) in [
             (QualityPreset::Standard, standard),
             (QualityPreset::Ultra, ultra),
@@ -636,7 +637,7 @@ mod tests {
             assert!(flags.contains(RenderFeatureFlags::NONE));
         }
         let ultra_flags = RenderFeatureFlags::from_quality(&QualityPreset::Ultra.settings());
-        assert!(ultra_flags.contains(RenderFeatureFlags::DOF));
+        assert!(!ultra_flags.contains(RenderFeatureFlags::DOF));
         assert!(ultra_flags.contains(RenderFeatureFlags::MOTION_BLUR));
         assert!(ultra_flags.contains(RenderFeatureFlags::HALATION));
         assert!(ultra_flags.contains(RenderFeatureFlags::LENS_DIRT));
@@ -763,17 +764,18 @@ mod tests {
         };
         let flags = RenderFeatureFlags::from_quality(&q);
         // Ultra enables SSR + planar + decals + auto-exposure + physical bloom +
-        // CA + DOF + motion blur + halation + lens dirt; TAA is added on top.
+        // CA + motion blur + halation + lens dirt; TAA is added on top. DOF is
+        // opt-in only (v0.3.1 hotfix).
         assert_eq!(
             flags.bits(),
-            1 | 2 | 8 | 16 | 32 | 64 | 128 | 256 | 512 | 1024 | 4
+            1 | 2 | 8 | 16 | 64 | 128 | 256 | 512 | 1024 | 4
         );
         assert!(flags.contains(RenderFeatureFlags::SSR));
         assert!(flags.contains(RenderFeatureFlags::TAA));
         assert!(flags.contains(RenderFeatureFlags::HALATION));
         assert!(flags.contains(RenderFeatureFlags::PLANAR));
         assert!(flags.contains(RenderFeatureFlags::DECALS));
-        assert!(flags.contains(RenderFeatureFlags::DOF));
+        assert!(!flags.contains(RenderFeatureFlags::DOF));
         assert!(flags.contains(RenderFeatureFlags::MOTION_BLUR));
         assert!(flags.contains(RenderFeatureFlags::LENS_DIRT));
         // Zero-strength strength features stay off.
@@ -785,6 +787,6 @@ mod tests {
         let zf = RenderFeatureFlags::from_quality(&zero);
         assert!(!zf.contains(RenderFeatureFlags::HALATION));
         assert!(!zf.contains(RenderFeatureFlags::CHROMATIC_ABERRATION));
-        assert!(zf.contains(RenderFeatureFlags::DOF));
+        assert!(!zf.contains(RenderFeatureFlags::DOF));
     }
 }
