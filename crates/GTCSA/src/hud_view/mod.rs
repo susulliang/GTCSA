@@ -32,8 +32,8 @@ const MUTED_TEXT: [f32; 4] = ui_theme::TEXT_SECONDARY;
 
 /// Top-center GTA HUD stack offsets (reference units from `safe.y`).
 /// At 1280x720 (`unit = 2/3`), `12.0` ref units = `8 px` vertical clearance.
-pub const GTA_HINT_ROW_DY: f32 = 50.0;
-pub const GTA_BOSS_BAR_DY: f32 = 78.0;
+pub const GTA_HINT_ROW_DY: f32 = 62.0;
+pub const GTA_BOSS_BAR_DY: f32 = 90.0;
 pub const GTA_BOSS_BAR_H: f32 = 38.0;
 const GTA_TOP_STACK_GAP: f32 = 12.0;
 
@@ -3586,7 +3586,10 @@ pub fn build_hud(
     }
 
     // 5c. Appearance summary (outfit / headwear / back gear) under the radar.
+    // Skipped in GTA where `ModeBadge` occupies y=150..172 directly underneath
+    // the radar.
     if vis.radar
+        && mode.gta.is_none()
         && let Some(appearance) = extras.appearance
         && let Some(radar) = panel_of(HudPanel::Radar)
     {
@@ -3722,6 +3725,27 @@ pub fn build_hud(
     if vis.telemetry {
         ui.fill(telemetry, [0.04, 0.06, 0.09, 0.65]);
         ui.text_in(telemetry, 10.0, 6.0, 1.7, &env_txt, [0.75, 0.92, 1.0, 0.95]);
+        let pos = player.controller.pos;
+        let pos_txt = format!("POS {:.1}, {:.1}, {:.1}", pos.x, pos.y, pos.z);
+        if mode.gta.is_some() {
+            ui.text_in(
+                telemetry,
+                10.0,
+                25.0,
+                1.3,
+                &pos_txt,
+                [0.68, 0.84, 0.92, 0.88],
+            );
+        } else {
+            ui.text_in(
+                telemetry,
+                10.0,
+                25.0,
+                1.2,
+                &pos_txt,
+                [0.68, 0.84, 0.92, 0.82],
+            );
+        }
     }
     let controls = if mode.gta.is_some() {
         // The open-city top bar is wider than the other modes, so the hint

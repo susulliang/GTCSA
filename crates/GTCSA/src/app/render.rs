@@ -392,8 +392,10 @@ impl GameApp {
                 }
             }
         }
+        let night_factor =
+            crate::cyber_vehicles::street_lamp_night_factor(self.settings.time_of_day);
         if let Some(cyber) = self.cyber_vehicles.as_ref() {
-            cyber.append_draws(cam_pos, &mut world_draws);
+            cyber.append_draws(cam_pos, night_factor, &mut world_draws);
         }
         if let Some(subway) = self.subway.as_ref() {
             subway.append_draws(&mut world_draws);
@@ -843,6 +845,9 @@ impl GameApp {
         lights.extend(raid_lights);
         lights.extend(police_lights);
         lights.extend(vehicle_lights);
+        if let Some(cyber) = self.cyber_vehicles.as_ref() {
+            cyber.append_lights(cam_pos, night_factor, &mut lights);
+        }
         if let Some(subway) = self.subway.as_ref() {
             subway.append_lights(cam_pos, &mut lights);
         }

@@ -141,11 +141,27 @@ pub(crate) struct MergedBatch {
     pub(crate) tint: Vec3,
     /// Clearcoat opt-in (`-0.5 * weight`) for the baked body paint, else 0.0.
     pub(crate) snow_weight: f32,
+    pub(crate) emissive_lamp: bool,
 }
 
 pub(crate) struct UploadedModel {
     pub(crate) batches: Vec<MergedBatch>,
     pub(crate) min_y: f32,
+}
+
+/// Smooth 0..1 dimmer factor that switches streetlights on at dusk (16:30–18:00),
+/// keeps them lit overnight (18:00–05:30), and fades them off at dawn (05:30–07:00).
+pub fn street_lamp_night_factor(time_of_day: f32) -> f32 {
+    let h = time_of_day.rem_euclid(24.0);
+    if h >= 18.0 || h <= 5.5 {
+        1.0
+    } else if h > 16.5 {
+        ((h - 16.5) / 1.5).clamp(0.0, 1.0)
+    } else if h < 7.0 {
+        ((7.0 - h) / 1.5).clamp(0.0, 1.0)
+    } else {
+        0.0
+    }
 }
 
 /// Holds the 4 uploaded standalone cyber vehicle models, 3 street furniture
@@ -209,7 +225,8 @@ impl CyberVehicleFleet {
         Self { models, placements }
     }
 
-    pub fn append_draws(&self, cam_pos: Vec3, out: &mut Vec<DrawCmd>) {
+    pub fn append_draws(&self, cam_pos: Vec3, night_factor: f32, out: &mut Vec<DrawCmd>) {
+        let nf = night_factor.clamp(0.0, 1.0);
         for p in &self.placements {
             if p.pos.distance_squared(cam_pos) > 155.0 * 155.0 {
                 continue;
@@ -217,6 +234,10 @@ impl CyberVehicleFleet {
             let Some(model) = self.models[p.kind.index()].as_ref() else {
                 continue;
             };
+            let is_lamp = matches!(
+                p.kind,
+                CyberVehicleKind::StreetlightSingle | CyberVehicleKind::StreetlightDouble
+            );
             let ground_shift = -model.min_y * p.scale;
             let base = Mat4::from_translation(Vec3::new(p.pos.x, p.pos.y + ground_shift, p.pos.z))
                 * Mat4::from_rotation_y(p.yaw)
@@ -226,14 +247,87 @@ impl CyberVehicleFleet {
             // because it z-fought with the lifted pavement and caught CSM stripes;
             // all cyber vehicles cast real shadows via `cast_shadow: true`.
             for batch in &model.batches {
+                // Boost streetlight LED heads dynamically at dusk/night so the
+                // fixtures visibly illuminate alongside their local light pools.
+                let tint = if is_lamp && batch.emissive_lamp {
+                    if nf > 0.01 {
+                        (batch.tint * (0.35 + 2.8 * nf)).clamp(Vec3::ZERO, Vec3::splat(8.0))
+                    } else {
+                        batch.tint * 0.25
+                    }
+                } else {
+                    batch.tint
+                };
                 out.push(DrawCmd {
                     model: base,
                     mesh_id: batch.mesh_id,
                     material_id: batch.material_id,
-                    tint: batch.tint,
+                    tint,
                     snow_weight: batch.snow_weight,
                     cast_shadow: true,
                 });
+            }
+        }
+    }
+
+    /// Emits warm sodium/LED street-lamp pools for the nearest streetlights
+    /// around `cam_pos`, scaled by [`street_lamp_night_factor`]. Capped to the
+    /// nearest 28 lamps so the 1 km road network stays well inside the frame budget.
+    pub fn append_lights(
+        &self,
+        cam_pos: Vec3,
+        night_factor: f32,
+        out: &mut Vec<engine_render::LocalLightGpu>,
+    ) {
+        let nf = night_factor.clamp(0.0, 1.0);
+        if nf <= 0.01 {
+            return;
+        }
+        const MAX_DIST_SQ: f32 = 130.0 * 130.0;
+        const MAX_LAMPS: usize = 28;
+        let mut nearby: Vec<(f32, &CyberVehiclePlacement)> = Vec::new();
+        for p in &self.placements {
+            if !matches!(
+                p.kind,
+                CyberVehicleKind::StreetlightSingle | CyberVehicleKind::StreetlightDouble
+            ) {
+                continue;
+            }
+            let d2 = p.pos.distance_squared(cam_pos);
+            if d2 <= MAX_DIST_SQ {
+                nearby.push((d2, p));
+            }
+        }
+        nearby.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let mut emitted = 0usize;
+        for (_, p) in nearby {
+            if emitted >= MAX_LAMPS {
+                break;
+            }
+            let rot = glam::Quat::from_rotation_y(p.yaw);
+            match p.kind {
+                CyberVehicleKind::StreetlightSingle => {
+                    let head = p.pos + rot * (Vec3::new(0.0, 4.45, 0.95) * p.scale);
+                    out.push(engine_render::LocalLightGpu {
+                        pos_radius: [head.x, head.y, head.z, 26.0],
+                        color_int: [1.0, 0.82, 0.56, 6.2 * nf],
+                    });
+                    emitted += 1;
+                }
+                CyberVehicleKind::StreetlightDouble => {
+                    for z_off in [-1.70f32, 1.70] {
+                        if emitted >= MAX_LAMPS {
+                            break;
+                        }
+                        let head = p.pos + rot * (Vec3::new(0.0, 7.85, z_off) * p.scale);
+                        out.push(engine_render::LocalLightGpu {
+                            pos_radius: [head.x, head.y, head.z, 32.0],
+                            color_int: [1.0, 0.80, 0.54, 7.5 * nf],
+                        });
+                        emitted += 1;
+                    }
+                }
+                _ => {}
             }
         }
     }
@@ -513,6 +607,7 @@ pub(crate) fn load_and_upload_model(
             material_id,
             tint,
             snow_weight,
+            emissive_lamp,
         });
     }
 
@@ -548,5 +643,18 @@ mod tests {
             );
         }
         assert_eq!(cbd_placements().len(), 20);
+    }
+
+    #[test]
+    fn street_lamp_night_factor_ramps_smoothly() {
+        assert_eq!(street_lamp_night_factor(12.0), 0.0);
+        assert_eq!(street_lamp_night_factor(16.5), 0.0);
+        assert!((street_lamp_night_factor(17.25) - 0.5).abs() < 1e-4);
+        assert_eq!(street_lamp_night_factor(18.0), 1.0);
+        assert_eq!(street_lamp_night_factor(22.0), 1.0);
+        assert_eq!(street_lamp_night_factor(2.0), 1.0);
+        assert_eq!(street_lamp_night_factor(5.5), 1.0);
+        assert!((street_lamp_night_factor(6.25) - 0.5).abs() < 1e-4);
+        assert_eq!(street_lamp_night_factor(7.0), 0.0);
     }
 }
