@@ -81,3 +81,6 @@ captures/v0213-labels/
 
 # Local 3D asset dropbox (extract only selected assets into assets/)
 3dassetdropbox/
+
+# v0.4.1 facades stream: Xvfb + lavapipe (software raster) geometry smoke only
+captures/v041-facades/
