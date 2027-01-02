@@ -2035,10 +2035,16 @@ fn hongyadong_aprons_stop_outside_both_carriageways() {
     );
 }
 
-/// The built mass fits the committed 洪崖洞 parcel: 0 m overhang on either
-/// axis.  The only paving outside the parcel is the upper landing, which cannot
-/// fit because the parcel itself stops `layout.back_high - parcel_back` short
-/// of 沧白路's pavement back.
+/// The committed 洪崖洞 parcel is the one the stack can actually stand on, and
+/// the built mass fits it with 0 m overhang on either axis.
+///
+/// v0.4.1 integration: the parcel used to be `200.5 x 69.6 m` at
+/// `(544.84, 147.37)`, which protrudes 1.39 m into 嘉陵江滨江路's pavement and
+/// stops 3.34 m short of 沧白路's.  It is `200.5 x 71.58 m` at
+/// `(545.66, 149.60)` now — the clear band between the two pavement backs — so
+/// both pavement backs sit inside it and the upper landing no longer borrows
+/// street reserve.  The emitted document carries the bake's 0.1 m precision,
+/// so the depth is asserted against the requested figure with that tolerance.
 #[test]
 fn hongyadong_footprint_fits_its_parcel() {
     let layout = hongyadong_layout().expect("Hongyadong layout");
@@ -2048,7 +2054,21 @@ fn hongyadong_footprint_fits_its_parcel() {
         .flat_map(|chunk| chunk.lots.iter())
         .find(|row| row.osm_id == Some(939_578_294) || row.name == "洪崖洞")
         .expect("the 洪崖洞 parcel");
-    assert!((row.size[0] - 200.5).abs() < 0.05 && (row.size[1] - 69.6).abs() < 0.05);
+    assert!(
+        (row.size[0] - 200.5).abs() < 0.05,
+        "the parcel is {:.1} m wide",
+        row.size[0]
+    );
+    assert!(
+        row.size[1] >= 71.58 - 1e-3 && row.size[1] <= 71.58 + 0.05,
+        "the parcel is {:.2} m deep, not the requested 71.58 m",
+        row.size[1]
+    );
+    assert!(
+        (row.center[0] - 545.66).abs() < 0.02 && (row.center[1] - 149.60).abs() < 0.02,
+        "the parcel centre is {:?}, not (545.66, 149.60)",
+        row.center
+    );
     // Local `(lateral, depth)` of a world point in the parcel's own frame.
     let to_parcel = |pos: Vec3| {
         let (s, c) = (-row.yaw_rad).sin_cos();
@@ -2076,54 +2096,176 @@ fn hongyadong_footprint_fits_its_parcel() {
         "the stack overhangs its parcel by {worst_lateral:.2} m lateral / {worst_depth:.2} m deep"
     );
 
-    // The mesh agrees.  The only geometry allowed outside the parcel is the
-    // upper landing and its cliff-top flight, in the street reserve between the
-    // parcel and 沧白路's pavement back.
-    let (_, reserve_front) = to_parcel(Vec3::new(
-        layout.point(0.0, layout.high_apron.0).x,
-        0.0,
-        layout.point(0.0, layout.high_apron.0).y,
-    ));
-    let reserve_front = reserve_front.abs();
+    // The mesh agrees: every vertex of the drawn stack and its aprons is inside
+    // the parcel.  There is no landing reserve any more, because the parcel now
+    // reaches both pavement backs.
     let mut outside: f32 = 0.0;
+    let mut outside_at = Vec3::ZERO;
     for part in hongyadong_complex() {
         for vertex in &part.mesh.verts {
-            let (lx, lz) = to_parcel(Vec3::from(vertex.pos));
-            let in_parcel =
-                lx.abs() <= row.size[0] * 0.5 + 0.02 && lz.abs() <= row.size[1] * 0.5 + 0.02;
-            let in_reserve = lz.abs() >= row.size[1] * 0.5 - 0.02
-                && lz.abs() <= reserve_front + 0.15
-                && lx.abs() <= layout.high_apron_half + 0.3;
-            if !in_parcel && !in_reserve {
-                outside = outside.max(lz.abs() - row.size[1] * 0.5);
+            let pos = Vec3::from(vertex.pos);
+            let (lx, lz) = to_parcel(pos);
+            let over = (lx.abs() - row.size[0] * 0.5)
+                .max(lz.abs() - row.size[1] * 0.5)
+                .max(0.0);
+            if over > outside {
+                outside = over;
+                outside_at = pos;
             }
-            assert!(
-                in_parcel || in_reserve,
-                "{} vertex ({lx:.2}, {lz:.2}) leaves the {} x {} m parcel and its landing reserve",
-                part.texture.unwrap_or("-"),
-                row.size[0],
-                row.size[1]
-            );
         }
     }
     assert!(
         outside <= 0.02,
-        "geometry stands {outside:.2} m outside the parcel's landing reserve"
+        "the drawn stack stands {outside:.2} m outside its parcel at {outside_at:?}"
     );
-    // The parcel really does stop short of 沧白路's pavement back, which is why
-    // the landing has to use street reserve at all.
-    let pavement_back = -layout.high.depth.abs() + ROAD_HALF_SECTION_M;
-    let _ = pavement_back;
-    let shortfall = layout.high.depth + ROAD_HALF_SECTION_M;
-    let shortfall = -shortfall - row.size[1] * 0.5;
+
+    // Both frontage roads' pavement backs are inside the parcel: that is what
+    // the re-keyed lot buys, and it is why the upper landing needs no street
+    // reserve.  Depths are XZ-only, so this is exact (road heights are not).
+    let pavement_back_low = layout.low.depth - ROAD_HALF_SECTION_M;
+    let pavement_back_high = layout.high.depth + ROAD_HALF_SECTION_M;
     assert!(
-        (3.0..=3.7).contains(&shortfall),
-        "the parcel stops {shortfall:.2} m short of the 沧白路 pavement back"
+        pavement_back_low <= layout.parcel_front + 1e-3,
+        "嘉陵江滨江路's pavement back ({pavement_back_low:.2}) is outside the parcel front ({:.2})",
+        layout.parcel_front
     );
-    let reserve = reserve_front - row.size[1] * 0.5;
     assert!(
-        (1.5..=2.2).contains(&reserve),
-        "the upper landing uses {reserve:.2} m of street reserve"
+        pavement_back_high >= layout.parcel_back - 1e-3,
+        "沧白路's pavement back ({pavement_back_high:.2}) is outside the parcel back ({:.2})",
+        layout.parcel_back
+    );
+    // ... and the aprons still stop outside the carriageways themselves.
+    assert!(
+        layout.low_apron.1 <= pavement_back_low + 1e-3
+            && layout.high_apron.0 >= pavement_back_high - 1e-3,
+        "an apron reaches into a carriageway: low {:.2}/{:.2}, high {:.2}/{:.2}",
+        layout.low_apron.1,
+        pavement_back_low,
+        layout.high_apron.0,
+        pavement_back_high
+    );
+    println!(
+        "[v041] 洪崖洞 parcel: {:.1} x {:.2} m at ({:.2}, {:.2}); mass {:.1} x {:.1} m, \
+         overhang {worst_lateral:.3} / {worst_depth:.3} m, mesh outside {outside:.3} m; \
+         pavement backs {pavement_back_low:.2} / {pavement_back_high:.2} in parcel \
+         {:.2} / {:.2}",
+        row.size[0],
+        row.size[1],
+        row.center[0],
+        row.center[1],
+        layout.bands[0].width(),
+        layout.front_low - layout.back_high,
+        layout.parcel_front,
+        layout.parcel_back,
+    );
+}
+
+/// The L12 / 沧白路 junction, pinned in whichever state the merged tree is in.
+///
+/// The stack stream measured the *rendered* 沧白路 at the parcel at 66.56 m
+/// against the survey's 58.74 m: `smooth_drivable_network`'s Laplacian pass
+/// re-grades that section (+7.82 m), so a level upper apron has nowhere to
+/// stand and the stack ships a cliff-top flight of 44 risers to the pavement.
+/// The routes stream re-grades the district but its own hand-off records that
+/// the network-wide least-squares solve is still open, so the flight is what
+/// the merged tree actually has.
+///
+/// This test accepts either outcome, but never silently: a level junction must
+/// be level (and carry no flight colliders), and a raised junction must be a
+/// real authored stair the walker can climb to the pavement.  The 7.4..8.1 m
+/// band is the pin — if the re-grade lands, this fails and has to be re-pinned
+/// with the level branch.
+#[test]
+fn hongyadong_upper_landing_meets_cangbai_road() {
+    let layout = hongyadong_layout().expect("Hongyadong layout");
+    let road_y = layout.high.pos.y;
+    let rise = road_y - 0.02 - layout.y_high;
+    let decks = super::hyd_vertical::authored_decks();
+    let frame = hongyadong_frame().expect("洪崖洞 frame");
+    // The flight's own numbers, as the walk colliders build them.
+    let steps = (rise / 0.176).ceil() as usize;
+    let lateral0 = layout.high.lateral - 1.5;
+    let depth = (layout.high_apron.0 + layout.high_apron.1) * 0.5;
+    let walk_support = |step: usize, ceiling: f32| -> Option<f32> {
+        let lateral = lateral0 + 0.30 * step as f32;
+        let p = frame.to_world(lateral, depth, 0.0);
+        super::hyd_vertical::support_from(&decks, p.x, p.z, ceiling).map(|s| s.y)
+    };
+    if rise <= 0.05 {
+        // Level junction: the apron itself must reach the pavement, and there
+        // must be no flight colliders between the two.
+        let apron = super::hyd_vertical::support_from(
+            &decks,
+            layout.point(0.0, layout.high_apron.0).x,
+            layout.point(0.0, layout.high_apron.0).y,
+            f32::MAX,
+        )
+        .expect("upper apron support");
+        assert!(
+            (apron.y - (road_y - 0.02)).abs() <= 0.05,
+            "the upper landing is {} m below 沧白路 but ships no flight",
+            road_y - 0.02 - apron.y
+        );
+        return;
+    }
+    // Raised junction: an authored stair of ≤0.176 m risers over ≥0.30 m treads.
+    assert!(
+        (7.4..=8.1).contains(&rise),
+        "the L12 / 沧白路 gap is {rise:.2} m, outside the pinned 7.4..8.1 m band \
+         (rendered 沧白路 {road_y:.2} m against the surveyed 58.74 m)"
+    );
+    assert!(steps >= 40, "the cliff-top flight has only {steps} risers");
+    let riser = rise / steps as f32;
+    assert!(
+        riser <= 0.176,
+        "the cliff-top flight has a {riser:.3} m riser"
+    );
+    // One 0.30 m tread per riser, and a grade over the foot cap: this is a stair
+    // by `grade_spans`' classification, not a ramp pretending to be one.
+    let grade = rise / (0.30 * steps as f32);
+    assert!(
+        grade > 0.35,
+        "the cliff-top flight only climbs at {:.0} %",
+        grade * 100.0
+    );
+    // Walk it: every station stands on the tread the colliders publish, and the
+    // flight's head is the pavement.
+    let mut missing = 0usize;
+    let mut worst_step = 0.0f32;
+    let mut last = layout.y_high + 0.16;
+    for step in 0..=steps {
+        let want = layout.y_high + rise * step as f32 / steps as f32;
+        // The tread box that covers this station tops out one riser above it, so
+        // the ceiling has to admit that much; nothing higher is on the flight.
+        match walk_support(step.min(steps.saturating_sub(1)), want + 0.20) {
+            Some(top) => {
+                let delta = (top - want).abs();
+                if delta > 0.20 {
+                    missing += 1;
+                }
+                worst_step = worst_step.max(delta);
+                last = top;
+            }
+            None => missing += 1,
+        }
+    }
+    assert_eq!(
+        missing, 0,
+        "the cliff-top flight has {missing} unsupported stations (walked to {last:.2} m)"
+    );
+    assert!(
+        worst_step <= 0.20,
+        "a station of the cliff-top flight is {worst_step:.2} m off its tread"
+    );
+    assert!(
+        (last - (road_y - 0.02)).abs() <= 0.20,
+        "the cliff-top flight ends {:.2} m below the pavement",
+        road_y - 0.02 - last
+    );
+    println!(
+        "[v041] L12 / 沧白路: rendered {road_y:.2} m vs surveyed 58.74 m, cliff-top flight \
+         {rise:.2} m over {steps} risers of {riser:.3} m, worst station {worst_step:.3} m, \
+         head {last:.2} m"
     );
 }
 

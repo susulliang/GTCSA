@@ -610,15 +610,15 @@ pub(super) fn vertical_links() -> Vec<VerticalLink> {
     out.extend(transfer_landing().links);
     if let Some(frame) = super::hongyadong::hongyadong_frame() {
         for floor in 0..super::hongyadong::HONGYADONG_FLOORS - 1 {
-            let r = frame.floor_lateral(floor) + (77.0 - floor as f32 * 1.5);
-            let f = frame.floor_front(floor) + 2.55;
-            let r_next = frame.floor_lateral(floor + 1) + (77.0 - (floor + 1) as f32 * 1.5);
-            let f_next = frame.floor_front(floor + 1) + 2.55;
+            // Same call the visible flights and their colliders are built from,
+            // so the published chord lies on the stair it names.
+            let (r, f) = flight_end(&frame, floor, 1.0);
+            let (r_next, f_next) = flight_end(&frame, floor + 1, 1.0);
             out.push(VerticalLink {
                 id: if floor < 8 { "hyd:v:9" } else { "hyd:v:13" },
                 name_zh: "洪崖洞东侧室外楼梯",
-                start: frame.to_world(r, f, frame.floor_y(floor) + 0.24),
-                end: frame.to_world(r_next, f_next, frame.floor_y(floor + 1) + 0.24),
+                start: frame.to_world(r, f, frame.floor_y(floor) + 0.16),
+                end: frame.to_world(r_next, f_next, frame.floor_y(floor + 1) + 0.16),
                 width_m: 1.64,
                 stair: true,
             });
@@ -649,7 +649,7 @@ pub fn terrace_descent_route() -> Vec<Vec3> {
     // measured on its own (the road sits ~7.7 m over the terrace).
     route.push(frame.to_world(
         frame.lateral_high,
-        frame.layout.high_apron.0 - 0.4,
+        frame.layout.high_apron.0 + 0.4,
         frame.y_high + 0.16,
     ));
     route.push(frame.to_world(
@@ -697,8 +697,20 @@ pub fn terrace_descent_route() -> Vec<Vec3> {
         gallery(0),
     ));
     route.push(frame.to_world(frame.lateral_low, frame.floor_front(0) + 1.4, gallery(0)));
-    route.push(frame.to_world(frame.lateral_low, frame.front_low + 3.6, frame.y_low + 0.08));
-    route.push(frame.to_world(frame.lateral_low, frame.front_low + 5.6, frame.y_low + 0.08));
+    // Out onto the river-landing apron.  The walk stops at the apron's outer
+    // edge: the apron is held clear of 嘉陵江滨江路's 9.58 m half-section
+    // (`APRON_CLEAR_M`), so the 1.5 m verge between them carries no deck and a
+    // route that crossed it would be reporting a step nothing supports.
+    route.push(frame.to_world(
+        frame.lateral_low,
+        frame.layout.low_apron.0 + 0.2,
+        frame.y_low + 0.16,
+    ));
+    route.push(frame.to_world(
+        frame.lateral_low,
+        frame.layout.low_apron.1 - 0.2,
+        frame.y_low + 0.16,
+    ));
     route
 }
 

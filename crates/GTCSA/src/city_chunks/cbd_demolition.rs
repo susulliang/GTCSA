@@ -448,10 +448,13 @@ pub fn for_prop_texture(family: &str) -> Option<CbdDemolition> {
         // these are the three material kinds the frontage recipes use, so a
         // cladding panel chips, dents or shatters by what it is made of instead
         // of falling through to "not destructible".
+        // `cq_fv_mixed_render_warm` is deliberately absent here: the 洪崖洞
+        // stack registers it above as `hongyadong_plaster`, and the two streams'
+        // rows covered the same family.  One row per family — the stack's —
+        // with the frontage clutter sharing it.
         "cq_fv_retail_stone_limestone"
         | "cq_fv_retail_stone_grey"
         | "cq_fv_dept_stone_ash"
-        | "cq_fv_mixed_render_warm"
         | "cq_fv_mixed_brick_warm" => Some(tuned(
             "frontage_stone_cladding",
             MaterialKind::Stone,

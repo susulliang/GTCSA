@@ -4581,7 +4581,31 @@ mod tests {
         assert_eq!(drive, report.drive_spans);
         assert_eq!(foot, report.foot_spans);
         assert_eq!(stairs, report.stair_spans);
-        assert!(!report.demoted.is_empty());
+        // v0.4.1: the rule is "a way with no drivable span keeps no motor
+        // access".  Asserting that at least one way fires it was a proxy that no
+        // longer holds: the authored corridor links (`is_support_section`)
+        // weld every formerly all-steep way onto a drivable span, so the
+        // demoted set on this document is empty by construction, not by
+        // accident.  The invariant below is the same rule stated directly, and
+        // it still fails loudly if a fully steep way keeps its carriageway.
+        for section in &document.sections {
+            if !section.access.contains(&Access::Drive) || section.xyz_m.len() < 2 {
+                continue;
+            }
+            let spans = section.grade_spans();
+            if spans.is_empty() {
+                continue;
+            }
+            assert!(
+                spans.iter().any(|span| span.class == GradeClass::Drive),
+                "{} keeps motor access but has no drivable span",
+                section.id
+            );
+        }
+        assert!(
+            report.demoted.len() + report.partial.len() > 0,
+            "the classifier found neither a demoted nor a mixed way"
+        );
         assert!(
             report.worst_drive_grade <= MAX_DRIVE_GRADE,
             "worst drive span {:.1}%",

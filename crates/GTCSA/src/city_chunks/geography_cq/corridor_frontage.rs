@@ -325,40 +325,14 @@ pub const FRONTAGE_BUILDINGS: &[FrontageBuilding] = &[
         provenance: Provenance::Authored,
         source: sources::CANGBAI,
     },
-    FrontageBuilding {
-        osm_id: 809_713_485,
-        label: "沧白路地块 18 / Cangbai lot 18",
-        street: "沧白路",
-        height_m: 63.0,
-        floors: 18,
-        style: FacadeStyle::OfficeHotel,
-        massing: Massing::ChamferedCorner,
-        provenance: Provenance::Authored,
-        source: sources::CANGBAI,
-    },
-    FrontageBuilding {
-        osm_id: 809_713_472,
-        label: "沧白路地块 22 / Cangbai lot 22",
-        street: "沧白路",
-        height_m: 28.0,
-        floors: 8,
-        style: FacadeStyle::CliffLowRise,
-        massing: Massing::Block,
-        provenance: Provenance::Authored,
-        source: sources::CANGBAI,
-    },
     // ---- 洪崖洞 upper landing -------------------------------------------
-    FrontageBuilding {
-        osm_id: 939_578_294,
-        label: "洪崖洞 / Hongyadong",
-        street: "沧白路",
-        height_m: 38.4,
-        floors: 12,
-        style: FacadeStyle::CliffLowRise,
-        massing: Massing::Block,
-        provenance: Provenance::Authored,
-        source: "stack authored by geography_cq::hongyadong; this row is the lot ceiling",
-    },
+    // v0.4.1 integration: 沧白路 18 (52.1 m), 沧白路 22 (101.5 m) and the
+    // 洪崖洞 parcel (57.2 m) used to front the dressed corridor through its
+    // 95.2 m east tail.  The stack stream dropped that tail — the corridor now
+    // terminates on the stack's upper landing at (528.47, 204.18) — so those
+    // three parcels are beyond `FRONTAGE_RADIUS_M` of anything the corridor
+    // dresses and are no longer part of its frontage census.  Their lot rows
+    // keep their authored heights; they simply have no corridor cladding.
 ];
 
 /// Named landmarks that frame the route and whose parcels sit on the plaza frame
