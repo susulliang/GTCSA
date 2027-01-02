@@ -76,6 +76,45 @@ pub fn cq_streets_use_legacy() -> bool {
     matches!(std::env::var("GTCSA_STREETS"), Ok(value) if value.eq_ignore_ascii_case("legacy"))
 }
 
+/// Appends the authored 洪崖洞 route links (`street_links_v041.json`).
+///
+/// The committed OSM extract has no traversable way between 沧白路 and
+/// 嘉陵江滨江路 at the site, between the 千厮门大桥 abutment and the road it
+/// lands beside, or down the cliff for a vehicle. Those three links are
+/// authored data with published endpoints, not invented streets: every endpoint
+/// is a committed vertex of the baked document. A missing or invalid link
+/// document is reported and the surface stays as baked.
+fn append_authored_street_links(document: &mut cq_street_contract::StreetDocument) {
+    let path = crate::runtime_paths::asset_path(cq_street_contract::CQ_STREET_LINKS_PATH);
+    let text = match std::fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(error) => {
+            eprintln!(
+                "[cq-streets] cannot read {}: {error}; corridor keeps its baked links only",
+                path.display()
+            );
+            return;
+        }
+    };
+    let links = match cq_street_contract::StreetLinkDocument::parse(&text) {
+        Ok(links) => links,
+        Err(error) => {
+            eprintln!(
+                "[cq-streets] {} rejected: {error}",
+                cq_street_contract::CQ_STREET_LINKS_PATH
+            );
+            return;
+        }
+    };
+    match cq_street_contract::append_street_links(document, &links) {
+        Ok(count) => println!(
+            "[cq-streets] authored route links: {count} section(s) from {}",
+            cq_street_contract::CQ_STREET_LINKS_PATH
+        ),
+        Err(error) => eprintln!("[cq-streets] authored route links rejected: {error}"),
+    }
+}
+
 /// Rebase one document from metres above sea level to the engine slice frame.
 ///
 /// V bakes `y` as ASL (river datum 168 m); the slice frame has the river surface
@@ -740,6 +779,9 @@ pub fn cq_street_document() -> Option<&'static cq_street_contract::StreetDocumen
                     return None;
                 }
             };
+            // v0.4.1: authored corridor links, appended before the rebase so
+            // their authored y is metres above sea level like the rest.
+            append_authored_street_links(&mut document);
             rebase_cq_street_document(&mut document);
             let datum = reconcile_cq_plaza_datum(&mut document);
             let _ = PLAZA_DATUM.set(datum);
@@ -4279,7 +4321,18 @@ mod tests {
     #[test]
     fn v0212_compiled_streets_rebase_and_publish_exact_support() {
         let document = cq_street_document().expect("packaged streets_v012.json");
-        assert_eq!(document.sections.len(), 894);
+        // 894 baked OSM sections + the three authored v0.4.1 corridor links
+        // (`street_links_v041.json`): the 洪崖洞 flight, the 千厮门大桥 abutment
+        // and the 沧白路 bridge-head ramp.
+        assert_eq!(document.sections.len(), 897);
+        assert_eq!(
+            document
+                .sections
+                .iter()
+                .filter(|section| section.id.starts_with("s:link:"))
+                .count(),
+            3
+        );
         assert!(document.name("n:zourong-rd").is_some());
         let zourong = document
             .section("s:w589450449:0")

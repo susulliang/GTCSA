@@ -54,6 +54,12 @@ const SUBDIV_MAX_SEG_M: f32 = 5.0;
 pub struct SmoothReport {
     pub active_sections: usize,
     pub drivable_sections: usize,
+    /// Active sections on an authored layer above the surface (`layer > 0`).
+    pub elevated_sections: usize,
+    /// Weld clusters whose members do not all sit on one authored layer.
+    pub cross_layer_welds: usize,
+    /// Sections whose whole profile is a flight and was left as authored.
+    pub stair_sections_preserved: usize,
     pub welded_nodes: usize,
     pub max_grade_before: f32,
     pub max_grade_after: f32,
@@ -107,8 +113,44 @@ fn is_surface_layer(s: &Section) -> bool {
     s.layer == 0 && s.xyz_m.len() >= 2
 }
 
+/// Sections that carry walkable support and therefore take part in the solve.
+///
+/// v0.4.1: this used to be `layer == 0`, which meant an authored elevated layer
+/// was not merely unreachable, it was *unweldable*: 嘉陵江滨江路 at the 洪崖洞
+/// site is `layer + 1` on one carriageway and `layer 0` on the other (the OSM
+/// extract tags `bridge=yes` on one way only), so the riverside landing could
+/// never join the surface network by construction. Every authored layer at or
+/// above the surface is support now; underground decks (`layer < 0`) are not,
+/// because the bake samples their y from the DEM above them rather than from a
+/// bore profile (reported as a data gap), so welding them to the surface would
+/// invent a vertical.
+fn is_support_section(s: &Section) -> bool {
+    s.layer >= 0 && s.xyz_m.len() >= 2
+}
+
 fn is_drivable_surface(s: &Section) -> bool {
-    s.layer == 0 && s.access.contains(&Access::Drive) && s.xyz_m.len() >= 2
+    s.layer >= 0 && s.access.contains(&Access::Drive) && s.xyz_m.len() >= 2
+}
+
+/// Largest vertical gap two coincident endpoints may have and still be welded
+/// when they sit on different authored layers (metres).
+///
+/// A shared OSM node is a topological connection, but the bake's y is a DEM
+/// sample, so a deck end and the road it lands on can disagree by the deck
+/// clearance. Over this gap the pair is a stacked crossing, not a weld: a
+/// 嘉陵江滨江路 carriageway 9.9 m above the at-grade road beside it keeps its
+/// deck, and the authored bridge-head ramp is what joins the two levels. At or
+/// under it the two ends really do meet, and the weld settles them together.
+const WELD_STACK_TOL_M: f32 = 2.0;
+
+/// A flight keeps its authored profile: no subdivision, no grade clamp, no
+/// Laplacian. Its endpoints still weld, so it stays attached to both roads.
+///
+/// Only an *authored* flight qualifies (`material = stairs`). A baked street
+/// whose DEM sample happens to exceed the foot cap is a profile the solver must
+/// still flatten, or the cliff noise stays in the collision surface.
+fn preserves_profile(s: &Section) -> bool {
+    s.material == "stairs" && s.is_stairs()
 }
 
 fn section_max_grade(s: &Section) -> f32 {
@@ -159,6 +201,43 @@ fn subdivide_section_spine(s: &mut Section) {
     s.xyz_m = out;
 }
 
+/// The elevation one weld cluster settles on.
+///
+/// Members on a single authored layer keep the drive-weighted mean this solver
+/// has always used. A cluster that spans layers settles on the weighted mean of
+/// its **lowest** layer instead: that layer is the surveyed surface, so an
+/// elevated carriageway end at a shared node ramps down onto the road it lands
+/// beside (嘉陵江滨江路's `layer +1` carriageway) rather than dragging the road up
+/// to a bridge-floor estimate.
+fn weld_target(document: &StreetDocument, group: &[(usize, bool)]) -> f32 {
+    let min_layer = group
+        .iter()
+        .map(|&(si, _)| document.sections[si].layer)
+        .min()
+        .unwrap_or(0);
+    let mut w_sum = 0.0f32;
+    let mut y_sum = 0.0f32;
+    for &(si, is_start) in group {
+        let s = &document.sections[si];
+        if s.layer != min_layer {
+            continue;
+        }
+        let pt = if is_start {
+            s.xyz_m[0]
+        } else {
+            *s.xyz_m.last().unwrap()
+        };
+        let arm_w = if s.access.contains(&Access::Drive) {
+            3.0
+        } else {
+            1.0
+        };
+        w_sum += arm_w;
+        y_sum += pt[1] * arm_w;
+    }
+    y_sum / w_sum.max(1.0)
+}
+
 /// Welds ALL coincident `layer == 0` road endpoints (both `drive` and `walk`,
 /// whether linked via `junctions`, shared `from`/`to` node IDs, or spatial XZ
 /// proximity `<= 1.5 m`) and relaxes grades & vertical curvature across the
@@ -173,13 +252,23 @@ pub fn smooth_drivable_network(document: &mut StreetDocument) -> SmoothReport {
         .map(|(i, s)| (s.id.clone(), i))
         .collect();
 
-    // 1. Collect all layer-0 sections (BOTH drive & walk) in 1 km radius.
+    // 1. Collect every support section in the solver radius, whatever layer it
+    //    is authored on: the surface, the 滨江路 riverside deck and every other
+    //    elevated carriageway all carry walkable support.
     let mut active_secs = Vec::new();
+    let mut preserved_secs = Vec::new();
     for (i, s) in document.sections.iter().enumerate() {
-        if is_surface_layer(s) && section_in_radius(s, SOLVER_RADIUS_M) {
+        if is_support_section(s) && section_in_radius(s, SOLVER_RADIUS_M) {
             if is_drivable_surface(s) {
                 report.drivable_sections += 1;
                 report.max_grade_before = report.max_grade_before.max(section_max_grade(s));
+            }
+            if s.layer > 0 {
+                report.elevated_sections += 1;
+            }
+            if preserves_profile(s) {
+                report.stair_sections_preserved += 1;
+                preserved_secs.push(i);
             }
             active_secs.push(i);
         }
@@ -187,7 +276,11 @@ pub fn smooth_drivable_network(document: &mut StreetDocument) -> SmoothReport {
     report.active_sections = active_secs.len();
 
     // 2. Subdivide long spans before relaxation so vertical curves stay C¹ smooth.
+    //    A flight is already a node per riser and must not be resampled.
     for &si in &active_secs {
+        if preserved_secs.contains(&si) {
+            continue;
+        }
         subdivide_section_spine(&mut document.sections[si]);
     }
 
@@ -214,8 +307,8 @@ pub fn smooth_drivable_network(document: &mut StreetDocument) -> SmoothReport {
     }
 
     let mut sec_to_active: HashMap<usize, usize> = HashMap::with_capacity(active_secs.len());
-    let mut node_id_map: HashMap<String, usize> = HashMap::new();
-    let mut spatial_buckets: HashMap<(i32, i32), Vec<(usize, Vec2)>> = HashMap::new();
+    let mut node_id_map: HashMap<String, Vec<(usize, f32, i32)>> = HashMap::new();
+    let mut spatial_buckets: HashMap<(i32, i32), Vec<(usize, Vec2, f32, i32)>> = HashMap::new();
 
     for (k, &si) in active_secs.iter().enumerate() {
         sec_to_active.insert(si, k);
@@ -226,11 +319,17 @@ pub fn smooth_drivable_network(document: &mut StreetDocument) -> SmoothReport {
         ];
         for (ep, opt_nid, pt) in ends {
             if let Some(nid) = opt_nid {
-                if let Some(&first_ep) = node_id_map.get(nid) {
-                    union(&mut parent, first_ep, ep);
-                } else {
-                    node_id_map.insert(nid.to_string(), ep);
+                // A shared OSM node is a topological connection, but the bake
+                // samples y from the DEM, so one node can carry a deck end and
+                // the road underneath it. Weld only the members that could meet:
+                // same layer, or a gap inside the stack tolerance.
+                let members = node_id_map.entry(nid.to_string()).or_default();
+                for &(other_ep, other_y, other_layer) in members.iter() {
+                    if other_layer == s.layer || (pt[1] - other_y).abs() <= WELD_STACK_TOL_M {
+                        union(&mut parent, other_ep, ep);
+                    }
                 }
+                members.push((ep, pt[1], s.layer));
             }
             let xz = Vec2::new(pt[0], pt[2]);
             let cx = (xz.x / 2.0).floor() as i32;
@@ -238,7 +337,16 @@ pub fn smooth_drivable_network(document: &mut StreetDocument) -> SmoothReport {
             for dz in -1..=1 {
                 for dx in -1..=1 {
                     if let Some(list) = spatial_buckets.get(&(cx + dx, cz + dz)) {
-                        for &(other_ep, other_xz) in list {
+                        for &(other_ep, other_xz, other_y, other_layer) in list {
+                            // Proximity is a guess; a shared node is a fact. Only
+                            // weld two near-coincident ends when they could
+                            // physically meet: same authored layer, or a vertical
+                            // gap small enough to be a ramp end rather than a deck
+                            // passing over the road below it.
+                            let same_layer = other_layer == s.layer;
+                            if !same_layer && (pt[1] - other_y).abs() > WELD_STACK_TOL_M {
+                                continue;
+                            }
                             if xz.distance_squared(other_xz) <= 1.5 * 1.5 {
                                 union(&mut parent, other_ep, ep);
                             }
@@ -246,7 +354,10 @@ pub fn smooth_drivable_network(document: &mut StreetDocument) -> SmoothReport {
                     }
                 }
             }
-            spatial_buckets.entry((cx, cz)).or_default().push((ep, xz));
+            spatial_buckets
+                .entry((cx, cz))
+                .or_default()
+                .push((ep, xz, pt[1], s.layer));
         }
     }
 
@@ -284,6 +395,15 @@ pub fn smooth_drivable_network(document: &mut StreetDocument) -> SmoothReport {
         .filter(|g| g.len() >= 2)
         .collect();
     report.welded_nodes = weld_groups.len();
+    report.cross_layer_welds = weld_groups
+        .iter()
+        .filter(|group| {
+            let first = document.sections[group[0].0].layer;
+            group
+                .iter()
+                .any(|&(si, _)| document.sections[si].layer != first)
+        })
+        .count();
 
     // Measure pre-solve max vertical step across all welded node clusters.
     for group in &weld_groups {
@@ -337,8 +457,6 @@ pub fn smooth_drivable_network(document: &mut StreetDocument) -> SmoothReport {
     for iter in 0..80 {
         let use_plaza_pull = iter < 56;
         for (gi, group) in weld_groups.iter().enumerate() {
-            let mut w_sum = 0.0f32;
-            let mut y_sum = 0.0f32;
             let mut max_plaza_w = 0.0f32;
             for &(si, is_start) in group {
                 let s = &document.sections[si];
@@ -347,16 +465,9 @@ pub fn smooth_drivable_network(document: &mut StreetDocument) -> SmoothReport {
                 } else {
                     *s.xyz_m.last().unwrap()
                 };
-                let arm_w = if s.access.contains(&Access::Drive) {
-                    3.0
-                } else {
-                    1.0
-                };
-                w_sum += arm_w;
-                y_sum += pt[1] * arm_w;
                 max_plaza_w = max_plaza_w.max(plaza_blend_weight(pt[0], pt[2]));
             }
-            let mean_y = y_sum / w_sum.max(1.0);
+            let mean_y = weld_target(&document, group);
             let target_y = if use_plaza_pull {
                 mean_y * (1.0 - max_plaza_w) + PLAZA_CORE_Y * max_plaza_w
             } else {
@@ -365,6 +476,9 @@ pub fn smooth_drivable_network(document: &mut StreetDocument) -> SmoothReport {
             let table_info = node_tables[gi];
             for &(si, is_start) in group {
                 let s = &mut document.sections[si];
+                // A flight keeps its authored risers: its end welds to the road
+                // it meets, but the throat taper must not smooth the steps away.
+                let flight = preserves_profile(s);
                 if is_start {
                     s.xyz_m[0][1] = target_y;
                 } else if let Some(last) = s.xyz_m.last_mut() {
@@ -372,6 +486,9 @@ pub fn smooth_drivable_network(document: &mut StreetDocument) -> SmoothReport {
                 }
                 // Flatten the intersection throat smoothly out to `table_r + 12 m`
                 if let Some((center_xz, table_r)) = table_info {
+                    if flight {
+                        continue;
+                    }
                     let taper_end = table_r + 12.0;
                     for pt in &mut s.xyz_m {
                         let d = Vec2::new(pt[0], pt[2]).distance(center_xz);
@@ -390,6 +507,9 @@ pub fn smooth_drivable_network(document: &mut StreetDocument) -> SmoothReport {
         }
 
         for &si in &active_secs {
+            if preserved_secs.contains(&si) {
+                continue;
+            }
             let is_drive = document.sections[si].access.contains(&Access::Drive);
             let grade_cap = if is_drive { MAX_DRIVABLE_GRADE } else { 0.18 };
             let pts = &mut document.sections[si].xyz_m;
@@ -448,24 +568,7 @@ pub fn smooth_drivable_network(document: &mut StreetDocument) -> SmoothReport {
 
     // 5. Final exact weld pass so every shared node / junction step is strictly 0.000 m.
     for group in &weld_groups {
-        let mut w_sum = 0.0f32;
-        let mut y_sum = 0.0f32;
-        for &(si, is_start) in group {
-            let s = &document.sections[si];
-            let pt = if is_start {
-                s.xyz_m[0]
-            } else {
-                *s.xyz_m.last().unwrap()
-            };
-            let arm_w = if s.access.contains(&Access::Drive) {
-                3.0
-            } else {
-                1.0
-            };
-            w_sum += arm_w;
-            y_sum += pt[1] * arm_w;
-        }
-        let target_y = y_sum / w_sum.max(1.0);
+        let target_y = weld_target(document, group);
         for &(si, is_start) in group {
             let s = &mut document.sections[si];
             if is_start {

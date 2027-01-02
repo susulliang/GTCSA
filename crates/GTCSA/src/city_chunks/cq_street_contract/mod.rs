@@ -2341,6 +2341,239 @@ fn fnv1a64(bytes: &[u8]) -> u64 {
 }
 
 // ---------------------------------------------------------------------------
+// Authored route links (v0.4.1 洪崖洞 corridor)
+// ---------------------------------------------------------------------------
+
+/// Asset-relative path of the authored route links for the 洪崖洞 corridor.
+pub const CQ_STREET_LINKS_PATH: &str = "assets/maps/chongqing_cbd/street_links_v041.json";
+
+/// One authored link section, as published in [`CQ_STREET_LINKS_PATH`].
+///
+/// A link is a street the committed OSM extract cannot carry: the 洪崖洞 public
+/// steps, the 千厮门大桥 abutment and the bridge-head ramp down from 沧白路.
+/// Every endpoint is a committed vertex of the baked document, so a link adds
+/// routable geometry between published points and claims no new landmark.
+#[derive(Clone, Debug, Deserialize)]
+pub struct StreetLink {
+    /// Stable link id; the section id is `s:link:<id>`.
+    pub id: String,
+    /// `stairs`, `road` or `ramp` — reported, never used to pick a mesh.
+    pub kind: String,
+    /// Local spelling of the link.
+    pub name_zh: String,
+    /// Verified romanization, when the link has one.
+    #[serde(default)]
+    pub name_en: Option<String>,
+    pub layer: i32,
+    pub access: Vec<Access>,
+    pub width_m: f32,
+    pub material: String,
+    pub oneway: Oneway,
+    #[serde(default)]
+    pub forward_lanes: u8,
+    #[serde(default)]
+    pub backward_lanes: u8,
+    /// Port id at the first point (`n:<osm node>`) or `null` for a vertex attach.
+    #[serde(default)]
+    pub from: Option<String>,
+    /// Port id at the last point (`n:<osm node>`) or `null` for a vertex attach.
+    #[serde(default)]
+    pub to: Option<String>,
+    /// Authored centreline, metres ASL in `cq_slice_xz_m`.
+    pub nodes: Vec<[f32; 3]>,
+    /// Treads to expand the two authored nodes into, one node per riser.
+    #[serde(default)]
+    pub risers: u32,
+    /// `authored` — the link is not surveyed.
+    pub provenance: String,
+    /// Where the geometry came from, in prose.
+    #[serde(default)]
+    pub geometry_source: String,
+    /// Reviewer note (how a builder must consume it).
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+/// The published link document (`street_links_v041.json`).
+#[derive(Clone, Debug, Deserialize)]
+pub struct StreetLinkDocument {
+    pub doc: String,
+    pub schema_version: u32,
+    pub frame: String,
+    pub links: Vec<StreetLink>,
+}
+
+impl StreetLink {
+    /// Section id the loader writes for this link.
+    pub fn section_id(&self) -> String {
+        format!("s:link:{}", self.id)
+    }
+
+    /// Name entry id the loader writes for this link.
+    pub fn name_id(&self) -> String {
+        format!("n:link:{}", self.id)
+    }
+
+    /// Centreline the section carries: the authored nodes, expanded to one
+    /// node per riser when `risers` is set.
+    ///
+    /// A flight has to be authored as a polyline with one node per riser,
+    /// because [`Section::grade_spans`] classifies each authored node pair on
+    /// its own grade: a two-node flight over 93 m reads 39 % as a whole but
+    /// windows that low would be smoothed into a ramp.
+    pub fn xyz_m(&self) -> Vec<[f32; 3]> {
+        if self.risers == 0 || self.nodes.len() != 2 {
+            return self.nodes.clone();
+        }
+        let (a, b) = (self.nodes[0], self.nodes[1]);
+        let steps = self.risers as usize;
+        let mut out = Vec::with_capacity(steps + 1);
+        for step in 0..=steps {
+            let t = step as f32 / steps as f32;
+            out.push([
+                a[0] + (b[0] - a[0]) * t,
+                a[1] + (b[1] - a[1]) * t,
+                a[2] + (b[2] - a[2]) * t,
+            ]);
+        }
+        out
+    }
+}
+
+impl StreetLinkDocument {
+    /// Parse and check the published link document.
+    pub fn parse(text: &str) -> ContractResult<Self> {
+        let document: Self = serde_json::from_str(text).map_err(|error| {
+            ContractError::new(ContractErrorCode::InvalidJson, "$", error.to_string())
+        })?;
+        if document.schema_version != CQ_STREET_SCHEMA_VERSION {
+            return Err(ContractError::new(
+                ContractErrorCode::SchemaVersion,
+                "schema_version",
+                format!("{} is not supported", document.schema_version),
+            ));
+        }
+        if document.frame != CQ_STREET_FRAME {
+            return Err(ContractError::new(
+                ContractErrorCode::Frame,
+                "frame",
+                format!("{:?} is not {CQ_STREET_FRAME}", document.frame),
+            ));
+        }
+        for link in &document.links {
+            if link.provenance != "authored" {
+                return Err(ContractError::new(
+                    ContractErrorCode::MissingProvenance,
+                    format!("links[{}]", link.id),
+                    "an authored link must say so: provenance = \"authored\"",
+                ));
+            }
+            if link.nodes.len() < 2 {
+                return Err(ContractError::new(
+                    ContractErrorCode::EmptyGeometry,
+                    format!("links[{}]", link.id),
+                    "a link needs at least two nodes",
+                ));
+            }
+            for point in &link.nodes {
+                if !point.iter().all(|value| value.is_finite()) {
+                    return Err(ContractError::new(
+                        ContractErrorCode::CoordinateNotFinite,
+                        format!("links[{}]", link.id),
+                        "non-finite authored coordinate",
+                    ));
+                }
+            }
+            if link.risers > 0 && link.nodes.len() != 2 {
+                return Err(ContractError::new(
+                    ContractErrorCode::InvalidValue,
+                    format!("links[{}]", link.id),
+                    "`risers` expands exactly two authored nodes",
+                ));
+            }
+        }
+        Ok(document)
+    }
+}
+
+/// Append every authored link to a parsed document, before it is rebased.
+///
+/// Link y is metres above sea level, like the rest of the document, so this
+/// must run before [`crate::city_chunks::rebase_cq_street_document`].
+pub fn append_street_links(
+    document: &mut StreetDocument,
+    links: &StreetLinkDocument,
+) -> ContractResult<usize> {
+    for link in &links.links {
+        let id = link.section_id();
+        if document.sections.iter().any(|section| section.id == id) {
+            return Err(ContractError::new(
+                ContractErrorCode::DuplicateId,
+                format!("links[{}]", link.id),
+                "the document already carries this link",
+            ));
+        }
+        let xyz_m = link.xyz_m();
+        if link.risers > 0 {
+            // One node per riser: every authored node pair must be steeper than
+            // a walkable ramp, or the flight is baked as a ramp.
+            for pair in xyz_m.windows(2) {
+                let run = horizontal_distance(pair[0], pair[1]);
+                if run <= MIN_SEGMENT_M {
+                    return Err(ContractError::new(
+                        ContractErrorCode::ZeroLengthSegment,
+                        format!("links[{}]", link.id),
+                        "two risers share a plan position",
+                    ));
+                }
+                let grade = (pair[1][1] - pair[0][1]).abs() / run;
+                if grade <= MAX_FOOT_GRADE {
+                    return Err(ContractError::new(
+                        ContractErrorCode::InvalidValue,
+                        format!("links[{}]", link.id),
+                        format!(
+                            "riser grade {:.1}% is a ramp, not a step (limit {:.0}%)",
+                            grade * 100.0,
+                            MAX_FOOT_GRADE * 100.0
+                        ),
+                    ));
+                }
+            }
+        }
+        let name_id = link.name_id();
+        if document.name(&name_id).is_none() {
+            document.names.push(NameEntry {
+                id: name_id.clone(),
+                zh: link.name_zh.clone(),
+                en: link.name_en.clone(),
+                source: "authored".to_string(),
+                kind: NameKind::Street,
+            });
+        }
+        document.sections.push(Section {
+            id,
+            parent: format!("authored:{}", link.id),
+            from: link.from.clone(),
+            to: link.to.clone(),
+            surface_id: format!("authored:{}", link.id),
+            layer: link.layer,
+            access: link.access.clone(),
+            xyz_m,
+            station0_m: 0.0,
+            width_m: Some(link.width_m),
+            width_source: WidthSource::Authored,
+            material: link.material.clone(),
+            forward_lanes: link.forward_lanes,
+            backward_lanes: link.backward_lanes,
+            oneway: link.oneway,
+            name_id: Some(name_id),
+            clipped: false,
+        });
+    }
+    Ok(links.links.len())
+}
+
+// ---------------------------------------------------------------------------
 // Tests — the fixture acceptance from roadmap §3
 // ---------------------------------------------------------------------------
 
