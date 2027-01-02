@@ -265,10 +265,10 @@ impl DofPass {
             create_color_target(device, "dof_coc", (w / 2).max(1), (h / 2).max(1), format);
         let (gather_tex, gather_view) =
             create_color_target(device, "dof_gather", (w / 2).max(1), (h / 2).max(1), format);
-        // F: the composite result is half-res; `blit_to` upsamples it with the
-        // linear sampler instead of holding a full-res RGBA16F target.
-        let (out_tex, out_view) =
-            create_color_target(device, "dof_out", (w / 2).max(1), (h / 2).max(1), format);
+        // Keep the composite target full-res so in-focus pixels stay 1:1 sharp
+        // when `blit_to` copies back to `hdr_view`; only CoC and bokeh gather
+        // run at half resolution.
+        let (out_tex, out_view) = create_color_target(device, "dof_out", w, h, format);
         let (dummy_color_tex, dummy_color_view) =
             create_color_target(device, "dof_dummy_color", 1, 1, format);
         let (dummy_depth_tex, dummy_depth_view) = create_depth_target(device, "dof_dummy_depth");
@@ -417,13 +417,7 @@ impl DofPass {
             (h / 2).max(1),
             self.format,
         );
-        let (out_tex, out_view) = create_color_target(
-            device,
-            "dof_out",
-            (w / 2).max(1),
-            (h / 2).max(1),
-            self.format,
-        );
+        let (out_tex, out_view) = create_color_target(device, "dof_out", w, h, self.format);
         self.coc_tex = coc_tex;
         self.coc_view = coc_view;
         self.gather_tex = gather_tex;

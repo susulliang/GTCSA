@@ -83,6 +83,21 @@ pub const fn proxy_collider_id(ambient_id: u64) -> u32 {
     PROXY_COLLIDER_ID_BASE | (ambient_id as u32 & 0x3FFF_FFFF)
 }
 
+/// Snaps an ambient lane sample onto the real rendered Chongqing road or
+/// elevated deck surface. `metamap.json` lanes retain pre-regrade OSM
+/// elevations, so cast a short downward ray skipping vehicles/debris/bots and
+/// fall back to `geography_cq::terrain_y` when no static surface lies in range.
+pub fn ground_ambient_car_y(world: &HybridPhysicsWorld, x: f32, lane_y: f32, z: f32) -> f32 {
+    if !crate::city_chunks::geography_cq::active() {
+        return lane_y;
+    }
+    let origin = Vec3::new(x, lane_y + 3.5, z);
+    if let Some(hit) = engine_physics::cast_ray_skip_vehicles(world, origin, Vec3::NEG_Y, 40.0) {
+        return hit.pos.y;
+    }
+    crate::city_chunks::geography_cq::terrain_y(x, z)
+}
+
 /// Leaving above this speed tumbles the player and scrapes 15 health.
 pub const EXIT_TUMBLE_SPEED: f32 = 12.0;
 pub const EXIT_SCRAPE_DAMAGE: f32 = 15.0;
@@ -937,7 +952,7 @@ impl VehicleManager {
     ) -> usize {
         let mut desired: Vec<(f32, u64, Vec3, f32, Vec3)> = Vec::new();
         for car in pool.vehicles() {
-            let Some(position) = pool.vehicle_position(net, car) else {
+            let Some(mut position) = pool.vehicle_position(net, car) else {
                 continue;
             };
             let distance = Vec3::new(position.x, focus.y, position.z)
@@ -945,6 +960,7 @@ impl VehicleManager {
             if distance > AMBIENT_PROXY_RADIUS_M {
                 continue;
             }
+            position.y = ground_ambient_car_y(world, position.x, position.y, position.z);
             let Some(lane) = net.lane(car.lane) else {
                 continue;
             };

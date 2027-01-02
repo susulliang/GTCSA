@@ -238,14 +238,9 @@ impl MotionBlurPass {
         );
 
         let (w, h) = (w.max(1), h.max(1));
-        // Half-res output target (the blit upsamples); `size` keeps the full scene dims.
-        let (out_tex, out_view) = create_color_target(
-            device,
-            "motion_blur_out",
-            (w / 2).max(1),
-            (h / 2).max(1),
-            format,
-        );
+        // Keep the output target full-res so stationary pixels and sky are not
+        // blurred by a half-res downsample/upsample roundtrip on Ultra.
+        let (out_tex, out_view) = create_color_target(device, "motion_blur_out", w, h, format);
         let (dummy_color_tex, dummy_color_view) =
             create_color_target(device, "motion_blur_dummy_color", 1, 1, format);
         let (dummy_depth_tex, dummy_depth_view) =
@@ -363,13 +358,7 @@ impl MotionBlurPass {
         depth_view: &wgpu::TextureView,
     ) {
         let (w, h) = (w.max(1), h.max(1));
-        let (out_tex, out_view) = create_color_target(
-            device,
-            "motion_blur_out",
-            (w / 2).max(1),
-            (h / 2).max(1),
-            self.format,
-        );
+        let (out_tex, out_view) = create_color_target(device, "motion_blur_out", w, h, self.format);
         self.out_tex = out_tex;
         self.out_view = out_view;
         self.size = (w, h);

@@ -351,13 +351,19 @@ impl GameApp {
                 let Some(set) = self.vehicle_sets.get(&ambient_vehicle_kind(car.archetype)) else {
                     continue;
                 };
-                let Some(position) = pool.vehicle_position(net, car) else {
+                let Some(mut position) = pool.vehicle_position(net, car) else {
                     continue;
                 };
-                let distance = position.distance(cam_pos);
-                if distance > 180.0 {
+                if position.distance(cam_pos) > 180.0 {
                     continue;
                 }
+                position.y = crate::vehicles::ground_ambient_car_y(
+                    &self.physics,
+                    position.x,
+                    position.y,
+                    position.z,
+                );
+                let distance = position.distance(cam_pos);
                 let Some(lane) = net.lane(car.lane) else {
                     continue;
                 };
