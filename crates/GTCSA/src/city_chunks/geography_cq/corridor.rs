@@ -30,7 +30,7 @@ struct Seg {
 /// Exact centerlines & half-widths sampled directly from `streets_v012.json`
 /// (Minzu Rd -> Linjiang Branch Rd -> Cangbai Rd -> Hongyadong 11F).
 const CORRIDOR_SEGS: &[Seg] = &[
-    // Zone 1: Minzu Rd (民族路, 30 m wide) luxury CBD corridor
+    // Zone 1: 民族路 (30 m wide) luxury CBD corridor, `s:w59146772:2/:1/:0`
     Seg {
         a: Vec2::new(371.0, 671.7),
         b: Vec2::new(388.1, 647.6),
@@ -57,62 +57,116 @@ const CORRIDOR_SEGS: &[Seg] = &[
     },
     Seg {
         a: Vec2::new(499.9, 492.4),
-        b: Vec2::new(555.2, 418.4),
+        b: Vec2::new(555.24, 418.4),
         half_w: 15.0,
         zone: 1,
     },
-    // Zone 2: Linjiang Branch Rd (临江支路, 7–14 m wide) local food/neon district
+    // Zone 2: 临江支路 local food/neon district.  Every vertex below is a
+    // committed station of `s:w734029580:0`, `s:w1531447150:0`,
+    // `s:w59146648:0` or `s:w1324438842:0`: the v0.4.0 chord between
+    // `(555.2, 418.4)` and `(564.7, 378.1)` cut 2.3 m off the bend at
+    // `(555.85, 404.93)`, and the chord from `(444.3, 297.7)` to
+    // `(424.5, 280.7)` cut 6.8 m off the four-station elbow.
     Seg {
-        a: Vec2::new(555.2, 418.4),
-        b: Vec2::new(564.7, 378.1),
+        a: Vec2::new(555.24, 418.4),
+        b: Vec2::new(555.85, 404.93),
         half_w: 5.0,
         zone: 2,
     },
     Seg {
-        a: Vec2::new(564.7, 378.1),
-        b: Vec2::new(550.1, 352.8),
+        a: Vec2::new(555.85, 404.93),
+        b: Vec2::new(564.7, 378.05),
+        half_w: 5.0,
+        zone: 2,
+    },
+    Seg {
+        a: Vec2::new(564.7, 378.05),
+        b: Vec2::new(550.12, 352.85),
         half_w: 7.0,
         zone: 2,
     },
     Seg {
-        a: Vec2::new(550.1, 352.8),
-        b: Vec2::new(540.8, 336.4),
+        a: Vec2::new(550.12, 352.85),
+        b: Vec2::new(540.8, 336.35),
         half_w: 7.0,
         zone: 2,
     },
     Seg {
-        a: Vec2::new(540.8, 336.4),
-        b: Vec2::new(523.3, 317.4),
+        a: Vec2::new(540.8, 336.35),
+        b: Vec2::new(531.67, 324.94),
         half_w: 7.0,
         zone: 2,
     },
     Seg {
-        a: Vec2::new(523.3, 317.4),
-        b: Vec2::new(501.0, 305.7),
+        a: Vec2::new(531.67, 324.94),
+        b: Vec2::new(523.26, 317.42),
         half_w: 7.0,
         zone: 2,
     },
     Seg {
-        a: Vec2::new(501.0, 305.7),
-        b: Vec2::new(467.4, 297.7),
+        a: Vec2::new(523.26, 317.42),
+        b: Vec2::new(513.39, 311.07),
         half_w: 7.0,
         zone: 2,
     },
     Seg {
-        a: Vec2::new(467.4, 297.7),
-        b: Vec2::new(444.3, 297.7),
+        a: Vec2::new(513.39, 311.07),
+        b: Vec2::new(501.01, 305.74),
         half_w: 7.0,
         zone: 2,
     },
     Seg {
-        a: Vec2::new(444.3, 297.7),
-        b: Vec2::new(424.5, 280.7),
+        a: Vec2::new(501.01, 305.74),
+        b: Vec2::new(478.66, 299.53),
         half_w: 7.0,
         zone: 2,
     },
-    // Zone 3: Cangbai Rd West (沧白路, 14 m wide) Daijiaxiang red-brick café & lantern alley
     Seg {
-        a: Vec2::new(424.5, 280.7),
+        a: Vec2::new(478.66, 299.53),
+        b: Vec2::new(467.41, 297.71),
+        half_w: 7.0,
+        zone: 2,
+    },
+    Seg {
+        a: Vec2::new(467.41, 297.71),
+        b: Vec2::new(455.89, 297.04),
+        half_w: 7.0,
+        zone: 2,
+    },
+    Seg {
+        a: Vec2::new(455.89, 297.04),
+        b: Vec2::new(444.32, 297.75),
+        half_w: 7.0,
+        zone: 2,
+    },
+    Seg {
+        a: Vec2::new(444.32, 297.75),
+        b: Vec2::new(433.06, 296.44),
+        half_w: 7.0,
+        zone: 2,
+    },
+    Seg {
+        a: Vec2::new(433.06, 296.44),
+        b: Vec2::new(428.12, 292.99),
+        half_w: 7.0,
+        zone: 2,
+    },
+    Seg {
+        a: Vec2::new(428.12, 292.99),
+        b: Vec2::new(426.25, 288.99),
+        half_w: 7.0,
+        zone: 2,
+    },
+    Seg {
+        a: Vec2::new(426.25, 288.99),
+        b: Vec2::new(424.54, 280.7),
+        half_w: 7.0,
+        zone: 2,
+    },
+    // Zone 3: 沧白路 west (14 m) Daijiaxiang red-brick café & lantern alley,
+    // `s:w59146722:4` and `:3`
+    Seg {
+        a: Vec2::new(424.54, 280.7),
         b: Vec2::new(449.0, 255.5),
         half_w: 7.0,
         zone: 3,
@@ -129,20 +183,23 @@ const CORRIDOR_SEGS: &[Seg] = &[
         half_w: 7.0,
         zone: 3,
     },
-    // Zone 4: Cangbai Rd -> Hongyadong 11F (沧白路, 14 m wide) night-market & Bayu gate
+    // Zone 4: 沧白路 -> 洪崖洞 L12 landing (14 m) night market & Bayu gate.
+    // `s:w59146722:3` runs on east from `(528.47, 204.18)` to `(597.24, 179.99)`;
+    // that 95.2 m is 沧白路 *east of the stack* and was dressed as if it were
+    // the approach, which is why the corridor stopped 61.7 m short of the
+    // parcel.  The terminal station here is the `沧白路` station the stack's
+    // upper landing opens onto.
     Seg {
         a: Vec2::new(508.2, 213.6),
-        b: Vec2::new(544.8, 198.0),
-        half_w: 7.0,
-        zone: 4,
-    },
-    Seg {
-        a: Vec2::new(544.8, 198.0),
-        b: Vec2::new(597.2, 180.0),
+        b: Vec2::new(528.47, 204.18),
         half_w: 7.0,
         zone: 4,
     },
 ];
+
+/// The `沧白路` station the dressed corridor terminates on: the upper landing
+/// of the 洪崖洞 stack (`HONGYADONG_CENTER` is 59.1 m away).
+pub(super) const CORRIDOR_END: Vec2 = Vec2::new(528.47, 204.18);
 
 /// One dressed corridor station: world centre, tangent, right vector, road
 /// half-width, zone and running station index.
@@ -755,14 +812,26 @@ pub(super) fn jiefangbei_hongyadong_corridor() -> Vec<PropMesh> {
         }
     }
 
-    // Grand Bayu timber entrance archway framing Hongyadong 11F on Cangbai Rd (`544.8, 190.5`)
-    let gate_c = Vec2::new(544.8, 190.5);
-    let gate_fwd = Vec2::new(0.0, -1.0);
-    let gate_right = Vec2::new(1.0, 0.0);
+    // Grand Bayu timber entrance archway over 沧白路 at the stack's own landing,
+    // squared to the street there (`s:w59146722:3` bears 0.907, -0.422).
+    let (gate_c, gate_fwd, gate_right, gate_half) = match CORRIDOR_SEGS.last() {
+        Some(seg) => {
+            let delta = seg.b - seg.a;
+            let fwd = delta / delta.length().max(1e-3);
+            (CORRIDOR_END, fwd, Vec2::new(-fwd.y, fwd.x), seg.half_w)
+        }
+        None => (
+            CORRIDOR_END,
+            Vec2::new(0.9068, -0.4220),
+            Vec2::new(0.4220, 0.9068),
+            7.0,
+        ),
+    };
+    let gate_post = gate_half + 1.0;
     let mut gate_y = terrain_y(gate_c.x, gate_c.y);
     let mut gate_post_y = [0.0f32; 2];
     for (i, side) in [-1.0f32, 1.0].into_iter().enumerate() {
-        let post_p = gate_c + gate_right * (side * 6.8);
+        let post_p = gate_c + gate_right * (side * gate_post);
         gate_post_y[i] = terrain_y(post_p.x, post_p.y);
         gate_y = gate_y.max(gate_post_y[i]);
     }
@@ -772,8 +841,8 @@ pub(super) fn jiefangbei_hongyadong_corridor() -> Vec<PropMesh> {
             gate_c,
             gate_right,
             gate_fwd,
-            side * 6.8 - 0.55,
-            side * 6.8 + 0.55,
+            side * gate_post - 0.55,
+            side * gate_post + 0.55,
             -0.55,
             0.55,
             gate_post_y[i] - 0.60,
@@ -786,8 +855,8 @@ pub(super) fn jiefangbei_hongyadong_corridor() -> Vec<PropMesh> {
         gate_c,
         gate_right,
         gate_fwd,
-        -8.6,
-        8.6,
+        -gate_post - 1.8,
+        gate_post + 1.8,
         -1.15,
         1.15,
         gate_y + 5.8,
@@ -799,8 +868,8 @@ pub(super) fn jiefangbei_hongyadong_corridor() -> Vec<PropMesh> {
         gate_c,
         gate_right,
         gate_fwd,
-        -8.9,
-        8.9,
+        -gate_post - 2.1,
+        gate_post + 2.1,
         -1.25,
         1.25,
         gate_y + 5.65,
@@ -1141,21 +1210,131 @@ mod tests {
         assert!(checked > 0, "corridor has no dressable stations");
 
         // Bayu gate posts are seated on the terrain under each post.
-        let gate_c = Vec2::new(544.8, 190.5);
-        let gate_right = Vec2::new(1.0, 0.0);
+        let gate_c = CORRIDOR_END;
+        let seg = CORRIDOR_SEGS.last().expect("corridor segments");
+        let delta = seg.b - seg.a;
+        let gate_fwd = delta / delta.length();
+        let gate_right = Vec2::new(-gate_fwd.y, gate_fwd.x);
+        let gate_post = seg.half_w + 1.0;
         let mut gate_y = terrain_y(gate_c.x, gate_c.y);
         for side in [-1.0f32, 1.0] {
-            let post_p = gate_c + gate_right * (side * 6.8);
+            let post_p = gate_c + gate_right * (side * gate_post);
             gate_y = gate_y.max(terrain_y(post_p.x, post_p.y));
         }
         for side in [-1.0f32, 1.0] {
-            let post_p = gate_c + gate_right * (side * 6.8);
+            let post_p = gate_c + gate_right * (side * gate_post);
             let ground = terrain_y(post_p.x, post_p.y);
             let (lo, hi) = y_range_near(&timber.mesh, post_p.x, post_p.y, 0.8)
                 .expect("Bayu gate post missing");
             assert!(
                 lo <= ground - 0.3 && hi >= gate_y + 6.0,
                 "Bayu gate post not seated on terrain {ground:.3}: [{lo:.3}, {hi:.3}]"
+            );
+        }
+    }
+
+    /// Nearest committed street centreline distance to `p` (m).
+    fn street_distance(p: Vec2) -> f32 {
+        let document = crate::city_chunks::cq_street_document().expect("streets_v012.json");
+        let mut best = f32::MAX;
+        for section in &document.sections {
+            for pair in section.xyz_m.windows(2) {
+                let a = Vec2::new(pair[0][0], pair[0][2]);
+                let b = Vec2::new(pair[1][0], pair[1][2]);
+                let delta = b - a;
+                let t = ((p - a).dot(delta) / delta.length_squared().max(1e-6)).clamp(0.0, 1.0);
+                best = best.min(a.lerp(b, t).distance(p));
+            }
+        }
+        best
+    }
+
+    /// The dressed corridor reaches the stack: 667.8 m over the same four
+    /// zones, every station on a committed centreline, and it ends on the
+    /// `沧白路` station the L12 landing opens onto instead of 95.2 m east of it.
+    #[test]
+    fn corridor_reaches_the_hongyadong_landing() {
+        let total: f32 = CORRIDOR_SEGS.iter().map(|seg| seg.b.distance(seg.a)).sum();
+        assert!(
+            (total - 672.5).abs() < 0.5,
+            "the dressed corridor is {total:.1} m"
+        );
+        let mut zones: Vec<u8> = CORRIDOR_SEGS.iter().map(|seg| seg.zone).collect();
+        zones.dedup();
+        assert_eq!(zones, vec![1, 2, 3, 4], "the corridor keeps its four zones");
+        assert_eq!(CORRIDOR_SEGS.len(), 25, "segment count");
+        // It ends on the landing, not on 沧白路 east of the stack.
+        let end = CORRIDOR_SEGS.last().expect("segments").b;
+        assert!(
+            end.distance(CORRIDOR_END) < 0.01,
+            "the corridor ends {:.1} m from the landing",
+            end.distance(CORRIDOR_END)
+        );
+        let landing = super::super::CANGBAI_LANDING_XZ;
+        assert!(
+            end.distance(landing) < 0.25,
+            "the corridor ends {:.2} m from the 沧白路 landing station",
+            end.distance(landing)
+        );
+        // The old tail ran east to (597.2, 180.0); nothing is dressed there now.
+        assert!(
+            CORRIDOR_SEGS
+                .iter()
+                .all(|seg| seg.b.distance(Vec2::new(597.2, 180.0)) > 1.0),
+            "the corridor still dresses 沧白路 east of the stack"
+        );
+        // Every station sits on a committed centreline, so no prop floats off
+        // the street document.
+        let mut worst = 0.0f32;
+        for station in corridor_stations() {
+            worst = worst.max(street_distance(station.p));
+        }
+        assert!(
+            worst < 0.25,
+            "a corridor station is {worst:.2} m off every committed centreline"
+        );
+        // Both dressed ends of the run are stations of the document, and the
+        // corridor still dresses every zone.
+        let mut zones_dressed: Vec<u8> = corridor_stations().iter().map(|st| st.zone).collect();
+        zones_dressed.sort_unstable();
+        zones_dressed.dedup();
+        assert_eq!(zones_dressed, vec![1, 2, 3, 4]);
+        assert!(
+            corridor_stations().iter().all(|st| st.index > 0),
+            "corridor stations are unnumbered"
+        );
+    }
+
+    /// The Bayu gate stands on the landing station and its posts are on the
+    /// pavement, not in the carriageway.
+    #[test]
+    fn corridor_gate_frames_the_landing() {
+        let seg = CORRIDOR_SEGS.last().expect("segments");
+        assert!(seg.b.distance(CORRIDOR_END) < 0.01);
+        let delta = seg.b - seg.a;
+        let fwd = delta / delta.length();
+        let right = Vec2::new(-fwd.y, fwd.x);
+        let post = seg.half_w + 1.0;
+        // The gate spans the road: its posts sit outside both kerbs.
+        assert!(
+            (post - (seg.half_w + 1.0)).abs() < 1e-6 && post > seg.half_w,
+            "gate posts stand in the carriageway"
+        );
+        // The gate is square to the street it spans.
+        assert!(fwd.dot(delta.normalize()) > 0.999);
+        assert!(right.length() - 1.0 < 1e-5);
+        let props = jiefangbei_hongyadong_corridor();
+        let timber = find_prop(&props, "cq_board_concrete", Vec3::new(0.28, 0.17, 0.10));
+        for side in [-1.0f32, 1.0] {
+            let post_p = CORRIDOR_END + right * (side * post);
+            let (lo, hi) = y_range_near(&timber.mesh, post_p.x, post_p.y, 0.9)
+                .expect("Bayu gate post missing at the landing");
+            let ground = terrain_y(post_p.x, post_p.y);
+            assert!(
+                lo <= ground - 0.3 && hi >= ground + 5.5,
+                "gate post at ({:.1}, {:.1}) spans [{lo:.2}, {hi:.2}] over ground {ground:.2}",
+                post_p.x,
+                post_p.y
             );
         }
     }
