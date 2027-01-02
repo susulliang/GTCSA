@@ -25,6 +25,8 @@ pub mod cq_nav;
 pub mod cq_road_details;
 pub mod cq_road_solver;
 pub mod cq_roads;
+#[cfg(test)]
+mod cq_routes;
 pub mod cq_shopfronts;
 pub mod cq_street_contract;
 pub mod district_plan;
@@ -1158,6 +1160,12 @@ pub enum ExpansionColliderKind {
     Ground,
     /// Building envelope box.
     Building,
+    /// Walkable slab that is not street: gallery floors, aprons, landings and
+    /// the exterior stair flights of the 洪崖洞 stack.
+    ///
+    /// v0.4.1: these were shipped to the player only, so a bot had no floor on a
+    /// gallery landing that the player could stand on.
+    Walkway,
     /// Envelope-wide catch floor below the street, so nothing can fall forever.
     Backstop,
 }

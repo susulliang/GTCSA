@@ -2632,6 +2632,23 @@ pub fn expansion_colliders() -> Vec<ExpansionCollider> {
             });
         }
     }
+    // 洪崖洞's galleries, aprons, landings and exterior stair flights are
+    // walkable, but they only existed in the player's collider set, so a bot had
+    // nothing to stand on where the player had a landing. Publish every oriented
+    // walk box as a support box: the AABB envelope matches how the parcel and
+    // building fallbacks here already trade yaw for an axis-aligned volume.
+    for (center, half, yaw) in hongyadong_walk_colliders() {
+        let (sin, cos) = yaw.sin_cos();
+        out.push(ExpansionCollider {
+            center,
+            half: Vec3::new(
+                cos.abs() * half.x + sin.abs() * half.z,
+                half.y,
+                sin.abs() * half.x + cos.abs() * half.z,
+            ),
+            kind: ExpansionColliderKind::Walkway,
+        });
+    }
     // Last-resort floor under the terrain trimesh.
     out.push(ExpansionCollider {
         center: Vec3::new(CQ_SIZE_X_M * 0.5, CQ_BOUNDS_MIN.y - 2.4, CQ_SIZE_Z_M * 0.5),
